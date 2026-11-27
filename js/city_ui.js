@@ -286,9 +286,19 @@ export class CityUI {
     if(!input){input=document.createElement('select');input.setAttribute('aria-label',key);this.dynamicSelects[key]=input;this.element.append(input);input.addEventListener('pointerdown',()=>this.host?.manager.raise(this.windowId));}
     input.onchange=()=>{change(input.value);this.resetScroll();};this.nativeSelect(input,p,options,String(value??''));p.space(24);
   }
+  paneInput(p,input,x,y,w){
+    const focused=typeof document!=='undefined'&&document.activeElement===input;
+    if(y>=p.top&&y+20<=p.bottom){this.inputAt(input,x,y,w);return;}
+    if(!focused)return;
+    if(this.currentPane){
+      if(y<p.top)this.scrolls[this.currentPane]=Math.max(0,(this.scrolls[this.currentPane]||0)-(p.top-y+4));
+      else if(y+20>p.bottom)this.scrolls[this.currentPane]=(this.scrolls[this.currentPane]||0)+(y+24-p.bottom);
+    }
+    this.inputAt(input,x,Math.max(p.top,Math.min(p.bottom-20,y)),w);
+  }
   nativeSelect(input,p,options,value,x=p.x,y=p.y,w=p.w) {
     const signature=JSON.stringify(options);if(input.optionSignature!==signature){input.innerHTML=options.map(([id,label])=>{const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));return `<option value="${escape(id)}">${escape(readableLabel(label))}</option>`;}).join('');input.optionSignature=signature;}
-    if(document.activeElement!==input&&input.value!==value)input.value=value;if(y>=p.top&&y+20<=p.bottom)this.inputAt(input,x,y,w);
+    if(document.activeElement!==input&&input.value!==value)input.value=value;this.paneInput(p,input,x,y,w);
   }
   filterButtons(p) {
     const options=FILTERS[this.tab];if(!options)return;p.note('Mostrar',T.muted);this.nativeSelect(this.filterInput,p,options,this.filter(),p.x,p.y,Math.min(p.w,320));p.space(24);
@@ -297,9 +307,10 @@ export class CityUI {
     const scroll = this.scrolls[key] || 0;
     bevel(ui.ctx,x,y,w,h,{inset:true,fill:key==='navigation'?T.face:T.paper});
     const p = new Page(ui, x+8, y+4 - scroll, w - 22, y+4, y + h-4);
-    clipCanvasRegion(ui, x+3, y+3, w-6, h-6, () => {draw(p);p.flushSections(this,key);});
-    const height = p.y - (y+4 - scroll), max = Math.max(0, height - h+8);
-    this.scrolls[key] = Math.min(scroll, max); this.zones.push({ key, x, y, w, h, max });
+    const prevPane=this.currentPane;this.currentPane=key;
+    try{clipCanvasRegion(ui, x+3, y+3, w-6, h-6, () => {draw(p);p.flushSections(this,key);});}finally{this.currentPane=prevPane;}
+    const height = p.y - (y+4 - scroll), max = Math.max(0, height - h+8), nextScroll = this.scrolls[key] ?? scroll;
+    this.scrolls[key] = Math.min(nextScroll, max); this.zones.push({ key, x, y, w, h, max });
     if (max > 0) {
       ui.ctx.fillStyle = T.track; ui.ctx.fillRect(x + w - 8, y, 6, h);
       const thumb = Math.max(16, h * h / height), top = y + (h - thumb) * Math.min(scroll, max) / max;
@@ -867,7 +878,7 @@ export class CityUI {
       if(!limitInput){limitInput=document.createElement('input');limitInput.type='number';limitInput.min='0';limitInput.max='1000000';limitInput.step='1';limitInput.value=String(favorites.eventLimit);limitInput.setAttribute('aria-label','Limite personalizado de eventos; zero para sem limite');this.element.append(limitInput);this.dynamicSelects['custom-history:eventLimitValue']=limitInput;}
       if(document.activeElement!==limitInput)limitInput.value=String(favorites.eventLimit);
       limitInput.onchange=()=>{if(!favorites.setEventLimit(limitInput.value))limitInput.value=String(favorites.eventLimit);};
-      p.note('Ou digite um limite inteiro (0 = sem limite):');const limitY=p.y;p.space(24);if(limitY>=p.top&&limitY+20<=p.bottom)this.inputAt(limitInput,p.x,limitY,p.w);
+      p.note('Ou digite um limite inteiro (0 = sem limite):');const limitY=p.y;p.space(24);this.paneInput(p,limitInput,p.x,limitY,p.w);
       p.note('Limite total de acontecimentos no histórico personalizado, após os filtros. Sem limite mostra todos os registros ainda disponíveis nas fontes.');
       p.heading('REGISTROS GUARDADOS POR FAVORITO');
       this.selectControl(p,'custom-history:retention',[[20000,'20.000 por favorito (padrão)'],[50000,'50.000 por favorito'],[100000,'100.000 por favorito'],[250000,'250.000 por favorito'],[0,'Sem limite']],favorites.limit,value=>{favorites.limit=Number(value);favorites.persist(true);});
@@ -990,14 +1001,14 @@ export class CityUI {
     const narrativeMode=this.artworkNarrativeInput.value||'none',events=(city.events||[]).slice(-80).reverse(),sourceEvent=['faithful','distorted'].includes(narrativeMode)?city.history?.get(Number(this.artworkEventInput.value)):null,subjectId=this.artworkSubjectInput.value?Number(this.artworkSubjectInput.value):null,storyParticipants=artworkParticipants(sourceEvent,subjectId);
     if(['faithful','distorted'].includes(narrativeMode)){this.nativeSelect(this.artworkEventInput,p,[['','Escolha um acontecimento'],...events.map(event=>[String(event.id),`Dia ${Math.floor(event.minute/1440)+1}: ${event.message.slice(0,100)}`])],this.artworkEventInput.value||'',p.x,p.y,p.w);p.space(24);}
     if(narrativeMode!=='none'){
-      p.note('Local alegado');const placeY=p.y;p.space(24);if(placeY>=p.top&&placeY+20<=p.bottom)this.inputAt(this.artworkClaimedPlaceInput,p.x,placeY,p.w);
-      p.note('Data ou período alegado');const dateY=p.y;p.space(24);if(dateY>=p.top&&dateY+20<=p.bottom)this.inputAt(this.artworkClaimedDateInput,p.x,dateY,p.w);
-      p.note('Fonte alegada');const sourceY=p.y;p.space(24);if(sourceY>=p.top&&sourceY+20<=p.bottom)this.inputAt(this.artworkSourceClaimInput,p.x,sourceY,p.w);
+      p.note('Local alegado');const placeY=p.y;p.space(24);this.paneInput(p,this.artworkClaimedPlaceInput,p.x,placeY,p.w);
+      p.note('Data ou período alegado');const dateY=p.y;p.space(24);this.paneInput(p,this.artworkClaimedDateInput,p.x,dateY,p.w);
+      p.note('Fonte alegada');const sourceY=p.y;p.space(24);this.paneInput(p,this.artworkSourceClaimInput,p.x,sourceY,p.w);
       p.note('Papel atribuído a cada figura');const roleOptions=[['','Sem papel especificado'],...storyParticipants.flatMap(id=>{const name=city.society.citizen(id)?.entity.properties.name||`Pessoa #${id}`;return [['protagonist','Protagonista'],['antagonist','Antagonista'],['victim','Vítima'],['witness','Testemunha'],['leader','Líder'],['rescuer','Socorrista'],['participant','Participante']].map(([role,label])=>[`${id}:${role}`,`${name} · ${label}`]);})];
       this.artworkRoleInputs.forEach((input,index)=>{p.note(`Figura ${index+1}`);const y=p.y;this.nativeSelect(input,p,roleOptions,input.value||'',p.x,y,p.w);p.space(24);});
       p.note('A obra guarda sua versão e os papéis que atribui. Eles orientam a cena visual e não alteram o histórico real nem provam a narrativa.');
     }
-    p.note('Nome ou inscrição da obra');p.button('GERAR NOME DE OBRA',()=>{this.artworkDraft.value=gerarTituloTematico('arte');});if(this.artworkMaterialInput.value==='fezes')p.note('Obras com fezes recebem sentido de protesto negativo e o prefixo “PROTESTO”.');const artDraftY=p.y;p.space(24);if(artDraftY>=p.top&&artDraftY+20<=p.bottom)this.inputAt(this.artworkDraft,p.x,artDraftY,p.w);
+    p.note('Nome ou inscrição da obra');p.button('GERAR NOME DE OBRA',()=>{this.artworkDraft.value=gerarTituloTematico('arte');});if(this.artworkMaterialInput.value==='fezes')p.note('Obras com fezes recebem sentido de protesto negativo e o prefixo “PROTESTO”.');const artDraftY=p.y;p.space(24);this.paneInput(p,this.artworkDraft,p.x,artDraftY,p.w);
     const selectedMaterial=this.artworkMaterialInput.value==='tinta'?null:this.artworkMaterialInput.value;
     if(artSites.length)p.button('ENCOMENDAR · '+money(city.gigs.artworkQuote(chosenSite.id,this.artworkKindInput.value||'banner',chosenSite.municipal?'treasury':chosenSite.accountId,selectedMaterial)),()=>{
       const building=city.building(Number(this.artworkBuildingInput.value)||chosenSite.id),payer=building?.municipal?'treasury':building?.accountId,truth=this.artworkTruthInput.value==='opinion'?null:this.artworkTruthInput.value==='false'?false:true,purpose=this.artworkPurposeInput.value||'expression',partyId=this.artworkPartyInput.value?Number(this.artworkPartyInput.value):null,subjectId=this.artworkSubjectInput.value?Number(this.artworkSubjectInput.value):null,commercial=city.economy.businesses.some(company=>company.id===building?.id),placement=this.artworkPlacementInput.value||'outdoor',isRoof=placement.startsWith('roof:'),isBridge=placement.startsWith('bridge:'),isWindow=placement.startsWith('window:'),supportUnitId=placement.startsWith('unit:')||isRoof||isWindow?placement.slice(placement.indexOf(':')+1):null,supportLinkId=isBridge?placement.slice(placement.indexOf(':')+1):null,participants=artworkParticipants(city.history?.get(Number(this.artworkEventInput.value)),subjectId),participantRoles=this.artworkRoleInputs.map(input=>{const [id,role]=String(input.value||'').split(':');return {citizenId:Number(id),role};}).filter(row=>Number.isInteger(row.citizenId)&&row.role),narrative=narrativeMode!=='none'?{mode:narrativeMode,sourceEventId:Number(this.artworkEventInput.value)||null,title:this.artworkDraft.value,description:this.artworkDraft.value,claimedPlace:this.artworkClaimedPlaceInput.value,claimedDate:this.artworkClaimedDateInput.value,sourceClaim:this.artworkSourceClaimInput.value,participantIds:participants,participantRoles}:null;
@@ -1078,9 +1089,9 @@ export class CityUI {
   worldGeneration(p) {
     const city=this.city;
     p.heading('GERAÇÃO DE TERRENO');p.note(`Mapa atual: ${WORLD_PRESETS[city.world.preset]?.label||'Arquipélago'}`);p.kv('Semente atual',city.world.seed??city.initialSeed);
-    p.heading('PRÓXIMA CIDADE');p.note('Semente do próximo mapa');let iy=p.y;p.space(24);if(iy>=p.top&&iy+20<=p.bottom)this.inputAt(this.seed,p.x,iy,p.w);
-    p.note('Cidadãos iniciais (1 a 2.000)');iy=p.y;p.space(24);if(iy>=p.top&&iy+20<=p.bottom)this.inputAt(this.populationInput,p.x,iy,p.w);
-    p.note('Tamanho do mapa (128 a 1024 células por lado)');iy=p.y;p.space(24);if(iy>=p.top&&iy+20<=p.bottom)this.inputAt(this.mapSizeInput,p.x,iy,p.w);
+    p.heading('PRÓXIMA CIDADE');p.note('Semente do próximo mapa');let iy=p.y;p.space(24);this.paneInput(p,this.seed,p.x,iy,p.w);
+    p.note('Cidadãos iniciais (1 a 2.000)');iy=p.y;p.space(24);this.paneInput(p,this.populationInput,p.x,iy,p.w);
+    p.note('Tamanho do mapa (128 a 1024 células por lado)');iy=p.y;p.space(24);this.paneInput(p,this.mapSizeInput,p.x,iy,p.w);
     p.button(`PAISAGEM: ${(WORLD_PRESETS[this.terrain]?.label||'Arquipélago').toUpperCase()} ▸`,()=>{const keys=Object.keys(WORLD_PRESETS);this.terrain=keys[(keys.indexOf(this.terrain)+1)%keys.length];});
     p.button(`CIDADE INICIAL: ${(SETTLEMENT_PRESETS[this.settlementPreset]?.label||SETTLEMENT_PRESETS[DEFAULT_SETTLEMENT_PRESET].label).toUpperCase()} ▸`,()=>{const keys=Object.keys(SETTLEMENT_PRESETS);this.settlementPreset=keys[(keys.indexOf(this.settlementPreset)+1)%keys.length];});
     p.button(`PROFILER NO PRÓXIMO MUNDO: ${this.profileNextWorld?'ATIVADO':'DESATIVADO'}`,()=>{this.profileNextWorld=!this.profileNextWorld;});

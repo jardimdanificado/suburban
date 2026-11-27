@@ -30,6 +30,7 @@ function readableInk(color){
   return T.ink;
 }
 
+export const isTouchDevice=()=>(typeof window!=='undefined'&&!!window.matchMedia?.('(any-pointer: coarse)')?.matches)||(typeof navigator!=='undefined'&&(navigator.maxTouchPoints||0)>0);
 /** Compact layouts with bounded text caches and viewport-only row rendering. */
 export class UIPage {
   constructor(ui,x,y,w,top,bottom){Object.assign(this,{ui,x,y,w,top,bottom});}
@@ -40,7 +41,7 @@ export class UIPage {
     this.links(sections.map(s=>({label:s.label,selected:s.id===selected.id,click:()=>{state.sectionTabs[scope]=s.id;state.resetScroll();}})));
     selected.draw();if(this.sections.length)this.flushSections(state,scope+':'+selected.id);
   }
-  touch(){return (this.ui.width||0)<700;}
+  touch(){return (this.ui.width||0)<700||isTouchDevice();}
   space(h=4){this.y+=h;}
   visible(h){return this.y+h>this.top&&this.y<this.bottom;}
   heading(value,color=T.ink){this.space(5);if(this.visible(18)){const ink=readableInk(color);this.ui.ctx.fillStyle=ink;this.ui.ctx.fillRect(this.x,this.y+1,3,15);this.ui.text(fit(this.ui,value,this.w-10),this.x+8,this.y,color===T.gold?T.ink:ink);this.ui.ctx.fillStyle=T.line;this.ui.ctx.fillRect(this.x,this.y+17,this.w,1);}this.y+=22;}
@@ -67,10 +68,10 @@ export class UIPage {
   }
   button(label,click,selected=false){const h=this.touch()?27:20,gap=this.touch()?5:3;if(this.visible(h))this.ui.button(this.x,this.y,this.w,h,fit(this.ui,label,this.w-12),click,{selected});this.y+=h+gap;}
   checkbox(label,checked,change){
-    const h=19;if(this.visible(h)){
-      const size=14,x=this.x,y=this.y+1,ctx=this.ui.ctx;bevel(ctx,x,y,size,size,{inset:checked,fill:T.paper});
+    const touch=this.touch(),h=touch?27:19;if(this.visible(h)){
+      const size=14,x=this.x,y=this.y+Math.floor((h-size)/2),ctx=this.ui.ctx;bevel(ctx,x,y,size,size,{inset:checked,fill:T.paper});
       if(checked){ctx.save();ctx.strokeStyle=T.green;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+3,y+7);ctx.lineTo(x+6,y+10);ctx.lineTo(x+12,y+3);ctx.stroke();ctx.restore();}
-      this.ui.text(fit(this.ui,label,this.w-size-9),x+size+7,this.y+2,T.ink);this.ui.regions.push({x:this.x,y:this.y,w:this.w,h,label,onClick:()=>change(!checked)});
+      this.ui.text(fit(this.ui,label,this.w-size-9),x+size+7,this.y+Math.floor((h-14)/2),T.ink);this.ui.regions.push({x:this.x,y:this.y,w:this.w,h,label,onClick:()=>change(!checked)});
     }this.y+=h+2;
   }
   buttons(items){const h=this.touch()?27:20,gap=this.touch()?5:3,row=h+gap;let dx=0;for(const item of items){const w=Math.min(this.w,Math.ceil(widthOf(this.ui,item.label))+14);if(dx&&dx+w>this.w){dx=0;this.y+=row;}if(this.visible(h))this.ui.button(this.x+dx,this.y,w,h,fit(this.ui,item.label,w-10),item.click,{selected:item.selected});dx+=w+3;}this.y+=row;}

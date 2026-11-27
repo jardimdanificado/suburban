@@ -61,7 +61,7 @@ export class ManagementCanvasUI extends LegacyCanvasUI {
     ctx.fillText(title,x+w/2,top+height/2+.5);ctx.restore();
     this.regions.push({x,y:top,w,h:height,label,onClick});
   }
-  clickAt(x,y){const region=this.hitTest(x,y);if(region)region.onClick?.({x,y});return !!region;}
+  clickAt(x,y,options){const region=this.hitTest(x,y,options);if(region)region.onClick?.({x,y});return !!region;}
   box(x,y,w,h){bevel(this.ctx,x,y,w,h);}
   bar(x,y,w,h,value,max,label='',color=T.green){
     bevel(this.ctx,x,y,w,h,{inset:true,fill:T.track});const pct=Math.max(0,Math.min(1,max>0?value/max:0));this.ctx.fillStyle=legacyColors[color]||color;this.ctx.fillRect(x+3,y+3,(w-6)*pct,h-6);

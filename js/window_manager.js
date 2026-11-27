@@ -1,3 +1,5 @@
+import { isTouchDevice } from './city_ui_widgets.js';
+
 /** Floating, ordered windows. Coordinates are CSS pixels, independent of render resolution. */
 export class WindowManager {
   constructor({width=1100,height=800,top=34,bottom=30,snap=10}={}){Object.assign(this,{width,height,top,bottom,snap});this.windows=[];this.saved=new Map();this.gesture=null;this.activeId=null;}
@@ -6,9 +8,10 @@ export class WindowManager {
   viewport(width,height){this.width=width;this.height=height;for(const w of this.windows){if(w.maximized)Object.assign(w,{x:4,y:this.top,w:width-8,h:height-this.top-this.bottom});this.constrain(w);}}
   open({id,title='',width=500,height=480,minWidth=300,minHeight=200,state=null,near=null}={}){
     let w=this.find(id);if(w){this.raise(id);return w;}
-    const saved=this.saved.get(id),n=this.windows.length;
+    const saved=this.saved.get(id),n=this.windows.length,autoMax=!saved&&this.width<700&&isTouchDevice()&&id!=='free-camera-touch-controls';
     w={id,title,x:18+(n%7)*28,y:this.top+14+(n%6)*26,w:width,h:height,minWidth,minHeight,state,pinned:false,shaded:false,maximized:false,...saved};
     if(!saved&&near){w.x=near.x+near.w+12;w.y=near.y+20;if(w.x+w.w>this.width)w.x=near.x+32;}
+    if(autoMax){w.restore={x:w.x,y:w.y,w:Math.min(w.w,Math.max(180,this.width-8)),h:Math.min(w.h,Math.max(110,this.height-this.top-this.bottom-6))};w.maximized=true;Object.assign(w,{x:4,y:this.top,w:this.width-8,h:this.height-this.top-this.bottom});}
     this.constrain(w);this.windows.push(w);this.activeId=id;return w;
   }
   raise(id){const i=this.windows.findIndex(w=>w.id===id);if(i<0)return;const[w]=this.windows.splice(i,1);this.windows.push(w);this.activeId=id;return w;}
@@ -18,15 +21,15 @@ export class WindowManager {
   at(x,y){return [...this.windows].reverse().find(w=>{const r=this.rect(w);return x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;});}
   caption(w,x,y){return y>=w.y&&y<w.y+22&&x>=w.x+4&&x<w.x+w.w-88;}
   resizeHandle(w){return {x:w.x+w.w-18,y:w.y+w.h-18,w:14,h:14};}
-  resizeAt(w,x,y){const r=this.resizeHandle(w);return !w.shaded&&!w.maximized&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h;}
+  resizeAt(w,x,y,touch=false){const r=this.resizeHandle(w),pad=touch?14:0;return !w.shaded&&!w.maximized&&x>=r.x-pad&&x<r.x+r.w+4&&y>=r.y-pad&&y<r.y+r.h+4;}
   constrain(w){
     const maxW=Math.max(180,this.width-8),maxH=Math.max(110,this.height-this.top-this.bottom-6);
     w.w=Math.min(maxW,Math.max(Math.min(w.minWidth,maxW),w.w));w.h=Math.min(maxH,Math.max(Math.min(w.minHeight,maxH),w.h));
     w.x=Math.max(4,Math.min(this.width-w.w-4,w.x));w.y=Math.max(this.top,Math.min(this.height-this.bottom-(w.shaded?22:w.h),w.y));return w;
   }
-  pointerDown(x,y){
+  pointerDown(x,y,{touch=false}={}){
     const w=this.at(x,y);if(!w)return false;this.raise(w.id);
-    const resize=this.resizeAt(w,x,y);
+    const resize=this.resizeAt(w,x,y,touch);
     if(!resize&&!this.caption(w,x,y))return false;
     if(w.maximized)return false;
     this.gesture={id:w.id,kind:resize?'resize':'move',x,y,start:{x:w.x,y:w.y,w:w.w,h:w.h}};return true;

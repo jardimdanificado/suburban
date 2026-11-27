@@ -247,6 +247,44 @@ let mousePosition = { x: -1, y: -1 };
 let pointerOnUI = false;
 let editingGesture = false;
 let lastSize = { width: 0, height: 0, dpr: 0 };
+let longPressTimer = null;
+let longPressState = null;
+let longPressConsumed = false;
+let scrollInertia = null;
+
+function tapThreshold(event) { return event?.pointerType === 'touch' ? 11 : 6; }
+function clearLongPress() {
+  if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+  longPressState = null;
+}
+function cancelScrollInertia() { scrollInertia = null; }
+function startLongPress(event, x, y) {
+  clearLongPress();
+  longPressConsumed = false;
+  if (event.pointerType !== 'touch' || touchPointers.size > 1) return;
+  longPressState = { pointerId: event.pointerId, clientX: event.clientX, clientY: event.clientY, x, y };
+  longPressTimer = setTimeout(() => {
+    const lp = longPressState;
+    longPressTimer = null;
+    if (!lp) return;
+    let handled = false;
+    if (gameUI.active) {
+      if (pointerOnUI) handled = gameUI.desktop.rightClick(lp.x, lp.y) || gameUI.desktop.showTouchTooltip(lp.x, lp.y);
+      else if (playing(city)) {
+        gameUI.openWorldMenu(renderer3D.getEntityAtScreen(lp.clientX, lp.clientY, entities, world), mapTileAt(lp.x, lp.y), lp.x, lp.y, { unitId: renderer3D.selectedCityUnitId });
+        handled = true;
+      }
+    } else if (!mainMenu.isActive() && cityUI.visible) {
+      handled = cityUI.rightClick(lp.x, lp.y) || cityUI.showTouchTooltip(lp.x, lp.y);
+    }
+    if (handled) {
+      longPressConsumed = true;
+      cityUI.pointerUp();
+      gameUI.desktop.pointerUp();
+      dragging = editingGesture = cameraLookDrag = false;
+    }
+  }, 420);
+}
 
 export function createEntity({ x = 0, y = 0, properties = {}, ...data }) {
   const entity = { id: nextId++, x, y, destroyed: false, ...data, properties };
@@ -382,12 +420,15 @@ function panGameCamera(dx,dy){
 
 function onPointerDown(event) {
   if(!booted) return;
+  cancelScrollInertia();
+  const touch = event.pointerType === 'touch';
   if(gameUI.active){
     const rect=root.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;
-    pointerOnUI=gameUI.pointerDown(x,y,event.button,legacyUI);
-    pointerDown=lastPointer={x:event.clientX,y:event.clientY};
+    pointerOnUI=gameUI.pointerDown(x,y,event.button,legacyUI,{touch});
+    pointerDown=lastPointer={x:event.clientX,y:event.clientY,time:performance.now(),vy:0};
     cameraLookDrag=!pointerOnUI&&event.button===1;
     if(cameraLookDrag)event.preventDefault();
+    startLongPress(event,x,y);
     root.setPointerCapture?.(event.pointerId);return;
   }
   if (mainMenu.isActive()) {
@@ -428,28 +469,30 @@ function onPointerDown(event) {
   const rect = root.getBoundingClientRect();
   const x = event.clientX - rect.left;
   const y = event.clientY - rect.top;
-  pointerOnUI = !!legacyUI.hitTest(x, y);
+  pointerOnUI = !!legacyUI.hitTest(x, y, { touch });
   root.setPointerCapture?.(event.pointerId);
   if (freeCameraTouch.pointerDown(x, y, event.pointerId, cityUI)) {
     pointerOnUI = true;
-    pointerDown = lastPointer = {x:event.clientX,y:event.clientY};
+    pointerDown = lastPointer = {x:event.clientX,y:event.clientY,time:performance.now(),vy:0};
     event.preventDefault();
     return;
   }
-  if(event.pointerType==='touch'&&!pointerOnUI){
+  if(touch&&!pointerOnUI){
     touchPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     if(touchPointers.size>=2){
+      clearLongPress();
       const [a,b]=[...touchPointers.values()],renderer=renderer3D;
       pinchGesture={distance:Math.max(1,pointerDistance(a,b)),center:midpoint(a,b),zoom:renderer.getCameraZoom()};
       dragging=false;editingGesture=false;pointerOnUI=false;pointerDown=lastPointer=null;
       event.preventDefault();return;
     }
   }
-  pointerDown = { x: event.clientX, y: event.clientY };
-  lastPointer = pointerDown;
+  pointerDown = { x: event.clientX, y: event.clientY, time: performance.now() };
+  lastPointer = { x: event.clientX, y: event.clientY, time: performance.now(), vy: 0 };
   cameraLookDrag=event.button===1||(renderer3D.isFirstPersonActive()&&renderer3D.fpEntityId==null&&event.button===0);
   if(event.button===1)event.preventDefault();
-  if (cityUI.pointerDown(x,y)) { pointerOnUI=true; return; }
+  if (cityUI.pointerDown(x,y,{touch})) { pointerOnUI=true; startLongPress(event,x,y); return; }
+  startLongPress(event,x,y);
   if (pointerOnUI) return;
   if (event.button === 0 && editor.open && !renderer3D.isPerspectiveActive()) {
     editingGesture = true;
@@ -461,21 +504,25 @@ function onPointerDown(event) {
 
 function onPointerMove(event) {
   if(!booted) return;
+  if(longPressState&&longPressState.pointerId===event.pointerId&&Math.hypot(event.clientX-longPressState.clientX,event.clientY-longPressState.clientY)>=10)clearLongPress();
+  const touch=event.pointerType==='touch',threshold=tapThreshold(event),now=performance.now();
   if(gameUI.active){
     const rect=root.getBoundingClientRect();
     mousePosition={x:event.clientX-rect.left,y:event.clientY-rect.top};
-    if(!gameUI.pointerMove(mousePosition.x,mousePosition.y)&&lastPointer){
-      if(pointerOnUI&&event.pointerType==='touch'&&pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>=6){
-        gameUI.desktop.scrollAt(pointerDown.x-rect.left,pointerDown.y-rect.top,lastPointer.y-event.clientY);
-      }else if(!pointerOnUI&&pointerDown&&!gameCameraLocked&&(event.buttons&2)&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>=6){panGameCamera(event.clientX-lastPointer.x,event.clientY-lastPointer.y);
-      }else if(cameraLookDrag&&pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>=6){
+    if(!gameUI.pointerMove(mousePosition.x,mousePosition.y,{touch})&&lastPointer){
+      if(pointerOnUI&&touch&&pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>=threshold){
+        const dy=lastPointer.y-event.clientY,dt=Math.max(8,now-(lastPointer.time||now));
+        gameUI.desktop.scrollAt(pointerDown.x-rect.left,pointerDown.y-rect.top,dy);
+        lastPointer={x:event.clientX,y:event.clientY,time:now,vy:dy/dt};return;
+      }else if(!pointerOnUI&&pointerDown&&!gameCameraLocked&&(event.buttons&2)&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>=threshold){panGameCamera(event.clientX-lastPointer.x,event.clientY-lastPointer.y);
+      }else if(cameraLookDrag&&pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>=threshold){
         const dx=event.clientX-lastPointer.x,dy=event.clientY-lastPointer.y;
         if(renderer3D.isPerspectiveActive())renderer3D.rotatePerspectiveCamera(dx*.004,-dy*.004);
         else renderer3D.rotateIsometricCamera(-dx*.004);
         if([...gameUI.keys].some(code=>/^Key[WASD]$|^Arrow/.test(code)))gameUI.input();
       }
     }
-    lastPointer={x:event.clientX,y:event.clientY};return;
+    lastPointer={x:event.clientX,y:event.clientY,time:now,vy:0};return;
   }
   const rect = root.getBoundingClientRect();
   mousePosition = { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -496,17 +543,20 @@ function onPointerMove(event) {
       event.preventDefault();return;
     }
   }
-  if (cityUI.pointerMove(mousePosition.x,mousePosition.y)) return;
+  if (cityUI.pointerMove(mousePosition.x,mousePosition.y,{touch})) return;
   if (editingGesture) {
-    if (legacyUI.hitTest(mousePosition.x, mousePosition.y)) editor.lastTile = null;
+    if (legacyUI.hitTest(mousePosition.x, mousePosition.y, { touch })) editor.lastTile = null;
     else editor.continueStroke(mapTileAt(mousePosition.x, mousePosition.y));
     return;
   }
   if (pointerOnUI && lastPointer) {
-    if (Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) >= 6) {
-      cityUI.scrollAt(pointerDown.x - rect.left, pointerDown.y - rect.top, lastPointer.y - event.clientY);
+    let vy = 0;
+    if (Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) >= threshold) {
+      const dy = lastPointer.y - event.clientY, dt = Math.max(8, now - (lastPointer.time || now));
+      cityUI.scrollAt(pointerDown.x - rect.left, pointerDown.y - rect.top, dy);
+      vy = dy / dt;
     }
-    lastPointer = { x: event.clientX, y: event.clientY };
+    lastPointer = { x: event.clientX, y: event.clientY, time: now, vy };
     return;
   }
   if (!dragging || !lastPointer) return;
@@ -523,13 +573,19 @@ function onPointerMove(event) {
 
 function onPointerUp(event) {
   if(!booted) return;
+  clearLongPress();
+  if(longPressConsumed){longPressConsumed=false;dragging=editingGesture=pointerOnUI=cameraLookDrag=false;pointerDown=lastPointer=null;return;}
+  const touch=event.pointerType==='touch',threshold=tapThreshold(event);
   if(gameUI.active&&pointerOnUI){
-    const rect=root.getBoundingClientRect(),moved=pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>=6;
-    if(moved)gameUI.desktop.pointerUp();else gameUI.pointerUp(event.clientX-rect.left,event.clientY-rect.top,event.button,legacyUI);
+    const rect=root.getBoundingClientRect(),moved=pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)>=threshold;
+    if(moved){
+      const desktopScrolled=!gameUI.desktop.pointerUp();
+      if(touch&&desktopScrolled&&lastPointer?.vy&&Math.abs(lastPointer.vy)>0.08)scrollInertia={target:gameUI.desktop,x:pointerDown.x-rect.left,y:pointerDown.y-rect.top,vy:Math.max(-2.5,Math.min(2.5,lastPointer.vy)),lastTime:performance.now()};
+    }else gameUI.pointerUp(event.clientX-rect.left,event.clientY-rect.top,event.button,legacyUI,{touch});
     pointerOnUI=false;pointerDown=lastPointer=null;cameraLookDrag=false;return;
   }
   if(playing(city)){
-    if(pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)<6){
+    if(pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)<threshold){
       if(event.button===2){const rect=root.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;gameUI.openWorldMenu(renderer3D.getEntityAtScreen(event.clientX,event.clientY,entities,world),mapTileAt(x,y),x,y,{unitId:renderer3D.selectedCityUnitId});pointerDown=lastPointer=null;cameraLookDrag=false;return;}
       if(event.button===0&&gameUI.combat){gameUI.attack(renderer3D.getEntityAtScreen(event.clientX,event.clientY,entities,world));pointerDown=lastPointer=null;return;}
       if(event.button!==0){pointerDown=lastPointer=null;return;}
@@ -582,9 +638,11 @@ function onPointerUp(event) {
   }
   if (editingGesture) {
     editor.endStroke();
-  } else if (pointerOnUI && pointerDown && Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) < 6) {
-    if (event.button === 0) legacyUI.clickAt(x, y);
-  } else if (!renderer3D.isPerspectiveActive() && event.button === 0 && pointerDown && Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) < 4) {
+  } else if (pointerOnUI && pointerDown && Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) < threshold) {
+    if (event.button === 0) legacyUI.clickAt(x, y, { touch });
+  } else if (touch && pointerOnUI && pointerDown && lastPointer?.vy && Math.abs(lastPointer.vy) > 0.08) {
+    scrollInertia = { target: cityUI, x: pointerDown.x - rect.left, y: pointerDown.y - rect.top, vy: Math.max(-2.5, Math.min(2.5, lastPointer.vy)), lastTime: performance.now() };
+  } else if (!renderer3D.isPerspectiveActive() && event.button === 0 && pointerDown && Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) < (touch ? 10 : 4)) {
     if (renderer3D.selectedWorldVessel) { const selection = renderer3D.selectedWorldVessel, entity = { id: `world-vessel:${selection.key}`, x: selection.x, y: selection.y, destroyed: false, properties: { name: `Embarcação ${selection.vessel.classId} · em trânsito`, worldVessel: selection } }; selectEntity(entity); }
     else {
       const id = renderer3D.selectAt(event.clientX, event.clientY, entities, world);
@@ -610,6 +668,7 @@ root.addEventListener("pointerup", onPointerUp);
 root.addEventListener("dblclick",event=>{if(!booted)return;const rect=root.getBoundingClientRect();if((gameUI.active?gameUI.desktop:cityUI).doubleClick(event.clientX-rect.left,event.clientY-rect.top))event.preventDefault();});
 root.addEventListener("pointercancel", (event) => {
   if(!booted) return;
+  clearLongPress();longPressConsumed=false;cancelScrollInertia();
   freeCameraTouch.pointerUp(event.pointerId);
   rightClickConsumed=false;
   gameUI.desktop.pointerUp();
@@ -684,10 +743,18 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener('keyup',event=>{if(!booted)return;freeCameraKeys.delete(event.code);if(gameUI.key(event,false))event.preventDefault();});
 window.addEventListener('blur',()=>{if(!booted)return;freeCameraKeys.clear();freeCameraTouch.clear();cameraLookDrag=false;gameUI.blur();});
 window.addEventListener("resize", resize);
+window.visualViewport?.addEventListener("resize", resize);
 
 function frame(now) {
   const frameStarted = profiling ? performance.now() : 0;
   resize();
+  if (scrollInertia) {
+    const dt = Math.min(48, Math.max(1, now - scrollInertia.lastTime));
+    scrollInertia.lastTime = now;
+    scrollInertia.target.scrollAt(scrollInertia.x, scrollInertia.y, scrollInertia.vy * dt);
+    scrollInertia.vy *= Math.pow(0.92, dt / 16);
+    if (Math.abs(scrollInertia.vy) < 0.04) scrollInertia = null;
+  }
   gameUI.element.hidden=mainMenu.isActive()||!gameUI.active;
   if(gameUI.element.hidden)gameUI.desktop.tooltipElement.hidden=true;
   if(playing(city)){

@@ -219,17 +219,26 @@ export class CityDesktop {
     const w=this.manager.close(id);if(w){w.state.onClose?.();w.state.element.remove?.();w.state.visible=false;}return w;
   }
   closeAll(all=false){for(const w of [...this.manager.windows])if(all||!w.pinned)this.close(w.id);}
-  pointerDown(x,y){
-    if(this.menuOpen){const b=this.menuBounds,toolbarButton=this.menuBarRegions?.some(r=>r.onClick&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);if(toolbarButton||b&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)return false;this.closeMenu();this.menuDismissGesture=true;return true;}
-    if(!this.visible)return false;const w=this.manager.at(x,y),z=w&&!this.manager.resizeAt(w,x,y)&&!w.shaded&&w.state.zones?.find(z=>z.max>0&&x>=z.x+z.w-12&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h);
+  pointerDown(x,y,{touch=false}={}){
+    if(this.menuOpen){
+      const b=this.menuBounds,toolbarButton=this.menuBarRegions?.some(r=>r.onClick&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
+      if(touch&&b&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h){this.menuTouch={startY:y,scroll:this.menuScroll||0,moved:false};return false;}
+      if(toolbarButton||b&&x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h)return false;
+      this.closeMenu();this.menuDismissGesture=true;return true;
+    }
+    if(!this.visible)return false;const barHit=touch?24:12,w=this.manager.at(x,y),z=w&&!this.manager.resizeAt(w,x,y,touch)&&!w.shaded&&w.state.zones?.find(z=>z.max>0&&x>=z.x+z.w-barHit&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h);
     if(z){this.manager.raise(w.id);const thumb=Math.max(16,z.h*z.h/(z.h+z.max));this.scrollGesture={id:w.id,key:z.key,y,start:w.state.scrolls[z.key]||0,max:z.max,track:Math.max(1,z.h-thumb)};return true;}
-    if(w?.state.selected&&w.state.selected!==this.lastSelected){this.lastSelected=w.state.selected;this.select(w.state.selected,w.state.unitId);}return this.manager.pointerDown(x,y);
+    if(w?.state.selected&&w.state.selected!==this.lastSelected){this.lastSelected=w.state.selected;this.select(w.state.selected,w.state.unitId);}return this.manager.pointerDown(x,y,{touch});
   }
-  pointerMove(x,y){
-    if(this.menuOpen){this.menuKeyboard=false;const anchor=this.menuAnchors?.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);if(anchor&&anchor.id!==this.menuId)this.setMenu(anchor.id);return true;}
+  pointerMove(x,y,{touch=false}={}){
+    if(this.menuOpen){
+      if(this.menuTouch){const dy=this.menuTouch.startY-y;if(!this.menuTouch.moved&&Math.abs(dy)>=8)this.menuTouch.moved=true;if(this.menuTouch.moved&&this.menuBounds)this.menuScroll=Math.max(0,Math.min(this.menuBounds.max,this.menuTouch.scroll+dy));return true;}
+      if(touch)return true;
+      this.menuKeyboard=false;const anchor=this.menuAnchors?.find(r=>x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);if(anchor&&anchor.id!==this.menuId)this.setMenu(anchor.id);return true;
+    }
     if(this.scrollGesture){const g=this.scrollGesture,w=this.manager.find(g.id);if(w)w.state.scrolls[g.key]=Math.max(0,Math.min(g.max,g.start+(y-g.y)/g.track*g.max));return true;}return this.manager.pointerMove(x,y);
   }
-  pointerUp(){if(this.menuDismissGesture){this.menuDismissGesture=false;return true;}const scroll=!!this.scrollGesture;this.scrollGesture=null;return this.manager.pointerUp()||scroll;}
+  pointerUp(){if(this.menuTouch){const moved=this.menuTouch.moved;this.menuTouch=null;if(moved)return true;}if(this.menuDismissGesture){this.menuDismissGesture=false;return true;}const scroll=!!this.scrollGesture;this.scrollGesture=null;return this.manager.pointerUp()||scroll;}
   rightClick(x,y){
     if(this.menuOpen){this.closeMenu();return true;}
     if(!this.visible)return false;const window=this.manager.at(x,y);if(!window)return false;
@@ -300,12 +309,19 @@ export class CityDesktop {
     if(titleIcon)tycoonIcon(ctx,w.state.tab,w.x+5,w.y+3,1);
     ctx.save();ctx.beginPath();ctx.rect(titleX,w.y+3,titleW,16);ctx.clip();ctx.font=ui.font(1,true);ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle=T.captionInk;ctx.fillText(title,titleX+titleW/2,w.y+11);ctx.restore();
     ui.regions.push({x:w.x+4,y:w.y+2,w:w.w-88,h:18,onClick:()=>this.manager.raise(w.id),label:`Mover: ${title}`});
-    ui.button(w.x+w.w-83,w.y+2,20,18,w.pinned?'●':'○',()=>this.manager.pin(w.id),{selected:w.pinned});ui.regions.at(-1).label=`Fixar: ${title}`;
-    ui.button(w.x+w.w-62,w.y+2,20,18,w.shaded?'▣':'−',()=>this.manager.shade(w.id));ui.regions.at(-1).label=`Recolher: ${title}`;
-    ui.button(w.x+w.w-41,w.y+2,20,18,w.maximized?'↙':'↗',()=>this.manager.maximize(w.id));ui.regions.at(-1).label=`Ampliar: ${title}`;
-    if(!w.state.mayorDecisionKey||pendingMayorDecisions(this.city).some(d=>d.key===w.state.mayorDecisionKey&&d.kind==='bill')){ui.button(w.x+w.w-20,w.y+2,18,18,'×',()=>this.close(w.id));ui.regions.at(-1).label=`Fechar: ${title} (também com botão direito)`;}
+    const padTitleButton=(r)=>{r.touchRect={x:r.x-1,y:w.y-4,w:r.w+2,h:28};return r;};
+    ui.button(w.x+w.w-83,w.y+2,20,18,w.pinned?'●':'○',()=>this.manager.pin(w.id),{selected:w.pinned});padTitleButton(ui.regions.at(-1)).label=`Fixar: ${title}`;
+    ui.button(w.x+w.w-62,w.y+2,20,18,w.shaded?'▣':'−',()=>this.manager.shade(w.id));padTitleButton(ui.regions.at(-1)).label=`Recolher: ${title}`;
+    ui.button(w.x+w.w-41,w.y+2,20,18,w.maximized?'↙':'↗',()=>this.manager.maximize(w.id));padTitleButton(ui.regions.at(-1)).label=`Ampliar: ${title}`;
+    if(!w.state.mayorDecisionKey||pendingMayorDecisions(this.city).some(d=>d.key===w.state.mayorDecisionKey&&d.kind==='bill')){ui.button(w.x+w.w-20,w.y+2,18,18,'×',()=>this.close(w.id));padTitleButton(ui.regions.at(-1)).label=`Fechar: ${title} (também com botão direito)`;}
     if(!w.shaded){const previousState=ui.windowState;ui.windowState=w.state;w.state.windowLinks=[];try{if(w.state.tab==='map')this.drawMap(ui,w);else w.state.drawFloating(ui,w);}finally{ui.windowState=previousState;}if(w.state.openCurrentInWindow&&w.state.tab!=='map'){ui.button(w.x+w.w-177,w.y+w.h-20,154,18,'DESTACAR ABA ↗',()=>w.state.openCurrentInWindow());ui.regions.at(-1).label='Abrir aba atual em outra janela';}if(!w.maximized){const handle=this.manager.resizeHandle(w);ctx.fillStyle=T.muted;for(let i=0;i<3;i++)ctx.fillRect(handle.x+handle.w-3-i*4,handle.y+handle.h-3-i*4,2,2+i*4);ui.regions.push({...handle,label:`Redimensionar: ${title}`,onClick:null});}ui.text(w.pinned?'Fixada':'',w.x+6,w.y+w.h-17,T.muted);}
     else {w.state.element.hidden=true;w.state.zones=[];}
+  }
+  showTouchTooltip(x,y){
+    const hit=this.menuBarRegions?.find(r=>r.onClick&&r.label&&x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h);
+    if(!hit)return false;
+    this.touchTooltip={text:hit.label,x:hit.x,y:(this.manager.top||32)+3,until:performance.now()+2200};
+    return true;
   }
   draw(ui){
     if(this.notifications){this.syncElectionNotices();this.syncSimulationInbox();}
@@ -313,6 +329,7 @@ export class CityDesktop {
     if(this.element.hidden===this.visible)this.element.hidden=!this.visible;if(this.visible){for(const [i,w] of this.manager.windows.entries()){const rect=this.manager.rect(w),covered=this.manager.windows.slice(i+1).some(above=>{const r=this.manager.rect(above);return r.x<=rect.x&&r.y<=rect.y&&r.x+r.w>=rect.x+rect.w&&r.y+r.h>=rect.y+rect.h;});if(covered){w.state.element.hidden=true;w.state.zones=[];continue;}if(w.state.element.hidden)w.state.element.hidden=false;this.frame(ui,w);}this.occludeInputs();const hit=point&&ui.hitTest(point.x,point.y);if(hit?.label){const key=hit.label;if(this.hoverHint?.key!==key)this.hoverHint={key,since:performance.now()};if(/^(Fechar|Fixar|Recolher|Ampliar|Redimensionar):/.test(key)||performance.now()-this.hoverHint.since>600)this.tooltip={text:key,x:point.x,y:point.y+24};}else this.hoverHint=null;}
     ui.regions.push(...(this.menuBarRegions||[]));
     if(this.menuOpen){for(const w of this.manager.windows)for(const input of w.state.inputs || [])input.hidden=true;this.drawMenu(ui);}
+    if(!this.tooltip&&this.touchTooltip){if(performance.now()<this.touchTooltip.until)this.tooltip=this.touchTooltip;else this.touchTooltip=null;}
     this.tooltipElement.hidden=!this.tooltip||this.menuOpen||!!this.manager.gesture;
     if(!this.tooltipElement.hidden){const {text,x,y}=this.tooltip,w=Math.min(440,ui.width-8,Math.ceil(ui.textWidth(text))+18);this.tooltipElement.textContent=text;Object.assign(this.tooltipElement.style,{left:`${Math.max(4,Math.min(x,ui.width-w-4))}px`,top:`${Math.max(0,Math.min(y,ui.height-190))}px`,width:`${w}px`});}
   }

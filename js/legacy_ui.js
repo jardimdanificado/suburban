@@ -698,14 +698,17 @@ export class LegacyCanvasUI {
     drawRow(timeControls, twoRows ? y + 36 : y + 6, twoRows ? 8 : x + 8);
   }
 
-  clickAt(x, y) {
-    const region = this.hitTest(x, y);
+  clickAt(x, y, options) {
+    const region = this.hitTest(x, y, options);
     if (region) region.onClick?.();
     return !!region;
   }
 
-  hitTest(x, y) {
-    return [...this.regions].reverse().find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) || null;
+  hitTest(x, y, { touch = false } = {}) {
+    return [...this.regions].reverse().find((r) => {
+      const box = touch && r.touchRect ? r.touchRect : r;
+      return x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+    }) || null;
   }
 }
 

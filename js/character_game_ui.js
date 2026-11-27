@@ -223,23 +223,28 @@ export class CharacterGameUI {
     if(actions[event.code]){actions[event.code]();return true;}return false;
   }
   blur(){this.worldMenu=null;this.combat=false;if(this.keys.size){this.keys.clear();this.input();}}
-  pointerDown(x,y,button,ui){
+  pointerDown(x,y,button,ui,{touch=false}={}){
     this.menuDismiss=false;
     if(this.worldMenu){
-      const b=this.worldMenu.bounds;if(b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){if(button===2){this.worldMenu=null;this.menuDismiss=true;}return true;}
+      const b=this.worldMenu.bounds;if(b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){if(button===2){this.worldMenu=null;this.menuDismiss=true;}else if(touch){this.worldMenuTouch={startY:y,offset:this.worldMenu.offset||0,moved:false};}return true;}
       this.worldMenu=null;if(button===0){this.menuDismiss=true;return true;}
     }
     if(button===2&&this.desktop.rightClick(x,y))return true;
-    return this.desktop.pointerDown(x,y)||!!this.desktop.manager.at(x,y)||!!ui.hitTest(x,y)||this.choosing;
+    return this.desktop.pointerDown(x,y,{touch})||!!this.desktop.manager.at(x,y)||!!ui.hitTest(x,y,{touch})||this.choosing;
   }
-  pointerMove(x,y){
+  pointerMove(x,y,{touch=false}={}){
     const menu=this.worldMenu;
-    if(menu){menu.keyboard=false;const b=menu.bounds,row=b&&Math.floor((y-b.y-b.header)/25);if(b&&x>=b.x&&x<=b.x+b.w&&row>=0&&row<b.rows)menu.index=menu.offset+row;return true;}
-    return this.desktop.pointerMove(x,y);
+    if(menu){
+      if(this.worldMenuTouch){const dy=this.worldMenuTouch.startY-y;if(!this.worldMenuTouch.moved&&Math.abs(dy)>=8)this.worldMenuTouch.moved=true;if(this.worldMenuTouch.moved&&menu.bounds){const b=menu.bounds;menu.offset=Math.max(0,Math.min(Math.max(0,b.total-b.rows),this.worldMenuTouch.offset+Math.round(dy/25)));}return true;}
+      if(touch)return true;
+      menu.keyboard=false;const b=menu.bounds,row=b&&Math.floor((y-b.y-b.header)/25);if(b&&x>=b.x&&x<=b.x+b.w&&row>=0&&row<b.rows)menu.index=menu.offset+row;return true;
+    }
+    return this.desktop.pointerMove(x,y,{touch});
   }
-  pointerUp(x,y,button,ui){
+  pointerUp(x,y,button,ui,{touch=false}={}){
+    if(this.worldMenuTouch){const moved=this.worldMenuTouch.moved;this.worldMenuTouch=null;if(moved)return true;}
     if(this.menuDismiss){this.menuDismiss=false;return true;}
-    const gesture=this.desktop.pointerUp();if(!gesture&&button===0)ui.clickAt(x,y);return true;
+    const gesture=this.desktop.pointerUp();if(!gesture&&button===0)ui.clickAt(x,y,{touch});return true;
   }
   draw(ui,now=performance.now()){
     const city=this.getCity(),s=city.characterGame,c=controlledCitizen(city),isPlaying=playing(city);

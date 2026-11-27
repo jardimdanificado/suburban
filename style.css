@@ -12,6 +12,9 @@ body { background: #101510; color: #242014; font: 11px/1.35 Tahoma, Verdana, san
 .city-inputs select { padding-right: 3px; background: #c6b99a; }
 .city-inputs input::placeholder { color: #666e64; }
 .city-inputs input:focus-visible, .city-inputs select:focus-visible { outline: 1px solid #805307; outline-offset: 1px; }
+@media (pointer: coarse) {
+  .city-inputs input, .city-inputs select { min-height: 26px; font-size: 16px; }
+}
 
 .city-desktop-inputs { position:absolute; inset:0; z-index:8; pointer-events:none; }
 .city-tooltip { position: absolute; z-index: 20; pointer-events: none; padding: 4px 8px; border: 1px solid #697468; background: #ffe598; color: #242014; font: 11px/14px Tahoma, Verdana, sans-serif; max-height: 180px; overflow: hidden; overflow-wrap: anywhere; box-shadow: 1px 2px 2px #0004; }
