@@ -114,9 +114,11 @@ export class NightLighting {
     material.customProgramCacheKey=()=>`${key}:local-night-lights-v1${slopeBias?':terrain-slope':''}`;
     material.needsUpdate=true;
   }
-  updateBlockers(boxes,lightsChanged) {
-    const signature=JSON.stringify(boxes);
-    if(!lightsChanged&&signature===this.blockerSignature)return;
+  updateBlockers(boxes,lightsChanged,blockerRev=null) {
+    if(blockerRev!=null&&!lightsChanged&&blockerRev===this._lastBlockerRev)return;
+    const signature=blockerRev!=null?null:JSON.stringify(boxes);
+    if(signature!==null&&!lightsChanged&&signature===this.blockerSignature)return;
+    this._lastBlockerRev=blockerRev;
     this.blockerSignature=signature;
     const lists=[];let width=2;
     for(let i=0;i<this.grid.count;i++){
@@ -136,9 +138,11 @@ export class NightLighting {
     else {old.set(data);this.blockers.needsUpdate=true;}
     this.uniforms.nightLightBlockerWidth.value=width;
   }
-  update(sources,camera,scene,blockers=[]) {
+  update(sources,camera,scene,blockers=[],blockerRev=null,sceneRev=null) {
     const g=this.grid,changed=g.update(sources);
-    this.updateBlockers(blockers,changed);
+    if(g.count){
+      this.updateBlockers(blockers,changed,blockerRev);
+    }
     camera.updateMatrixWorld();
     this.uniforms.nightLightCount.value=g.count;
     this.uniforms.nightLightCameraWorld.value=camera.matrixWorld;
@@ -166,10 +170,14 @@ export class NightLighting {
       }
       if(changed)this.cells.needsUpdate=this.indices.needsUpdate=true;
     }
-    scene.traverseVisible(object=>{
-      if(Array.isArray(object.material)){for(const m of object.material)this.decorate(m);}
-      else this.decorate(object.material);
-    });
+    const traverseKey=sceneRev??`${scene.children?.length??0}`;
+    if(this._lastScene!==scene||this._lastTraverseKey!==traverseKey||(g.count>0&&((this._traverseFrame=(this._traverseFrame||0)+1)%30===0))){
+      this._lastScene=scene;this._lastTraverseKey=traverseKey;
+      scene.traverseVisible(object=>{
+        if(Array.isArray(object.material)){for(const m of object.material)this.decorate(m);}
+        else this.decorate(object.material);
+      });
+    }
   }
   dispose(){this.data.dispose();this.cells.dispose();this.indices.dispose();this.blockers.dispose();}
 }

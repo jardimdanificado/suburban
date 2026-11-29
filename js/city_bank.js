@@ -189,16 +189,20 @@ export class CityBank {
     const completionNeed=this.completionFundingNeed(proposal),completion=completionNeed>0&&amount<=completionNeed;
     const initial=this.initialChainCredit(proposal)||completion;
     if(!initial&&proposal.score<60)return reject('Demanda insuficiente para crédito empresarial comum.');
-    const existing=this.loans.find(l=>l.clientId===founder.accountId&&l.purpose==='business'&&!['paid','written-off'].includes(l.status));
+    const activeBusinessLoans=this.loans.filter(l=>l.clientId===founder.accountId&&l.purpose==='business'&&!['paid','written-off'].includes(l.status));
+    const existing=activeBusinessLoans[0];
     const topUp=initial&&existing&&proposal.projectId===existing.projectId&&(completion||!existing.startupTopUpUsed)&&city.development.projects.some(p=>p.id===proposal.projectId&&!p.cancelled&&p.status!=='completed'&&(completion||!p.materialAccountId));
     if(topUp&&existing.bankId!==bank.id)return reject('Complemento precisa ser contratado no banco do empréstimo original.');
-    if(existing&&!topUp)return reject('Empreendedor já possui financiamento empresarial em andamento.');
+    if(!topUp&&(activeBusinessLoans.some(l=>l.missed>0||['arrears','foreclosed'].includes(l.status))||activeBusinessLoans.length>=4))return reject('Empreendedor já atingiu o limite de financiamentos empresariais ou possui parcelas em atraso.');
     const operatingReserve=this.liquidityReserve(bank);
     const firstFoodShopPending=!['market','greengrocer'].includes(proposal.type)&&!city.buildings.some(b=>['market','greengrocer'].includes(b.type)&&b.active&&!b.entity.destroyed)&&city.economy.demands?.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30);
     const reserve=operatingReserve+(firstFoodShopPending?city.currency.price(230000):0),cash=Math.max(0,bank.balance-reserve);
     let refinance=0;
-    if(initial&&amount>cash){if(proposal.allowPublicRefinance===false||firstFoodShopPending)return reject('O banco preserva a liquidez necessária para a primeira loja de alimentos e não possui caixa livre para esta abertura sem aporte do tesouro.');refinance=this.refinanceDevelopment(bank,amount-cash,proposal);if(refinance===false)return false;}
-    if(!initial&&amount>cash*.75*Math.min(1,city.reputation.creditFactor(founder)*(1+city.relationships.personalOpinion(city.relationships.businessPerson(bank),founder)/100)))return reject('Caixa ou limite de risco insuficiente no crédito comum.');
+    const canRefinance=(initial||proposal.score>=60)&&proposal.allowPublicRefinance!==false&&!firstFoodShopPending;
+    if(initial&&amount>cash&&(proposal.allowPublicRefinance===false||firstFoodShopPending))return reject('O banco preserva a liquidez necessária para a primeira loja de alimentos e não possui caixa livre para esta abertura sem aporte do tesouro.');
+    if(canRefinance&&amount>cash&&(initial||bank.municipal)){refinance=this.refinanceDevelopment(bank,amount-cash,proposal);if(refinance===false)return false;}
+    const riskFactor=Math.max(.65,Math.min(1,city.reputation.creditFactor(founder)*(1+city.relationships.personalOpinion(city.relationships.businessPerson(bank),founder)/100)));
+    if(!refinance&&!initial&&amount>cash*.9*riskFactor)return reject('Caixa ou limite de risco insuficiente no crédito comum.');
     if(!city.transfer(bank.accountId,founder.accountId,amount,'Crédito empresarial para atender demanda',{loanId:topUp?existing.id:this.nextId,businessType:proposal.type,initialChain:initial}))return reject('Transferência de crédito indisponível.');
     if(topUp){existing.principal+=amount;existing.remaining+=amount;existing.initialChain=true;existing.startupTopUpUsed=true;existing.completionDraws=(existing.completionDraws||0)+(completion?1:0);existing.graceDays=14;existing.operatingStartedAt=null;existing.installments=240;existing.dailyPayment=Math.ceil(existing.remaining/240);existing.publicRefinance=(existing.publicRefinance||0)+refinance;existing.publicRefinanceRemaining=(existing.publicRefinanceRemaining||0)+refinance;existing.rate=Math.min(existing.rate,.00025);existing.status='active';existing.missed=0;existing.dueDay=city.day+1;this.lastBusinessRefusal=null;city.history.record('credit',completion?'Complemento auditado pelo custo atual dos materiais da obra.':'Complemento único do financiamento para concluir a cadeia inicial.',[founder.accountId,bank.accountId],{loanId:existing.id,projectId:proposal.projectId,amount,publicRefinance:refinance});return existing;}
     const installments=initial?240:180;

@@ -9,6 +9,7 @@ import {BOAT_CLASSES} from './city_water_transport.js?v=regional-supply-4';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
+import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 
 const dockWood=0x735033,ropeColor=0xb49a6f;
 function nearestShore(world,origin){
@@ -30,6 +31,7 @@ function makeDock(THREE,port){
   const bollard=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.27,6),rope);bollard.position.set(.48,.62,.15);group.add(bollard);
   const lamp=new THREE.Mesh(new THREE.BoxGeometry(.16,.48,.16),dark);lamp.position.set(-.55,.72,2.25);group.add(lamp);
   const light=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshLambertMaterial({color:0xf0ce7d,emissive:0x6b4b1c}));light.position.set(-.55,1.02,2.25);group.add(light);
+  mergeStaticMeshes(THREE,group,{recursive:true,mergeShadowFlags:true,filter:m=>!m.material?.emissive?.getHex()});
   return group;
 }
 function makeBoatModel(THREE,kind){
@@ -55,7 +57,7 @@ function makeBoatModel(THREE,kind){
     const sailGeometry=new THREE.PlaneGeometry(sailWidth,height*.72,12,8),positions=sailGeometry.attributes.position,uv=sailGeometry.attributes.uv;
     for(let i=0;i<positions.count;i++){const u=uv.getX(i),v=uv.getY(i);positions.setXYZ(i,positions.getX(i)*(.65+.35*(1-v)),positions.getY(i),Math.sin(u*Math.PI)*Math.sin(v*Math.PI)*.08);}
     sailGeometry.computeVertexNormals();
-    const sail=new THREE.Mesh(sailGeometry,boatMaterial(THREE,'cloth',0xffffff,{side:THREE.DoubleSide}));sail.userData.raisedY=.3+height*.56;sail.userData.furledY=.3+height*.9;sail.position.set(0,sail.userData.furledY,z+.035);sail.scale.y=.09;sail.castShadow=true;group.add(sail);
+    const sail=new THREE.Mesh(sailGeometry,boatMaterial(THREE,'cloth',0xffffff,{side:THREE.DoubleSide}));sail.userData.raisedY=.3+height*.56;sail.userData.furledY=.3+height*.9;sail.position.set(0,sail.userData.furledY,z+.035);sail.scale.y=.09;sail.castShadow=true;sail.userData.skipStaticMerge=true;group.add(sail);
     (group.userData.sails??=[]).push(sail);
     const yard=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,sailWidth,5),dark);yard.rotation.z=Math.PI/2;yard.position.set(0,.3+height*.55,z+.05);group.add(yard);
   };
@@ -68,7 +70,9 @@ function makeBoatModel(THREE,kind){
     }
     for(const x of [-width*.48,width*.48]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,length*.54),deckMaterial);rail.position.set(x,.45,-length*.015);group.add(rail);}
   }
-  group.scale.setScalar(kind==='canoe'?1:spec.scale);group.updateMatrixWorld(true);group.userData.floatHeight=-new THREE.Box3().setFromObject(hull).min.y-.025;return group;
+  group.scale.setScalar(kind==='canoe'?1:spec.scale);group.updateMatrixWorld(true);group.userData.floatHeight=-new THREE.Box3().setFromObject(hull).min.y-.025;
+  mergeStaticMeshes(THREE,group,{recursive:true,mergeShadowFlags:true,filter:m=>!m.userData?.skipStaticMerge&&!m.material?.emissive?.getHex()});
+  return group;
 }
 function makeCarriedCycle(THREE,good){
   const group=new THREE.Group(),metal=new THREE.MeshLambertMaterial({color:good==='bicicleta_carga'?0x8e583a:0x455a62}),rubber=new THREE.MeshLambertMaterial({color:0x252b2b}),wheelGeometry=new THREE.TorusGeometry(.095,.018,4,8);

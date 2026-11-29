@@ -433,6 +433,7 @@ export class TerrainTracks {
     const artList=city?.justice?.art;
     const artRev=artList?.length?`${city.justice.artRevision||0}:${artList.length}`:'0';
     const stains=city?.sanitation?.stains,feces=city?.sanitation?.streetFeces;
+    const stainRev=city?.sanitation?.stainRevision??(stains?.size||0);
     const sourceRev=`${artRev}:${stains?.size||0}:${feces?.size||0}`;
     if(!this._groundSourceCache||this._groundSourceCache.rev!==sourceRev){
       const grid=new Map(),artItems=[];
@@ -472,8 +473,9 @@ export class TerrainTracks {
     const groundSources=this._groundSourceCache.grid;
     for(let i=0;i<this._groundSourceCache.artItems.length;i++){const item=this._groundSourceCache.artItems[i];if(item.piece.renderedInkColor!=null)item.inkColor=item.piece.renderedInkColor;}
     const stamps=[],paintStamps=[];
-    if(city?.sanitation?.stains?.size){
-      for(const stain of city.sanitation.stains.values()){
+    if(stains?.size&&this._lastPaintedStainRev!==stainRev){
+      this._lastPaintedStainRev=stainRev;
+      for(const stain of stains.values()){
         if(stain.scope==='street'&&stain.kind==='blood'&&!stain._paintedToTerrain){
           stain._paintedToTerrain=true;
           const r=stain.radius||.35,c=stain.color??0x7a0e14;

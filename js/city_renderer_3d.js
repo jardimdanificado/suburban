@@ -146,31 +146,58 @@ function createFecesLumpGeometry(THREE){
 function syncFecesVisuals(renderer,THREE,city,world){
   const sanitation=city?.sanitation;if(!sanitation)return;
   const revision=sanitation.fecesRevision||0;
-  if(renderer.fecesVisualRevision!==revision){
-    if(renderer.fecesVisuals){renderer.scene.remove(renderer.fecesVisuals);const geometries=new Set(),materials=new Set();renderer.fecesVisuals.traverse(o=>{if(o!==renderer.fecesVisuals){if(o.geometry)geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)materials.add(m);}});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}
-    const group=new THREE.Group(),coilGeo=createFecesCoilGeometry(THREE),lumpGeo=createFecesLumpGeometry(THREE);
-    const pileMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.54,metalness:.03,flatShading:true});
-    const add=(x,y,z,amount,area,buildingId=null,floor=null)=>{
-      const n=Math.max(1,Math.floor(amount)||1),clumps=Math.min(14,n-1),growth=Math.min(1,Math.log1p(n)/Math.log(19)),overflow=Math.min(2.2,Math.log1p(Math.max(0,n-18)/6)*.3);
-      const main=new THREE.Mesh(coilGeo,pileMaterial);
-      main.position.set(x,y-.03,z);
-      main.rotation.y=((Math.imul(Math.round(x*10)^Math.round(z*10),2654435761)>>>0)%628)/100;
-      const s=.78+growth*.55;main.scale.set(s,s+overflow*.45,s);
-      main.userData={fecesArea:area,buildingId,floor};main.castShadow=true;main.receiveShadow=true;group.add(main);
-      for(let i=0;i<clumps;i++){
-        const ring=Math.ceil((Math.sqrt(i+2)-1)/.75),angle=i*2.399963229728653,radius=Math.min(.26,.09+ring*.055),layer=Math.floor(i/6);
-        const mesh=new THREE.Mesh(i%3===0?coilGeo:lumpGeo,pileMaterial);
-        mesh.position.set(x+Math.cos(angle)*radius,y-.02+layer*(.045+overflow*.08),z+Math.sin(angle)*radius);
-        mesh.rotation.y=angle;
-        const size=(i%3===0?.45:.78)+growth*.28;mesh.scale.set(size,size,size);
-        mesh.userData={fecesArea:area,buildingId,floor};mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
-      }
-    };
-    const minX=renderer.renderedMinTx??-Infinity,maxX=renderer.renderedMaxTx??Infinity,minY=renderer.renderedMinTy??-Infinity,maxY=renderer.renderedMaxTy??Infinity;
-    for(const [key,pile]of sanitation.streetFeces){const [x,y]=key.split(',').map(Number);if(x<minX||x>maxX||y<minY||y>maxY)continue;add(x+.5,surfaceElevation(world,x+.5,y+.5)+.04,y+.5,pile.amount,'street');}
-    renderer.scene.add(group);renderer.fecesVisuals=group;renderer.fecesVisualRevision=revision;
+  if(renderer.fecesVisualRevision===revision&&renderer.fecesVisuals)return;
+  renderer.fecesVisualRevision=revision;
+  let group=renderer.fecesVisuals;
+  if(!sanitation.streetFeces?.size){
+    if(group){group.visible=false;group.userData.coilMesh.count=0;group.userData.lumpMesh.count=0;}
+    return;
   }
-  for(const mesh of renderer.fecesVisuals.children)mesh.visible=mesh.userData.fecesArea==='street';
+  const coils=[],lumps=[],m=renderer._fecesMatrix??=new THREE.Matrix4(),p=renderer._fecesPos??=new THREE.Vector3(),q=renderer._fecesQuat??=new THREE.Quaternion(),sVec=renderer._fecesScale??=new THREE.Vector3(),eul=renderer._fecesEuler??=new THREE.Euler();
+  for(const [key,pile]of sanitation.streetFeces){
+    if(!pile?.amount)continue;
+    const comma=key.indexOf(','),x=Number(key.slice(0,comma)),y=Number(key.slice(comma+1));
+    const wx=x+.5,wy=surfaceElevation(world,wx,y+.5)+.04,wz=y+.5;
+    const n=Math.max(1,Math.floor(pile.amount)||1),clumps=Math.min(14,n-1),growth=Math.min(1,Math.log1p(n)/Math.log(19)),overflow=Math.min(2.2,Math.log1p(Math.max(0,n-18)/6)*.3);
+    const s=.78+growth*.55,rotY=((Math.imul(Math.round(wx*10)^Math.round(wz*10),2654435761)>>>0)%628)/100;
+    coils.push(wx,wy-.03,wz,rotY,s,s+overflow*.45,s);
+    for(let i=0;i<clumps;i++){
+      const ring=Math.ceil((Math.sqrt(i+2)-1)/.75),angle=i*2.399963229728653,radius=Math.min(.26,.09+ring*.055),layer=Math.floor(i/6);
+      const size=(i%3===0?.45:.78)+growth*.28,target=i%3===0?coils:lumps;
+      target.push(wx+Math.cos(angle)*radius,wy-.02+layer*(.045+overflow*.08),wz+Math.sin(angle)*radius,angle,size,size,size);
+    }
+  }
+  const coilCount=coils.length/7,lumpCount=lumps.length/7;
+  const ensureInstanced=(existing,makeGeo,mat,needed)=>{
+    if(existing&&existing.instanceMatrix.count>=needed)return existing;
+    const cap=Math.max(256,2**Math.ceil(Math.log2(Math.max(1,needed))));
+    const geo=existing?existing.geometry:makeGeo();
+    if(existing){group.remove(existing);existing.dispose();}
+    const mesh=new THREE.InstancedMesh(geo,mat,cap);
+    mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;
+    group.add(mesh);return mesh;
+  };
+  if(!group){
+    group=new THREE.Group();group.name='street-feces-instanced';
+    const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.54,metalness:.03,flatShading:true});
+    group.userData.material=mat;
+    group.userData.coilMesh=ensureInstanced(null,()=>createFecesCoilGeometry(THREE),mat,coilCount);
+    group.userData.lumpMesh=ensureInstanced(null,()=>createFecesLumpGeometry(THREE),mat,lumpCount);
+    renderer.scene.add(group);renderer.fecesVisuals=group;
+  }else{
+    group.userData.coilMesh=ensureInstanced(group.userData.coilMesh,()=>createFecesCoilGeometry(THREE),group.userData.material,coilCount);
+    group.userData.lumpMesh=ensureInstanced(group.userData.lumpMesh,()=>createFecesLumpGeometry(THREE),group.userData.material,lumpCount);
+  }
+  group.visible=coilCount>0||lumpCount>0;
+  const fill=(mesh,arr,cnt)=>{
+    for(let i=0,at=0;i<cnt;i++,at+=7){
+      p.set(arr[at],arr[at+1],arr[at+2]);eul.set(0,arr[at+3],0);q.setFromEuler(eul);sVec.set(arr[at+4],arr[at+5],arr[at+6]);
+      m.compose(p,q,sVec);mesh.setMatrixAt(i,m);
+    }
+    mesh.count=cnt;mesh.visible=cnt>0;if(cnt>0)mesh.instanceMatrix.needsUpdate=true;
+  };
+  fill(group.userData.coilMesh,coils,coilCount);
+  fill(group.userData.lumpMesh,lumps,lumpCount);
 }
 function mergeTexturedGroup(THREE,root){
   const batches=new Map();
@@ -271,12 +298,13 @@ function syncCardboardShelters(renderer,THREE,city,world){
         makeMat(.055,.48,.60,wallA,-.31,0,.34,0,0,kindA);makeMat(.055,.48,.60,wallB,.31,0,.34,0,0,kindB);makeMat(.62,.055,.60,wallB,0,-.24,.34,0,0,kindB);makeMat(.22,.055,.60,wallA,-.20,.24,.34,0,0,kindA);makeMat(.22,.055,.60,wallB,.20,.24,.34,0,0,kindA);
       }
       if(stage>=4){makeMat(.24,.23,.28,0x7a5d40,-.34,.26,.16,0,0,'plywood');makeMat(.26,.25,.035,0x8c7450,-.34,.26,.32,0,0,'cardboard');makeMat(.12,.12,.48,wood,.37,.25,.24,0,0,'plywood');makeMat(.16,.16,.08,canvas,.37,.25,.50,0,0,'tarp');}
-      mergeTexturedGroup(THREE,bed);group.add(bed);
+      group.add(bed);
     }
+    mergeStaticMeshes(THREE,group,{recursive:true,mergeShadowFlags:true});
     renderer.cardboardVisuals=group;renderer.cardboardVisualSignature=signature;renderer.scene.add(group);
   }
   const minX=renderer.renderedMinTx??-Infinity,maxX=renderer.renderedMaxTx??Infinity,minY=renderer.renderedMinTy??-Infinity,maxY=renderer.renderedMaxTy??Infinity;
-  for(const bed of renderer.cardboardVisuals.children){const tile=bed.userData.cardboardTile;bed.visible=!!tile&&tile.x>=minX&&tile.x<=maxX+1&&tile.y>=minY&&tile.y<=maxY+1;}
+  for(const bed of renderer.cardboardVisuals.children){const tile=bed.userData.cardboardTile;if(tile)bed.visible=tile.x>=minX&&tile.x<=maxX+1&&tile.y>=minY&&tile.y<=maxY+1;}
 }
 function syncCorpseVisuals(renderer,THREE,city,world){
   const justice=city?.justice;if(!justice)return;
@@ -826,7 +854,9 @@ export function syncUrbanArt(renderer,THREE,city,world){
     const cleaningStep=cleaningProgress>0?Math.min(8,Math.ceil(cleaningProgress*8)):0;
     const smudgeRev=piece.smudgeRevision||0;
     const streetFacing=!piece.entity.destroyed&&!support&&!piece.campaignDecorationId&&piece.buildingId==null?artworkStreetFacingRotation(world,x,y,piece.id):null;
-    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${JSON.stringify(face.narrative||null)}:${JSON.stringify(face.design||null)}`}:${JSON.stringify(support||null)}`;
+    const jsonKeyCache=renderer._artJsonKeyCache??=new WeakMap();
+    const cachedJson=obj=>{if(!obj)return 'null';let s=jsonKeyCache.get(obj);if(s===undefined){s=JSON.stringify(obj);jsonKeyCache.set(obj,s);}return s;};
+    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}`}:${cachedJson(support)}`;
     if(group?.userData.key!==key){if(group){renderer.scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.material?.map?.dispose();});}group=new THREE.Group();
       if(piece.entity.destroyed&&!cleanedGhost){const seed=(piece.id*2654435761)>>>0,masonry=['statue','monument'].includes(piece.kind),stone=new THREE.MeshLambertMaterial({color:piece.damaged>0?0x716d64:piece.color??0x8a857a}),dark=new THREE.MeshLambertMaterial({color:0x625e57});for(let i=0;i<7;i++){const n=(seed+i*1013904223)>>>0,angle=(n%6283)/1000,radius=.12+((n>>>8)%100)/220,width=.12+((n>>>16)%14)/100,height=masonry?.08+((n>>>20)%18)/100:.018,depth=.12+((n>>>24)%14)/100,fragment=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),i%3===0&&masonry?dark:stone);fragment.position.set(Math.cos(angle)*radius,height*.5,Math.sin(angle)*radius);fragment.rotation.set(masonry?((n>>>4)%80)/100:0,angle,masonry?((n>>>12)%80)/100:0);group.add(fragment);}}
       else if(support?.kind==='street-graffiti')addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgress);
@@ -1275,7 +1305,7 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
       const axle=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.88,8),iron);axle.rotation.z=Math.PI/2;axle.position.set(x,ground+1.37,z);hoist.add(axle);
       const wheel=new THREE.Mesh(new THREE.TorusGeometry(.2,.045,5,10),paint);wheel.position.set(x+.54,ground+1.37,z);wheel.rotation.y=Math.PI/2;hoist.add(wheel);
       const rope=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.86,5),iron);rope.position.set(x,ground+.9,z);hoist.add(rope);
-      for(const object of hoist.children){object.castShadow=true;object.receiveShadow=true;}group.add(hoist);
+      for(const object of hoist.children){object.castShadow=true;object.receiveShadow=true;}mergeStaticMeshes(THREE,hoist,{mergeShadowFlags:true});group.add(hoist);
     }
     if(['farm','park'].includes(b.type)||pasture)addFarmFence(THREE,group,b,world,HOUSE_STYLES[architectureFor(b.type,b.id,world.seed??0)]||HOUSE_STYLES.modern);
     if(pasture){
@@ -1303,7 +1333,7 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
         const tuft=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),hayMat);
         tuft.position.set(hx,hy,hz);tuft.rotation.set(rx,ry,rz);feeder.add(tuft);
       }
-      feeder.position.set(fx,fh,fz);feeder.traverse(o=>{o.castShadow=true;o.receiveShadow=true;});group.add(feeder);
+      feeder.position.set(fx,fh,fz);feeder.traverse(o=>{o.castShadow=true;o.receiveShadow=true;});mergeStaticMeshes(THREE,feeder,{mergeShadowFlags:true});group.add(feeder);
       // Bebedouro / cocho (hollow trough with real water surface)
       const wx=Math.max(fx+2.0,b.width-1.8),wz=Math.min(b.depth*.28,1.8),wh=surfaceElevation(world,entity.x+wx,entity.y+wz);
       const drinker=new THREE.Group();
@@ -1324,16 +1354,17 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
       const water=new THREE.Mesh(waterGeo,seaWaterMat);
       water.position.set(0,.37,0);
       drinker.add(water);
-      drinker.position.set(wx,wh,wz);drinker.traverse(o=>{o.castShadow=o!==water;o.receiveShadow=true;});group.add(drinker);
+      drinker.position.set(wx,wh,wz);drinker.traverse(o=>{o.castShadow=o!==water;o.receiveShadow=true;});mergeStaticMeshes(THREE,drinker,{mergeShadowFlags:true,filter:m=>m!==water});group.add(drinker);
     }
     if(['market','greengrocer'].includes(b.type)){const fixtures=marketFixtures(THREE,b);group.add(fixtures);group.userData.retailFixtures=fixtures;}
     if(b.type==='bike_rack'){
-      const metal=new THREE.MeshLambertMaterial({color:0x89999e});
+      const metal=new THREE.MeshLambertMaterial({color:0x89999e}),racks=new THREE.Group();
       for(let z=.5;z<b.depth;z++)for(let x=.5;x<b.width;x++){
         const h=surfaceElevation(world,entity.x+x,entity.y+z);
-        for(const dx of [-.18,.18]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.04,.65,.04),metal);rail.position.set(x+dx,h+.325,z);group.add(rail);}
-        const top=new THREE.Mesh(new THREE.BoxGeometry(.4,.04,.04),metal);top.position.set(x,h+.65,z);group.add(top);
+        for(const dx of [-.18,.18]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.04,.65,.04),metal);rail.position.set(x+dx,h+.325,z);racks.add(rail);}
+        const top=new THREE.Mesh(new THREE.BoxGeometry(.4,.04,.04),metal);top.position.set(x,h+.65,z);racks.add(top);
       }
+      mergeStaticMeshes(THREE,racks);group.add(racks);
     }
     if(b.type==='park'){
       const parkDecor=new THREE.Group();
@@ -1371,7 +1402,7 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
         bench.rotation.y=seat===0?Math.PI/2:-Math.PI/2;
         parkDecor.add(bench);
       }
-      mergeStaticMeshes(THREE,parkDecor,{filter:m=>!m.material?.map});group.add(parkDecor);renderer.parkPalmWindDecorations.set(entity.id,palmCrowns);
+      mergeStaticMeshes(THREE,parkDecor,{recursive:true,mergeShadowFlags:true,filter:m=>!m.userData?.skipStaticMerge&&!m.material?.map});group.add(parkDecor);renderer.parkPalmWindDecorations.set(entity.id,palmCrowns);
     }
     group.userData.sheds = [];
     if (['quarry', 'farm'].includes(b.type)) {
@@ -1395,6 +1426,7 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
           const roof=new THREE.Mesh(new THREE.ConeGeometry(.67,.3,4),roofMaterial);roof.position.set(0,CITY_FLOOR_HEIGHT+.12,0);roof.rotation.y=Math.PI/4;shed.add(roof);
           if(seed%2===0){const crest=new THREE.Mesh(new THREE.BoxGeometry(.18,.08,.18),new THREE.MeshLambertMaterial({color:style.accent}));crest.position.set(0,CITY_FLOOR_HEIGHT+.3,0);shed.add(crest);}
         }
+        mergeStaticMeshes(THREE,shed,{mergeShadowFlags:true});
         group.add(shed);
         group.userData.sheds.push({ unit, mesh: shed });
       };

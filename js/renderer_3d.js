@@ -6900,11 +6900,16 @@ export class RCT3DRenderer {
       this._terrainFarmSignatureCache={city,structureRevision:city?.structureRevision||0,grassValue:grassExclusionSignature(city?.buildings||[])};
     }
     const footprint=cachedConstructionFootprint(this,this.cityDevelopment),siteCells=footprint.cells;
-    const groundPaint=(city?.justice?.art||[]).filter(piece=>!piece.entity.destroyed&&piece.support?.kind==='street-graffiti'&&piece.support.surface==='ground').flatMap(piece=>{
-      const cells=[],largura=Math.max(1,piece.support.tileWidth||1),altura=Math.max(1,piece.support.tileHeight||1);
-      for(let dy=0;dy<altura;dy++)for(let dx=0;dx<largura;dx++)cells.push(`${piece.support.tileX+dx},${piece.support.tileY+dy}`);
-      return cells;
-    }).sort();
+    const artRev=city?.justice?.artRevision??0,artLen=city?.justice?.art?.length??0;
+    let groundPaint=this._terrainGroundPaintCache?.value;
+    if(!this._terrainGroundPaintCache||this._terrainGroundPaintCache.city!==city||this._terrainGroundPaintCache.rev!==artRev||this._terrainGroundPaintCache.len!==artLen){
+      groundPaint=(city?.justice?.art||[]).filter(piece=>!piece.entity.destroyed&&piece.support?.kind==='street-graffiti'&&piece.support.surface==='ground').flatMap(piece=>{
+        const cells=[],largura=Math.max(1,piece.support.tileWidth||1),altura=Math.max(1,piece.support.tileHeight||1);
+        for(let dy=0;dy<altura;dy++)for(let dx=0;dx<largura;dx++)cells.push(`${piece.support.tileX+dx},${piece.support.tileY+dy}`);
+        return cells;
+      }).sort();
+      this._terrainGroundPaintCache={city,rev:artRev,len:artLen,value:groundPaint};
+    }
     const grassSignature=`${this._terrainFarmSignatureCache.grassValue}|sites:${footprint.signature}|paint:${groundPaint.join(';')}|graze:${city?.fauna?.grazeRevision||0}`;
     if(this._grassCoverageCity!==city||this._grassCoverageSignature!==grassSignature){
       this._grassCoverageCity=city;this._grassCoverageSignature=grassSignature;
@@ -8284,8 +8289,12 @@ export class RCT3DRenderer {
     const distInstCamX = Math.abs(curCamTileX - (this.lastInstCamTileX ?? -9999));
     const distInstCamY = Math.abs(curCamTileY - (this.lastInstCamTileY ?? -9999));
     const zoomDelta = Math.abs(this.zoom - (this.lastInstZoom ?? -1));
-    const entityCountChanged = visibleEntities.length !== (this.lastInstVisibleCount ?? -1);
-    const shouldUpdateStaticInstances = distInstCamX >= 2 || distInstCamY >= 2 || zoomDelta > 0.04 || entityCountChanged || this._forceInstUpdate;
+    const worldRevChanged = (world.revision ?? 0) !== (this._lastInstWorldRev ?? -1);
+    const structureRevChanged = (this.cityDevelopment?.city?.structureRevision ?? 0) !== (this._lastInstStructureRev ?? -1);
+    this._staticRefreshFrames = (this._staticRefreshFrames || 0) + 1;
+    const periodicStaticRefresh = this._staticRefreshFrames >= 60;
+    const shouldUpdateStaticInstances = distInstCamX >= 2 || distInstCamY >= 2 || zoomDelta > 0.04 || worldRevChanged || structureRevChanged || periodicStaticRefresh || this._forceInstUpdate;
+    let staticSeenCount = 0;
 
     let oakCount = 0;
     let tropicalTreeBloomCount=0;
@@ -8363,6 +8372,7 @@ export class RCT3DRenderer {
       const e = visibleEntities[i];
       if (!e || e.destroyed || !e.properties?.render || e.properties.cityBuilding||e.properties.cityVehicle||e.properties.cityNest||e.properties.campaignDecoration) continue;
       const cachedClass=entityRenderClasses.get(e);
+      if(cachedClass?.static)staticSeenCount++;
       if(!shouldUpdateStaticInstances&&cachedClass?.static&&cachedClass.properties===e.properties&&cachedClass.render===e.properties.render){
         if(e.x<this.renderedMinTx-entityCullMargin||e.x>this.renderedMaxTx+.99+entityCullMargin||e.y<this.renderedMinTy-entityCullMargin||e.y>this.renderedMaxTy+.99+entityCullMargin)continue;
         if(knownZones&&!knownZones.has(`${Math.floor(e.x/zoneSz)}_${Math.floor(e.y/zoneSz)}`))continue;
@@ -9645,9 +9655,15 @@ export class RCT3DRenderer {
     this.lastInstCamTileX = curCamTileX;
     this.lastInstCamTileY = curCamTileY;
     this.lastInstZoom = this.zoom;
-    this.lastInstVisibleCount = visibleEntities.length;
+    this._lastInstWorldRev = world.revision ?? 0;
+    this._lastInstStructureRev = this.cityDevelopment?.city?.structureRevision ?? 0;
+    this._lastInstStaticCount = staticSeenCount;
+    this._staticRefreshFrames = 0;
     this._forceInstUpdate = false;
+  } else if (staticSeenCount !== (this._lastInstStaticCount ?? -1)) {
+    this._forceInstUpdate = true;
   }
+    this.lastInstVisibleCount = visibleEntities.length;
 
     this.cityCitizenBatches.end();
     this.cityCitizenModels.end();
@@ -9713,7 +9729,8 @@ export class RCT3DRenderer {
       }
       this._lightBlockersCache={rev:blockerRev,blockers};
     }
-    this.nightLighting?.update(this.nightLightPool,activeCam,this.scene,this._lightBlockersCache.blockers);
+    const sceneRev=`${this.scene.children.length}:${this.cityMeshVisualRevision||0}:${simCity?.structureRevision||0}:${this.terrainChunks?.size||0}`;
+    this.nightLighting?.update(this.nightLightPool,activeCam,this.scene,this._lightBlockersCache.blockers,blockerRev,sceneRev);
     const shadowNow=performance.now(),shadowCameraDx=this.camX-this._lastShadowRefreshCamX,shadowCameraDy=this.camY-this._lastShadowRefreshCamY;
     this._shadowFramesSinceRefresh++;
     // A time-only cadence can refresh every single frame when rendering itself
@@ -9721,7 +9738,8 @@ export class RCT3DRenderer {
     // require a dozen frames between passes on a slow device; a substantial
     // camera move still refreshes the map immediately.
     const shadowCameraMoved=!Number.isFinite(this._lastShadowRefreshCamX)||shadowCameraDx*shadowCameraDx+shadowCameraDy*shadowCameraDy>=9;
-    if(this.shadowsEnabled&&(this.watercraftShadowDirty||shadowCameraMoved||shadowNow-this._lastShadowRefreshAt>=1000&&this._shadowFramesSinceRefresh>=12)){
+    const watercraftShadowReady=this.watercraftShadowDirty&&shadowNow-this._lastShadowRefreshAt>=250&&this._shadowFramesSinceRefresh>=4;
+    if(this.shadowsEnabled&&(watercraftShadowReady||shadowCameraMoved||shadowNow-this._lastShadowRefreshAt>=1000&&this._shadowFramesSinceRefresh>=12)){
       this.renderer.shadowMap.needsUpdate=true;this.watercraftShadowDirty=false;this._lastShadowRefreshAt=shadowNow;this._shadowFramesSinceRefresh=0;this._lastShadowRefreshCamX=this.camX;this._lastShadowRefreshCamY=this.camY;
     }
     const dofOpt=this.graphicOptions?.dofStrength||"HIGH";

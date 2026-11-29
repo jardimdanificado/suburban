@@ -17,8 +17,25 @@ function produceTexture(THREE,palette,seed){
  ctx.globalAlpha=1;const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;return texture;
 }
 
+ const updateProduce=(produce,THREE,vendor,business,seed)=>{
+  const stock=Object.entries(vendor?.stock||{}).filter(([,quantity])=>quantity>0).sort((a,b)=>b[1]-a[1]);
+  const preferred=business?.type==='greengrocer'?['frutas','verduras','maca','goiaba','tomate','banana']:business?.type==='bakery'?['pao','bolo','biscoito']:business?.type==='publisher'?['livros','panfletos']:business?.type==='clothing_store'||business?.type==='thrift_store'?['roupas','tecido']:business?.type==='artisan'?['cestas','moveis']:business?.type==='restaurant'?['refeicoes','pao','frutas']:[];
+  let goods=stock.map(([good])=>good).filter(good=>preferred.includes(good));if(!goods.length)goods=preferred.length?preferred:stock.map(([good])=>good);
+  const firstGood=String(goods[0]||'').toLocaleLowerCase('pt-BR'),palette=GOODS_COLORS[goods[0]]||Object.entries(GOODS_COLORS).find(([key])=>key!=='default'&&firstGood.includes(key))?.[1]||GOODS_COLORS.default;
+  const productCount=Math.min(11,stock.reduce((sum,[,quantity])=>sum+quantity,0));
+  const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),scale=new THREE.Vector3(),color=new THREE.Color(),quat=new THREE.Quaternion();
+  for(let i=0;i<productCount;i++){
+    const row=i<6?0:1,col=i%6,x=-.31+col*.124,z=row===0?.01:.25,y=.94+(row===0?0:.02),c=palette[(i+(seed>>>7))%palette.length];
+    position.set(x,y,z);scale.setScalar(.72+(i%3)*.12);matrix.compose(position,quat,scale);
+    produce.setMatrixAt(i,matrix);produce.setColorAt(i,color.setHex(c));
+  }
+  produce.count=productCount;produce.visible=productCount>0;
+  if(productCount>0){produce.instanceMatrix.needsUpdate=true;if(produce.instanceColor)produce.instanceColor.needsUpdate=true;}
+  return {palette,stockCount:stock.length};
+ };
+
 function stallGroup(THREE,site,vendor,business){
- const group=new THREE.Group(),seed=hashValue(`${site.id}:${vendor.businessId}`),variant=seed%4,wood=variant===1?0x674c37:variant===2?0x75513a:0x835c3d,trim=variant===3?0xf0d9ad:0xe6d1ad,canopy=TYPE_COLORS[business?.type]||AWNING_COLORS[seed%AWNING_COLORS.length],accent=AWNING_COLORS[(seed>>>5)%AWNING_COLORS.length],products=[];
+ const group=new THREE.Group(),seed=hashValue(`${site.id}:${vendor.businessId}`),variant=seed%4,wood=variant===1?0x674c37:variant===2?0x75513a:0x835c3d,trim=variant===3?0xf0d9ad:0xe6d1ad,canopy=TYPE_COLORS[business?.type]||AWNING_COLORS[seed%AWNING_COLORS.length],accent=AWNING_COLORS[(seed>>>5)%AWNING_COLORS.length];
  const box=(w,h,d,x,y,z,color)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;};
 
  // Folded striped cloth, scalloped front valance, and light timber frame.
@@ -36,18 +53,11 @@ function stallGroup(THREE,site,vendor,business){
  }
  box(.22,.16,.2,-.34,.83,-.24,0x79543a);box(.12,.1,.12,-.34,.96,-.24,variant%2?0xb6a06c:0x67828a);
 
- const stock=Object.entries(vendor?.stock||{}).filter(([,quantity])=>quantity>0).sort((a,b)=>b[1]-a[1]);
- const preferred=business?.type==='greengrocer'?['frutas','verduras','maca','goiaba','tomate','banana']:business?.type==='bakery'?['pao','bolo','biscoito']:business?.type==='publisher'?['livros','panfletos']:business?.type==='clothing_store'||business?.type==='thrift_store'?['roupas','tecido']:business?.type==='artisan'?['cestas','moveis']:business?.type==='restaurant'?['refeicoes','pao','frutas']:[];
- let goods=stock.map(([good])=>good).filter(good=>preferred.includes(good));if(!goods.length)goods=preferred.length?preferred:stock.map(([good])=>good);
- const firstGood=String(goods[0]||'').toLocaleLowerCase('pt-BR'),palette=GOODS_COLORS[goods[0]]||Object.entries(GOODS_COLORS).find(([key])=>key!=='default'&&firstGood.includes(key))?.[1]||GOODS_COLORS.default;
- const productCount=Math.min(11,stock.reduce((sum,[,quantity])=>sum+quantity,0));
- for(let i=0;i<productCount;i++){
-  const row=i<6?0:1,col=i%6,x=-.31+col*.124,z=row===0?.01:.25,y=.94+(row===0?0:.02),color=palette[(i+(seed>>>7))%palette.length];
-  products.push({x,y,z,color,scale:.72+(i%3)*.12});
- }
- const productMap=produceTexture(THREE,palette,seed),productGeometry=new THREE.DodecahedronGeometry(.105,0),produce=new THREE.InstancedMesh(productGeometry,new THREE.MeshLambertMaterial({color:0xffffff,map:productMap,flatShading:true}),products.length),matrix=new THREE.Matrix4(),position=new THREE.Vector3(),scale=new THREE.Vector3(),color=new THREE.Color();
- products.forEach((product,index)=>{position.set(product.x,product.y,product.z);scale.setScalar(product.scale);matrix.compose(position,new THREE.Quaternion(),scale);produce.setMatrixAt(index,matrix);produce.setColorAt(index,color.setHex(product.color));});
- produce.instanceMatrix.needsUpdate=true;if(produce.instanceColor)produce.instanceColor.needsUpdate=true;produce.castShadow=true;produce.receiveShadow=true;group.add(produce);group.userData.marketProduceTexture=productMap;
+ const productGeometry=new THREE.DodecahedronGeometry(.105,0),produce=new THREE.InstancedMesh(productGeometry,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),11);
+ const {palette,stockCount}=updateProduce(produce,THREE,vendor,business,seed);
+ const productMap=produceTexture(THREE,palette,seed);
+ produce.material.map=productMap;produce.material.needsUpdate=true;
+ produce.castShadow=true;produce.receiveShadow=true;group.add(produce);group.userData.marketProduceTexture=productMap;group.userData.produceMesh=produce;
 
  // A painted shop sign makes neighboring vendors read as distinct businesses.
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');
@@ -57,7 +67,7 @@ function stallGroup(THREE,site,vendor,business){
  const texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(.86,.22),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));sign.position.set(0,1.58,.405);sign.userData.marketSignTexture=texture;sign.userData.skipStaticMerge=true;group.add(sign);
  for(const x of [-.48,.48]){box(.07,.12,.07,x,1.59,.4,wood);box(.06,.06,.06,x,1.68,.4,accent);}
- mergeStaticMeshes(THREE,group);group.userData.marketSignTexture=texture;group.userData.marketStockCount=stock.length;group.userData.marketSeed=seed;return group;
+ mergeStaticMeshes(THREE,group);group.userData.marketSignTexture=texture;group.userData.marketStockCount=stockCount;group.userData.marketSeed=seed;return group;
 }
 
 export function advertiserGroup(THREE,vendor,business){
@@ -77,9 +87,10 @@ export function syncStreetMarketStalls(renderer,THREE,world){
  const open=city&&city.hour>=8&&city.hour<17&&city.economy.streetMarketsDay===city.day;
  if(open)for(const site of markets)for(const vendor of site.vendors||[]){
   const id=`${site.id}:${vendor.businessId}`;active.add(id);const x=vendor.position.x,y=vendor.position.y;
-  let mesh=renderer.streetMarketStallMeshes.get(id);const business=city.building(vendor.businessId),retail=RETAIL_TYPES.has(business?.type),signature=`${vendor.name}:${business?.type||''}:${retail}:${city.day}:${vendor.stockRevision||0}`;
+  let mesh=renderer.streetMarketStallMeshes.get(id);const business=city.building(vendor.businessId),retail=RETAIL_TYPES.has(business?.type),signature=`${vendor.name}:${business?.type||''}:${retail}:${city.day}`,stockRev=vendor.stockRevision||0;
   if(mesh&&mesh.userData.signature!==signature){renderer.scene.remove(mesh);mesh.traverse(o=>{o.geometry?.dispose();if(o!==mesh&&o.material?.map===mesh.userData.marketSignTexture)o.material.dispose();else o.material?.dispose();o.userData.marketSignTexture?.dispose();o.userData.marketAdTexture?.dispose();});mesh.userData.marketProduceTexture?.dispose();mesh.userData.marketAdTexture?.dispose();renderer.streetMarketStallMeshes.delete(id);mesh=null;}
-  if(!mesh){mesh=retail?stallGroup(THREE,site,vendor,business):advertiserGroup(THREE,vendor,business);mesh.userData.signature=signature;renderer.streetMarketStallMeshes.set(id,mesh);renderer.scene.add(mesh);}
+  if(!mesh){mesh=retail?stallGroup(THREE,site,vendor,business):advertiserGroup(THREE,vendor,business);mesh.userData.signature=signature;mesh.userData.stockRevision=stockRev;renderer.streetMarketStallMeshes.set(id,mesh);renderer.scene.add(mesh);}
+  else if(retail&&mesh.userData.stockRevision!==stockRev&&mesh.userData.produceMesh){updateProduce(mesh.userData.produceMesh,THREE,vendor,business,mesh.userData.marketSeed);mesh.userData.stockRevision=stockRev;}
   const dx=site.x-x,dy=site.y-y,angle=Math.hypot(dx,dy)>.1?Math.atan2(dx,dy):((hashValue(id)%4)*Math.PI/2);
   // Keep the real vendor at their assigned spot, just behind the counter.
   // The stall faces inward toward the market gathering point.

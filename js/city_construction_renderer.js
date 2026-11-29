@@ -1,6 +1,7 @@
 import {constructionSiteCells} from './city_site_footprints.js';
 import {cornerHeight,surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {caribbeanGroundSurfaceTextures} from './caribbean_pixel_materials.js?v=ground-realism-2';
+import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 
 // Construction visuals cover the terrain without changing its navigation tiles.
 function addFarmSoil(THREE,world,cells,site){
@@ -106,6 +107,7 @@ export function syncConstructionSites(renderer,THREE,world,development){
   if(project.service==='road'||project.service==='road-repair')addConstructionPerimeter(THREE,world,site,cells,true);
   else addFarmSoil(THREE,world,cells,site);
   if(project.service==='building'){const materials=addConstructionPerimeter(THREE,world,site,cells);addConstructionMaterials(THREE,site,world,cells,materials);}
+  mergeStaticMeshes(THREE,site,{recursive:true,mergeShadowFlags:true,filter:m=>!m.material?.map});
   renderer.registerSurfaceMaterials?.(site);
   renderer.scene.add(site);renderer.constructionMeshes.set(project.id,site);
  }

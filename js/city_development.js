@@ -377,7 +377,8 @@ export class CityDevelopment {
     // A full urban catalogue must never stop the search for agricultural land.
     if (stock.urban >= count && stock.rural >= ruralTarget) return;
     if (this.nextPlotSearchAt > this.city.minute) return;
-    this.nextPlotSearchAt = this.city.minute + (this.city.fastForward?(this.city.fastForward2?360+(this.city.day%361):180+(this.city.day%181)):60);
+    const urgentPlotGap = stock.urban < 2 || stock.rural < 1;
+    this.nextPlotSearchAt = this.city.minute + (urgentPlotGap ? 60 : (this.city.fastForward?(this.city.fastForward2?360+(this.city.day%361):180+(this.city.day%181)):60));
     const budget = this.hasSearchedPlots ? 24 : 96;
     this.hasSearchedPlots = true;
     const ruralSizes = [[10, 10], [8, 12], [12, 12], [16, 12], [8, 8]];

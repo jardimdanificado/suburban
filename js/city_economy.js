@@ -354,13 +354,10 @@ export class CityEconomy {
       const service = this.serviceInvestment.demand(type,wasteServiceDemand);
       items.push({type,crop:null,score:service.score,required:service.work,supply:service.capacity,stock:0,reason:`${service.count} ${type==='cleaner'?'banheiros sujos ou focos de fezes':type==='builder'?'obras pendentes':'unidades de lixo para atender'}; ${service.staff} profissionais; ${service.work} minutos de trabalho pendente`});
     }
+    const unemployedAdults=activeCitizens.filter(c=>this.city.society.isAdult(c)&&!c.custody&&!c.jobId&&!c.businessIds.length&&!this.city.politics.officeHolder(c)).length;
     for (const type of ['market', 'greengrocer', 'bakery', 'restaurant']) {
       const count = businessCounts.get(type)||0;
-      // Retail capacity should grow only after its service area exists. A
-      // forced minimum of one opened markets and groceries in tiny towns
-      // already fully served by the public refectory, leaving them with wages
-      // and restocking costs but no customers.
-      const target = type==='restaurant'?Math.floor(wealthy/96):Math.floor(population / ({market:150,greengrocer:120,bakery:256}[type]||120));
+      const target = type==='restaurant'?Math.floor(wealthy/64):Math.floor(population / ({market:100,greengrocer:90,bakery:140}[type]||100));
       const shortage = Math.max(0, target - count);
       items.push({ type, crop: null, score: shortage ? ({ market: 90, greengrocer: 85, bakery: 80, restaurant: 74 })[type] + shortage * 10 : 0, reason: type==='restaurant'?`${wealthy} moradores têm renda para refeições preparadas`:count ? 'População e capacidade de atendimento' : 'Este tipo de comércio ainda não existe' });
     }
@@ -392,11 +389,11 @@ export class CityEconomy {
     for(const [type,needed,reason]of [['police_station',this.city.justice?.cases.some(c=>['unreported','reporting','reported','investigating','arrest-requested'].includes(c.status)),'Atendimento e investigação de ocorrências'],['jail',this.city.justice?.cases.some(c=>(['arrested','arrest-requested'].includes(c.status)||c.status==='convicted'&&c.sentence?.completedAt==null&&c.sentence?.suspendedAt==null)&&!c.rule.fineOnly),'Custódia de pessoas presas'],['courthouse',this.city.justice?.cases.some(c=>['charged','trial'].includes(c.status)),'Julgamento de processos criminais']])if(needed){const count=activeBuildingCounts.get(type)||0;items.push({type,crop:null,score:count?0:240,required:1,supply:count,stock:0,reason});}
     for (const [type,spec] of Object.entries(INDUSTRIES)) {
       if(type==='composting')continue;
-      if(type==='bar'){const count=businessCounts.get(type)||0;items.push({type,crop:null,score:count?0:activeAdults>=24?Math.min(150,90+activeAdults*.2):0,required:activeAdults>=24?1:0,supply:count,stock:stockByGood.get('cerveja')||0,reason:'Ponto de encontro para conversar, relaxar e consumir bebidas de marcas locais.'});continue;}
-      if(['cycle_shop','sports_shop','cycle_workshop','bicycle_rental'].includes(type)){const count=businessCounts.get(type)||0,target=type==='bicycle_rental'?Math.max(1,Math.ceil(population/400)):Math.max(1,Math.ceil(population/300));items.push({type,crop:null,score:count<target?110:0,required:target,supply:count,stock:0,reason:'Mobilidade individual: bicicletas, patins, lojas, aluguel e reparos.'});continue;}
+      if(type==='bar'){const count=businessCounts.get(type)||0,target=activeAdults>=24?Math.max(1,Math.floor(activeAdults/120)):0;items.push({type,crop:null,score:count<target?Math.min(150,90+activeAdults*.2):0,required:target,supply:count,stock:stockByGood.get('cerveja')||0,reason:'Ponto de encontro para conversar, relaxar e consumir bebidas de marcas locais.'});continue;}
+      if(['cycle_shop','sports_shop','cycle_workshop','bicycle_rental'].includes(type)){const count=businessCounts.get(type)||0,target=type==='bicycle_rental'?Math.max(1,Math.ceil(population/220)):Math.max(1,Math.ceil(population/180));items.push({type,crop:null,score:count<target?110:0,required:target,supply:count,stock:0,reason:'Mobilidade individual: bicicletas, patins, lojas, aluguel e reparos.'});continue;}
       if(type==='boat_workshop'){const damaged=[...this.city.vehicles.units.values()].filter(v=>v.boatClass&&v.active&&!v.scrapped&&v.condition<85).length,count=businessCounts.get(type)||0;items.push({type,crop:null,score:damaged&&!count?120:0,required:damaged?1:0,supply:count,stock:0,reason:'Manutenção das embarcações avariadas da cidade.'});continue;}
-      if(type==='boat_shop'){const count=businessCounts.get(type)||0;items.push({type,crop:null,score:count?0:125,required:1,supply:count,stock:['canoe','launch','ferry','cargo'].reduce((n,g)=>n+(stockByGood.get(g)||0),0),reason:'Venda de embarcações produzidas nos estaleiros locais.'});continue;}
-      if(type==='domestic_trader'||type==='import_exporter'){const firms=businessesByType.get(type)||[],activeTrade=type==='domestic_trader'?businesses.length>=5:(this.externalTrade?.imports||0)+(this.externalTrade?.sales||0)>0||Object.values(this.market||{}).some(row=>row.demand>0);items.push({type,crop:null,score:firms.length?0:activeTrade?115:0,required:activeTrade?1:0,supply:firms.length,stock:0,reason:spec.impact});continue;}
+      if(type==='boat_shop'){const count=businessCounts.get(type)||0,target=Math.max(1,Math.floor(population/300));items.push({type,crop:null,score:count<target?125:0,required:target,supply:count,stock:['canoe','launch','ferry','cargo'].reduce((n,g)=>n+(stockByGood.get(g)||0),0),reason:'Venda de embarcações produzidas nos estaleiros locais.'});continue;}
+      if(type==='domestic_trader'||type==='import_exporter'){const firms=businessesByType.get(type)||[],target=type==='domestic_trader'?Math.max(1,Math.floor(businesses.length/25)):Math.max(1,Math.floor(population/300)),activeTrade=type==='domestic_trader'?businesses.length>=5:(this.externalTrade?.imports||0)+(this.externalTrade?.sales||0)>0||Object.values(this.market||{}).some(row=>row.demand>0);items.push({type,crop:null,score:firms.length<target&&activeTrade?115:0,required:activeTrade?target:0,supply:firms.length,stock:0,reason:spec.impact});continue;}
       if(type==='research_institute'){const demand=this.city.politics.getResearch().demand();items.push({type,crop:null,...demand,stock:0,reason:spec.impact});continue;}
       const firms=businessesByType.get(type)||[];
       const alcoholShares={alcool:.36,cerveja:.36,vinho:.18,tequila:.10};
@@ -406,7 +403,9 @@ export class CityEconomy {
       const supply=firms.reduce((n,b)=>n+Math.max(1,b.workers.length)*240/spec.labor*Object.values(spec.outputs).reduce((a,v)=>a+v,0),0);
       const inputAvailability=Object.entries(spec.inputs).length?Object.entries(spec.inputs).reduce((n,[g,q])=>n+Math.min(2,(stockByGood.get(g)||0)/Math.max(1,q*6)),0)/Object.keys(spec.inputs).length:1;
       const chainBonus=!firms.length&&(needed>0||Object.keys(spec.inputs).length&&inputAvailability>.8)?Math.min(70,needed*.3+inputAvailability*25):0;
-      const score=type==='clothing_store'?(firms.length>=Math.max(1,Math.ceil(population/300))?0:55):type==='laundromat'?Math.max(0,110-firms.length*90):type==='thrift_store'?Math.max(0,95-firms.length*75):type==='bank' ? firms.length?0:65 : Math.min(160,Math.max(0,needed-stock-supply*.5)+(firms.length?0:25)+chainBonus);
+      const exportGrowth=unemployedAdults>4&&firms.length>0&&firms.every(b=>b.balance>=b.wage*60&&b.workers.length>=(b.jobs||0))&&!['bank','office_tower'].includes(type)?65:0;
+      const bankTarget=Math.max(3,Math.ceil(population/150));
+      const score=type==='clothing_store'?(firms.length>=Math.max(1,Math.ceil(population/180))?0:75):type==='laundromat'?Math.max(0,Math.ceil(population/180)-firms.length)*70:type==='thrift_store'?Math.max(0,Math.ceil(population/180)-firms.length)*65:type==='bank' ? (firms.length<bankTarget?75:0) : Math.max(exportGrowth,Math.min(160,Math.max(0,needed-stock-supply*.5)+(firms.length?0:25)+chainBonus));
       items.push({type,crop:null,score,required:Math.ceil(needed),supply:Math.floor(supply),stock,reason:spec.impact});
     }
     for(const item of items) if(ESSENTIAL_SERVICES.has(item.type)) item.response=this.serviceInvestment.decisions.get(item.type);
@@ -585,61 +584,100 @@ export class CityEconomy {
     }
     return false;
   }
+  expandBusinesses() {
+    const city=this.city;
+    const activeExpansions=new Set(city.development.projects.filter(p=>!p.cancelled&&p.status!=='completed'&&p.service==='expansion').map(p=>p.buildingId));
+    const demandsByType=new Map(this.demands.map(d=>[`${d.type}:${d.crop||''}`,d.score]));
+    let expanded=false;
+    for(const b of this.businesses){
+      if(b.constructionKind!=='building'||b.floors>=6||activeExpansions.has(b.id)||b.officeTenantOf)continue;
+      if(b.jobs<=0||(b.workers?.length||0)<b.jobs)continue;
+      const owner=this.citizen(b.ownerId);if(!owner||!b.units?.length||!b.units.every(u=>u.ownerId===owner.accountId))continue;
+      const score=demandsByType.get(`${b.type}:${b.type==='farm'?b.crop:''}`)||0;
+      if(score<45&&b.totalRevenue<=b.totalExpenses)continue;
+      const cells=b.width*b.depth,cost=cells*(2*this.goods.pedra.price+city.currency.price(12000)),reserve=this.city.fiscal?.businessReserve(b)??city.currency.price(20000);
+      if(b.balance<cost+reserve){
+        const transfer=Math.min(cost+reserve-b.balance,Math.max(0,owner.balance-city.welfare.subsistenceFloor(owner)-city.currency.price(5000)));
+        if(transfer>0)city.transfer(owner.accountId,b.accountId,transfer,'Aporte para ampliação da empresa',{buildingId:b.id});
+      }
+      if(b.balance>=cost+reserve&&city.transfer(b.accountId,owner.accountId,cost,'Reserva para ampliação da empresa',{buildingId:b.id})){
+        const project=city.development.beginExpansion(owner.accountId,b.id,{floors:1});
+        if(project){expanded=true;break;}
+        city.transfer(owner.accountId,b.accountId,cost,'Estorno de ampliação não iniciada',{buildingId:b.id});
+      }
+    }
+    return expanded;
+  }
   invest() {
     if(!reducedCadence(this.city,this,'business-investment',240,360,`${this.city.buildings.length}:${this.businesses.length}:${this.city.citizens.length}:${this.city.development.projects.length}`))return false;
     const profile=this.city.profileDiagnostics?{}:null;this.lastInvestmentSearchProfile=profile;
-    let stage='demandMs',mark=profile?performance.now():0;
+    let stage='demandMs',mark=profile?performance.now():0,anyStarted=false;
     const nextStage=name=>{if(profile){const now=performance.now();if(stage)profile[stage]=(profile[stage]||0)+now-mark;stage=name;mark=now;}};
     const finishSiteSearch=beginBuildingSiteSearch(this.city,profile?(profile.siteSearch={}):null);
     try {
       this.updateDemand();nextStage('officeSearchMs');
       // Give the first viable food retailer access to private bank liquidity
       // before office and production projects compete for it.
-      if(this.demands.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30)&&bootstrapEnterprise(this))return true;
-      const officeStarted=this.investInOfficeBusiness();
-      if(officeStarted)return true;
+      if(this.demands.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30)&&bootstrapEnterprise(this))anyStarted=true;
+      if(this.investInOfficeBusiness())anyStarted=true;
       // Construction and transport must be staffed before the first factories can receive their materials.
       nextStage('developmentBanksMs');this.city.bank.developmentBanks();
       nextStage('extractionInvestmentMs');const extractionStarted=!this.city.fastForward||reducedCadence(this.city,this,'quarry-expansion',120,180,`${this.city.buildings.length}:${this.city.development.projects.length}:${this.city.quarryRevision||0}`)?this.serviceInvestment.invest({types:['quarry']}):false;
       nextStage('initialServicesMs');const firstServices=this.serviceInvestment.invest({initialOnly:true})||extractionStarted;
+      if(firstServices)anyStarted=true;
       // Initial chains have their own funded rollout before expanding established sectors.
-      nextStage('civicInvestmentMs');if(planCivicServices(this.city))return true;
-      nextStage('oilInvestmentMs');if(investOilChain(this))return true;
-      nextStage('productionInvestmentMs');if(investProductionPlan(this)||firstServices)return true;
-      nextStage('bootstrapMs');if(bootstrapEnterprise(this))return true;
+      nextStage('civicInvestmentMs');if(planCivicServices(this.city))anyStarted=true;
+      nextStage('oilInvestmentMs');if(investOilChain(this))anyStarted=true;
+      nextStage('productionInvestmentMs');if(investProductionPlan(this))anyStarted=true;
+      nextStage('bootstrapMs');if(bootstrapEnterprise(this))anyStarted=true;
       nextStage('essentialServicesMs');const essentialStarted=this.serviceInvestment.invest();
+      if(essentialStarted)anyStarted=true;
       nextStage('refreshDemandMs');this.updateDemand();nextStage('privateFoundingMs');
       const privateStart=performance.now();
       const investors = this.city.citizens.filter(c => !c.playerManaged && this.city.society.isAdult(c) && !this.city.politics.officeHolder(c) && c.businessIds.length < 10).sort((a, b) => b.balance * (.8 + (b.traits?.riskTolerance ?? .5) * .4) - a.balance * (.8 + (a.traits?.riskTolerance ?? .5) * .4) || a.id - b.id);
       const opportunities = this.demands.filter(d => d.score >= 30).map(d => ({ ...d, priority: d.score * (.9 + this.city.random() * .2) })).sort((a, b) => b.priority - a.priority);
       const businesses = this.businesses;
       const activeProjects = this.city.development.projects.filter(p => p.status !== 'completed' && !p.cancelled);
+      const banks=this.city.bank.available();
+      const withdrawSavings=(c,target)=>{if(!banks.length||c.balance>=target)return;for(const bank of banks){const dep=this.city.bank.deposits.get(`deposit:${bank.id}:${c.accountId}`)?.balance||0;if(dep>0)this.city.bank.withdraw(bank,c.accountId,Math.min(target-c.balance,dep));if(c.balance>=target)break;}};
+      let privateOpened=0;
       for (const opportunity of opportunities) {
-        if(performance.now()-privateStart>12)break;
+        if(privateOpened>=2||performance.now()-privateStart>12)break;
         if(ESSENTIAL_SERVICES.has(opportunity.type))continue;
         const same = [];
         for (const b of businesses) if (b.type === opportunity.type && (opportunity.type !== 'farm' || b.crop === opportunity.crop)) same.push(b);
         for (const p of activeProjects) if (p.type === opportunity.type && (opportunity.type !== 'farm' || p.crop === opportunity.crop)) same.push(p);
         if (same.some(b => b.status) || (same.length && opportunity.score < 60)) continue;
-        const starter=investors.find(c=>!c.jobId&&!c.businessIds.length&&!c.startupProjectId);
         const rawLot=this.city.development.plots.find(p=>p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&(opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=8&&p.depth<=8&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type))));
-        if(starter&&rawLot&&opportunity.score>=60){const budget=rawLot.price+this.quote(opportunity.type)+this.city.currency.price(39000);let loan=null;for(const bank of this.city.bank.available()){const need=Math.max(0,budget-starter.balance);if(need)loan=this.city.bank.lendForBusiness(bank,starter,need,{type:opportunity.type,score:opportunity.score,budget});if(loan||!need)break;}if(starter.balance>=budget){const project=this.foundBusiness(starter.id,opportunity.type,opportunity.crop);if(project){if(loan)loan.projectId=project.id;return true;}}if(loan)this.city.bank.cancelBusinessLoan(loan);}
+        if(rawLot&&opportunity.score>=60&&banks.length){
+          const budget=rawLot.price+this.quote(opportunity.type)+this.city.currency.price(39000);
+          const candidates=investors.filter(c=>!c.startupProjectId&&c.creditAllowed!==false).sort((a,b)=>Number(!!a.jobId)-Number(!!b.jobId)||a.businessIds.length-b.businessIds.length||b.balance-a.balance).slice(0,6);
+          let openedWithLoan=false;
+          for(const starter of candidates){
+            withdrawSavings(starter,budget);
+            let loan=null;const need=Math.max(0,budget-starter.balance);
+            if(need)for(const bank of banks){loan=this.city.bank.lendForBusiness(bank,starter,need,{type:opportunity.type,score:opportunity.score,budget});if(loan)break;}
+            if(starter.balance>=budget){const project=this.foundBusiness(starter.id,opportunity.type,opportunity.crop);if(project){if(loan)loan.projectId=project.id;anyStarted=true;privateOpened++;openedWithLoan=true;break;}}
+            if(loan)this.city.bank.cancelBusinessLoan(loan);
+          }
+          if(openedWithLoan)continue;
+        }
         const threshold=this.quote(opportunity.type)+this.city.currency.price(15000);
-        const banks=this.city.bank.available();
-        const borrower=investors.find(c=>c.balance<threshold && c.balance>threshold*.4);
-        if(borrower && banks.length) { this.city.bank.withdraw(banks[0],borrower.accountId,Math.min(threshold-borrower.balance,this.city.bank.deposits.get(`deposit:${banks[0].id}:${borrower.accountId}`)?.balance||0)); if(borrower.balance<threshold) this.city.bank.lend(banks[0],borrower.accountId,threshold-borrower.balance); }
         let tried=0;
         for (const investor of investors) {
+          if(++tried>8)break;
+          withdrawSavings(investor,threshold);
           if(investor.balance<threshold)continue;
-          if(++tried>6)break;
-          if (this.foundBusiness(investor.id, opportunity.type, opportunity.crop)) return true;
+          if (this.foundBusiness(investor.id, opportunity.type, opportunity.crop)) {anyStarted=true;privateOpened++;break;}
           if(OFFICE_ONLY_TYPES.has(opportunity.type))break;
         }
       }
+      if(this.expandBusinesses())anyStarted=true;
       nextStage('municipalFoundingMs');
       // The municipality can establish essential services when households cannot finance premises.
       const pending = this.city.development.projects.filter(p => p.accountId === 'treasury' && !p.cancelled && p.status !== 'completed');
-      const buildingSlotsFull = pending.filter(p => !p.service || p.service === 'building').length >= 2;
+      const adultCount=this.city.citizens.filter(c=>!c.entity.destroyed&&this.city.society.isAdult(c)).length;
+      const buildingSlotsFull = pending.filter(p => !p.service || p.service === 'building').length >= Math.max(4,Math.ceil(adultCount/40));
       const needs=this.city.welfare.conditions();
       const stapleFarms=businesses.filter(b=>b.type==='farm'&&!['girassol','trigo'].includes(b.crop)&&!CROPS[b.crop]?.nonFood);
       const pendingStaples=this.city.development.projects.filter(p=>p.type==='farm'&&!['girassol','trigo'].includes(p.crop)&&!p.cancelled&&p.status!=='completed');
@@ -666,7 +704,7 @@ export class CityEconomy {
           if (project) return true;
         }
       }
-      return essentialStarted;
+      return anyStarted;
     } finally {finishSiteSearch();nextStage(null);}
   }
   buySeeds(b) {

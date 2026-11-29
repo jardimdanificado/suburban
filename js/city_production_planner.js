@@ -56,7 +56,9 @@ export function productionPlan(economy){
     if(type==='coca_laboratory'&&city.substances?.law('coca')?.regime==='prohibited'||type==='hemp_weaver'&&city.substances?.law('canhamo')?.regime==='prohibited')return;
     const substance=type==='farm'?economy.crops[crop]?.substance:['distillery','brewery','winery','tequila_distillery'].includes(type)?'alcool':type==='coffee_roaster'?'cafe':null;if(substance&&city.substances?.law(substance)?.regime==='prohibited'&&!(crop==='flor_cannabis'&&city.substances?.law('canhamo')?.regime!=='prohibited'))return;
     const id=key(type,crop);if(!acyclic&&trail.has(id))return;
-    const current=exists(type,crop),building=planned(type,crop),target=type==='research_institute'?city.politics.getResearch().demand().required:1;
+    const current=exists(type,crop),building=planned(type,crop),demandRow=economy.demands?.find(d=>key(d.type,d.type==='farm'?d.crop:null)===id);
+    const scaleTarget=demandRow&&demandRow.score>=60&&(demandRow.required||0)>(demandRow.supply||0)+(demandRow.stock||0)?current+1:1;
+    const target=type==='research_institute'?city.politics.getResearch().demand().required:scaleTarget;
     const absent=type==='office_tower'?(officeMissing??=officeSpaceDemand(city).missing>0):current+building.length<target;
     const row=rows.get(id)||{type,crop,origins:[],missing:absent,current,planned:building.length,projectId:building[0]?.id,score:0};
     if(!row.origins.includes(origin))row.origins.push(origin);row.score=Math.max(row.score,score);rows.set(id,row);
@@ -118,7 +120,7 @@ export function investProductionPlan(economy){
   // Keep construction exposure proportional to the available workforce. A
   // six-project minimum let a 48-person town borrow and fund more new firms
   // than it could staff or supply at once.
-  const pipelineLimit=Math.max(2,Math.min(8,Math.ceil(adultCount/80)));
+  const pipelineLimit=adultCount<48?Math.max(2,Math.ceil(adultCount/80)):Math.max(4,Math.min(24,Math.ceil(adultCount/32)));
   city.bank.developmentBanks();
   const pipelineFull=productionProjects.length>=pipelineLimit;
   // Reserve one extra slot for the first shared office building when a backed-up
@@ -152,13 +154,13 @@ export function investProductionPlan(economy){
   markStage('founderPool');
   const adults=city.citizens.filter(c=>!c.entity.destroyed&&city.society.isAdult(c));
   // The government assigns initial ventures to capable residents, spreading ownership and keeping managers within a small portfolio.
-  const projectsByOwner=new Map(),projectOwners=new Set(),businessLoanClients=new Set();
-  for(const project of active)if(project.ownerId!=null){projectsByOwner.set(project.ownerId,(projectsByOwner.get(project.ownerId)||0)+1);projectOwners.add(project.ownerId);}
-  for(const loan of city.bank.loans)if(loan.purpose==='business'&&!['paid','written-off'].includes(loan.status))businessLoanClients.add(loan.clientId);
+  const projectsByOwner=new Map(),businessLoanCounts=new Map(),delinquentClients=new Set();
+  for(const project of active)if(project.ownerId!=null){projectsByOwner.set(project.ownerId,(projectsByOwner.get(project.ownerId)||0)+1);}
+  for(const loan of city.bank.loans)if(loan.purpose==='business'&&!['paid','written-off'].includes(loan.status)){businessLoanCounts.set(loan.clientId,(businessLoanCounts.get(loan.clientId)||0)+1);if(loan.missed>0||['arrears','foreclosed'].includes(loan.status))delinquentClients.add(loan.clientId);}
   const managerLoad=c=>c.businessIds.length+(projectsByOwner.get(c.id)||0);
-  const founderPool=adults.filter(c=>!c.playerManaged&&!city.politics.officeHolder(c)&&managerLoad(c)<3&&c.creditAllowed!==false&&!businessLoanClients.has(c.accountId)&&!projectOwners.has(c.id)).map(c=>({citizen:c,load:managerLoad(c)}));
+  const founderPool=adults.filter(c=>!c.playerManaged&&!city.politics.officeHolder(c)&&managerLoad(c)<8&&c.creditAllowed!==false&&!delinquentClients.has(c.accountId)&&(businessLoanCounts.get(c.accountId)||0)<3&&(projectsByOwner.get(c.id)||0)<2).map(c=>({citizen:c,load:managerLoad(c)}));
   markStage('siteAndFounders');
-  const batchLimit=1,assignedManagers=new Set(),planStart=performance.now(),siteChecks=new Map(),banks=city.bank.available(),treasuryChainCount=active.filter(p=>p.accountId==='treasury'&&p.productionChain).length;
+  const batchLimit=3,assignedManagers=new Set(),planStart=performance.now(),siteChecks=new Map(),banks=city.bank.available(),treasuryChainCount=active.filter(p=>p.accountId==='treasury'&&p.productionChain).length;
   const managementSkills={farm:'agriculture'};
   for(const [type,spec]of Object.entries(INDUSTRIES))managementSkills[type]=spec.skill;
   let opened=0;
