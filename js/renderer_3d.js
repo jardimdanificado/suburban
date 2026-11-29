@@ -3648,6 +3648,8 @@ export class RCT3DRenderer {
     // Wireframe Mode: 0 = OFF, 1 = GRID (RCT Dark Quad Lines), 2 = FULL
     this.wireframeMode = 0;
     this.shadowsEnabled = true;
+    this.mobilePerformanceMode = false;
+    this.maxPresentationDpr = 2;
     this.renderFullWorld = false;
     this.lastBuiltFullWorld = false;
     this.terrainChunkSize = 32;
@@ -5311,7 +5313,9 @@ export class RCT3DRenderer {
   updateRendererResolution() {
     const internalW = Math.max(160, Math.floor(this.width * this.scaleFactor));
     const internalH = Math.max(120, Math.floor(this.height * this.scaleFactor));
-    const dpr = Math.max(1, Number(globalThis.window?.devicePixelRatio) || 1);
+    const rawDpr = Math.max(1, Number(globalThis.window?.devicePixelRatio) || 1);
+    const maxDpr = this.maxPresentationDpr ?? (this.mobilePerformanceMode ? 1 : 2);
+    const dpr = Math.min(rawDpr, maxDpr);
     this.pixelPresentationEnabled = dpr > 1;
     // Render the scene at the selected scale, but copy its pixels to a native
     // framebuffer. CSS fractional upscaling can soften pixels on Android.
@@ -5336,6 +5340,29 @@ export class RCT3DRenderer {
     if (!this.pixelPresentationEnabled) return;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.presentationScene, this.postCamera);
+  }
+
+  setMobilePerformanceMode(enabled) {
+    enabled = !!enabled;
+    const changed = this.mobilePerformanceMode !== enabled;
+    this.mobilePerformanceMode = enabled;
+    this.maxPresentationDpr = enabled ? 1 : 2;
+    if (this.renderer?.shadowMap) {
+      const targetType = enabled ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+      if (this.renderer.shadowMap.type !== targetType) {
+        this.renderer.shadowMap.type = targetType;
+        if (this.sunLight?.shadow?.map) {
+          this.sunLight.shadow.map.dispose();
+          this.sunLight.shadow.map = null;
+        }
+        this.renderer.shadowMap.needsUpdate = true;
+      }
+    }
+    this.updateRendererResolution();
+    if (changed) {
+      this._terrainViewportCache && (this._terrainViewportCache.camera = null);
+      this.invalidateTerrainAt(NaN, NaN);
+    }
   }
 
   setTerrainOptimizations(enabled) {
@@ -5718,7 +5745,7 @@ export class RCT3DRenderer {
     if (!camera) return { minTx: 0, maxTx: this.mapWidth - 1, minTy: 0, maxTy: this.mapHeight - 1 };
     camera.updateMatrixWorld(true);
     const perspective=this.isPerspectiveActive();
-    const reach=perspective?Math.min(camera.far||120,this.scene.fog?.far||camera.far||120):Infinity;
+    const reach=perspective?Math.min(camera.far||120,this.scene.fog?.far||camera.far||120,this.mobilePerformanceMode?85:Infinity):Infinity;
     const cache=this._terrainViewportCache??={raycaster:new THREE.Raycaster(),plane:new THREE.Plane(new THREE.Vector3(0,1,0),0),ndc:new THREE.Vector2(),point:new THREE.Vector3(),worldMatrix:new Float64Array(16),projection:new Float64Array(16),corners:[[-1,-1],[-1,1],[1,-1],[1,1]]};
     const worldMatrix=camera.matrixWorld.elements,projection=camera.projectionMatrix.elements;
     let changed=cache.camera!==camera||cache.width!==this.mapWidth||cache.height!==this.mapHeight||cache.reach!==reach||cache.perspective!==perspective;
@@ -6873,7 +6900,7 @@ export class RCT3DRenderer {
     // Frame duration must not invalidate all cached chunks. Detail remains
     // stable for the same view/zoom and explicit terrain setting.
     const detailTier = this.terrainDetailTier ?? 2;
-    const zoomBand = terrainZoomDetail(this.zoom,this.isPerspectiveActive()||this.terrainOptimizationsEnabled===false).band;
+    const zoomBand = terrainZoomDetail(this.zoom,this.isPerspectiveActive()||this.terrainOptimizationsEnabled===false,this.mobilePerformanceMode).band;
     const city=this.cityDevelopment?.city,party=cityGoverningParty(city),farmSignatureCache=this._terrainFarmSignatureCache;
     if(!farmSignatureCache||farmSignatureCache.city!==city||farmSignatureCache.structureRevision!==(city?.structureRevision||0)){
       this._terrainFarmSignatureCache={city,structureRevision:city?.structureRevision||0,grassValue:grassExclusionSignature(city?.buildings||[])};
@@ -7034,9 +7061,9 @@ export class RCT3DRenderer {
   }
 
   *buildTerrainChunkSteps(world, minTx, maxTx, minTy, maxTy, visionTarget, signature, detailBand = 2, visibleChunkKeys = null) {
-    const zoomDetail=terrainZoomDetail(this.zoom,this.isPerspectiveActive()||this.terrainOptimizationsEnabled===false);
+    const zoomDetail=terrainZoomDetail(this.zoom,this.isPerspectiveActive()||this.terrainOptimizationsEnabled===false,this.mobilePerformanceMode);
     const gridEnabled = this.wireframeMode === 1 && this.zoom >= 0.45;
-    const zoomBand = terrainZoomDetail(this.zoom,this.isPerspectiveActive()||this.terrainOptimizationsEnabled===false).band;
+    const zoomBand = zoomDetail.band;
     const curTileX = Math.floor(this.camX);
     const curTileY = Math.floor(this.camY);
     const curZoom = Math.round(this.zoom * 8);
@@ -9674,8 +9701,10 @@ export class RCT3DRenderer {
 
     // Draw WebGL Frame with Depth of Field & Chromatic Aberration in Perspective Modes
     const profilePrepared = this.profileFrame ? performance.now() : 0;
-    this.terrainTracks.update(this.renderer,world,entities,dt*effectiveSpeed,this.cityCitizenModels,citizenRenderOffsets,this,this.cityDevelopment?.city);
-    syncMovementDust(THREE,this,world,entities,citizenRenderOffsets,dt*effectiveSpeed,false);
+    if (!(this.mobilePerformanceMode && this.graphicOptions?.dust === false)) {
+      this.terrainTracks.update(this.renderer,world,entities,dt*effectiveSpeed,this.cityCitizenModels,citizenRenderOffsets,this,this.cityDevelopment?.city);
+      syncMovementDust(THREE,this,world,entities,citizenRenderOffsets,dt*effectiveSpeed,false);
+    }
     const activeCam = this.isPerspectiveActive() ? this.fpCamera : this.camera;
     const simCity=this.cityDevelopment?.city;
     const blockerRev=`${simCity?.structureRevision||0}:${simCity?.buildings?.length||0}:${world?.revision||0}`;

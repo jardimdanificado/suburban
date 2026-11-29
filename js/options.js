@@ -1,18 +1,30 @@
 import { speedLabel } from "./simulation_time.js?v=ff3-ff4-steps-1";
 
+export function isMobileDevice() {
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia?.("(pointer: coarse)")?.matches) return true;
+  if (typeof navigator !== "undefined") {
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "")) return true;
+    const minDim = Math.min(window.innerWidth || 9999, window.innerHeight || 9999);
+    if ((navigator.maxTouchPoints || 0) > 0 && minDim <= 900) return true;
+  }
+  return false;
+}
+
 const BOOL = [[false, "OFF"], [true, "ON"]];
-const effect = (key, label, values, initial) => ({ key, label, values, default: initial, graphic: true });
+const effect = (key, label, values, initial, mobileDefault) => ({ key, label, values, default: initial, ...(mobileDefault !== undefined ? { mobileDefault } : {}), graphic: true });
 const GRAPHICS = [
   { key: "resolution", label: "RESOLUCAO", values: [0.25, 0.5, 0.75, 1].map(v => [v, `${v * 100}%`]), default: 0.5 },
   { key: "terrainOptimizations", label: "OTIMIZACOES DE TERRENO", values: BOOL, default: true },
   { key: "smoothMovement", label: "MOVIMENTO SUAVE", values: BOOL, default: true },
-  { key: "shadows", label: "SOMBRAS", values: BOOL, default: true },
+  { key: "shadows", label: "SOMBRAS", values: BOOL, default: true, mobileDefault: false },
   { key: "shadowQuality", label: "MAPA SOMBRAS", values: [512, 1024, 2048, 4096].map(v => [v, `${v}`]), default: 512 },
   { key: "wireframe", label: "WIREFRAME", values: [[0, "OFF"], [1, "GRADE"], [2, "TOTAL"]], default: 0 },
-  { key: "moonlight", label: "LUZ DA LUA", values: BOOL, default: true, graphic: true },
-  { key: "nightLightLimit", label: "LUZES NOTURNAS", values: [32, 64, 128, 256].map(v => [v, `${v}`]), default: 32, graphic: true },
-  effect("normalMaps", "NORMAL MAPS", BOOL, true),
-  effect("dust", "POEIRA", BOOL, true),
+  { key: "moonlight", label: "LUZ DA LUA", values: BOOL, default: true, mobileDefault: false, graphic: true },
+  { key: "nightLightLimit", label: "LUZES NOTURNAS", values: [16, 32, 64, 128, 256].map(v => [v, `${v}`]), default: 32, mobileDefault: 16, graphic: true },
+  effect("normalMaps", "NORMAL MAPS", BOOL, true, false),
+  effect("dust", "POEIRA", BOOL, true, false),
+  { key: "mobilePerformance", label: "MODO CELULAR", values: BOOL, default: false, mobileDefault: true },
 ];
 const AUDIO = [
   { key: "musicMuted", label: "MUTE MUSICA", values: BOOL, default: false },
@@ -23,14 +35,14 @@ const AUDIO = [
 const TIME = [{key:"fastForwardEnabled",label:"MODOS FF",values:BOOL,default:false}];
 const INTERFACE = [{key:'pauseForCouncilBills',label:'PAUSAR EM PROJETOS DA CÂMARA',values:BOOL,default:false},{key:'showInterventions',label:'CONTROLES DE INTERVENÇÃO',values:BOOL,default:true}];
 const EFFECTS = [
-  { key: "postEffects", label: "POS EFEITOS", values: BOOL, default: true },
-  effect("dofStrength", "PROFUNDIDADE", ["OFF", "LOW", "MED", "HIGH"].map(v => [v, v]), "HIGH"),
-  effect("chroma", "ABERRACAO COR", BOOL, true),
+  { key: "postEffects", label: "POS EFEITOS", values: BOOL, default: true, mobileDefault: false },
+  effect("dofStrength", "PROFUNDIDADE", ["OFF", "LOW", "MED", "HIGH"].map(v => [v, v]), "HIGH", "OFF"),
+  effect("chroma", "ABERRACAO COR", BOOL, true, false),
   effect("fog", "NEBLINA", ["OFF", "LIGHT", "DENSE", "MIST", "SILENT HILL"].map(v => [v, v]), "LIGHT"),
-  effect("waterReflections", "REFLEXO AGUA", BOOL, true),
-  effect("godRays", "RAIOS DE SOL", BOOL, true),
-  effect("lensFlare", "LENS FLARE", BOOL, true),
-  effect("anisotropy", "ANISOTROPIA", [1, 2, 4, 8, 16].map(v => [v, `${v}X`]), 4),
+  effect("waterReflections", "REFLEXO AGUA", BOOL, true, false),
+  effect("godRays", "RAIOS DE SOL", BOOL, true, false),
+  effect("lensFlare", "LENS FLARE", BOOL, true, false),
+  effect("anisotropy", "ANISOTROPIA", [1, 2, 4, 8, 16].map(v => [v, `${v}X`]), 4, 1),
   effect("brightness", "BRILHO", [0.5, 0.75, 1, 1.25, 1.5].map(v => [v, `${v}`]), 1),
   effect("contrast", "CONTRASTE", [0.5, 0.75, 1, 1.25, 1.5].map(v => [v, `${v}`]), 1),
 ];
@@ -43,6 +55,7 @@ export class OptionsPanel {
     this.onTimeChange = onTimeChange;
     this.step = step;
     this.storage = storage;
+    this.isMobile = isMobileDevice();
     this.open = false;
     this.tab = "GRAPHICS";
     this.scroll = 0;
@@ -55,11 +68,21 @@ export class OptionsPanel {
     for (const item of this.items) if (!item.values.length) item.values = [[32, "32"]];
     let saved = {};
     try { saved = JSON.parse(storage?.getItem("experience-framework.options") || "{}") || {}; } catch {}
+    const migrateMobile = this.isMobile && !saved.mobileDefaultsApplied;
+    this._mobileDefaultsApplied = this.isMobile || !!saved.mobileDefaultsApplied;
     for (const item of this.items) {
-      const previous=saved[item.key];
-      const value = item.values.some(([v]) => v === previous) ? previous : item.key==='resolution'&&Number.isFinite(previous) ? item.values.reduce((best,[v])=>Math.abs(v-previous)<=Math.abs(best-previous)?v:best,item.default) : item.default;
+      const fallback = this.defaultFor(item);
+      const previous = migrateMobile && item.mobileDefault !== undefined ? undefined : saved[item.key];
+      const value = item.values.some(([v]) => v === previous) ? previous : item.key === "resolution" && Number.isFinite(previous) ? item.values.reduce((best, [v]) => Math.abs(v - previous) <= Math.abs(best - previous) ? v : best, fallback) : fallback;
       this.apply(item.key, value, false);
     }
+    if (migrateMobile) {
+      try { this.storage?.setItem("experience-framework.options", JSON.stringify({ ...this.values, mobileDefaultsApplied: true })); } catch {}
+    }
+  }
+
+  defaultFor(item) {
+    return this.isMobile && item.mobileDefault !== undefined ? item.mobileDefault : item.default;
   }
 
   toggle() { this.open = !this.open; }
@@ -75,6 +98,7 @@ export class OptionsPanel {
     else if (key === "fastForwardEnabled") { this.time.setFastForwardEnabled(value); this.onTimeChange(this.time); }
     else if (item.graphic) r.setGraphicOptions({ [key]: value });
     else if (key === "terrainOptimizations") r.setTerrainOptimizations(value);
+    else if (key === "mobilePerformance") r.setMobilePerformanceMode?.(value);
     else if (key === "resolution") r.setResolutionScale(value);
     else if (key === "shadows" && r.shadowsEnabled !== value) r.toggleShadows();
     else if (key === "shadowQuality") r.setShadowQuality(value);
@@ -83,7 +107,10 @@ export class OptionsPanel {
     } else if (key === "postEffects") r.postEffectsEnabled = value;
     this.values[key] = value;
     if (persist) {
-      try { this.storage?.setItem("experience-framework.options", JSON.stringify(this.values)); } catch {}
+      try {
+        const payload = this._mobileDefaultsApplied ? { ...this.values, mobileDefaultsApplied: true } : this.values;
+        this.storage?.setItem("experience-framework.options", JSON.stringify(payload));
+      } catch {}
     }
     return true;
   }
@@ -106,7 +133,7 @@ export class OptionsPanel {
       ui.ctx.save();ui.ctx.fillStyle='rgba(0,0,0,.75)';ui.ctx.fillRect(0,34,ui.width,ui.height-34);ui.ctx.restore();ui.panel(x,y,w,h,'OPCOES','');
     }
     ui.button(floating ? x+8 : x+w-126, floating ? y+h-32 : y+4, 88, 20, "PADROES", () => {
-      for (const item of this.items) this.apply(item.key, item.default);
+      for (const item of this.items) this.apply(item.key, this.defaultFor(item));
     });
     if(!floating)ui.button(x+w-32,y+4,26,20,"X",()=>this.toggle());
     if (this.tab === "HISTORY") this.tab = "GRAPHICS";

@@ -1,3 +1,5 @@
+import { isMobileDevice } from './options.js';
+
 export const DEFAULT_SETTLEMENT_PRESET = 'growing';
 export const WORLD_PRESETS = { archipelago: { id: 0, label: 'Arquipélago' }, continent: { id: 1, label: 'Continente' }, highlands: { id: 2, label: 'Terras altas' }, coastal: { id: 3, label: 'Planície costeira' }, islands: { id: 4, label: 'Ilhas oceânicas' }, delta: { id: 5, label: 'Costa recortada' } };
 export function randomWorldPreset() {
@@ -22,7 +24,8 @@ export function resolveWorldSettings(params = new URLSearchParams()) {
   const preset = Object.hasOwn(WORLD_PRESETS, requested) ? requested : 'archipelago';
   const rawPopulation = params.get('population');
   const parsedPopulation = rawPopulation !== null && /^\d+$/.test(rawPopulation) ? Number(rawPopulation) : NaN;
-  const population = Number.isSafeInteger(parsedPopulation) && parsedPopulation >= 1 && parsedPopulation <= 2000 ? parsedPopulation : 512;
+  const defaultPop = isMobileDevice() ? 256 : 512;
+  const population = Number.isSafeInteger(parsedPopulation) && parsedPopulation >= 1 && parsedPopulation <= 2000 ? parsedPopulation : defaultPop;
   const rawSize=params.get('size'),parsedSize=rawSize!==null&&/^\d+$/.test(rawSize)?Number(rawSize):NaN;
   const size=Number.isSafeInteger(parsedSize)&&parsedSize>=128&&parsedSize<=1024?parsedSize:128;
   return { seed, preset, presetId: WORLD_PRESETS[preset].id, population, size };

@@ -163,6 +163,9 @@ let simulationBridge = null;
 let previousFrame = performance.now();
 let lastRenderedAt = previousFrame;
 let lastUiDrawnAt = previousFrame;
+let mobileAvgFrameMs = 16;
+let mobileSlowFrames = 0;
+let mobileFastFrames = 0;
 let lastUiPointerX = -1, lastUiPointerY = -1;
 // Opt-in diagnostics, readable without exposing mutable simulation objects to the browser.
 const profiling = new URLSearchParams(window.location.search).has('profile');
@@ -833,7 +836,9 @@ function frame(now) {
   const sceneEnded = profiling ? performance.now() : 0;
   const pointerX = mousePosition.x;
   const pointerY = mousePosition.y;
-  const drawInterface=!rapidMode||now-lastUiDrawnAt>=125||pointerX!==lastUiPointerX||pointerY!==lastUiPointerY||cityUI.manager.gesture||cityUI.scrollGesture;
+  const mobileIdle = renderer3D.mobilePerformanceMode && !pointerDown && !cityUI.manager.gesture && !cityUI.scrollGesture && !options.open && !gameUI.active;
+  const uiInterval = rapidMode ? 125 : (mobileIdle ? 100 : 0);
+  const drawInterface = !uiInterval || now - lastUiDrawnAt >= uiInterval || pointerX !== lastUiPointerX || pointerY !== lastUiPointerY || cityUI.manager.gesture || cityUI.scrollGesture;
   if(drawInterface){
   lastUiDrawnAt=now;lastUiPointerX=pointerX;lastUiPointerY=pointerY;
   legacyUI.beginFrame(pointerX, pointerY);
@@ -875,6 +880,27 @@ function frame(now) {
         console.warn(`[Suburban profiler] Engasgo detectado (limiar ${PROFILER_STALL_THRESHOLD_MS} ms). Captura completa:\n${JSON.stringify(capture,null,2)}`);
       }
       Object.assign(frameMetrics,{started:ended,count:0,simulation:0,index:0,scene:0,ui:0,cpu:0,max:0,terrain:0,city:0,renderEntities:0,entityLoop:0,entityRest:0,citizenClass:0,citizenSurface:0,citizenBody:0,webgl:0});
+    }
+  }
+  if (renderer3D.mobilePerformanceMode) {
+    const frameCost = performance.now() - now;
+    mobileAvgFrameMs = mobileAvgFrameMs * 0.9 + frameCost * 0.1;
+    const configuredScale = options.values.resolution || 0.5;
+    if (mobileAvgFrameMs > 36) {
+      mobileFastFrames = 0;
+      if (++mobileSlowFrames >= 25 && renderer3D.scaleFactor > 0.25) {
+        mobileSlowFrames = 0;
+        renderer3D.setResolutionScale(Math.max(0.25, Math.round((renderer3D.scaleFactor - 0.125) * 100) / 100));
+      }
+    } else if (mobileAvgFrameMs < 18 && renderer3D.scaleFactor < configuredScale) {
+      mobileSlowFrames = 0;
+      if (++mobileFastFrames >= 120) {
+        mobileFastFrames = 0;
+        renderer3D.setResolutionScale(Math.min(configuredScale, Math.round((renderer3D.scaleFactor + 0.125) * 100) / 100));
+      }
+    } else {
+      mobileSlowFrames = 0;
+      mobileFastFrames = 0;
     }
   }
   requestAnimationFrame(frame);
