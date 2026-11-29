@@ -1,4 +1,5 @@
 import {NormalMapControl} from './normal_map_control.js';
+import { isMobileDevice } from './options.js';
 import {SelectionOutline} from './selection_outline.js';
 import {terrainSurfaceNormals} from './terrain_surface_normals.js';
 import {createFarmPlantGeometry} from './farm_plant_geometry.js?v=onion-model-1';
@@ -4071,10 +4072,16 @@ export class RCT3DRenderer {
       material.userData.caribbeanWaterTime = waterMotionUniform;
       return material;
     };
-    const makeWaterMaterial = () => addWaterDitherShader(addWaterMotionShader(new THREE.MeshStandardMaterial({
-      map: caribbeanWater, color: 0xffffff, vertexColors: true, roughness: 0.22, metalness: 0.03,
-      transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide, dithering: true
-    })));
+    const mobileWater = isMobileDevice();
+    const makeWaterMaterial = () => addWaterDitherShader(addWaterMotionShader(mobileWater
+      ? new THREE.MeshLambertMaterial({
+        map: caribbeanWater, color: 0xffffff, vertexColors: true,
+        transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide, dithering: true
+      })
+      : new THREE.MeshStandardMaterial({
+        map: caribbeanWater, color: 0xffffff, vertexColors: true, roughness: 0.22, metalness: 0.03,
+        transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide, dithering: true
+      })));
     const makeFoamMaterial = () => {
       const material=addWaterMotionShader(new THREE.MeshLambertMaterial({
         vertexColors: true, transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide,
@@ -4396,6 +4403,8 @@ export class RCT3DRenderer {
       addSandTracksToMaterial(dict[TILE_SAND],this.terrainTrackUniforms);
       addSandTracksToMaterial(dict.sandClean,this.terrainTrackUniforms);
       for(const [key,material] of Object.entries(dict)){
+        const isTerrainSurface=/terrain(Rock|Mountain|Peak|DirtRoad|PavedRoad|Sidewalk)/.test(key)||key==='farmSoil'||key==='sandClean'||key==='shoreSand'||[TILE_FLOOR,TILE_HILL,TILE_SAND,TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE].includes(Number(key));
+        if(isTerrainSurface)material.userData.nightTerrainSlopeLighting=true;
         if(/terrain(Rock|Mountain|Peak|DirtRoad|PavedRoad|Sidewalk)/.test(key)||key==='farmSoil'||[TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE].includes(Number(key)))addSandDepositsToMaterial(material,this.terrainTrackUniforms);
       }
       // Keep the original green material for blades and distant vegetation.
@@ -5011,7 +5020,7 @@ export class RCT3DRenderer {
     this.scene.add(this.entityGroup);
     this.entitySprites = new Map();
     this.cityCitizenBatches=new CityCitizenBatches(THREE,this.entityGroup,this.billboardGeo);
-    this.cityCitizenModels=new CityCitizenModels(THREE,this.entityGroup,{decorateMaterial:material=>{
+    this.cityCitizenModels=new CityCitizenModels(THREE,this.entityGroup,{lazySecondaryClips:true,decorateMaterial:material=>{
       const cacheKey=material.customProgramCacheKey.bind(material);
       applyRetroDitherToMaterial(material,32,1.0);
       material.customProgramCacheKey=()=>`${cacheKey()}:citizen-smooth-dither-1`;
@@ -8222,9 +8231,9 @@ export class RCT3DRenderer {
     const terrainPreparationStart=performance.now();
     if(this.grassRootJobs?.running?.result)this.grassRootJobs.advance(2);
     this.rebuildTerrainIfNeeded(world, minTx, maxTx, minTy, maxTy, visionCreature,terrainPreparationStart);
-    // Share the existing 4 ms terrain + 3 ms roots allowance. When terrain is
-    // waiting on roots, its unused time helps finish visible lawns sooner.
-    this.grassRootJobs?.advance(Math.max(.5,7-(performance.now()-terrainPreparationStart)));
+    // Share the existing 4 ms terrain + 3 ms roots allowance (tighter on mobile).
+    const terrainBudget = this.mobilePerformanceMode ? 2.5 : 7;
+    this.grassRootJobs?.advance(Math.max(.5,terrainBudget-(performance.now()-terrainPreparationStart)));
     scheduleTerrainIdleWork(this,world);
     this.syncWaterPollution(world);
     const profileTerrain = this.profileFrame ? performance.now() : 0;
@@ -8275,6 +8284,7 @@ export class RCT3DRenderer {
     const activeElection=this.cityDevelopment?.city?.politics?.active;
     const activeElectionId=activeElection?.id,activeElectionStatus=activeElection?.status;
     const citizenModelOptions={hidden:false,dimmed:false,perspective:perspectiveActive,smoothMovement:thirdPersonActive,vehicleAngle:null,visualOffset:null,activeCampaignElectionId:activeElectionId,activeCampaignStatus:activeElectionStatus};
+    let mobileCitizenModels=0,mobileAnimalModels=0;
     const movingCitizenGroups=this._movingCitizenGroups??=new Map(),movementGroupPool=this._movementGroupPool??=[],movementItemPool=this._movementItemPool??=[];
     const citizenRenderOffsets=this._citizenRenderOffsets??=new Map(),citizenRenderOffsetPool=this._citizenRenderOffsetPool??=[];
     for(const offset of citizenRenderOffsets.values())citizenRenderOffsetPool.push(offset);
@@ -9092,7 +9102,18 @@ export class RCT3DRenderer {
         const animalSurfaceH=(animal&&animalTile===TILE_WATER?WATER_LEVEL-(animal.species==='jacare'?.17:animal.species==='capivara'?.14:.06):surfaceH)+(animal?.altitude||0);
         const outlined = this.outlinedEntityId === e.id ? this.selectionOutline : null;
         citizenModelOptions.outline = outlined;
-        const modelRendered=(cityCitizen&&this.cityCitizenModels.add(e,citizenSurfaceH,citizenModelOptions))||(animal&&this.cityAnimalModels.add(e,animalSurfaceH,{perspective:perspectiveActive,selected:this.selectedEntityId===e.id,outline:outlined}));
+        let allowCitizenModel = true, allowAnimalModel = true;
+        if (this.mobilePerformanceMode) {
+          const priority = isPossessed || this.selectedEntityId === e.id || !!outlined;
+          const distSq = (sampleX - this.camX) * (sampleX - this.camX) + (sampleY - this.camY) * (sampleY - this.camY);
+          allowCitizenModel = priority || (distSq <= 324 && mobileCitizenModels < 20);
+          allowAnimalModel = priority || (distSq <= 324 && mobileAnimalModels < 12);
+        }
+        const citizenRendered = allowCitizenModel && cityCitizen && this.cityCitizenModels.add(e, citizenSurfaceH, citizenModelOptions);
+        const animalRendered = !citizenRendered && allowAnimalModel && animal && this.cityAnimalModels.add(e, animalSurfaceH, {perspective:perspectiveActive,selected:this.selectedEntityId===e.id,outline:outlined});
+        if (citizenRendered) mobileCitizenModels++;
+        if (animalRendered) mobileAnimalModels++;
+        const modelRendered = citizenRendered || animalRendered;
         if(modelRendered){
           activeIds.add(e.id);const previous=this.entitySprites.get(e.id);if(previous)previous.visible=false;
         }else{

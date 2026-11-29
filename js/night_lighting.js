@@ -12,10 +12,12 @@ uniform vec2 nightLightGridSize;
 uniform vec2 nightLightIndexSize;
 uniform mat4 nightLightCameraWorld;
 `;
-const lighting = `
+const buildLightingChunk = (slopeBias) => `
 #if defined( RE_Direct )
 if (nightLightCount > 0) {
   vec3 nightWorldPosition = (nightLightCameraWorld * vec4(geometryPosition, 1.0)).xyz;
+  ${slopeBias ? `vec3 nightWorldUp = normalize(vec3(nightLightCameraWorld[0][1], nightLightCameraWorld[1][1], nightLightCameraWorld[2][1]));
+  vec3 nightSurfaceNormal = dot(geometryNormal, nightWorldUp) > 0.05 ? normalize(mix(geometryNormal, nightWorldUp, 0.75)) : geometryNormal;` : `vec3 nightSurfaceNormal = geometryNormal;`}
   vec2 nightCell = floor((nightWorldPosition.xz - nightLightGrid.xy) / nightLightGrid.z);
   if (all(greaterThanEqual(nightCell, vec2(0.0))) && all(lessThan(nightCell, nightLightGridSize))) {
     vec2 nightRange = texture2D(nightLightCells, (nightCell + 0.5) / ${NIGHT_GRID_SIDE}.0).xy;
@@ -29,7 +31,7 @@ if (nightLightCount > 0) {
       float nightDistanceSq = dot(nightDelta, nightDelta);
       if (nightDistanceSq >= nightPosition.w * nightPosition.w) continue;
       #if defined( LAMBERT ) || defined( PHONG ) || ( defined( STANDARD ) && !defined( USE_CLEARCOAT ) && !defined( USE_TRANSMISSION ) )
-        if (dot(geometryNormal, nightDelta) <= 0.0) continue;
+        if (dot(nightSurfaceNormal, nightDelta) <= 0.0) continue;
       #endif
       // Test the open segment: the receiving facade must not shadow itself.
       vec3 nightRay = nightWorldPosition - (nightLightCameraWorld * vec4(nightPosition.xyz, 1.0)).xyz;
@@ -64,7 +66,7 @@ if (nightLightCount > 0) {
       #endif
       directLight.color = nightColor.rgb * nightAttenuation;
       directLight.visible = true;
-      RE_Direct(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
+      RE_Direct(directLight, geometryPosition, nightSurfaceNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
     }
   }
 }
@@ -99,6 +101,7 @@ export class NightLighting {
     if(!material||this.materials.has(material))return;
     if(!(material.isMeshLambertMaterial||material.isMeshPhongMaterial||material.isMeshStandardMaterial||material.isMeshToonMaterial))return;
     this.materials.add(material);
+    const slopeBias=!!material.userData?.nightTerrainSlopeLighting;
     const before=material.onBeforeCompile,key=material.customProgramCacheKey();
     material.onBeforeCompile=(shader,renderer)=>{
       before.call(material,shader,renderer);
@@ -106,9 +109,9 @@ export class NightLighting {
       // Terrain variants preserve their source material's shader hook. That
       // hook may already install these lights; cloning must not inject twice.
       if(shader.fragmentShader.includes('uniform sampler2D nightLightData;'))return;
-      shader.fragmentShader=declarations+shader.fragmentShader.replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+lighting);
+      shader.fragmentShader=declarations+shader.fragmentShader.replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+buildLightingChunk(slopeBias));
     };
-    material.customProgramCacheKey=()=>`${key}:local-night-lights-v1`;
+    material.customProgramCacheKey=()=>`${key}:local-night-lights-v1${slopeBias?':terrain-slope':''}`;
     material.needsUpdate=true;
   }
   updateBlockers(boxes,lightsChanged) {

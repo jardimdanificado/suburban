@@ -288,9 +288,19 @@ function verboSemEco(sujeito, candidatos, random) {
   return candidatos.find(verbo => !colideComSujeito(sujeito, verbo)) || null;
 }
 
+const LISTAS_CACHE = new WeakMap();
+function listaEntries(map) {
+  let cached = LISTAS_CACHE.get(map);
+  if (!cached) {
+    cached = [...map.entries()];
+    LISTAS_CACHE.set(map, cached);
+  }
+  return cached;
+}
+
 function escolherDoTema(tema, random, tipo = 'substantivos') {
   const dados = catalogo().porTema.get(tema);
-  const opcoes = dados ? [...dados[tipo].entries()] : [];
+  const opcoes = dados ? listaEntries(dados[tipo]) : [];
   if (!opcoes.length) return null;
   const [nome, genero] = escolhe(opcoes, random);
   return {nome, genero: genero === 'f' ? 'f' : 'm', plural: ehPlural(nome)};
@@ -347,9 +357,10 @@ function criarContexto(tema, random) {
     random,
     usados,
     escolherSubstantivo(plural) {
-      const dados = catalogo().porTema.get(tema);
-      const doTema = dados ? [...dados.substantivos.entries()] : [];
-      const global = [...catalogo().substantivos.entries()];
+      const cat = catalogo();
+      const dados = cat.porTema.get(tema);
+      const doTema = dados ? listaEntries(dados.substantivos) : [];
+      const global = listaEntries(cat.substantivos);
       const tentar = lista => {
         for (let i = 0; i < 24 && lista.length; i++) {
           const [nome, genero] = escolhe(lista, random);

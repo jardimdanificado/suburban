@@ -69,3 +69,18 @@ test('carried torches emit outdoors only, including fueled torches taken indoors
  entity.properties.heldItem.fuel=0;
  assert.equal(hasOutdoorTorch(entity),false);
 });
+
+test('terrain materials bias upward-facing ramp normals toward world up without affecting vertical walls',()=>{
+ const n=new NightLighting(THREE);
+ const terrain={isMeshLambertMaterial:true,userData:{nightTerrainSlopeLighting:true},onBeforeCompile(){},customProgramCacheKey(){return 'paved';}};
+ const wall={isMeshLambertMaterial:true,userData:{},onBeforeCompile(){},customProgramCacheKey(){return 'wall';}};
+ n.decorate(terrain);n.decorate(wall);
+ assert.notEqual(terrain.customProgramCacheKey(),wall.customProgramCacheKey());
+ assert.match(terrain.customProgramCacheKey(),/:terrain-slope$/);
+ const terrainShader={uniforms:{},vertexShader:'',fragmentShader:'#include <lights_fragment_begin>'};
+ const wallShader={uniforms:{},vertexShader:'',fragmentShader:'#include <lights_fragment_begin>'};
+ terrain.onBeforeCompile(terrainShader,{});wall.onBeforeCompile(wallShader,{});
+ assert.match(terrainShader.fragmentShader,/nightWorldUp/);
+ assert.match(terrainShader.fragmentShader,/RE_Direct\(directLight, geometryPosition, nightSurfaceNormal/);
+ assert.doesNotMatch(wallShader.fragmentShader,/nightWorldUp/);
+});

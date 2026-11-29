@@ -19,7 +19,7 @@ const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 export class CityDesktop {
   constructor({city,root,select,camera,controls={},initialModule='city',notifications=true}){
     Object.assign(this,{city,select,camera,controls});this.manager=new WindowManager();this.hidden=false;this.tooltip=null;this.menuOpen=false;this.lastSelected=null;this.electionNotices=new Set();this.lastElectionResultId=city.politics.lastResult?.id??null;
-    this.notifications=notifications;
+    this.notifications=notifications;this.simNotifications=true;
     this.element=document.createElement('div');this.element.className='city-desktop-inputs';root.append(this.element);if(initialModule)this.openModule(initialModule);
     this.tooltipElement=document.createElement('div');this.tooltipElement.className='city-tooltip';this.tooltipElement.setAttribute('role','tooltip');this.tooltipElement.hidden=true;root.append(this.tooltipElement);
   }
@@ -281,7 +281,8 @@ export class CityDesktop {
       ...(mayorPlaying(this.city)?[
         ['build','land','Construir'],['operations','sanitation','Serviços'],['cabinet','people','Gabinete'],['policies','politics','Políticas'],['campaign','elections','Campanha'],['challenges','current','Compromissos']
       ].map(([view,icon,label])=>({label,icon,w:29,click:()=>{this.closeMenu();this.openMayorDesk(view);},selected:!this.hidden&&this.manager.active?.id===`mayor-desk:${view}`})):[]),
-      ...this.menuGroups.map(g=>({id:g.id,label:g.label,icon:g.id==='tools'?'settings':'windows',w:36,click:()=>this.toggleMenu(g.id),selected:this.menuOpen&&this.menuId===g.id}))
+      ...this.menuGroups.map(g=>({id:g.id,label:g.label,icon:g.id==='tools'?'settings':'windows',w:36,click:()=>this.toggleMenu(g.id),selected:this.menuOpen&&this.menuId===g.id})),
+      ...(!mayorPlaying(this.city)?[{id:'sim-inbox-btn',label:`Caixa de avisos (${this.simNoticeTracker?.queue?.length||0})`,icon:'log',buttonLabel:this.simNoticeTracker?.queue?.length?String(this.simNoticeTracker.queue.length):'',w:this.simNoticeTracker?.queue?.length?44:29,click:()=>{this.closeMenu();const w=this.manager.find('page:sim-inbox');if(w)this.close('page:sim-inbox');else this.openSimulationInbox({manual:true});},selected:!this.hidden&&!!this.manager.find('page:sim-inbox')}]:[])
     ];
     const placed=[];for(const entry of entries){if(x>4&&x+entry.w>ui.width-4){x=4;barY+=30;}placed.push({...entry,x,y:barY});x+=entry.w+2;}
     for(const rowY of new Set(placed.map(entry=>entry.y))){const row=placed.filter(entry=>entry.y===rowY),end=Math.max(...row.map(entry=>entry.x+entry.w)),offset=Math.max(0,Math.floor((ui.width-end-4)/2));for(const entry of row)entry.x+=offset;}
@@ -324,7 +325,8 @@ export class CityDesktop {
     return true;
   }
   draw(ui){
-    if(this.notifications){this.syncElectionNotices();this.syncSimulationInbox();}
+    if(this.notifications)this.syncElectionNotices();
+    if(this.simNotifications&&!mayorPlaying(this.city)){const now=performance.now();if(this._lastNoticePollMin!==this.city?.minute||now-(this._lastNoticePollAt||0)>=250){this._lastNoticePollMin=this.city?.minute;this._lastNoticePollAt=now;pollSimulationNotices(this.city,this.simNoticeTracker??=createSimulationNoticeTracker(),now);}}
     const point=ui.pointer,hover=point&&this.manager.at(point.x,point.y),resize=hover&&this.manager.resizeAt(hover,point.x,point.y);if(ui.canvas.style)ui.canvas.style.cursor=this.manager.gesture?.kind==='resize'||resize?'nwse-resize':this.manager.gesture?.kind==='move'||hover&&this.manager.caption(hover,point.x,point.y)?'move':'default';
     if(this.element.hidden===this.visible)this.element.hidden=!this.visible;if(this.visible){for(const [i,w] of this.manager.windows.entries()){const rect=this.manager.rect(w),covered=this.manager.windows.slice(i+1).some(above=>{const r=this.manager.rect(above);return r.x<=rect.x&&r.y<=rect.y&&r.x+r.w>=rect.x+rect.w&&r.y+r.h>=rect.y+rect.h;});if(covered){w.state.element.hidden=true;w.state.zones=[];continue;}if(w.state.element.hidden)w.state.element.hidden=false;this.frame(ui,w);}this.occludeInputs();const hit=point&&ui.hitTest(point.x,point.y);if(hit?.label){const key=hit.label;if(this.hoverHint?.key!==key)this.hoverHint={key,since:performance.now()};if(/^(Fechar|Fixar|Recolher|Ampliar|Redimensionar):/.test(key)||performance.now()-this.hoverHint.since>600)this.tooltip={text:key,x:point.x,y:point.y+24};}else this.hoverHint=null;}
     ui.regions.push(...(this.menuBarRegions||[]));
@@ -398,7 +400,7 @@ export class CityDesktop {
       else if(notice.eventId!=null)p.button('ABRIR INSPETOR DO EVENTO',()=>{this.close('page:sim-notice');this.openEvent(notice.eventId);});
       if(info.location)p.button(`IR AO LOCAL (${info.location.label})`,()=>{this.camera?.(info.location.x,info.location.y);});
       p.button('DISPENSAR AVISO',()=>this.close('page:sim-notice'));
-      p.button('SILENCIAR AVISOS',()=>{this.notifications=false;if(this.simNoticeTracker)this.simNoticeTracker.queue.length=0;this.close('page:sim-notice');});
+      p.button('SILENCIAR AVISOS',()=>{this.simNotifications=false;if(this.simNoticeTracker)this.simNoticeTracker.queue.length=0;this.close('page:sim-notice');});
     }});
     state.simNoticeId=notice.id;
   }
@@ -416,11 +418,11 @@ export class CityDesktop {
     state.drawFloating=(ui,w)=>{
       state.city=this.city;state.visible=true;state.zones=[];state.rightClickRegions=[];state.beginInputs();
       const now=performance.now(),tracker=this.simNoticeTracker??=createSimulationNoticeTracker();
-      if(this.notifications&&(this._lastNoticePollMin!==this.city?.minute||now-(this._lastNoticePollAt||0)>=250)){this._lastNoticePollMin=this.city?.minute;this._lastNoticePollAt=now;pollSimulationNotices(this.city,tracker,now);}
+      if(this.simNotifications&&(this._lastNoticePollMin!==this.city?.minute||now-(this._lastNoticePollAt||0)>=250)){this._lastNoticePollMin=this.city?.minute;this._lastNoticePollAt=now;pollSimulationNotices(this.city,tracker,now);}
       const ctx=ui.ctx,x=w.x+6,topY=w.y+25,bodyW=w.w-12,bodyH=w.h-47;
       ui.text(`${tracker.queue.length} aviso(s) · clique abre · dir. descarta`,x,topY+2,T.muted);
       ui.button(x+bodyW-132,topY,62,16,'LIMPAR',()=>{tracker.queue.length=0;});
-      ui.button(x+bodyW-66,topY,66,16,this.notifications?'SILENCIAR':'ATIVAR',()=>{this.notifications=!this.notifications;if(!this.notifications)tracker.queue.length=0;});
+      ui.button(x+bodyW-66,topY,66,16,this.simNotifications?'SILENCIAR':'ATIVAR',()=>{this.simNotifications=!this.simNotifications;if(!this.simNotifications)tracker.queue.length=0;});
       const listY=topY+21,listH=Math.max(24,bodyH-22),cardH=44,gap=4,items=[...tracker.queue].reverse();
       const contentH=items.length?items.length*(cardH+gap)-gap:24,maxScroll=Math.max(0,contentH-listH);
       const scroll=Math.max(0,Math.min(maxScroll,state.scrolls.inbox||0));state.scrolls.inbox=scroll;

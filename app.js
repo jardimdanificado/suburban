@@ -913,9 +913,6 @@ function selectEntity(entity, unitId = null) {
   window.dispatchEvent(new CustomEvent("experience:select", { detail: selected }));
 }
 
-startupLoading.stage('Aquecendo vocabulário…', 0.4);
-await startupLoading.paint();
-aquecerCatalogos();
 startupLoading.stage('Fundando a cidade…', 0.45);
 await startupLoading.paint();
 export let city = new CitySimulation({ world, createEntity, population: worldSettings.population, settlementPreset: worldSettings.settlementPreset, startFoundingWorks: true });
