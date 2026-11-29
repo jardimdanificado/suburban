@@ -9,6 +9,7 @@ import { CitySimulation, BUILDING_TYPES } from "./js/city_simulation.js?v=pathca
 import { CityDesktop } from "./js/city_desktop.js?v=game-approach-camera-9";
 import { World } from "./js/world.js";
 import { RCT3DRenderer } from "./js/renderer_3d.js?v=stairs-height-1";
+import { Tactical2DRenderer } from "./js/tactical_2d_renderer.js";
 import { setActiveEntities } from "./js/engine.js";
 import { ManagementCanvasUI } from "./js/management_ui.js";
 import { MapEditor } from "./js/map_editor.js?v=map-editor-prefabs-1";
@@ -26,6 +27,7 @@ const root = document.querySelector("#experience");
 const canvasUI = document.querySelector("#canvas-ui");
 const container3D = document.querySelector("#container-3d");
 const renderer3D = new RCT3DRenderer(container3D);
+const renderer2D = new Tactical2DRenderer(container3D);
 const startupLoading = new StartupLoading({root});
 let booted = false;
 // Top-level awaits pause module evaluation. Swallow input until boot finishes,
@@ -157,6 +159,7 @@ export function startOrResumeGame() {
 world.onTileChange = (x, y) => {
   renderer3D.invalidateTerrainAt(x, y);
   renderer3D.forceStaticInstanceUpdate();
+  renderer2D.invalidateTerrainAt(x, y);
 };
 let nextId = 1;
 let simulationBridge = null;
@@ -236,7 +239,24 @@ function profileWorkerMetrics(metrics){
 
 
 let selected = null;
-const renderMode = "3d";
+let renderMode = options.values?.renderMode === '2d' ? '2d' : '3d';
+const activeRenderer = () => (renderMode === '2d' ? renderer2D : renderer3D);
+function setRenderMode(mode) {
+  const next = mode === '2d' ? '2d' : '3d';
+  if (next === renderMode) return;
+  const prev = activeRenderer();
+  const x = prev.getCameraX(), y = prev.getCameraY(), zoom = prev.getCameraZoom();
+  renderMode = next;
+  if (options.values) { options.values.renderMode = next; options.save?.(); }
+  const cur = activeRenderer();
+  cur.setCamera(x, y, zoom);
+  if (renderer3D.domElement) renderer3D.domElement.hidden = next === '2d';
+  renderer2D.domElement.hidden = next !== '2d';
+  lastSize = { width: 0, height: 0, dpr: 0 };
+  resize();
+}
+if (renderer3D.domElement) renderer3D.domElement.hidden = renderMode === '2d';
+renderer2D.domElement.hidden = renderMode !== '2d';
 let dragging = false;
 let cameraLookDrag = false;
 let pointerDown = null;
@@ -365,13 +385,19 @@ function resize() {
   lastSize = { width: cssWidth, height: cssHeight, dpr };
   legacyUI.resize();
   renderer3D.resize(cssWidth, cssHeight);
+  renderer2D.resize(cssWidth, cssHeight);
 }
 
-function mapTileAt(x, y) { return renderer3D.getTileAtScreen(x, y, world); }
+function mapTileAt(x, y) { return activeRenderer().getTileAtScreen(x, y, world); }
 
 function midpoint(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
 function pointerDistance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function moveCameraByPointer(dx,dy,zoom){
+  if (renderMode === '2d') {
+    const scale = renderer2D.pixelsPerTile();
+    renderer2D.setCamera(renderer2D.getCameraX() - dx / scale, renderer2D.getCameraY() - dy / scale);
+    return;
+  }
   const factor=56/(zoom*Math.max(100,root.clientHeight));
   const yaw=renderer3D.fixedRotationY,sin=Math.sin(yaw),cos=Math.cos(yaw),vertical=1/Math.sin(renderer3D.isometricAngleX);
   renderer3D.setCamera(renderer3D.getCameraX()-(dx*cos+dy*sin*vertical)*factor,renderer3D.getCameraY()-(-dx*sin+dy*cos*vertical)*factor,zoom);
@@ -418,7 +444,7 @@ function panGameCamera(dx,dy){
     const yaw=renderer3D.fpYaw,scale=renderer3D.tpDistance/Math.max(150,root.clientHeight);
     target.x+=(dx*Math.cos(yaw)+dy*Math.sin(yaw))*scale*2;
     target.z+=(-dx*Math.sin(yaw)+dy*Math.cos(yaw))*scale*2;
-  }else if(!renderer3D.isPerspectiveActive())moveCameraByPointer(dx,dy,renderer3D.getCameraZoom());
+  }else if(!activeRenderer().isPerspectiveActive())moveCameraByPointer(dx,dy,activeRenderer().getCameraZoom());
 }
 
 function onPointerDown(event) {
@@ -570,7 +596,7 @@ function onPointerMove(event) {
       if(renderer3D.isPerspectiveActive())renderer3D.rotatePerspectiveCamera(renderer3D.isFirstPersonActive()?-dx*.004:dx*.004,-dy*.004);
       else renderer3D.rotateIsometricCamera(-dx*.004);
     }
-  }else if(!renderer3D.isPerspectiveActive())moveCameraByPointer(dx,dy,renderer3D.getCameraZoom());
+  }else if(!activeRenderer().isPerspectiveActive())moveCameraByPointer(dx,dy,activeRenderer().getCameraZoom());
   lastPointer = { x: event.clientX, y: event.clientY };
 }
 
@@ -589,10 +615,10 @@ function onPointerUp(event) {
   }
   if(playing(city)){
     if(pointerDown&&Math.hypot(event.clientX-pointerDown.x,event.clientY-pointerDown.y)<threshold){
-      if(event.button===2){const rect=root.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;gameUI.openWorldMenu(renderer3D.getEntityAtScreen(event.clientX,event.clientY,entities,world),mapTileAt(x,y),x,y,{unitId:renderer3D.selectedCityUnitId});pointerDown=lastPointer=null;cameraLookDrag=false;return;}
-      if(event.button===0&&gameUI.combat){gameUI.attack(renderer3D.getEntityAtScreen(event.clientX,event.clientY,entities,world));pointerDown=lastPointer=null;return;}
+      if(event.button===2){const rect=root.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;const r=activeRenderer();gameUI.openWorldMenu(r.getEntityAtScreen(event.clientX,event.clientY,entities,world),mapTileAt(x,y),x,y,{unitId:r.selectedCityUnitId});pointerDown=lastPointer=null;cameraLookDrag=false;return;}
+      if(event.button===0&&gameUI.combat){gameUI.attack(activeRenderer().getEntityAtScreen(event.clientX,event.clientY,entities,world));pointerDown=lastPointer=null;return;}
       if(event.button!==0){pointerDown=lastPointer=null;return;}
-      if(gameUI.inspect(renderer3D.getEntityAtScreen(event.clientX,event.clientY,entities,world),false)){pointerDown=lastPointer=null;cameraLookDrag=false;return;}
+      if(gameUI.inspect(activeRenderer().getEntityAtScreen(event.clientX,event.clientY,entities,world),false)){pointerDown=lastPointer=null;cameraLookDrag=false;return;}
       const rect=root.getBoundingClientRect(),tile=mapTileAt(event.clientX-rect.left,event.clientY-rect.top);
       if(tile)gameUI.act('walk',{x:tile.x+.5,y:tile.y+.5});
     }pointerDown=lastPointer=null;cameraLookDrag=false;return;
@@ -645,11 +671,12 @@ function onPointerUp(event) {
     if (event.button === 0) legacyUI.clickAt(x, y, { touch });
   } else if (touch && pointerOnUI && pointerDown && lastPointer?.vy && Math.abs(lastPointer.vy) > 0.08) {
     scrollInertia = { target: cityUI, x: pointerDown.x - rect.left, y: pointerDown.y - rect.top, vy: Math.max(-2.5, Math.min(2.5, lastPointer.vy)), lastTime: performance.now() };
-  } else if (!renderer3D.isPerspectiveActive() && event.button === 0 && pointerDown && Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) < (touch ? 10 : 4)) {
-    if (renderer3D.selectedWorldVessel) { const selection = renderer3D.selectedWorldVessel, entity = { id: `world-vessel:${selection.key}`, x: selection.x, y: selection.y, destroyed: false, properties: { name: `Embarcação ${selection.vessel.classId} · em trânsito`, worldVessel: selection } }; selectEntity(entity); }
+  } else if (!activeRenderer().isPerspectiveActive() && event.button === 0 && pointerDown && Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) < (touch ? 10 : 4)) {
+    if (renderMode === '3d' && renderer3D.selectedWorldVessel) { const selection = renderer3D.selectedWorldVessel, entity = { id: `world-vessel:${selection.key}`, x: selection.x, y: selection.y, destroyed: false, properties: { name: `Embarcação ${selection.vessel.classId} · em trânsito`, worldVessel: selection } }; selectEntity(entity); }
     else {
-      const id = renderer3D.selectAt(event.clientX, event.clientY, entities, world);
-      selectEntity(entities.find((entity) => entity.id === id) || null, renderer3D.selectedCityUnitId);
+      const r = activeRenderer();
+      const id = r.selectAt(event.clientX, event.clientY, entities, world);
+      selectEntity(entities.find((entity) => entity.id === id) || null, r.selectedCityUnitId);
       if (id == null || id === -1) {
         const tile = mapTileAt(x, y), lot = tile && city.development.plots.find(p => !p.buildingId && tile.x >= p.x && tile.x < p.x + p.width && tile.y >= p.y && tile.y < p.y + p.depth);
         if (!cityUI.mayorMapClick(tile)&&lot) cityUI.setPlotSelection(lot.id);
@@ -691,7 +718,7 @@ root.addEventListener("wheel", (event) => {
   if(gameUI.choosing){event.preventDefault();return;}
   if (legacyUI.hitTest(event.clientX - rect.left, event.clientY - rect.top)) return;
   event.preventDefault();
-  const renderer = renderer3D;
+  const renderer = activeRenderer();
   if(renderer.isThirdPersonActive()){renderer.adjustThirdPersonDistance(event.deltaY*.005);return;}
   if(renderer.isFirstPersonActive()){renderer.adjustFreeCameraFov(event.deltaY*.025);return;}
   if(renderer.isPerspectiveActive())return;
@@ -774,8 +801,10 @@ function frame(now) {
   }
   const dt = Math.min((now - previousFrame) / 1000, 0.25);
   previousFrame = now;
+  if ((options.values?.renderMode || '3d') !== renderMode) setRenderMode(options.values?.renderMode);
+  const renderer = activeRenderer();
   updateFreeCameraMovement(dt);
-  renderer3D.showFavoriteBadges=!mainMenu.isActive();
+  renderer.showFavoriteBadges=!mainMenu.isActive();
   // As viagens intermunicipais são desenhadas no relógio da cidade observada.
   worldNetCoordinator.prepareForRender(worldNetCoordinator.cityId);
   music.setSkyFactor(mainMenu.isActive() ? 1 : 0);
@@ -784,22 +813,22 @@ function frame(now) {
     mainMenu.update(dt);
     if (!mainMenu.hasActiveGame) {
       const cam = mainMenu.getCameraPose(dt, world.spawnCenter.x, world.spawnCenter.y);
-      renderer3D.setCamera(cam.x, cam.y, cam.zoom);
+      renderer.setCamera(cam.x, cam.y, cam.zoom);
     }
     const paused = time.paused;
-    renderer3D.setPaused(paused);
-    renderer3D.simTick = time.tick;
+    renderer.setPaused(paused);
+    renderer.simTick = time.tick;
     setActiveEntities(entities);
-    renderer3D.cityDevelopment = city.development;
-    renderer3D.cityLogistics = city.logistics;
+    renderer.cityDevelopment = city.development;
+    renderer.cityLogistics = city.logistics;
 
-    if (simulationBridge?.active) { city.detailedInteriorBuildingId=renderer3D.cityInteriorView?.buildingId??null;simulationBridge.control(); simulationBridge.interpolate(now);time.tick=simulationBridge.time.tick;time.elapsed=simulationBridge.time.elapsed;time.observeProgress(time.elapsed); }
+    if (simulationBridge?.active) { city.detailedInteriorBuildingId=renderer.cityInteriorView?.buildingId??null;simulationBridge.control(); simulationBridge.interpolate(now);time.tick=simulationBridge.time.tick;time.elapsed=simulationBridge.time.elapsed;time.observeProgress(time.elapsed); }
     else time.advance(dt, advanceSimulation);
 
     const renderDt = Math.min((now - lastRenderedAt) / 1000, 0.25);
     lastRenderedAt = now;
-    renderer3D.outlinedEntityId = -1;
-    renderer3D.render(world, entities, time.elapsed, renderDt, paused ? 0 : time.speed);
+    renderer.outlinedEntityId = -1;
+    renderer.render(world, entities, time.elapsed, renderDt, paused ? 0 : time.speed);
     gameAudio.update(dt);
 
     const pointerX = mousePosition.x;
@@ -816,27 +845,27 @@ function frame(now) {
     return;
   }
 
-  if (simulationBridge?.active) { city.detailedInteriorBuildingId=renderer3D.cityInteriorView?.buildingId??null;simulationBridge.control(); simulationBridge.interpolate(now);time.tick=simulationBridge.time.tick;time.elapsed=simulationBridge.time.elapsed;time.observeProgress(time.elapsed); }
+  if (simulationBridge?.active) { city.detailedInteriorBuildingId=renderer.cityInteriorView?.buildingId??null;simulationBridge.control(); simulationBridge.interpolate(now);time.tick=simulationBridge.time.tick;time.elapsed=simulationBridge.time.elapsed;time.observeProgress(time.elapsed); }
   else time.advance(dt, advanceSimulation);
   const rapidMode=simulationBridge?.active&&time.speed>=16&&city.citizens.length>=512;
-  renderer3D.rapidCityMode=rapidMode;
+  renderer.rapidCityMode=rapidMode;
   const renderDt=Math.min((now-lastRenderedAt)/1000,.25);lastRenderedAt=now;
   const paused = time.paused;
-  renderer3D.setPaused(paused);
-  renderer3D.simTick = time.tick;
+  renderer.setPaused(paused);
+  renderer.simTick = time.tick;
   const simulationEnded = profiling ? performance.now() : 0;
   setActiveEntities(entities);
   const indexEnded = profiling ? performance.now() : 0;
-  renderer3D.selectedCityUnitId = selected?.properties.cityBuilding ? cityUI.unitId : null;
-  renderer3D.outlinedEntityId = openCreatureInfoEntityId({ gameUI, cityUI, city });
-  renderer3D.cityDevelopment=city.development;
-  renderer3D.cityLogistics=city.logistics;
-  renderer3D.profileFrame=profiling;renderer3D.render(world, entities, time.elapsed, renderDt, paused ? 0 : time.speed);
+  renderer.selectedCityUnitId = selected?.properties.cityBuilding ? cityUI.unitId : null;
+  renderer.outlinedEntityId = openCreatureInfoEntityId({ gameUI, cityUI, city });
+  renderer.cityDevelopment=city.development;
+  renderer.cityLogistics=city.logistics;
+  renderer.profileFrame=profiling;renderer.render(world, entities, time.elapsed, renderDt, paused ? 0 : time.speed);
   gameAudio.update(dt);
   const sceneEnded = profiling ? performance.now() : 0;
   const pointerX = mousePosition.x;
   const pointerY = mousePosition.y;
-  const mobileIdle = renderer3D.mobilePerformanceMode && !pointerDown && !cityUI.manager.gesture && !cityUI.scrollGesture && !options.open && !gameUI.active;
+  const mobileIdle = renderer.mobilePerformanceMode && !pointerDown && !cityUI.manager.gesture && !cityUI.scrollGesture && !options.open && !gameUI.active;
   const uiInterval = rapidMode ? 125 : (mobileIdle ? 100 : 0);
   const drawInterface = !uiInterval || now - lastUiDrawnAt >= uiInterval || pointerX !== lastUiPointerX || pointerY !== lastUiPointerY || cityUI.manager.gesture || cityUI.scrollGesture;
   if(drawInterface){
@@ -849,12 +878,12 @@ function frame(now) {
   if (!playing(city)&&!legacyUI.hitTest(mousePosition.x, mousePosition.y)) {
     legacyUI.ctx.save();legacyUI.ctx.beginPath();legacyUI.ctx.rect(0,cityUI.manager.top,legacyUI.width,Math.max(0,legacyUI.height-cityUI.manager.top-27));legacyUI.ctx.clip();
     editor.drawPreview(legacyUI, hoverTile, (x, y) => {
-      const elevation = renderer3D.getSurfaceElevation(world.map, x, y);
-      return renderer3D.projectWorldToScreen(x, y, elevation + 0.05);
+      const elevation = renderer.getSurfaceElevation(world.map, x, y);
+      return renderer.projectWorldToScreen(x, y, elevation + 0.05);
     });
     legacyUI.ctx.restore();
   }
-  drawMayorPlots(cityUI,legacyUI,(x,y)=>renderer3D.projectWorldToScreen(x,y,renderer3D.getSurfaceElevation(world.map,x,y)+0.08));
+  drawMayorPlots(cityUI,legacyUI,(x,y)=>renderer.projectWorldToScreen(x,y,renderer.getSurfaceElevation(world.map,x,y)+0.08));
   renderUI(legacyUI, api);
 
   cityUI.element.hidden = gameUI.active||!cityUI.visible;
@@ -956,15 +985,17 @@ export const cityUI = new CityDesktop({ city, root, select: selectEntity, contro
   startNewCity: (params) => startNewCity(params),
   setPaused:value=>{if(time.paused!==value)time.setPaused(value);},isPaused:()=>time.paused,
   pause:togglePause, speed:()=>time.cycleSpeed(), options:toggleOptions, editor:()=>cityUI.toggleTool("editor",editor),
-  center:()=>{renderer3D.setThirdPersonMode(false);renderer3D.setFollowCharacter(null);renderer3D.setCamera(world.spawnCenter.x,world.spawnCenter.y);},
-  observe:(mode,id)=>{if(mode==='third')renderer3D.setThirdPersonMode(true,id);else if(mode==='follow')renderer3D.setFollowCharacter(id);else if(mode==='free')renderer3D.setFreeCameraMode(true);else {renderer3D.setThirdPersonMode(false);renderer3D.setFollowCharacter(null);}},
+  center:()=>{const r=activeRenderer();r.setThirdPersonMode(false);r.setFollowCharacter(null);r.setCamera(world.spawnCenter.x,world.spawnCenter.y);},
+  toggleRenderMode:()=>setRenderMode(renderMode==='2d'?'3d':'2d'),
+  observe:(mode,id)=>{if(mode==='third')renderer3D.setThirdPersonMode(true,id);else if(mode==='follow')activeRenderer().setFollowCharacter(id);else if(mode==='free')renderer3D.setFreeCameraMode(true);else {renderer3D.setThirdPersonMode(false);activeRenderer().setFollowCharacter(null);}},
   freeCameraActive:()=>renderer3D.isFirstPersonActive()&&(renderer3D.fpEntityId===null||renderer3D.fpEntityId===undefined),
-  observation:()=>renderer3D.isPerspectiveActive()||renderer3D.followCharacterId!==null,
+  observation:()=>renderer3D.isPerspectiveActive()||activeRenderer().followCharacterId!==null,
 }, camera(x, y, focus) {
-  renderer3D.setThirdPersonMode(false);
-  renderer3D.setFollowCharacter(null);
-  renderer3D.setCamera(x, y, focus?.zoom);
-  if(Number.isFinite(focus?.yaw))renderer3D.rotateIsometricCamera(focus.yaw-renderer3D.fixedRotationY);
+  const r=activeRenderer();
+  r.setThirdPersonMode(false);
+  r.setFollowCharacter(null);
+  r.setCamera(x, y, focus?.zoom);
+  if(Number.isFinite(focus?.yaw))r.rotateIsometricCamera(focus.yaw-r.fixedRotationY);
 } });
 export const gameUI = new CharacterGameUI({root,getCity:()=>city,
   command:async(action,options)=>{

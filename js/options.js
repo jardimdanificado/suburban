@@ -14,6 +14,7 @@ export function isMobileDevice() {
 const BOOL = [[false, "OFF"], [true, "ON"]];
 const effect = (key, label, values, initial, mobileDefault) => ({ key, label, values, default: initial, ...(mobileDefault !== undefined ? { mobileDefault } : {}), graphic: true });
 const GRAPHICS = [
+  { key: "renderMode", label: "MODO VISUAL", values: [["3d", "3D"], ["2d", "2D TATICO"]], default: "3d" },
   { key: "resolution", label: "RESOLUCAO", values: [0.25, 0.5, 0.75, 1].map(v => [v, `${v * 100}%`]), default: 0.5 },
   { key: "terrainOptimizations", label: "OTIMIZACOES DE TERRENO", values: BOOL, default: true },
   { key: "smoothMovement", label: "MOVIMENTO SUAVE", values: BOOL, default: true },

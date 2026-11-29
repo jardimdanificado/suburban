@@ -15,6 +15,7 @@ export function desktopMenus(d){
       item('Editor de mapa',()=>d.controls.editor?.()),
       item('Novo Mundo…',()=>d.openNewGame()),
       item('Centralizar câmera',()=>d.controls.center?.()),
+      item('Modo 2D tático',()=>d.controls.toggleRenderMode?.(),{checked:()=>d.chromeState?.renderMode==='2d'}),
       item(d.controls.freeCameraActive?.()?'Sair da câmera livre':'Câmera livre',()=>d.controls.observe?.(d.controls.freeCameraActive?.()?'off':'free'),{checked:()=>!!d.controls.freeCameraActive?.()}),
       separator,
       item('Pausar / continuar',()=>d.controls.pause?.(),{checked:()=>!!d.chromeState?.paused}),
