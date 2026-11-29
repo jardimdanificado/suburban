@@ -214,6 +214,7 @@ export function investProductionPlan(economy){
     const founders=founderPool.filter(row=>!assignedManagers.has(row.citizen.id)).map(row=>({...row,aptitude:(row.citizen.skills.management||0)*.45+(row.citizen.skills[managementSkill]||0)*.55+(row.citizen.skills.governance||0)*.15})).sort((a,b)=>a.load-b.load||b.aptitude-a.aptitude||Number(!!a.citizen.jobId)-Number(!!b.citizen.jobId)||b.citizen.balance-a.citizen.balance||a.citizen.id-b.citizen.id).slice(0,16).map(row=>row.citizen);
     let project=null;
     for(const founder of founders){
+      for(const bank of banks){const dep=city.bank.deposits.get(`deposit:${bank.id}:${founder.accountId}`)?.balance||0;if(dep>0&&founder.balance<privateBudget)city.bank.withdraw(bank,founder.accountId,Math.min(privateBudget-founder.balance,dep));}
       let loan=null;const deficit=Math.max(0,privateBudget-founder.balance);
       if(deficit&&founder.creditAllowed!==false)for(const bank of banks){loan=city.bank.lendForBusiness(bank,founder,deficit,{type:row.type,crop:row.crop,initialChain:true,score:Math.max(60,row.priority),budget:privateBudget});if(loan)break;}
       if(founder.balance<privateBudget){if(loan)city.bank.cancelBusinessLoan(loan);continue;}

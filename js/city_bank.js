@@ -195,7 +195,8 @@ export class CityBank {
     if(topUp&&existing.bankId!==bank.id)return reject('Complemento precisa ser contratado no banco do empréstimo original.');
     if(!topUp&&(activeBusinessLoans.some(l=>l.missed>0||['arrears','foreclosed'].includes(l.status))||activeBusinessLoans.length>=4))return reject('Empreendedor já atingiu o limite de financiamentos empresariais ou possui parcelas em atraso.');
     const operatingReserve=this.liquidityReserve(bank);
-    const firstFoodShopPending=!['market','greengrocer'].includes(proposal.type)&&!city.buildings.some(b=>['market','greengrocer'].includes(b.type)&&b.active&&!b.entity.destroyed)&&city.economy.demands?.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30);
+    const foodShopExistsOrPlanned=city.buildings.some(b=>['market','greengrocer'].includes(b.type)&&b.active&&!b.entity.destroyed)||city.development?.projects?.some(p=>['market','greengrocer'].includes(p.type)&&!p.cancelled&&p.status!=='completed');
+    const firstFoodShopPending=!['market','greengrocer'].includes(proposal.type)&&!foodShopExistsOrPlanned&&city.economy.demands?.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30);
     const reserve=operatingReserve+(firstFoodShopPending?city.currency.price(230000):0),cash=Math.max(0,bank.balance-reserve);
     let refinance=0;
     const canRefinance=(initial||proposal.score>=60)&&proposal.allowPublicRefinance!==false&&!firstFoodShopPending;

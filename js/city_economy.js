@@ -184,9 +184,9 @@ export class CityEconomy {
   }
   quarryStatus(b){
     if(this.city.world.map){const revision=this.city.world.revision||0;if(b.depositRevision!==revision||!b.deposits){b.deposits=quarryDeposits(this.city.world,b.entity.x,b.entity.y,b.width,b.depth);b.depositRevision=revision;}}
-    const rock=this.city.world.map?(b.deposits||[]).reduce((n,p)=>n+(this.city.world.quarryReserves?.get(`${p.x},${p.y}`)??250),0):(b.stoneReserve??12000);
-    const remaining=Math.max(0,Math.min(b.stoneReserve??12000,rock)),staff=b.workers.length+(this.workingOwner(b)?1:0);
-    return {remaining,staff,daily:Math.min(remaining,staff*80),potential:Math.min(remaining,Math.max(staff,b.jobs||0)*80)};
+    const hasDeposit=!this.city.world.map||(b.deposits||[]).length>0;
+    const remaining=hasDeposit?Infinity:0,staff=b.workers.length+(this.workingOwner(b)?1:0);
+    return {remaining,staff,daily:hasDeposit?staff*80:0,potential:hasDeposit?Math.max(staff,b.jobs||0)*80:0};
   }
   workingOwner(b){const c=this.citizen(b?.ownerId);return c&&c.role!=='councilor'&&!(b.workers||[]).includes(c.id)?c:null;}
   staffEssentials() {
@@ -1164,15 +1164,11 @@ export class CityEconomy {
     if (b.type === 'farm') return this.farmWork(b, c);
     if (b.type === 'builder') return this.city.development.work(this.city.development.projectFor(c, b), c);
     if (b.type === 'quarry') {
-      if (this.city.world.map) { const revision = this.city.world.revision || 0; if (b.depositRevision !== revision) { b.deposits = quarryDeposits(this.city.world, b.entity.x, b.entity.y, b.width, b.depth); b.depositRevision = revision; } const deposits = b.deposits; if (!deposits.length) return false; const reserves = this.city.world.quarryReserves ??= new Map(); const accessible=deposits.filter(p=>(reserves.get(`${p.x},${p.y}`)??250)>0&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>this.city.walkable(p.x+dx,p.y+dy)));if(!accessible.length)return false;let deposit=accessible.find(p=>p.x===c.quarryTarget?.x&&p.y===c.quarryTarget?.y&&c.quarryTarget.buildingId===b.id&&this.city.minute<c.quarryTarget.until);if(!deposit){deposit=accessible[(c.id+Math.floor(this.city.minute/60))%accessible.length];c.quarryTarget={x:deposit.x,y:deposit.y,buildingId:b.id,until:this.city.minute+60};} b.activeDeposit = deposit; }
-      if (b.stoneReserve <= 0 || inventoryFree(b) < 1) return false;
+      if (this.city.world.map) { const revision = this.city.world.revision || 0; if (b.depositRevision !== revision) { b.deposits = quarryDeposits(this.city.world, b.entity.x, b.entity.y, b.width, b.depth); b.depositRevision = revision; } const deposits = b.deposits; if (!deposits.length) return false; const accessible=deposits.filter(p=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>this.city.walkable(p.x+dx,p.y+dy)));if(!accessible.length)return false;let deposit=accessible.find(p=>p.x===c.quarryTarget?.x&&p.y===c.quarryTarget?.y&&c.quarryTarget.buildingId===b.id&&this.city.minute<c.quarryTarget.until);if(!deposit){deposit=accessible[(c.id+Math.floor(this.city.minute/60))%accessible.length];c.quarryTarget={x:deposit.x,y:deposit.y,buildingId:b.id,until:this.city.minute+60};} b.activeDeposit = deposit; }
+      if (inventoryFree(b) < 1) return false;
       const deposit=b.activeDeposit,cell=deposit?{id:`${b.id}:deposit:${deposit.x}:${deposit.y}`,x:deposit.x-b.entity.x,y:deposit.y-b.entity.y,z:0}:b.units.find(u=>!['bathroom','dining'].includes(u.roomType));if(cell&&!outdoorCellReady(this.city,c,b,cell,true))return true;
       b.miningLabor = (b.miningLabor || 0) + (1 + c.skills.mining / 60)*workEfficiency(c,b);
-      if (b.miningLabor >= 3) { b.miningLabor -= 3; b.inventory.pedra++; b.stoneReserve--; if (b.activeDeposit) { const key = `${b.activeDeposit.x},${b.activeDeposit.y}`; const reserves = this.city.world.quarryReserves; const remaining=(reserves.get(key) ?? 250)-1;reserves.set(key,remaining);if(remaining<=0)this.city.quarryRevision=(this.city.quarryRevision||0)+1;
-        // A fully excavated rock cell becomes walkable ground, opening access to the next deposit.
-        if(remaining<=0){const h=tileHeight(tileAt(this.city.world,Math.floor(c.entity.x),Math.floor(c.entity.y)));this.city.world.setTile(b.activeDeposit.x,b.activeDeposit.y,h<.7?TILE_SAND:h>1.7?TILE_HILL:TILE_FLOOR);}
-      } this.produced.pedra++; this.recordGoods('mining', 'pedra', 1, null, b.id); }
-      if(b.stoneReserve<=0){this.city.quarryRevision=(this.city.quarryRevision||0)+1;this.city.development.nextQuarrySearchAt=0;}
+      if (b.miningLabor >= 3) { b.miningLabor -= 3; b.inventory.pedra++; this.produced.pedra++; this.recordGoods('mining', 'pedra', 1, null, b.id); }
       return true;
     }
     if (b.type === 'paid_toilet') return this.city.minute - (b.lastToiletUseAt ?? -Infinity) < 3;
