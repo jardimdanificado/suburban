@@ -93,6 +93,12 @@ export class MainMenu {
     this.getCinematicSubjects = typeof getCinematicSubjects === 'function' ? getCinematicSubjects : null;
 
     this.active = true;
+    this.version = '0.133.1';
+    if (typeof fetch === 'function' && typeof window !== 'undefined') {
+      fetch('./package.json').then(r => (r.ok ? r.json() : null)).then(pkg => {
+        if (pkg?.version) this.version = pkg.version;
+      }).catch(() => {});
+    }
     this.hasActiveGame = false;
     this.screen = 'TITLE';
     this.gameMode ??= 'simulation';
@@ -130,6 +136,12 @@ export class MainMenu {
 
   open() {
     this.active = true;
+    this.version = '0.133.1';
+    if (typeof fetch === 'function' && typeof window !== 'undefined') {
+      fetch('./package.json').then(r => (r.ok ? r.json() : null)).then(pkg => {
+        if (pkg?.version) this.version = pkg.version;
+      }).catch(() => {});
+    }
     this.screen = 'TITLE';
     this.gameMode ??= 'simulation';
     this.gameModeOpen = false;
@@ -447,7 +459,7 @@ export class MainMenu {
     ctx.font = ui.font(1, true);
     ctx.textBaseline = 'middle';
     ctx.fillStyle = T.captionInk;
-    ctx.fillText('Suburban Chronicles', winX + 8, winY + 13);
+    ctx.fillText(`Suburban Chronicles v${this.version}`, winX + 8, winY + 13);
     ctx.restore();
 
     // Close button (×) - always visible in the title bar

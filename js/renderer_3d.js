@@ -1,5 +1,4 @@
 import {NormalMapControl} from './normal_map_control.js';
-import { isMobileDevice } from './options.js';
 import {SelectionOutline} from './selection_outline.js';
 import {terrainSurfaceNormals} from './terrain_surface_normals.js';
 import {createFarmPlantGeometry} from './farm_plant_geometry.js?v=onion-model-1';
@@ -4007,9 +4006,8 @@ export class RCT3DRenderer {
       dust: true
     };
     this._lastPerspState = null;
-    // 4.6 Texture-Derived & Procedural Normal Maps (skip on mobile at boot)
-    const skipBootNormals = isMobileDevice();
-    const normGrass = skipBootNormals ? null : generateProceduralTerrainNormalMap("grass", 0.90);
+    // 4.6 Texture-Derived & Procedural Normal Maps
+    const normGrass = generateProceduralTerrainNormalMap("grass", 0.90);
     const caribbeanGrass = createCaribbeanGrassTexture();
     const caribbeanWater = createCaribbeanWaterTexture();
     // Keep the water plane below the terrain as a horizon fill. It covers the
@@ -4023,20 +4021,20 @@ export class RCT3DRenderer {
     this.infiniteSea.renderOrder = -1;
     this.infiniteSea.receiveShadow = false;
     this.scene.add(this.infiniteSea);
-    const normSand = skipBootNormals ? null : generateProceduralTerrainNormalMap("sand", 0.72);
-    const normOak = skipBootNormals ? null : generateProceduralFoliageNormalMap("oak", 1.0);
+    const normSand = generateProceduralTerrainNormalMap("sand", 0.72);
+    const normOak = generateProceduralFoliageNormalMap("oak", 1.0);
     const shrubLeaves=floweringShrubSurfaceTextures(THREE);
     const shrubBracts=floweringShrubSurfaceTextures(THREE,true);
-    const normPine = skipBootNormals ? null : generateProceduralFoliageNormalMap("pine", 1.0);
-    const normCactus = skipBootNormals ? null : generateProceduralFoliageNormalMap("cactus", 1.0);
-    const normStoneB = skipBootNormals ? null : createNormalMapFromTexture("Feature_Stone_B.png", 2.6);
-    const normStoneC = skipBootNormals ? null : createNormalMapFromTexture("Feature_Stone_C.png", 2.8);
-    const normBrickA = skipBootNormals ? null : createNormalMapFromTexture("Feature_Brick_A.png", 1.2);
-    const normBrickB = skipBootNormals ? null : createNormalMapFromTexture("Feature_Brick_B.png", 1.0);
-    const normBrickC = skipBootNormals ? null : createNormalMapFromTexture("Feature_Brick_C.png", 1.2);
-    const normWood = skipBootNormals ? null : createNormalMapFromTexture("Feature_Wood.png", 0.85);
-    const normPebbles = skipBootNormals ? null : createNormalMapFromTexture("Feature_Pebbles.png", 1.15);
-    const normThatch = skipBootNormals ? null : createNormalMapFromTexture("Feature_Grass.png", 0.8);
+    const normPine = generateProceduralFoliageNormalMap("pine", 1.0);
+    const normCactus = generateProceduralFoliageNormalMap("cactus", 1.0);
+    const normStoneB = createNormalMapFromTexture("Feature_Stone_B.png", 2.6);
+    const normStoneC = createNormalMapFromTexture("Feature_Stone_C.png", 2.8);
+    const normBrickA = createNormalMapFromTexture("Feature_Brick_A.png", 1.2);
+    const normBrickB = createNormalMapFromTexture("Feature_Brick_B.png", 1.0);
+    const normBrickC = createNormalMapFromTexture("Feature_Brick_C.png", 1.2);
+    const normWood = createNormalMapFromTexture("Feature_Wood.png", 0.85);
+    const normPebbles = createNormalMapFromTexture("Feature_Pebbles.png", 1.15);
+    const normThatch = createNormalMapFromTexture("Feature_Grass.png", 0.8);
 
     const makeMat = (normalMapsEnabled, baseParams, normalMap = null, normalScale = 1.0, roughness = 0.65, metalness = 0.05) => {
       // This dictionary flag controls only whether surface normal maps are attached.
@@ -4073,16 +4071,10 @@ export class RCT3DRenderer {
       material.userData.caribbeanWaterTime = waterMotionUniform;
       return material;
     };
-    const mobileWater = isMobileDevice();
-    const makeWaterMaterial = () => addWaterDitherShader(addWaterMotionShader(mobileWater
-      ? new THREE.MeshLambertMaterial({
-        map: caribbeanWater, color: 0xffffff, vertexColors: true,
-        transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide, dithering: true
-      })
-      : new THREE.MeshStandardMaterial({
-        map: caribbeanWater, color: 0xffffff, vertexColors: true, roughness: 0.22, metalness: 0.03,
-        transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide, dithering: true
-      })));
+    const makeWaterMaterial = () => addWaterDitherShader(addWaterMotionShader(new THREE.MeshStandardMaterial({
+      map: caribbeanWater, color: 0xffffff, vertexColors: true, roughness: 0.22, metalness: 0.03,
+      transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide, dithering: true
+    })));
     const makeFoamMaterial = () => {
       const material=addWaterMotionShader(new THREE.MeshLambertMaterial({
         vertexColors: true, transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide,
@@ -5357,17 +5349,6 @@ export class RCT3DRenderer {
     const changed = this.mobilePerformanceMode !== enabled;
     this.mobilePerformanceMode = enabled;
     this.maxPresentationDpr = enabled ? 1 : 2;
-    if (this.renderer?.shadowMap) {
-      const targetType = enabled ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
-      if (this.renderer.shadowMap.type !== targetType) {
-        this.renderer.shadowMap.type = targetType;
-        if (this.sunLight?.shadow?.map) {
-          this.sunLight.shadow.map.dispose();
-          this.sunLight.shadow.map = null;
-        }
-        this.renderer.shadowMap.needsUpdate = true;
-      }
-    }
     this.botanicalTrees?.setMobileMode?.(enabled);
     this.wildCrops?.setMobileMode?.(enabled);
     this.updateRendererResolution();

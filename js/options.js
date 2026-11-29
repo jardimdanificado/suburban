@@ -98,7 +98,10 @@ export class OptionsPanel {
     else if (key === "fastForwardEnabled") { this.time.setFastForwardEnabled(value); this.onTimeChange(this.time); }
     else if (item.graphic) r.setGraphicOptions({ [key]: value });
     else if (key === "terrainOptimizations") r.setTerrainOptimizations(value);
-    else if (key === "mobilePerformance") r.setMobilePerformanceMode?.(value);
+    else if (key === "mobilePerformance") {
+      r.setMobilePerformanceMode?.(value);
+      if (!value && Number.isFinite(this.values.resolution)) r.setResolutionScale(this.values.resolution);
+    }
     else if (key === "resolution") r.setResolutionScale(value);
     else if (key === "shadows" && r.shadowsEnabled !== value) r.toggleShadows();
     else if (key === "shadowQuality") r.setShadowQuality(value);
