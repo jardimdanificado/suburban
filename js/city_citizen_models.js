@@ -280,12 +280,13 @@ export function splitGarmentSurface(data,mask,piece=null){
   }
   return {body:new Float32Array(body),bodyNormals:new Float32Array(bodyNormals),clothes:new Float32Array(clothes),clothesNormals:new Float32Array(clothesNormals)};
 }
-const CORE_CITIZEN_CLIPS = new Set(['idle','caminhar','run','dormindo','morto','sentado_no_banco','sentado_no_chao','conversar','use','carregar','carregar_parado']);
+const CORE_CITIZEN_CLIPS = new Set(['idle']);
+const PRELOAD_WALK_CLIPS = ['caminhar', 'run'];
 const yieldFrame = () => new Promise(resolve => setTimeout(resolve, 0));
 
 export class CityCitizenModels {
   constructor(THREE,group,{fetchAsset=globalThis.fetch?.bind(globalThis),baseURL=new URL('../data/animals/humano/',import.meta.url),decorateMaterial=()=>{},lazySecondaryClips=false}={}){
-    this.THREE=THREE;this.group=group;this.decorateMaterial=decorateMaterial;this.fetchAsset=fetchAsset;this.baseURL=baseURL;this.lazySecondaryClips=!!lazySecondaryClips;this._loadedClips=new Set();this._loadingClips=new Set();this._loadContext=null;this.frames=new Map();this.outfits=new Map();this.headwear=new Map();this.headwearAnchors=new Map();this.carryAnchors=new Map();this.headAttachments=new Map();this.headwearBatches=new Map();this.batches=new Map();this.activeBatches=new Set();this.activeHeadwearBatches=new Set();this.motion=new WeakMap();this.bodyShapeCache=new WeakMap();this.appearanceCache=new WeakMap();this.printMaterials=new Map();this.combinedSurfaces=new WeakMap();this.clock=0;this.frameToken=0;this.ready=false;this.error=null;
+    this.THREE=THREE;this.group=group;this.decorateMaterial=decorateMaterial;this.fetchAsset=fetchAsset;this.baseURL=baseURL;this.lazySecondaryClips=!!lazySecondaryClips;this._loadedClips=new Set();this._loadingClips=new Set();this._clipChain=Promise.resolve();this._loadContext=null;this.frames=new Map();this.outfits=new Map();this.headwear=new Map();this.headwearAnchors=new Map();this.carryAnchors=new Map();this.headAttachments=new Map();this.headwearBatches=new Map();this.batches=new Map();this.activeBatches=new Set();this.activeHeadwearBatches=new Set();this.motion=new WeakMap();this.bodyShapeCache=new WeakMap();this.appearanceCache=new WeakMap();this.printMaterials=new Map();this.combinedSurfaces=new WeakMap();this.clock=0;this.frameToken=0;this.ready=false;this.error=null;
     this.matrix=new THREE.Matrix4();this.accessoryMatrix=new THREE.Matrix4();this.position=new THREE.Vector3();this.accessoryOffset=new THREE.Vector3();this.scale=new THREE.Vector3();this.quaternion=new THREE.Quaternion();this.axis=new THREE.Vector3(0,1,0);this.headFlagNormal=new THREE.Vector3();this.lyingRotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.PI/2);this.color=new THREE.Color();this.dirtColor=new THREE.Color(0x62584b);this.activeDirtColor=new THREE.Color(0x62584b);this.dirtPalette={sangue:0x7a1216,bosta:0x4e3618,barro:0x4a3520,terra:0x6b5338,tinta:0x3b78b8};this.flyCount=0;this.flyCapacity=0;this.flyMesh=null;this.swimFoamCount=0;this.swimFoamCapacity=0;this.swimFoamMesh=null;
     this.material=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});this.enableWeightMorph(this.material);this.combinedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));const morphCompile=this.combinedMaterial.onBeforeCompile;this.combinedMaterial.onBeforeCompile=shader=>{morphCompile(shader);shader.vertexShader=shader.vertexShader.replace('attribute vec3 weightMorph;','attribute vec3 weightMorph;\nattribute float citizenSurfaceType;\nattribute vec3 instanceGarmentColor;\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCitizenSurfaceType = citizenSurfaceType;\nvCitizenGarmentColor = instanceGarmentColor;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCitizenGarmentColor, vCitizenSurfaceType);');};this.combinedMaterial.customProgramCacheKey=()=> 'citizen-combined-surface-weight-morph-2';this.dressMaterial=this.enableDressMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.skirtMaterial=this.enableSkirtMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.campaignFlags=new Map();this.campaignFlagMaterials=new Map();this.activeCampaignFlags=new Set();
     // Bias fitted face materials in depth instead of moving each triangle
@@ -544,7 +545,11 @@ if (vCitizenDirt.a > 0.05) {
       this._loadedClips.add(clip);
       if(this.lazySecondaryClips&&idx>0&&idx%4===0)await yieldFrame();
     }
-    this.ready=true;return true;
+    this.ready=true;
+    if(this.lazySecondaryClips){
+      for(const walkClip of PRELOAD_WALK_CLIPS)this.ensureClipLoaded(walkClip);
+    }
+    return true;
   }
   ensureClipLoaded(clip){
     if(!this.ready||!this.fetchAsset||!this._loadContext||this._loadedClips.has(clip)||this._loadingClips.has(clip))return;
@@ -553,10 +558,12 @@ if (vCitizenDirt.a > 0.05) {
     const {masks,origin,factor}=this._loadContext;
     const attachCanonicalBodyPos=(geometry,pos,ref=null)=>{const src=ref&&ref.length===pos.length?ref:pos;geometry.setAttribute('citizenBodyPos',new this.THREE.Float32BufferAttribute(src,3));return geometry;};
     const attachElevatedBodyPos=(geometry,yShift=0.92)=>{const pos=geometry.attributes.position.array,elev=new Float32Array(pos.length);elev.set(pos);for(let i=1;i<elev.length;i+=3)elev[i]+=yShift;geometry.setAttribute('citizenBodyPos',new this.THREE.Float32BufferAttribute(elev,3));return geometry;};
-    Promise.all(frames.map(async frame=>{
+    const fetched=Promise.all(frames.map(async frame=>{
       const response=await this.fetchAsset(new URL(`${clip}/${frame}.obj`,this.baseURL));if(!response.ok)throw Error(`Falha em ${clip}/${frame}.obj (${response.status})`);
       return {key:`${clip}:${frame}`,data:parseCitizenOBJ(await response.text())};
-    })).then(async entries=>{
+    }));
+    this._clipChain=this._clipChain.then(async()=>{
+      const entries=await fetched;
       for(const {key,data}of entries){
         if(data.triangles!==CITIZEN_BODY_FACE_COUNT)continue;
         this._processLoadedFrame(key,data,masks,origin,factor,attachCanonicalBodyPos,attachElevatedBodyPos);
@@ -642,7 +649,7 @@ if (vCitizenDirt.a > 0.05) {
     return {level,hex};
   }
   begin(dt=0,speed=1,simTick=null){this.frameToken++;this.animationPaused=speed<=0;this.frameDelta=Math.max(0,Math.min(.1,dt));this.clock+=this.frameDelta*Math.max(0,Math.min(2,speed));this.campaignFlagTime=Number.isFinite(simTick)?Math.floor(simTick/20)*.1:Math.floor(this.clock*3)/10;this.activeCampaignFlags.clear();this.flyCount=0;if(this.flyMesh){this.flyMesh.count=0;this.flyMesh.visible=false;}this.swimFoamCount=0;if(this.swimFoamMesh){this.swimFoamMesh.count=0;this.swimFoamMesh.visible=false;}for(const batch of this.activeBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}if(batch.clothingMesh){batch.clothingMesh.count=0;batch.clothingMesh.visible=false;}}this.activeBatches.clear();for(const batch of this.activeHeadwearBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}}this.activeHeadwearBatches.clear();}
-  add(entity,surfaceH,{hidden=false,dimmed=false,perspective=false,smoothMovement=false,vehicleAngle=null,visualOffset=null,indoorBounds=null,activeCampaignElectionId=null,activeCampaignStatus=null,inWater=undefined,waterSurfaceY=null,outline=null}={}){
+  add(entity,surfaceH,{hidden=false,dimmed=false,perspective=false,smoothMovement=false,vehicleAngle=null,visualOffset=null,indoorBounds=null,activeCampaignElectionId=null,activeCampaignStatus=null,inWater=undefined,waterSurfaceY=null,outline=null,mobileMode=false}={}){
     if(!this.ready)return false;
     const c=entity.properties.citizen;if(!c)return false;
     if(hidden)return true;
@@ -704,10 +711,12 @@ if (vCitizenDirt.a > 0.05) {
     if(actionState){const token=`${clip}:${actionToken??''}`;if(motion.actionToken!==token){motion.actionToken=token;motion.actionStartedAt=this.clock;}}
     else motion.actionToken=null;
     const animationTime=(clip==='run'||clip==='caminhar'||clip==='pedal'||clip==='pedalar'||clip==='patinete'||clip==='skate'||clip==='patins'||clip==='empurrar_carrinho'||clip.endsWith('_andar'))?motion.walkFrame/8:actionState?this.clock-(motion.actionStartedAt??this.clock):this.clock,pose=citizenFrame(clip,animationTime,actionState?0:(entity.id*13)%17,actionState);
-    let key=`${pose.clip}:${pose.frame}`;
+    const frameIndex=mobileMode&&(pose.clip==='caminhar'||pose.clip==='run')?(pose.frame&~1):pose.frame;
+    let key=`${pose.clip}:${frameIndex}`;
     if(!this.frames.has(key)){
       this.ensureClipLoaded(pose.clip);
-      key=traveling&&this.frames.has(`caminhar:${pose.frame%6}`)?`caminhar:${pose.frame%6}`:'idle:0';
+      const walkFrame=mobileMode?((pose.frame&~1)%6):(pose.frame%6);
+      key=traveling&&this.frames.has(`caminhar:${walkFrame}`)?`caminhar:${walkFrame}`:'idle:0';
     }
     if(c.climbing){motion.angle=Math.atan2(c.climbing.facingX-x,c.climbing.facingY-y);renderAngle=motion.angle;}
     else if(!traveling&&!sleeping&&c.facingTarget)motion.angle=Math.atan2(c.facingTarget.x-x,c.facingTarget.y-y);
@@ -768,6 +777,7 @@ if (vCitizenDirt.a > 0.05) {
     const items=appearance.items;
     motion.accessoryTransforms??=[];
     for(let itemIndex=0;itemIndex<items.length;itemIndex++){const item=items[itemIndex];motion.accessoryTransforms[itemIndex]??={};if(!RENDERED_ACCESSORIES.has(item.piece)&&!item.piece.startsWith('party-number-')){motion.accessoryTransforms[itemIndex].key=null;continue;}
+      if(mobileMode&&!perspective&&(item.piece==='sapatos'||item.piece==='botas'||item.piece==='luvas')){motion.accessoryTransforms[itemIndex].key=null;continue;}
       const itemKey=`${key}:${item.piece}`,isPartyNumber=item.piece.startsWith('party-number-'),isStaticHeadwear=HEADWEAR_PIECES.has(item.piece),isFittedClothing=LOWER_PIECES.has(item.piece)||HAND_PIECES.has(item.piece);let source=this.headwear.get(isStaticHeadwear?`static:${item.piece}`:itemKey);if(!source&&isPartyNumber){source=partyNumberSurface(this.THREE,this.frames.get(key),item.piece.slice('party-number-'.length));this.headwear.set(itemKey,source);}const batchKey=isStaticHeadwear?item.piece:itemKey;let head=this.headwearBatches.get(batchKey);
       if(!head){head={count:0,capacity:0,mesh:null};this.headwearBatches.set(batchKey,head);}this.activeHeadwearBatches.add(head);
       if(head.count===head.capacity){

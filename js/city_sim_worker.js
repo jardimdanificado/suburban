@@ -171,7 +171,6 @@ self.onmessage = ({ data }) => {
       motionAck=data.stateFeatures?.motionAck===true;awaitingMotionAck=false;
       fieldTailPatches=data.stateFeatures?.fieldTailPatches===true&&graph.supportsFieldTailPatches===true;
       state = graph.apply(data.packet); bindCityState(state.city);
-      aquecerCatalogos();
       for(const citizen of state.city.citizens)citizen.globalId??=`${cityId}:${citizen.id}`;
       state.city.staggerInitialTaskDecisions();
       state.city.profileDiagnostics=data.profileDiagnostics===true;
@@ -180,6 +179,7 @@ self.onmessage = ({ data }) => {
         state.entities.push(entity); return entity;
       };
       lastTime = performance.now(); snapshot(true, true);
+      setTimeout(() => { try { aquecerCatalogos(); } catch {} }, 2000);
     } else if(data.type==='benchmark-memory'&&state&&globalThis.process?.memoryUsage){
       const beforeGc=globalThis.process?.memoryUsage?.()||null;globalThis.gc?.();
       const memory=globalThis.process?.memoryUsage?.()||null,cacheSizes={},graphKinds={},graphSlots={};

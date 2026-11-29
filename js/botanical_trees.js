@@ -50,7 +50,7 @@ const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,s)=>a.map(v=>v*s),mix=(a,b,t)=>a.ma
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=a=>mul(a,1/(Math.hypot(...a)||1));
 const rgb=vegetationColor;
-export function botanicalMeshBuilder(seed){
+export function botanicalMeshBuilder(seed,mobile=false){
   const positions=[],colors=[],uvs=[],flex=[],parts=[],woodMask=[];
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const triangle=(a,b,c,color,wood=false,part=0,bend=[0,0,0],uv=[[0,0],[.5,1],[1,0]])=>{
@@ -82,6 +82,7 @@ export function botanicalMeshBuilder(seed){
     }
   };
   const blade=(a,b,width,color,{shape='oval',part=0,fold=.12,segments=3}={})=>{
+    if(mobile&&shape!=='maple')segments=1;
     const delta=add(b,mul(a,-1)),side=unit(cross(delta,Math.abs(unit(delta)[1])>.94?[0,0,1]:[0,1,0]));
     const normal=unit(cross(side,delta));
     if(shape==='maple'){
@@ -114,7 +115,7 @@ export function botanicalMeshBuilder(seed){
     }
     ellipsoid(add(p,[0,size*.12,0]),[size*.15,size*.11,size*.15],rgb(0xe9c85c),2,5,2);
   };
-  return {positions,colors,uvs,flex,parts,woodMask,random,triangle,tube,ellipsoid,blade,flower};
+  return {mobile,positions,colors,uvs,flex,parts,woodMask,random,triangle,tube,ellipsoid,blade,flower};
 }
 function compound(b,a,end,width,color){
   const d=add(end,mul(a,-1)),side=unit(cross(d,[0,1,0]));
@@ -143,7 +144,7 @@ function broadTree(b,s){
   }
   // Dense, folded leaves fill the branch volume directly. No solid generic
   // crown is exposed between species-specific leaf clusters.
-  const layers=s.tiered?4:3,branches=5;
+  const layers=b.mobile?2:(s.tiered?4:3),branches=b.mobile?3:5;
   for(let layer=0;layer<layers;layer++)for(let branch=0;branch<branches;branch++){
     const angle=branch/branches*TAU+layer*.85+(b.random()-.5)*.4;
     const level=layer/(layers-1),spread=s.radius*(s.tiered?1-level*.62:s.umbrella?.94-level*.22:.72+Math.sin(level*Math.PI)*.18);
@@ -162,7 +163,8 @@ function broadTree(b,s){
       }
       continue;
     }
-    const leafCount=s.sparse?6:s.shape==='compound'?(s.bloom?(s.umbrella?8:9):11):s.bloom?12:['lobed','maple'].includes(s.shape)?(s.fruit?11:14):22;
+    const baseLeafCount=s.sparse?6:s.shape==='compound'?(s.bloom?(s.umbrella?8:9):11):s.bloom?12:['lobed','maple'].includes(s.shape)?(s.fruit?11:14):22;
+    const leafCount=b.mobile?Math.max(4,Math.ceil(baseLeafCount*.45)):baseLeafCount;
     for(let leaf=0;leaf<leafCount;leaf++){
       const a=leaf*2.399+b.random(),r=.12+b.random()*.32;
       const root=add(mix(joint,end,.25+b.random()*.85),[Math.cos(a)*r,(b.random()-.35)*.48,Math.sin(a)*r]);
@@ -323,17 +325,17 @@ function aroid(b,s){
     }
   }
 }
-export function botanicalTreeSurface(species,model=null){
+export function botanicalTreeSurface(species,model=null,mobile=false){
   const s=model||BOTANICAL_TREE_MODELS[species];if(!s)return null;
   let seed=2166136261;for(const c of species)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
-  const b=botanicalMeshBuilder(seed);
+  const b=botanicalMeshBuilder(seed,mobile);
   if(s.kind==='broad')broadTree(b,s);else if(s.kind==='pine')pineTree(b,s);
   else if(['pinnate','fan'].includes(s.kind))palms(b,s);else if(s.kind==='banana')bananaTree(b,s);
   else if(s.kind==='papaya')papayaTree(b,s);else aroid(b,s);
   return {positions:b.positions,colors:b.colors,uvs:b.uvs,flex:b.flex,parts:b.parts,woodMask:b.woodMask};
 }
-export function createBotanicalTreeGeometry(THREE,species,model=null){
-  const surface=botanicalTreeSurface(species,model);if(!surface)return null;
+export function createBotanicalTreeGeometry(THREE,species,model=null,mobile=false){
+  const surface=botanicalTreeSurface(species,model,mobile);if(!surface)return null;
   const geometry=new THREE.BufferGeometry();
   for(const [name,data,size] of [['position',surface.positions,3],['color',surface.colors,3],['uv',surface.uvs,2],['treeFlex',surface.flex,1],['treePart',surface.parts,1],['treeWood',surface.woodMask,1]])geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
   geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
@@ -413,7 +415,7 @@ export function addBotanicalTreeWind(material){
 }
 
 export class BotanicalTreeInstances {
-  constructor(THREE,group,material,capacity=1200,geometryFactory=createBotanicalTreeGeometry){this.geometryFactory=geometryFactory;this.THREE=THREE;this.group=group;this.material=material;this.capacity=capacity;this.batches=new Map();
+  constructor(THREE,group,material,capacity=1200,geometryFactory=createBotanicalTreeGeometry){this.geometryFactory=geometryFactory;this.THREE=THREE;this.group=group;this.material=material;this.capacity=capacity;this.mobile=false;this.batches=new Map();
     this.shadowMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
     this.shadowMaterial.onBeforeCompile=shader=>{
       shader.vertexShader='attribute float treeWood;\n'+shader.vertexShader;
@@ -427,7 +429,7 @@ export class BotanicalTreeInstances {
 
     let batch=this.batches.get(species);
     if(!batch){
-      const {THREE}=this,geometry=this.geometryFactory(THREE,species);
+      const {THREE}=this,geometry=this.geometryFactory(THREE,species,null,this.mobile);
       if(!geometry)return false;
       const age=new THREE.InstancedBufferAttribute(new Float32Array(this.capacity).fill(1),1);
       geometry.setAttribute('instanceGrowth',age);
@@ -451,6 +453,7 @@ export class BotanicalTreeInstances {
       if(ageEnd){age.clearUpdateRanges();age.addUpdateRange(ageStart,ageEnd-ageStart);age.needsUpdate=true;}
     }
   }
+  setMobileMode(enabled){const m=!!enabled;if(this.mobile!==m){this.mobile=m;this.clear();}}
   setMaterial(material){this.material=material;for(const {mesh} of this.batches.values())mesh.material=material;}
   clear(){for(const {mesh} of this.batches.values()){this.group.remove(mesh);mesh.geometry.dispose();mesh.dispose();}this.batches.clear();}
 }

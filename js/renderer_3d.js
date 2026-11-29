@@ -4007,8 +4007,9 @@ export class RCT3DRenderer {
       dust: true
     };
     this._lastPerspState = null;
-    // 4.6 Texture-Derived & Procedural Normal Maps
-    const normGrass = generateProceduralTerrainNormalMap("grass", 0.90);
+    // 4.6 Texture-Derived & Procedural Normal Maps (skip on mobile at boot)
+    const skipBootNormals = isMobileDevice();
+    const normGrass = skipBootNormals ? null : generateProceduralTerrainNormalMap("grass", 0.90);
     const caribbeanGrass = createCaribbeanGrassTexture();
     const caribbeanWater = createCaribbeanWaterTexture();
     // Keep the water plane below the terrain as a horizon fill. It covers the
@@ -4022,20 +4023,20 @@ export class RCT3DRenderer {
     this.infiniteSea.renderOrder = -1;
     this.infiniteSea.receiveShadow = false;
     this.scene.add(this.infiniteSea);
-    const normSand = generateProceduralTerrainNormalMap("sand", 0.72);
-    const normOak = generateProceduralFoliageNormalMap("oak", 1.0);
+    const normSand = skipBootNormals ? null : generateProceduralTerrainNormalMap("sand", 0.72);
+    const normOak = skipBootNormals ? null : generateProceduralFoliageNormalMap("oak", 1.0);
     const shrubLeaves=floweringShrubSurfaceTextures(THREE);
     const shrubBracts=floweringShrubSurfaceTextures(THREE,true);
-    const normPine = generateProceduralFoliageNormalMap("pine", 1.0);
-    const normCactus = generateProceduralFoliageNormalMap("cactus", 1.0);
-    const normStoneB = createNormalMapFromTexture("Feature_Stone_B.png", 2.6);
-    const normStoneC = createNormalMapFromTexture("Feature_Stone_C.png", 2.8);
-    const normBrickA = createNormalMapFromTexture("Feature_Brick_A.png", 1.2);
-    const normBrickB = createNormalMapFromTexture("Feature_Brick_B.png", 1.0);
-    const normBrickC = createNormalMapFromTexture("Feature_Brick_C.png", 1.2);
-    const normWood = createNormalMapFromTexture("Feature_Wood.png", 0.85);
-    const normPebbles = createNormalMapFromTexture("Feature_Pebbles.png", 1.15);
-    const normThatch = createNormalMapFromTexture("Feature_Grass.png", 0.8);
+    const normPine = skipBootNormals ? null : generateProceduralFoliageNormalMap("pine", 1.0);
+    const normCactus = skipBootNormals ? null : generateProceduralFoliageNormalMap("cactus", 1.0);
+    const normStoneB = skipBootNormals ? null : createNormalMapFromTexture("Feature_Stone_B.png", 2.6);
+    const normStoneC = skipBootNormals ? null : createNormalMapFromTexture("Feature_Stone_C.png", 2.8);
+    const normBrickA = skipBootNormals ? null : createNormalMapFromTexture("Feature_Brick_A.png", 1.2);
+    const normBrickB = skipBootNormals ? null : createNormalMapFromTexture("Feature_Brick_B.png", 1.0);
+    const normBrickC = skipBootNormals ? null : createNormalMapFromTexture("Feature_Brick_C.png", 1.2);
+    const normWood = skipBootNormals ? null : createNormalMapFromTexture("Feature_Wood.png", 0.85);
+    const normPebbles = skipBootNormals ? null : createNormalMapFromTexture("Feature_Pebbles.png", 1.15);
+    const normThatch = skipBootNormals ? null : createNormalMapFromTexture("Feature_Grass.png", 0.8);
 
     const makeMat = (normalMapsEnabled, baseParams, normalMap = null, normalScale = 1.0, roughness = 0.65, metalness = 0.05) => {
       // This dictionary flag controls only whether surface normal maps are attached.
@@ -5367,10 +5368,13 @@ export class RCT3DRenderer {
         this.renderer.shadowMap.needsUpdate = true;
       }
     }
+    this.botanicalTrees?.setMobileMode?.(enabled);
+    this.wildCrops?.setMobileMode?.(enabled);
     this.updateRendererResolution();
     if (changed) {
       this._terrainViewportCache && (this._terrainViewportCache.camera = null);
       this.invalidateTerrainAt(NaN, NaN);
+      this.forceStaticInstanceUpdate();
     }
   }
 
@@ -5754,7 +5758,7 @@ export class RCT3DRenderer {
     if (!camera) return { minTx: 0, maxTx: this.mapWidth - 1, minTy: 0, maxTy: this.mapHeight - 1 };
     camera.updateMatrixWorld(true);
     const perspective=this.isPerspectiveActive();
-    const reach=perspective?Math.min(camera.far||120,this.scene.fog?.far||camera.far||120,this.mobilePerformanceMode?85:Infinity):Infinity;
+    const reach=perspective?Math.min(camera.far||120,this.scene.fog?.far||camera.far||120,this.mobilePerformanceMode?60:Infinity):Infinity;
     const cache=this._terrainViewportCache??={raycaster:new THREE.Raycaster(),plane:new THREE.Plane(new THREE.Vector3(0,1,0),0),ndc:new THREE.Vector2(),point:new THREE.Vector3(),worldMatrix:new Float64Array(16),projection:new Float64Array(16),corners:[[-1,-1],[-1,1],[1,-1],[1,1]]};
     const worldMatrix=camera.matrixWorld.elements,projection=camera.projectionMatrix.elements;
     let changed=cache.camera!==camera||cache.width!==this.mapWidth||cache.height!==this.mapHeight||cache.reach!==reach||cache.perspective!==perspective;
@@ -5776,7 +5780,7 @@ export class RCT3DRenderer {
     // Perspective views can show elevated parts of buildings and people whose
     // ground point is outside the corner-ray footprint. Keep a generous
     // loading/rendering apron for third-person and free-camera views.
-    const margin=perspective?8:4;
+    const margin=this.mobilePerformanceMode?(perspective?2:1):(perspective?8:4);
     const clampX=value=>Math.max(0,Math.min(this.mapWidth-1,value));
     const clampY=value=>Math.max(0,Math.min(this.mapHeight-1,value));
     return cache.bounds={minTx:clampX(Math.floor(minX)-margin),maxTx:clampX(Math.ceil(maxX)+margin),minTy:clampY(Math.floor(minZ)-margin),maxTy:clampY(Math.ceil(maxZ)+margin)};
@@ -8271,7 +8275,7 @@ export class RCT3DRenderer {
 
     // Render 3D Volumetric Instanced Entities
     const map = world.map;
-    const visibleEntities = getEntitiesInViewport(this.renderedMinTx, this.renderedMaxTx, this.renderedMinTy, this.renderedMaxTy, 8, this._visibleEntitiesArray);
+    const visibleEntities = getEntitiesInViewport(this.renderedMinTx, this.renderedMaxTx, this.renderedMinTy, this.renderedMaxTy, this.mobilePerformanceMode ? 2 : 8, this._visibleEntitiesArray);
     this._activeIds.clear();
     this._activeUiIds.clear();
     const activeIds = this._activeIds;
@@ -8283,8 +8287,7 @@ export class RCT3DRenderer {
     const perspectiveActive=this.isPerspectiveActive(),firstPersonActive=this.isFirstPersonActive(),thirdPersonActive=this.isThirdPersonActive();
     const activeElection=this.cityDevelopment?.city?.politics?.active;
     const activeElectionId=activeElection?.id,activeElectionStatus=activeElection?.status;
-    const citizenModelOptions={hidden:false,dimmed:false,perspective:perspectiveActive,smoothMovement:thirdPersonActive,vehicleAngle:null,visualOffset:null,activeCampaignElectionId:activeElectionId,activeCampaignStatus:activeElectionStatus};
-    let mobileCitizenModels=0,mobileAnimalModels=0;
+    const citizenModelOptions={hidden:false,dimmed:false,perspective:perspectiveActive,smoothMovement:thirdPersonActive,vehicleAngle:null,visualOffset:null,activeCampaignElectionId:activeElectionId,activeCampaignStatus:activeElectionStatus,mobileMode:this.mobilePerformanceMode};
     const movingCitizenGroups=this._movingCitizenGroups??=new Map(),movementGroupPool=this._movementGroupPool??=[],movementItemPool=this._movementItemPool??=[];
     const citizenRenderOffsets=this._citizenRenderOffsets??=new Map(),citizenRenderOffsetPool=this._citizenRenderOffsetPool??=[];
     for(const offset of citizenRenderOffsets.values())citizenRenderOffsetPool.push(offset);
@@ -9102,18 +9105,8 @@ export class RCT3DRenderer {
         const animalSurfaceH=(animal&&animalTile===TILE_WATER?WATER_LEVEL-(animal.species==='jacare'?.17:animal.species==='capivara'?.14:.06):surfaceH)+(animal?.altitude||0);
         const outlined = this.outlinedEntityId === e.id ? this.selectionOutline : null;
         citizenModelOptions.outline = outlined;
-        let allowCitizenModel = true, allowAnimalModel = true;
-        if (this.mobilePerformanceMode) {
-          const priority = isPossessed || this.selectedEntityId === e.id || !!outlined;
-          const distSq = (sampleX - this.camX) * (sampleX - this.camX) + (sampleY - this.camY) * (sampleY - this.camY);
-          allowCitizenModel = priority || (distSq <= 324 && mobileCitizenModels < 20);
-          allowAnimalModel = priority || (distSq <= 324 && mobileAnimalModels < 12);
-        }
-        const citizenRendered = allowCitizenModel && cityCitizen && this.cityCitizenModels.add(e, citizenSurfaceH, citizenModelOptions);
-        const animalRendered = !citizenRendered && allowAnimalModel && animal && this.cityAnimalModels.add(e, animalSurfaceH, {perspective:perspectiveActive,selected:this.selectedEntityId===e.id,outline:outlined});
-        if (citizenRendered) mobileCitizenModels++;
-        if (animalRendered) mobileAnimalModels++;
-        const modelRendered = citizenRendered || animalRendered;
+        const useBillboardMobile = this.mobilePerformanceMode && !perspectiveActive && this.zoom < 0.55 && !isPossessed && this.selectedEntityId !== e.id && !outlined;
+        const modelRendered=(!useBillboardMobile && cityCitizen && this.cityCitizenModels.add(e,citizenSurfaceH,citizenModelOptions))||(animal&&this.cityAnimalModels.add(e,animalSurfaceH,{perspective:perspectiveActive,selected:this.selectedEntityId===e.id,outline:outlined}));
         if(modelRendered){
           activeIds.add(e.id);const previous=this.entitySprites.get(e.id);if(previous)previous.visible=false;
         }else{
@@ -9590,15 +9583,16 @@ export class RCT3DRenderer {
     this.instOakLeaves.instanceMatrix.needsUpdate = true;
     if (this.instOakLeaves.instanceColor) this.instOakLeaves.instanceColor.needsUpdate = true;
     const commitInst=(mesh,count,withColor=false)=>{mesh.count=count;mesh.visible=count>0;if(count>0){mesh.instanceMatrix.needsUpdate=true;if(withColor&&mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}};
-    commitInst(this.instTropicalTreeBlooms,tropicalTreeBloomCount,true);
+    const skipMobileOrnaments = this.mobilePerformanceMode && !perspectiveActive;
+    commitInst(this.instTropicalTreeBlooms,skipMobileOrnaments?0:tropicalTreeBloomCount,true);
     commitInst(this.instPalmTrunks,palmCount);
     commitInst(this.instPalmFronds,palmFrondCount);
     commitInst(this.instTravellerPalms,travellerPalmCount);
     commitInst(this.instFanPalmFronds,fanPalmCount);
-    commitInst(this.instTropicalFruits,tropicalFruitCount,true);
-    for(const [mesh,count]of [[this.instBananaStems,bananaCount],[this.instBananaLeaves,bananaCount],[this.instBananaFruits,bananaFruitCount]])commitInst(mesh,count,true);
-    for(const [mesh,count]of [[this.instPapayaTrunks,papayaCount],[this.instPapayaLeaves,papayaCount],[this.instPapayaFruits,papayaFruitCount]])commitInst(mesh,count,true);
-    for(const [mesh,count]of [[this.instBroadLeafPlants,broadLeafCount],[this.instTropicalFoliage,tropicalFoliageCount],[this.instTropicalFlowerStems,tropicalFlowerCount],[this.instTropicalFlowerHeads,tropicalFlowerCount],[this.instWaterLilyPads,waterLilyCount],[this.instWaterLilyFlowers,waterLilyCount]])commitInst(mesh,count,true);
+    commitInst(this.instTropicalFruits,skipMobileOrnaments?0:tropicalFruitCount,true);
+    for(const [mesh,count]of [[this.instBananaStems,bananaCount],[this.instBananaLeaves,bananaCount],[this.instBananaFruits,skipMobileOrnaments?0:bananaFruitCount]])commitInst(mesh,count,true);
+    for(const [mesh,count]of [[this.instPapayaTrunks,papayaCount],[this.instPapayaLeaves,papayaCount],[this.instPapayaFruits,skipMobileOrnaments?0:papayaFruitCount]])commitInst(mesh,count,true);
+    for(const [mesh,count]of [[this.instBroadLeafPlants,broadLeafCount],[this.instTropicalFoliage,tropicalFoliageCount],[this.instTropicalFlowerStems,tropicalFlowerCount],[this.instTropicalFlowerHeads,skipMobileOrnaments?0:tropicalFlowerCount],[this.instWaterLilyPads,waterLilyCount],[this.instWaterLilyFlowers,skipMobileOrnaments?0:waterLilyCount]])commitInst(mesh,count,true);
 
     commitInst(this.instPineTrunks,pineCount);
     commitInst(this.instPineLeaves,pineCount);
@@ -9609,9 +9603,9 @@ export class RCT3DRenderer {
     commitInst(this.instMapleTrunks,mapleCount);
     commitInst(this.instMapleLeaves,mapleCount);
     commitInst(this.instBerryBushes,berryBushCount);
-    commitInst(this.instBerryOrnaments,berryBushCount);
+    commitInst(this.instBerryOrnaments,skipMobileOrnaments?0:berryBushCount);
     commitInst(this.instRoseBushes,roseBushCount);
-    commitInst(this.instRoseFlowers,roseBushCount,true);
+    commitInst(this.instRoseFlowers,skipMobileOrnaments?0:roseBushCount,true);
     commitInst(this.instCacti,cactusCount);
     commitInst(this.instWoodLogs,woodLogCount);
     commitInst(this.instStoneItems,stoneItemCount);

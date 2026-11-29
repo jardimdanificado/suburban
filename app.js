@@ -935,9 +935,15 @@ export const gameAudio = new SpatialAudio({
 options.audio = gameAudio;
 gameAudio.setMuted(options.values.sfxMuted === true);
 gameAudio.setVolume(options.values.sfxVolume ?? 0.75);
-gameAudio.load().catch(error => console.warn('[audio]', error?.message || error));
+let audioLoaded = false;
+const ensureAudioLoaded = () => {
+  if (audioLoaded) return;
+  audioLoaded = true;
+  gameAudio.load().catch(error => console.warn('[audio]', error?.message || error));
+};
+if (!options.isMobile) ensureAudioLoaded();
 for (const type of ["pointerdown", "keydown"]) {
-  window.addEventListener(type, () => gameAudio.unlock(), { capture: true });
+  window.addEventListener(type, () => { ensureAudioLoaded(); gameAudio.unlock(); }, { capture: true });
 }
 startupLoading.stage('Carregando sistemas…', 0.8);
 await startupLoading.paint();
