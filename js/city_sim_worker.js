@@ -284,6 +284,6 @@ setInterval(() => {
       if (steps) dirty = true;
     }
     sendSummary();
-    if (dirty && !snapshot()) sendMotion();
+    if (dirty && !((lastUpdateMs <= 12 || forceSnapshotPending || syncSnapshotPending) && snapshot())) sendMotion();
   } catch (error) { fail(error); }
 }, 16);

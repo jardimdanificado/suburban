@@ -14,6 +14,9 @@ export function createFarmPlants(THREE,b){
   return {group,mesh,age,capacity,perennial,grow:FARM_CROPS[b.crop]?.grow||120};
 }
 export function syncFarmPlants(renderer,THREE,b,world,plantSet,minute){
+  const shader=plantSet.mesh.material.userData.foliageShader;
+  const hasPlants=(b.fields||[]).some(f=>f.plantedAt!=null||(plantSet.perennial&&f.establishedAt!=null));
+  if(!hasPlants&&plantSet.mesh.count===0){if(shader)shader.uniforms.uSimTick.value=minute;return;}
   const cells=farmCells(b),growthByCell=new Float32Array(cells.length);let offset=0;
   for(const field of b.fields||[]){const count=Math.min(field.area||12,cells.length-offset),age=field.plantedAt==null?0:Math.max(0,minute-field.plantedAt)*(field.growthMultiplier||1),growth=field.plantedAt==null?(plantSet.perennial&&field.establishedAt!=null?.01:0):Math.max(plantSet.perennial?.01:0,Math.min(1,age/Math.max(1,plantSet.grow)));for(let i=0;i<count;i++)growthByCell[offset+i]=field.harvestedCells?.[i]?(plantSet.perennial?.01:0):growth;offset+=count;if(offset>=cells.length)break;}
   const m=renderer._farmPlantMatrix??=new THREE.Matrix4(),pos=renderer._farmPlantPosition??=new THREE.Vector3(),quat=renderer._farmPlantQuaternion??=new THREE.Quaternion(),scale=renderer._farmPlantScale??=new THREE.Vector3(),axis=renderer._farmPlantAxis??=new THREE.Vector3(0,1,0);
@@ -22,6 +25,6 @@ export function syncFarmPlants(renderer,THREE,b,world,plantSet,minute){
     for(let j=0;j<(plantSet.perennial?1:3);j++){pos.set(u.x+(isVerticalFarm(b)?.35:.5+(plantSet.perennial?0:(j-1)*.25)),ground+.04,u.y+.5+(isVerticalFarm(b)?(j-1)*.2:plantSet.perennial?0:j%2?.16:-.14));quat.setFromAxisAngle(axis,i*2.4+j*1.7);const size=plantSet.perennial?.95:(.18+.82*growth)*(isVerticalFarm(b)?.65:.85);scale.set(size,size,size);m.compose(pos,quat,scale);plantSet.mesh.setMatrixAt(n,m);plantSet.age.setX(n,growth);n++;}
   }
   plantSet.mesh.count=n;plantSet.mesh.instanceMatrix.needsUpdate=true;plantSet.age.needsUpdate=true;plantSet.mesh.computeBoundingSphere();
-  const shader=plantSet.mesh.material.userData.foliageShader;if(shader)shader.uniforms.uSimTick.value=minute;
+  if(shader)shader.uniforms.uSimTick.value=minute;
 }
 

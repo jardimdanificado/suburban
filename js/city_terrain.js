@@ -244,7 +244,8 @@ export function findSharedTerrainPath(city,start,goal,blockedGrid){
   }
   if(!field)return undefined;
   const target=reverse?origin:destination,isBlocked=index=>blockedGrid[index];
-  while(!field.closed[target]&&field.heapLength){
+  let expansions=0;
+  while(!field.closed[target]&&field.heapLength&&expansions++<8000){
     const current=heapPop(field),cost=field.poppedCost;
     if(field.closed[current]||cost!==field.costs[current])continue;
     field.closed[current]=1;
@@ -260,7 +261,7 @@ export function findSharedTerrainPath(city,start,goal,blockedGrid){
       field.costs[neighbor]=candidate;field.next[neighbor]=current;heapPush(field,neighbor,candidate,candidate);
     }
   }
-  if(!field.closed[target])return null;
+  if(!field.closed[target])return field.heapLength?undefined:null;
   const path=[];
   if(reverse){for(let current=origin;current!==destination;){current=field.next[current];path.push({x:current%width+.5,y:Math.floor(current/width)+.5});}}
   else{for(let current=destination;current!==origin;current=field.next[current])path.push({x:current%width+.5,y:Math.floor(current/width)+.5});path.reverse();}
@@ -273,29 +274,41 @@ export function findSharedTerrainPath(city,start,goal,blockedGrid){
 // A component touching the edge may connect outside the window: fall back to A*.
 const settlementComponents = new WeakMap();
 export function settlementConnected(city, a, b) {
-  const world=city.world,revision=`${world.topologyRevision??world.revision}:${city.obstacleRevision||0}:${city.occupied.size}`;
+  const world=city.world,terrain=terrainPathGrid(world),blockedGrid=city._ensureBlockedGrid?city._ensureBlockedGrid():null;
+  const revision=`${terrain.revision}:${city.obstacleRevision||0}:${city.occupied.size}:${city.nature?.plants.size||0}:${city.furniture?.benches.length||0}:${blockedGrid?1:0}`;
   let cache=settlementComponents.get(city);
   if(!cache||cache.revision!==revision){
-    let x0=world.width-1,y0=world.height-1,x1=0,y1=0;
-    for(const building of city.buildings){if(building.entity.destroyed)continue;const {x,y}=building.door;x0=Math.min(x0,Math.floor(x));y0=Math.min(y0,Math.floor(y));x1=Math.max(x1,Math.floor(x));y1=Math.max(y1,Math.floor(y));}
-    x0=Math.max(0,x0-24);y0=Math.max(0,y0-24);x1=Math.min(world.width-1,x1+24);y1=Math.min(world.height-1,y1+24);
-    const width=x1-x0+1,height=y1-y0+1;
-    cache={revision,x0,y0,x1,y1,width,height,labels:width*height<=262144?new Uint32Array(width*height):null,sealed:[false],next:1};
+    const fullMap=world.width*world.height<=262144;
+    let x0=0,y0=0,x1=world.width-1,y1=world.height-1;
+    if(!fullMap){
+      x0=world.width-1;y0=world.height-1;x1=0;y1=0;
+      for(const building of city.buildings){if(building.entity.destroyed)continue;const {x,y}=building.door;x0=Math.min(x0,Math.floor(x));y0=Math.min(y0,Math.floor(y));x1=Math.max(x1,Math.floor(x));y1=Math.max(y1,Math.floor(y));}
+      x0=Math.max(0,x0-24);y0=Math.max(0,y0-24);x1=Math.min(world.width-1,x1+24);y1=Math.min(world.height-1,y1+24);
+    }
+    const width=x1-x0+1,height=y1-y0+1,size=width*height;
+    cache={revision,x0,y0,x1,y1,width,height,labels:size<=262144?new Uint32Array(size):null,queue:size<=262144?new Int32Array(size):null,sealed:[false],next:1};
     settlementComponents.set(city,cache);
   }
-  const {x0,y0,x1,y1,width,labels}=cache;
+  const {x0,y0,x1,y1,width,labels,queue}=cache;
   if(!labels)return null;
-  const point=p=>{const x=Math.floor(p.x),y=Math.floor(p.y);return x<x0||y<y0||x>x1||y>y1||!city.walkable(x,y)?null:{x,y,index:(y-y0)*width+x-x0};};
+  const worldW=world.width,tWalk=terrain.walkable,tElev=terrain.elevations;
+  const isWalk=(x,y)=>blockedGrid?tWalk[y*worldW+x]&&!blockedGrid[y*worldW+x]:city.walkable(x,y);
+  const point=p=>{const x=Math.floor(p.x),y=Math.floor(p.y);return x<x0||y<y0||x>x1||y>y1||!isWalk(x,y)?null:{x,y,index:(y-y0)*width+x-x0};};
   const start=point(a),goal=point(b);if(!start||!goal)return null;
   function component(p){
     if(labels[p.index])return labels[p.index];
-    const label=cache.next++,queue=[p.index];labels[p.index]=label;let sealed=true;
-    for(let head=0;head<queue.length;head++){
-      const index=queue[head],x=index%width+x0,y=Math.floor(index/width)+y0;
+    const label=cache.next++;let tail=0;queue[tail++]=p.index;labels[p.index]=label;let sealed=true;
+    for(let head=0;head<tail;head++){
+      const index=queue[head],x=index%width+x0,y=((index/width)|0)+y0,wi=y*worldW+x,elev=blockedGrid?tElev[wi]:0;
       if(x===x0&&x0>0||y===y0&&y0>0||x===x1&&x1<world.width-1||y===y1&&y1<world.height-1)sealed=false;
-      for(let direction=0;direction<4;direction++){const nx=x+pathDx[direction],ny=y+pathDy[direction],ni=(ny-y0)*width+nx-x0;
-        if(nx<x0||ny<y0||nx>x1||ny>y1||labels[ni]||!city.walkable(nx,ny)||!canStep(world,x,y,nx,ny))continue;
-        labels[ni]=label;queue.push(ni);
+      for(let direction=0;direction<4;direction++){
+        const nx=x+pathDx[direction],ny=y+pathDy[direction];
+        if(nx<x0||ny<y0||nx>x1||ny>y1)continue;
+        const ni=(ny-y0)*width+nx-x0;
+        if(labels[ni])continue;
+        if(blockedGrid){const nwi=ny*worldW+nx;if(!tWalk[nwi]||blockedGrid[nwi]||Math.abs(elev-tElev[nwi])>1.25)continue;}
+        else if(!city.walkable(nx,ny)||!canStep(world,x,y,nx,ny))continue;
+        labels[ni]=label;queue[tail++]=ni;
       }
     }
     cache.sealed[label]=sealed;return label;

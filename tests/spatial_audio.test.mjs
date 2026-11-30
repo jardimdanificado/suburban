@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   SpatialAudio,
+  MAX_AUDIBLE_SPEED,
   ambiencePlan,
   chooseFaunaCall,
   crowdCluster,
@@ -674,4 +675,38 @@ test('3P and freecam sample ground at fpCamera position and react to camera dist
   audio.update(0.4);
   const farGain = audio.channels.get('city_street').gain.gain.value;
   assert.equal(farGain, 0, 'moving 3P/freecam camera high away silences ground audio');
+});
+
+test('32x keeps spatial audio audible while fast-forward tiers silence it', async () => {
+  assert.equal(MAX_AUDIBLE_SPEED, 32);
+  let speed = 32;
+  const context = fakeContext();
+  const renderer = {
+    camX: 0, camY: 0, zoom: 3,
+    isPerspectiveActive: () => false,
+    camera: { position: { x: 10, y: 10, z: 10 } },
+  };
+  const audio = new SpatialAudio({
+    contextFactory: () => context,
+    getSpeed: () => speed,
+    renderer,
+    getCity: () => ({ buildings: [{ entity: { x: 1, y: 0 } }], citizens: [], world: { map: new Uint8Array(32 * 32), width: 32, height: 32 }, hour: 12 }),
+    groundYAt: () => 0,
+    mediaFactory: url => { const el = fakeAudio(); el.src = url; return el; },
+    fetchImpl: async () => ({
+      ok: true,
+      async json() { return { animals: {}, world: { city_street: { local_file: 'data/audio/world/city_street.ogg' } } }; },
+    }),
+  });
+  await audio.load();
+  audio.update(0.4);
+  const channel = audio.channels.get('city_street');
+  assert.ok(channel);
+  assert.equal(channel.element.paused, false);
+  assert.ok(channel.gain.gain.value > 0);
+
+  speed = 64;
+  audio.update(0.4);
+  assert.equal(channel.element.paused, true);
+  assert.equal(channel.gain.gain.value, 0);
 });

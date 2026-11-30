@@ -6,7 +6,7 @@ import { ANIMAL_SPECIES } from './animal_catalog.js';
 // Pausing stops every source immediately: no fade, no queued voices.
 
 export const DEFAULT_MANIFEST_URL = 'data/audio/manifest.json';
-export const MAX_AUDIBLE_SPEED = 16;
+export const MAX_AUDIBLE_SPEED = 32;
 export const BAR_MUSIC_MAX_SPEED = 8;
 const WATER_TILE = 2;
 const SAND_TILE = 3;
@@ -20,6 +20,7 @@ const MAX_BUFFER_BYTES = 64 * 1024 * 1024;
 const FAUNA_VOICE_LIMIT = 3;
 const FAUNA_CALL_MAX_DURATION = 5.5;
 const MAX_PERSON_VOICES = 32;
+const MAX_WORLD_VOICES = 6;
 const CHANNEL_FILES = {};
 // Event kind to positional one-shot. `duration` trims long recordings such as
 // the 27 s door latch down to one open.
@@ -310,6 +311,7 @@ export class SpatialAudio {
     this.animalCooldowns = new Map();
     this.activeWalkers = new Map();
     this.activePersonVoices = 0;
+    this.activeWorldVoices = 0;
     this.indoorTrack = new Map();
     this.lastCallAt = new Map();
     this.activeFauna = 0;
@@ -418,6 +420,7 @@ export class SpatialAudio {
     this.playing.clear();
     this.activeFauna = 0;
     this.activePersonVoices = 0;
+    this.activeWorldVoices = 0;
     const now = this.ctx?.currentTime ?? 0;
     for (const channel of this.channels.values()) {
       try {
@@ -1100,14 +1103,16 @@ export class SpatialAudio {
 
   playWorldOneShot(key, x, z, gain = 0.5, duration = 0) {
     const file = this.worldFiles[key];
-    if (!file || this.paused) return;
+    if (!file || this.paused || this.activeWorldVoices >= MAX_WORLD_VOICES) return;
+    this.activeWorldVoices++;
     const y = this.groundYAt(x, z) + 0.7;
     this.loadBuffer(file)
       .then(buffer => {
-        if (this.paused || this.disposed) return;
-        this.playBuffer(buffer, { x, y, z, gain, kind: 'world', duration });
+        if (this.paused || this.disposed) { this.activeWorldVoices = Math.max(0, this.activeWorldVoices - 1); return; }
+        const handle = this.playBuffer(buffer, { x, y, z, gain, kind: 'world', duration });
+        if (!handle) this.activeWorldVoices = Math.max(0, this.activeWorldVoices - 1);
       })
-      .catch(() => {});
+      .catch(() => { this.activeWorldVoices = Math.max(0, this.activeWorldVoices - 1); });
   }
 
   async loadBuffer(file) {
@@ -1165,6 +1170,7 @@ export class SpatialAudio {
       this.playing.delete(handle);
       if (kind === 'fauna' && !handle.silenced) this.activeFauna = Math.max(0, this.activeFauna - 1);
       if (kind === 'person' && !handle.silenced) this.activePersonVoices = Math.max(0, this.activePersonVoices - 1);
+      if (kind === 'world' && !handle.silenced) this.activeWorldVoices = Math.max(0, this.activeWorldVoices - 1);
       try { level.disconnect(); panner?.disconnect(); } catch {}
     };
     const bufferDuration = Number(buffer?.duration) || 0;

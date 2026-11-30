@@ -173,7 +173,8 @@ export function hygieneThresholds(c) {
 export function cleanlinessMood(c) {
   const cleanliness = c?.traits?.cleanliness ?? 0.5;
   const hygiene = c?.needs?.hygiene ?? 100;
-  const dirtSources = c?.dirtSources ? Object.values(c.dirtSources).reduce((s, v) => s + (v || 0), 0) : 0;
+  let dirtSources = 0;
+  if (c?.dirtSources) for (const k in c.dirtSources) dirtSources += c.dirtSources[k] || 0;
   const garmentDirt = (c?.wardrobe?.[c?.wearingIndex]?.dirt || 0) * 0.5;
   const dirtTotal = dirtSources + garmentDirt;
   const stress = Math.max(0, (dirtTotal - 15) / 15, (45 - hygiene) / 15);
@@ -1233,7 +1234,7 @@ export class CitySimulation {
     // A homeless person who is already exhausted should not have to cross the
     // city and compete for a public indoor room before recovering at all.
     if(urgent==='energy'&&!home){this.routeHomelessToSleep(c);return;}
-    const dirtTotal=(c.dirtSources?Object.values(c.dirtSources).reduce((s,v)=>s+(v||0),0):0)+(c.wardrobe?.[c.wearingIndex]?.dirt||0)*.5;
+    let dirtTotal=(c.wardrobe?.[c.wearingIndex]?.dirt||0)*.5;if(c.dirtSources)for(const k in c.dirtSources)dirtTotal+=c.dirtSources[k]||0;
     const {highHygiene,highDirt,normalHygiene,normalDirt}=hygieneThresholds(c);
     if (urgent) { task = urgent; type = ({ water: 'utility', food: 'market', health: 'clinic', energy: 'home', hygiene: home ? 'home' : 'utility', toilet: 'toilet' })[urgent]; }
     else if (child && this.society.isAdult(c) && Math.min(n.food, n.water, n.energy, n.hygiene) >= 25 && n.health >= 40 && n.toilet >= 15) { task = 'caregiving'; type = 'child'; c.careChildId = child.id; }
@@ -1721,7 +1722,9 @@ export class CitySimulation {
       if(!c.playerControlled&&deferFastForwardCitizen(this,c))continue;
       if(activitySearchPass.hasFull&&(c.custody||c.custodyEscort||c.custodyWaterDelivery||c.funeralBodyId||c.graffitiMission||c.policePatrol||c.policeResponse||c.policeInvestigation||c.policeOversight||c.policeAudit||c.policeRestitution||c.policeArrestEscort))invalidateActivitySearch(this);
       if(!c.indoorLocation&&!c.seated&&!(c.task==='energy'&&c.sleep?.active&&!c.path.length)){
-        if(citizenDetail)measureCitizen('blockedPositionRecovery',()=>this.life.recoverBlockedPosition(c,stepWorldRev,stepObstacleRev,stepOccupiedCount));else this.life.recoverBlockedPosition(c,stepWorldRev,stepObstacleRev,stepOccupiedCount);
+        const pc=c._posCheck;
+        const posReady=pc&&(c.path?.length?pc.w===stepWorldRev&&pc.o===stepObstacleRev:pc.x===Math.floor(c.entity.x)&&pc.y===Math.floor(c.entity.y)&&pc.w===stepWorldRev&&pc.o===stepObstacleRev&&pc.c===stepOccupiedCount);
+        if(!posReady){if(citizenDetail)measureCitizen('blockedPositionRecovery',()=>this.life.recoverBlockedPosition(c,stepWorldRev,stepObstacleRev,stepOccupiedCount));else this.life.recoverBlockedPosition(c,stepWorldRev,stepObstacleRev,stepOccupiedCount);}
       }
       const n = c.needs;
       // Idle adults cannot choose another activity until their short retry
@@ -1977,10 +1980,38 @@ export class CitySimulation {
   stats() {
     if (this._statsCache && this._statsMinute === this.minute && this._statsStructure === this.structureRevision) return this._statsCache;
     this._statsMinute = this.minute; this._statsStructure = this.structureRevision;
-    const people = this.citizens.filter(c => !c.entity.destroyed);
-    const units = [...this.units.values()];
-    const employers=this.buildings.filter(b=>b.active&&!b.entity.destroyed);
-    const jobs=employers.reduce((n,b)=>n+b.jobs,0),vacancies=employers.reduce((n,b)=>n+Math.max(0,b.jobs-occupiedPositions(this,b)),0);
-    return this._statsCache = { mayorId: this.economy.mayorId, entrepreneurs: people.filter(c => c.businessIds.length).length, moneySupply: this.currency.supply(), moneyIssued: this.currency.issued, priceIndex: this.currency.priceIndex, inflation: this.currency.dailyInflation, businesses: this.economy.businesses.length, population: people.length, children: people.filter(c => !this.society.isAdult(c)).length, couples: people.filter(c => c.partnerId).length / 2, friendships: [...this.society.relations.values()].filter(r => r.active!==false && ['friend', 'close'].includes(r.status)).length, births: this.society.birthCount, deaths: this.life.deathCount, employed: people.filter(c => this.society.isAdult(c)&&!c.custody&&(c.jobId||c.businessIds.length||this.politics.officeHolder(c))).length, laborForce:people.filter(c=>this.society.isAdult(c)&&!c.custody).length, unemployed:people.filter(c=>this.society.isAdult(c)&&!c.custody&&!c.jobId&&!c.businessIds.length&&!this.politics.officeHolder(c)).length, homeless: people.filter(c => !c.homeUnitId).length, happiness: people.length ? Math.round(people.reduce((s, c) => s + c.happiness, 0) / people.length) : 0, units: units.length, occupied: units.filter(u => u.tenantId || u.occupantId).length, jobs, vacancies, treasury: this.treasury };
+    let population = 0, children = 0, entrepreneurs = 0, couples = 0, employed = 0, laborForce = 0, unemployed = 0, homeless = 0, happinessSum = 0;
+    for (let i = 0; i < this.citizens.length; i++) {
+      const c = this.citizens[i];
+      if (c.entity.destroyed) continue;
+      population++;
+      happinessSum += c.happiness;
+      if (c.businessIds.length) entrepreneurs++;
+      if (c.partnerId) couples++;
+      if (!c.homeUnitId) homeless++;
+      if (!this.society.isAdult(c)) children++;
+      else if (!c.custody) {
+        laborForce++;
+        if (c.jobId || c.businessIds.length || this.politics.officeHolder(c)) employed++;
+        else unemployed++;
+      }
+    }
+    let units = 0, occupied = 0;
+    for (const u of this.units.values()) {
+      units++;
+      if (u.tenantId || u.occupantId) occupied++;
+    }
+    let jobs = 0, vacancies = 0;
+    for (let i = 0; i < this.buildings.length; i++) {
+      const b = this.buildings[i];
+      if (!b.active || b.entity.destroyed) continue;
+      jobs += b.jobs;
+      vacancies += Math.max(0, b.jobs - occupiedPositions(this, b));
+    }
+    let friendships = 0;
+    for (const r of this.society.relations.values()) {
+      if (r.active !== false && (r.status === 'friend' || r.status === 'close')) friendships++;
+    }
+    return this._statsCache = { mayorId: this.economy.mayorId, entrepreneurs, moneySupply: this.currency.supply(), moneyIssued: this.currency.issued, priceIndex: this.currency.priceIndex, inflation: this.currency.dailyInflation, businesses: this.economy.businesses.length, population, children, couples: couples / 2, friendships, births: this.society.birthCount, deaths: this.life.deathCount, employed, laborForce, unemployed, homeless, happiness: population ? Math.round(happinessSum / population) : 0, units, occupied, jobs, vacancies, treasury: this.treasury };
   }
 }

@@ -678,6 +678,7 @@ export class CityEconomy {
           const candidates=investors.filter(c=>!c.startupProjectId&&c.creditAllowed!==false).sort((a,b)=>Number(!!a.jobId)-Number(!!b.jobId)||a.businessIds.length-b.businessIds.length||b.balance-a.balance).slice(0,6);
           let openedWithLoan=false;
           for(const starter of candidates){
+            if(performance.now()-privateStart>25)break;
             withdrawSavings(starter,budget);
             let loan=null;const need=Math.max(0,budget-starter.balance);
             if(need)for(const bank of banks){loan=this.city.bank.lendForBusiness(bank,starter,need,{type:opportunity.type,score:opportunity.score,budget});if(loan)break;}
@@ -689,7 +690,7 @@ export class CityEconomy {
         const threshold=this.quote(opportunity.type)+this.city.currency.price(15000);
         let tried=0;
         for (const investor of investors) {
-          if(++tried>8)break;
+          if(++tried>8||performance.now()-privateStart>25)break;
           withdrawSavings(investor,threshold);
           if(investor.balance<threshold)continue;
           if (this.foundBusiness(investor.id, opportunity.type, opportunity.crop)) {anyStarted=true;privateOpened++;break;}
@@ -712,7 +713,7 @@ export class CityEconomy {
       this.city.development.ensurePlots();
       const municipalStart=performance.now();
       for (const opportunity of publicOpportunities) {
-        if(performance.now()-municipalStart>12)break;
+        if(performance.now()-municipalStart>10)break;
         if(ESSENTIAL_SERVICES.has(opportunity.type))continue;
         if(needs.crisis && !foodPriority(opportunity) && !['farm','bakery','kitchen','market','greengrocer','mill'].includes(opportunity.type))continue;
         // Open-air farming does not consume a masonry construction slot.
