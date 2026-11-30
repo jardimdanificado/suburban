@@ -6,6 +6,7 @@ export const SANITATION_RULES = { dirtPerUse: 6, freeCleaningInterval: 0, paidCl
 const clamp = n => Math.max(0, Math.min(100, n));
 const facilityChoiceIndexes=new WeakMap();
 const sanitationStepCache=new WeakMap();
+const unreachableCleaningTargets=new WeakMap();
 const sameIds=(a,b)=>a===b||Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((id,index)=>id===b[index]);
 function facilityChoiceIndex(sanitation){
   const city=sanitation.city,signature=`${city.minute}:${city.structureRevision}:${city.housing.homes.size}:${sanitation.facilities.size}`;
@@ -219,8 +220,12 @@ export class CitySanitation {
   requestFecesCleaning(place){
     if(this.jobs.some(j=>j.kind==='feces'&&j.scope===place.scope&&j.cellKey===place.cellKey&&(j.buildingId??null)===(place.buildingId??null)&&!['completed','cancelled'].includes(j.status)))return null;
     const b=place.scope==='building'?this.city.building(place.buildingId):null,pile=place.scope==='building'?b?.feces?.get(place.cellKey):this.streetFeces.get(place.cellKey);if(!pile)return null;
+    if(place.scope==='street'&&this.city.walkable&&!this.city.walkable(Math.floor(place.x),Math.floor(place.y)))return null;
+    const failureKey=this.cleaningFailureSignature();
+    if(unreachableCleaningTargets.get(pile)===failureKey)return null;
     const target=b||{id:`street:${place.cellKey}`,door:{x:place.x,y:place.y},entity:{properties:{name:'Via pública'}}},payer=place.scope==='street'?'treasury':this.ownerForCell(b.id,place.unitId),company=this.selectCompany(target),fee=Math.ceil(this.city.currency.price(180+Math.min(20,pile.amount)*80)*(payer==='treasury'?1.5:1));
-    if(!company||(this.city.accounts.get(payer)?.balance||0)<fee){pile.jobId=null;return null;}
+    if(!company){unreachableCleaningTargets.set(pile,failureKey);pile.jobId=null;return null;}
+    if((this.city.accounts.get(payer)?.balance||0)<fee){pile.jobId=null;return null;}
     const id=this.nextJobId++,accountId=`cleaning:${id}`;this.city.accounts.set(accountId,{name:`Limpeza urbana ${id}`,balance:0});if(!this.city.transfer(payer,accountId,fee,'Reserva de limpeza de fezes',{scope:place.scope,buildingId:place.buildingId??null,cellKey:place.cellKey})){this.city.accounts.delete(accountId);return null;}
     const job={id,kind:'feces',scope:place.scope,buildingId:place.buildingId??null,unitId:place.unitId??null,cellKey:place.cellKey,door:{x:place.x,y:place.y},payerId:payer,accountId,providerId:company.id,fee,quantity:Math.min(20,pile.amount),status:'waiting',workerId:null,labor:0,createdAt:this.city.minute};pile.jobId=id;this.jobs.push(job);return job;
   }
@@ -281,12 +286,32 @@ export class CitySanitation {
     if(f.homeIds?.length){for(const id of f.homeIds){const home=this.city.housing.homes.get(id),resident=home&&this.city.housing.residents(home).find(c=>this.city.society.isAdult(c));if(resident)return resident.accountId;}}
     return b.accountId;
   }
-  selectCompany(site) {
-    const street=String(site.id).startsWith('street:'),companies=[];
+  eligibleCleaners() {
+    const cache=sanitationStepCache.get(this);
+    if(cache?.minute===this.city.minute&&cache.eligibleCleaners)return cache.eligibleCleaners;
+    const cleaners=[];
     for(const b of this.city.buildings){
       if(b.type!=='cleaner'||!this.city.economy.isBusiness(b))continue;
       if(!(this.city.economy.workingOwner(b)||b.workers.length&&b.balance>=b.wage))continue;
-      if(street?this.city.findPath(b.door,site.door)!==null:this.city.economy.connected(b,site))companies.push(b);
+      cleaners.push(b);
+    }
+    if(cache?.minute===this.city.minute){cache.eligibleCleaners=cleaners;cache.cleanerSignature=null;}
+    return cleaners;
+  }
+  cleaningFailureSignature() {
+    const cache=sanitationStepCache.get(this),cleaners=this.eligibleCleaners();
+    let cleanerSig;
+    if(cache?.minute===this.city.minute&&cache.cleanerSignature!=null)cleanerSig=cache.cleanerSignature;
+    else{cleanerSig=cleaners.map(c=>`${c.id}@${Math.floor(c.door.x)},${Math.floor(c.door.y)}`).join(',');if(cache?.minute===this.city.minute)cache.cleanerSignature=cleanerSig;}
+    const wRev=this.city.world?.topologyRevision??this.city.world?.revision??0;
+    return `${wRev}:${this.city.obstacleRevision||0}:${this.city.occupied?.size||0}:${this.city.nature?.plants?.size||0}:${this.city.furniture?.benches?.length||0}:${cleanerSig}`;
+  }
+  selectCompany(site) {
+    const eligible=this.eligibleCleaners();
+    if(!eligible.length)return null;
+    const companies=[];
+    for(const b of eligible){
+      if(this.city.economy.connected(b,site))companies.push(b);
     }
     if(companies.length<=1)return companies[0]||null;
     const cache=sanitationStepCache.get(this);
@@ -449,14 +474,16 @@ export class CitySanitation {
       const target=site||{id:`street:${job.cellKey}`,door:job.door,entity:{properties:{name:'Via pública'}}};
       let company=city.building(job.providerId);
       if(!company||company.type!=='cleaner'||!company.active||!city.economy.connected(company,target)){
-        company=this.selectCompany(target);if(!company)continue;
+        if(job.nextProviderSearchAt!=null&&city.minute<job.nextProviderSearchAt)continue;
+        company=this.selectCompany(target);if(!company){job.nextProviderSearchAt=city.minute+(city.fastForward?20:10);continue;}
+        job.nextProviderSearchAt=null;
         // The job fee is already in escrow. Reassigning an unavailable cleaner
         // changes the provider, not the price charged to the property owner.
         job.providerId=company.id;
         if(activeCache)activeCache.jobCounts.set(company.id,(activeCache.jobCounts.get(company.id)||0)+1);
       }
       let worker=city.society.citizen(job.workerId);
-      if(worker&&city.urgentNeed(worker)){this.releaseCitizen(worker);worker.task=null;worker.path=[];worker=null;}
+      if(worker&&(worker.entity.destroyed||worker.dead||worker.sleep?.active||worker.custody||city.urgentNeed(worker)||company&&worker.id!==company.ownerId&&worker.jobId!==company.id)){this.releaseCitizen(worker);worker.task=null;worker.path=[];worker=null;}
       job.nextWorkerSearchAt??=city.minute;
       if(!worker&&(city.fastForward?city.minute>=job.nextWorkerSearchAt:city.minute%5===0)&&city.hour>=7&&city.hour<19){
         if(activeCache&&activeCache.dispatchBudget<=0)continue;
@@ -464,13 +491,14 @@ export class CitySanitation {
         if(!worker){job.nextWorkerSearchAt=city.minute+(city.fastForward?(city.fastForward2?20+(job.id%11):10+(job.id%6)):5);continue;}
         if(activeCache)activeCache.dispatchBudget--;
         job.nextWorkerSearchAt=city.minute+(city.fastForward?(city.fastForward2?20+(job.id%11):10+(job.id%6)):5);
-        const destination=site?.door||job.door,path=worker.indoorLocation?[]:city.findPath(worker.entity,destination);if(path===null)continue;worker.cleaningJobId=job.id;worker.task='clean';worker.targetId=site?.id??null;worker.path=path;worker.servicePaid=null;job.workerId=worker.id;job.status='working';
+        const destination=site?.door||job.door,path=city.findPath(worker.entity,destination);if(path===null)continue;worker.cleaningJobId=job.id;worker.task='clean';worker.targetId=site?.id??null;worker.path=worker.indoorLocation?[]:path;worker.servicePaid=null;job.workerId=worker.id;job.status='working';
       }
       if(!worker||worker.workMeal||worker.task==='workmeal'||worker.conversation)continue;
       if(worker.indoorLocation&&worker.path.length)worker.path=[];
       if(worker.path.length)continue;
       if(job.scope==='street'){
-        if(Math.hypot(worker.entity.x-job.door.x,worker.entity.y-job.door.y)>.45){const path=city.findPath(worker.entity,job.door);if(path===null)continue;worker.path=path;continue;}
+        if(worker.indoorLocation)continue;
+        if(Math.hypot(worker.entity.x-job.door.x,worker.entity.y-job.door.y)>.45){const path=city.findPath(worker.entity,job.door);if(path===null){this.releaseCitizen(worker);worker.task=null;worker.path=[];job.nextWorkerSearchAt=city.minute+(city.fastForward?(city.fastForward2?20+(job.id%11):10+(job.id%6)):5);continue;}worker.path=path.length?path:[{x:job.door.x,y:job.door.y}];continue;}
       }else{
         const room=city.units.get(job.unitId);if(!room){this.releaseCitizen(worker);continue;}
         if(!activityRoomReady(city,worker,site,room,room.roomType))continue;
@@ -582,9 +610,12 @@ export class CitySanitation {
     const site = stain.scope === 'wall' && stain.buildingId != null ? city.building(stain.buildingId) : null;
     if (stain.scope === 'wall' && (!site || site.entity?.destroyed)) return null;
     const door = site?.door || { x: Math.floor(stain.x) + 0.5, y: Math.floor(stain.y) + 0.5 };
+    if (stain.scope !== 'wall' && city.walkable && !city.walkable(Math.floor(door.x), Math.floor(door.y))) return null;
+    const failureKey = this.cleaningFailureSignature();
+    if (unreachableCleaningTargets.get(stain) === failureKey) return null;
     const target = site || { id: `street:${stain.id}`, door, entity: { properties: { name: 'Via pública' } } };
     const company = this.selectCompany(target);
-    if (!company) return null;
+    if (!company) { unreachableCleaningTargets.set(stain, failureKey); return null; }
     const payerId = site ? (site.units?.[0]?.ownerId || site.ownerId || site.accountId || 'treasury') : 'treasury';
     const fee = Math.ceil(city.currency.price(220 + Math.round(stain.amount * 60)) * (payerId === 'treasury' ? 1.25 : 1));
     if ((city.accounts.get(payerId)?.balance || 0) < fee) return null;
@@ -635,32 +666,37 @@ export class CitySanitation {
       const target = site || { id: `street:${job.stainId}`, door: job.door, entity: { properties: { name: 'Via pública' } } };
       let company = city.building(job.providerId);
       if (!company || company.type !== 'cleaner' || !company.active || !city.economy.connected(company, target)) {
+        if (job.nextProviderSearchAt != null && city.minute < job.nextProviderSearchAt) continue;
         company = this.selectCompany(target);
-        if (!company) continue;
+        if (!company) { job.nextProviderSearchAt = city.minute + (city.fastForward ? 20 : 10); continue; }
+        job.nextProviderSearchAt = null;
         job.providerId = company.id;
         if (activeCache) activeCache.jobCounts.set(company.id, (activeCache.jobCounts.get(company.id) || 0) + 1);
       }
       let worker = city.society.citizen(job.workerId);
-      if (worker && city.urgentNeed(worker)) { this.releaseCitizen(worker); worker.task = null; worker.path = []; worker = null; }
+      if (worker && (worker.entity.destroyed || worker.dead || worker.sleep?.active || worker.custody || city.urgentNeed(worker) || company && worker.id !== company.ownerId && worker.jobId !== company.id)) { this.releaseCitizen(worker); worker.task = null; worker.path = []; worker = null; }
       job.nextWorkerSearchAt ??= city.minute;
+      const workerBackoff = city.fastForward ? (city.fastForward2 ? 20 + (job.id % 11) : 10 + (job.id % 6)) : 5;
       if (!worker && (city.fastForward ? city.minute >= job.nextWorkerSearchAt : city.minute % 5 === 0) && city.hour >= 7 && city.hour < 19) {
         if (activeCache && activeCache.dispatchBudget <= 0) continue;
         worker = this.worker(job);
-        if (!worker) { job.nextWorkerSearchAt = city.minute + 5; continue; }
+        if (!worker) { job.nextWorkerSearchAt = city.minute + workerBackoff; continue; }
         if (activeCache) activeCache.dispatchBudget--;
-        job.nextWorkerSearchAt = city.minute + 5;
-        const destination = site?.door || job.door, path = worker.indoorLocation ? [] : city.findPath(worker.entity, destination);
+        job.nextWorkerSearchAt = city.minute + workerBackoff;
+        const destination = site?.door || job.door, path = city.findPath(worker.entity, destination);
         if (path === null) continue;
-        worker.cleaningJobId = job.id; worker.task = 'clean'; worker.targetId = site?.id ?? null; worker.path = path; worker.servicePaid = null;
+        worker.cleaningJobId = job.id; worker.task = 'clean'; worker.targetId = site?.id ?? null; worker.path = worker.indoorLocation ? [] : path; worker.servicePaid = null;
         job.workerId = worker.id; job.status = 'working';
       }
       if (!worker || worker.workMeal || worker.task === 'workmeal' || worker.conversation) continue;
       if (worker.indoorLocation && worker.path.length) worker.path = [];
       if (worker.path.length) continue;
+      if (stain.scope !== 'wall' && worker.indoorLocation) continue;
       if (Math.hypot(worker.entity.x - (site?.door?.x ?? job.door.x), worker.entity.y - (site?.door?.y ?? job.door.y)) > 0.8) {
-        const path = city.findPath(worker.entity, site?.door || job.door);
-        if (path === null) continue;
-        worker.path = path;
+        const destination = site?.door || job.door;
+        const path = city.findPath(worker.entity, destination);
+        if (path === null) { this.releaseCitizen(worker); worker.task = null; worker.path = []; job.nextWorkerSearchAt = city.minute + workerBackoff; continue; }
+        worker.path = path.length ? path : [{ x: destination.x, y: destination.y }];
         continue;
       }
       if (worker.id !== company.ownerId) {

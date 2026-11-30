@@ -168,7 +168,7 @@ function diagonalClear(terrain,from,to,a,b,isBlocked,roadOnly=false){
   }
   return true;
 }
-function terrainPathGrid(world){
+export function terrainPathGrid(world){
   const rev=world.topologyRevision??world.revision??0;
   let grid=pathTerrainGrids.get(world);if(grid&&grid.revision===rev&&grid.width===world.width&&grid.height===world.height)return grid;
   const size=world.width*world.height,tiles=new Uint8Array(size),walkable=new Uint8Array(size),roads=new Uint8Array(size),elevations=new Float32Array(size),source=world.map;

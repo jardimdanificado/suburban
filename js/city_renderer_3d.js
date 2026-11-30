@@ -250,7 +250,9 @@ function shackMaterial(renderer,THREE,kind,color,variant=0){
   cache.set(key,mat);return mat;
 }
 function syncCardboardShelters(renderer,THREE,city,world){
-  if(!city)return;const shelters=city.cardboardShelters||new Map(),minute=city.minute??0,stageOf=site=>Math.max(0,Math.min(4,Math.floor(Math.max(0,minute-(site.placedAt??minute))/(2*1440)))),signature=[city.cardboardRevision||0,...[...shelters.values()].map(site=>`${site.citizenId}:${stageOf(site)}`)].join('|');
+  if(!city)return;const shelters=city.cardboardShelters;if(!shelters?.size){if(renderer.cardboardVisuals&&renderer.cardboardVisuals.children.length){renderer.scene.remove(renderer.cardboardVisuals);renderer.cardboardVisuals.traverse(o=>{o.geometry?.dispose();});renderer.cardboardVisuals=null;renderer.cardboardVisualSignature='0';}return;}
+  const minute=city.minute??0,stageOf=site=>Math.max(0,Math.min(4,Math.floor(Math.max(0,minute-(site.placedAt??minute))/(2*1440))));
+  let signature=`${city.cardboardRevision||0}:${Math.floor(minute/2880)}`;for(const site of shelters.values())signature+=`|${site.citizenId}:${stageOf(site)}`;
   if(renderer.cardboardVisualSignature!==signature){
     if(renderer.cardboardVisuals){renderer.scene.remove(renderer.cardboardVisuals);renderer.cardboardVisuals.traverse(o=>{o.geometry?.dispose();});}
     const group=new THREE.Group();
@@ -822,6 +824,10 @@ function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgres
 
 export function syncUrbanArt(renderer,THREE,city,world){
   const justice=city?.justice;if(!justice)return;const meshes=renderer.urbanArtMeshes??=new Map();
+  let artCleaningWork=0;for(const j of city.gigs?.jobs||[])if(j.kind==='art-cleaning'&&j.status==='working'&&j.progress>0)artCleaningWork+=j.id*31+Math.ceil(j.progress*8);
+  const artSyncKey=`${justice.artRevision||0}:${justice.art.length}:${city.structureRevision||0}:${world.topologyRevision??world.revision??0}:${Math.floor((city.minute||0)/60)}:${artCleaningWork}:${renderer.renderedMinTx}:${renderer.renderedMaxTx}:${renderer.renderedMinTy}:${renderer.renderedMaxTy}`;
+  if(renderer._urbanArtSyncKey===artSyncKey)return;
+  renderer._urbanArtSyncKey=artSyncKey;
   const isCleanedGhost=a=>a.entity.destroyed&&a.cleanedAt!=null&&a.support?.kind==='street-graffiti'&&a.removedLayers?.length&&((city.minute??a.cleanedAt)-a.cleanedAt)<2880;
   const live=new Set(justice.art.filter(a=>!a.entity.destroyed||a.debris||isCleanedGhost(a)).map(a=>a.id));
   for(const [id,group]of meshes)if(!live.has(id)){renderer.scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.material?.map?.dispose();});meshes.delete(id);}
@@ -969,13 +975,24 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
   const liveBuildings = renderer._liveBuildingIds ??= new Set();
   liveBuildings.clear();
   const sleepingFloorsByBuilding=new Map();
-  for(const e of entities){
-    if(e.destroyed)continue;
-    if(e.properties?.cityBuilding){liveBuildings.add(e.id);continue;}
-    const citizen=e.properties?.citizen,location=citizen?.indoorLocation;
-    if(!location||!citizenIsSleeping(citizen))continue;
-    let floors=sleepingFloorsByBuilding.get(location.buildingId);if(!floors){floors=new Set();sleepingFloorsByBuilding.set(location.buildingId,floors);}
-    floors.add(location.floor??0);
+  const cityRef=renderer.cityDevelopment?.city;
+  if(cityRef?.buildings&&cityRef?.citizens){
+    for(let i=0;i<cityRef.buildings.length;i++){const b=cityRef.buildings[i];if(!b.entity?.destroyed)liveBuildings.add(b.entity.id);}
+    for(let i=0;i<cityRef.citizens.length;i++){
+      const citizen=cityRef.citizens[i],location=citizen?.indoorLocation;
+      if(!location||citizen.entity?.destroyed||!citizenIsSleeping(citizen))continue;
+      let floors=sleepingFloorsByBuilding.get(location.buildingId);if(!floors){floors=new Set();sleepingFloorsByBuilding.set(location.buildingId,floors);}
+      floors.add(location.floor??0);
+    }
+  }else{
+    for(const e of entities){
+      if(e.destroyed)continue;
+      if(e.properties?.cityBuilding){liveBuildings.add(e.id);continue;}
+      const citizen=e.properties?.citizen,location=citizen?.indoorLocation;
+      if(!location||!citizenIsSleeping(citizen))continue;
+      let floors=sleepingFloorsByBuilding.get(location.buildingId);if(!floors){floors=new Set();sleepingFloorsByBuilding.set(location.buildingId,floors);}
+      floors.add(location.floor??0);
+    }
   }
   renderer.sleepingFloorsByBuilding=sleepingFloorsByBuilding;
   const liveLamps = new Set();
@@ -1033,8 +1050,8 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
     const b = entity.properties?.cityBuilding;
     if (!b || entity.destroyed || b.officeTenantOf) continue;
     active.add(entity.id);
-    if(b.constructionKind!=='open-air'||b.type==='market')b.architecture=architectureFor(b.type,b.id,world.seed??0);
     if(!inView(entity.x,entity.y,b.width,b.depth)){const existing=renderer.cityMeshes.get(entity.id);if(existing)existing.visible=false;continue;}
+    if(b.constructionKind!=='open-air'||b.type==='market')b.architecture=architectureFor(b.type,b.id,world.seed??0);
     if(b.type==='farm'&&b.constructionKind==='building'){syncVerticalFarm(renderer,THREE,entity,b,world);continue;}
     if ((b.constructionKind === 'open-air' && b.type !== 'market') || b.type === 'greengrocer') { syncOpenAir(renderer, THREE, entity, b, world); continue; }
     let group = renderer.cityMeshes.get(entity.id);
@@ -1240,7 +1257,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
     if(group.position.x!==entity.x||group.position.y!==b.terrain.base||group.position.z!==entity.y){group.position.set(entity.x,b.terrain.base,entity.y);renderer.cityMeshVisualRevision=(renderer.cityMeshVisualRevision||0)+1;}
     group.userData.doorFrames.visible=false;group.userData.exteriorDoorFrames.visible=true;
     group.userData.supports.visible=false;group.userData.stairs.visible=false;
-    const windowShutters=group.userData.portugueseWindowShutters||[],sleepingFloors=sleepingFloorsByBuilding.get(b.id)||EMPTY_FLOORS,shutterState=[...sleepingFloors].sort((a,b)=>a-b).join(',');
+    const windowShutters=group.userData.portugueseWindowShutters||[],sleepingFloors=sleepingFloorsByBuilding.get(b.id)||EMPTY_FLOORS,shutterState=sleepingFloors.size?[...sleepingFloors].sort((a,b)=>a-b).join(','):'';
     if(group.userData.shutterState!==shutterState){
       group.userData.shutterState=shutterState;const dirty=new Set();
       for(const shutter of windowShutters){

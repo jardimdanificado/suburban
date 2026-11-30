@@ -8291,9 +8291,10 @@ export class RCT3DRenderer {
     const zoomDelta = Math.abs(this.zoom - (this.lastInstZoom ?? -1));
     const worldRevChanged = (world.revision ?? 0) !== (this._lastInstWorldRev ?? -1);
     const structureRevChanged = (this.cityDevelopment?.city?.structureRevision ?? 0) !== (this._lastInstStructureRev ?? -1);
-    this._staticRefreshFrames = (this._staticRefreshFrames || 0) + 1;
-    const periodicStaticRefresh = this._staticRefreshFrames >= 60;
-    const shouldUpdateStaticInstances = distInstCamX >= 2 || distInstCamY >= 2 || zoomDelta > 0.04 || worldRevChanged || structureRevChanged || periodicStaticRefresh || this._forceInstUpdate;
+    const staticHour = world?.clock ? (world.clock.hour + (world.clock.minute || 0) / 60) : 12;
+    const staticIsNight = staticHour >= 17.5 || staticHour < 5.8;
+    const staticContextChanged = this._lastInstIsNight !== staticIsNight || this._lastInstIsPersp !== isPersp;
+    const shouldUpdateStaticInstances = distInstCamX >= 2 || distInstCamY >= 2 || zoomDelta > 0.04 || worldRevChanged || structureRevChanged || staticContextChanged || this._forceInstUpdate;
     let staticSeenCount = 0;
 
     let oakCount = 0;
@@ -8475,15 +8476,32 @@ export class RCT3DRenderer {
           const cache=this._entitySurfaceCache??=new WeakMap(),cached=cache.get(e);
           if(cached&&cached.x===e.x&&cached.y===e.y&&cached.revision===world.revision)surfaceH=cached.height;
           else{surfaceH=this.getSurfaceElevation(map,e.x,e.y);cache.set(e,{x:e.x,y:e.y,revision:world.revision,height:surfaceH});}
-          const buildings=this.cityDevelopment?.city?.buildings;
+          const cityRef=this.cityDevelopment?.city,buildings=cityRef?.buildings;
           if(buildings?.length){
-            for(let bi=0;bi<buildings.length;bi++){
-              const b=buildings[bi];
-              if(!b.door||b.entity?.destroyed||b.constructionKind==='open-air'||b.type==='quarry')continue;
-              if(Math.abs(b.door.x-renderX)>1.1||Math.abs(b.door.y-renderY)>1.1)continue;
-              const shell=this.cityMeshes?.get(b.officeTenantOf??b.entity.id);
-              const stairH=citizenStairSurfaceHeight(b,{x:renderX,y:renderY},surfaceH,shell?.position.y??b.terrain?.base);
-              if(stairH>surfaceH)surfaceH=stairH;
+            const structRev=cityRef.structureRevision||0;
+            let doorIndex=this._doorBuildingsCache;
+            if(!doorIndex||doorIndex.rev!==structRev||doorIndex.len!==buildings.length||doorIndex.arr!==buildings){
+              const cells=new Map();
+              for(let bi=0;bi<buildings.length;bi++){
+                const b=buildings[bi];
+                if(!b.door||b.entity?.destroyed||b.constructionKind==='open-air'||b.type==='quarry')continue;
+                const k=Math.floor(b.door.x*.5)+Math.floor(b.door.y*.5)*65536;
+                let bucket=cells.get(k);if(!bucket){bucket=[];cells.set(k,bucket);}
+                bucket.push(b);
+              }
+              doorIndex=this._doorBuildingsCache={rev:structRev,len:buildings.length,arr:buildings,cells};
+            }
+            const cx2=Math.floor(renderX*.5),cy2=Math.floor(renderY*.5),stairPt=this._stairQueryPt??={x:0,y:0};
+            stairPt.x=renderX;stairPt.y=renderY;
+            for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+              const bucket=doorIndex.cells.get((cx2+dx)+(cy2+dy)*65536);if(!bucket)continue;
+              for(let bi=0;bi<bucket.length;bi++){
+                const b=bucket[bi];
+                if(Math.abs(b.door.x-renderX)>1.1||Math.abs(b.door.y-renderY)>1.1)continue;
+                const shell=this.cityMeshes?.get(b.officeTenantOf??b.entity.id);
+                const stairH=citizenStairSurfaceHeight(b,stairPt,surfaceH,shell?.position.y??b.terrain?.base);
+                if(stairH>surfaceH)surfaceH=stairH;
+              }
             }
           }
         }else surfaceH = this.getSurfaceElevation(map, isPlantOrItem ? e.x + 0.5 : e.x, isPlantOrItem ? e.y + 0.5 : e.y);
@@ -9658,7 +9676,8 @@ export class RCT3DRenderer {
     this._lastInstWorldRev = world.revision ?? 0;
     this._lastInstStructureRev = this.cityDevelopment?.city?.structureRevision ?? 0;
     this._lastInstStaticCount = staticSeenCount;
-    this._staticRefreshFrames = 0;
+    this._lastInstIsNight = staticIsNight;
+    this._lastInstIsPersp = isPersp;
     this._forceInstUpdate = false;
   } else if (staticSeenCount !== (this._lastInstStaticCount ?? -1)) {
     this._forceInstUpdate = true;

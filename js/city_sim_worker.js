@@ -26,11 +26,11 @@ const stepSize = () => speed >= FF4_SPEED ? 1 : speed >= FF3_SPEED ? .75 : speed
 const stateInterval = () => {
   const people=state?.city?.citizens?.length||0;
   // Movement and needs have a compact 100 ms stream. Keep the heavier
-  // object-graph sync less frequent once the full city reaches 512 citizens;
+  // object-graph sync less frequent once the city grows;
   // this avoids repeatedly walking and applying thousands of UI-facing nodes.
-  const populationFloor=people>=1024?3000:people>=512?2500:400;
-  if(speed>=128)return Math.max(4000,populationFloor,Math.min(5000,lastSnapshotCost*8));
-  return Math.max(speed>=32?3000:speed>=16?1000:populationFloor,populationFloor,Math.min(3000,lastSnapshotCost*6));
+  const populationFloor=people>=1024?3500:people>=512?2500:people>=128?1500:400;
+  if(speed>=128)return Math.max(4000,populationFloor,Math.min(6000,lastSnapshotCost*10));
+  return Math.max(speed>=32?3000:speed>=16?1200:populationFloor,populationFloor,Math.min(5000,lastSnapshotCost*10));
 };
 const motionInterval=()=>observed?(state?.city?.characterGame?.mode==='play'?33:speed>=128?320:100):500;
 const allowed = new Set(['mayorAction','gameAction','familyAction','history.configureFavorites','paint.setPalette','paint.requestPurchase','paint.requestVehicle','paint.requestBuilding','vehicles.mountFlag','vehicles.removeFlag','politics.leaseHeadquarters','economy.rentOffice','economy.configureEmployment','economy.offerShares','economy.buyShares','economy.cancelShareOffer','vehicles.configureAssembly','vehicles.buyVehicle','vehicles.transferVehicle','vehicles.revisePart','politics.research.commissionService','publications.write', 'publications.read', 'publications.configure', 'politics.executePlayerAction','politics.intervene','politics.startPublicWork','politics.submitBill', 'politics.vetoBill', 'bank.deposit', 'bank.withdraw', 'bank.lend', 'bank.fileRecoveryPlan', 'currency.retire', 'addBuilding', 'setPolicies', 'setCitizenFinance','reserveWorldExport','worldExportReservationInfo','departWorldExport','completeWorldExport','returnWorldExport','reserveWorldImport','cancelWorldImport','receiveWorldImport','deliverWorldImport','reserveWorldPayment','receiveWorldPayment','settleWorldPayment','receiveWorldFreightIncome','setWorldBoatAssigned','approachWorldBoat','reserveWorldBoatCrew','departWorldBoatCrew','returnWorldBoatCrew','payWorldPassengerFare','refundWorldPassengerFare','refundWorldPayment','finalizeWorldPayment','reserveWorldCitizenMigration','cancelWorldCitizenMigration','departWorldCitizenMigration','receiveWorldCitizenMigration','completeWorldCitizenMigration','reserveWorldHouseholdMigration','cancelWorldHouseholdMigration','departWorldHouseholdMigration','receiveWorldHouseholdMigration','completeWorldHouseholdMigration']);
@@ -284,6 +284,7 @@ setInterval(() => {
       if (steps) dirty = true;
     }
     sendSummary();
-    if (dirty && !((lastUpdateMs <= 12 || forceSnapshotPending || syncSnapshotPending) && snapshot())) sendMotion();
+    const snapshotDue = lastUpdateMs <= 12 || forceSnapshotPending || syncSnapshotPending || performance.now() - lastSnapshot >= stateInterval() * 1.5;
+    if (dirty && !(snapshotDue && snapshot())) sendMotion();
   } catch (error) { fail(error); }
 }, 16);

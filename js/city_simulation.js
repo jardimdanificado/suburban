@@ -846,7 +846,7 @@ export class CitySimulation {
     if (options.grant !== false) this.log(`${entity.properties.name} chegou à cidade.`, 'city', [c.id], { kind: 'arrival' });
     return c;
   }
-  building(id) { const b = this.buildingsById.get(id); return b && !b.entity.destroyed ? b : undefined; }
+  building(id) { const b = this.buildingsById ? this.buildingsById.get(id) : this.buildings?.find(row => row.id === id); return b && !b.entity.destroyed ? b : undefined; }
   childrenOf(id) { return this.childrenByGuardian.get(id) || NO_CHILDREN; }
   townhall() {
     // Scanning every building per minute just for a townhall flag was a
@@ -1036,6 +1036,7 @@ export class CitySimulation {
     // Plan the outdoor leg from the exit; the resident walks there first.
     const location=start.properties?.citizen?.indoorLocation;
     if(location){const site=this.building(location.buildingId),shell=this.building(site?.officeTenantOf)||site;if(shell)start={...shell.door,properties:start.properties};}
+    if(typeof this.walkable==='function'&&!this.walkable(Math.floor(goal.x),Math.floor(goal.y)))return null;
     const wRev = this.world.topologyRevision ?? this.world.revision ?? 0, sRev = this.structureRevision || 0, oRev = this.obstacleRevision || 0, occSize = this.occupied.size;
     if (!this.pathCache || this._lastPathWRev !== wRev || this._lastPathSRev !== sRev || this._lastPathORev !== oRev || this._lastPathOccSize !== occSize) {
       this._lastPathWRev = wRev; this._lastPathSRev = sRev; this._lastPathORev = oRev; this._lastPathOccSize = occSize;
@@ -1080,6 +1081,7 @@ export class CitySimulation {
           if(!fromBuilding||!toBuilding||!fromUnit||!toUnit)continue;
           const lower=Math.hypot(start.x-fromBuilding.door.x,start.y-fromBuilding.door.y)+Math.hypot(goal.x-toBuilding.door.x,goal.y-toBuilding.door.y)+Math.hypot(to.x-from.x,to.y-from.y)*.76+fromBuilding.floors+toBuilding.floors;
           if(lower>=bestScore)continue;
+          if(settlementConnected(this,toBuilding.door,goal)===false||settlementConnected(this,start,fromBuilding.door)===false)continue;
           if(this._pathSearchProfile)this._pathSearchProfile.bridgeChecks=(this._pathSearchProfile.bridgeChecks||0)+1;
           const first=this.groundPath(start,fromBuilding.door);if(!first)continue;
           const last=this.groundPath(toBuilding.door,goal);if(!last)continue;
@@ -1226,8 +1228,9 @@ export class CitySimulation {
     let task = 'leisure', type = 'leisure';
     if((!urgent||urgent==='food')&&n.food<72){const good=Object.keys(c.inventory||{}).find(g=>c.inventory[g]>0&&this.nature.productsForFood?.(g));if(good&&this.nature.eat(c,good))return;}
     if(!urgent||['food','water'].includes(urgent)){const routed=measure?measure('taskSuppliesRoute',()=>this.supplies.route(c)):this.supplies.route(c);if(routed)return;}
-    const streetStall=measure?measure('taskMarketCheck',()=>streetMarketFor(this.economy,c)):streetMarketFor(this.economy,c);
-    if(!urgent&&!wantsSleep(this,c)&&streetStall&&this.society.isAdult(c)&&Math.min(n.food,n.water,n.energy,n.health,n.toilet)>25&&!c.conversation&&!c.deliveryId&&!c.workMeal){
+    const checkMarketStall=!urgent&&!wantsSleep(this,c)&&this.society.isAdult(c)&&Math.min(n.food,n.water,n.energy,n.health,n.toilet)>25&&!c.conversation&&!c.deliveryId&&!c.workMeal;
+    const streetStall=checkMarketStall?(measure?measure('taskMarketCheck',()=>streetMarketFor(this.economy,c)):streetMarketFor(this.economy,c)):null;
+    if(streetStall){
       const path=this.findPath(c.entity,streetStall.position);
       if(path!==null){c.path=path;if(!path.length||Math.hypot(path.at(-1).x-streetStall.position.x,path.at(-1).y-streetStall.position.y)>.05)c.path.push({...streetStall.position});c.targetId=null;c.task='market-vending';c.action='Indo anunciar produtos na feira';return;}
     }
@@ -1262,8 +1265,10 @@ export class CitySimulation {
     const joblessDuringShift=this.society.isAdult(c)&&!c.jobId&&!c.businessIds.length&&this.hour>=8&&this.hour<17;
     if(!urgent&&!joblessDuringShift&&(task==='leisure'||task==='social'&&n.social>=35)&&n.leisure<95&&this.hour>=6&&this.hour<22){
       const employer=job||company,workplace=employer?.officeTenantOf?this.building(employer.officeTenantOf):employer,dwelling=this.housing.home(c),sites=[...(home?[{site:home,access:'home'}]:[]),...(workplace&&workplace!==home?[{site:workplace,access:'work'}]:[])];
-      const seatIndex=outdoorLeisureSeats(this);
+      let seatIndex=null;
       for(const {site,access} of sites){const spaces=buildingLeisureSpaces(site).filter(s=>s.kind==='roof_terrace'||(access==='home'?dwelling?.unitIds.includes(s.unitId):!employer?.officeTenantOf||s.floor===employer.officeFloor));
+       if(!spaces.length)continue;
+       seatIndex??=outdoorLeisureSeats(this);
        for(const space of spaces){const bySlot=seatIndex.get(`${site.id}:${space.id}`);let slot=null;for(let i=0;i<space.capacity;i++){let occupied=false;for(const other of bySlot?.get(i)||[])if(other!==c&&other.task==='outdoor_leisure'&&other.outdoorLeisure?.buildingId===site.id&&other.outdoorLeisure?.spaceId===space.id&&other.outdoorLeisure?.slot===i){occupied=true;break;}if(!occupied){slot=i;break;}}if(slot==null)continue;const path=this.findPath(c.entity,site.door);if(path===null)continue;
         const offsets=space.kind==='roof_terrace'?[[0,0],[.35,0],[-.35,0],[0,.35]]:[[0,0]],offset=offsets[slot]||offsets[0];c.outdoorLeisure={buildingId:site.id,jobId:access==='work'?employer.id:null,access,unitId:space.unitId,spaceId:space.id,kind:space.kind,slot,position:{...space.position,x:space.position.x+offset[0],y:space.position.y+offset[1]},until:null};c.task='outdoor_leisure';reserveOutdoorLeisureSeat(seatIndex,c.outdoorLeisure,c);c.targetId=site.id;c.path=path;c.action=space.kind==='balcony'?'Indo descansar na varanda':'Indo descansar na cobertura';return;
        }
@@ -1325,8 +1330,8 @@ export class CitySimulation {
       }
     }
     const childHome = child ? this.building(this.units.get(child.homeUnitId)?.buildingId) : null;
-    const siteProject = this.development.projectFor(c, type === 'job' ? job : type === 'company' ? company : null);
-    if (!urgent && siteProject && (task==='work'||task==='manage'||task==='leisure') && this.hour >= 8 && this.hour < 17) {
+    const siteProject = !urgent && (task==='work'||task==='manage'||task==='leisure') && this.hour >= 8 && this.hour < 17 ? this.development.projectFor(c, type === 'job' ? job : type === 'company' ? company : null) : null;
+    if (siteProject) {
       const path = this.findPath(c.entity, siteProject.door);
       if (path !== null) { this.development.reserveConstruction(siteProject); c.path = path; c.task = 'construction'; c.workProjectId = siteProject.id; c.targetId = siteProject.builderId; return; }
     }

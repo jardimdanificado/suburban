@@ -73,7 +73,7 @@ const same = (a,b) => {if(!a||a.length!==b.length)return false;for(let i=0;i<a.l
 /** Incremental object graph transport. References (including cycles) retain their identity.
  * Only changed nodes cross the worker boundary; journals are not recopied every frame. */
 export class CityStateGraph {
-  constructor() { this.supportsFieldTailPatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new Map(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.referenceTokens=[]; }
+  constructor() { this.supportsFieldTailPatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new Map(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; }
   ref(value) {
     if (value === null || typeof value !== 'object') return value;
     const id = this.ids.get(value);
@@ -147,7 +147,7 @@ export class CityStateGraph {
         else{kind=Array.isArray(object)?'FrozenArray':'FrozenObject';data=Array.isArray(object)?object.map(reference):Object.entries(object).flatMap(([key,value])=>[key,reference(value)]);}
       }
       else if (object === root.city.events) { kind = 'CityFeed'; data = object.map(entry => entry.id); }
-      else if(object===root.city.ledger && object.every(entry=>Object.keys(entry).every(key=>['minute','from','to','amount','reason','eventId'].includes(key)))){
+      else if(object===root.city.ledger && object.every(entry=>{if(this.verifiedLedgerEntries.has(entry))return true;for(const k in entry)if(Object.prototype.hasOwnProperty.call(entry,k)&&k!=='minute'&&k!=='from'&&k!=='to'&&k!=='amount'&&k!=='reason'&&k!=='eventId')return false;this.verifiedLedgerEntries.add(entry);return true;})){
         const old=this.ledgerCursors.get(id);let drop=0,start=0,reset=!old;
         if(old?.length){const end=object.lastIndexOf(old[old.length-1]);drop=old.length-end-1;if(end<0||drop<0)reset=true;else{start=end+1;for(let i=drop;i<old.length;i++)if(old[i]!==object[i-drop]){reset=true;break;}}}
         if(reset){drop=0;start=0;}
@@ -205,9 +205,8 @@ export class CityStateGraph {
           if(pathIndex>=0){const compact=[];for(let i=0;i<oldFields.length;i+=2)if(oldFields[i]!=='path')compact.push(oldFields[i],oldFields[i+1]);oldFields=compact;this.previous.set(id,{kind,data:compact});}
         }
         let index=0,delta=null,full=oldFields?null:[],fullKeep=0;
-        const keys=Object.keys(object);
-        for (let ki=0;ki<keys.length;ki++) {
-          const key=keys[ki];
+        for (const key in object) {
+          if (!Object.prototype.hasOwnProperty.call(object, key)) continue;
           if (localFields.has(key)||(omitCitizenPaths&&packedCitizen&&key==='path')) continue;
           if(accessorFields.has(key)&&Object.getOwnPropertyDescriptor(object,key)?.get)continue;
           const value=object[key];
@@ -365,6 +364,9 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.society.city=city;city.society.citizensById??=new Map();
   if(rebuildIndexes){city.society.citizensById.clear();for(const citizen of city.citizens||[])city.society.citizensById.set(citizen.id,citizen);}
   city.accounts??=new Map();ensureExternalAccount(city,'supplier','Economia externa');if(city.accounts.has('external-trade'))ensureExternalAccount(city,'external-trade','Comércio exterior');
+  city.buildingsById ??= new Map();
+  city.childrenByGuardian ??= new Map();
+  if(rebuildIndexes){city.buildingsById.clear();for(const b of city.buildings||[])city.buildingsById.set(b.id,b);}
   city.justice??=new CityJustice(city);
   if(Object.getPrototypeOf(city.justice)!==CityJustice.prototype)Object.setPrototypeOf(city.justice,CityJustice.prototype);
   city.justice.city=city;city.justice.ensureState();

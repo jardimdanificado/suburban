@@ -169,7 +169,7 @@ let lastUiDrawnAt = previousFrame;
 let mobileAvgFrameMs = 16;
 let mobileSlowFrames = 0;
 let mobileFastFrames = 0;
-let lastUiPointerX = -1, lastUiPointerY = -1;
+let lastUiPointerX = -1, lastUiPointerY = -1, lastUiRev = '';
 // Opt-in diagnostics, readable without exposing mutable simulation objects to the browser.
 const profiling = new URLSearchParams(window.location.search).has('profile');
 const PROFILER_STALL_THRESHOLD_MS=500;
@@ -865,11 +865,14 @@ function frame(now) {
   const sceneEnded = profiling ? performance.now() : 0;
   const pointerX = mousePosition.x;
   const pointerY = mousePosition.y;
-  const mobileIdle = renderer.mobilePerformanceMode && !pointerDown && !cityUI.manager.gesture && !cityUI.scrollGesture && !options.open && !gameUI.active;
-  const uiInterval = rapidMode ? 125 : (mobileIdle ? 100 : 0);
-  const drawInterface = !uiInterval || now - lastUiDrawnAt >= uiInterval || pointerX !== lastUiPointerX || pointerY !== lastUiPointerY || cityUI.manager.gesture || cityUI.scrollGesture;
+  const uiRev = `${city.minute}:${city._uiRevision||0}:${cityUI.manager.windows.length}:${paused}:${time.speed}:${selected?.id??-1}:${cityUI.menuOpen}`;
+  const uiChanged = uiRev !== lastUiRev;
+  const desktopIdle = !pointerDown && !cityUI.manager.gesture && !cityUI.scrollGesture && !scrollInertia && !options.open && !gameUI.active && !editor.open && !cityUI.menuOpen;
+  const mobileIdle = renderer.mobilePerformanceMode && desktopIdle;
+  const uiInterval = rapidMode ? 125 : (mobileIdle ? 100 : (desktopIdle ? 125 : 0));
+  const drawInterface = !uiInterval || uiChanged || now - lastUiDrawnAt >= uiInterval || pointerX !== lastUiPointerX || pointerY !== lastUiPointerY || cityUI.manager.gesture || cityUI.scrollGesture;
   if(drawInterface){
-  lastUiDrawnAt=now;lastUiPointerX=pointerX;lastUiPointerY=pointerY;
+  lastUiDrawnAt=now;lastUiPointerX=pointerX;lastUiPointerY=pointerY;lastUiRev=uiRev;
   legacyUI.beginFrame(pointerX, pointerY);
   const clockText = `D${String(world.clock.day).padStart(2, "0")} ${String(world.clock.hour).padStart(2, "0")}:${String(world.clock.minute).padStart(2, "0")}`;
   if(!gameUI.active)cityUI.drawChrome(legacyUI,{clockText,paused,speed:time.speed,effectiveSpeed:time.effectiveSpeed,renderMode});
