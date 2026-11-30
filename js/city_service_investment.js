@@ -44,7 +44,8 @@ export class CityServiceInvestment {
     }
     const capacity = staff*240;
     const deficit = Math.max(0,work-capacity*.5);
-    return {work:Math.ceil(work),capacity,staff,count,oldest,score:count ? Math.min(300,(staff ? 0 : 120)+deficit*.5+(!staff || deficit>0?Math.min(90,oldest/60):0)) : 0};
+    const builderBacklog=type==='builder'&&count>Math.max(4,firms.length*4)?Math.min(300,120+(count-firms.length*4)*20):0;
+    return {work:Math.ceil(work),capacity,staff,count,oldest,score:Math.max(builderBacklog,count ? Math.min(300,(staff ? 0 : 120)+deficit*.5+(!staff || deficit>0?Math.min(90,oldest/60):0)) : 0)};
   }
   pending(type) { return this.city.development.projects.filter(p => !p.cancelled && p.status !== 'completed' && p.service === 'building' && p.type === type); }
   lots(type) {

@@ -15,11 +15,16 @@ function resetHousingSleep(c){
 const roomRoll=(b,u,salt=0)=>{let value=(b.id*2654435761^u.x*2246822519^u.y*3266489917^u.z*668265263^salt)>>>0;value^=value>>>16;return value%100;};
 function configureRoomWindow(b,u){const roll=roomRoll(b,{...u,z:0},5);u.hasWindow=u.roomType==='bedroom'||u.roomType==='dining'||u.roomType==='laundry'||u.roomType==='plenary'||u.roomType==='treatment'||u.roomType==='office'&&roll<78||u.roomType==='workspace'&&roll<58||u.roomType==='service'&&roll<42;u.windowStyle=['sash','tall','picture','round','shuttered'][roomRoll(b,{x:0,y:0,z:0},11)%5];}
 
-/** Only facade cells can be owned. Interior cells are common circulation. */
+/** Interior cells outside the central stair row are usable rooms. */
 export function floorCells(b, z) {
   const cells = [],x0=0,y0=0,width=b.width,depth=b.depth,x1=width-1,y1=depth-1;
   if(b.type==='farm'&&b.constructionKind==='building'){for(let y=0;y<depth;y++)for(let x=0;x<width;x++)if(x!==Math.floor(width/2))cells.push({x,y,z});return cells;}
   if (b.constructionKind === 'open-air'||b.type==='council_chamber'&&z===0) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push({ x, y, z }); return cells; }
+  if (width >= 3 && depth >= 3) {
+    const stairX = Math.floor(width / 2);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!(x === stairX && y >= 1 && y <= y1 - 1)) cells.push({ x, y, z });
+    return cells;
+  }
   for (let x = x0; x <= x1; x++) cells.push({ x, y: y0, z });
   for (let y = y0+1; y <= y1; y++) cells.push({ x: x1, y, z });
   if (depth > 1) for (let x = x1 - 1; x >= x0; x--) cells.push({ x, y: y1, z });
@@ -35,9 +40,9 @@ export class CityHousing {
       const u = { id: `${b.id}:${x}:${y}:${z}`, buildingId: b.id, x, y, z, width: 1, depth: 1, roomType:b.type==='council_chamber'?(z===0?'plenary':'office'):housingType?'bedroom':'workspace', homeId: null, ownerId, tenantId: null, occupantId: !housingType && b.active ? b.accountId : null, rent: this.city.currency.price(housingType ? HOUSING_RULES.roomRent * (b.type === 'luxury_housing' ? 2 : 1) : spec.rent), price: this.city.currency.price(housingType ? HOUSING_RULES.roomPrice * (b.type === 'luxury_housing' ? 3 : 1) : spec.price), forSale:ownerId==='treasury'&&!['council_chamber',...SOCIAL_HOUSING_TYPES].includes(b.type), forRent: false, arrears: 0, missedDays: 0 };
       b.units.push(u); this.city.units.set(u.id, u); units.push(u);
     }
-    if (b.constructionKind !== 'open-air'&&!(b.type==='council_chamber'&&z===0)) {
-      const x0=0,y0=0,width=b.width,depth=b.depth;
-      for (let y=y0+1;y<y0+depth-1;y++)for(let x=x0+1;x<x0+width-1;x++)(b.circulation??=[]).push({x,y,z});
+    if (b.constructionKind !== 'open-air'&&!(b.type==='council_chamber'&&z===0)&&b.width>=3&&b.depth>=3) {
+      const stairX=Math.floor(b.width/2);
+      for (let y=1;y<b.depth-1;y++)(b.circulation??=[]).push({x:stairX,y,z});
     }
     if (housingType) {
       const shared = b.type==='popular_housing'||b.type==='super_popular_housing';
@@ -304,7 +309,7 @@ export class CityHousing {
       .sort((a,b)=>((b.skills.management||0)+b.rentalPreference*30+b.balance/100000)-((a.skills.management||0)+a.rentalPreference*30+a.balance/100000)||a.id-b.id);
     const plots=city.development.plots.filter(p=>p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&p.width>=2&&p.depth>=2&&p.width<=8&&p.depth<=8&&!['farm','quarry'].includes(p.type)).sort((a,b)=>Math.abs(a.width*a.depth-4)-Math.abs(b.width*b.depth-4)||a.price-b.price);
     for(const owner of investors)for(const plot of plots){
-      const width=Math.min(2,plot.width),depth=Math.min(2,plot.depth),floors=2,cells=width*depth*floors,stone=cells*DEVELOPMENT_RULES.stonePerCell;
+      const width=Math.min(4,plot.width),depth=Math.min(4,plot.depth),floors=2,cells=width*depth*floors,stone=cells*DEVELOPMENT_RULES.stonePerCell;
       const constructionFee=cells*city.currency.price(DEVELOPMENT_RULES.constructionFeePerCell),materialBudget=stone*city.economy.goods.pedra.price+city.currency.price(24000);
       const budget=plot.price+stone*city.economy.goods.pedra.price+constructionFee+city.currency.price(20000)+materialBudget;
       let loan=null;const deficit=Math.max(0,budget-owner.balance);

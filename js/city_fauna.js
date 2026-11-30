@@ -25,13 +25,7 @@ export const FAUNA_RULES = Object.freeze({
 });
 const PISCIVORE_SPECIES = new Set(['garca', 'martim_pescador', 'colhereiro', 'guara', 'jacare']);
 
-export const RANCH_ANIMALS = Object.freeze({
-  cattle_ranch: ['vaca', 'boi'],
-  dairy_farm: ['vaca'],
-  pig_farm: ['porco'],
-  sheep_farm: ['ovelha', 'cabra'],
-  poultry: ['galinha', 'pato'],
-});
+export const RANCH_ANIMALS = Object.freeze({});
 
 function hasAdjacentTile(world, x, y, targetTile) {
   for (let dy = -2; dy <= 2; dy++) {
@@ -250,7 +244,7 @@ export class CityFauna {
       if (b.entity?.destroyed || !b.entity) continue;
       const cx = b.entity.x + (b.width || 3) * 0.5, cy = b.entity.y + (b.depth || 3) * 0.5;
       if (Math.hypot(cx - bx, cy - by) > maxDist) continue;
-      if (['farm', 'park', 'cattle_ranch', 'dairy_farm', 'sheep_farm', 'pig_farm', 'poultry', 'hay_farm'].includes(b.type)) {
+      if (['farm', 'park'].includes(b.type)) {
         // Exact fence post cap position (skipping gate area around b.door)
         const px = b.entity.x + 0.04, py = b.entity.y + 0.04;
         if (!b.door || Math.hypot(px - b.door.x, py - b.door.y) >= 1.4) {

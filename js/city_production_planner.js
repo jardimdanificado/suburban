@@ -120,7 +120,8 @@ export function investProductionPlan(economy){
   // Keep construction exposure proportional to the available workforce. A
   // six-project minimum let a 48-person town borrow and fund more new firms
   // than it could staff or supply at once.
-  const pipelineLimit=adultCount<48?Math.max(2,Math.ceil(adultCount/80)):Math.max(4,Math.min(16,Math.ceil(adultCount/32)));
+  const builderStaff=city.economy.businesses.filter(b=>b.type==='builder').reduce((n,b)=>n+Math.max(1,b.workers.length),0);
+  const pipelineLimit=adultCount<48?Math.max(2,Math.ceil(adultCount/80)):Math.max(4,Math.min(16,Math.ceil(builderStaff/3)));
   city.bank.developmentBanks();
   const pipelineFull=productionProjects.length>=pipelineLimit;
   // Reserve one extra slot for the first shared office building when a backed-up
@@ -193,7 +194,7 @@ export function investProductionPlan(economy){
     if(!lots.length){recordResponse(economy,row,row.type==='farm'?'Aguardando terreno fértil.':'Aguardando terreno urbano.');continue;}
     let selected,accessPending=false;
     for(const lot of lots){
-      const verticalSite=row.type==='farm'&&!city.development.isFarmPlot(lot),width=row.type==='farm'?Math.min(verticalSite?4:20,lot.width):Math.min(row.type==='office_tower'?2:3,lot.width),depth=row.type==='farm'?Math.min(verticalSite?4:20,lot.depth):Math.min(row.type==='office_tower'?2:3,lot.depth),siteType=verticalSite?'building':row.type;
+      const verticalSite=row.type==='farm'&&!city.development.isFarmPlot(lot),width=row.type==='farm'?Math.min(verticalSite?4:20,lot.width):Math.min(row.type==='office_tower'?4:6,lot.width),depth=row.type==='farm'?Math.min(verticalSite?4:20,lot.depth):Math.min(row.type==='office_tower'?4:6,lot.depth),siteType=verticalSite?'building':row.type;
       const checkKey=`${lot.id}:${siteType}:${width}:${depth}`;
       let check=siteChecks.get(checkKey);
       if(!check){

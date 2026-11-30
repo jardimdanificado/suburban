@@ -51,28 +51,28 @@ import {skybridgeLinks} from './city_skybridges.js?v=seeded-business-visual-v1';
 import { CityGovernment as CityPolitics } from './city_government.js?v=party-number-random-1';
 import { CityReputation } from './city_reputation.js';
 import { CityHistory } from './city_history.js';
-import { CityJustice } from './city_justice.js?v=citizen-access-1';
+import { CityJustice } from './city_justice.js?v=econ-fix-7';
 import { syncCitizenInterior,advanceCitizenInterior,outdoorCellReady,disperseCrowds } from './city_interiors.js?v=citizen-access-1';
 import {interiorRoute} from './city_interior_layout.js?v=route-cache-512-index-1';
 import {buildingLeisureSpaces} from './city_balconies.js?v=sertanejo-house-styles-1';
 import { CityWelfare } from './city_welfare.js';
 import { INDUSTRIES } from './city_industries.js';
 import {collectEconomicTaxes,recordEconomicIncome,economicPolicy} from './city_economic_policies.js';
-import { CityBank } from './city_bank.js?v=econ-fix-3';
+import { CityBank } from './city_bank.js?v=econ-fix-7';
 import { quarryDeposits } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { CityLighting } from './city_lighting.js';
 import { TILE_WATER } from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import { CityCurrency, CURRENCY_RULES, ensureExternalAccount } from './city_currency.js';
 
-import { CityHousing, HOUSING_RULES } from './city_housing.js?v=ff2-speed-2';
+import { CityHousing, HOUSING_RULES } from './city_housing.js?v=econ-fix-7';
 import { CitySanitation } from './city_sanitation.js?v=ff2-speed-2';
 import { CityLife } from './city_life.js?v=shared-crossings-1';
 import { CityWorkMeals } from './city_work_meals.js?v=wardrobe-expansion-1';
-import { CityDevelopment, DEVELOPMENT_RULES } from './city_development.js?v=econ-fix-3';
+import { CityDevelopment, DEVELOPMENT_RULES } from './city_development.js?v=econ-fix-7';
 import { CityLogistics } from './city_logistics.js?v=ff2-speed-1';
 import { CityGigs } from './city_gigs.js?v=artwork-solid-wall-support-1';
 import { inventoryFree } from './city_inventory.js';
-import { CityEconomy, PUBLIC_TYPES, JOB_SKILL, ECONOMY_RULES } from './city_economy.js?v=econ-fix-3';
+import { CityEconomy, PUBLIC_TYPES, JOB_SKILL, ECONOMY_RULES } from './city_economy.js?v=econ-fix-7';
 import { CitySociety, EVENT_CATEGORIES } from './city_society.js?v=ff2-speed-1';
 import { chooseBuildingSite, terrainWalkable, canStep, inspectBuildingSite, findTerrainPath, findSharedTerrainPath, layDirtPath, generateSettlement, hasSettlementAccess, settlementConnected, tileAt, roadTravelCost, ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, wearRoad } from './city_terrain.js?v=minimal-settlement-2';
 import {findBoatPath,BOAT_CLASSES} from './city_water_transport.js?v=regional-supply-4';
@@ -748,15 +748,15 @@ export class CitySimulation {
     if(removed)this.cardboardRevision=(this.cardboardRevision||0)+1;
     return removed;
   }
-  addBuilding(type, x, y, { width, depth, floors, free = false, plotId = null, ownerAccountId = 'treasury', crop = null, kind = ['farm','quarry','iron_mine','bauxite_mine','park','bike_rack','cattle_ranch','dairy_farm','sheep_farm','pig_farm','poultry','hay_farm'].includes(type) ? 'open-air' : 'building', materialSource = null, rotation = null } = {}) {
+  addBuilding(type, x, y, { width, depth, floors, free = false, plotId = null, ownerAccountId = 'treasury', crop = null, kind = ['farm','quarry','iron_mine','bauxite_mine','park','bike_rack'].includes(type) ? 'open-air' : 'building', materialSource = null, rotation = null } = {}) {
     if(OFFICE_ONLY_TYPES.has(type)&&!free)return this.fail('Esta atividade precisa ocupar um andar em um empresarial.');
     const spec = BUILDING_TYPES[type];
     if (['quarry','iron_mine','bauxite_mine'].includes(type) && this.world.map && !quarryDeposits(this.world, x, y, width || 4, depth || 4).length) return this.fail('A mina precisa ter uma tile de rocha preta adjacente.');
     if (!spec) return this.fail('Tipo de prédio inválido.');
-    if (!['open-air', 'building'].includes(kind) || (kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure', 'greengrocer','cattle_ranch','dairy_farm','sheep_farm','pig_farm','poultry','hay_farm'].includes(type))) return this.fail('Tipo de ocupação incompatível com esta construção.');
+    if (!['open-air', 'building'].includes(kind) || (kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure', 'greengrocer'].includes(type))) return this.fail('Tipo de ocupação incompatível com esta construção.');
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return this.fail('Fazendas verticais não aceitam árvores ou palmeiras. Escolha uma cultura de pequeno porte.');
-    width ??= type === 'farm' && kind==='open-air' ? 10 : ['cattle_ranch','dairy_farm','sheep_farm','hay_farm'].includes(type) ? 10 : ['pig_farm','poultry'].includes(type) ? 8 : 3 + Math.floor(this.random() * 3);
-    depth ??= type === 'farm' && kind==='open-air' ? 10 : ['cattle_ranch','dairy_farm','sheep_farm','hay_farm'].includes(type) ? 10 : ['pig_farm','poultry'].includes(type) ? 8 : 3 + Math.floor(this.random() * 2);
+    width ??= type === 'farm' && kind==='open-air' ? 10 : 3 + Math.floor(this.random() * 3);
+    depth ??= type === 'farm' && kind==='open-air' ? 10 : 3 + Math.floor(this.random() * 2);
     floors ??= 2 + Math.floor(this.random() * 4);
     if (![x, y, width, depth, floors].every(Number.isInteger) || width < 1 || depth < 1 || width*depth<MIN_PLOT_CELLS || floors < 1 || width > 20 || depth > 20 || (kind === 'building' && width*depth > 64) || floors > 12) return this.fail('Área mínima de 4 células (2×2, 4×1 ou 1×4). Limites: lados de até 20 células, 64 células por andar em edifícios, 20×20 ao ar livre e 12 andares.');
     if (kind === 'open-air') floors = 1;

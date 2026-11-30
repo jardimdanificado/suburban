@@ -18,13 +18,13 @@ import {EXTERNAL_TRADE_RULES,externalTradeHourly,tourismHourly,orderImport,ensur
 import {outdoorCellReady,workCellReady,activityRoomReady} from './city_interiors.js?v=citizen-access-1';
 import {fundInitialCycleChain,INITIAL_CYCLE_STAGES} from './city_cycle_startup.js';
 import {CIVIC_SERVICES,civicSpec,planCivicServices} from './city_public_services.js';
-import {career,requirements,qualification,reviewMarket,advanceRecruitment,appointTrustedCandidates,workEfficiency,reviewWages,wageFor} from './city_employment.js?v=econ-fix-3';
-import {productionPlan,investProductionPlan} from './city_production_planner.js?v=econ-fix-3';
+import {career,requirements,qualification,reviewMarket,advanceRecruitment,appointTrustedCandidates,workEfficiency,reviewWages,wageFor} from './city_employment.js?v=econ-fix-7';
+import {productionPlan,investProductionPlan} from './city_production_planner.js?v=econ-fix-7';
 import {manufactureClothes,clothingOffer,buyClothes,updateClothes,initializeClothes,washWardrobe,washGarment} from './city_clothing.js?v=party-apparel-1';
 import {newspaperOffer,printNewspaper} from './city_newspapers.js';
 import {oilSupply,investOilChain} from './city_oil_supply.js';
 import { updateMarket, planSupplyChains, bootstrapEnterprise, carryCapacity, kitchenWork, preparedOffer } from './city_markets.js?v=market-one-pass-1';
-import { CityServiceInvestment, ESSENTIAL_SERVICES } from './city_service_investment.js?v=econ-fix-3';
+import { CityServiceInvestment, ESSENTIAL_SERVICES } from './city_service_investment.js?v=econ-fix-7';
 import { INDUSTRIES, INDUSTRIAL_GOODS, INDUSTRIAL_FOODS, MEAL_COMPONENTS, KITCHEN_RECIPES } from './city_industries.js';
 import { beginBuildingSiteSearch, quarryDeposits } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { inventoryFree, inventoryUsed, initializeInventory } from './city_inventory.js';
@@ -58,7 +58,7 @@ export const MEAL_RECIPES = {
 const mealRecipeCache=new WeakMap();
 function mealOptions(recipes){
   let options=mealRecipeCache.get(recipes);if(options)return options;
-  const definitions={...Object.fromEntries([...edible,'pao'].map(g=>[`single_${g}`,{label:`Porção de ${GOODS[g]?.label?.toLowerCase()||g}`,inputs:{[g]:MEAL_COMPONENTS[g]?1:ECONOMY_RULES.mealUnits},quality:1}])),...recipes,refeicao_laticinios:{label:'Refeição com laticínios',inputs:{pao:1,queijo:1,leite:1},quality:3},macarronada:{label:'Macarronada',inputs:{massa:2,cebola:1,oleo:1},quality:4},salada_conserva:{label:'Salada com conserva',inputs:{conserva:1,ovos:1,coentro:1},quality:3}};
+  const definitions={...Object.fromEntries([...edible,'pao'].map(g=>[`single_${g}`,{label:`Porção de ${GOODS[g]?.label?.toLowerCase()||g}`,inputs:{[g]:MEAL_COMPONENTS[g]?1:ECONOMY_RULES.mealUnits},quality:1}])),...recipes,macarronada:{label:'Macarronada',inputs:{massa:2,cebola:1,oleo:1},quality:4},salada_conserva:{label:'Salada com conserva',inputs:{conserva:1,coentro:1},quality:3}};
   options=Object.entries(definitions).map(([good,details])=>({good,...details,entries:Object.entries(details.inputs)}));mealRecipeCache.set(recipes,options);return options;
 }
 const restaurantGoods=[...new Set(mealOptions(MEAL_RECIPES).filter(option=>!option.good.startsWith('single_')).flatMap(option=>Object.keys(option.inputs)))];
@@ -125,7 +125,7 @@ export class CityEconomy {
     b.foundedAt = null; b.lastSaleAt = this.city.minute; b.stockouts = 0;
     b.jobs = ({ mill: 2, mint: 1, residential: 0, super_popular_housing: 0, popular_housing: 0, popular_luxury_housing: 0, luxury_housing: 0, popular_refectory: 4, restaurant: 6, townhall: 2, iml:3, crematorium:2,police_station:6,council_oversight_office:3,jail:5,courthouse:5, clinic: 2, utility: 2, leisure: 1, farm: 1, bakery: 2, market: 2, greengrocer: 2, builder: 3, quarry: 2, carrier: 2, lamp_service: 2, cleaner: 3, waste_collector: 2, recycler: 2, paid_toilet: 1, public_toilet: 0 })[b.type] ?? CIVIC_SERVICES[b.type]?.jobs ?? INDUSTRIES[b.type]?.jobs ?? 0;
     b.jobs=businessJobCapacity(b.type,b.jobs,b.floors);
-    b.baseWage = b.type === 'farm' || b.type === 'quarry' ? 8 : b.type === 'bakery' || b.type === 'builder' || b.type === 'carrier' ? 6 : 5;
+    b.baseWage = b.type === 'farm' || b.type === 'quarry' || b.type === 'iml' || b.type === 'crematorium' ? 8 : b.type === 'bakery' || b.type === 'builder' || b.type === 'carrier' ? 6 : 5;
     if (b.type === 'townhall') b.baseWage = 7;
     b.baseWage *= 0.85 + ((Math.imul(b.id+71,2654435761)>>>0)%31)/100;
     requirements(this.city,b);
@@ -195,15 +195,18 @@ export class CityEconomy {
     for(const p of projects){let load=builderLoad.get(p.builderId);if(!load)builderLoad.set(p.builderId,load={sites:0,labor:0});load.sites++;load.labor+=Math.max(0,p.requiredLabor-p.labor);}
     for(const b of firms){if(b.type==='carrier')carriers++;else if(b.type==='quarry'){const remaining=this.quarryStatus(b).remaining;quarryRemaining.set(b,remaining);if(remaining>0)usableQuarries++;}}
     const cropNeeds=new Map((this.demands||[]).filter(d=>d.type==='farm').map(d=>[d.crop,d.required])),farmCounts=new Map();for(const b of firms)if(b.type==='farm')farmCounts.set(b.crop,(farmCounts.get(b.crop)||0)+1);
+    const keepFloor=(b,next)=>{b.peakJobs=Math.max(b.peakJobs||0,b.jobs||0,next);const floor=b.workers?.length?Math.max(b.workers.length,Math.ceil(b.peakJobs*.75)):Math.ceil((b.peakJobs||0)*.5);return Math.max(next,floor);};
+    const waitingBodies=(city.justice?.bodies||[]).filter(body=>body.status!=='cremated').length;
+    for(const b of city.buildings)if(b.active&&!b.entity.destroyed&&(b.type==='iml'||b.type==='crematorium'))b.jobs=Math.min(12,Math.max(b.jobs||3,4,Math.ceil(waitingBodies/2)));
     for(const b of firms){
       if(b.type==='farm'&&Number.isFinite(cropNeeds.get(b.crop))){
-        const required=cropNeeds.get(b.crop)/farmCounts.get(b.crop),limit=Math.min(32,Math.max(1,Math.ceil(b.fields.reduce((n,f)=>n+(f.area||12),0)/18)));let crew=1;
+        const required=cropNeeds.get(b.crop)/farmCounts.get(b.crop),area=b.fields.reduce((n,f)=>n+(f.area||12),0)||(b.units?.length||0)*4,farmFloor=city.citizens.length>=48?4:1,limit=Math.min(32,Math.max(farmFloor,Math.ceil(area/12)));let crew=farmFloor;
         while(crew<limit&&this.farmCapacity(b,false,crew).daily<required)crew++;
-        b.jobs=crew;
+        b.jobs=keepFloor(b,crew);
       }
-      if(b.type==='builder'){const load=builderLoad.get(b.id);b.jobs=Math.min(48,Math.max(3,(load?.sites||0)*2+Math.ceil((load?.labor||0)/180)));}
-      if(b.type==='quarry')b.jobs=quarryRemaining.get(b)>0?Math.min(32,Math.max(2,Math.ceil(stone/60/Math.max(1,usableQuarries)))):0;
-      if(b.type==='carrier')b.jobs=Math.min(32,Math.max(2,Math.ceil(freight.work/120/Math.max(1,carriers))));
+      if(b.type==='builder'){const load=builderLoad.get(b.id);b.jobs=keepFloor(b,Math.min(48,Math.max(3,(load?.sites||0)*2+Math.ceil((load?.labor||0)/180))));}
+      if(b.type==='quarry')b.jobs=quarryRemaining.get(b)>0?keepFloor(b,Math.min(32,Math.max(2,Math.ceil(stone/60/Math.max(1,usableQuarries))))):0;
+      if(b.type==='carrier')b.jobs=keepFloor(b,Math.min(32,Math.max(2,Math.ceil(freight.work/120/Math.max(1,carriers)))));
     }
   }
   reconcileStaff() {
@@ -231,7 +234,17 @@ export class CityEconomy {
       const stations=city.buildings.filter(b=>b.type==='police_station'&&b.active&&!b.entity.destroyed).sort((a,b)=>a.id-b.id),securitySkill=city.politics?.secretaries?.find(row=>row.officeId==='security')?.skill||50,target=Math.max(0,Math.min(1000,Math.floor((city.politics?.policy?.policeStaffing??6)*(.8+securitySkill/250)))),base=stations.length?Math.floor(target/stations.length):0,remainder=stations.length?target%stations.length:0;
       stations.forEach((station,index)=>{station.jobs=base+(index<remainder?1:0);});
     });
-    measure('essentialStaffing',()=>this.staffEssentials());
+    measure('essentialStaffing',()=>{
+      this.staffEssentials();
+      const funeralSites=city.buildings.filter(b=>b.active&&!b.entity.destroyed&&['iml','crematorium'].includes(b.type)&&b.jobs>0&&b.workers.length<2&&b.balance>=b.wage*60);
+      if(funeralSites.length){
+        const free=city.citizens.filter(c=>!c.entity.destroyed&&city.society.isAdult(c)&&!city.politics.officeHolder(c)&&!c.jobId&&!c.businessIds.length&&!c.custody);
+        for(const site of funeralSites)while(site.workers.length<2&&site.workers.length<site.jobs&&free.length){
+          const candidate=free.shift();candidate.jobId=site.id;candidate.profession=this.jobSkill(site);site.workers.push(candidate.id);
+          city.history.employment(candidate,site,'contratação','Reforço emergencial para coleta e perícia funerária');
+        }
+      }
+    });
     measure('workforceValidation',()=>{
       for(const c of city.citizens)if(c.jobId&&c.id!==this.mayorId){
         const b=city.building(c.jobId);
@@ -431,8 +444,7 @@ export class CityEconomy {
   }
   locateBuilding(type) {
     const city = this.city, center = city.world.spawnCenter;
-    const isLargePasture = ['cattle_ranch','dairy_farm','sheep_farm','hay_farm'].includes(type), isSmallPasture = ['pig_farm','poultry'].includes(type);
-    const width = type === 'farm' || isLargePasture ? 10 : isSmallPasture ? 8 : 3, depth = type === 'farm' || isLargePasture ? 10 : isSmallPasture ? 8 : 3, floors = (type === 'farm' || isLargePasture || isSmallPasture) ? 1 : 2;
+    const width = type === 'farm' ? 10 : 3, depth = type === 'farm' ? 10 : 3, floors = type === 'farm' ? 1 : 2;
     const candidates = [];
     for (let radius = 8; radius <= 48; radius += 3) {
       for (let i = 0; i < 24; i++) {
@@ -441,10 +453,10 @@ export class CityEconomy {
         if (inspectBuildingSite(city, x, y, width, depth, { type }).error) continue;
         if (['quarry','iron_mine','bauxite_mine'].includes(type) && city.world.map && !quarryDeposits(city.world, x, y, width, depth).length) continue;
         if (city.citizens.some(c => c.entity.x >= x && c.entity.x < x + width && c.entity.y >= y && c.entity.y < y + depth)) continue;
-        if (type === 'farm' || isLargePasture || isSmallPasture) {
+        if (type === 'farm') {
           let fertile = 0;
           for (let yy = y; yy < y + depth; yy++) for (let xx = x; xx < x + width; xx++) if ([0, 9].includes(tileAt(city.world, xx, yy))) fertile++;
-          if (fertile < width * depth * (type === 'farm' ? .75 : .65)) continue;
+          if (fertile < width * depth * .75) continue;
         }
         if(type==='fishery'&&!fishingSiteNearby(city,{x:x+width/2,y:y+depth/2}))continue;
         candidates.push({ x, y, width, depth, floors });
@@ -473,7 +485,8 @@ export class CityEconomy {
       const units=floorCells.slice(i,i+12),area=units.length,unitIds=units.map(u=>u.id),previous=old.get(unitIds.join('|'));
       b.fields.push(previous||{area,unitIds,yield:Math.max(1,Math.floor(area*(CROPS[b.crop]?.yieldFactor||1))),requiredLabor:Math.ceil(ECONOMY_RULES.farmLabor*area/12*(CROPS[b.crop]?.laborFactor||1)),labor:0,plantedAt:null,...(b.crop==='girassol'?{sunflowerBoostVersion:1}:{})});
     }
-    b.jobs=Math.min(32,Math.max(1,Math.ceil(cells.length/18)));
+    const farmFloor=this.city.citizens.length>=48?4:1;
+    b.jobs=Math.min(32,Math.max(b.peakJobs||0,farmFloor,Math.ceil(cells.length/12)));
   }
   farmCapacity(b,planned=false,crew=null) {
     if(b.crop==='girassol')for(const field of b.fields)if(field.sunflowerBoostVersion!==1){field.yield=Math.max(1,Math.floor((field.yield||field.area||12)*4));field.requiredLabor=Math.max(1,Math.ceil((field.requiredLabor||ECONOMY_RULES.farmLabor)*.65));field.sunflowerBoostVersion=1;}
@@ -554,13 +567,13 @@ export class CityEconomy {
     let boughtLot=false;
     let lot = city.development.plots.find(p => p.ownerId === founder.accountId && !p.buildingId && !p.projectId && fertile(p));
     if (!lot) {
-      const available = city.development.plots.filter(p => p.ownerId === 'treasury' && p.forSale && !p.buildingId && !p.projectId && fertile(p)).sort((a,b)=>type==='farm'?(!compact&&city.development.compactPlanning&&canFarmVertically(crop)?-1:1)*(Number(city.development.isFarmPlot(b))-Number(city.development.isFarmPlot(a))):0)[0];
+      const available = city.development.plots.filter(p => p.ownerId === 'treasury' && p.forSale && !p.buildingId && !p.projectId && fertile(p)).sort((a,b)=>{const pref=type==='farm'?(!compact&&city.development.compactPlanning&&canFarmVertically(crop)?-1:1)*(Number(city.development.isFarmPlot(b))-Number(city.development.isFarmPlot(a))):0;return pref||(type==='farm'&&!compact&&canFarmVertically(crop)?a.price-b.price:0);})[0];
       if (!available || founder.balance < available.price + this.quote(type) + this.city.currency.price(15000)) return null;
       lot = city.development.buyPlot(founder.accountId, available.id);boughtLot=!!lot;
     }
     if (!lot) return null;
-    const vertical=type==='farm'&&!city.development.isFarmPlot(lot),options={crop,...(vertical?{kind:'building'}:{}),width:compact?Math.min(type==='farm'&&!vertical?6:vertical?3:2,lot.width):type==='farm'?Math.min(vertical?8:20,lot.width):Math.min(3,lot.width),depth:compact?Math.min(type==='farm'&&!vertical?6:vertical?3:2,lot.depth):type==='farm'?Math.min(vertical?8:20,lot.depth):Math.min(3,lot.depth)},floors=compact?1:vertical?3:businessFloors(type,lot.id);
-    const project = city.development.beginProject(founder.accountId, lot.id, type, {...options,floors}) || (floors>1?city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:1}):null);
+    const vertical=type==='farm'&&!city.development.isFarmPlot(lot),options={crop,...(vertical?{kind:'building'}:{}),width:compact?Math.min(type==='farm'&&!vertical?6:4,lot.width):type==='farm'?Math.min(vertical?4:20,lot.width):Math.min(6,lot.width),depth:compact?Math.min(type==='farm'&&!vertical?6:4,lot.depth):type==='farm'?Math.min(vertical?4:20,lot.depth):Math.min(6,lot.depth)},floors=compact?1:vertical?3:businessFloors(type,lot.id);
+    let project=null;for(let f=floors;f>=1&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
     if(!project&&boughtLot&&!lot.projectId&&city.transfer('treasury',founder.accountId,lot.price,'Estorno de terreno: empresa não iniciada')){lot.ownerId='treasury';lot.forSale=true;}
     if(project&&project.status!=='completed')founder.startupProjectId=project.id;
     this.hire(); this.updateDemand(); return project;
@@ -647,10 +660,14 @@ export class CityEconomy {
       const opportunities = openVacancies>Math.max(24,unemployedAdults)?[]:allOpportunities;
       const banks=this.city.bank.available();
       const withdrawSavings=(c,target)=>{if(!banks.length||c.balance>=target)return;for(const bank of banks){const dep=this.city.bank.deposits.get(`deposit:${bank.id}:${c.accountId}`)?.balance||0;if(dep>0)this.city.bank.withdraw(bank,c.accountId,Math.min(target-c.balance,dep));if(c.balance>=target)break;}};
+      const pendingBuildings=activeProjects.filter(p=>p.service==='building'&&p.type!=='farm').length;
+      const builderStaff=businesses.filter(b=>b.type==='builder').reduce((n,b)=>n+Math.max(1,b.workers.length),0);
+      const masonryCap=Math.max(6,Math.ceil(builderStaff/2));
       let privateOpened=0;
       for (const opportunity of opportunities) {
         if(privateOpened>=3||performance.now()-privateStart>30)break;
         if(ESSENTIAL_SERVICES.has(opportunity.type))continue;
+        if(opportunity.type!=='farm'&&pendingBuildings+privateOpened>=masonryCap)continue;
         const k=`${opportunity.type}:${opportunity.type==='farm'?opportunity.crop:''}`;
         const sameCount=existingByKey.get(k)||0,pendingCount=pendingByKey.get(k)||0;
         if (pendingCount >= 1 || (sameCount && opportunity.score < 60)) continue;
@@ -707,7 +724,7 @@ export class CityEconomy {
         const maxLots=Math.min(lots.length,6);
         for (let li=0;li<maxLots;li++) {
           const lot=lots[li];
-          const project = this.city.development.beginProject('treasury', lot.id, opportunity.type, { crop: opportunity.crop, width: opportunity.type === 'farm' ? lot.width : Math.min(4, lot.width), depth: opportunity.type === 'farm' ? lot.depth : Math.min(4, lot.depth), floors: businessFloors(opportunity.type,lot.id) });
+          const project = this.city.development.beginProject('treasury', lot.id, opportunity.type, { crop: opportunity.crop, width: opportunity.type === 'farm' ? lot.width : Math.min(6, lot.width), depth: opportunity.type === 'farm' ? lot.depth : Math.min(6, lot.depth), floors: businessFloors(opportunity.type,lot.id) });
           if (project) return true;
         }
       }

@@ -4,7 +4,7 @@ import {businessFloors,businessJobCapacity} from './city_business_heights.js';
 import {setupOfficeTower} from './city_offices.js?v=office-demand-rollout-1';
 import {OFFICE_ONLY_TYPES} from './city_offices.js?v=office-demand-rollout-1';
 import {outdoorCellReady,activityRoomReady,finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
-import {findPublicBuildingSite,acquirePublicBuildingSite} from './city_public_land.js';
+import {findPublicBuildingSite,acquirePublicBuildingSite} from './city_public_land.js?v=econ-fix-7';
 import {INDUSTRIES} from './city_industries.js';
 import {MIN_PLOT_CELLS} from './city_building_geometry.js';
 import { chooseBuildingSite, inspectBuildingSite, findTerrainPath, flatSiteLevel, tileAt, tileHeight, canStep, ROAD_TILES, PAVED_ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, pavePath, roadFor, wearRoad, isRoadAt } from './city_terrain.js?v=entrance-retaining-clearance-1';
@@ -16,7 +16,7 @@ const roadNetworkCache = new WeakMap();
 const contractorForService=service=>service==='road'||service==='road-repair'?'road_paving':null;
 const contractorHandles=(type,service)=>type==='builder'||type===contractorForService(service)||service==='road-repair'&&type==='road_maintenance';
 const FOUNDING_ESSENTIAL_WORKS = Object.freeze([
-  ['iml', 110], ['police_station', 105], ['crematorium', 100], ['courthouse', 95], ['jail', 90],
+  ['iml', 220], ['crematorium', 210], ['police_station', 105], ['courthouse', 95], ['jail', 90],
 ]);
 export function civicMonumentFloors(type,tinyMap=false){
   if(type==='courthouse')return tinyMap?2:4;
@@ -28,7 +28,7 @@ export const DEVELOPMENT_RULES = { landPerCell: 4000, stonePerCell: 2, laborPerC
 export class CityDevelopment {
   constructor(city) { this.city = city; this.plots = []; this.projects = []; this.nextPlotId = 1; this.nextProjectId = 1; this.plotOverlapBuckets = null; }
   get compactPlanning(){return Math.max(this.city.world.width,this.city.world.height)<256;}
-  get plotSpacing(){return this.compactPlanning?3:1;}
+  get plotSpacing(){return 1;}
   publicBuildingSite(type,options={}){return findPublicBuildingSite(this,type,options);}
   acquirePublicSite(site){return acquirePublicBuildingSite(this,site);}
   clientCitizen(accountId) { return accountId === 'treasury' ? this.city.economy.citizen(this.city.economy.mayorId) : this.ownerCitizen(accountId); }
@@ -382,7 +382,7 @@ export class CityDevelopment {
     const budget = this.hasSearchedPlots ? 24 : 96;
     this.hasSearchedPlots = true;
     const ruralSizes = [[10, 10], [8, 12], [12, 12], [16, 12], [8, 8]];
-    const urbanSizes = [[3,3],[2,10],[10,2],[3,6],[6,3],[4,8],[8,4],[2,6],[6,2],[4,4],[5,7],[7,5],[2,3],[3,2],[2,2]];
+    const urbanSizes = [[4,4],[4,6],[6,4],[5,5],[5,7],[7,5],[4,8],[8,4],[3,6],[6,3],[3,4],[4,3],[3,3],[2,10],[10,2]];
     const center = this.city.world.spawnCenter;
     if(this.compactPlanning){
       // Keep one outdoor parcel for orchards and crops needed during a full construction queue.
@@ -479,13 +479,13 @@ export class CityDevelopment {
     if (!p || p.ownerId !== accountId || p.projectId || !Number.isSafeInteger(price) || price < 1 || !Number.isSafeInteger(rent) || rent < 0) return false;
     Object.assign(p, { price, rent, forSale: p.ownerId === 'treasury' || !!forSale, forRent: p.ownerId !== 'treasury' && !!forRent }); return true;
   }
-  beginProject(accountId, plotId, type, { kind = ['farm','quarry','iron_mine','bauxite_mine','park','bike_rack','cattle_ranch','dairy_farm','sheep_farm','pig_farm','poultry','hay_farm'].includes(type) ? 'open-air' : 'building', floors = null, crop = null, sell = false, width = null, depth = null, builderId = null, selfBuild = false, priority = 0, micro = false, rotation = null } = {}) {
+  beginProject(accountId, plotId, type, { kind = ['farm','quarry','iron_mine','bauxite_mine','park','bike_rack'].includes(type) ? 'open-air' : 'building', floors = null, crop = null, sell = false, width = null, depth = null, builderId = null, selfBuild = false, priority = 0, micro = false, rotation = null } = {}) {
     if(OFFICE_ONLY_TYPES.has(type))return this.city.fail('Esta atividade precisa ocupar um andar em um empresarial.');
     const city = this.city, p = this.plots.find(p => p.id === plotId), owner = this.clientCitizen(accountId);
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return city.fail('Árvores e palmeiras precisam de cultivo ao ar livre.');
     const autoFloors=floors===null;
     floors ??= ['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','office_tower'].includes(type)?3:businessFloors(type,plotId);
-    if ((kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure', 'greengrocer','cattle_ranch','dairy_farm','sheep_farm','pig_farm','poultry','hay_farm'].includes(type)) || !p || p.ownerId !== accountId || p.buildingId || p.projectId || !owner || !city.buildingTypes[type] || !['open-air', 'building'].includes(kind) || !Number.isInteger(floors) || floors < 1 || floors > 8 || (type === 'farm' && (!city.economy.crops[crop] || kind==='building'&&!canFarmVertically(crop)))) return null;
+    if ((kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure', 'greengrocer'].includes(type)) || !p || p.ownerId !== accountId || p.buildingId || p.projectId || !owner || !city.buildingTypes[type] || !['open-air', 'building'].includes(kind) || !Number.isInteger(floors) || floors < 1 || floors > 8 || (type === 'farm' && (!city.economy.crops[crop] || kind==='building'&&!canFarmVertically(crop)))) return null;
     width ??= p.width; depth ??= p.depth;
     if(width*depth<MIN_PLOT_CELLS||p.width*p.depth<MIN_PLOT_CELLS)return city.fail('Terrenos e prédios precisam de pelo menos 4 células de área.');
     if ((p.type === 'quarry' && !['quarry','iron_mine','bauxite_mine'].includes(type)) || (p.type==='farm' && type!=='farm')) return null;

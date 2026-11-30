@@ -1287,7 +1287,7 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
     group = new THREE.Group(); group.userData.signature = signature;
     addBuildingDetails(THREE,group,b,{outdoor:true,ground:surfaceElevation(world,entity.x+b.width/2,entity.y+b.depth/2)});
     const patches = new THREE.InstancedMesh(new THREE.BoxGeometry(.94, .045, .94), new THREE.MeshLambertMaterial({ color: b.type === 'quarry' ? 0x94988d : b.type==='farm'?0x795c3d:['market','greengrocer'].includes(b.type)?0xb5a68d:0x6e7940 }), b.units.length);
-    const pasture=['cattle_ranch','dairy_farm','sheep_farm','pig_farm','poultry','hay_farm'].includes(b.type);
+    const pasture=false;
     patches.receiveShadow = true;if(['bike_rack','park'].includes(b.type)||pasture)patches.visible=false;group.add(patches); group.userData.patches = patches;
     if(b.type==='farm'){patches.visible=false;const cropPlants=createFarmPlants(THREE,b);group.add(cropPlants.group);group.userData.cropPlants=cropPlants;}
     if(b.type==='quarry'||OPEN_PIT_MINES.has(b.type)){

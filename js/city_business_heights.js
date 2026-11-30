@@ -1,7 +1,7 @@
 import {INDUSTRIES} from './city_industries.js';
 
 // Extraction sites and agricultural operations use their land horizontally.
-const groundOnly=new Set(['farm','quarry','iron_mine','bauxite_mine','clay_pit','sand_pit','forestry','fiber_farm','herb_farm','dairy_farm','poultry','rubber_grove','charcoal','park','bike_rack']);
+const groundOnly=new Set(['farm','quarry','iron_mine','bauxite_mine','clay_pit','sand_pit','forestry','fiber_farm','herb_farm','rubber_grove','charcoal','park','bike_rack']);
 const commercial=new Set(['bakery','mill','market','greengrocer','builder','carrier','lamp_service','cleaner','waste_collector','recycler','composting','clinic','utility','leisure','popular_refectory']);
 const heavyIndustry=new Set(['steel_mill','aluminum_smelter','foundry','glassworks','brickworks','sawmill']);
 
