@@ -57,7 +57,7 @@ export function productionPlan(economy){
     const substance=type==='farm'?economy.crops[crop]?.substance:['distillery','brewery','winery','tequila_distillery'].includes(type)?'alcool':type==='coffee_roaster'?'cafe':null;if(substance&&city.substances?.law(substance)?.regime==='prohibited'&&!(crop==='flor_cannabis'&&city.substances?.law('canhamo')?.regime!=='prohibited'))return;
     const id=key(type,crop);if(!acyclic&&trail.has(id))return;
     const current=exists(type,crop),building=planned(type,crop),demandRow=economy.demands?.find(d=>key(d.type,d.type==='farm'?d.crop:null)===id);
-    const scaleTarget=demandRow&&demandRow.score>=60&&(demandRow.required||0)>(demandRow.supply||0)+(demandRow.stock||0)?current+1:1;
+    const scaleTarget=demandRow&&demandRow.score>=70&&current<3&&(demandRow.required||0)>(demandRow.supply||0)+(demandRow.stock||0)?current+1:1;
     const target=type==='research_institute'?city.politics.getResearch().demand().required:scaleTarget;
     const absent=type==='office_tower'?(officeMissing??=officeSpaceDemand(city).missing>0):current+building.length<target;
     const row=rows.get(id)||{type,crop,origins:[],missing:absent,current,planned:building.length,projectId:building[0]?.id,score:0};
@@ -120,7 +120,7 @@ export function investProductionPlan(economy){
   // Keep construction exposure proportional to the available workforce. A
   // six-project minimum let a 48-person town borrow and fund more new firms
   // than it could staff or supply at once.
-  const pipelineLimit=adultCount<48?Math.max(2,Math.ceil(adultCount/80)):Math.max(4,Math.min(24,Math.ceil(adultCount/32)));
+  const pipelineLimit=adultCount<48?Math.max(2,Math.ceil(adultCount/80)):Math.max(4,Math.min(16,Math.ceil(adultCount/32)));
   city.bank.developmentBanks();
   const pipelineFull=productionProjects.length>=pipelineLimit;
   // Reserve one extra slot for the first shared office building when a backed-up
@@ -149,7 +149,7 @@ export function investProductionPlan(economy){
   const markHarvestChain=row=>{if(!row||harvestChains.has(row))return;harvestChains.add(row);for(const good of row.blockedInputs)markHarvestChain(suppliers.get(good));};
   const harvested=new Map();for(const farm of economy.businesses.filter(b=>b.type==='farm'))harvested.set(farm.crop,(harvested.get(farm.crop)||0)+(farm.inventory[farm.crop]||0));
   for(const row of plan)if(row.missing&&Object.entries(inputs(row.type,economy)).some(([good,q])=>(harvested.get(good)||0)>=q))markHarvestChain(row);
-  rows.sort((a,b)=>Number(harvestChains.has(b))-Number(harvestChains.has(a))||b.priority-a.priority);
+  rows.sort((a,b)=>Number(a.current===0)-Number(b.current===0)?Number(b.current===0)-Number(a.current===0):Number(harvestChains.has(b))-Number(harvestChains.has(a))||b.priority-a.priority);
   city.development.ensurePlots();
   markStage('founderPool');
   const adults=city.citizens.filter(c=>!c.entity.destroyed&&city.society.isAdult(c));
@@ -173,7 +173,7 @@ export function investProductionPlan(economy){
   };
   // Commission several distinct initial firms each investment cycle; later expansion remains demand driven.
   for(const row of rows){
-    if(opened>=batchLimit||performance.now()-planStart>12)break;
+    if(opened>=batchLimit||performance.now()-planStart>40)break;
     // Open-air fields finish immediately and use no masonry construction slot.
     if(row.type!=='farm'&&productionProjects.length>=pipelineLimit+(officeException?1:0)){recordResponse(economy,row,`Aguardando execução das ${pipelineLimit} obras de cadeias já financiadas.`);continue;}
     if(OFFICE_ONLY_TYPES.has(row.type)){

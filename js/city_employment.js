@@ -360,7 +360,9 @@ export function reviewWages(city,b){
   // again every time the current offer rises.
   b.wageCompetitionCeiling=Math.max(b.wageCompetitionCeiling||0,b.wageReference*2,floor*1.5);
   const competitors=understaffed?city.buildings.filter(firm=>firm.active&&!firm.entity.destroyed&&firm.id!==b.id&&occupiedPositions(city,firm)>0&&firm.jobs>0&&firm.balance>=firm.wage*60).map(firm=>firm.baseWage).filter(Number.isFinite).sort((a,b)=>a-b):[];
-  const marketOffer=competitors.length?competitors[Math.floor(competitors.length/2)]*1.2:0;
+  const unemployedCount=city.citizens.filter(c=>!c.entity.destroyed&&city.society.isAdult(c)&&!c.custody&&!c.jobId&&!c.businessIds.length&&!city.politics.officeHolder(c)).length;
+  const laborSlack=unemployedCount>Math.max(8,city.citizens.length*.08);
+  const marketOffer=competitors.length?competitors[Math.floor(competitors.length/2)]*(laborSlack?1.05:1.2):0;
   const next=Math.min(b.wageCompetitionCeiling,Math.max(b.baseWage*1.01,marketOffer)),payroll=city.currency.price(Math.max(next,floor))*Math.max(1,b.jobs)*480;
   if(next<=b.baseWage||b.balance<Math.max(city.currency.price(5000),payroll))return;
   b.lastWageReviewDay=city.day;b.baseWage=next;

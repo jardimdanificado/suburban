@@ -11,9 +11,9 @@ export class CityServiceInvestment {
   demand(type,wasteSnapshot=null) {
     const city = this.city;
     if(type==='quarry'){
-      const firms=city.economy.businesses.filter(b=>b.type==='quarry'),reports=firms.map(b=>city.economy.quarryStatus(b)),remaining=reports.reduce((n,r)=>n+r.remaining,0),staff=reports.reduce((n,r)=>n+(r.remaining?r.staff:0),0),stock=firms.reduce((n,b)=>n+b.inventory.pedra,0),work=city.development.projects.filter(p=>!p.cancelled&&p.status!=='completed').reduce((n,p)=>n+Math.max(0,p.stone-p.inventory.pedra-(p.incoming.pedra||0)),0),capacity=reports.reduce((n,r)=>n+r.potential,0);
+      const firms=city.economy.businesses.filter(b=>b.type==='quarry'),reports=firms.map(b=>city.economy.quarryStatus(b)),remaining=reports.reduce((n,r)=>n+r.remaining,0),staff=reports.reduce((n,r)=>n+(r.remaining?r.staff:0),0),stock=firms.reduce((n,b)=>n+b.inventory.pedra,0),work=city.development.projects.filter(p=>!p.cancelled&&p.status!=='completed').reduce((n,p)=>n+Math.max(0,p.stone-p.inventory.pedra-(p.incoming.pedra||0)),0),capacity=reports.reduce((n,r)=>n+r.daily,0);
       const shortage=Math.max(0,work-stock-capacity),exhausted=remaining<Math.max(18,work-stock);
-      return {work,capacity,remaining,staff,stock,count:firms.length,oldest:0,score:work>stock&&(exhausted||shortage>0)?Math.min(300,180+shortage):0};
+      return {work,capacity,remaining,staff,stock,count:firms.length,oldest:0,score:work>stock&&(exhausted||shortage>0&&firms.length<Math.min(4,Math.ceil(work/250)))?Math.min(300,180+shortage):0};
     }
     if (type === 'carrier') return city.logistics.demandMetrics();
     if (type === 'lamp_service') {const posts=city.lighting.posts.filter(p=>p.built&&p.fuel<=3),firms=city.economy.businesses.filter(b=>b.type===type),staff=firms.reduce((n,b)=>n+(b.balance>=b.wage?b.workers.length:0)+(city.economy.workingOwner(b)?1:0),0),pending=city.logistics.shipments.filter(s=>s.purpose==='lamp-refill'&&!['delivered','cancelled'].includes(s.status)).length,work=posts.length*35+pending*25,capacity=staff*240;return {work,capacity,staff,count:posts.length,oldest:0,score:posts.length?Math.min(300,(staff?0:120)+Math.max(0,work-capacity*.5)*.5):0};}

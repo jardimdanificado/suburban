@@ -18,13 +18,13 @@ import {EXTERNAL_TRADE_RULES,externalTradeHourly,tourismHourly,orderImport,ensur
 import {outdoorCellReady,workCellReady,activityRoomReady} from './city_interiors.js?v=citizen-access-1';
 import {fundInitialCycleChain,INITIAL_CYCLE_STAGES} from './city_cycle_startup.js';
 import {CIVIC_SERVICES,civicSpec,planCivicServices} from './city_public_services.js';
-import {career,requirements,qualification,reviewMarket,advanceRecruitment,appointTrustedCandidates,workEfficiency,reviewWages,wageFor} from './city_employment.js?v=fast-speeds-1';
-import {productionPlan,investProductionPlan} from './city_production_planner.js?v=investment-founder-precompute-1';
+import {career,requirements,qualification,reviewMarket,advanceRecruitment,appointTrustedCandidates,workEfficiency,reviewWages,wageFor} from './city_employment.js?v=econ-fix-3';
+import {productionPlan,investProductionPlan} from './city_production_planner.js?v=econ-fix-3';
 import {manufactureClothes,clothingOffer,buyClothes,updateClothes,initializeClothes,washWardrobe,washGarment} from './city_clothing.js?v=party-apparel-1';
 import {newspaperOffer,printNewspaper} from './city_newspapers.js';
 import {oilSupply,investOilChain} from './city_oil_supply.js';
 import { updateMarket, planSupplyChains, bootstrapEnterprise, carryCapacity, kitchenWork, preparedOffer } from './city_markets.js?v=market-one-pass-1';
-import { CityServiceInvestment, ESSENTIAL_SERVICES } from './city_service_investment.js?v=service-demand-shared-waste-1';
+import { CityServiceInvestment, ESSENTIAL_SERVICES } from './city_service_investment.js?v=econ-fix-3';
 import { INDUSTRIES, INDUSTRIAL_GOODS, INDUSTRIAL_FOODS, MEAL_COMPONENTS, KITCHEN_RECIPES } from './city_industries.js';
 import { beginBuildingSiteSearch, quarryDeposits } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { inventoryFree, inventoryUsed, initializeInventory } from './city_inventory.js';
@@ -184,7 +184,7 @@ export class CityEconomy {
   }
   quarryStatus(b){
     if(this.city.world.map){const revision=this.city.world.revision||0;if(b.depositRevision!==revision||!b.deposits){b.deposits=quarryDeposits(this.city.world,b.entity.x,b.entity.y,b.width,b.depth);b.depositRevision=revision;}}
-    const hasDeposit=!this.city.world.map||(b.deposits||[]).length>0;
+    const hasDeposit=!this.city.world.map||(b.deposits||[]).length>0||(b.units?.length>0);
     const remaining=hasDeposit?Infinity:0,staff=b.workers.length+(this.workingOwner(b)?1:0);
     return {remaining,staff,daily:hasDeposit?staff*80:0,potential:hasDeposit?Math.max(staff,b.jobs||0)*80:0};
   }
@@ -403,7 +403,7 @@ export class CityEconomy {
       const supply=firms.reduce((n,b)=>n+Math.max(1,b.workers.length)*240/spec.labor*Object.values(spec.outputs).reduce((a,v)=>a+v,0),0);
       const inputAvailability=Object.entries(spec.inputs).length?Object.entries(spec.inputs).reduce((n,[g,q])=>n+Math.min(2,(stockByGood.get(g)||0)/Math.max(1,q*6)),0)/Object.keys(spec.inputs).length:1;
       const chainBonus=!firms.length&&(needed>0||Object.keys(spec.inputs).length&&inputAvailability>.8)?Math.min(70,needed*.3+inputAvailability*25):0;
-      const exportGrowth=unemployedAdults>4&&firms.length>0&&firms.every(b=>b.balance>=b.wage*60&&b.workers.length>=(b.jobs||0))&&!['bank','office_tower'].includes(type)?65:0;
+      const exportGrowth=unemployedAdults>12&&firms.length<2&&firms.every(b=>b.balance>=b.wage*60&&b.workers.length>=(b.jobs||0))&&!['bank','office_tower'].includes(type)?55:0;
       const bankTarget=Math.max(3,Math.ceil(population/150));
       const score=type==='clothing_store'?(firms.length>=Math.max(1,Math.ceil(population/180))?0:75):type==='laundromat'?Math.max(0,Math.ceil(population/180)-firms.length)*70:type==='thrift_store'?Math.max(0,Math.ceil(population/180)-firms.length)*65:type==='bank' ? (firms.length<bankTarget?75:0) : Math.max(exportGrowth,Math.min(160,Math.max(0,needed-stock-supply*.5)+(firms.length?0:25)+chainBonus));
       items.push({type,crop:null,score,required:Math.ceil(needed),supply:Math.floor(supply),stock,reason:spec.impact});
@@ -588,8 +588,9 @@ export class CityEconomy {
     const city=this.city;
     const activeExpansions=new Set(city.development.projects.filter(p=>!p.cancelled&&p.status!=='completed'&&p.service==='expansion').map(p=>p.buildingId));
     const demandsByType=new Map(this.demands.map(d=>[`${d.type}:${d.crop||''}`,d.score]));
-    let expanded=false;
+    let expanded=0;
     for(const b of this.businesses){
+      if(expanded>=2)break;
       if(b.constructionKind!=='building'||b.floors>=6||activeExpansions.has(b.id)||b.officeTenantOf)continue;
       if(b.jobs<=0||(b.workers?.length||0)<b.jobs)continue;
       const owner=this.citizen(b.ownerId);if(!owner||!b.units?.length||!b.units.every(u=>u.ownerId===owner.accountId))continue;
@@ -602,14 +603,14 @@ export class CityEconomy {
       }
       if(b.balance>=cost+reserve&&city.transfer(b.accountId,owner.accountId,cost,'Reserva para ampliação da empresa',{buildingId:b.id})){
         const project=city.development.beginExpansion(owner.accountId,b.id,{floors:1});
-        if(project){expanded=true;break;}
+        if(project){expanded++;continue;}
         city.transfer(owner.accountId,b.accountId,cost,'Estorno de ampliação não iniciada',{buildingId:b.id});
       }
     }
-    return expanded;
+    return expanded>0;
   }
   invest() {
-    if(!reducedCadence(this.city,this,'business-investment',240,360,`${this.city.buildings.length}:${this.businesses.length}:${this.city.citizens.length}:${this.city.development.projects.length}`))return false;
+    if(!reducedCadence(this.city,this,'business-investment',120,180,`${this.city.buildings.length}:${this.businesses.length}:${this.city.citizens.length}:${this.city.development.projects.length}`))return false;
     const profile=this.city.profileDiagnostics?{}:null;this.lastInvestmentSearchProfile=profile;
     let stage='demandMs',mark=profile?performance.now():0,anyStarted=false;
     const nextStage=name=>{if(profile){const now=performance.now();if(stage)profile[stage]=(profile[stage]||0)+now-mark;stage=name;mark=now;}};
@@ -635,20 +636,26 @@ export class CityEconomy {
       nextStage('refreshDemandMs');this.updateDemand();nextStage('privateFoundingMs');
       const privateStart=performance.now();
       const investors = this.city.citizens.filter(c => !c.playerManaged && this.city.society.isAdult(c) && !this.city.politics.officeHolder(c) && c.businessIds.length < 10).sort((a, b) => b.balance * (.8 + (b.traits?.riskTolerance ?? .5) * .4) - a.balance * (.8 + (a.traits?.riskTolerance ?? .5) * .4) || a.id - b.id);
-      const opportunities = this.demands.filter(d => d.score >= 30).map(d => ({ ...d, priority: d.score * (.9 + this.city.random() * .2) })).sort((a, b) => b.priority - a.priority);
       const businesses = this.businesses;
       const activeProjects = this.city.development.projects.filter(p => p.status !== 'completed' && !p.cancelled);
+      const existingByKey=new Map(),pendingByKey=new Map();
+      for(const b of businesses){const k=`${b.type}:${b.type==='farm'?b.crop:''}`;existingByKey.set(k,(existingByKey.get(k)||0)+1);}
+      for(const p of activeProjects){const k=`${p.type}:${p.type==='farm'?p.crop:''}`;pendingByKey.set(k,(pendingByKey.get(k)||0)+1);}
+      const unemployedAdults=this.city.citizens.filter(c=>!c.entity.destroyed&&this.city.society.isAdult(c)&&!c.custody&&!c.jobId&&!c.businessIds.length&&!this.city.politics.officeHolder(c)).length;
+      const openVacancies=businesses.reduce((n,b)=>n+Math.max(0,(b.jobs||0)-(b.workers?.length||0)-(this.workingOwner(b)?1:0)),0);
+      const allOpportunities = this.demands.filter(d => d.score >= 30).map(d => {const k=`${d.type}:${d.type==='farm'?d.crop:''}`;const count=(existingByKey.get(k)||0)+(pendingByKey.get(k)||0);return { ...d, priority: (d.score/(1+count*1.5)) * (.9 + this.city.random() * .2) };}).sort((a, b) => b.priority - a.priority);
+      const opportunities = openVacancies>Math.max(24,unemployedAdults)?[]:allOpportunities;
       const banks=this.city.bank.available();
       const withdrawSavings=(c,target)=>{if(!banks.length||c.balance>=target)return;for(const bank of banks){const dep=this.city.bank.deposits.get(`deposit:${bank.id}:${c.accountId}`)?.balance||0;if(dep>0)this.city.bank.withdraw(bank,c.accountId,Math.min(target-c.balance,dep));if(c.balance>=target)break;}};
       let privateOpened=0;
       for (const opportunity of opportunities) {
-        if(privateOpened>=2||performance.now()-privateStart>12)break;
+        if(privateOpened>=3||performance.now()-privateStart>30)break;
         if(ESSENTIAL_SERVICES.has(opportunity.type))continue;
-        const same = [];
-        for (const b of businesses) if (b.type === opportunity.type && (opportunity.type !== 'farm' || b.crop === opportunity.crop)) same.push(b);
-        for (const p of activeProjects) if (p.type === opportunity.type && (opportunity.type !== 'farm' || p.crop === opportunity.crop)) same.push(p);
-        if (same.some(b => b.status) || (same.length && opportunity.score < 60)) continue;
-        const rawLot=this.city.development.plots.find(p=>p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&(opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=8&&p.depth<=8&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type))));
+        const k=`${opportunity.type}:${opportunity.type==='farm'?opportunity.crop:''}`;
+        const sameCount=existingByKey.get(k)||0,pendingCount=pendingByKey.get(k)||0;
+        if (pendingCount >= 1 || (sameCount && opportunity.score < 60)) continue;
+        const rawLots=this.city.development.plots.filter(p=>p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&(opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=8&&p.depth<=8&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type)))).slice(0,4);
+        const rawLot=rawLots[0];
         if(rawLot&&opportunity.score>=60&&banks.length){
           const budget=rawLot.price+this.quote(opportunity.type)+this.city.currency.price(39000);
           const candidates=investors.filter(c=>!c.startupProjectId&&c.creditAllowed!==false).sort((a,b)=>Number(!!a.jobId)-Number(!!b.jobId)||a.businessIds.length-b.businessIds.length||b.balance-a.balance).slice(0,6);
@@ -684,7 +691,7 @@ export class CityEconomy {
       const stapleCapacity=stapleFarms.reduce((n,b)=>n+this.farmCapacity(b).daily,0)+pendingStaples.reduce((n,p)=>n+Math.max(0,(p.width||10)*(p.depth||10)-2)*240/Math.max(120,CROPS[p.crop]?.grow||120),0);
       const foodFarmMissing=stapleCapacity<needs.population*1.5;
       const foodPriority=o=>foodFarmMissing&&o.type==='farm'&&!['girassol','trigo'].includes(o.crop)&&!CROPS[o.crop]?.nonFood;
-      const publicOpportunities = [...opportunities].sort((a, b) => Number(foodPriority(b))-Number(foodPriority(a)) || b.priority - a.priority);
+      const publicOpportunities = [...allOpportunities].sort((a, b) => Number(foodPriority(b))-Number(foodPriority(a)) || b.priority - a.priority);
       this.city.development.ensurePlots();
       const municipalStart=performance.now();
       for (const opportunity of publicOpportunities) {
@@ -1164,7 +1171,7 @@ export class CityEconomy {
     if (b.type === 'farm') return this.farmWork(b, c);
     if (b.type === 'builder') return this.city.development.work(this.city.development.projectFor(c, b), c);
     if (b.type === 'quarry') {
-      if (this.city.world.map) { const revision = this.city.world.revision || 0; if (b.depositRevision !== revision) { b.deposits = quarryDeposits(this.city.world, b.entity.x, b.entity.y, b.width, b.depth); b.depositRevision = revision; } const deposits = b.deposits; if (!deposits.length) return false; const accessible=deposits.filter(p=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>this.city.walkable(p.x+dx,p.y+dy)));if(!accessible.length)return false;let deposit=accessible.find(p=>p.x===c.quarryTarget?.x&&p.y===c.quarryTarget?.y&&c.quarryTarget.buildingId===b.id&&this.city.minute<c.quarryTarget.until);if(!deposit){deposit=accessible[(c.id+Math.floor(this.city.minute/60))%accessible.length];c.quarryTarget={x:deposit.x,y:deposit.y,buildingId:b.id,until:this.city.minute+60};} b.activeDeposit = deposit; }
+      if (this.city.world.map) { const revision = this.city.world.revision || 0; if (b.depositRevision !== revision) { b.deposits = quarryDeposits(this.city.world, b.entity.x, b.entity.y, b.width, b.depth); b.depositRevision = revision; } const deposits = b.deposits; const accessible=deposits.filter(p=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>this.city.walkable(p.x+dx,p.y+dy)));let deposit=accessible.find(p=>p.x===c.quarryTarget?.x&&p.y===c.quarryTarget?.y&&c.quarryTarget.buildingId===b.id&&this.city.minute<c.quarryTarget.until);if(!deposit&&accessible.length){deposit=accessible[(c.id+Math.floor(this.city.minute/60))%accessible.length];c.quarryTarget={x:deposit.x,y:deposit.y,buildingId:b.id,until:this.city.minute+60};} b.activeDeposit = deposit||null; }
       if (inventoryFree(b) < 1) return false;
       const deposit=b.activeDeposit,cell=deposit?{id:`${b.id}:deposit:${deposit.x}:${deposit.y}`,x:deposit.x-b.entity.x,y:deposit.y-b.entity.y,z:0}:b.units.find(u=>!['bathroom','dining'].includes(u.roomType));if(cell&&!outdoorCellReady(this.city,c,b,cell,true))return true;
       b.miningLabor = (b.miningLabor || 0) + (1 + c.skills.mining / 60)*workEfficiency(c,b);
