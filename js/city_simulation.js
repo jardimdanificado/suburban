@@ -754,7 +754,7 @@ export class CitySimulation {
     const spec = BUILDING_TYPES[type];
     if (['quarry','iron_mine','bauxite_mine'].includes(type) && this.world.map && !quarryDeposits(this.world, x, y, width || 4, depth || 4).length) return this.fail('A mina precisa ter uma tile de rocha preta adjacente.');
     if (!spec) return this.fail('Tipo de prédio inválido.');
-    if (!['open-air', 'building'].includes(kind) || (kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure', 'greengrocer'].includes(type))) return this.fail('Tipo de ocupação incompatível com esta construção.');
+    if (!['open-air', 'building'].includes(kind) || (kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure'].includes(type))) return this.fail('Tipo de ocupação incompatível com esta construção.');
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return this.fail('Fazendas verticais não aceitam árvores ou palmeiras. Escolha uma cultura de pequeno porte.');
     width ??= type === 'farm' && kind==='open-air' ? 10 : 3 + Math.floor(this.random() * 3);
     depth ??= type === 'farm' && kind==='open-air' ? 10 : 3 + Math.floor(this.random() * 2);
@@ -1928,6 +1928,10 @@ export class CitySimulation {
         if(p.skybridgeEntry||p.skybridgeExit){
           c.path.shift();const leg=p.skybridgeEntry?{...p.skybridgeEntry,phase:'entry'}:{...p.skybridgeExit,phase:'exit'};
           if(!this.beginSkybridgeTransit(c,leg)){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;c.skybridgeTransit=null;}
+          break;
+        }
+        if(c.skybridgeZ>0&&!p.skybridgeId){
+          if(!this.justice?.routeWorkerOffSkybridge?.(c)){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;}
           break;
         }
         const pBridge=p.skybridgeId||(c.skybridgeZ>0?c.skybridgeId:null),elevated=!!pBridge,boatWaypoint=!!p.boatClass,tx=Math.floor(p.x),ty=Math.floor(p.y),tile=tileAt(this.world,tx,ty),swimTile=!elevated&&!boatWaypoint&&tile===TILE_WATER,allowBenchSeat=!!(p.benchSeat&&c.seatId&&terrainWalkable(this.world,tx,ty));

@@ -685,7 +685,7 @@ if (vCitizenDirt.a > 0.05) {
       motion.renderAngle+=angleDelta*alpha;
       renderX=motion.renderX;renderY=motion.renderY;renderAngle=motion.renderAngle;
     }else{motion.renderX=x;motion.renderY=y;motion.renderAngle=motion.angle;}
-    const workerClimb=!c.indoorLocation&&c._renderIndoorPosition!==undefined?(c._renderIndoorPosition?.z||0):null;
+    const workerClimb=!c.indoorLocation&&c.climbing&&c._renderIndoorPosition!==undefined?(c._renderIndoorPosition?.z||0):null;
     const simClimbZ=workerClimb!==null?workerClimb:(c.climbing?.z||0);
     if(c.dead||c.unconsciousUntil||simClimbZ<=0&&(!c.climbing||c.climbing.phase==='down')){motion.renderClimbZ=0;}
     else if(this.frameDelta>0&&!this.animationPaused){

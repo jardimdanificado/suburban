@@ -1051,9 +1051,9 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
     if (!b || entity.destroyed || b.officeTenantOf) continue;
     active.add(entity.id);
     if(!inView(entity.x,entity.y,b.width,b.depth)){const existing=renderer.cityMeshes.get(entity.id);if(existing)existing.visible=false;continue;}
-    if(b.constructionKind!=='open-air'||b.type==='market')b.architecture=architectureFor(b.type,b.id,world.seed??0);
+    if(b.constructionKind!=='open-air'||b.type==='market'||b.type==='greengrocer')b.architecture=architectureFor(b.type,b.id,world.seed??0);
     if(b.type==='farm'&&b.constructionKind==='building'){syncVerticalFarm(renderer,THREE,entity,b,world);continue;}
-    if ((b.constructionKind === 'open-air' && b.type !== 'market') || b.type === 'greengrocer') { syncOpenAir(renderer, THREE, entity, b, world); continue; }
+    if (b.constructionKind === 'open-air' && b.type !== 'market' && b.type !== 'greengrocer') { syncOpenAir(renderer, THREE, entity, b, world); continue; }
     let group = renderer.cityMeshes.get(entity.id);
     const bridgeDoors=renderer.skybridgeDoors?.get(b.id),bridgeDoorKey=bridgeDoors?[...bridgeDoors].map(([id,mask])=>`${id}:${mask}`).join('|'):'';
     if (group && (group.userData.buildingStyleVersion!==35 || group.userData.architecture!==b.architecture || group.userData.bridgeDoorKey!==bridgeDoorKey || group.userData.floorCount !== b.floors || group.userData.layoutRevision !== (b.layoutRevision||0) || group.userData.rotation !== (b.rotation||0)||group.userData.paintRevision!==(b.paintRevision||0)||group.userData.campaignPaintId!==(b.campaignPaint?.id??null))) {
