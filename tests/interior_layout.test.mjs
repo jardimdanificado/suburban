@@ -14,6 +14,16 @@ test('layout cache is stable and invalidates when the building layout changes',(
   b.layoutRevision++;assert.notEqual(interiorLayout(b),first);
 });
 
+test('positions inside the same blocked quarter-tile keep their own nearest walk nodes',()=>{
+  const b=building(),to={x:13.8,y:22.8,z:0};
+  const left={x:10.51,y:20.01,z:0},right={x:10.74,y:20.01,z:0};
+  assert.equal(interiorLayout(b).walkNodes.has('2,0,0'),false);
+  const first=interiorRoute(b,left,to),second=interiorRoute(b,right,to);
+  assert.notDeepEqual(first,second);
+  assert.deepEqual(second,interiorRoute(building(),right,to));
+  assert.deepEqual(interiorRoute(b,left,to),first);
+});
+
 test('routes stay inside narrow footprints and connect floors through a stair node',()=>{
   const b=building({width:1,depth:4,floors:3});for(const unit of b.units)unit.roomType='circulation';const start={x:10.5,y:20.5,z:0},target=interiorUsePoint(b,b.units.find(u=>u.z===2&&u.y===3),'bathroom');
   const route=interiorRoute(b,start,target);assert.ok(Array.isArray(route));assert.ok(route.some(p=>p.z>0));assert.deepEqual(route.at(-1),target);

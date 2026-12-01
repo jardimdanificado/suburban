@@ -574,8 +574,11 @@ export class CityEconomy {
     if (!lot) return null;
     const vertical=type==='farm'&&!city.development.isFarmPlot(lot),options={crop,...(vertical?{kind:'building'}:{}),width:compact?Math.min(type==='farm'&&!vertical?6:4,lot.width):type==='farm'?Math.min(vertical?4:20,lot.width):Math.min(6,lot.width),depth:compact?Math.min(type==='farm'&&!vertical?6:4,lot.depth):type==='farm'?Math.min(vertical?4:20,lot.depth):Math.min(6,lot.depth)},floors=compact?1:vertical?3:businessFloors(type,lot.id);
     let project=null;for(let f=floors;f>=1&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
-    if(!project&&boughtLot&&!lot.projectId&&city.transfer('treasury',founder.accountId,lot.price,'Estorno de terreno: empresa não iniciada')){lot.ownerId='treasury';lot.forSale=true;}
-    if(project&&project.status!=='completed')founder.startupProjectId=project.id;
+    if(!project){
+      if(boughtLot&&!lot.projectId&&city.transfer('treasury',founder.accountId,lot.price,'Estorno de terreno: empresa não iniciada')){lot.ownerId='treasury';lot.forSale=true;}
+      return null;
+    }
+    if(project.status!=='completed')founder.startupProjectId=project.id;
     this.hire(); this.updateDemand(); return project;
   }
   investInOfficeBusiness() {

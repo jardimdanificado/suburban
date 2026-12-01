@@ -1,10 +1,12 @@
 import {syncCitizenInterior} from './city_interiors.js?v=citizen-access-1';
 import { preparedOffer } from './city_markets.js?v=market-one-pass-1';
-import { CROPS } from './city_economy.js?v=regional-supply-5';
+import { FARM_CROPS } from './farm_crop_catalog.js';
 import { INDUSTRIAL_FOODS } from './city_industries.js';
 import { inventoryFree } from './city_inventory.js';
 
 export const WORK_MEAL_RULES = { units: 3, foodThreshold: 45, stockPerWorker: 6, voucherMinimum: 3000, voucherPriceMultiple: 6, duration: 15 };
+const foodGoods = [...Object.keys(FARM_CROPS).filter(g=>g!=='trigo'&&g!=='girassol'&&!FARM_CROPS[g].nonFood),...INDUSTRIAL_FOODS,'pao'];
+const singleFoods = new Map(foodGoods.map(g=>[`single_${g}`,g]));
 export class CityWorkMeals {
   constructor(city) { this.city = city; }
   employer(c) {
@@ -14,20 +16,35 @@ export class CityWorkMeals {
     if(!b)for(const id of c.businessIds){const candidate=this.city.building(id);if(candidate?.active&&this.offer(candidate)){b=candidate;break;}}
     return b?.active && (b.workers.includes(c.id) || b.ownerId === c.id) && hour >= (b.type === 'carrier' ? 7 : 8) && hour < (b.type === 'carrier' ? 20 : 17) ? b : null;
   }
-  foodGoods() { return [...Object.keys(CROPS).filter(g=>!['trigo','girassol'].includes(g)&&!CROPS[g].nonFood),...INDUSTRIAL_FOODS,'pao']; }
+  foodGoods() { return foodGoods.slice(); }
   offer(holder, citizen = null) {
     const packed=preparedOffer(this.city.economy,holder,citizen);if(packed)return {...packed,price:0};
     if (holder.type === 'bakery' && holder.inventory.pao >= WORK_MEAL_RULES.units) return { good: 'pao', quantity: WORK_MEAL_RULES.units, inputs: { pao: WORK_MEAL_RULES.units }, quality: 1 };
-    const recipes = holder.type === 'bakery' ? { pao: this.city.economy.recipes.pao } : { ...Object.fromEntries(this.foodGoods().map(g => [`single_${g}`, { inputs: { [g]: WORK_MEAL_RULES.units }, quality: 1 }])), ...this.city.economy.recipes };
+    const recipes=this.city.economy.recipes??{},inventory=holder.inventory,units=WORK_MEAL_RULES.units;
     let ready=null,bestScore=-Infinity;
-    for(const [good,recipe] of Object.entries(recipes)){
-      if(!Object.entries(recipe.inputs).every(([g,n])=>(holder.inventory[g]||0)>=n))continue;
-      const score=recipe.quality+(citizen?this.city.economy.mealTaste(citizen,{good,inputs:recipe.inputs})*10:0);
-      if(!ready||score>bestScore){ready=[good,recipe];bestScore=score;}
+    const consider=(good,inputs,quality)=>{
+      const score=quality+(citizen?this.city.economy.mealTaste(citizen,{good,inputs})*10:0);
+      if(!ready||score>bestScore){ready={good,quantity:1,inputs,quality:quality+(holder.mealQuality||0)-1};bestScore=score;}
+    };
+    const considerRecipe=(good,recipe)=>{
+      for(const ingredient of Object.keys(recipe.inputs))if(!((inventory[ingredient]||0)>=recipe.inputs[ingredient]))return;
+      consider(good,recipe.inputs,recipe.quality);
+    };
+    if(holder.type==='bakery'){
+      considerRecipe('pao',recipes.pao);
+    }else{
+      // Keep single-food portions first on ties. A city's recipe may override
+      // a portion in place. Read the live inventory and recipes for every offer.
+      for(const [good,ingredient] of singleFoods){
+        if(Object.hasOwn(recipes,good))considerRecipe(good,recipes[good]);
+        else if((inventory[ingredient]||0)>=units)consider(good,{[ingredient]:units},1);
+      }
+      for(const good of Object.keys(recipes))if(!singleFoods.has(good))considerRecipe(good,recipes[good]);
     }
-    if (ready) return { good: ready[0], quantity: 1, inputs: ready[1].inputs, quality: ready[1].quality + (holder.mealQuality || 0) - 1 };
-    const good = this.foodGoods().filter(g => (holder.inventory[g] || 0) >= WORK_MEAL_RULES.units).sort((a, b) => holder.inventory[b] - holder.inventory[a])[0];
-    return good ? { good, quantity: WORK_MEAL_RULES.units, inputs: { [good]: WORK_MEAL_RULES.units }, quality: 1 } : null;
+    if(ready)return ready;
+    let abundant=null;
+    for(const good of foodGoods)if((inventory[good]||0)>=units&&(abundant===null||inventory[good]>inventory[abundant]))abundant=good;
+    return abundant?{good:abundant,quantity:units,inputs:{[abundant]:units},quality:1}:null;
   }
   stock(holder) { return this.foodGoods().reduce((n, g) => n + (holder.inventory[g] || 0) + (holder.incoming[g] || 0), 0); }
   completeFloor(holder,z) {
@@ -61,7 +78,13 @@ export class CityWorkMeals {
     // building for every candidate site.
     const shopScores=new Map();
     const shopScore=shop=>{let v=shopScores.get(shop.id);if(v===undefined){v=this.city.economy.mealScore(c,shop);shopScores.set(shop.id,v);}return v;};
-    const sites = [b, ...this.city.development.projects.filter(p => p.builderId === b.id && !p.cancelled && p.status !== 'completed')].filter(s => { if(!this.mealSiteReady(s))return false;const offer = this.offer(s, c); return offer && (c.needs.food < 18 || !this.city.buildings.some(shop => shopScore(shop) < Math.hypot(s.door.x - c.entity.x, s.door.y - c.entity.y) - this.city.economy.mealTaste(c, offer) * 45)); }).sort((a, d) => Math.hypot(a.door.x - c.entity.x, a.door.y - c.entity.y) - Math.hypot(d.door.x - c.entity.x, d.door.y - c.entity.y));
+    const sites = [b, ...this.city.development.projects.filter(p => p.builderId === b.id && !p.cancelled && p.status !== 'completed')].filter(s => {
+      if(!this.mealSiteReady(s))return false;
+      const offer=this.offer(s,c);
+      if(!offer||c.needs.food<18)return !!offer;
+      const siteScore=Math.hypot(s.door.x-c.entity.x,s.door.y-c.entity.y)-this.city.economy.mealTaste(c,offer)*45;
+      return !this.city.buildings.some(shop=>shopScore(shop)<siteScore);
+    }).sort((a, d) => Math.hypot(a.door.x - c.entity.x, a.door.y - c.entity.y) - Math.hypot(d.door.x - c.entity.x, d.door.y - c.entity.y));
     for (const site of sites) {
       const path = this.city.findPath(c.entity, site.door); if (path === null) continue;
       c.task = 'workmeal'; c.targetId = b.id; c.mealTargetId = site.id; c.path = path; return true;

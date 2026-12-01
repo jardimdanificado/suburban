@@ -6,29 +6,39 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const living=c=>c&&!c.entity.destroyed&&!c.dead&&!c.custody;
 // Geometry can be shared across quotes; availability, fares and passenger
 // capacity are still checked for every request. Keep this bounded cache out
-// of saves and discard it on the next minute or terrain/obstacle change.
+// of saves. Only the occupied tiles and terrain affect these walking legs.
 const groundRoutes=new WeakMap();
-function ground(city,from,to){
- const world=city.world,revision=`${city.minute}:${world.width}:${world.height}:${world.revision||0}:${city.structureRevision||0}:${city.obstacleRevision||0}:${city.occupied.size}`;
+function occupiedGrid(city){
+ const {width,height}=city.world,grid=new Uint8Array(width*height);
+ for(const cell of city.occupied){
+  const comma=cell.indexOf(','),x=Number(cell.slice(0,comma)),y=Number(cell.slice(comma+1));
+  if(x>=0&&y>=0&&x<width&&y<height)grid[y*width+x]=1;
+ }
+ return grid;
+}
+export function crossingGroundRoute(city,from,to,transportMode){
+ const world=city.world;
+ const terrainRevision=world.revision??world.topologyRevision??city.minute;
+ const obstacleRevision=city.obstacleRevision??city.minute;
+ const revision=`${world.width}:${world.height}:${terrainRevision}:${world.topologyRevision}:${obstacleRevision}:${city.occupied.size}`;
  let cache=groundRoutes.get(city);
  if(!cache||cache.revision!==revision||cache.world!==world||cache.map!==world.map||cache.occupied!==city.occupied){
-  const blockedGrid=new Uint8Array(world.width*world.height);
-  // These walking legs use occupied buildings only. Pack the same obstacles
-  // once per geometry revision instead of hashing every explored neighbor.
-  for(const cell of city.occupied){
-   const comma=cell.indexOf(','),x=Number(cell.slice(0,comma)),y=Number(cell.slice(comma+1));
-   if(x>=0&&y>=0&&x<world.width&&y<world.height)blockedGrid[y*world.width+x]=1;
-  }
-  cache={revision,world,map:world.map,occupied:city.occupied,paths:new Map(),blockedGrid};groundRoutes.set(city,cache);
+  cache={revision,world,map:world.map,occupied:city.occupied,paths:new Map(),blockedGrid:null};groundRoutes.set(city,cache);
  }
- const key=`${Math.floor(from.x)},${Math.floor(from.y)}:${Math.floor(to.x)},${Math.floor(to.y)}`;
+ const destination=`${Math.floor(to.x)},${Math.floor(to.y)}`;
+ const key=`${Math.floor(from.x)},${Math.floor(from.y)}:${destination}`;
  if(!cache.paths.has(key)){
-  const path=findTerrainPath(world,from,to,city.occupied,{preferRoads:false,blockedGrid:cache.blockedGrid});
-  if(cache.paths.size>=256)cache.paths.delete(cache.paths.keys().next().value);
+  let path=null;
+  if(!city.occupied.has(destination)){
+   // Only pack the obstacle grid when a destination could actually be reached.
+   cache.blockedGrid??=occupiedGrid(city);
+   path=findTerrainPath(world,from,to,city.occupied,{preferRoads:false,blockedGrid:cache.blockedGrid});
+  }
+  if(cache.paths.size>=512)cache.paths.delete(cache.paths.keys().next().value);
   cache.paths.set(key,path);
  }
  const path=cache.paths.get(key);
- return path?.map(p=>({...p}))??null;
+ return path?.map(p=>transportMode===undefined?{...p}:{...p,transportMode})??null;
 }
 const length=(from,path)=>{let total=0;for(const p of path){total+=distance(from,p);from=p;}return total;};
 const accountAccess=(city,c,account)=>c.accountId===account||city.building?.(c.jobId)?.accountId===account||(c.businessIds||[]).some(id=>city.building?.(id)?.accountId===account);
@@ -76,17 +86,17 @@ function membership(city,leader,c,goal,task,targetId,landingRoutes=null){
  const group=leader.localBoatTrip?.sharedCrossing,boat=group&&city.vehicles.units.get(group.boatId);
  if(!group||group.phase!=='boarding'||!available(city,c)||group.members.length+1>=BOAT_CLASSES[boat.boatClass].capacity||distance(c.entity,group.origin)>CROSSING_RULES.recruitRadius)return null;
  // Do not recruit a person whose ordinary land journey is already shorter.
- const direct=ground(city,c.entity,goal),directSeconds=direct?length(c.entity,direct)/4:Infinity;
+ const direct=crossingGroundRoute(city,c.entity,goal),directSeconds=direct?length(c.entity,direct)/4:Infinity;
  // Boarding and sailing alone are a lower bound, even if both land legs
  // take no time. A faster direct walk cannot benefit from this crossing.
  if(direct&&directSeconds<=group.seaSeconds+CROSSING_RULES.boardingSeconds)return null;
- const approach=ground(city,c.entity,group.origin);
+ const approach=crossingGroundRoute(city,c.entity,group.origin);
  // A recruitment pass is synchronous. Passengers with the same destination
  // share this land search, including failures, without retaining stale routes.
  const key=`${Math.floor(goal.x)},${Math.floor(goal.y)}`;
  let after;
  if(landingRoutes?.has(key))after=landingRoutes.get(key);
- else{after=ground(city,group.landing,goal);landingRoutes?.set(key,after);}
+ else{after=crossingGroundRoute(city,group.landing,goal);landingRoutes?.set(key,after);}
  if(!approach||!after)return null;
  const seconds=(length(c.entity,approach)+length(group.landing,after))/4+group.seaSeconds+CROSSING_RULES.boardingSeconds;
  if(direct&&directSeconds<=seconds)return null;
@@ -183,7 +193,7 @@ export function syncSharedCrossing(city,leader,{landed=false}={}){
  const boat=city.vehicles.units.get(group.boatId);
  for(const member of group.members){const c=city.society.citizen(member.citizenId);if(!c?.sharedBoatRide||c.sharedBoatRide.leaderId!==leader.id||c.sharedBoatRide.state!=='aboard')continue;
   c.entity.x=trip.position.x;c.entity.y=trip.position.y;c.lastProgressAt=city.minute;
-  if(landed){const after=ground(city,c.entity,member.goal);releaseSharedPassenger(city,c,{cancel:trip.cancelAtShore||after===null,after});}
+  if(landed){const after=crossingGroundRoute(city,c.entity,member.goal);releaseSharedPassenger(city,c,{cancel:trip.cancelAtShore||after===null,after});}
   else{c.boatClass=boat.boatClass;c.boatVehicleId=boat.id;}
  }
 }

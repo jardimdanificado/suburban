@@ -1,7 +1,7 @@
-import {planSharedCrossing,joinSharedCrossing,beginSharedCrossing,advanceSharedPassenger,prepareSharedDeparture,syncSharedCrossing,finishSharedCrossing} from './city_boat_crossings.js?v=shared-crossings-1';
+import {crossingGroundRoute,planSharedCrossing,joinSharedCrossing,beginSharedCrossing,advanceSharedPassenger,prepareSharedDeparture,syncSharedCrossing,finishSharedCrossing} from './city_boat_crossings.js?v=shared-crossings-1';
 import {BOAT_CLASSES} from './boat_types.js?v=local-sea-travel-2';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
-import {findTerrainPath,canStep,tileHeight,tileAt,roadTravelCost,ROAD_TILES,surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
+import {canStep,tileHeight,tileAt,roadTravelCost,ROAD_TILES,surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 
 export const BOAT_TOW_RULES=Object.freeze({canoe:{bikes:['bicicleta','bicicleta_carga'],speed:2.8},launch:{bikes:['bicicleta_carga'],speed:1.8}});
 const directions=[[1,0],[0,1],[-1,0],[0,-1]];
@@ -24,27 +24,14 @@ function terrainQuotes(city){
  const revision=`${city.minute}:${city.world.width}:${city.world.height}:${city.world.revision||0}:${city.structureRevision||0}:${city.obstacleRevision||0}:${city.occupied.size}`;
  let cache=terrainQuoteCaches.get(city);
  if(!cache||cache.revision!==revision||cache.map!==city.world.map||cache.occupied!==city.occupied){
-  cache={revision,map:city.world.map,occupied:city.occupied,land:new Map(),crossings:new Map()};terrainQuoteCaches.set(city,cache);
+  cache={revision,map:city.world.map,occupied:city.occupied,crossings:new Map()};terrainQuoteCaches.set(city,cache);
  }
  return cache;
 }
 function rememberQuote(cache,key,value){if(cache.size>=512)cache.delete(cache.keys().next().value);cache.set(key,value);return value;}
-// These approaches use occupied buildings only, matching their original
-// search rules. Reuse a packed grid for the same short-lived terrain quote.
-function landBlockedGrid(city,cache){
- if(cache.blockedGrid)return cache.blockedGrid;
- const {width,height}=city.world,grid=new Uint8Array(width*height);
- for(const cell of city.occupied){
-  const comma=cell.indexOf(','),x=Number(cell.slice(0,comma)),y=Number(cell.slice(comma+1));
-  if(x>=0&&y>=0&&x<width&&y<height)grid[y*width+x]=1;
- }
- return cache.blockedGrid=grid;
-}
 function landRoute(city,start,goal,mode){
- const quotes=terrainQuotes(city),cache=quotes.land,key=`${start.x},${start.y}:${goal.x},${goal.y}`;
- const path=cache.has(key)?cache.get(key):rememberQuote(cache,key,findTerrainPath(city.world,start,goal,city.occupied,{preferRoads:false,blockedGrid:landBlockedGrid(city,quotes)}));
- if(path===null)return null;
- const points=path.map(p=>({...p,transportMode:mode}));
+ const points=crossingGroundRoute(city,start,goal,mode);
+ if(points===null)return null;
  if(!points.length||Math.hypot(points.at(-1).x-goal.x,points.at(-1).y-goal.y)>.001)points.push({x:goal.x,y:goal.y,transportMode:mode});
  return points;
 }

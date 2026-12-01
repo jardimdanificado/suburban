@@ -100,3 +100,18 @@ test('private founders prefer vertical farming in compact cities with rural plot
  const project=city.economy.foundBusiness(owner.id,'farm','alface');
  assert(project,city.lastError);assert.equal(project.kind,'building');assert.equal(project.floors,3);
 });
+
+test('failed founding refunds the lot and only a successful retry reviews hiring and demand',t=>{
+ const city=setup({starter:true,funded:true,population:24}),owner=city.citizens.find(c=>c.fixtureInvestor);
+ const hire=t.mock.method(city.economy,'hire'),demand=t.mock.method(city.economy,'updateDemand');
+ const attempt=t.mock.method(city.development,'beginProject',()=>null),balance=owner.balance;
+ assert.equal(city.economy.foundBusiness(owner.id,'farm','alface'),null);
+ assert.ok(attempt.mock.callCount()>0);
+ const lot=city.development.plots.find(p=>p.id===attempt.mock.calls[0].arguments[1]);
+ assert.equal(owner.balance,balance);assert.equal(lot.ownerId,'treasury');assert.equal(lot.forSale,true);
+ assert.equal(hire.mock.callCount(),0);assert.equal(demand.mock.callCount(),0);
+ attempt.mock.restore();
+ const project=city.economy.foundBusiness(owner.id,'farm','alface');
+ assert.ok(project);assert.equal(owner.startupProjectId,project.id);
+ assert.equal(hire.mock.callCount(),1);assert.equal(demand.mock.callCount(),1);
+});

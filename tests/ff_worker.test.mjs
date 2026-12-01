@@ -19,7 +19,7 @@ test('real worker enters ff, advances, pauses and returns to detailed stepping',
     if(message.type!=='state')return;
     const state=mirror.apply(message.packet);worker.postMessage({type:'ack'});
     if(phase==='init'){startingMinute=state.city.minute;phase='ff';worker.postMessage({type:'control',speed:64,paused:false});}
-    else if(phase==='ff'&&state.city.minute>startingMinute){assert.equal(state.city.fastForward,true);phase='detailed';worker.postMessage({type:'control',speed:32,paused:true});worker.postMessage({type:'step'});}
+    else if(phase==='ff'&&state.city.minute>startingMinute){assert.equal(state.city.fastForward,true);phase='detailed';worker.postMessage({type:'control',speed:16,paused:true});worker.postMessage({type:'step'});}
     else if(phase==='detailed'&&state.city.fastForward===false){assert(state.city.minute>=startingMinute);resolve();}
    }catch(error){reject(error);}
   });

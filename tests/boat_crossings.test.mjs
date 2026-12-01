@@ -4,7 +4,7 @@ import {CitySimulation} from '../js/city_simulation.js';
 import {CityStateGraph} from '../js/city_state.js';
 import {CityVehicles} from '../js/city_vehicles.js';
 import {planBoatTrip,advanceLocalBoatTrip} from '../js/city_boat_towing.js';
-import {crossingFare,dispatchRegularCrossings,planSharedCrossing} from '../js/city_boat_crossings.js';
+import {crossingFare,crossingGroundRoute,dispatchRegularCrossings,planSharedCrossing} from '../js/city_boat_crossings.js';
 
 function fixture(count=3){
  const width=32,height=24,map=new Uint8Array(width*height);for(let y=0;y<height;y++)for(let x=12;x<18;x++)map[y*width+x]=2;
@@ -18,6 +18,31 @@ function fixture(count=3){
  return {city,boat,citizens,leader:citizens[0],payments,goal:job.door};
 }
 function walk(c,dt){let left=dt*4;while(left>0&&c.path.length){const p=c.path[0],dx=p.x-c.entity.x,dy=p.y-c.entity.y,len=Math.hypot(dx,dy),step=Math.min(left,len);if(len){c.entity.x+=dx/len*step;c.entity.y+=dy/len*step;}left-=step;if(step>=len-1e-6)c.path.shift();}}
+
+test('crossing ground legs survive clock ticks and invalidate on edits',()=>{
+ const {city}=fixture(),from={x:2.2,y:2.4},to={x:4.1,y:2.8};
+ let gridBuilds=0;
+ city.occupied=new class extends Set {
+   [Symbol.iterator](){gridBuilds++;return super[Symbol.iterator]();}
+ }(['0,0']);
+ const first=crossingGroundRoute(city,from,to);
+ assert.ok(first.length);first[0].x=-1;
+ city.minute++;
+ const second=crossingGroundRoute(city,{x:2.9,y:2.1},to,'cycle');
+ assert.ok(second.every(p=>p.x>0&&p.transportMode==='cycle'));
+ assert.deepEqual(crossingGroundRoute(city,from,from),[]);
+ assert.equal(gridBuilds,1);
+ city.occupied.delete('0,0');city.occupied.add('4,2');city.obstacleRevision++;
+ assert.equal(crossingGroundRoute(city,from,to),null);
+ city.minute++;
+ assert.equal(crossingGroundRoute(city,from,to),null);assert.equal(gridBuilds,1);
+ city.occupied=new Set(['0,0']);
+ assert.ok(crossingGroundRoute(city,from,to));
+ city.world.map[2*city.world.width+4]=2;city.world.revision++;
+ assert.equal(crossingGroundRoute(city,from,to),null);
+ city.world.map=new Uint8Array(city.world.width*city.world.height);
+ assert.ok(crossingGroundRoute(city,from,to));
+});
 function run(f,max=1200){let boarded=0,sailing=false;const start=f.city.minute,previous=new Map(f.citizens.map(c=>[c.id,{...c.entity}]));
  for(let i=0;i<max;i++){
   f.city.minute=start+Math.floor(i*.05*4);
@@ -178,7 +203,7 @@ test('late crossing quotes reuse geometry while rechecking capacity and keeping 
  assert.equal(planSharedCrossing(f.city,a.entity,f.goal),null,'cached geometry cannot reserve a seat in a full hull');
  assert.equal(f.payments.length,0);
 });
-test('crossing geometry retries failures after obstacle, terrain and minute changes',()=>{
+test('crossing geometry retries failures after edits and reuses them across clock ticks',()=>{
  const f=waitingCrossing(),c=f.citizens[1],quote=()=>planSharedCrossing(f.city,c.entity,f.goal);
  assert.ok(quote());
  const cell=`${Math.floor(f.goal.x)},${Math.floor(f.goal.y)}`;
@@ -196,5 +221,5 @@ test('crossing geometry retries failures after obstacle, terrain and minute chan
  f.city.occupied.has=key=>{reads++;return has(key);};
  assert.ok(quote());assert.equal(reads,0);
  f.city.minute++;
- assert.ok(quote());assert.ok(reads>0,'the next minute must refresh geometry');
+ assert.ok(quote());assert.equal(reads,0,'clock ticks preserve walking geometry');
 });

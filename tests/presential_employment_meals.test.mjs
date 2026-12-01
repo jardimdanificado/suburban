@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup,finishActivityRoute} from './helpers/city.mjs';
-import {career,discoverVacancies,reviewMarket,apply,routeToInterview,advanceRecruitment} from '../js/city_employment.js';
+import {career,discoverVacancies,reviewMarket,apply,routeToInterview,advanceRecruitment,openPositions} from '../js/city_employment.js';
 import {syncCitizenInterior,advanceCitizenInterior} from '../js/city_interiors.js';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
 import {furnitureInteraction} from '../js/city_furniture_catalog.js';
@@ -14,6 +14,19 @@ function fixture(){
  b.hiringPolicy={minSkill:0,minExperienceMinutes:0,minRating:0,allowTraining:true};b.jobs=1;b.workers=[];
  return {city,b,people,c:people[0]};
 }
+test('one board review publishes current wages and openings to independent resident records',()=>{
+ const {city,b,people}=fixture();
+ city.transfer('treasury',b.accountId,city.currency.price(100000),'Fixture: payroll');
+ for(const c of people){c.indoorLocation={buildingId:b.id};career(c).nextSearchAt=Infinity;}
+ b.jobs=5;
+ reviewMarket(city,[b]);
+ const rows=people.map(c=>career(c).knownVacancies.find(v=>v.buildingId===b.id));
+ assert.equal(new Set(rows).size,people.length);
+ for(const row of rows){assert.equal(row.wage,b.wage);assert.equal(row.positions,openPositions(city,b));}
+ b.jobs=3;b.baseWage+=10;city.minute++;
+ reviewMarket(city,[b]);
+ for(const row of rows){assert.equal(row.seenAt,city.minute);assert.equal(row.wage,b.wage);assert.equal(row.positions,openPositions(city,b));}
+});
 function attend(city,c,b,a){
  city.minute=a.interviewAt-20;c.entity.x=b.door.x;c.entity.y=b.door.y;assert(routeToInterview(city,c));finishActivityRoute(city,c);
  assert.equal(c.indoorLocation.buildingId,b.id);

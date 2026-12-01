@@ -13,11 +13,11 @@ test("all speed tiers advance the world clock and experience with fixed steps", 
     time.setSpeed(speed);
     let calls = 0;
     for (let frame = 0; frame < 60; frame++) time.advance(1 / 60, dt => {
-      assert.equal(dt, speed >= FF4_SPEED ? 1 : speed >= FF3_SPEED ? .75 : speed >= FF2_SPEED ? .5 : speed === FF_SPEED ? .25 : 1 / 60);
+      assert.equal(dt, speed >= FF4_SPEED ? 1 : speed >= FF3_SPEED ? .75 : speed >= FF2_SPEED ? .5 : speed >= 32 ? .25 : speed >= 4 ? speed / 128 : 1 / 60);
       calls++;
       clock.tick(dt);
     });
-    assert.equal(calls, speed >= 64 ? 256 : 60 * speed);
+    assert.equal(calls, speed >= 64 ? 256 : speed >= 4 ? 128 : 60 * speed);
     assert.equal(time.tick, calls);
     assert(Math.abs(time.elapsed - speed) < 1e-8);
     assert(Math.abs(clock.hour*60 + clock.minute + clock.minuteTimer - speed) < 1e-8);
@@ -31,14 +31,14 @@ test("simulation produces the same steps at different rendering frame rates", ()
     for (let i = 0; i < fps; i++) time.advance(1 / fps, () => {});
     return time.tick;
   };
-  assert.equal(run(30), 960);
-  assert.equal(run(144), 960);
+  assert.equal(run(30), 128);
+  assert.equal(run(144), 128);
 });
 
 test('local fallback yields after its CPU budget and bounds catch-up work',()=>{
   let now=0,calls=0;const time=new SimulationTime({now:()=>now});time.setSpeed(32);
   const steps=time.advance(.25,()=>{now+=4;calls++;});
-  assert.equal(steps,2);assert.equal(calls,2);assert(time.accumulator<=time.stepSeconds*2);
+  assert.equal(steps,2);assert.equal(calls,2);assert.equal(time.elapsed,.5);assert.equal(time.accumulator,.5);
 });
 
 test("pause discards partial steps and suspended-tab time is bounded", () => {

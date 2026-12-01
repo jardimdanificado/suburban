@@ -1,18 +1,34 @@
 // Runs the same transferred city state used by the simulation worker.
 // Optional first argument selects a comparison checkout. SPEED selects the
 // worker cadence; STEP can override it for controlled scheduling experiments.
+// SUBURBAN_BENCH_SETTLEMENT and SUBURBAN_BENCH_FOUNDING_WORKS select the
+// starting city. SUBURBAN_BENCH_CONTROLLED=1 seeds ambient randomness and
+// disables wall-clock planner cutoffs for reproducible simulation comparisons.
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
+import {performance as wallClock} from 'node:perf_hooks';
+import {simulationStepSeconds} from '../js/simulation_time.js';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=process.argv[2]?resolve(process.argv[2]):fileURLToPath(new URL('../',import.meta.url));
 const population=Number(process.env.SUBURBAN_BENCH_POPULATION)||512,speed=Number(process.env.SUBURBAN_BENCH_SPEED)||32;
 const seed=Number(process.env.SUBURBAN_BENCH_SEED??1337),preset=Number(process.env.SUBURBAN_BENCH_PRESET??1),mapSize=Number(process.env.SUBURBAN_BENCH_SIZE??256);
-const dt=Number(process.env.SUBURBAN_BENCH_STEP)||Math.min(.25,Math.max(1/60,speed/128)),cityMinutes=Number(process.env.SUBURBAN_BENCH_CITY_MINUTES)||240;
+const cityMinutes=Number(process.env.SUBURBAN_BENCH_CITY_MINUTES)||240;
 const warmupMinutes=Math.max(0,Math.floor(Number(process.env.SUBURBAN_BENCH_WARMUP_MINUTES)||0)),diagnostics=process.env.SUBURBAN_BENCH_PROFILE==='1';
+const settlementPreset=process.env.SUBURBAN_BENCH_SETTLEMENT||'minimal',startFoundingWorks=process.env.SUBURBAN_BENCH_FOUNDING_WORKS==='1';
+const controlled=process.env.SUBURBAN_BENCH_CONTROLLED==='1';
+if(controlled){
+  if(diagnostics)throw Error('Phase profiling requires the live simulation clock');
+  // Equal planner work and ambient randomness across checkouts. Use the
+  // default live clock when measuring the time budgets used in the game.
+  let randomState=seed>>>0;
+  Math.random=()=>((randomState=(Math.imul(randomState,1664525)+1013904223)>>>0)/4294967296);
+  Object.defineProperty(globalThis,'performance',{value:{now:()=>0}});
+}
 const load=name=>import(pathToFileURL(resolve(root,'js',name)).href);
-const {CitySimulation}=await load('city_simulation.js'),{World}=await load('world.js'),{CityStateGraph,bindCityState}=await load('city_state.js'),{FF_LOD_SPEED}=await load('simulation_time.js');
+const {CitySimulation}=await load('city_simulation.js'),{World}=await load('world.js'),{CityStateGraph,bindCityState}=await load('city_state.js'),{FF_LOD_SPEED,simulationStepSeconds:checkoutStepSeconds}=await load('simulation_time.js');
+const dt=Number(process.env.SUBURBAN_BENCH_STEP)||(checkoutStepSeconds??simulationStepSeconds)(speed);
 let nextId=1;const entities=[],world=new World(preset,seed,mapSize);
-const initial=new CitySimulation({world,population,seed,createEntity:data=>{const entity={id:nextId++,destroyed:false,...data};entities.push(entity);return entity;}});
+const initial=new CitySimulation({world,population,seed,settlementPreset,startFoundingWorks,createEntity:data=>{const entity={id:nextId++,destroyed:false,...data};entities.push(entity);return entity;}});
 initial.initialize();
 const graph=new CityStateGraph(),state=graph.apply(structuredClone(new CityStateGraph().encode({city:initial,entities,nextId}))),city=state.city;
 bindCityState(city);city.staggerInitialTaskDecisions();
@@ -34,14 +50,14 @@ function captureProfile(profile,prefix=''){
   }
 }
 if(diagnostics){const stepMinute=city.stepMinute.bind(city);city.stepMinute=()=>{stepMinute();captureProfile(city.lastStepProfile,'step.');};}
-const times=[],cpuStarted=process.cpuUsage(),threadCpuStarted=process.threadCpuUsage?.(),started=performance.now();
+const times=[],cpuStarted=process.cpuUsage(),threadCpuStarted=process.threadCpuUsage?.(),started=wallClock.now();
 for(let i=0;i<Math.round(cityMinutes/(dt*4));i++){
-  const before=city.minute,at=performance.now();city.update(dt);const updateMs=performance.now()-at;times.push(updateMs);
+  const before=city.minute,at=wallClock.now();city.update(dt);const updateMs=wallClock.now()-at;times.push(updateMs);
   if(diagnostics)captureProfile(city.lastUpdateProfile);
   if(dailyEnabled){const progressed=city.minute-startMinute,index=Math.min(daily.length-1,Math.max(0,Math.ceil(progressed/1440)-1)),day=daily[index];day.minutes+=city.minute-before;day.updates++;day.ms+=updateMs;day.samples.push(updateMs);if(progressed>0&&progressed%1440===0){day.population=city.citizens.reduce((n,c)=>n+(!c.entity.destroyed?1:0),0);day.buildings=city.buildings.reduce((n,b)=>n+(!b.entity.destroyed?1:0),0);day.relations=city.society.relations.size;}}
 }
-const ms=performance.now()-started,cpu=process.cpuUsage(cpuStarted),threadCpu=threadCpuStarted?process.threadCpuUsage(threadCpuStarted):null,cpuMs=(cpu.user+cpu.system)/1000,threadCpuMs=threadCpu?(threadCpu.user+threadCpu.system)/1000:null;times.sort((a,b)=>a-b);
+const ms=wallClock.now()-started,cpu=process.cpuUsage(cpuStarted),threadCpu=threadCpuStarted?process.threadCpuUsage(threadCpuStarted):null,cpuMs=(cpu.user+cpu.system)/1000,threadCpuMs=threadCpu?(threadCpu.user+threadCpu.system)/1000:null;times.sort((a,b)=>a-b);
 const observed={minute:city.minute,seed:city.seed,people:city.citizens.map(c=>[c.id,c.task,c.needs,c.entity.x,c.entity.y,c.balance,c.indoorLocation,c.career,c.sleep]),rooms:[...city.units.values()].map(u=>[u.id,u.activityReservedIds]),accounts:[...city.accounts].map(([id,a])=>[id,a.balance]),history:city.history.nextId,events:city.events,relations:[...city.society.relations]};
 const checksum=createHash('sha256').update(JSON.stringify(observed)).digest('hex');
 const dailySummary=dailyEnabled?daily.map(day=>{day.samples.sort((a,b)=>a-b);return{day:day.day,minutes:day.minutes,updates:day.updates,ms:day.ms,p50:day.samples[Math.floor(day.samples.length*.5)],p95:day.samples[Math.floor(day.samples.length*.95)],population:day.population,buildings:day.buildings,relations:day.relations,...(diagnostics?{phaseTotals:day.phaseTotals}:{})};}):null;
-console.log(JSON.stringify({root,seed,preset,mapSize,population,speed,dt,cityMinutes,warmupMinutes,startMinute,endMinute:city.minute,...(diagnostics?{phaseTotals,phasePeaks}:{}),...(dailyEnabled?{daily:dailySummary}:{}),updates:times.length,ms,cpuMs,threadCpuMs,effectiveSpeed:cityMinutes/4/(ms/1000),p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)],max:times.at(-1),checksum}));
+console.log(JSON.stringify({root,seed,preset,mapSize,population,speed,dt,cityMinutes,warmupMinutes,settlementPreset,startFoundingWorks,controlled,startMinute,endMinute:city.minute,...(diagnostics?{phaseTotals,phasePeaks}:{}),...(dailyEnabled?{daily:dailySummary}:{}),updates:times.length,ms,cpuMs,threadCpuMs,effectiveSpeed:(city.minute-startMinute)/4/(ms/1000),p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)],max:times.at(-1),checksum}));

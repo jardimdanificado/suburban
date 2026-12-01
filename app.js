@@ -13,7 +13,7 @@ import { Tactical2DRenderer } from "./js/tactical_2d_renderer.js";
 import { setActiveEntities } from "./js/engine.js";
 import { ManagementCanvasUI } from "./js/management_ui.js";
 import { MapEditor } from "./js/map_editor.js?v=map-editor-prefabs-1";
-import { SimulationTime, FF_SPEED, FF_LOD_SPEED, FF2_SPEED } from "./js/simulation_time.js?v=ff3-ff4-steps-1";
+import { SimulationTime, FF_SPEED, FF_LOD_SPEED, FF2_SPEED } from "./js/simulation_time.js?v=shared-clock-1";
 import { OptionsPanel } from "./js/options.js?v=music-1";
 import { MusicPlayer } from "./js/music.js";
 import { SpatialAudio } from "./js/spatial_audio.js?v=audio-1";

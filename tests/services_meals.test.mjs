@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { setup, totalMoney, finishShipment, ensureBusiness } from './helpers/city.mjs';
 import { DEVELOPMENT_RULES } from '../js/city_development.js';
 import { GOODS } from '../js/city_economy.js';
-import { WORK_MEAL_RULES } from '../js/city_work_meals.js';
+import { CityWorkMeals, WORK_MEAL_RULES } from '../js/city_work_meals.js';
 import { flatSiteLevel, surfaceBounds, tileHeight, ROAD_TILES } from '../js/city_terrain.js';
 import { inventoryUsed, incomingItems } from '../js/city_inventory.js';
 import { World } from '../js/world.js';
@@ -13,6 +13,21 @@ import { CitySimulation } from '../js/city_simulation.js';
 
 const live = city => city.development.projects.filter(p => !p.cancelled && p.status !== 'completed');
 const builderOf = city => city.economy.businesses.find(b => b.type === 'builder');
+
+test('work meal offers use current stock and recipe overrides and preserve ties',()=>{
+ const recipes={pao:{inputs:{pao:3},quality:1}},meals=new CityWorkMeals({economy:{recipes,mealTaste:()=>0}});
+ const site={type:'builder',inventory:{pao:3},mealQuality:1};
+ const first=meals.offer(site,{});
+ assert.equal(first.good,'single_pao');
+ first.inputs.pao=99;
+ assert.deepEqual(meals.offer(site).inputs,{pao:3});
+ recipes.single_pao={inputs:{pao:4},quality:2};
+ assert.equal(meals.offer(site).good,'pao');
+ site.inventory.pao=4;assert.equal(meals.offer(site).quality,2);
+ site.inventory.pao=0;assert.equal(meals.offer(site),null);
+ site.type='bakery';site.inventory.milho=5;
+ assert.deepEqual(meals.offer(site),{good:'milho',quantity:3,inputs:{milho:3},quality:1});
+});
 function serviceCity(options = {}) {
   const {dining=true,...setupOptions}=options,city=setup(setupOptions), quarry=ensureBusiness(city,'quarry'), market=ensureBusiness(city,'market'),builder=builderOf(city);
   for(const b of [quarry,market,builder]){

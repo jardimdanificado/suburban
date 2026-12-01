@@ -160,7 +160,16 @@ function considerKnownVacancies(city,c,offers=null,indexes=null){
 }
 export function reviewMarket(city,offers){
   const profile=city.profileDiagnostics?{eligible:0,discoverMs:0,indexMs:0,listingsMs:0,considerMs:0}:null;
-  const posted=offers.filter(b=>openPositions(city,b)>0&&b.balance>=b.wage*60).sort((a,b)=>Number(occupiedPositions(city,a)>0)-Number(occupiedPositions(city,b)>0)||b.wage-a.wage||a.id-b.id).slice(0,economicPolicy(city,'jobBoardLimit'));
+  // Interviews only create applications during this pass. Every resident
+  // therefore sees the same wages, occupied positions and public board limit.
+  const boardLimit=economicPolicy(city,'jobBoardLimit'),board=[];
+  for(const b of offers){
+    const occupied=occupiedPositions(city,b),positions=b.jobs-occupied;
+    if(!(positions>0))continue;
+    const wage=b.wage;
+    if(b.balance>=wage*60)board.push({id:b.id,wage,positions,staffed:occupied>0});
+  }
+  const posted=board.sort((a,b)=>a.staffed-b.staffed||b.wage-a.wage||a.id-b.id).slice(0,boardLimit);
   const postedIds=new Set(posted.map(b=>b.id));
   const indexes={allowed:new Set(offers.map(b=>b.id)),demand:new Map()};
   for(const {application} of queueApplications(city))if(application.status==='análise')indexes.demand.set(application.buildingId,(indexes.demand.get(application.buildingId)||0)+1);
@@ -175,9 +184,9 @@ export function reviewMarket(city,offers){
     // remote farms permanently invisible to residents working in the centre.
     const knownRows=cv.knownVacancies,known=vacancyKnownScratch,listings=vacancyListingScratch,retained=vacancyRetainedScratch;
     known.clear();listings.length=0;retained.length=0;for(const vacancy of knownRows)known.set(vacancy.buildingId,vacancy);
-    for(const b of posted){const entry=known.get(b.id)||{buildingId:b.id,discoveredAt:city.minute,source:'Quadro municipal de empregos'};entry.seenAt=city.minute;entry.wage=b.wage;entry.positions=openPositions(city,b);listings.push(entry);}
+    for(const b of posted){const entry=known.get(b.id)||{buildingId:b.id,discoveredAt:city.minute,source:'Quadro municipal de empregos'};entry.seenAt=city.minute;entry.wage=b.wage;entry.positions=b.positions;listings.push(entry);}
     for(const vacancy of knownRows)if(!postedIds.has(vacancy.buildingId))retained.push(vacancy);
-    let write=0;for(const entry of listings)knownRows[write++]=entry;for(const vacancy of retained)if(write<economicPolicy(city,'jobBoardLimit'))knownRows[write++]=vacancy;knownRows.length=write;
+    let write=0;for(const entry of listings)knownRows[write++]=entry;for(const vacancy of retained)if(write<boardLimit)knownRows[write++]=vacancy;knownRows.length=write;
     if(profile){profile.indexMs+=performance.now()-started;started=performance.now();}
     const reviewInterval=city.fastForward?(city.fastForward2?(c.jobId?720+(c.id%241):30+(c.id%31)):(c.jobId?360+(c.id%121):15+(c.id%16))):c.jobId?240+(c.id%60):30+(c.id%60);
     if(cv.nextSearchAt==null)cv.nextSearchAt=city.minute+reviewInterval;

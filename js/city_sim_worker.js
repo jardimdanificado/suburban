@@ -3,7 +3,7 @@ import {mayorDecisionBlocked} from './city_mayor_decisions.js';
 import {packFishing} from './fishing_motion.js';
 import {packBoatRiders,packBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
 import { CityStateGraph, bindCityState, CITY_NEED_FIELDS } from './city_state.js?v=econ-fix-7';
-import { FF_SPEED, FF_LOD_SPEED, FF2_SPEED, FF3_SPEED, FF4_SPEED } from './simulation_time.js?v=ff3-ff4-steps-1';
+import { FF_LOD_SPEED, FF2_SPEED, simulationStepSeconds } from './simulation_time.js?v=shared-clock-1';
 import { aquecerCatalogos } from './vocabulario.js?v=economic-flow-7';
 
 const graph = new CityStateGraph();
@@ -15,9 +15,6 @@ const pendingCheckpointIds=[];
 let lastUpdateMs=0,maxUpdateMs=0,maxUpdateMinute=0,maxUpdateProfile=null,updateTotalMs=0,updateCount=0,maxSnapshotMs=0,maxSnapshotMinute=0;
 const phasePeaks={};
 const MIN_STEP = 1 / 60;
-// Keep ordinary worker updates to at most one city minute. Higher fast-forward
-// modes batch more city minutes into each movement pass to reduce overhead.
-const stepSize = () => speed >= FF4_SPEED ? 1 : speed >= FF3_SPEED ? .75 : speed >= FF2_SPEED ? .5 : Math.min(.25,Math.max(MIN_STEP,speed/128));
 // Large cities can spend most of the worker's time creating full snapshots.
 // Keep motion/vitals at 100 ms and adjust only the heavier UI state update.
 // Full graph snapshots are the most expensive worker messages. At fast speeds
@@ -273,7 +270,7 @@ setInterval(() => {
     if (!paused&&!mayorDecisionBlocked(state.city)) {
       // A bounded backlog prevents a slow hour from causing endless catch-up work.
       accumulator = Math.min(accumulator + dt * speed, Math.max(.25, speed * .25));
-      const deadline = performance.now() + (speed>=16?14:8), step=stepSize();
+      const deadline = performance.now() + (speed>=16?14:8), step=simulationStepSeconds(speed);
       let steps = 0;
       while (accumulator >= step && steps < 240 && performance.now() < deadline) {
         const started=performance.now();state.city.update(step);lastUpdateMs=performance.now()-started;recordProfile(state.city.lastUpdateProfile);updateTotalMs+=lastUpdateMs;updateCount++;

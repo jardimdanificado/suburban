@@ -100,7 +100,7 @@ export function interiorLayout(building){
     const lower=`${gridStairX},${gridStairY},${z}`,upper=`${gridStairX},${gridStairY},${z+1}`;
     if(walkNodes.has(lower)&&walkNodes.has(upper)){walkNeighbors.get(lower).push(upper);walkNeighbors.get(upper).push(lower);}
   }
-  const layout={nodes,neighbors,byFloor,stairKeys,routes:new Map(),walkRoutes:new Map(),walkNodes,walkNodesByFloor,walkNeighbors,scale};layouts.set(building,{revision:building.layoutRevision||0,units,circulation,width:building.width,depth:building.depth,floors:building.floors,rotation:building.rotation||0,layout});return layout;
+  const layout={nodes,neighbors,byFloor,stairKeys,routes:new Map(),walkRoutes:new Map(),nearestWalkNodes:new Map(),walkNodes,walkNodesByFloor,walkNeighbors,scale};layouts.set(building,{revision:building.layoutRevision||0,units,circulation,width:building.width,depth:building.depth,floors:building.floors,rotation:building.rotation||0,layout});return layout;
 }
 
 const worldPoint=(building,node)=>{const offset=(node.stair||node.kind!=='room')?0.5:0.18;return {x:building.entity.x+node.x+offset,y:building.entity.y+node.y+offset,z:node.z*CITY_FLOOR_HEIGHT};};
@@ -128,22 +128,23 @@ export function interiorRoute(building,from,to){
     }
   }
   const layout=interiorLayout(building),floors=building.floors||1,scale=layout.scale,roofTarget=to.z!=null&&Math.floor(to.z/CITY_FLOOR_HEIGHT)>=floors;
-  // keyAt/nearest candidates must reach the lookup through the same keyAt;
-  // nearest then picks the first strictly smallest distance squared. The
-  // all-floor fallback uses walkNodesByFloor.flat(): per-floor arrays are
-  // already in floor-major walk-node order, so the selected winner and the
-  // tie rule are the same as the previous values() scan. The BFS neighbor
-  // order below is untouched.
+  // The nearest walkable node inside a blocked cell depends on the exact
+  // position. Both candidate collections keep floor-major order for ties.
   const keyAt=p=>{
     const floor=Math.max(0,Math.min(floors-1,Math.round((p.z||0)/CITY_FLOOR_HEIGHT)));
     const x=Math.max(0,Math.min(building.width*scale-1,Math.floor((p.x-building.entity.x)*scale)));
     const y=Math.max(0,Math.min(building.depth*scale-1,Math.floor((p.y-building.entity.y)*scale)));
     return `${x},${y},${floor}`;};
   const nearest=(p,floor=null)=>{
-    let key=keyAt(p);if((floor==null||layout.walkNodes.get(key)?.floor===floor)&&layout.walkNodes.has(key))return key;
+    const direct=layout.walkNodes.get(keyAt(p));
+    if(direct&&(floor==null||direct.floor===floor))return direct.key;
+    const cache=layout.nearestWalkNodes,key=`${p.x},${p.y},${p.z||0}:${floor}`;
+    if(cache.has(key))return cache.get(key);
     let best=null,distance=Infinity;
-    const candidates=floor==null?layout.walkNodesByFloor.flat():layout.walkNodesByFloor[floor]||[];
+    const candidates=floor==null?layout.walkNodes.values():layout.walkNodesByFloor[floor]||[];
     for(const node of candidates){const d=(node.x-p.x)**2+(node.y-p.y)**2+((node.z-(p.z||0))*1.3)**2;if(d<distance){best=node.key;distance=d;}}
+    if(cache.size>=ROUTE_CACHE_LIMIT)cache.delete(cache.keys().next().value);
+    cache.set(key,best);
     return best;
   };
   const targetFloor=roofTarget?floors-1:to.z!=null?Math.round(to.z/CITY_FLOOR_HEIGHT):null;
