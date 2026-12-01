@@ -8,7 +8,7 @@ import {releaseSharedPassenger} from './city_boat_crossings.js?v=shared-crossing
 import {advanceFishing} from './city_fishing.js';
 import {advanceLocalBoatTrip,boatRouteTime} from './city_boat_towing.js?v=shared-crossings-1';
 import {WATERFRONT_BUSINESSES,waterfrontBerth} from './waterfront_businesses.js';
-import {beginFastForwardMinute,deferFastForwardCitizen,routineRevision,nextRoutineReview,reducedCadence} from './city_fast_forward.js?v=shared-crossings-1';
+import {beginFastForwardMinute,deferFastForwardCitizen,needsMinuteAttention,routineRevision,nextRoutineReview,reducedCadence} from './city_fast_forward.js?v=shared-crossings-1';
 
 // The movement loop used to compose the same long status string for a moving
 // citizen on every waypoint of every animation frame. The memo compares only
@@ -756,10 +756,10 @@ export class CitySimulation {
     if (!spec) return this.fail('Tipo de prédio inválido.');
     if (!['open-air', 'building'].includes(kind) || (kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure'].includes(type))) return this.fail('Tipo de ocupação incompatível com esta construção.');
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return this.fail('Fazendas verticais não aceitam árvores ou palmeiras. Escolha uma cultura de pequeno porte.');
-    width ??= type === 'farm' && kind==='open-air' ? 10 : 3 + Math.floor(this.random() * 3);
-    depth ??= type === 'farm' && kind==='open-air' ? 10 : 3 + Math.floor(this.random() * 2);
+    width ??= type === 'farm' ? 10 : 3 + Math.floor(this.random() * 3);
+    depth ??= type === 'farm' ? 10 : 3 + Math.floor(this.random() * 2);
     floors ??= 2 + Math.floor(this.random() * 4);
-    if (![x, y, width, depth, floors].every(Number.isInteger) || width < 1 || depth < 1 || width*depth<MIN_PLOT_CELLS || floors < 1 || width > 20 || depth > 20 || (kind === 'building' && width*depth > 64) || floors > 12) return this.fail('Área mínima de 4 células (2×2, 4×1 ou 1×4). Limites: lados de até 20 células, 64 células por andar em edifícios, 20×20 ao ar livre e 12 andares.');
+    if (![x, y, width, depth, floors].every(Number.isInteger) || width < 1 || depth < 1 || width*depth<MIN_PLOT_CELLS || floors < 1 || width > 20 || depth > 20 || floors > 12) return this.fail('Área mínima de 4 células (2×2, 4×1 ou 1×4). Limites: lados de até 20 células, 400 células por andar em edifícios, 20×20 ao ar livre e 12 andares.');
     if (kind === 'open-air') floors = 1;
     if(type==='farm'&&kind==='building'&&(width<2||depth<2))return this.fail('Fazendas verticais precisam de pelo menos 2×2 células, com passagem para as escadas.');
     const {access,...terrain}=chooseBuildingSite(this,x,y,width,depth,{plotId,type:farmSiteType(type,kind),rotation});
@@ -1053,13 +1053,13 @@ export class CitySimulation {
     // we learned they could not connect. The component map is cached by map
     // topology and obstacles, so reject impossible land routes first.
     let connected = null;
-    if(!this.pathCache.has(key)){
+    if(!canSwim&&!this.pathCache.has(key)){
       connected = settlementConnected(this,start,goal);
-      if(connected===false){
+      if(connected===false&&!allowBoats){
         const canReachBridge=links.some(link=>
           settlementConnected(this,start,link.startAccess)!==false&&settlementConnected(this,link.endAccess,goal)!==false||
           settlementConnected(this,start,link.endAccess)!==false&&settlementConnected(this,link.startAccess,goal)!==false);
-        if(!canReachBridge&&!allowBoats&&!canSwim){
+        if(!canReachBridge){
           if(links.length)this.skybridgePathCache.set(key,null);
           else{if(this.pathCache.size>=Math.max(2048,Math.min(16384,this.citizens.length*16)))this.pathCache.delete(this.pathCache.keys().next().value);this.pathCache.set(key,null);}
           return null;
@@ -1724,6 +1724,7 @@ export class CitySimulation {
     try{
     for (const c of this.citizens) {
       if(c.worldBoatCrew){c._lastNeedsAt=this.minute;continue;}
+      if(c._nextTaskAt&&(c.task||c.path.length||c.indoorLocation?.path?.length))c._nextTaskAt=0;
       if(!c.playerControlled&&deferFastForwardCitizen(this,c))continue;
       if(activitySearchPass.hasFull&&(c.custody||c.custodyEscort||c.custodyWaterDelivery||c.funeralBodyId||c.graffitiMission||c.policePatrol||c.policeResponse||c.policeInvestigation||c.policeOversight||c.policeAudit||c.policeRestitution||c.policeArrestEscort))invalidateActivitySearch(this);
       if(!c.indoorLocation&&!c.seated&&!(c.task==='energy'&&c.sleep?.active&&!c.path.length)){
@@ -1736,8 +1737,10 @@ export class CitySimulation {
       // window expires. Accumulate their passive need changes in one pass;
       // active workers, travelers, conversations and children still run each
       // minute. Reviews wake at hourly boundaries and on changed conditions.
-      if(!c.playerControlled&&!c.entity.destroyed&&!c.substanceState?.effects?.length&&c.initialAge>=18&&!c.task&&!c.path.length&&!c.deliveryId&&!c.cleaningJobId&&!c.conversation&&!c.workMeal&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.indoorLocation&&!this.childrenOf(c.id).length&&c._idleHomeId===c.homeUnitId&&this.minute<(c._nextTaskAt||0)&&this.minute%60!==(c.id%60)&&c._routineRevision===routineRevision(this,c)&&!this.urgentNeed(c)&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>35)continue;
-      const elapsed=Math.max(1,this.minute-(c._lastNeedsAt??this.minute-1));c._lastNeedsAt=this.minute;c._idleHomeId=c.homeUnitId;
+      if(!c.task&&this.minute<c._nextTaskAt&&!c._retryUrgent&&!c.playerControlled&&!c.entity.destroyed&&c.initialAge>=18&&
+        !c.path.length&&!c.indoorLocation&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>35&&
+        c._routineRevision===routineRevision(this,c)&&!needsMinuteAttention(this,c))continue;
+      const elapsed=Math.max(1,this.minute-(c._lastNeedsAt??this.minute-1));c._lastNeedsAt=this.minute;
       const age=this.society.age(c);
       if(c._renderAge!==age){c._renderAge=age;c.entity.properties.render.size=age<6?.55:age>=18?1:.8;}
       // These fixed fields are the hottest loop; direct access avoids temporary
@@ -1818,7 +1821,7 @@ export class CitySimulation {
         // Retry on a changed urgent need, at shift boundaries, or after a short
         // delay. At 32× this is only a fraction of a real second.
         if(this.minute<(c._nextTaskAt||0)&&c._retryUrgent===urgent&&c._routineRevision===routineRevision(this,c))continue;
-        c.servicePaid = null;if(citizenDetail)measureCitizen('taskChoice',()=>this.chooseTask(c,urgent));else this.chooseTask(c,urgent);
+        c._nextTaskAt=0;c.servicePaid = null;if(citizenDetail)measureCitizen('taskChoice',()=>this.chooseTask(c,urgent));else this.chooseTask(c,urgent);
       }
       if (!c.path.length && c.task){if(citizenDetail)measureCitizen('taskExecution',()=>this.performTask(c));else this.performTask(c);}
       if(!c.task){

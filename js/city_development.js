@@ -6,6 +6,7 @@ import {OFFICE_ONLY_TYPES} from './city_offices.js?v=office-demand-rollout-1';
 import {outdoorCellReady,activityRoomReady,finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
 import {findPublicBuildingSite,acquirePublicBuildingSite} from './city_public_land.js?v=econ-fix-7';
 import {INDUSTRIES} from './city_industries.js';
+import {floorCells} from './city_housing.js?v=econ-fix-7';
 import {MIN_PLOT_CELLS} from './city_building_geometry.js';
 import { chooseBuildingSite, inspectBuildingSite, findTerrainPath, flatSiteLevel, tileAt, tileHeight, canStep, ROAD_TILES, PAVED_ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, pavePath, roadFor, wearRoad, isRoadAt } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { initializeInventory, inventoryFree } from './city_inventory.js';
@@ -243,7 +244,7 @@ export class CityDevelopment {
     const vacant=[...city.housing.homes.values()].filter(h=>city.housing.isSocial(h)&&city.housing.hasBathroom(h)&&city.housing.units(h).some(u=>u.roomType==='bedroom')&&city.housing.units(h).every(u=>!u.tenantId)&&!city.housing.residents(h).length).length;
     const queued=pending.filter(p=>['super_popular_housing','popular_housing','popular_luxury_housing'].includes(p.type)&&p.service==='building');
     const expansions=pending.filter(p=>['super_popular_housing','popular_housing','popular_luxury_housing'].includes(p.type)&&p.service==='expansion');
-    const planned=[...queued,...expansions].reduce((n,p)=>{const b=city.building(p.buildingId),perimeter=Math.max(0,2*(p.width??b?.width??0)+2*(p.depth??b?.depth??0)-4),floors=p.floors||0;if(p.type==='popular_luxury_housing')return n+floors;if(p.type==='popular_housing')return n+Math.max(0,perimeter-1)*floors;return n+Math.max(0,perimeter*floors-(p.service==='building'?1:0));},0);
+    const planned=[...queued,...expansions].reduce((n,p)=>{const b=city.building(p.buildingId),rooms=floorCells({type:p.type,constructionKind:'building',width:p.width??b?.width??0,depth:p.depth??b?.depth??0},0).length,floors=p.floors||0;if(p.type==='popular_luxury_housing')return n+floors;if(p.type==='popular_housing')return n+Math.max(0,rooms-1)*floors;return n+Math.max(0,rooms*floors-(p.service==='building'?1:0));},0);
     // With emergency housing on a short construction milestone, several
     // funded sites can advance together instead of leaving hundreds unhoused.
     const limit=Math.max(2,Math.min(8,Math.ceil(needs.homeless/64)));
@@ -251,14 +252,14 @@ export class CityDevelopment {
     const expandable=city.buildings.filter(b=>['super_popular_housing','popular_housing','popular_luxury_housing'].includes(b.type)&&!b.entity.destroyed&&b.floors<12&&b.units.every(u=>u.ownerId==='treasury')&&!pending.some(p=>p.buildingId===b.id));
     expandable.sort((a,b)=>a.floors-b.floors||a.id-b.id);
     for(const b of expandable){
-      const perimeter=2*b.width+2*b.depth-4,perFloor=b.type==='popular_luxury_housing'?1:Math.max(1,perimeter-(b.type==='popular_housing'?1:0)),floors=Math.min(2,12-b.floors,Math.ceil((needs.homeless-vacant-planned)/perFloor));
+      const rooms=floorCells(b,0).length,perFloor=b.type==='popular_luxury_housing'?1:Math.max(1,rooms-(b.type==='popular_housing'?1:0)),floors=Math.min(2,12-b.floors,Math.ceil((needs.homeless-vacant-planned)/perFloor));
       const cells=b.width*b.depth*floors,cost=cells*DEVELOPMENT_RULES.stonePerCell*city.economy.goods.pedra.price+Math.ceil(cells*city.currency.price(DEVELOPMENT_RULES.constructionFeePerCell)*DEVELOPMENT_RULES.municipalMultiplier);
       if(city.treasury<cost+needs.reserve)continue;
       const project=this.beginExpansion('treasury',b.id,{floors});if(project){project.priority=needs.homeless>needs.population*.3?150:100;return;}
     }
     const lots=this.plots.filter(p=>p.ownerId==='treasury'&&!p.projectId&&!p.buildingId&&!['farm','quarry'].includes(p.type)&&p.width>=3&&p.depth>=3).sort((a,b)=>Math.hypot(a.x-city.spawn.x,a.y-city.spawn.y)-Math.hypot(b.x-city.spawn.x,b.y-city.spawn.y));
     for(const lot of lots.slice(0,8)){
-      const width=Math.min(5,lot.width),depth=Math.min(5,lot.depth),cells=width*depth*4,cost=cells*DEVELOPMENT_RULES.stonePerCell*city.economy.goods.pedra.price+Math.ceil(cells*city.currency.price(DEVELOPMENT_RULES.constructionFeePerCell)*1.5);
+      const width=Math.min(12,lot.width),depth=Math.min(12,lot.depth),cells=width*depth*4,cost=cells*DEVELOPMENT_RULES.stonePerCell*city.economy.goods.pedra.price+Math.ceil(cells*city.currency.price(DEVELOPMENT_RULES.constructionFeePerCell)*1.5);
       if(city.treasury<cost+needs.reserve)continue;
       const project=this.beginProject('treasury',lot.id,needs.homeless>needs.population*.5?'super_popular_housing':'popular_housing',{width,depth,floors:4,priority:needs.homeless>needs.population*.3?150:95});if(project)break;
     }
@@ -371,7 +372,7 @@ export class CityDevelopment {
     const ruralTarget = this.compactPlanning ? 1 : 3;
     const supply = () => {
       const plots = available();
-      return { rural: plots.filter(p => this.isFarmPlot(p)).length, urban: plots.filter(p => !['farm','quarry'].includes(p.type) && p.width <= 20 && p.depth <= 20 && p.width*p.depth <= 64).length };
+      return { rural: plots.filter(p => this.isFarmPlot(p)).length, urban: plots.filter(p => !['farm','quarry'].includes(p.type) && p.width <= 20 && p.depth <= 20).length };
     };
     let stock = supply();
     // A full urban catalogue must never stop the search for agricultural land.
@@ -382,7 +383,9 @@ export class CityDevelopment {
     const budget = this.hasSearchedPlots ? 24 : 96;
     this.hasSearchedPlots = true;
     const ruralSizes = [[10, 10], [8, 12], [12, 12], [16, 12], [8, 8]];
-    const urbanSizes = [[4,4],[4,6],[6,4],[5,5],[5,7],[7,5],[4,8],[8,4],[3,6],[6,3],[3,4],[4,3],[3,3],[2,10],[10,2]];
+    const urbanSizes = [[4,4],[4,6],[6,4],[5,5],[5,7],[7,5],[4,8],[8,4],[3,6],[6,3],[3,4],[4,3],[3,3],[2,10],[10,2],[8,8],[10,10],[12,8],[8,12],[12,12],[16,12],[12,16],[20,20]];
+    // Mix wide sites with affordable small plots so early businesses can still open.
+    const urbanOffset=()=>this.nextPlotId%4===0?15+Math.floor(this.nextPlotId/4)%(urbanSizes.length-15):this.nextPlotId%15;
     const center = this.city.world.spawnCenter;
     if(this.compactPlanning){
       // Keep one outdoor parcel for orchards and crops needed during a full construction queue.
@@ -391,7 +394,7 @@ export class CityDevelopment {
         if(this.createPlot(x,y,8,8,{type:'farm'})){stock=supply();break;}
       }
       // Prefer spaced sites across the available land before filling irregular gaps.
-      const stride=urbanSizes[0][0]+this.plotSpacing;
+      const stride=Math.max(...urbanSizes.map(([width,depth])=>Math.max(width,depth)))+this.plotSpacing;
       const gridRadius=Math.ceil(Math.max(center.x,center.y,this.city.world.width-center.x,this.city.world.height-center.y)/stride),gridTotal=(2*gridRadius+1)**2;
       for(let i=0;i<budget*2&&stock.urban<count;i++){
         const index=(this.compactSpacedPlotCursor||0)%gridTotal;this.compactSpacedPlotCursor=index+1;
@@ -399,7 +402,7 @@ export class CityDevelopment {
         const point=!index?[0,0]:edge===0?[-r+n,-r]:edge===1?[r,-r+n]:edge===2?[r-n,r]:[-r,r-n];
         const x=Math.floor(center.x)+point[0]*stride,y=Math.floor(center.y)+point[1]*stride;
         if(x<1||y<1||x>=this.city.world.width-2||y>=this.city.world.height-2)continue;
-        for(let size=0;size<urbanSizes.length;size++){const [w,d]=urbanSizes[(this.nextPlotId+size)%urbanSizes.length];if(this.createPlot(x,y,w,d)){stock=supply();break;}}
+        for(let size=0;size<urbanSizes.length;size++){const [w,d]=urbanSizes[(urbanOffset()+size)%urbanSizes.length];if(this.createPlot(x,y,w,d)){stock=supply();break;}}
       }
       if(stock.urban>=count&&stock.rural>=ruralTarget)return;
       // Scan every origin from the centre outward so small gaps stay usable.
@@ -411,7 +414,7 @@ export class CityDevelopment {
         const x=Math.floor(center.x)+point[0],y=Math.floor(center.y)+point[1];
         if(x<1||y<1||x>=this.city.world.width-2||y>=this.city.world.height-2)continue;
         let created=null;
-        if(stock.urban<count)for(let size=0;size<urbanSizes.length;size++){const [w,d]=urbanSizes[(this.nextPlotId+size)%urbanSizes.length];created=this.createPlot(x,y,w,d);if(created)break;}
+        if(stock.urban<count)for(let size=0;size<urbanSizes.length;size++){const [w,d]=urbanSizes[(urbanOffset()+size)%urbanSizes.length];created=this.createPlot(x,y,w,d);if(created)break;}
         if(!created&&stock.rural<ruralTarget)created=this.createPlot(x,y,8,8,{type:'farm'});
         if(created)stock=supply();
         if(stock.urban>=count&&stock.rural>=ruralTarget)return;
@@ -435,7 +438,7 @@ export class CityDevelopment {
         if (created) break;
       }
       if (!created && stock.urban < count) {
-        const offset = this.nextPlotId % urbanSizes.length;
+        const offset = urbanOffset();
         for (let i = 0; i < urbanSizes.length; i++) {
           const [width, depth] = urbanSizes[(offset + i) % urbanSizes.length];
           created = this.createPlot(x, y, width, depth);
@@ -489,7 +492,7 @@ export class CityDevelopment {
     width ??= p.width; depth ??= p.depth;
     if(width*depth<MIN_PLOT_CELLS||p.width*p.depth<MIN_PLOT_CELLS)return city.fail('Terrenos e prédios precisam de pelo menos 4 células de área.');
     if ((p.type === 'quarry' && !['quarry','iron_mine','bauxite_mine'].includes(type)) || (p.type==='farm' && type!=='farm')) return null;
-    if (![width, depth].every(Number.isInteger) || width < 1 || depth < 1 || width*depth<MIN_PLOT_CELLS || p.width*p.depth<MIN_PLOT_CELLS || width > p.width || depth > p.depth || (kind==='building' && (width>20 || depth>20 || width*depth>64))) return null;
+    if (![width, depth].every(Number.isInteger) || width < 1 || depth < 1 || width*depth<MIN_PLOT_CELLS || p.width*p.depth<MIN_PLOT_CELLS || width > p.width || depth > p.depth || (kind==='building' && (width>20 || depth>20))) return null;
     if(type==='farm'&&kind==='building'&&(width<2||depth<2))return null;
     const terrain=chooseBuildingSite(city,p.x,p.y,width,depth,{plotId,type:farmSiteType(type,kind),rotation});if(terrain.error)return null;
     floors = kind === 'open-air' ? 1 : floors;

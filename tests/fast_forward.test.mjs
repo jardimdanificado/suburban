@@ -15,22 +15,76 @@ test('occurrences run by time, with stable ordering and future entries retained'
  const q=new OccurrenceQueue();q.schedule(8,'later');q.schedule(3,'first');q.schedule(3,'second');q.schedule(1,'early');
  assert.deepEqual(q.takeUntil(3).map(e=>e.value),['early','first','second']);assert.deepEqual(q.takeUntil(7),[]);assert.deepEqual(q.takeUntil(8).map(e=>e.value),['later']);
 });
-test('ff wakes journeys on deadline, arrival, emergency, map change and return to detailed mode',()=>{
- for(const change of [({city})=>city.minute+=4,({c})=>c.path=[],({c})=>c.needs.food=10,({city})=>city.world.revision++,({city})=>city.fastForward=false]){
+test('ff wakes journeys on deadline, arrival, emergency, changed itinerary and return to detailed mode',()=>{
+ for(const change of [({city})=>city.minute+=4,({c})=>c.path=[],({c})=>c.needs.food=10,({city})=>city.world.revision++,
+   ({c})=>c.targetId=9,({c})=>c.path.at(-1).x++,({c})=>c.jobId=10,({c})=>c.task='social',
+   ({city})=>city.obstacleRevision=1,({city})=>city.fastForward=false]){
   const f=journey();beginFastForwardMinute(f.city);assert.equal(deferFastForwardCitizen(f.city,f.c),false);
   f.city.minute++;beginFastForwardMinute(f.city);assert.equal(deferFastForwardCitizen(f.city,f.c),true);
   change(f);beginFastForwardMinute(f.city);assert.equal(deferFastForwardCitizen(f.city,f.c),false);
  }
 });
 test('children, injuries, custody and dependants retain minute precision',()=>{
- for(const change of [({c})=>c.initialAge=8,({c})=>c.combatInjuries=[{}],({c})=>c.custody={},({city})=>city.childrenOf=()=>[{}]]){
+ for(const change of [({c})=>c.initialAge=8,({c})=>c.combatInjuries=[{}],({c})=>c.custody={},({c})=>c.sharedBoatRide={},
+   ({c})=>c.serviceQueue={},({c})=>c.surrenderedUntil=500,({city})=>city.childrenOf=()=>[{}]]){
   const f=journey();change(f);beginFastForwardMinute(f.city);deferFastForwardCitizen(f.city,f.c);f.city.minute++;beginFastForwardMinute(f.city);assert.equal(deferFastForwardCitizen(f.city,f.c),false);
  }
 });
 test('routine revisions wake at shift boundaries and respond to home/job/map changes',()=>{
  const {city,c}=journey(),old=routineRevision(city,c);assert(nextRoutineReview(city,c,true)>city.minute);
  city.minute=539;assert.equal(nextRoutineReview(city,c,true),540);city.minute=540;assert.notEqual(routineRevision(city,c),old);
- for(const change of [()=>c.jobId=4,()=>c.homeUnitId=2,()=>city.world.revision++]){const previous=routineRevision(city,c);change();assert.notEqual(routineRevision(city,c),previous);}
+ for(const change of [()=>c.jobId=4,()=>c.homeUnitId=2,()=>city.world.revision++,()=>c.businessIds.push(19),
+   ()=>c.entity.x=4,()=>c.indoorLocation={buildingId:7},()=>c.indoorLocation.unitId='bed']){
+   const previous=routineRevision(city,c);change();const next=routineRevision(city,c);
+   assert.notEqual(next,previous);assert.equal(routineRevision(city,c),next);
+ }
+});
+test('an expired journey takes one full pass and rearms while movement continues',()=>{
+ const {city,c}=journey();c.path.unshift({x:3,y:0});
+ const deferred=[];
+ for(let i=0;i<10;i++){
+   if(i===2)c.path.shift();
+   beginFastForwardMinute(city);deferred.push(deferFastForwardCitizen(city,c));city.minute++;
+ }
+ assert.deepEqual(deferred,[false,true,true,true,false,true,true,true,false,true]);
+});
+test('the longer fast-forward interval wakes on an indoor arrival or a change to detailed observation',()=>{
+ const {city,c}=journey();city.fastForward2=true;c.path=[];
+ c.indoorLocation={buildingId:5,targetUnitId:'office',path:[{x:2,y:1,z:3}]};
+ const check=()=>{beginFastForwardMinute(city);return deferFastForwardCitizen(city,c);};
+ assert.equal(check(),false);
+ city.minute+=11;assert.equal(check(),true);
+ city.minute++;assert.equal(check(),false);
+ city.minute++;city.detailedInteriorBuildingId=5;assert.equal(check(),false);
+ city.minute++;city.detailedInteriorBuildingId=null;assert.equal(check(),false);
+ city.minute++;assert.equal(check(),true);
+ c.indoorLocation.path.length=0;c.indoorLocation.unitId='office';assert.equal(check(),false);
+});
+test('the minute loop retries a waiting resident on changed work, location or urgent need',()=>{
+ const city=setup({starter:true,population:24});
+ const c=city.citizens.find(c=>c.initialAge>=18&&!city.politics.officeHolder(c)&&!city.childrenOf(c.id).length);
+ city.fastForward=true;city.fastForward2=true;
+ c.task=null;c.path=[];c._nextTaskAt=0;c._initialTaskStaggerUntil=null;
+ for(const key of Object.keys(c.needs))c.needs[key]=90;
+ const original=city.chooseTask,choices=[];
+ city.chooseTask=function(person,urgent){
+   if(person===c){choices.push(urgent);return;}
+   return original.call(city,person,urgent);
+ };
+ city.stepMinute();assert.deepEqual(choices,[undefined]);
+ city.stepMinute();assert.equal(choices.length,1);
+ c.businessIds.push(city.townhall().id);
+ city.stepMinute();assert.equal(choices.length,2);
+ const tile=city.townhall().door;
+ const destination=city.buildings.map(b=>b.door).find(p=>p&&city.walkable(Math.floor(p.x),Math.floor(p.y))&&
+   (Math.floor(c.entity.x)!==Math.floor(p.x)||Math.floor(c.entity.y)!==Math.floor(p.y)));
+ assert.ok(destination);c.entity.x=destination.x;c.entity.y=destination.y;
+ city.stepMinute();assert.equal(choices.length,3);
+ c.needs.water=3;c.pocket.water=0;
+ city.stepMinute();assert.equal(choices.at(-1),'water');
+ c.needs.water=90;city.stepMinute();assert.equal(choices.at(-1),undefined);
+ c.task='walk';c.path=[{...tile}];city.stepMinute();assert.equal(c._nextTaskAt,0);
+ c.task=null;c.path=[];const before=choices.length;city.stepMinute();assert.equal(choices.length,before+1);
 });
 test('ordinary interior access conserves the physical polyline, destination and reservation',()=>{
  const c={entity:{x:0,y:0},indoorLocation:{position:{x:0,y:0,z:0},path:[{x:3,y:0,z:0},{x:3,y:4,z:0}],targetUnitId:'desk',targetRoomType:'workspace'}};
@@ -97,7 +151,7 @@ test('sleep can accrue event intervals and still ends at exactly eight hours',as
   assert.equal(c.task,null);assert.equal(c.sleep.lastDuration,480);assert.equal(c.sleep.lastWakeAt,480);assert.equal(c.sleep.completed,1);
  }
 });
-test('the ff queue wakes a sleeping resident at the exact end of sleep',()=>{
+test('fast-forward wakes a sleeping resident at the exact end of sleep',()=>{
  const {city,c}=journey();c.task='energy';c.path=[];c.needs.energy=5;c.sleep={active:true,minutes:477,lastMinute:city.minute};
  beginFastForwardMinute(city);assert.equal(deferFastForwardCitizen(city,c),false);
  city.minute++;beginFastForwardMinute(city);assert.equal(deferFastForwardCitizen(city,c),true);

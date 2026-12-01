@@ -18,6 +18,12 @@ export function applyInteriorCutaway(THREE,group,floor=null,hideWalls=false){
   }
   const levels=cells.userData.interiorFloors||[],base=cells.userData.interiorBaseMatrices||[];for(let i=0;i<levels.length;i++){m.copy(base[i]);if(interior){if(levels[i]!==floor||hideWalls)m.scale(hidden);else{m.scale(lowWall);m.elements[13]=floor*CITY_FLOOR_HEIGHT+CITY_FLOOR_HEIGHT*.08;}}cells.setMatrixAt(i,m);}cells.instanceMatrix.needsUpdate=true;
  }
+ const columns=group.userData.interiorColumns;
+ if(columns){
+  const perFloor=columns.userData.columnsPerFloor;
+  columns.count=interior?perFloor:perFloor*group.userData.floorCount;
+  columns.position.y=interior?floor*CITY_FLOOR_HEIGHT:0;
+ }
  const floors=group.userData.interiorFloors,ceilings=group.userData.interiorCeilings;
  if(floors&&floors===ceilings){const levels=floors.userData.interiorFloors,base=floors.userData.interiorBaseMatrices,floorCount=floors.userData.floorInstanceCount;for(let i=0;i<levels.length;i++){m.copy(base[i]);if(interior&&(i>=floorCount||levels[i]!==floor))m.scale(hidden);floors.setMatrixAt(i,m);}floors.instanceMatrix.needsUpdate=true;}
  else{

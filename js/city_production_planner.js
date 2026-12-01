@@ -169,7 +169,7 @@ export function investProductionPlan(economy){
     const ruralAvailable=row.type==='farm'&&city.development.plots.some(p=>p.ownerId==='treasury'&&!p.buildingId&&!p.projectId&&city.development.isFarmPlot(p));
     const kind=row.type==='farm'?(canFarmVertically(row.crop)&&(city.development.compactPlanning&&!pipelineFull||!ruralAvailable)?'vertical-farm':'farm'):['iron_mine','bauxite_mine'].includes(row.type)?'quarry':'urban';
     let lots=lotPools.get(kind);if(lots)return lots;
-    lots=city.development.plots.filter(p=>p.ownerId==='treasury'&&!p.buildingId&&!p.projectId&&(kind==='farm'?city.development.isFarmPlot(p):p.width>=2&&p.depth>=2&&p.width<=8&&p.depth<=8&&(kind==='quarry'?p.type==='quarry':!['farm','quarry'].includes(p.type)))).sort((a,b)=>a.price-b.price||a.id-b.id).slice(0,4);
+    lots=city.development.plots.filter(p=>p.ownerId==='treasury'&&!p.buildingId&&!p.projectId&&(kind==='farm'?city.development.isFarmPlot(p):p.width>=2&&p.depth>=2&&p.width<=20&&p.depth<=20&&(kind==='quarry'?p.type==='quarry':!['farm','quarry'].includes(p.type)))).sort((a,b)=>a.price-b.price||a.id-b.id).slice(0,4);
     lotPools.set(kind,lots);return lots;
   };
   // Commission several distinct initial firms each investment cycle; later expansion remains demand driven.
@@ -194,7 +194,7 @@ export function investProductionPlan(economy){
     if(!lots.length){recordResponse(economy,row,row.type==='farm'?'Aguardando terreno fértil.':'Aguardando terreno urbano.');continue;}
     let selected,accessPending=false;
     for(const lot of lots){
-      const verticalSite=row.type==='farm'&&!city.development.isFarmPlot(lot),width=row.type==='farm'?Math.min(verticalSite?4:20,lot.width):Math.min(row.type==='office_tower'?4:6,lot.width),depth=row.type==='farm'?Math.min(verticalSite?4:20,lot.depth):Math.min(row.type==='office_tower'?4:6,lot.depth),siteType=verticalSite?'building':row.type;
+      const verticalSite=row.type==='farm'&&!city.development.isFarmPlot(lot),width=row.type==='farm'?lot.width:Math.min(12,lot.width),depth=row.type==='farm'?lot.depth:Math.min(12,lot.depth),siteType=verticalSite?'building':row.type;
       const checkKey=`${lot.id}:${siteType}:${width}:${depth}`;
       let check=siteChecks.get(checkKey);
       if(!check){

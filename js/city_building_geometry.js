@@ -78,3 +78,13 @@ export function citizenBuildingSurfaceHeight(building,location,position,ground,v
   if(inside||usingRoom)return visualBase??ground;
   return citizenStairSurfaceHeight(building,position,ground,visualBase);
 }
+
+/** Interior load-bearing columns repeat through floors without consuming a room. */
+export function buildingInteriorColumns(b){
+  if(b.constructionKind==='open-air'||b.width<3||b.depth<3)return [];
+  const axis=length=>{const bays=Math.ceil(length/4);return Array.from({length:bays-1},(_,i)=>Math.round((i+1)*length/bays));};
+  const xs=axis(b.width),ys=axis(b.depth);
+  if(!xs.length)xs.push(Math.floor(b.width/2));
+  if(!ys.length)ys.push(Math.floor(b.depth/2));
+  return xs.flatMap(x=>ys.map(y=>({x,y})));
+}

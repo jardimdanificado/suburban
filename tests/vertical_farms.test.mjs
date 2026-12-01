@@ -79,7 +79,8 @@ test('compact government automatically builds vertical crops but keeps trees out
  assert.equal(city.development.compactPlanning,true);
  const project=city.politics.startPublicWork('farm','alface',{observer:true});
  assert.ok(project,city.lastError);assert.equal(project.kind,'building');assert.equal(project.floors,3);
- assert.ok(project.width<=3&&project.depth<=3);
+ const lot=city.development.plots.find(p=>p.id===project.plotId);
+ assert.equal(project.width,lot.width);assert.equal(project.depth,lot.depth);assert.ok(project.width*project.depth>9);
  const orchard=city.politics.startPublicWork('farm','maca',{observer:true});
  assert.ok(orchard,city.lastError);assert.equal(orchard.kind,'open-air');
  const field=city.politics.startPublicWork('farm','trigo',{observer:true,vertical:false});
@@ -98,7 +99,8 @@ test('private founders prefer vertical farming in compact cities with rural plot
  const city=setup({starter:true,funded:true,population:24}),owner=city.citizens.find(c=>c.fixtureInvestor);
  assert(city.development.plots.some(p=>city.development.isFarmPlot(p)&&!p.buildingId&&!p.projectId));
  const project=city.economy.foundBusiness(owner.id,'farm','alface');
- assert(project,city.lastError);assert.equal(project.kind,'building');assert.equal(project.floors,3);
+ assert(project,city.lastError);assert.equal(project.kind,'building');assert.ok(project.floors>=1&&project.floors<=3);
+ const lot=city.development.plots.find(p=>p.id===project.plotId);assert.equal(project.width,lot.width);assert.equal(project.depth,lot.depth);
 });
 
 test('failed founding refunds the lot and only a successful retry reviews hiring and demand',t=>{

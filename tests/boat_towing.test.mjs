@@ -16,6 +16,22 @@ function fixture({bike=true,boatOnLand=true,kind='canoe'}={}){
 }
 function finish(city,person,max=2000){let modes=new Set(),positions=[];for(let i=0;i<max&&(person.path.length||person.localBoatTrip);i++){modes.add(person.path[0]?.transportMode);advanceLocalBoatTrip(city,person,.05);const boat=city.vehicles.units.get(2);positions.push({x:boat.x,y:boat.y});}assert.equal(person.path.length,0);assert.equal(person.localBoatTrip,null);return {modes,positions};}
 
+test('a walk within the pickup time skips fleet and cargo searches',()=>{
+ const {city,person,boat,goal}=fixture();
+ const values=city.vehicles.units.values.bind(city.vehicles.units);
+ let scans=0;
+ city.vehicles.units.values=()=>{scans++;return values();};
+ for(const maxSeconds of [0,1.5,2])assert.equal(planBoatTrip(city,person.entity,goal,{maxSeconds}),null);
+ assert.equal(scans,0);
+ let lookups=0;
+ city.logistics.shipments.find=()=>{lookups++;return {quantity:20};};
+ assert.ok(planBoatTrip(city,person.entity,goal,{boat,relocate:true}));
+ assert.equal(lookups,0);
+ person.deliveryId=32;
+ assert.equal(planBoatTrip(city,person.entity,goal,{boat,relocate:true}),null);
+ assert.equal(lookups,1);
+});
+
 test('different passenger quotes reuse terrain searches and invalidate them after an obstacle edit',()=>{
  const {city,person,boat,goal}=fixture();
  const getTile=city.world.getTile;let reads=0;

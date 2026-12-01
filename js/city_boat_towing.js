@@ -1,10 +1,19 @@
-import {crossingGroundRoute,planSharedCrossing,joinSharedCrossing,beginSharedCrossing,advanceSharedPassenger,prepareSharedDeparture,syncSharedCrossing,finishSharedCrossing} from './city_boat_crossings.js?v=shared-crossings-1';
+import {CROSSING_RULES,crossingGroundRoute,planSharedCrossing,joinSharedCrossing,beginSharedCrossing,advanceSharedPassenger,prepareSharedDeparture,syncSharedCrossing,finishSharedCrossing} from './city_boat_crossings.js?v=shared-crossings-1';
 import {BOAT_CLASSES} from './boat_types.js?v=local-sea-travel-2';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {canStep,tileHeight,tileAt,roadTravelCost,ROAD_TILES,surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 
 export const BOAT_TOW_RULES=Object.freeze({canoe:{bikes:['bicicleta','bicicleta_carga'],speed:2.8},launch:{bikes:['bicicleta_carga'],speed:1.8}});
 const directions=[[1,0],[0,1],[-1,0],[0,-1]];
+const PICKUP_SECONDS=2;
+function boatLoad(city,person){
+ if(person.deliveryLoad)return Math.max(1,person.deliveryLoad);
+ if(person.deliveryId==null)return 1;
+ return Math.max(1,city.logistics?.shipments?.find(s=>s.id===person.deliveryId)?.quantity||1);
+}
+function approachLowerBound(start,goal,boat){
+ return Math.hypot(start.x-boat.x,start.y-boat.y)/8+Math.hypot(goal.x-boat.x,goal.y-boat.y)/(4*BOAT_CLASSES[boat.boatClass].speed)+PICKUP_SECONDS;
+}
 const water=(city,x,y)=>city.world.getTile(Math.floor(x),Math.floor(y))===TILE_WATER;
 const free=v=>v.active&&!v.scrapped&&!v.worldFleetReserved&&!v.worldMigrationPending&&!v.driverId&&!v.transportCitizenId&&!v.mechanicId&&!v.paintJobId&&!v.serviceBodyId&&!v.policeRecoveryOfficerId&&!v.localTripCitizenId&&!v.fishingCitizenId;
 export function boatAccessAccounts(city,person){return new Set([person.accountId,city.building?.(person.jobId)?.accountId,...(person.businessIds||[]).map(id=>city.building?.(id)?.accountId)].filter(Boolean));}
@@ -164,11 +173,9 @@ function approaches(city,boat,retrieve=false){
  for(const [dx,dy]of directions){const nx=x+dx,ny=y+dy;if(city.walkable(nx,ny)&&tileHeight(tileAt(city.world,nx,ny))<=1.25)result.push({x:nx+.5,y:ny+.5});}
  return result;
 }
-function computeBoatTrip(city,start,goal,{boat:fixedBoat=null,relocate=false,serviceAccountId=null,maxSeconds=Infinity,groundPath=null}={}){
- const person=start.properties?.citizen;if(!city.walkable(Math.floor(goal.x),Math.floor(goal.y))||!person||person.dead||person.localBoatTrip||person.sharedBoatRide||person.mobilityTrip||person.ridingVehicleId||person.boatClass||person.worldBoatCrew||person.custody||person.entity.destroyed)return null;
- const accounts=boatAccessAccounts(city,person);if(serviceAccountId)accounts.add(serviceAccountId);
- const load=Math.max(1,person.deliveryLoad||city.logistics?.shipments?.find(s=>s.id===person.deliveryId)?.quantity||1);
- const units=[...(city.vehicles?.units?.values()||[])],bikes=units.filter(v=>!v.boatClass&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&free(v)&&v.condition>15&&!v.passengerIds?.length&&accounts.has(v.possessorAccountId||v.ownerAccountId)&&['bicicleta','bicicleta_carga'].includes(v.good));
+function computeBoatTrip(city,start,goal,{boat:fixedBoat=null,relocate=false,serviceAccountId=null,maxSeconds=Infinity,groundPath=null},units,accounts,load){
+ if(serviceAccountId)accounts.add(serviceAccountId);
+ const bikes=units.filter(v=>!v.boatClass&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&free(v)&&v.condition>15&&!v.passengerIds?.length&&accounts.has(v.possessorAccountId||v.ownerAccountId)&&['bicicleta','bicicleta_carga'].includes(v.good));
  const boats=(fixedBoat?[fixedBoat]:units.filter(v=>v.boatClass)).filter(v=>Number.isFinite(v.x)&&Number.isFinite(v.y)&&free(v)&&BOAT_CLASSES[v.boatClass]?.capacity>=load&&(v.condition??100)>0&&(water(city,v.x,v.y)||(accounts.has(v.ownerAccountId)||serviceAccountId)&&bikes.some(b=>BOAT_TOW_RULES[v.boatClass]?.bikes.includes(b.good)))).sort((a,b)=>Math.hypot(a.x-start.x,a.y-start.y)-Math.hypot(b.x-start.x,b.y-start.y)).slice(0,16);
  // Connected journeys must save meaningful time, including boarding and launch delays.
  let best=null,bestSeconds=groundPath?Math.min(maxSeconds,boatRouteTime(city,start,groundPath)*.9):maxSeconds;
@@ -177,13 +184,13 @@ function computeBoatTrip(city,start,goal,{boat:fixedBoat=null,relocate=false,ser
   for(const bike of [null,...towBikes]){
    if(relocate&&!bike||bike&&BOAT_CLASSES[boat.boatClass].capacity<Math.max(2,load))continue;
    // The approach alone can disqualify a rig before running a graph search.
-   if(Math.hypot(start.x-boat.x,start.y-boat.y)/8+Math.hypot(goal.x-boat.x,goal.y-boat.y)/(4*BOAT_CLASSES[boat.boatClass].speed)+2>=bestSeconds)continue;
+   if(approachLowerBound(start,goal,boat)>=bestSeconds)continue;
    let prefix=null,prefixSeconds=Infinity,routeBoat=boat;
    for(const approach of approaches(city,boat,!!bike)){
     const toBike=bike?landRoute(city,start,bike,'walk'):[],from=bike||start,toBoat=landRoute(city,from,approach,bike?'cycle':'walk');if(!toBike||!toBoat)continue;
     const pickup=approach.retrieval?approach:boat;
     const trial=[...toBike,...toBoat,...(approach.retrieval||[]),{x:pickup.x,y:pickup.y,transportMode:'pickup',...(water(city,pickup.x,pickup.y)?{boatClass:boat.boatClass}:{})}];
-    const seconds=prefixTime(city,start,[...toBike,...toBoat],boat,bike)+2+(approach.retrieval?prefixTime(city,boat,approach.retrieval.map(p=>({...p,transportMode:'tow'})),boat,bike):Math.hypot(boat.x-approach.x,boat.y-approach.y)/(4*BOAT_CLASSES[boat.boatClass].speed));
+    const seconds=prefixTime(city,start,[...toBike,...toBoat],boat,bike)+PICKUP_SECONDS+(approach.retrieval?prefixTime(city,boat,approach.retrieval.map(p=>({...p,transportMode:'tow'})),boat,bike):Math.hypot(boat.x-approach.x,boat.y-approach.y)/(4*BOAT_CLASSES[boat.boatClass].speed));
     if(seconds<prefixSeconds){prefix=trial;prefixSeconds=seconds;routeBoat=approach.retrieval?{...boat,x:approach.x,y:approach.y}:boat;}
    }
    if(!prefix||prefixSeconds>=bestSeconds)continue;
@@ -207,17 +214,19 @@ function computeBoatTrip(city,start,goal,{boat:fixedBoat=null,relocate=false,ser
 
 const boatPlanCaches=new WeakMap();
 export function planBoatTrip(city,start,goal,options={}){
+ if(options.maxSeconds<=Math.min(PICKUP_SECONDS,CROSSING_RULES.boardingSeconds))return null;
  const person=start.properties?.citizen;
  if(!city.walkable(Math.floor(goal.x),Math.floor(goal.y))||!person||person.dead||person.localBoatTrip||person.sharedBoatRide||person.mobilityTrip||person.ridingVehicleId||person.boatClass||person.worldBoatCrew||person.custody||person.entity.destroyed)return null;
  const shared=!options.boat&&planSharedCrossing(city,start,goal,options.maxSeconds);if(shared)return shared;
- const vehicles=[...(city.vehicles?.units?.values()||[])];if(!options.boat&&!vehicles.some(v=>v.boatClass&&free(v)))return null;
+ const vehicles=[...(city.vehicles?.units?.values()||[])];
+ if(!options.boat&&!vehicles.some(v=>BOAT_CLASSES[v.boatClass]&&free(v)&&approachLowerBound(start,goal,v)<(options.maxSeconds??Infinity)))return null;
  const revision=`${city.minute}:${city.world.revision||0}:${city.structureRevision||0}:${city.obstacleRevision||0}:${city.occupied.size}`;
  let cache=boatPlanCaches.get(city);if(!cache||cache.revision!==revision){cache={revision,paths:new Map()};boatPlanCaches.set(city,cache);}
  const fleet=vehicles.filter(v=>v.boatClass||BOAT_TOW_RULES.canoe.bikes.includes(v.good)).map(v=>`${v.id},${v.good},${v.boatClass},${v.x},${v.y},${v.ownerAccountId},${v.possessorAccountId},${free(v)},${Math.floor(v.condition??100)},${v.passengerIds?.length||0}`).join(';');
- const load=person.deliveryLoad||city.logistics?.shipments?.find(s=>s.id===person.deliveryId)?.quantity||1;
- const key=`${person.id}:${[...boatAccessAccounts(city,person)].join(',')}:${load}:${start.x},${start.y}:${goal.x},${goal.y}:${options.boat?.id}:${options.relocate}:${options.serviceAccountId}:${options.maxSeconds}:${!!options.groundPath}:${fleet}`;
+ const load=boatLoad(city,person),accounts=boatAccessAccounts(city,person);
+ const key=`${person.id}:${[...accounts].join(',')}:${load}:${start.x},${start.y}:${goal.x},${goal.y}:${options.boat?.id}:${options.relocate}:${options.serviceAccountId}:${options.maxSeconds}:${!!options.groundPath}:${fleet}`;
  if(cache.paths.has(key))return cache.paths.get(key)?.slice()||null;
- const path=computeBoatTrip(city,start,goal,options);if(cache.paths.size>=256)cache.paths.delete(cache.paths.keys().next().value);cache.paths.set(key,path);return path?.slice()||null;
+ const path=computeBoatTrip(city,start,goal,options,vehicles,accounts,load);if(cache.paths.size>=256)cache.paths.delete(cache.paths.keys().next().value);cache.paths.set(key,path);return path?.slice()||null;
 }
 
 const position=(city,v,x,y,angle)=>{v.distance=(v.distance||0)+Math.hypot(x-v.x,y-v.y);v.x=x;v.y=y;if(Number.isFinite(angle))v.angle=angle;v.altitude=surfaceElevation(city.world,x,y);if(v.entity){v.entity.x=x;v.entity.y=y;v.entity.altitude=v.altitude;}};
@@ -263,7 +272,7 @@ export function releaseLocalBoatTrip(city,person,cancel=false){
 function startTrip(city,person,plan){
  const boat=city.vehicles.units.get(plan.boatId),bike=plan.bikeId!=null?city.vehicles.units.get(plan.bikeId):null;
  const accounts=boatAccessAccounts(city,person);if(plan.serviceAccountId)accounts.add(plan.serviceAccountId);
- const load=Math.max(bike?2:1,person.deliveryLoad||city.logistics?.shipments?.find(s=>s.id===person.deliveryId)?.quantity||1);
+ const load=Math.max(bike?2:1,boatLoad(city,person));
  if(!boat||!free(boat)||!(BOAT_CLASSES[boat.boatClass]?.capacity>=load)||(boat.condition??100)<=0||bike&&!accounts.has(boat.ownerAccountId)&&!plan.serviceAccountId||Math.hypot(boat.x-plan.boatX,boat.y-plan.boatY)>.1||plan.bikeId!=null&&(!bike||!free(bike)||bike.condition<=15||!accounts.has(bike.possessorAccountId||bike.ownerAccountId)||!BOAT_TOW_RULES[boat.boatClass]?.bikes.includes(bike.good)||Math.hypot(bike.x-plan.bikeX,bike.y-plan.bikeY)>.1))return false;
 
  for(const v of [boat,bike])if(v){v.localTripCitizenId=person.id;v.driverId=person.id;delete v.waterRoute;delete v.waterRouteIndex;}

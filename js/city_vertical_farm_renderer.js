@@ -3,7 +3,7 @@ import {HOUSE_STYLES,architectureFor} from './city_culture.js?v=colonial-colored
 import {createFarmPlants,syncFarmPlants} from './city_farm_renderer.js';
 import {farmCells} from './city_farm_layout.js';
 import {buildingGround} from './city_terrain.js?v=entrance-retaining-clearance-1';
-import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
+import {CITY_FLOOR_HEIGHT,buildingInteriorColumns} from './city_building_geometry.js';
 import {furnitureModel} from './city_furniture_models.js?v=no-beach-towels-1';
 import {roomFurniture} from './city_furniture_catalog.js?v=fast-speeds-1';
 
@@ -11,7 +11,7 @@ import {roomFurniture} from './city_furniture_catalog.js?v=fast-speeds-1';
 export function syncVerticalFarm(renderer,THREE,entity,b,world){
  let group=renderer.cityMeshes.get(b.id);
  const architecture=b.architecture||architectureFor(b.type,b.id,world.seed??0),style=HOUSE_STYLES[architecture]||HOUSE_STYLES.modern;
- const signature=`vertical-farm-2:${architecture}:${b.paintRevision||0}:${b.wallColor??''}:${b.crop}:${b.width}:${b.depth}:${b.floors}:${b.layoutRevision||0}`;
+ const signature=`vertical-farm-3:${architecture}:${b.paintRevision||0}:${b.wallColor??''}:${b.crop}:${b.width}:${b.depth}:${b.floors}:${b.layoutRevision||0}`;
  if(group&&group.userData.signature!==signature){renderer.scene.remove(group);const geometries=new Set(),materials=new Set();group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();renderer.cityMeshes.delete(b.id);group=null;}
  if(!group){
   group=new THREE.Group();group.userData.signature=signature;group.userData.cityBuilding=b;group.userData.floorGroups=[];
@@ -21,6 +21,7 @@ export function syncVerticalFarm(renderer,THREE,entity,b,world){
   const instances=(level,geometry,material,positions)=>{if(!positions.length){geometry.dispose();return;}const mesh=new THREE.InstancedMesh(geometry,material,positions.length);positions.forEach(([x,y,z],i)=>{matrix.makeTranslation(x,y,z);mesh.setMatrixAt(i,matrix);});mesh.receiveShadow=true;mesh.castShadow=true;level.add(mesh);};
   for(let z=0;z<b.floors;z++){
    const level=new THREE.Group(),floorY=z*CITY_FLOOR_HEIGHT;level.position.y=floorY;group.add(level);group.userData.floorGroups.push(level);
+   instances(level,new THREE.BoxGeometry(.18,CITY_FLOOR_HEIGHT,.18),wall,buildingInteriorColumns(b).map(({x,y})=>[x,CITY_FLOOR_HEIGHT/2,y]));
    const slabs=[];for(let y=0;y<b.depth;y++)for(let x=0;x<b.width;x++)if(z===0||x!==stairX||y!==stairY)slabs.push([x+.5,0,y+.5]);
    instances(level,new THREE.BoxGeometry(.99,.1,.99),deck,slabs);
    // Painted masonry piers and cornices match the surrounding city buildings.

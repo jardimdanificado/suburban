@@ -1,3 +1,5 @@
+import {SLEEP_MINUTES} from './city_sleep.js';
+
 // Runtime scheduling stays out of snapshots. Entries are invalidated by changes
 // to the itinerary, job, home, map, or physical condition, and at every hour.
 const schedules = new WeakMap();
@@ -21,10 +23,18 @@ export function reducedCadence(city,owner,key,minMinutes,maxMinutes=minMinutes,s
   old.nextAt=now+minMinutes+offset;return true;
 }
 const TRAVEL_TASKS = new Set(['work','manage','leisure','social','walk','energy','food','water','health','hygiene','toilet']);
-// SPECIAL keys split by frequency: the common personal states are checked by
-// direct property read before the array scan, so the recurring fast-forward
-// pass pays the small list only for citizens in rare missions.
-const COMMON_SPECIAL=['deliveryId','cleaningJobId','informalJobId','conversation','workMeal','mobilityTrip','sharedBoatRide','ridingVehicleId','pregnancy'];
+// Residents on a special assignment need the full minute pass even during travel.
+export function needsMinuteAttention(city,c){
+  return c.deliveryId||c.cleaningJobId||c.informalJobId||c.conversation||c.workMeal||c.mobilityTrip||
+    c.localBoatTrip||c.sharedBoatRide||c.ridingVehicleId||c.fishingJob||c.pregnancy||c.skybridgeTransit||
+    c.worldMigrationPending||c.serviceQueue||
+    c.custody||c.custodyEscort||c.custodyWaterDelivery||c.funeralBodyId||c.graffitiMission||
+    c.policePatrol||c.policeResponse||c.policeInvestigation||c.policeOversight||c.policeAudit||
+    c.policeRestitution||c.policeArrestEscort||c.combatFlee||c.forestryJob||c.mechanicJob||
+    c.paintWorkId||c.workProjectId||c.substanceState?.effects?.length||c.combatInjuries?.length||
+    c.career?.pendingInterview||c.unconsciousUntil>city.minute||c.surrenderedUntil>city.minute||
+    city.childrenOf(c.id).length;
+}
 
 /** A small deterministic min-heap; equal times retain insertion order. */
 export class OccurrenceQueue {
@@ -36,63 +46,77 @@ export class OccurrenceQueue {
 
 export function beginFastForwardMinute(city){
   if(!city.fastForward){schedules.delete(city);return;}
-  let state=schedules.get(city);if(!state){state={queue:new OccurrenceQueue(),people:new Map()};schedules.set(city,state);}
-  for(const entry of state.queue.takeUntil(city.minute))if(state.people.get(entry.value)===entry)state.people.delete(entry.value);
+  if(!schedules.has(city))schedules.set(city,new WeakMap());
 }
 
 // ff skips safe personal passes for four minutes; ff2 widens that event window
 // and also time-slices stable idle adults. Needs are integrated on wake.
 export function deferFastForwardCitizen(city,c){
-  const state=schedules.get(city);if(!city.fastForward||!state)return false;
-  const path=c.indoorLocation?.path?.length?c.indoorLocation.path:c.path,n=c.needs,sleeping=c.task==='energy'&&c.sleep?.active&&!path?.length;
-  const idle=city.fastForward2&&c.task==null&&!path?.length&&c.homeUnitId&&city.minute<(c._nextTaskAt||0)&&c._routineRevision===routineRevision(city,c)&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>45&&!city.urgentNeed(c);
-  // The safe predicate is all pure reads (age() only refreshes deterministic
-  // derived caches), so the terms keep the same result in any order. The
-  // activity gate comes first: most residents in fast-forward fail here and
-  // used to pay the society.age() call before failing. The rare-mission scan
-  // (formerly SPECIAL.some with a closure per candidate) is unrolled to
-  // direct property reads with identical truthiness and short-circuit slot.
-  const traveling=TRAVEL_TASKS.has(c.task)&&(path?.length||sleeping);
-  const safe=!c.entity.destroyed&&c.initialAge>=18&&(traveling||idle)&&!(c.deliveryId||c.cleaningJobId||c.informalJobId||c.conversation||c.workMeal||c.mobilityTrip||c.ridingVehicleId||c.pregnancy||c.skybridgeTransit||c.custody||c.custodyEscort||c.custodyWaterDelivery||c.funeralBodyId||c.graffitiMission||c.policePatrol||c.policeResponse||c.policeInvestigation||c.policeOversight||c.policeAudit||c.policeRestitution||c.policeArrestEscort||c.combatFlee||c.forestryJob||c.mechanicJob||c.paintWorkId||c.workProjectId)&&!c.substanceState?.effects?.length&&!c.combatInjuries?.length&&!c.career?.pendingInterview&&!city.childrenOf(c.id).length&&(city.society?.age?.(c)??c.initialAge)<85&&Number.isFinite(n.food+n.water+n.energy+n.hygiene+n.toilet+n.health)&&(!sleeping||n.energy>1)&&n.food>(sleeping?6:city.fastForward2?35:19)&&n.water>(sleeping?6:city.fastForward2?35:19)&&(sleeping||n.energy>(city.fastForward2?30:13))&&n.hygiene>11&&n.toilet>(sleeping?6:city.fastForward2?30:11)&&n.health>21;
-  // Hour-boundary wakes used to trip every citizen in the same minute and
-  // turn the hour's first worker interval into a 100-300 ms spike. Each
-  // citizen now wakes within the first 8 minutes of the hour on its own line
-  // (id mod 8); shift boundaries, payroll and civic rules are hour-based, so
-  // the couple of minutes of jitter stay inside the same hourly window.
-  if(!safe||(city.minute-(c.id%8))%60===0||city.detailedInteriorBuildingId!=null&&c.indoorLocation?.buildingId===city.detailedInteriorBuildingId){state.people.delete(c);return false;}
-  // The signature used to be rebuilt as an array for every citizen every
-  // minute; compare tokens directly on the stored entry instead.
-  const previous=state.people.get(c);
-  const nextTaskAt=c._nextTaskAt,routineRevisionValue=c._routineRevision,worldRevision=city.world.revision,structureRevision=city.structureRevision;
-  if(previous&&previous.task===c.task&&previous.path===path&&previous.homeUnitId===c.homeUnitId&&previous.jobId===c.jobId&&previous.nextTaskAt===nextTaskAt&&previous.routineRevision===routineRevisionValue&&previous.worldRevision===worldRevision&&previous.structureRevision===structureRevision&&previous.sleeping===sleeping)return true;
-  // Invalidation wakes immediately. The next scheduled check never crosses an
-  // hour boundary, where shifts, payroll and many civic rules can change.
-  const sleepEnd=sleeping?c.sleep.lastMinute+480-c.sleep.minutes:Infinity;
+  if(!city.fastForward)return false;
+  const state=schedules.get(city);if(!state)return false;
+  const indoor=c.indoorLocation,path=indoor?.path?.length?indoor.path:c.path,n=c.needs;
+  const sleeping=c.task==='energy'&&c.sleep?.active&&!path?.length;
+  const traveling=path?.length&&TRAVEL_TASKS.has(c.task);
+  const idle=city.fastForward2&&!c.task&&!path?.length&&c.homeUnitId&&city.minute<c._nextTaskAt&&
+    !c._retryUrgent&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>45&&
+    c._routineRevision===routineRevision(city,c);
+  // Leave enough margin above urgent need thresholds for the next interval.
+  const safe=(traveling||sleeping||idle)&&!c.entity.destroyed&&c.initialAge>=18&&
+    !(city.detailedInteriorBuildingId!=null&&indoor?.buildingId===city.detailedInteriorBuildingId)&&
+    Number.isFinite(n.food+n.water+n.energy+n.hygiene+n.toilet+n.health)&&
+    n.food>(city.fastForward2?35:19)&&n.water>(city.fastForward2?35:19)&&
+    n.energy>(sleeping?1:city.fastForward2?30:13)&&n.hygiene>11&&n.toilet>(city.fastForward2?30:12)&&n.health>21&&
+    !needsMinuteAttention(city,c)&&(city.society?.age?.(c)??c.initialAge)<85;
+  if(!safe){state.delete(c);return false;}
+  const previous=state.get(c),end=path?.at(-1);
+  // Movement consumes the front of the same path. A new endpoint, room or
+  // assignment wakes the resident even if its path array was reused.
+  if(previous&&city.minute<previous.at&&previous.task===c.task&&previous.sleeping===sleeping&&previous.path===path&&
+    previous.endX===end?.x&&previous.endY===end?.y&&previous.endZ===end?.z&&
+    previous.targetId===c.targetId&&previous.buildingId===indoor?.buildingId&&previous.unitId===indoor?.targetUnitId&&
+    previous.homeUnitId===c.homeUnitId&&previous.jobId===c.jobId&&previous.fastForward2===city.fastForward2&&
+    previous.worldRevision===city.world.revision&&previous.structureRevision===city.structureRevision&&
+    previous.obstacleRevision===city.obstacleRevision&&previous.nextTaskAt===c._nextTaskAt&&
+    previous.routineRevision===c._routineRevision)return true;
+  // Expiry and invalidation run a full minute and arm the following check.
+  const sleepEnd=sleeping?c.sleep.lastMinute+SLEEP_MINUTES-c.sleep.minutes:Infinity;
   const at=Math.min(city.minute+(city.fastForward2?12:4),Math.floor(city.minute/60+1)*60,sleepEnd,idle?c._nextTaskAt:Infinity);
-  const entry=state.queue.schedule(at,c);entry.value=c;entry.at=at;entry.sleeping=sleeping;entry.path=path;entry.homeUnitId=c.homeUnitId;entry.jobId=c.jobId;entry.nextTaskAt=nextTaskAt;entry.routineRevision=routineRevisionValue;entry.worldRevision=worldRevision;entry.structureRevision=structureRevision;
-  state.people.set(c,entry);return false;
+  // Every resident is already visited to check for emergencies and arrivals.
+  // Check the deadline there too, without enqueuing another expiry on each wake.
+  const entry=previous||{};
+  entry.at=at;entry.task=c.task;entry.sleeping=sleeping;entry.path=path;
+  entry.endX=end?.x;entry.endY=end?.y;entry.endZ=end?.z;entry.targetId=c.targetId;
+  entry.buildingId=indoor?.buildingId;entry.unitId=indoor?.targetUnitId;
+  entry.homeUnitId=c.homeUnitId;entry.jobId=c.jobId;entry.fastForward2=city.fastForward2;
+  entry.worldRevision=city.world.revision;entry.structureRevision=city.structureRevision;
+  entry.obstacleRevision=city.obstacleRevision;entry.nextTaskAt=c._nextTaskAt;entry.routineRevision=c._routineRevision;
+  if(!previous)state.set(c,entry);
+  return false;
 }
 
 // Repeated low-priority searches become a routine, with an hourly wake and
 // immediate invalidation on a changed job, home, city structure or urgent need.
-// The revision string was rebuilt for every citizen every minute and then
-// discarded; the cache keeps only the last inputs and the resulting string.
+// The token is local to a resident and changes when a decision input changes.
 // A citizen's business list mutates in place by appending, and any removal
 // reassigns a fresh array, so identity plus length detects every change.
 const routineRevisions=new WeakMap();
-// Hourly reviews keep the same wake spread documented at deferFastForwardCitizen.
 export function routineRevision(city,c){
-  const hour=Math.floor((city.minute-(c.id%60))/60);
-  const jobId=c.jobId??null,homeUnitId=c.homeUnitId??null,businessIds=c.businessIds,structureRevision=city.structureRevision,worldRevision=city.world.topologyRevision??city.world.revision;
-  const cached=routineRevisions.get(c);
-  if(cached&&cached.hour===hour&&cached.jobId===jobId&&cached.homeUnitId===homeUnitId&&cached.businessIds===businessIds&&cached.structureRevision===structureRevision&&cached.worldRevision===worldRevision)return cached.value;
-  const value=`${c.jobId}:${c.homeUnitId}:${businessIds.join(',')}:${structureRevision}:${worldRevision}:${hour}`;
-  routineRevisions.set(c,{value,hour,jobId,homeUnitId,businessIds,structureRevision,worldRevision});
+  const hour=Math.floor(city.minute/60),jobId=c.jobId,homeUnitId=c.homeUnitId,businessIds=c.businessIds;
+  const structure=city.structureRevision,terrain=city.world.topologyRevision??city.world.revision,obstacles=city.obstacleRevision;
+  const indoor=c.indoorLocation,x=indoor?null:Math.floor(c.entity.x??0),y=indoor?null:Math.floor(c.entity.y??0);
+  const buildingId=indoor?.buildingId,unitId=indoor?.unitId;
+  const last=routineRevisions.get(c);
+  if(last&&last.hour===hour&&last.jobId===jobId&&last.homeUnitId===homeUnitId&&last.businessIds===businessIds&&
+    last.businessCount===businessIds.length&&last.structure===structure&&last.terrain===terrain&&last.obstacles===obstacles&&
+    last.x===x&&last.y===y&&last.buildingId===buildingId&&last.unitId===unitId)return last.value;
+  const value=(last?.value??0)+1;
+  routineRevisions.set(c,{value,hour,jobId,homeUnitId,businessIds,businessCount:businessIds.length,
+    structure,terrain,obstacles,x,y,buildingId,unitId});
   return value;
 }
 export function nextRoutineReview(city,c,stable,urgent=false){
   const interval=city.fastForward&&!urgent?(city.fastForward2?(stable?120:40):(stable?60:20)):(stable?30:10);
-  // The next review lands on the citizen's own staggered hourly wake instead
-  // of stacking every resident on the same minute.
-  return Math.min(city.minute+interval+c.id%interval,Math.floor((city.minute-(c.id%8))/60+1)*60+(c.id%8));
+  // Spread routine retries within the hour. Changes to shifts and services
+  // take effect at the hour even for residents with a later retry deadline.
+  return Math.min(city.minute+interval+c.id%interval,Math.floor(city.minute/60+1)*60);
 }

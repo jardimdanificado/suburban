@@ -13,8 +13,8 @@ for(const [width,depth] of [[2,10],[10,2],[3,12],[12,3]])test(`elongated ${width
  assert(building,city.lastError);assert.equal(building.width,width);assert.equal(building.depth,depth);
 });
 
-test('elongated building support preserves the 64-cell floor area limit',()=>{
+test('elongated buildings preserve the 20-cell side limit',()=>{
  const city=setup({starter:true,funded:true});
- assert.equal(city.addBuilding('residential',8,8,{width:10,depth:7,floors:1,free:true}),null);
- assert.match(city.lastError,/64 células/);
+ assert.equal(city.addBuilding('residential',8,8,{width:21,depth:7,floors:1,free:true}),null);
+ assert.match(city.lastError,/lados de até 20 células/);
 });

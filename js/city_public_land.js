@@ -3,18 +3,18 @@ const mines=new Set(['quarry','iron_mine','bauxite_mine']);
 const civicMonuments=new Set(['courthouse','police_station','jail','council_chamber','clinic','library']);
 function dimensions(lot,type,vertical=false,compact=false,worldSize=256){
   if(type==='farm'&&!vertical||mines.has(type))return [[lot.width,lot.depth]];
-  if(vertical&&!compact){
-    const raw=[[Math.min(6,lot.width),Math.min(6,lot.depth)],[Math.min(5,lot.width),Math.min(5,lot.depth)],[Math.min(4,lot.width),Math.min(6,lot.depth)],[Math.min(6,lot.width),Math.min(4,lot.depth)],[Math.min(4,lot.width),Math.min(4,lot.depth)],[Math.min(3,lot.width),Math.min(3,lot.depth)],[Math.min(2,lot.width),Math.min(2,lot.depth)]];
+  if(vertical){
+    const raw=[[lot.width,lot.depth],[Math.min(6,lot.width),Math.min(6,lot.depth)],[Math.min(5,lot.width),Math.min(5,lot.depth)],[Math.min(4,lot.width),Math.min(6,lot.depth)],[Math.min(6,lot.width),Math.min(4,lot.depth)],[Math.min(4,lot.width),Math.min(4,lot.depth)],[Math.min(3,lot.width),Math.min(3,lot.depth)],[Math.min(2,lot.width),Math.min(2,lot.depth)]];
     return raw.filter(([w,d],i)=>w*d>=4&&raw.findIndex(([x,y])=>x===w&&y===d)===i);
   }
   if(civicMonuments.has(type)&&worldSize>=128){
     const raw=[[Math.min(5,lot.width),Math.min(4,lot.depth)],[Math.min(4,lot.width),Math.min(5,lot.depth)],[Math.min(4,lot.width),Math.min(4,lot.depth)]];
     return raw.filter(([w,d],i)=>w*d>=16&&raw.findIndex(([x,y])=>x===w&&y===d)===i);
   }
-  const size=4,options=[[Math.min(size,lot.width),Math.min(size,lot.depth)],[Math.min(5,lot.width),Math.min(4,lot.depth)],[Math.min(3,lot.width),Math.min(3,lot.depth)]];
+  const size=12,options=[[Math.min(size,lot.width),Math.min(size,lot.depth)],[Math.min(5,lot.width),Math.min(4,lot.depth)],[Math.min(3,lot.width),Math.min(3,lot.depth)]];
   return options.filter(([w,d],i)=>w*d>=4&&options.findIndex(([x,y])=>x===w&&y===d)===i);
 }
-function compatible(dev,lot,type,vertical=false){return !lot.landingReserved&&!lot.buildingId&&!lot.projectId&&lot.width*lot.depth>=4&&(type==='farm'&&!vertical?dev.isFarmPlot(lot):mines.has(type)?lot.type==='quarry':!['farm','quarry'].includes(lot.type));}
+function compatible(dev,lot,type,vertical=false){return !lot.landingReserved&&!lot.buildingId&&!lot.projectId&&lot.width*lot.depth>=4&&(type==='farm'&&!vertical?dev.isFarmPlot(lot):mines.has(type)?lot.type==='quarry':(vertical?lot.type!=='quarry':!['farm','quarry'].includes(lot.type)));}
 function fit(dev,lot,type,vertical=false){
   const worldSize=Math.max(dev.city?.world?.width||0,dev.city?.world?.height||0);
   for(const [width,depth]of dimensions(lot,type,vertical,dev.compactPlanning,worldSize)){
@@ -49,7 +49,7 @@ export function findPublicBuildingSite(dev,type,{allowPurchase=true,kind=null,pl
   }
   const states=dev.publicLandSearches??={},state=states[category]??={cursor:0,frontierCursor:0},revision=`${city.structureRevision}:${city.world.revision}:${city.world.parkingRevision||0}:${dev.plots.length}:${city.occupied.size}`;
   if((state.nextAt>city.minute||state.exhausted)&&state.revision===revision){report.reason=state.reason||'Procurando novo terreno acessível fora do catálogo atual.';return null;}state.nextAt=city.minute+60;if(state.revision!==revision)state.exhausted=false;state.revision=revision;
-  const worldSize=Math.max(city.world.width,city.world.height),sizes=civicMonuments.has(type)&&worldSize>=128?[[5,4],[4,5],[4,4]]:category==='urban'&&dev.compactPlanning?[[4,4],[4,5],[5,4],[3,4],[4,3],[3,3]]:category==='farm'?[[10,10],[8,8]]:category==='quarry'?[[3,3]]:vertical?[[6,6],[5,5],[4,4],[3,3]]:['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type)?[[4,4],[3,3]]:[[5,4],[4,5],[4,4],[3,3]],center=city.world.spawnCenter||city.spawn;
+  const worldSize=Math.max(city.world.width,city.world.height),sizes=civicMonuments.has(type)&&worldSize>=128?[[5,4],[4,5],[4,4]]:vertical?[[10,10],[8,12],[12,12],[16,12],[8,8],[6,6],[4,4],[3,3]]:category==='urban'&&dev.compactPlanning?[[8,8],[10,10],[12,8],[4,4],[4,5],[5,4],[3,4],[4,3],[3,3]]:category==='farm'?[[10,10],[8,8]]:category==='quarry'?[[3,3]]:['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type)?[[12,12],[10,10],[8,8],[4,4],[3,3]]:[[10,10],[8,8],[5,4],[4,5],[4,4],[3,3]],center=city.world.spawnCenter||city.spawn;
   let attempts=0;
   const attempt=(x,y)=>{
     if(x<1||y<1||x>=city.world.width-2||y>=city.world.height-2)return null;
