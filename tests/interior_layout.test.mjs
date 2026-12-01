@@ -14,6 +14,22 @@ test('layout cache is stable and invalidates when the building layout changes',(
   b.layoutRevision++;assert.notEqual(interiorLayout(b),first);
 });
 
+test('layouts without explicit circulation reuse the walk graph until geometry changes',()=>{
+  const b=building({width:2,depth:8,floors:3});
+  delete b.circulation;
+  for(const unit of b.units)unit.roomType='circulation';
+  const first=interiorLayout(b);
+  assert.equal(interiorLayout(b),first);
+  const start={x:10.5,y:20.5,z:0},target={x:10.5,y:27.5,z:3.6};
+  const path=interiorRoute(b,start,target);
+  assert.ok(path.some(point=>point.z===3.6));
+  const next=interiorRoute(b,start,target);
+  assert.deepEqual(next,path);
+  assert.ok(next.some(point=>path.includes(point)));
+  b.circulation=[{x:0,y:0,z:0}];
+  assert.notEqual(interiorLayout(b),first);
+});
+
 test('positions inside the same blocked quarter-tile keep their own nearest walk nodes',()=>{
   const b=building(),to={x:13.8,y:22.8,z:0};
   const left={x:10.51,y:20.01,z:0},right={x:10.74,y:20.01,z:0};

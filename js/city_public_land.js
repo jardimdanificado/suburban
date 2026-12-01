@@ -5,7 +5,7 @@ const mines=new Set(['quarry','iron_mine','bauxite_mine']);
 function dimensions(lot,type){
  const size=automaticBuildingSize(type,lot);return size?[[size.width,size.depth]]:[];
 }
-function compatible(dev,lot,type,vertical=false){return !lot.landingReserved&&!lot.buildingId&&!lot.projectId&&lot.width*lot.depth>=4&&(type==='farm'&&!vertical?dev.isFarmPlot(lot):mines.has(type)?lot.type==='quarry':(vertical?lot.type!=='quarry':!['farm','quarry'].includes(lot.type)));}
+function compatible(dev,lot,type,vertical=false){return !lot.landingReserved&&!lot.buildingId&&!lot.projectId&&lot.width*lot.depth>=4&&(type==='farm'&&!vertical?dev.isFarmPlot(lot):mines.has(type)?lot.type==='quarry':(vertical||type==='farm_tower'?lot.type!=='quarry':!['farm','quarry'].includes(lot.type)));}
 function fit(dev,lot,type,vertical=false){
   for(const [width,depth]of dimensions(lot,type)){
     if(dev.projects.some(project=>project.service==='road'&&!project.cancelled&&project.status!=='completed'&&project.route?.some(point=>point.x>=lot.x&&point.x<lot.x+width&&point.y>=lot.y&&point.y<lot.y+depth)))continue;
@@ -39,7 +39,7 @@ export function findPublicBuildingSite(dev,type,{allowPurchase=true,kind=null,pl
   }
   const states=dev.publicLandSearches??={},state=states[category]??={cursor:0,frontierCursor:0},revision=`${city.structureRevision}:${city.world.revision}:${city.world.parkingRevision||0}:${dev.plots.length}:${city.occupied.size}`;
   if((state.nextAt>city.minute||state.exhausted)&&state.revision===revision){report.reason=state.reason||'Procurando novo terreno acessível fora do catálogo atual.';return null;}state.nextAt=city.minute+60;if(state.revision!==revision)state.exhausted=false;state.revision=revision;
-  const sizes=type==='farm'?FARM_PLOT_SIZES:category==='quarry'?[[4,4],[3,3]]:[[12,12],[16,12],[20,16],[24,24],[32,32],[10,10],[8,8],[6,6]],center=city.world.spawnCenter||city.spawn;
+  const sizes=['farm','farm_tower'].includes(type)?FARM_PLOT_SIZES:category==='quarry'?[[4,4],[3,3]]:type==='office_tower'?[[4,4],[5,5],[6,6]]:[[6,6],[8,8],[10,10],[12,12],[16,12],[24,24],[32,32],[4,4]],center=city.world.spawnCenter||city.spawn;
   let attempts=0;
   const attempt=(x,y)=>{
     if(x<1||y<1||x>=city.world.width-2||y>=city.world.height-2)return null;

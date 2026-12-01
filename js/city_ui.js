@@ -3,7 +3,7 @@ import {ANIMAL_SPECIES,ANIMAL_GOODS} from './animal_catalog.js';
 import {graffitiSurfaceLabel,graffitiCameraFocus} from './city_graffiti_surfaces.js';
 import {renderMayorCampaign} from './city_mayor_ui.js';
 import {renderFamilyCampaign} from './city_family_ui.js';
-import {isVerticalFarm} from './city_farm_layout.js';
+import {canFarmVertically,isVerticalFarm} from './city_farm_layout.js';
 import {renderCitizenSubstances} from './city_substances_ui.js';
 import {funeralSpec} from './city_funeral_services.js';
 import {artworkParticipants} from './city_art_narratives.js';
@@ -336,7 +336,7 @@ export class CityUI {
       });
       if(!rows.length)p.note('Nenhuma pessoa com estes filtros.');
     } else {
-      const residences=['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'],food=['farm','bakery','market','greengrocer','restaurant','popular_refectory'],services=['cleaner','carrier','lamp_service','paid_toilet','public_toilet','waste_collector'],rows=this.cachedList(`buildings:${business}`,()=>{const rows=(business?city.economy.businesses:city.buildings.filter(b=>!b.entity.destroyed)).filter(b=>this.matches(`${name(b.entity)} ${BUILDING_TYPES[b.type].label} ${CROPS[b.crop]?.label||''}`)).filter(b=>filter==='all'||filter==='residential'&&residences.includes(b.type)||filter==='public'&&!b.ownerId&&!residences.includes(b.type)||filter==='private'&&!!b.ownerId||filter==='food'&&(food.includes(b.type)||INDUSTRIES[b.type]?.category==='food')||filter==='services'&&(services.includes(b.type)||INDUSTRIES[b.type]?.category==='services')||filter==='industry'&&(['builder','quarry','recycler','mill'].includes(b.type)||INDUSTRIES[b.type]?.category==='industry'));
+      const residences=['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'],food=['farm','farm_tower','bakery','market','greengrocer','restaurant','popular_refectory'],services=['cleaner','carrier','lamp_service','paid_toilet','public_toilet','waste_collector'],rows=this.cachedList(`buildings:${business}`,()=>{const rows=(business?city.economy.businesses:city.buildings.filter(b=>!b.entity.destroyed)).filter(b=>this.matches(`${name(b.entity)} ${BUILDING_TYPES[b.type].label} ${CROPS[b.crop]?.label||''}`)).filter(b=>filter==='all'||filter==='residential'&&residences.includes(b.type)||filter==='public'&&!b.ownerId&&!residences.includes(b.type)||filter==='private'&&!!b.ownerId||filter==='food'&&(food.includes(b.type)||INDUSTRIES[b.type]?.category==='food')||filter==='services'&&(services.includes(b.type)||INDUSTRIES[b.type]?.category==='services')||filter==='industry'&&(['builder','quarry','recycler','mill'].includes(b.type)||INDUSTRIES[b.type]?.category==='industry'));
       rows.sort((a,b)=>sort==='cash'?b.balance-a.balance:name(a.entity).localeCompare(name(b.entity),'pt-BR'));return rows;});p.note(`${rows.length} resultados`,C.muted);
       p.rows(rows,b=>p.record(name(b.entity),`${CROPS[b.crop]?.label||BUILDING_TYPES[b.type].label} · ${business?occupiedPositions(city,b)+'/'+b.jobs+' na equipe':b.units.length+' espaços'}`,()=>this.openBuilding(b.id),this.selected?.id===b.id,{value:business?money(b.balance):b.floors+' andares',color:b.active?C.green:residences.includes(b.type)?C.cyan:C.gold}));
       if(!rows.length)p.note('Nenhuma instalação com estes filtros.');
@@ -547,6 +547,20 @@ export class CityUI {
       contextActions(this,p,{business:b});
       if(b.type==='bike_rack'){renderParking(this,p);return;}
       const sediados=city.politics.parties.filter(party=>party.active&&party.headquarters?.buildingId===b.id);if(sediados.length){p.heading('SEDES PARTIDÁRIAS');for(const party of sediados)p.record(party.name,`${party.headquarters.floor+1}º andar · ${party.headquarters.kind==='office'?'Alugado':'Provisório'}`,()=>this.openParty(party.id));}
+      if(b.type==='farm_tower'){
+        p.heading('ANDARES AGRÍCOLAS');p.note('Cada produtor aluga um andar inteiro, escolhe sua cultura e mantém equipe, colheita, estoque e caixa próprios. Árvores e palmeiras precisam de áreas ao ar livre.');
+        const crops=Object.keys(CROPS).filter(canFarmVertically),crop=crops.includes(this.farmTowerCrop)?this.farmTowerCrop:crops.includes('alface')?'alface':crops[0];
+        this.section(p,`farm-crop:${b.id}`,'Escolher cultura',()=>p.buttons(crops.map(key=>({label:CROPS[key].label,selected:key===crop,click:()=>{this.farmTowerCrop=key;}}))));
+        for(const row of officeFloors(city,b)){
+          p.heading(`${row.floor+1}º ANDAR`);p.kv('Aluguel diário',money(row.rent));
+          if(row.tenant){p.record(name(row.tenant.entity),CROPS[row.tenant.crop]?.label||'Produtor agrícola',()=>this.openBuilding(row.tenant.id));continue;}
+          p.note('Disponível para cultivo');const founders=city.citizens.filter(c=>city.politics.canOwnBusiness(c)&&c.balance>=(ownsOfficeTower(b,c)?0:Math.max(city.currency.price(100),row.rent))+city.currency.price(20000)).sort((a,d)=>d.balance-a.balance).slice(0,8);
+          for(const founder of founders)p.button(`ALUGAR · ${name(founder.entity)} · ${CROPS[crop].label}`,()=>{const result=city.economy.rentFarmFloor(b.id,row.floor,founder.id,crop);this.notice=result===true?'Locação enviada à simulação.':result?'Andar agrícola alugado.':city.lastError||'Não foi possível alugar o andar.';});
+        }
+      }
+      if(b.type==='farm'&&!b.officeTenantOf&&b.constructionKind==='open-air'&&canFarmVertically(b.crop)){
+        p.button('AMPLIAR PARA EMPRESARIAL AGRÍCOLA · 3 ANDARES',()=>{const result=city.economy.upgradeFarm(b.id,3);this.notice=result===true?'Conversão enviada à simulação.':result?'Obra de conversão contratada; materiais e trabalho são necessários.':city.lastError||'Não foi possível contratar a conversão.';});
+      }
       if(b.type==='office_tower'){
         p.heading('ANDARES EMPRESARIAIS');p.note('Cada empresa aluga um andar inteiro e mantém equipe, caixa e atividades próprias.');
         for(const row of officeFloors(city,b)){p.heading(`${row.floor+1}º ANDAR`);p.kv('Aluguel diário',money(row.rent));if(row.tenant){const tenantName=row.tenant.entity?.properties?.name||city.accountName(row.tenant.accountId);p.record(tenantName,row.tenant.partyId?'Sede partidária':'Empresa locatária',()=>row.tenant.partyId?this.openParty(row.tenant.partyId):this.openBuilding(row.tenant.id));const lease=b.officeLeases?.find(l=>l.buildingId===row.tenant.id&&l.status==='active');if(lease?.arrears)p.kv('Aluguel atrasado',money(lease.arrears));}else{p.note('Disponível para aluguel');this.section(p,`rent-office:${b.id}:${row.floor}`,'Fundar empresa neste andar',()=>{const type=this.officeBusinessType||'newsroom';p.buttons([...OFFICE_BUSINESSES].map(t=>({label:city.buildingTypes[t].label,selected:t===type,click:()=>{this.officeBusinessType=t;}})));const founders=city.citizens.filter(c=>!c.entity.destroyed&&city.politics.canOwnBusiness(c)&&c.balance>=(ownsOfficeTower(b,c)?0:Math.max(city.currency.price(100),row.rent))+city.currency.price(20000)).sort((a,d)=>Number(ownsOfficeTower(b,d))-Number(ownsOfficeTower(b,a))||d.balance-a.balance).slice(0,8);if(!founders.length)p.note('Nenhum fundador tem saldo para o primeiro aluguel e capital.');for(const founder of founders)p.button(`${name(founder.entity)} · ${money(founder.balance)}`,()=>{const result=city.economy.rentOffice(b.id,row.floor,type,founder.id);this.notice=result===true?'Locação enviada à simulação.':result?'Andar alugado.':city.lastError||'Não foi possível alugar o andar.';});});}}

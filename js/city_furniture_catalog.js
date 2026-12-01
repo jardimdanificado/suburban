@@ -53,7 +53,7 @@ export function roomFurniture(b,u){
   if(u.x===localX&&u.y===localY){roomCaches.set(u,{key,items:[]});return [];}
  }
  const items=[],add=(type,x,y,label,extra={})=>{const size=FURNITURE_FOOTPRINTS[type]||[.42,.32],f={id:`furniture:${u.id}:${type}:${items.length}`,unitId:u.id,roomType:u.roomType,type,x:u.x+x,y:u.y+y,z:u.z,label,footprint:{width:size[0],depth:size[1]},visualScale:.8,...extra};items.push(f);return f;},chair=(x,y,fx,fy,label='Cadeira')=>add('chair',x,y,label,{seated:true,visualScale:.62,facing:{x:u.x+fx,y:u.y+fy}});
- if(b.type==='farm'&&b.constructionKind==='building'&&u.roomType==='workspace'){add('planter',.35,.5,'Canteiro de cultivo',{workstation:true,requiresSeat:false,footprint:{width:.4,depth:.72}});roomCaches.set(u,{key,items});return items;}
+ if(['farm','farm_tower'].includes(b.type)&&b.constructionKind==='building'&&u.roomType==='workspace'){add('planter',.35,.5,'Canteiro de cultivo',{workstation:true,requiresSeat:false,footprint:{width:.4,depth:.72}});roomCaches.set(u,{key,items});return items;}
  if(u.roomType==='bedroom'){add('bed',.25,.18,'Beliche familiar · dois leitos',{sleeping:true,bunk:true,capacity:2,visualScale:.55});add('bed',.75,.18,'Beliche familiar · dois leitos',{sleeping:true,bunk:true,capacity:2,visualScale:.55});add('chest',.16,.68,'Baú de roupas e itens',{storage:'clothes'});add('fridge',.84,.68,'Geladeira doméstica',{storage:'food'});if(HOUSING_FURNITURE_TYPES.has(b.type)){add('crib',.5,.82,'Berço',{childOnly:true,visualScale:.62,footprint:{width:.36,depth:.28}});chair(.5,.5,.6,.75,'Cadeira de cuidado e visita');}}
  else if(u.roomType==='cell'){add('cot',.28,.55,'Catre da cela',{sleeping:true});add('toilet',.76,.72,'Sanitário da cela',{seated:true});add('tray_table',.75,.22,'Mesa rebatível da cela');add('chest',.2,.84,'Armário da cela');}
  else if(u.roomType==='bathroom'){add('toilet',.68,.16,'Vaso sanitário',{seated:true,facing:{x:u.x+.68,y:u.y+.41}});add('sink',.24,.25,'Lavatório');add('shower',.5,.5,'Área de banho');add('cleaning_kit',.2,.55,'Armário de limpeza');}
@@ -147,7 +147,7 @@ function buildFurnitureInteraction(b,u,kind,slot,task,items){
 }
 
 export function roomFurnitureForCity(city,b,u){
- const tenant=b.type==='office_tower'&&city?.accounts.get(u.occupantId);
+ const tenant=['office_tower','farm_tower'].includes(b.type)&&city?.accounts.get(u.occupantId);
  if(tenant?.officeTenantOf===b.id){const actual=tenant.units.find(room=>room.x===u.x&&room.y===u.y&&room.z===u.z);if(actual)return roomFurniture(tenant,actual);}
  return roomFurniture(b,u);
 }

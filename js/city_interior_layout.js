@@ -7,6 +7,7 @@ const layouts=new WeakMap();
 const keyOf=(x,y,z)=>`${x},${y},${z}`;
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const ROUTE_CACHE_LIMIT=512;
+const NO_CELLS=Object.freeze([]);
 export const INTERIOR_ROOM_PROFILES=Object.freeze({
   bedroom:{interaction:'rest',furniture:'bed'},bathroom:{interaction:'toilet',furniture:'toilet-sink',capacity:1},
   dining:{interaction:'eat',furniture:'table-seats',capacity:4},laundry:{interaction:'wash',furniture:'washer'},
@@ -18,14 +19,18 @@ export const INTERIOR_ROOM_PROFILES=Object.freeze({
 export function interiorStairAxis(building){return building.depth>=building.width?'y':'x';}
 
 export function interiorLayout(building){
-  const cached=layouts.get(building),units=building.units||[],circulation=building.circulation||[];
-  if(cached&&cached.revision===(building.layoutRevision||0)&&cached.units===units&&cached.circulation===circulation&&cached.width===building.width&&cached.depth===building.depth&&cached.floors===building.floors&&cached.rotation===(building.rotation||0))return cached.layout;
-  const nodes=new Map(),byFloor=Array.from({length:building.floors||1},()=>[]),unitsByCell=new Map((building.units||[]).map(u=>[keyOf(u.x,u.y,u.z),u]));
-  for(const unit of building.units||[]){
+  const cached=layouts.get(building),units=building.units||NO_CELLS,circulation=building.circulation||NO_CELLS;
+  const {width,depth,floors,type,entity,door}=building,rotation=building.rotation||0,revision=building.layoutRevision||0;
+  if(cached&&cached.revision===revision&&cached.units===units&&cached.unitCount===units.length&&
+    cached.circulation===circulation&&cached.circulationCount===circulation.length&&cached.type===type&&
+    cached.width===width&&cached.depth===depth&&cached.floors===floors&&cached.rotation===rotation&&
+    cached.x===entity.x&&cached.y===entity.y&&cached.doorX===door?.x&&cached.doorY===door?.y)return cached.layout;
+  const nodes=new Map(),byFloor=Array.from({length:floors||1},()=>[]),unitsByCell=new Map(units.map(u=>[keyOf(u.x,u.y,u.z),u]));
+  for(const unit of units){
     const key=keyOf(unit.x,unit.y,unit.z),node={key,x:unit.x,y:unit.y,z:unit.z,kind:'room',unitId:unit.id,roomType:unit.roomType};
     nodes.set(key,node);byFloor[unit.z]?.push(node);
   }
-  for(const cell of building.circulation||[]){
+  for(const cell of circulation){
     const key=keyOf(cell.x,cell.y,cell.z);if(nodes.has(key))continue;
     const node={key,x:cell.x,y:cell.y,z:cell.z,kind:'circulation'};nodes.set(key,node);byFloor[cell.z]?.push(node);
   }
@@ -57,7 +62,9 @@ export function interiorLayout(building){
   // Refined quarter-tile navigation adds real furniture footprints to the
   // room graph. The coarse graph above remains useful for floor/room lookup;
   // paths use only walk nodes and never cut through a declared prop volume.
-  const walkNodes=new Map(),walkNodesByFloor=Array.from({length:building.floors||1},()=>[]),walkNeighbors=new Map(),walkBlocked=new Set(),scale=4;
+  const walkNodes=new Map(),walkNodesByFloor=Array.from({length:floors||1},()=>[]),walkBlocked=new Set(),scale=4;
+  const walkWidth=width*scale,walkDepth=depth*scale,walkArea=walkWidth*walkDepth;
+  const walkGrid=new Array(walkArea*(floors||1)),walkLinks=new Uint8Array(walkGrid.length);
   for(let z=0;z<(building.floors||1);z++)for(let y=0;y<building.depth;y++)for(let x=0;x<building.width;x++){
     const unit=unitsByCell.get(keyOf(x,y,z));
     if(unit)for(const item of roomFurniture(building,unit)){
@@ -70,7 +77,7 @@ export function interiorLayout(building){
   // by a decorative workstation would create a phantom connected floor graph.
   const stairTileX=Math.floor(building.width/2),stairTileY=Math.floor(building.depth/2),gridStairX=stairTileX*scale+Math.floor(scale/2),gridStairY=stairTileY*scale+Math.floor(scale/2);
   if((building.floors||1)>1)for(let z=0;z<(building.floors||1);z++)walkBlocked.delete(`${gridStairX},${gridStairY},${z}`);
-  const door=building.door;if(door){const sideDistances=[['left',Math.abs(door.x-building.entity.x)],['right',Math.abs(door.x-(building.entity.x+building.width))],['north',Math.abs(door.y-building.entity.y)],['south',Math.abs(door.y-(building.entity.y+building.depth))]],side=sideDistances.sort((a,b)=>a[1]-b[1])[0][0];
+  if(door){const sideDistances=[['left',Math.abs(door.x-building.entity.x)],['right',Math.abs(door.x-(building.entity.x+building.width))],['north',Math.abs(door.y-building.entity.y)],['south',Math.abs(door.y-(building.entity.y+building.depth))]],side=sideDistances.sort((a,b)=>a[1]-b[1])[0][0];
     // Only the actual ground-floor doorway is an opening in the exterior wall.
     // Keep furniture solid beyond that threshold; routes must go around it.
     for(let offset=0;offset<=1;offset++){
@@ -90,17 +97,30 @@ export function interiorLayout(building){
     }
   }
   for(let z=0;z<(building.floors||1);z++)for(let y=0;y<building.depth*scale;y++)for(let x=0;x<building.width*scale;x++){
-    const tileX=Math.floor(x/scale),tileY=Math.floor(y/scale),key=`${x},${y},${z}`;if(walkBlocked.has(key))continue;
-    const node={key,x:building.entity.x+(x+.5)/scale,y:building.entity.y+(y+.5)/scale,z:z*CITY_FLOOR_HEIGHT,localX:x,localY:y,floor:z};walkNodes.set(key,node);walkNodesByFloor[z].push(node);
+    const key=`${x},${y},${z}`;if(walkBlocked.has(key))continue;
+    const index=z*walkArea+y*walkWidth+x;
+    const node={key,index,x:entity.x+(x+.5)/scale,y:entity.y+(y+.5)/scale,z:z*CITY_FLOOR_HEIGHT,localX:x,localY:y,floor:z};
+    walkGrid[index]=node;walkNodes.set(key,node);walkNodesByFloor[z].push(node);
   }
+  // Keep the same right, left, south, north, down, up order as the walk graph.
+  // Bit masks give route searches the same edges without per-cell string lists.
+  const walkOffsets=[1,-1,walkWidth,-walkWidth,-walkArea,walkArea];
   for(const node of walkNodes.values()){
-    const adjacent=[];for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const key=`${node.localX+dx},${node.localY+dy},${node.floor}`;if(walkNodes.has(key))adjacent.push(key);}walkNeighbors.set(node.key,adjacent);
+    const {index,localX:x,localY:y}=node;
+    if(x+1<walkWidth&&walkGrid[index+1])walkLinks[index]|=1;
+    if(x>0&&walkGrid[index-1])walkLinks[index]|=2;
+    if(y+1<walkDepth&&walkGrid[index+walkWidth])walkLinks[index]|=4;
+    if(y>0&&walkGrid[index-walkWidth])walkLinks[index]|=8;
+    if(x===gridStairX&&y===gridStairY){
+      if(walkGrid[index-walkArea])walkLinks[index]|=16;
+      if(walkGrid[index+walkArea])walkLinks[index]|=32;
+    }
   }
-  for(let z=0;z<(building.floors||1)-1;z++){
-    const lower=`${gridStairX},${gridStairY},${z}`,upper=`${gridStairX},${gridStairY},${z+1}`;
-    if(walkNodes.has(lower)&&walkNodes.has(upper)){walkNeighbors.get(lower).push(upper);walkNeighbors.get(upper).push(lower);}
-  }
-  const layout={nodes,neighbors,byFloor,stairKeys,routes:new Map(),walkRoutes:new Map(),nearestWalkNodes:new Map(),walkNodes,walkNodesByFloor,walkNeighbors,scale};layouts.set(building,{revision:building.layoutRevision||0,units,circulation,width:building.width,depth:building.depth,floors:building.floors,rotation:building.rotation||0,layout});return layout;
+  const layout={nodes,neighbors,byFloor,stairKeys,routes:new Map(),walkRoutes:new Map(),nearestWalkNodes:new Map(),
+    walkNodes,walkNodesByFloor,walkGrid,walkLinks,walkOffsets,scale};
+  layouts.set(building,{revision,units,unitCount:units.length,circulation,circulationCount:circulation.length,
+    width,depth,floors,type,rotation,x:entity.x,y:entity.y,doorX:door?.x,doorY:door?.y,layout});
+  return layout;
 }
 
 const worldPoint=(building,node)=>{const offset=(node.stair||node.kind!=='room')?0.5:0.18;return {x:building.entity.x+node.x+offset,y:building.entity.y+node.y+offset,z:node.z*CITY_FLOOR_HEIGHT};};
@@ -117,6 +137,46 @@ function nearestNode(layout,building,point,z=null){
   return best;
 }
 
+function findWalkNodes(layout,start,goal,target,targetFloor){
+  const {walkGrid,walkLinks,walkOffsets}=layout;
+  const search=layout.walkSearch??={
+    parents:new Int32Array(walkGrid.length),seen:new Uint32Array(walkGrid.length),
+    queue:new Int32Array(walkGrid.length),generation:0,
+  };
+  const {parents,seen,queue}=search;
+  search.generation=(search.generation+1)>>>0;
+  if(!search.generation){seen.fill(0);search.generation=1;}
+  const mark=search.generation;
+  let tail=1;
+  queue[0]=start;seen[start]=mark;parents[start]=-1;
+  for(let head=0;head<tail&&seen[goal]!==mark;head++){
+    const index=queue[head],links=walkLinks[index];
+    for(let direction=0;direction<walkOffsets.length;direction++){
+      if(!(links&(1<<direction)))continue;
+      const next=index+walkOffsets[direction];
+      if(seen[next]===mark)continue;
+      seen[next]=mark;parents[next]=index;queue[tail++]=next;
+      if(next===goal)break;
+    }
+  }
+  if(seen[goal]!==mark){
+    // Try the nearest reachable point in the requested floor, preserving
+    // discovery order when two nodes are equally close.
+    goal=-1;let distance=Infinity;
+    for(let i=0;i<tail;i++){
+      const node=walkGrid[queue[i]];
+      if(targetFloor!=null&&node.floor!==targetFloor)continue;
+      const candidate=(node.x-target.x)**2+(node.y-target.y)**2+((node.z-(target.z||0))*1.3)**2;
+      if(candidate<distance){goal=queue[i];distance=candidate;}
+    }
+  }
+  if(goal<0)return null;
+  const indexes=[];
+  for(let index=goal;index>=0;index=parents[index])indexes.push(index);
+  indexes.reverse();
+  return indexes;
+}
+
 export function interiorRoute(building,from,to){
   const outside=from.x<building.entity.x||from.x>=building.entity.x+building.width||from.y<building.entity.y||from.y>=building.entity.y+building.depth;
   if(outside&&(from.z||0)<CITY_FLOOR_HEIGHT/2){
@@ -130,19 +190,19 @@ export function interiorRoute(building,from,to){
   const layout=interiorLayout(building),floors=building.floors||1,scale=layout.scale,roofTarget=to.z!=null&&Math.floor(to.z/CITY_FLOOR_HEIGHT)>=floors;
   // The nearest walkable node inside a blocked cell depends on the exact
   // position. Both candidate collections keep floor-major order for ties.
-  const keyAt=p=>{
+  const directNode=p=>{
     const floor=Math.max(0,Math.min(floors-1,Math.round((p.z||0)/CITY_FLOOR_HEIGHT)));
     const x=Math.max(0,Math.min(building.width*scale-1,Math.floor((p.x-building.entity.x)*scale)));
     const y=Math.max(0,Math.min(building.depth*scale-1,Math.floor((p.y-building.entity.y)*scale)));
-    return `${x},${y},${floor}`;};
+    return layout.walkGrid[(floor*building.depth*scale+y)*building.width*scale+x];};
   const nearest=(p,floor=null)=>{
-    const direct=layout.walkNodes.get(keyAt(p));
-    if(direct&&(floor==null||direct.floor===floor))return direct.key;
+    const direct=directNode(p);
+    if(direct&&(floor==null||direct.floor===floor))return direct.index;
     const cache=layout.nearestWalkNodes,key=`${p.x},${p.y},${p.z||0}:${floor}`;
     if(cache.has(key))return cache.get(key);
     let best=null,distance=Infinity;
-    const candidates=floor==null?layout.walkNodes.values():layout.walkNodesByFloor[floor]||[];
-    for(const node of candidates){const d=(node.x-p.x)**2+(node.y-p.y)**2+((node.z-(p.z||0))*1.3)**2;if(d<distance){best=node.key;distance=d;}}
+    const candidates=floor==null?layout.walkNodes.values():layout.walkNodesByFloor[floor]||NO_CELLS;
+    for(const node of candidates){const d=(node.x-p.x)**2+(node.y-p.y)**2+((node.z-(p.z||0))*1.3)**2;if(d<distance){best=node.index;distance=d;}}
     if(cache.size>=ROUTE_CACHE_LIMIT)cache.delete(cache.keys().next().value);
     cache.set(key,best);
     return best;
@@ -150,16 +210,18 @@ export function interiorRoute(building,from,to){
   const targetFloor=roofTarget?floors-1:to.z!=null?Math.round(to.z/CITY_FLOOR_HEIGHT):null;
   const start=nearest(from);
   const wantedGoal=roofTarget?nearest({x:building.entity.x+(Math.floor(building.width/2)+.5),y:building.entity.y+(Math.floor(building.depth/2)+.5),z:(floors-1)*CITY_FLOOR_HEIGHT},floors-1):nearest(to,targetFloor);
-  if(!start||!wantedGoal)return null;
-  const requestedKey=`${start}>${wantedGoal}`;let keys=layout.routes.get(requestedKey),goal=wantedGoal;
-  if(!keys){const previous=new Map([[start,null]]),queue=[start];let reached=start===goal;for(let head=0;head<queue.length&&!reached;head++){const key=queue[head];for(const next of layout.walkNeighbors.get(key)||[])if(!previous.has(next)){previous.set(next,key);queue.push(next);if(next===goal){reached=true;break;}}}
-    if(!previous.has(goal)){let best=null,distance=Infinity;for(const key of previous.keys()){const node=layout.walkNodes.get(key);if(targetFloor!=null&&node.floor!==targetFloor)continue;const d=(node.x-to.x)**2+(node.y-to.y)**2+((node.z-(to.z||0))*1.3)**2;if(d<distance){best=key;distance=d;}}goal=best;}
-    if(!goal||!previous.has(goal))return null;keys=[];for(let key=goal;key!==null;key=previous.get(key))keys.push(key);keys.reverse();const routeKey=`${start}>${goal}`;layout.routes.set(routeKey,keys);if(layout.routes.size>ROUTE_CACHE_LIMIT)layout.routes.delete(layout.routes.keys().next().value);
+  if(start==null||wantedGoal==null)return null;
+  const requestedKey=`${start}>${wantedGoal}`;let indexes=layout.routes.get(requestedKey),goal=wantedGoal;
+  if(!indexes){
+    indexes=findWalkNodes(layout,start,goal,to,targetFloor);if(!indexes)return null;
+    goal=indexes.at(-1);
+    layout.routes.set(`${start}>${goal}`,indexes);
+    if(layout.routes.size>ROUTE_CACHE_LIMIT)layout.routes.delete(layout.routes.keys().next().value);
   }
   const inside=p=>p.x>=building.entity.x&&p.x<building.entity.x+building.width&&p.y>=building.entity.y&&p.y<building.entity.y+building.depth;
   const routeKey=`${start}>${goal}`;let stairPath=layout.walkRoutes.get(routeKey);
   if(!stairPath){
-    const route=keys.map(key=>{const p=layout.walkNodes.get(key);return {x:p.x,y:p.y,z:p.z};});
+    const route=indexes.map(index=>{const p=layout.walkGrid[index];return {x:p.x,y:p.y,z:p.z};});
     // Cache the compressed, stair-expanded path. Callers receive their own
     // array below, so shifting waypoints never mutates this shared geometry.
     const compressed=[];for(let i=0;i<route.length;i++){const prev=route[i-1],cur=route[i],next=route[i+1];if(!prev||!next||prev.z!==cur.z||next.z!==cur.z||((cur.x-prev.x)*(next.y-cur.y)!==(cur.y-prev.y)*(next.x-cur.x)))compressed.push(cur);}

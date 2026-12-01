@@ -1,0 +1,69 @@
+import {canFarmVertically,farmFootprintAllowed} from './city_farm_layout.js';
+import {officeFloors,rentOffice,createMunicipalOffice,setupOfficeTower} from './city_offices.js?v=office-demand-rollout-1';
+import {buildingInteriorEntrance} from './city_building_geometry.js';
+import {finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
+
+export function rentFarmFloor(city,towerId,floor,founderId,crop){
+ return rentOffice(city,towerId,floor,'farm',founderId,crop);
+}
+export function rentAvailableFarmFloor(city,founder,crop){
+ if(!canFarmVertically(crop))return null;
+ for(const tower of city.economy.businesses)if(tower.type==='farm_tower'){
+  for(const row of officeFloors(city,tower))if(!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent)){
+   const own=!tower.municipal&&tower.ownerId===founder.id,cost=(own?0:Math.max(city.currency.price(100),row.rent))+city.currency.price(20000);
+   if(founder.balance<cost)continue;
+   const farm=rentFarmFloor(city,tower.id,row.floor,founder.id,crop);if(farm)return farm;
+  }
+ }
+ return null;
+}
+export function createPublicFarmFloor(city,crop,budget=city.currency.price(100000)){
+ if(!canFarmVertically(crop)||city.treasury<city.welfare.conditions().reserve+budget)return null;
+ for(const tower of city.economy.businesses)if(tower.type==='farm_tower'&&tower.municipal){
+  const row=officeFloors(city,tower).find(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent));
+  if(row)return createMunicipalOffice(city,tower,row.floor,'farm',budget,crop);
+ }
+ return null;
+}
+export function beginFarmTowerUpgrade(city,accountId,buildingId,{floors=3}={},rules){
+ const farm=city.building(buildingId),development=city.development;
+ if(!farm||farm.entity.destroyed||farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||!canFarmVertically(farm.crop)||!farmFootprintAllowed(farm.width,farm.depth)||!Number.isInteger(floors)||floors<2||floors>8||!farm.units.every(u=>u.ownerId===accountId)||development.projects.some(p=>p.buildingId===farm.id&&!p.cancelled&&p.status!=='completed'))return city.fail('Escolha uma fazenda própria ao ar livre, sem árvores e sem obra em andamento.');
+ const builder=development.selectBuilder(accountId,farm.door),cells=farm.width*farm.depth*floors;
+ const project=development.registerService(accountId,builder,{service:'expansion',type:'farm_tower',farmTowerUpgrade:true,name:`Empresarial agrícola em ${farm.entity.properties.name}`,buildingId:farm.id,plotId:farm.plotId,baseFloors:farm.floors,targetFloors:floors,floors,width:farm.width,depth:farm.depth,door:{...farm.door},stone:cells*rules.stonePerCell,requiredLabor:cells*rules.laborPerCell,fee:cells*city.currency.price(rules.constructionFeePerCell)});
+ if(project){const lot=development.plots.find(p=>p.id===farm.plotId);if(lot)lot.projectId=project.id;}
+ return project;
+}
+
+/** Retain the farmer's identity, stocks and crop progress while adding a landlord shell. */
+export function completeFarmTowerUpgrade(city,project){
+ const farm=city.building(project.buildingId);
+ if(!farm||farm.entity.destroyed||farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||farm.floors!==project.baseFloors||!canFarmVertically(farm.crop)||!farm.units.every(u=>u.ownerId===project.accountId))return null;
+ const spec=city.buildingTypes.farm_tower,entity=city.createEntity({x:farm.entity.x,y:farm.entity.y,properties:{name:city.life.buildingName(spec.label),species:'city-building',render:{color:spec.color,style:'farm_tower'}}});
+ const tower={id:entity.id,entity,type:'farm_tower',constructionKind:'building',rotation:farm.rotation,width:farm.width,depth:farm.depth,floors:project.targetFloors,color:spec.color,condition:100,units:[],balance:0,workers:[],terrain:{...farm.terrain},door:{...farm.door},accessPath:farm.accessPath,architecture:farm.architecture,plotId:farm.plotId};
+ city.reputation.setup(tower);city.economy.setupBuilding(tower);tower.accountId=`business:${tower.id}`;entity.properties.cityBuilding=tower;
+ tower.active=true;tower.municipal=!!farm.municipal;tower.ownerId=farm.ownerId;tower.foundedAt=city.minute;
+ city.accounts.set(tower.accountId,tower);city.buildings.push(tower);city.buildingsById.set(tower.id,tower);
+ for(let z=0;z<tower.floors;z++)city.housing.addFloor(tower,z,project.accountId);
+ city.sanitation.setupBuilding(tower);city.sanitation.setupBusinessRooms(tower);setupOfficeTower(city,tower);
+ const ground=new Map(tower.units.filter(u=>u.z===0).map(u=>[`${u.x},${u.y}`,u])),oldUnits=farm.units;
+ farm.units=oldUnits.filter(u=>ground.has(`${u.x},${u.y}`));
+ for(const unit of oldUnits)if(!ground.has(`${unit.x},${unit.y}`))city.units.delete(unit.id);
+ const retained=new Set(farm.units.map(u=>u.id));
+ farm.fields=(farm.fields||[]).flatMap(field=>{
+  const indexes=field.unitIds.map((id,index)=>retained.has(id)?index:-1).filter(i=>i>=0);if(!indexes.length)return [];
+  const ratio=indexes.length/field.unitIds.length,copy={...field,unitIds:indexes.map(i=>field.unitIds[i]),area:indexes.length,yield:Math.max(1,Math.floor(field.yield*ratio)),requiredLabor:Math.ceil(field.requiredLabor*ratio),labor:field.labor*ratio};
+  if(field.cellLabor){copy.cellLabor=indexes.map(i=>field.cellLabor[i]);copy.labor=copy.cellLabor.reduce((n,v)=>n+v,0);}
+  if(field.harvestedCells)copy.harvestedCells=indexes.map(i=>field.harvestedCells[i]);return [copy];
+ });
+ farm.constructionKind='building';farm.officeTenantOf=tower.id;farm.officeFloor=0;farm.floors=tower.floors;farm.plotId=null;farm.terrain=tower.terrain;farm.layoutRevision=(farm.layoutRevision||0)+1;
+ for(const unit of farm.units){const source=ground.get(`${unit.x},${unit.y}`);source.occupantId=farm.accountId;source.forRent=false;source.roomType=unit.roomType;}
+ const lease={buildingId:farm.id,floor:0,rent:0,ownerOccupied:true,startedAt:city.minute,lastPaidAt:city.minute,arrears:0,missedDays:0,status:'active'};tower.officeLeases=[lease];farm.officeLease=lease;
+ const owner=city.society.citizen(tower.ownerId);if(owner&&!owner.businessIds.includes(tower.id))owner.businessIds.push(tower.id);
+ const lot=city.development.plots.find(p=>p.id===tower.plotId);if(lot){lot.buildingId=tower.id;lot.projectId=null;}
+ const entry=buildingInteriorEntrance(tower),entryX=entry&&Math.floor(entry.x),entryY=entry&&Math.floor(entry.y);
+ for(let y=tower.entity.y;y<tower.entity.y+tower.depth;y++)for(let x=tower.entity.x;x<tower.entity.x+tower.width;x++)if(x!==entryX||y!==entryY)city.occupied.add(`${x},${y}`);
+ city.obstacleRevision=(city.obstacleRevision||0)+1;city.structureRevision++;tower.layoutRevision=(tower.layoutRevision||0)+1;
+ finishBuildingOccupants(city,tower);
+ city.history.record('ownership','Fazenda convertida em empresarial agrícola; produtor original permanece no térreo.',[farm.accountId,tower.accountId],{buildingId:tower.id,sourceBuildingId:farm.id,projectId:project.id});
+ return tower;
+}

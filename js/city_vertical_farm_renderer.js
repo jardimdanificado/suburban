@@ -9,9 +9,10 @@ import {roomFurniture} from './city_furniture_catalog.js?v=fast-speeds-1';
 
 /** Greenhouse decks expose the actual beds on each floor; no decorative yield. */
 export function syncVerticalFarm(renderer,THREE,entity,b,world){
+ const city=renderer.cityDevelopment?.city,tenants=b.type==='farm_tower'?(city?.economy.businesses||[]).filter(f=>f.type==='farm'&&f.officeTenantOf===b.id):[b];
  let group=renderer.cityMeshes.get(b.id);
  const architecture=b.architecture||architectureFor(b.type,b.id,world.seed??0),style=HOUSE_STYLES[architecture]||HOUSE_STYLES.modern;
- const signature=`vertical-farm-3:${architecture}:${b.paintRevision||0}:${b.wallColor??''}:${b.crop}:${b.width}:${b.depth}:${b.floors}:${b.layoutRevision||0}`;
+ const signature=`vertical-farm-4:${tenants.map(f=>`${f.id}:${f.crop}:${f.layoutRevision||0}`).join('|')}:${architecture}:${b.paintRevision||0}:${b.wallColor??''}:${b.crop}:${b.width}:${b.depth}:${b.floors}:${b.layoutRevision||0}`;
  if(group&&group.userData.signature!==signature){renderer.scene.remove(group);const geometries=new Set(),materials=new Set();group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();renderer.cityMeshes.delete(b.id);group=null;}
  if(!group){
   group=new THREE.Group();group.userData.signature=signature;group.userData.cityBuilding=b;group.userData.floorGroups=[];
@@ -45,15 +46,16 @@ export function syncVerticalFarm(renderer,THREE,entity,b,world){
   const slab=new THREE.Mesh(new THREE.BoxGeometry(b.width+.15,.14,b.depth+.15),material('roof',style.roof));slab.position.set(b.width/2,roofY+.03,b.depth/2);slab.castShadow=slab.receiveShadow=true;roof.add(slab);
   addBuildingRoof(THREE,roof,b,material('roof',style.roof),style.roofKind,roofY+.1);
   group.add(roof);group.userData.roof=roof;
-  const cropPlants=createFarmPlants(THREE,b);group.add(cropPlants.group);group.userData.cropPlants=cropPlants;
+  const cropPlantSets=tenants.map(farm=>{const plants=createFarmPlants(THREE,farm);group.add(plants.group);return {farm,plants};});group.userData.cropPlantSets=cropPlantSets;group.userData.cropPlants=cropPlantSets[0]?.plants||null;
   const highlight=new THREE.Mesh(new THREE.BoxGeometry(.98,.07,.98),new THREE.MeshBasicMaterial({color:0xf8b800,wireframe:true}));highlight.visible=false;group.add(highlight);group.userData.highlight=highlight;
   renderer.decorateCityMaterials?.(group);renderer.cityMeshes.set(b.id,group);renderer.scene.add(group);
  }
  if(group.userData.terrainRevision!==(world.revision||0)){b.terrain=buildingGround(world,entity.x,entity.y,b.width,b.depth,b.door);group.userData.terrainRevision=world.revision||0;}
  group.position.set(entity.x,b.terrain.base,entity.y);group.visible=true;
- const unit=renderer.selectedEntityId===b.id?b.units.find(u=>u.id===renderer.selectedCityUnitId):null,visibleFloor=unit?.z??b.floors-1;
+ const selected=city?.building(renderer.selectedEntityId),selectedBuilding=selected?.officeTenantOf===b.id?selected:b;
+ const unit=(renderer.selectedEntityId===b.id||selected?.officeTenantOf===b.id)?selectedBuilding.units.find(u=>u.id===renderer.selectedCityUnitId):null,visibleFloor=unit?.z??(selected?.officeTenantOf===b.id?selected.officeFloor:b.floors-1);
  for(const [z,level]of group.userData.floorGroups.entries())level.visible=z<=visibleFloor;
  group.userData.roof.visible=!unit;group.userData.highlight.visible=!!unit;if(unit)group.userData.highlight.position.set(unit.x+.5,unit.z*CITY_FLOOR_HEIGHT+.08,unit.y+.5);
  const minute=world.clock?Math.max(0,world.clock.day-1)*1440+world.clock.hour*60+world.clock.minute:0,key=`${minute}:${visibleFloor}`;
- if(group.userData.farmVisualMinute!==key){group.userData.cropPlants.visibleFloor=visibleFloor;syncFarmPlants(renderer,THREE,b,world,group.userData.cropPlants,minute);group.userData.farmVisualMinute=key;}
+ if(group.userData.farmVisualMinute!==key){for(const {farm,plants}of group.userData.cropPlantSets){plants.visibleFloor=visibleFloor;syncFarmPlants(renderer,THREE,farm,world,plants,minute);}group.userData.farmVisualMinute=key;}
 }

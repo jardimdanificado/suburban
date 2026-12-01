@@ -1052,7 +1052,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
     active.add(entity.id);
     if(!inView(entity.x,entity.y,b.width,b.depth)){const existing=renderer.cityMeshes.get(entity.id);if(existing)existing.visible=false;continue;}
     if(b.constructionKind!=='open-air'||b.type==='market'||b.type==='greengrocer')b.architecture=architectureFor(b.type,b.id,world.seed??0);
-    if(b.type==='farm'&&b.constructionKind==='building'){syncVerticalFarm(renderer,THREE,entity,b,world);continue;}
+    if(b.type==='farm_tower'||b.type==='farm'&&b.constructionKind==='building'){syncVerticalFarm(renderer,THREE,entity,b,world);continue;}
     if (b.constructionKind === 'open-air' && b.type !== 'market' && b.type !== 'greengrocer') { syncOpenAir(renderer, THREE, entity, b, world); continue; }
     let group = renderer.cityMeshes.get(entity.id);
     const bridgeDoors=renderer.skybridgeDoors?.get(b.id),bridgeDoorKey=bridgeDoors?[...bridgeDoors].map(([id,mask])=>`${id}:${mask}`).join('|'):'';

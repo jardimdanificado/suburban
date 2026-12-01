@@ -144,7 +144,7 @@ export class CityJustice {
     try{
       city.politics.fundInitialWorksBudget();
       for(const [type,needed]of [['police_station',this.cases.some(c=>isOpenJusticeCase(c))],['council_oversight_office',this.cases.some(c=>c.type==='investigationFraud'&&!['completed','inconclusive'].includes(c.externalReview?.status))],['iml',this.bodies.some(b=>['waiting','transporting','autopsy'].includes(b.status))],['jail',this.cases.some(c=>(['arrested','arrest-requested'].includes(c.status)||c.status==='convicted'&&c.sentence?.completedAt==null&&c.sentence?.suspendedAt==null)&&!c.rule.fineOnly)],['courthouse',this.cases.some(c=>['charged','trial','arrested'].includes(c.status))],['crematorium',this.bodies.some(b=>['cremation-wait','cremation-transporting','cremating'].includes(b.status))]]){
-        if(type!=='council_oversight_office'&&city.development.projects.filter(p=>p.service==='building'&&!p.cancelled&&p.status!=='completed').length>=(city.day<=7?2:4))continue;
+        if(type!=='council_oversight_office'&&city.development.projects.filter(p=>p.service==='building'&&!p.cancelled&&p.status!=='completed').length>=(city.day<=7?4:6))continue;
         if(!needed||(type==='jail'?this.activeBuildings(type).some(b=>this.jailOccupancy(b)<this.jailCapacity(b)):funeralSpec({type})?this.activeBuildings(type).some(b=>this.funeralOccupancy(b)<this.funeralCapacity(b)):this.activeBuildings(type).length)||city.development.projects.some(p=>p.type===type&&!p.cancelled&&p.status!=='completed'))continue;
         if(city.politics.startPublicWork(type)){this.nextFacilityWorkAt=city.minute+1440;break;}
       }

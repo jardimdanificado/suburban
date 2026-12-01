@@ -1,3 +1,4 @@
+import {beginFarmTowerUpgrade,completeFarmTowerUpgrade} from './city_farm_towers.js';
 import {completePlayerDemolition} from './city_player_property.js';
 import {FARM_PLOT_SIZES,farmFootprintAllowed,canFarmVertically,isVerticalFarm,farmSiteType} from './city_farm_layout.js';
 import {businessFloors,businessJobCapacity} from './city_business_heights.js';
@@ -25,7 +26,7 @@ export function civicMonumentFloors(type,tinyMap=false){
   if(['iml','crematorium','council_oversight_office','library'].includes(type))return 2;
   return 1;
 }
-export const DEVELOPMENT_RULES = { landPerCell: 4000, stonePerCell: 2, laborPerCell: 24, constructionFeePerCell: 12000, roadStonePerTile: 1, roadLaborPerTile: 2, roadFeePerTile: 8000, municipalMultiplier: 1.5, wearInterval: 30 * 1440, repairThreshold: 60 };
+export const DEVELOPMENT_RULES = { landPerCell: 4000, stonePerCell: 2, laborPerCell: 12, constructionFeePerCell: 12000, roadStonePerTile: 1, roadLaborPerTile: 2, roadFeePerTile: 8000, municipalMultiplier: 1.5, wearInterval: 30 * 1440, repairThreshold: 60 };
 export class CityDevelopment {
   constructor(city) { this.city = city; this.plots = []; this.projects = []; this.nextPlotId = 1; this.nextProjectId = 1; this.plotOverlapBuckets = null; }
   get plotSpacing(){return 1;}
@@ -101,6 +102,7 @@ export class CityDevelopment {
     if(project){project.requiredBudget=project.fee+project.stone*city.economy.goods.pedra.price;project.targetDoor={...end};}
     return project;
   }
+  beginFarmTowerUpgrade(accountId,buildingId,options={}){return beginFarmTowerUpgrade(this.city,accountId,buildingId,options,DEVELOPMENT_RULES);}
   beginExpansion(accountId, buildingId, { floors = 1, builderId = null } = {}) {
     const b = this.city.building(buildingId);
     if(isVerticalFarm(b)&&!canFarmVertically(b.crop))return null;
@@ -134,6 +136,8 @@ export class CityDevelopment {
       }); result = project;
       if (project.service === 'road-repair') for (const p of project.route) { const x = Math.floor(p.x), y = Math.floor(p.y), tile = tileAt(city.world, x, y); if (ROAD_TILES.has(tile)) { city.world.setTile(x, y, roadFor(tile)); city.world.roadCondition?.set(`${x},${y}`, 100); } }
       if (project.service === 'road') project.service = 'road';
+    } else if(project.farmTowerUpgrade){
+      result=completeFarmTowerUpgrade(city,project);if(!result){project.status='blocked';project.error='A fazenda não está mais disponível para conversão.';return null;}
     } else {
       const b = city.building(project.buildingId);
       if (!b || (project.service === 'expansion' && b.floors !== project.baseFloors)) { project.status = 'blocked'; project.error = 'Edifício foi removido ou alterado durante a obra.'; return null; }
@@ -145,7 +149,7 @@ export class CityDevelopment {
       city.sanitation.setupBuilding(b);
       city.sanitation.setupBusinessRooms(b);
       if (project.service === 'expansion') {
-      b.floors = project.targetFloors;if(isVerticalFarm(b))city.economy.setupFarm(b,{preserve:true});if(b.type==='office_tower')setupOfficeTower(city,b); b.inventoryCapacity += b.width * b.depth * project.floors * 16;
+      b.floors = project.targetFloors;if(isVerticalFarm(b))city.economy.setupFarm(b,{preserve:true});if(['office_tower','farm_tower'].includes(b.type))setupOfficeTower(city,b); b.inventoryCapacity += b.width * b.depth * project.floors * 16;
       if(b.type==='townhall')b.jobs+=project.floors;else b.jobs=Math.min(32,b.jobs+businessJobCapacity(b.type,2,project.targetFloors)-businessJobCapacity(b.type,2,project.baseFloors)); b.geometryRevision = (b.geometryRevision || 0) + 1;
       if(['super_popular_housing','popular_housing','popular_luxury_housing'].includes(b.type)&&project.accountId==='treasury')city.housing.assign();
       }
@@ -173,7 +177,7 @@ export class CityDevelopment {
     this.planBasicHousing();
     const needs=city.welfare.conditions();
     const activePublic = this.projects.filter(p => p.accountId === 'treasury' && !p.cancelled && p.status !== 'completed');
-    if(activePublic.filter(p=>p.service==='building').length>=(city.day<=7?2:4))return;
+    if(activePublic.filter(p=>p.service==='building').length>=(city.day<=7?4:6))return;
     const targetFloors = Math.min(6, 2 + Math.floor((city.citizens.length + city.economy.businesses.length * 2) / 36));
     if (!needs.crisis && !needs.homeless && city.hour%6===0 && hall.floors < targetFloors && !activePublic.some(p => p.service === 'expansion')) this.beginExpansion('treasury', hall.id);
     const housing = city.buildings.filter(b => ['residential', 'super_popular_housing', 'popular_housing', 'popular_luxury_housing', 'luxury_housing'].includes(b.type)).length;
@@ -383,11 +387,11 @@ export class CityDevelopment {
     const budget = this.hasSearchedPlots ? 24 : 96;
     this.hasSearchedPlots = true;
     const ruralSizes = FARM_PLOT_SIZES;
-    const urbanSizes = [[12,12],[16,12],[12,16],[20,16],[16,20],[24,24],[32,24],[32,32],[10,10],[8,8],[6,6],[8,6],[6,8]];
+    const urbanSizes = [[4,4],[5,5],[6,4],[4,6],[6,6],[8,6],[6,8],[8,8],[10,10],[12,12],[16,12],[20,16],[24,24],[32,32]];
     const urbanOffset=()=>this.nextPlotId%urbanSizes.length;
     const center = this.city.world.spawnCenter;
     // Prefer spaced sites across the available land before filling irregular gaps.
-    const stride=18+this.plotSpacing;
+    const stride=12+this.plotSpacing;
     const gridRadius=Math.ceil(Math.max(center.x,center.y,this.city.world.width-center.x,this.city.world.height-center.y)/stride),gridTotal=(2*gridRadius+1)**2;
     for(let i=0;i<budget*2&&stock.urban<count;i++){
       const index=(this.spacedPlotCursor||0)%gridTotal;this.spacedPlotCursor=index+1;
@@ -466,13 +470,13 @@ export class CityDevelopment {
     const city = this.city, p = this.plots.find(p => p.id === plotId), owner = this.clientCitizen(accountId);
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return city.fail('Árvores e palmeiras precisam de cultivo ao ar livre.');
     const autoFloors=floors===null;
-    floors ??= ['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','office_tower'].includes(type)?3:businessFloors(type,plotId);
+    floors ??= ['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','office_tower','farm_tower'].includes(type)?3:businessFloors(type,plotId);
     if ((kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure'].includes(type)) || !p || p.ownerId !== accountId || p.buildingId || p.projectId || !owner || !city.buildingTypes[type] || !['open-air', 'building'].includes(kind) || !Number.isInteger(floors) || floors < 1 || floors > 8 || (type === 'farm' && (!city.economy.crops[crop] || kind==='building'&&!canFarmVertically(crop)))) return null;
     width ??= p.width; depth ??= p.depth;
     if(width*depth<MIN_PLOT_CELLS||p.width*p.depth<MIN_PLOT_CELLS)return city.fail('Terrenos e prédios precisam de pelo menos 4 células de área.');
-    if ((p.type === 'quarry' && !['quarry','iron_mine','bauxite_mine'].includes(type)) || (p.type==='farm' && type!=='farm')) return null;
+    if ((p.type === 'quarry' && !['quarry','iron_mine','bauxite_mine'].includes(type)) || (p.type==='farm' && !['farm','farm_tower'].includes(type))) return null;
     if (![width, depth].every(Number.isInteger) || width < 1 || depth < 1 || width*depth<MIN_PLOT_CELLS || p.width*p.depth<MIN_PLOT_CELLS || width > p.width || depth > p.depth || (kind==='building' && (width>MAX_BUILDING_SIDE || depth>MAX_BUILDING_SIDE))) return null;
-    if(type==='farm'&&!farmFootprintAllowed(width,depth))return null;
+    if(['farm','farm_tower'].includes(type)&&!farmFootprintAllowed(width,depth))return null;
     const terrain=chooseBuildingSite(city,p.x,p.y,width,depth,{plotId,type:farmSiteType(type,kind),rotation});if(terrain.error)return null;
     floors = kind === 'open-air' ? 1 : Math.min(floors,Math.max(2,Math.min(width,depth)*2));
     const builder = selfBuild ? null : this.selectBuilder(accountId, terrain.door, builderId);

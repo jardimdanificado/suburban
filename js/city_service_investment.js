@@ -98,7 +98,7 @@ export class CityServiceInvestment {
   }
   invest({initialOnly=false,types=null}={}) {
     const city = this.city;
-    if(city.development.projects.filter(p=>p.service==='building'&&!p.cancelled&&p.status!=='completed').length>=(city.day<=7?2:4))return false;
+    if(city.development.projects.filter(p=>p.service==='building'&&!p.cancelled&&p.status!=='completed').length>=(city.day<=7?4:6))return false;
     city.development.ensurePlots();
     const businesses=city.economy.businesses;
     const existingTypes=initialOnly?new Set(businesses.map(b=>b.type)):null;

@@ -18,7 +18,7 @@ function configureRoomWindow(b,u){const roll=roomRoll(b,{...u,z:0},5);u.hasWindo
 /** Interior cells outside the central stair row are usable rooms. */
 export function floorCells(b, z) {
   const cells = [],x0=0,y0=0,width=b.width,depth=b.depth,x1=width-1,y1=depth-1;
-  if(b.type==='farm'&&b.constructionKind==='building'){for(let y=0;y<depth;y++)for(let x=0;x<width;x++)if(x!==Math.floor(width/2))cells.push({x,y,z});return cells;}
+  if(['farm','farm_tower'].includes(b.type)&&b.constructionKind==='building'){for(let y=0;y<depth;y++)for(let x=0;x<width;x++)if(x!==Math.floor(width/2))cells.push({x,y,z});return cells;}
   if (b.constructionKind === 'open-air'||b.type==='council_chamber'&&z===0) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push({ x, y, z }); return cells; }
   if (width >= 3 && depth >= 3) {
     const stairX = Math.floor(width / 2);
