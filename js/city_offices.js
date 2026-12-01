@@ -1,6 +1,6 @@
 import {economicPolicy} from './city_economic_policies.js';
-export const OFFICE_BUSINESSES=new Set(['newsroom','research_institute','publisher','bank','builder','carrier','lamp_service','cleaner','clinic','library','clothing_store','thrift_store','pharmacy','sports_shop']);
-export const OFFICE_ONLY_TYPES=new Set(['newsroom','research_institute','publisher','bank']);
+export const OFFICE_BUSINESSES=new Set(['legal_office','council_oversight_office','newsroom','research_institute','publisher','bank','builder','carrier','lamp_service','cleaner','clinic','library','clothing_store','thrift_store','pharmacy','sports_shop']);
+export const OFFICE_ONLY_TYPES=new Set(['legal_office','council_oversight_office','newsroom','research_institute','publisher','bank']);
 export function officeSpaceDemand(city){
  const firms=city.economy.businesses,towers=firms.filter(b=>b.type==='office_tower'),vacant=towers.reduce((n,b)=>n+officeFloors(city,b).filter(f=>!f.tenantId&&f.units.length&&f.units.every(u=>u.forRent)).length,0);
  const researchTarget=city.politics.getResearch().demand().required||1;
@@ -73,4 +73,16 @@ export function endOfficeLease(city,tower,lease,reason){
  for(const u of tower.units.filter(u=>u.z===lease.floor&&u.occupantId===b?.accountId)){u.occupantId=null;u.forRent=true;}
  if(b){for(const shipment of city.logistics.shipments)if(shipment.seller===b||shipment.buyer===b)city.logistics.cancel(shipment);for(const c of city.citizens)if(c.targetId===b.id){c.task=null;c.targetId=null;c.path=[];}const recipient=city.society.citizen(b.ownerId)?.accountId||'treasury';if(b.balance>0)city.transfer(b.accountId,recipient,b.balance,'Liquidação de empresa locatária',{buildingId:b.id});for(const [good,quantity] of Object.entries(b.inventory||{})){if(quantity>0){city.economy.lost[good]=(city.economy.lost[good]||0)+quantity;city.publications.loseStock(b,good,quantity);city.vehicles.loseStock(b,good,quantity);b.inventory[good]=0;}}for(const id of [...b.workers]){const c=city.society.citizen(id);if(c)city.economy.leaveJob(c,reason);}const owner=city.society.citizen(b.ownerId);if(owner)owner.businessIds=owner.businessIds.filter(id=>id!==b.id);b.active=false;b.entity.destroyed=true;}
  city.log(`${tower.entity.properties.name}: ${reason}.`,'business',[],{kind:'office-lease-ended',buildingId:tower.id,tenantBuildingId:lease.buildingId,floor:lease.floor});
+}
+
+/** Public administrative offices reuse completed shared premises. */
+export function openPublicOffice(city,type){
+ if(type!=='council_oversight_office')return null;
+ const existing=city.buildings.find(b=>b.type===type&&b.active&&!b.entity.destroyed);if(existing)return existing;
+ const budget=city.currency.price(100000);if(city.treasury<city.welfare.conditions().reserve+budget)return null;
+ for(const tower of city.economy.businesses)if(tower.type==='office_tower'&&tower.municipal&&tower.active&&!tower.entity.destroyed){
+  const floor=officeFloors(city,tower).find(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent));
+  if(floor)return createMunicipalOffice(city,tower,floor.floor,type,budget);
+ }
+ return null;
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {setup,totalMoney} from './helpers/city.mjs';
 import {chooseBuildingSite} from '../js/city_terrain.js';
 function hideEmptyLots(city){for(const lot of city.development.plots)if(!lot.buildingId&&!lot.projectId){lot.ownerId=city.citizens[10].accountId;lot.forSale=false;}}
-function lot(city,w=3,d=3){for(const site of city.economy.locateBuilding('clinic')){const p=city.development.createPlot(site.x,site.y,w,d);if(p)return p;}throw Error('No test lot');}
+function lot(city,w=6,d=6){for(const site of city.economy.locateBuilding('clinic')){const p=city.development.createPlot(site.x,site.y,w,d);if(p)return p;}throw Error('No test lot');}
 
 test('a full catalogue of obsolete plots does not prevent registering valid public land',()=>{
   const city=setup({starter:true,funded:true,population:48}),dev=city.development;dev.ensurePlots();const before=new Set(dev.plots.map(p=>p.id)),money=totalMoney(city);city.world.parkingTiles=new Map();
@@ -11,9 +11,9 @@ test('a full catalogue of obsolete plots does not prevent registering valid publ
   const site=dev.publicBuildingSite('clinic');assert(site,dev.publicLandReport?.reason);assert(!before.has(site.lot.id));assert(dev.publicLandReport.created);assert.equal(chooseBuildingSite(city,site.lot.x,site.lot.y,site.width,site.depth,{plotId:site.lot.id,type:'clinic',rotation:site.rotation}).error,undefined);assert.equal(totalMoney(city),money);
 });
 
-test('four-cell parcels are usable and landing reservations are excluded',()=>{
+test('automatic civic sites skip tiny parcels and landing reservations',()=>{
   const city=setup({starter:true,funded:true,population:48});hideEmptyLots(city);const bad=lot(city),small=lot(city,2,2);bad.landingReserved=true;
-  const site=city.development.publicBuildingSite('clinic');assert(site);assert.equal(site.lot.id,small.id);assert.equal(site.width*site.depth,4);
+  const site=city.development.publicBuildingSite('clinic');assert(site);assert.notEqual(site.lot.id,small.id);assert.notEqual(site.lot.id,bad.id);assert(site.width>=6&&site.depth>=6);
 });
 
 test('approved public works escape obsolete lots and retain their mandate and priority links',()=>{
@@ -34,8 +34,8 @@ test('executive construction uses the same validated search and finite works bud
 });
 
 test('gentle slopes can be registered as plots and used without flattening the terrain',()=>{
-  const city=setup({starter:true,population:48});hideEmptyLots(city);const spot=city.economy.locateBuilding('clinic').find(s=>!city.development.overlaps(s.x,s.y,4,3));assert(spot);for(let yy=spot.y;yy<spot.y+3;yy++)for(let xx=spot.x+2;xx<spot.x+4;xx++)city.world.setTile(xx,yy,9);
-  const plot=city.development.createPlot(spot.x,spot.y,4,3);assert(plot);assert.equal(plot.level,null);const before=[];for(let yy=plot.y;yy<plot.y+plot.depth;yy++)for(let xx=plot.x;xx<plot.x+plot.width;xx++)before.push(city.world.getTile(xx,yy));const site=city.development.publicBuildingSite('clinic');assert.equal(site.lot.id,plot.id);
+  const city=setup({starter:true,population:48});hideEmptyLots(city);const spot=city.economy.locateBuilding('clinic').find(s=>!city.development.overlaps(s.x,s.y,6,6));assert(spot);for(let yy=spot.y;yy<spot.y+6;yy++)for(let xx=spot.x+2;xx<spot.x+6;xx++)city.world.setTile(xx,yy,9);
+  const plot=city.development.createPlot(spot.x,spot.y,6,6);assert(plot);assert.equal(plot.level,null);const before=[];for(let yy=plot.y;yy<plot.y+plot.depth;yy++)for(let xx=plot.x;xx<plot.x+plot.width;xx++)before.push(city.world.getTile(xx,yy));const site=city.development.publicBuildingSite('clinic');assert.equal(site.lot.id,plot.id);
   const after=[];for(let yy=plot.y;yy<plot.y+plot.depth;yy++)for(let xx=plot.x;xx<plot.x+plot.width;xx++)after.push(city.world.getTile(xx,yy));assert.deepEqual(after,before);
 });
 
@@ -52,19 +52,19 @@ test('new public buildings avoid the footprint of a contracted road before it is
   const city=setup({starter:true,population:48});hideEmptyLots(city);const blocked=lot(city),clear=lot(city);city.development.projects.push({id:'planned-road',service:'road',status:'materials',route:[{x:blocked.x+.5,y:blocked.y+.5}]});const site=city.development.publicBuildingSite('clinic');assert.equal(site.lot.id,clear.id);
 });
 
-test('compact catalogue mixes wide and affordable accessible lots without overlaps',()=>{
+test('catalogue uses broad accessible lots without overlaps',()=>{
  const city=setup({starter:true,funded:true,population:24}),dev=city.development;
  const lots=dev.plots.filter(p=>!p.buildingId&&!p.projectId&&!['farm','quarry'].includes(p.type));
  assert(lots.length>0);
  assert(lots.some(p=>p.width*p.depth>64));assert(lots.some(p=>p.width*p.depth<=36));
- for(const p of lots){assert(p.width<=20&&p.depth<=20);assert(p.width*p.depth>=4);assert.equal(dev.overlaps(p.x,p.y,p.width,p.depth,p.id),false);}
+ for(const p of lots){assert(p.width<=32&&p.depth<=32);assert(p.width*p.depth>=4);assert.equal(dev.overlaps(p.x,p.y,p.width,p.depth,p.id),false);}
  const site=dev.publicBuildingSite('clinic');assert(site);assert(site.width<=site.lot.width&&site.depth<=site.lot.depth);
  assert.equal(chooseBuildingSite(city,site.lot.x,site.lot.y,site.width,site.depth,{plotId:site.lot.id,type:'clinic',rotation:site.rotation}).error,undefined);
 });
 
-test('council farm works use vertical construction in compact cities',()=>{
+test('council farm works honor explicit vertical construction',()=>{
  const city=setup({starter:true,funded:true,population:48}),council=city.politics.council;
- const bill=council.propose(council.people()[0],'build',{buildingType:'farm',crop:'alface'},'Horta compacta');
+ const bill=council.propose(council.people()[0],'build',{buildingType:'farm',crop:'alface',vertical:true},'Horta vertical');
  assert(bill);council.execute(bill);
  const project=city.development.projects.find(p=>p.id===bill.projectId);
  assert(project,bill.result);assert.equal(project.kind,'building');assert.equal(project.floors,3);assert(project.stone>0);

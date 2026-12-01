@@ -1,3 +1,4 @@
+import {automaticBuildingSize} from './city_building_geometry.js';
 import {canFarmVertically,isVerticalFarm,farmCells,plannedFarmArea} from './city_farm_layout.js';
 import {companyLogo} from './city_company_identity.js';
 import {updateCompanyUniforms,companyUniformDemand} from './city_company_uniforms.js';
@@ -552,7 +553,7 @@ export class CityEconomy {
     if(b.type!==type){const oldType=b.type,totals={totalRevenue:b.totalRevenue,totalExpenses:b.totalExpenses,dividends:b.dividends};b.type=type;b.entity.properties.name=city.life.buildingName(city.buildingTypes[type].label);b.entity.properties.render.style=type;b.entity.properties.render.color=city.buildingTypes[type].color;b.color=city.buildingTypes[type].color;this.setupBuilding(b);Object.assign(b,totals);b.layoutRevision=(b.layoutRevision||0)+1;city.history.record('business',`Imóvel próprio adaptado de ${city.buildingTypes[oldType].label} para ${city.buildingTypes[type].label}.`,[founder.accountId,b.accountId],{buildingId:b.id,oldType,type});}
     this.activateBusiness(b,founder,crop);city.sanitation.setupBuilding(b);return b;
   }
-  foundBusiness(founderId, type, crop = null, {compact = false} = {}) {
+  foundBusiness(founderId, type, crop = null, {vertical = null} = {}) {
     const city = this.city, founder = this.citizen(founderId);
     if (!founder || !city.society.isAdult(founder) || !PRIVATE_TYPES.has(type) || this.city.politics.officeHolder(founder) || (type === 'farm' && !CROPS[crop])) return null;
     if (city.development.projects.some(p => p.ownerId === founder.id && p.type === type && p.crop === crop && !p.cancelled && p.status !== 'completed')) return null;
@@ -563,16 +564,16 @@ export class CityEconomy {
     const existing = city.buildings.find(b => b.type === type && (!isVerticalFarm(b)||canFarmVertically(crop)) && (!b.active || b.municipal) && !b.entity.destroyed && b.units.every(u => u.ownerId === 'treasury' && u.forSale));
     if (existing) return this.purchasePremises(existing, founder, crop);
     city.development.ensurePlots();
-    const fertile = p => type === 'farm' ? city.development.isFarmPlot(p)||canFarmVertically(crop)&&p.width>=2&&p.depth>=2&&p.width<=20&&p.depth<=20&&!['farm','quarry'].includes(p.type) : p.width <= 20 && p.depth <= 20 && (['quarry', 'iron_mine', 'bauxite_mine'].includes(type) ? (!city.world.map || p.type === 'quarry') : !['quarry', 'farm'].includes(p.type));
+    const fertile = p => !!automaticBuildingSize(type,p)&&(type === 'farm' ? city.development.isFarmPlot(p)||canFarmVertically(crop)&&p.width>=2&&p.depth>=2&&p.width<=32&&p.depth<=32&&!['farm','quarry'].includes(p.type) : p.width <= 32 && p.depth <= 32 && (['quarry', 'iron_mine', 'bauxite_mine'].includes(type) ? (!city.world.map || p.type === 'quarry') : !['quarry', 'farm'].includes(p.type)));
     let boughtLot=false;
     let lot = city.development.plots.find(p => p.ownerId === founder.accountId && !p.buildingId && !p.projectId && fertile(p));
     if (!lot) {
-      const available = city.development.plots.filter(p => p.ownerId === 'treasury' && p.forSale && !p.buildingId && !p.projectId && fertile(p)).sort((a,b)=>{const pref=type==='farm'?(!compact&&city.development.compactPlanning&&canFarmVertically(crop)?-1:1)*(Number(city.development.isFarmPlot(b))-Number(city.development.isFarmPlot(a))):0;return pref||(type==='farm'&&!compact&&canFarmVertically(crop)?a.price-b.price:0);})[0];
+      const available = city.development.plots.filter(p => p.ownerId === 'treasury' && p.forSale && !p.buildingId && !p.projectId && fertile(p)).sort((a,b)=>{const pref=type==='farm'?(vertical!==false&&canFarmVertically(crop)?-1:1)*(Number(city.development.isFarmPlot(b))-Number(city.development.isFarmPlot(a))):0;return pref||(type==='farm'&&canFarmVertically(crop)?a.price-b.price:0);})[0];
       if (!available || founder.balance < available.price + this.quote(type) + this.city.currency.price(15000)) return null;
       lot = city.development.buyPlot(founder.accountId, available.id);boughtLot=!!lot;
     }
     if (!lot) return null;
-    const vertical=type==='farm'&&!city.development.isFarmPlot(lot),options={crop,...(vertical?{kind:'building'}:{}),width:type==='farm'?lot.width:Math.min(compact?4:12,lot.width),depth:type==='farm'?lot.depth:Math.min(compact?4:12,lot.depth)},floors=compact?1:vertical?3:businessFloors(type,lot.id);
+    const stacked=type==='farm'&&(vertical??!city.development.isFarmPlot(lot)),options={crop,...(stacked?{kind:'building'}:{}),...automaticBuildingSize(type,lot)},floors=stacked?3:businessFloors(type,lot.id);
     let project=null;for(let f=floors;f>=1&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
     if(!project){
       if(boughtLot&&!lot.projectId&&city.transfer('treasury',founder.accountId,lot.price,'Estorno de terreno: empresa não iniciada')){lot.ownerId='treasury';lot.forSale=true;}
@@ -626,7 +627,9 @@ export class CityEconomy {
     return expanded>0;
   }
   invest() {
-    if(!reducedCadence(this.city,this,'business-investment',120,180,`${this.city.buildings.length}:${this.businesses.length}:${this.city.citizens.length}:${this.city.development.projects.length}`))return false;
+    if(this.city.minute<(this.nextEnterpriseInvestmentAt??-Infinity))return false;
+    this.nextEnterpriseInvestmentAt=this.city.minute+(this.city.day<=7?720:360);
+    if(!reducedCadence(this.city,this,'business-investment',720,360,`${this.city.buildings.length}:${this.businesses.length}:${this.city.citizens.length}:${this.city.development.projects.length}`))return false;
     const profile=this.city.profileDiagnostics?{}:null;this.lastInvestmentSearchProfile=profile;
     let stage='demandMs',mark=profile?performance.now():0,anyStarted=false;
     const nextStage=name=>{if(profile){const now=performance.now();if(stage)profile[stage]=(profile[stage]||0)+now-mark;stage=name;mark=now;}};
@@ -674,7 +677,7 @@ export class CityEconomy {
         const k=`${opportunity.type}:${opportunity.type==='farm'?opportunity.crop:''}`;
         const sameCount=existingByKey.get(k)||0,pendingCount=pendingByKey.get(k)||0;
         if (pendingCount >= 1 || (sameCount && opportunity.score < 60)) continue;
-        const rawLots=this.city.development.plots.filter(p=>p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&(opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=20&&p.depth<=20&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type)))).slice(0,4);
+        const rawLots=this.city.development.plots.filter(p=>automaticBuildingSize(opportunity.type,p)&&p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&(opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=32&&p.depth<=32&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type)))).slice(0,4);
         const rawLot=rawLots[0];
         if(rawLot&&opportunity.score>=60&&banks.length){
           const budget=rawLot.price+this.quote(opportunity.type)+this.city.currency.price(39000);
@@ -724,11 +727,11 @@ export class CityEconomy {
         if (pending.some(p => p.type === opportunity.type && p.crop === opportunity.crop)) continue;
         if (opportunity.score < 100 && businesses.some(b => b.type === opportunity.type && (b.type !== 'farm' || b.crop === opportunity.crop))) continue;
         if (this.city.treasury < this.quote(opportunity.type) + this.city.currency.price(100000)) continue;
-        const lots = this.city.development.plots.filter(p => p.ownerId === 'treasury' && !p.buildingId && !p.projectId && (opportunity.type === 'farm' ? this.city.development.isFarmPlot(p) : p.width <= 20 && p.depth <= 20 && (['quarry', 'iron_mine', 'bauxite_mine'].includes(opportunity.type) ? p.type === 'quarry' : !['quarry', 'farm'].includes(p.type))));
+        const lots = this.city.development.plots.filter(p => automaticBuildingSize(opportunity.type,p) && p.ownerId === 'treasury' && !p.buildingId && !p.projectId && (opportunity.type === 'farm' ? this.city.development.isFarmPlot(p) : p.width <= 32 && p.depth <= 32 && (['quarry', 'iron_mine', 'bauxite_mine'].includes(opportunity.type) ? p.type === 'quarry' : !['quarry', 'farm'].includes(p.type))));
         const maxLots=Math.min(lots.length,6);
         for (let li=0;li<maxLots;li++) {
           const lot=lots[li];
-          const project = this.city.development.beginProject('treasury', lot.id, opportunity.type, { crop: opportunity.crop, width: opportunity.type === 'farm' ? lot.width : Math.min(6, lot.width), depth: opportunity.type === 'farm' ? lot.depth : Math.min(6, lot.depth), floors: businessFloors(opportunity.type,lot.id) });
+          const project = this.city.development.beginProject('treasury', lot.id, opportunity.type, { crop: opportunity.crop, width: opportunity.type === 'farm' ? lot.width : lot.width, depth: opportunity.type === 'farm' ? lot.depth : lot.depth, floors: businessFloors(opportunity.type,lot.id) });
           if (project) return true;
         }
       }

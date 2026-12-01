@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {ensureExternalAccount} from '../js/city_currency.js';
 import {setup} from './helpers/city.mjs';
 import {floorCells} from '../js/city_housing.js';
 import {buildingInteriorColumns,CITY_FLOOR_HEIGHT} from '../js/city_building_geometry.js';
@@ -21,12 +22,13 @@ test('wide floors keep supported interior rooms and a clear central stair corrid
  assert.deepEqual(buildingInteriorColumns({width:20,depth:20,constructionKind:'open-air'}),[]);
 });
 
-test('20 by 20 buildings and full-size stacked farms construct with reachable interior rooms',()=>{
+test('32 by 32 buildings and full-size stacked farms construct with reachable interior rooms',()=>{
  const city=setup({starter:true,funded:true,population:16}),dev=city.development;
+ ensureExternalAccount(city,'fixture-funding','Capital do teste');city.transfer('fixture-funding','treasury',city.currency.price(100000000),'Capital do teste');
  for(const p of [...dev.plots])if(!p.buildingId&&!p.projectId)dev.removePlot(p);
- const lot=dev.createPlot(5,5,20,20);assert.ok(lot);
- const project=dev.beginProject('treasury',lot.id,'super_popular_housing',{width:20,depth:20,floors:2});assert.ok(project,city.lastError);
- assert.equal(project.stone,20*20*2*2);project.inventory.pedra=project.stone;project.labor=project.requiredLabor;
+ const lot=dev.createPlot(5,5,32,32);assert.ok(lot);
+ const project=dev.beginProject('treasury',lot.id,'super_popular_housing',{width:32,depth:32,floors:2});assert.ok(project,city.lastError);
+ assert.equal(project.stone,32*32*2*2);project.inventory.pedra=project.stone;project.labor=project.requiredLabor;
  const b=dev.complete(project);assert.ok(b,city.lastError);assert.ok(buildingInteriorColumns(b).length);
  const room=b.units.find(u=>u.x===8&&u.y===9&&u.z===1);assert.ok(room);
  const target=interiorUsePoint(b,room,room.roomType),route=interiorRoute(b,{...b.door,z:0},target);assert.ok(route?.length);assert.deepEqual(route.at(-1),target);assert.ok(route.some(p=>p.z>=CITY_FLOOR_HEIGHT));
@@ -35,7 +37,7 @@ test('20 by 20 buildings and full-size stacked farms construct with reachable in
  const farmProject=dev.beginProject('treasury',farmLot.id,'farm',{kind:'building',crop:'alface',width:16,depth:12,floors:2});assert.ok(farmProject,city.lastError);
  farmProject.inventory.pedra=farmProject.stone;farmProject.labor=farmProject.requiredLabor;
  const farm=dev.complete(farmProject);assert.ok(farm,city.lastError);assert.equal(farmCells(farm).length,plannedFarmArea(16,12,2,'building'));
- assert.ok(!city.addBuilding('residential',30,5,{width:21,depth:20,floors:2,free:true}));
+ assert.ok(!city.addBuilding('residential',30,5,{width:33,depth:20,floors:2,free:true}));
 });
 
 test('interior inspection keeps only the selected floor columns visible',()=>{

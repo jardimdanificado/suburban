@@ -105,6 +105,7 @@ export function chooseBuildingSite(city,x,y,width,depth,{plotId=null,type=null,r
     if(search?.stats)search.stats.inspections=(search.stats.inspections||0)+1;
     const site=inspectBuildingSite(city,x,y,width,depth,{plotId,type,rotation:turn});
     if(site.error){error=site.error;search?.orientations.set(key,site);continue;}
+    if(typeof city.walkable==='function'&&!city.walkable(Math.floor(site.door.x),Math.floor(site.door.y))){error='A entrada precisa ficar livre de árvores e obstáculos.';search?.orientations.set(key,{error});continue;}
     if(hub&&!accessBlocked){
       // Plot boundaries are fixed throughout this search. Rasterize once instead
       // of scanning every registered plot for every neighbor visited by A*.
@@ -432,18 +433,18 @@ export function generateSettlement(city) {
   let officeTypes, specs;
   if (preset === 'developed') {
     officeTypes=['builder','bank','carrier','newsroom','research_institute','research_institute','publisher'].filter(type=>OFFICE_BUSINESSES.has(type));
-    const starterHousing=Array.from({length:Math.max(1,Math.ceil((city.initialPopulation||0)/60))},()=>['super_popular_housing',4,4,4]);
-    specs = [['townhall', 4, 4, hallFloors], ['office_tower', 3, 3, officeTypes.length+5], ['quarry', 4, 4, 1], ['mint', 3, 3, 1], ['farm', 6, 6, 1], ['bike_rack',4,2,1], ['cycle_assembler',3,3,businessFloors('cycle_assembler','startup')], ['bike_rack',4,2,1], ['public_toilet',4,4,4], ['popular_refectory',4,4,4], ...starterHousing, ['cleaner',3,3,businessFloors('cleaner','startup')]];
+    const starterHousing=Array.from({length:Math.max(1,Math.ceil((city.initialPopulation||0)/220))},()=>['super_popular_housing',8,8,4]);
+    specs = [['townhall', 4, 4, hallFloors], ['office_tower', 8, 8, officeTypes.length+5], ['quarry', 4, 4, 1], ['mint', 3, 3, 1], ['farm', 10, 10, 1], ['bike_rack',4,2,1], ['cycle_assembler',3,3,businessFloors('cycle_assembler','startup')], ['bike_rack',4,2,1], ['public_toilet',4,4,4], ['popular_refectory',4,4,4], ...starterHousing, ['cleaner',3,3,businessFloors('cleaner','startup')]];
   } else if (preset === 'frontier') {
     officeTypes=['builder','bank','carrier'].filter(type=>OFFICE_BUSINESSES.has(type));
-    specs = [['townhall', 4, 4, hallFloors], ['office_tower', 3, 3, officeTypes.length + 1], ['quarry', 4, 4, 1]];
+    specs = [['townhall', 4, 4, hallFloors], ['office_tower', 8, 8, officeTypes.length + 1], ['quarry', 4, 4, 1]];
   } else if (preset === 'growing') {
     officeTypes=['builder','bank','carrier'].filter(type=>OFFICE_BUSINESSES.has(type));
-    const starterHousing=Array.from({length:Math.max(2,Math.ceil((city.initialPopulation||0)/160))},()=>['super_popular_housing',4,4,4]);
-    specs = [['townhall', 4, 4, hallFloors], ['office_tower', 3, 3, officeTypes.length+3], ['quarry', 4, 4, 1], ['popular_refectory',4,4,4], ['public_toilet',4,4,4], ...starterHousing];
+    const starterHousing=Array.from({length:Math.max(2,Math.ceil((city.initialPopulation||0)/640))},()=>['super_popular_housing',8,8,4]);
+    specs = [['townhall', 4, 4, hallFloors], ['office_tower', 8, 8, officeTypes.length+3], ['quarry', 4, 4, 1], ['popular_refectory',4,4,4], ['public_toilet',4,4,4], ...starterHousing];
   } else {
     officeTypes=['builder','bank','carrier'].filter(type=>OFFICE_BUSINESSES.has(type));
-    specs = [['townhall', 4, 4, hallFloors], ['office_tower', 3, 3, officeTypes.length + 1], ['quarry', 4, 4, 1], ['super_popular_housing', 4, 4, 2]];
+    specs = [['townhall', 4, 4, hallFloors], ['office_tower', 8, 8, officeTypes.length + 1], ['quarry', 4, 4, 1], ['super_popular_housing', 8, 8, 2]];
   }
   for (const [type, w, d, h] of specs) {
     const angle = city.random() * Math.PI * 2, radius = hub ? (type==='bike_rack'?4+city.random()*3:type==='quarry'?30+city.random()*10:8+city.random()*13) : 0;

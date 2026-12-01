@@ -1,3 +1,4 @@
+import {automaticBuildingSize} from './city_building_geometry.js';
 import {businessFloors} from './city_business_heights.js';
 import { inspectBuildingSite } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { SANITATION_RULES } from './city_sanitation.js?v=ff2-speed-2';
@@ -51,13 +52,13 @@ export class CityServiceInvestment {
   lots(type) {
     const city = this.city;
     if(type==='quarry'){city.development.ensureQuarryPlot();return city.development.plots.filter(p=>p.ownerId==='treasury'&&!p.buildingId&&!p.projectId&&p.type==='quarry'&&!inspectBuildingSite(city,p.x,p.y,p.width,p.depth,{plotId:p.id,type}).error).sort((a,b)=>a.price-b.price||a.id-b.id);}
-    return city.development.plots.filter(p => p.ownerId === 'treasury' && p.forSale && !p.buildingId && !p.projectId && !['quarry','farm'].includes(p.type) && p.width >= 3 && p.depth >= 3 && p.width <= 8 && p.depth <= 8 && !inspectBuildingSite(city,p.x,p.y,3,3,{plotId:p.id,type}).error).sort((a,b) => a.price-b.price || a.id-b.id);
+    return city.development.plots.filter(p => p.ownerId === 'treasury' && p.forSale && !p.buildingId && !p.projectId && !['quarry','farm'].includes(p.type) && automaticBuildingSize(type,p) && !inspectBuildingSite(city,p.x,p.y,p.width,p.depth,{plotId:p.id,type}).error).sort((a,b) => a.price-b.price || a.id-b.id);
   }
   plan(type, plot, municipal = false) {
-    const city = this.city, floors=businessFloors(type,plot.id), stone = type==='quarry'?0:18*floors, fee = type==='quarry'?0:type === 'builder' && !municipal ? 0 : city.currency.price(9*12000*floors);
+    const city = this.city, {width,depth}=automaticBuildingSize(type,plot),floors=businessFloors(type,plot.id),stone=type==='quarry'?0:width*depth*2*floors,fee=type==='quarry'?0:type==='builder'&&!municipal?0:city.currency.price(width*depth*12000*floors);
     const capital = city.currency.price(150000), freight = city.currency.price(24000);
     const construction = stone*city.economy.goods.pedra.price+Math.ceil(fee*(municipal?1.5:1));
-    return {type,plot,floors,width:type==='quarry'?plot.width:3,depth:type==='quarry'?plot.depth:3,stone,capital,freight,fee,selfBuild:type==='builder'&&!municipal,total:(municipal?0:plot.price)+construction+capital+freight+city.currency.price(15000)};
+    return {type,plot,floors,width,depth,stone,capital,freight,fee,selfBuild:type==='builder'&&!municipal,total:(municipal?0:plot.price)+construction+capital+freight+city.currency.price(15000)};
   }
   start(ownerId, plan, loan = null) {
     const city = this.city;
@@ -97,6 +98,7 @@ export class CityServiceInvestment {
   }
   invest({initialOnly=false,types=null}={}) {
     const city = this.city;
+    if(city.development.projects.filter(p=>p.service==='building'&&!p.cancelled&&p.status!=='completed').length>=(city.day<=7?2:4))return false;
     city.development.ensurePlots();
     const businesses=city.economy.businesses;
     const existingTypes=initialOnly?new Set(businesses.map(b=>b.type)):null;
@@ -148,6 +150,7 @@ export class CityServiceInvestment {
       }
       if (!project) this.decisions.set(demand.type,{state:'Aguardando crédito empresarial ou orçamento municipal',minute:city.minute});
       started ||= !!project;
+      if(project)break;
     }
     return started;
   }

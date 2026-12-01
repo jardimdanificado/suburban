@@ -138,15 +138,15 @@ export class CityJustice {
   staffed(b){return (b.workers||[]).map(id=>this.city.society.citizen(id)).filter(c=>c&&!c.entity.destroyed&&c.jobId===b.id).length;}
   popularJuryBounds(){const population=(this.city.citizens||[]).filter(c=>!c.entity?.destroyed&&!c.dead).length||this.city.initialPopulation||0,minimum=Math.max(5,Math.ceil(population*.05)),maximum=Math.max(minimum,Math.floor(population*.15));return {minimum,maximum,population};}
   planFacilities(){
-    const city=this.city,hour=Math.floor(city.minute/60);if(this.lastWorksPlanHour===hour)return;this.lastWorksPlanHour=hour;this.lastWorksDay=city.day;
+    const city=this.city,hour=Math.floor(city.minute/60);if(this.lastWorksPlanHour===hour||city.minute<(this.nextFacilityWorkAt||0))return;this.lastWorksPlanHour=hour;this.lastWorksDay=city.day;
     if(city.treasury<city.welfare.conditions().reserve+50000)return;
     const profile=this.city.profileDiagnostics?{}:null,endSiteSearch=beginBuildingSiteSearch(city,profile?(profile.siteSearch={}):null);
     try{
       city.politics.fundInitialWorksBudget();
-      const baseline=new Set(['police_station','iml','jail','courthouse','crematorium','council_oversight_office']);
-      for(const [type,needed]of [['police_station',baseline.has('police_station')||this.cases.some(c=>isOpenJusticeCase(c))],['council_oversight_office',baseline.has('council_oversight_office')||this.cases.some(c=>c.type==='investigationFraud'&&!['completed','inconclusive'].includes(c.externalReview?.status))],['iml',baseline.has('iml')||this.bodies.some(b=>['waiting','transporting','autopsy'].includes(b.status))],['jail',baseline.has('jail')||this.cases.some(c=>(['arrested','arrest-requested'].includes(c.status)||c.status==='convicted'&&c.sentence?.completedAt==null&&c.sentence?.suspendedAt==null)&&!c.rule.fineOnly)],['courthouse',baseline.has('courthouse')||this.cases.some(c=>['charged','trial','arrested'].includes(c.status))],['crematorium',baseline.has('crematorium')||this.bodies.some(b=>['cremation-wait','cremation-transporting','cremating'].includes(b.status))]]){
+      for(const [type,needed]of [['police_station',this.cases.some(c=>isOpenJusticeCase(c))],['council_oversight_office',this.cases.some(c=>c.type==='investigationFraud'&&!['completed','inconclusive'].includes(c.externalReview?.status))],['iml',this.bodies.some(b=>['waiting','transporting','autopsy'].includes(b.status))],['jail',this.cases.some(c=>(['arrested','arrest-requested'].includes(c.status)||c.status==='convicted'&&c.sentence?.completedAt==null&&c.sentence?.suspendedAt==null)&&!c.rule.fineOnly)],['courthouse',this.cases.some(c=>['charged','trial','arrested'].includes(c.status))],['crematorium',this.bodies.some(b=>['cremation-wait','cremation-transporting','cremating'].includes(b.status))]]){
+        if(type!=='council_oversight_office'&&city.development.projects.filter(p=>p.service==='building'&&!p.cancelled&&p.status!=='completed').length>=(city.day<=7?2:4))continue;
         if(!needed||(type==='jail'?this.activeBuildings(type).some(b=>this.jailOccupancy(b)<this.jailCapacity(b)):funeralSpec({type})?this.activeBuildings(type).some(b=>this.funeralOccupancy(b)<this.funeralCapacity(b)):this.activeBuildings(type).length)||city.development.projects.some(p=>p.type===type&&!p.cancelled&&p.status!=='completed'))continue;
-        city.politics.startPublicWork(type);
+        if(city.politics.startPublicWork(type)){this.nextFacilityWorkAt=city.minute+1440;break;}
       }
     }finally{endSiteSearch();}
     if(profile)this.lastMinuteProfile={...(this.lastMinuteProfile||{}),siteSearch:profile.siteSearch};

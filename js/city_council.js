@@ -1,3 +1,4 @@
+import {openPublicOffice} from './city_offices.js?v=office-demand-rollout-1';
 import {decreeError,decreePowerIncrease,reviewSecretaryVetoes} from './city_executive_powers.js';
 import {canFarmVertically} from './city_farm_layout.js';
 import {ECONOMIC_POLICIES,economicPolicy,validateEconomicPolicy,setEconomicPolicy,economicPolicyAffinity,economicPolicyInterest} from './city_economic_policies.js';
@@ -268,8 +269,9 @@ export class CityCouncil {
       case'privatize':wait=this.transferFirm(bill,false);break;
       case'build':{if(bill.projectId){const project=city.development.projects.find(pr=>pr.id===bill.projectId);if(project?.status==='completed')break;wait=project?.cancelled?'Projeto cancelado; nova deliberação necessária':'Construção em andamento';break;}
         const type=bill.payload.buildingType;if(!city.buildingTypes[type]){wait='Tipo de obra indisponível';break;}
+        if(type==='council_oversight_office'){const office=openPublicOffice(city,type);if(office)bill.officeBuildingId=office.id;else wait='Aguardando andar público disponível em um empresarial';break;}
         if(type!=='farm'&&city.development.projects.filter(pr=>pr.accountId==='treasury'&&pr.service==='building'&&pr.type!=='farm'&&!pr.cancelled&&pr.status!=='completed').length>=3){wait='Aguardando capacidade de execução das obras públicas já contratadas';break;}
-        const crop=type==='farm'?(bill.payload.crop||'milho'):null,vertical=type==='farm'&&city.development.compactPlanning&&canFarmVertically(crop);
+        const crop=type==='farm'?(bill.payload.crop||'milho'):null,vertical=type==='farm'&&bill.payload.vertical===true&&canFarmVertically(crop);
         const site=city.development.publicBuildingSite(type,vertical?{kind:'building'}:{});bill.landSearch={...city.development.publicLandReport};
         if(!site){
           if(['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type))for(const building of city.buildings.filter(b=>b.type===type&&!b.entity.destroyed&&b.floors<12&&b.units.every(u=>u.ownerId==='treasury')&&!city.development.projects.some(pr=>pr.buildingId===b.id&&!pr.cancelled&&pr.status!=='completed'))){const floors=Math.min(2,12-building.floors),cost=building.width*building.depth*floors*(2*city.economy.goods.pedra.price+Math.ceil(city.currency.price(12000)*1.5));if(city.treasury<cost+needs.reserve)continue;const project=city.development.beginExpansion('treasury',building.id,{floors});if(project){bill.projectId=project.id;project.priority=95;if(bill.agendaTermId){project.agendaTermId=bill.agendaTermId;project.promiseMetric=bill.promiseMetric;}wait='Ampliação vertical das moradias populares em andamento';break;}}

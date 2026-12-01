@@ -1,5 +1,8 @@
 import {FARM_CROPS} from './farm_crop_catalog.js';
 import {NATURAL_PLANTS} from './plant_catalog.js';
+export const MIN_FARM_SIDE=8;
+export const FARM_PLOT_SIZES=Object.freeze([[12,12],[16,12],[12,16],[20,16],[10,10],[8,8]]);
+export const farmFootprintAllowed=(width,depth)=>width>=MIN_FARM_SIDE&&depth>=MIN_FARM_SIDE;
 
 /** Large tree and palm silhouettes need an outdoor orchard, including cuttings. */
 export function canFarmVertically(crop){

@@ -1,23 +1,13 @@
+import {automaticBuildingSize} from './city_building_geometry.js';
+import {FARM_PLOT_SIZES} from './city_farm_layout.js';
 import {chooseBuildingSite} from './city_terrain.js?v=entrance-retaining-clearance-1';
 const mines=new Set(['quarry','iron_mine','bauxite_mine']);
-const civicMonuments=new Set(['courthouse','police_station','jail','council_chamber','clinic','library']);
-function dimensions(lot,type,vertical=false,compact=false,worldSize=256){
-  if(type==='farm'&&!vertical||mines.has(type))return [[lot.width,lot.depth]];
-  if(vertical){
-    const raw=[[lot.width,lot.depth],[Math.min(6,lot.width),Math.min(6,lot.depth)],[Math.min(5,lot.width),Math.min(5,lot.depth)],[Math.min(4,lot.width),Math.min(6,lot.depth)],[Math.min(6,lot.width),Math.min(4,lot.depth)],[Math.min(4,lot.width),Math.min(4,lot.depth)],[Math.min(3,lot.width),Math.min(3,lot.depth)],[Math.min(2,lot.width),Math.min(2,lot.depth)]];
-    return raw.filter(([w,d],i)=>w*d>=4&&raw.findIndex(([x,y])=>x===w&&y===d)===i);
-  }
-  if(civicMonuments.has(type)&&worldSize>=128){
-    const raw=[[Math.min(5,lot.width),Math.min(4,lot.depth)],[Math.min(4,lot.width),Math.min(5,lot.depth)],[Math.min(4,lot.width),Math.min(4,lot.depth)]];
-    return raw.filter(([w,d],i)=>w*d>=16&&raw.findIndex(([x,y])=>x===w&&y===d)===i);
-  }
-  const size=12,options=[[Math.min(size,lot.width),Math.min(size,lot.depth)],[Math.min(5,lot.width),Math.min(4,lot.depth)],[Math.min(3,lot.width),Math.min(3,lot.depth)]];
-  return options.filter(([w,d],i)=>w*d>=4&&options.findIndex(([x,y])=>x===w&&y===d)===i);
+function dimensions(lot,type){
+ const size=automaticBuildingSize(type,lot);return size?[[size.width,size.depth]]:[];
 }
 function compatible(dev,lot,type,vertical=false){return !lot.landingReserved&&!lot.buildingId&&!lot.projectId&&lot.width*lot.depth>=4&&(type==='farm'&&!vertical?dev.isFarmPlot(lot):mines.has(type)?lot.type==='quarry':(vertical?lot.type!=='quarry':!['farm','quarry'].includes(lot.type)));}
 function fit(dev,lot,type,vertical=false){
-  const worldSize=Math.max(dev.city?.world?.width||0,dev.city?.world?.height||0);
-  for(const [width,depth]of dimensions(lot,type,vertical,dev.compactPlanning,worldSize)){
+  for(const [width,depth]of dimensions(lot,type)){
     if(dev.projects.some(project=>project.service==='road'&&!project.cancelled&&project.status!=='completed'&&project.route?.some(point=>point.x>=lot.x&&point.x<lot.x+width&&point.y>=lot.y&&point.y<lot.y+depth)))continue;
     for(let rotation=0;rotation<4;rotation++){
     const site=chooseBuildingSite(dev.city,lot.x,lot.y,width,depth,{plotId:lot.id,type:vertical?'building':type,rotation});if(!site.error)return{lot,width,depth,rotation:site.rotation,door:site.door,purchasePrice:lot.ownerId==='treasury'?0:lot.price};
@@ -41,7 +31,7 @@ export function findPublicBuildingSite(dev,type,{allowPurchase=true,kind=null,pl
   }
   const centerPoint=city.world.spawnCenter||city.spawn,distance=lot=>Math.hypot(lot.x-centerPoint.x,lot.y-centerPoint.y);
   const vacant=dev.plots.filter(lot=>compatible(dev,lot,type,vertical));
-  if(dev.compactPlanning)vacant.sort((a,b)=>distance(a)-distance(b)||a.width*a.depth-b.width*b.depth);
+  vacant.sort((a,b)=>distance(a)-distance(b)||a.width*a.depth-b.width*b.depth);
   for(const lot of vacant.filter(lot=>lot.ownerId==='treasury')){report.checked++;const site=fit(dev,lot,type,vertical);if(site){report.reason='Terreno público validado para a implantação.';return site;}}
   // Buying land is negotiated at its advertised price; occupied and unlisted property is excluded.
   if(allowPurchase)for(const lot of vacant.filter(lot=>lot.ownerId!=='treasury'&&lot.forSale&&Number.isSafeInteger(lot.price)&&lot.price>0&&city.accounts.has(lot.ownerId)).sort((a,b)=>a.price-b.price)){
@@ -49,7 +39,7 @@ export function findPublicBuildingSite(dev,type,{allowPurchase=true,kind=null,pl
   }
   const states=dev.publicLandSearches??={},state=states[category]??={cursor:0,frontierCursor:0},revision=`${city.structureRevision}:${city.world.revision}:${city.world.parkingRevision||0}:${dev.plots.length}:${city.occupied.size}`;
   if((state.nextAt>city.minute||state.exhausted)&&state.revision===revision){report.reason=state.reason||'Procurando novo terreno acessível fora do catálogo atual.';return null;}state.nextAt=city.minute+60;if(state.revision!==revision)state.exhausted=false;state.revision=revision;
-  const worldSize=Math.max(city.world.width,city.world.height),sizes=civicMonuments.has(type)&&worldSize>=128?[[5,4],[4,5],[4,4]]:vertical?[[10,10],[8,12],[12,12],[16,12],[8,8],[6,6],[4,4],[3,3]]:category==='urban'&&dev.compactPlanning?[[8,8],[10,10],[12,8],[4,4],[4,5],[5,4],[3,4],[4,3],[3,3]]:category==='farm'?[[10,10],[8,8]]:category==='quarry'?[[3,3]]:['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type)?[[12,12],[10,10],[8,8],[4,4],[3,3]]:[[10,10],[8,8],[5,4],[4,5],[4,4],[3,3]],center=city.world.spawnCenter||city.spawn;
+  const sizes=type==='farm'?FARM_PLOT_SIZES:category==='quarry'?[[4,4],[3,3]]:[[12,12],[16,12],[20,16],[24,24],[32,32],[10,10],[8,8],[6,6]],center=city.world.spawnCenter||city.spawn;
   let attempts=0;
   const attempt=(x,y)=>{
     if(x<1||y<1||x>=city.world.width-2||y>=city.world.height-2)return null;
@@ -57,11 +47,11 @@ export function findPublicBuildingSite(dev,type,{allowPurchase=true,kind=null,pl
       const lot=dev.createPlot(x,y,width,depth,{type:category==='urban'?null:category});if(!lot)continue;const site=fit(dev,lot,type,vertical);if(site){report.created=true;report.reason='Novo terreno público cadastrado com acesso validado.';city.log(`Novo terreno ${lot.id} cadastrado para ${city.buildingTypes[type].label}.`,'land',[],{kind:'public-land-planned',plotId:lot.id,buildingType:type,x,y});return site;}dev.removePlot(lot);
     }return null;
   };
-  const anchors=dev.plots.filter(lot=>lot.buildingId||lot.projectId).sort((a,b)=>(dev.compactPlanning?1:-1)*(Math.hypot(a.x-center.x,a.y-center.y)-Math.hypot(b.x-center.x,b.y-center.y))).slice(0,24),frontiers=[];
+  const anchors=dev.plots.filter(lot=>lot.buildingId||lot.projectId).sort((a,b)=>-1*(Math.hypot(a.x-center.x,a.y-center.y)-Math.hypot(b.x-center.x,b.y-center.y))).slice(0,24),frontiers=[];
   for(const lot of anchors){const w=sizes[0][0],d=sizes[0][1],gap=Math.max(2,dev.plotSpacing);for(const [x,y]of [[lot.x+lot.width+gap,lot.y],[lot.x-w-gap,lot.y],[lot.x,lot.y+lot.depth+gap],[lot.x,lot.y-d-gap],[lot.x+lot.width+gap,lot.y+lot.depth+gap],[lot.x-w-gap,lot.y-d-gap],[lot.x+lot.width+gap,lot.y-d-gap],[lot.x-w-gap,lot.y+lot.depth+gap]])frontiers.push({x,y});}
   for(let i=0;i<Math.min(64,frontiers.length);i++){const point=frontiers[(state.frontierCursor||0)%frontiers.length];state.frontierCursor=(state.frontierCursor||0)+1;attempts++;const site=attempt(point.x,point.y);if(site)return site;}
   // Reach open land beyond the central catalogue before probing small gaps.
-  const spacedBudget=dev.compactPlanning?64:0,stride=Math.max(...sizes.map(([w,d])=>Math.max(w,d)))+dev.plotSpacing;
+  const spacedBudget=64,stride=Math.max(...sizes.map(([w,d])=>Math.max(w,d)))+dev.plotSpacing;
   const spacedRadius=Math.ceil(Math.max(center.x,center.y,city.world.width-center.x,city.world.height-center.y)/stride),spacedTotal=(2*spacedRadius+1)**2;
   for(let i=0;i<spacedBudget;i++){
     const point=spiral((state.spacedCursor||0)%spacedTotal,0,0);state.spacedCursor=(state.spacedCursor||0)+1;attempts++;

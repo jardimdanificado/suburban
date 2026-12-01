@@ -1,3 +1,11 @@
+import {MIN_FARM_SIDE} from './city_farm_layout.js';
+export const MAX_BUILDING_SIDE=32;
+/** Automatic buildings use broad sites; small manual parcels remain available. */
+export function automaticBuildingSize(type,lot){
+ const minimum=type==='farm'?MIN_FARM_SIDE:['quarry','iron_mine','bauxite_mine'].includes(type)?3:type==='bike_rack'?2:6;
+ const width=Math.min(MAX_BUILDING_SIDE,lot.width),depth=Math.min(MAX_BUILDING_SIDE,lot.depth);
+ return width>=minimum&&depth>=minimum&&Math.max(width,depth)<=Math.min(width,depth)*2?{width,depth}:null;
+}
 export const CITY_FLOOR_HEIGHT=1.8;
 export function cityBuildingPickVerticalBounds({constructionKind,type,floors=1,base=0,surfaceBase=base}){
   // Quarries are outdoor, ground-level work sites. Keep their picking volume

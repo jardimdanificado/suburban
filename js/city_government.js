@@ -1,3 +1,4 @@
+import {openPublicOffice} from './city_offices.js?v=office-demand-rollout-1';
 import {syncMayorReviews} from './city_mayor_decisions.js';
 import {ensureExecutiveRules,issueDecree,decreeReadyAt,impeachmentReady,secretaryVeto,billSecretariats} from './city_executive_powers.js';
 import {updateMayorCampaign} from './city_mayor_campaign.js';
@@ -140,7 +141,8 @@ export class CityGovernment extends CityPolitics {
   startPublicWork(type,crop='milho',{observer=false,vertical=null,floors:requestedFloors=null,plotId=null}={}){
     if(observer&&this.city.mayorCampaign?.mode==='play')return this.city.fail('Patrocínio externo indisponível no modo prefeito.');
     const city=this.city,mayor=city.society.citizen(city.economy.mayorId);if(!mayor||mayor.entity.destroyed)return city.fail('Não há prefeito em exercício.');if(!city.buildingTypes[type]||['townhall','mint','council_chamber'].includes(type))return city.fail('Tipo de obra indisponível para contratação direta.');
-    vertical=type==='farm'&&(vertical??(city.development.compactPlanning&&canFarmVertically(crop)));if(vertical&&(!canFarmVertically(crop)||requestedFloors!==null&&(!Number.isInteger(requestedFloors)||requestedFloors<2||requestedFloors>8)))return city.fail('Fazenda vertical exige cultura sem árvores e entre dois e oito andares.');
+    if(type==='council_oversight_office')return openPublicOffice(city,type)||city.fail('Aguardando andar público disponível em um empresarial e capital de operação.');
+    vertical=type==='farm'&&(vertical??false);if(vertical&&(!canFarmVertically(crop)||requestedFloors!==null&&(!Number.isInteger(requestedFloors)||requestedFloors<2||requestedFloors>8)))return city.fail('Fazenda vertical exige cultura sem árvores e entre dois e oito andares.');
     const farm=type==='farm',mine=['quarry','iron_mine'].includes(type),site=city.development.publicBuildingSite(type,{...(vertical?{kind:'building'}:{}),plotId});
     if(!site)return city.fail(city.development.publicLandReport?.reason||'Procurando terreno público acessível e compatível.');
     const lot=site.lot,{width,depth}=site,floors=vertical?(requestedFloors||3):['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type)?4:1,builder=city.development.selectBuilder('treasury',site.door);if(!builder&&(!farm||vertical)&&!mine)return city.fail('Aguardando construtora disponível.');

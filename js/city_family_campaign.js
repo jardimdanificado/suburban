@@ -136,7 +136,7 @@ export function familyAction(city, action, options={}) {
       city.economy.leaveJob(c,'Decisão da família');return true;
     case 'found':
       if(!FAMILY_BUSINESSES.includes(options.type))return city.fail('Atividade indisponível na campanha.');
-      return city.economy.foundBusiness(c.id,options.type,options.type==='farm'?(options.crop||'milho'):null,{compact:true})||city.fail(city.lastError||'Capital, instalações ou terreno insuficientes. Consulte Terrenos e obras.');
+      return city.economy.foundBusiness(c.id,options.type,options.type==='farm'?(options.crop||'milho'):null)||city.fail(city.lastError||'Capital, instalações ou terreno insuficientes. Consulte Terrenos e obras.');
     case 'buyPlot':return city.development.buyPlot(c.accountId,options.plotId);
     case 'build':{
       if(options.type!=='residential'&&city.politics.officeHolder(c))return city.fail('Este cargo público impede administrar uma nova empresa.');

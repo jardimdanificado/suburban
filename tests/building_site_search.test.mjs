@@ -31,3 +31,11 @@ test('contractor load sorting preserves favoritism, active backlog, reputation a
  assert.equal(development.selectBuilder('citizen:1',{x:20,y:20},8),builders[7]);assert.equal(development.selectBuilder('business:8',{x:20,y:20},8),null);
  city.minute=501;assert.equal(development.selectBuilder('treasury',{x:20,y:20}),reference('treasury'));
 });
+
+test('site search tries another entrance when a tree blocks the first orientation',()=>{
+ const {city}=fixture();city.walkable=(x,y)=>!(x===22&&y===24);
+ const site=chooseBuildingSite(city,20,20,4,4,{rotation:0});
+ assert.match(site.error,/árvores e obstáculos/);
+ const alternate=chooseBuildingSite(city,20,20,4,4);
+ assert.equal(alternate.error,undefined);assert(city.walkable(Math.floor(alternate.door.x),Math.floor(alternate.door.y)));
+});

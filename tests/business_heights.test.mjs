@@ -17,5 +17,5 @@ test('initial whole-building businesses have working floors, storage and extra j
 test('service construction budgets scale with the planned number of floors',()=>{
  const city=setup({starter:true,population:64,funded:true}), investment=city.economy.serviceInvestment;
  const lot=investment.lots('cleaner').find(p=>businessFloors('cleaner',p.id)>1);assert(lot);
- const plan=investment.plan('cleaner',lot);assert.equal(plan.stone,18*plan.floors);assert.equal(plan.fee,city.currency.price(9*12000*plan.floors));
+ const plan=investment.plan('cleaner',lot);assert.equal(plan.stone,plan.width*plan.depth*2*plan.floors);assert.equal(plan.fee,city.currency.price(plan.width*plan.depth*12000*plan.floors));
 });

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup} from './helpers/city.mjs';
 
-const ESSENTIAL_TYPES=['iml','police_station','crematorium','courthouse','jail'];
+const ESSENTIAL_TYPES=['iml'];
 
-test('a new city starts the essential justice and forensic buildings as real construction projects',()=>{
+test('a new city starts one essential construction site instead of every justice facility',()=>{
   const city=setup({starter:true,population:64,foundingWorks:true});
   const projects=city.development.projects.filter(project=>project.foundingEssential);
   assert.deepEqual(projects.map(project=>project.type),ESSENTIAL_TYPES);
