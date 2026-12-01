@@ -19,20 +19,20 @@ test('farms require broad ground footprints in either orientation',()=>{
  assert.equal(automaticBuildingSize('residential',{width:2,depth:20}),null);
 });
 
-test('new city starts with broad shared premises and no compact planning path',()=>{
+test('new city starts with modest shared offices and a varied urban catalogue',()=>{
  const city=setup({starter:true,funded:true,population:24}),dev=city.development;
  assert.equal(dev.compactPlanning,undefined);
- const tower=city.buildings.find(b=>b.type==='office_tower');assert(tower.width>=8&&tower.depth>=8);
+ const tower=city.buildings.find(b=>b.type==='office_tower');assert.equal(tower.width,4);assert.equal(tower.depth,4);
  const lots=dev.plots.filter(p=>!p.buildingId&&!p.projectId);
  for(const lot of lots)assert(automaticBuildingSize(lot.type==='farm'?'farm':'residential',lot));
- assert(lots.some(p=>p.width*p.depth>=192));
+ assert(lots.some(p=>p.width*p.depth>=100));assert(lots.some(p=>p.width*p.depth<=36));
  for(const [width,depth] of [[1,10],[10,1],[4,4]])assert.equal(city.addBuilding('farm',4,4,{width,depth,floors:3,kind:'building',crop:'alface',free:true}),null);
 });
 
 test('emergency housing cannot bypass normal masonry labor, including saved projects',()=>{
- const city=setup({starter:true,funded:true,population:24}),dev=city.development,lot=dev.plots.find(p=>!p.buildingId&&!p.projectId&&p.type===null);
+ const city=setup({starter:true,funded:true,population:24}),dev=city.development,lot=dev.plots.find(p=>!p.buildingId&&!p.projectId&&p.type===null&&p.width>=6&&p.depth>=6);
  const project=dev.beginProject('treasury',lot.id,'super_popular_housing',{width:6,depth:6,floors:2});assert(project,city.lastError);
- const normal=6*6*2*DEVELOPMENT_RULES.laborPerCell;assert.equal(normal,1728);assert.equal(project.requiredLabor,normal);
+ const normal=6*6*2*DEVELOPMENT_RULES.laborPerCell;assert.equal(normal,864);assert.equal(project.requiredLabor,normal);
  project.inventory.pedra=project.stone;project.labor=8;assert.equal(dev.complete(project),null);
  project.requiredLabor=8;project.status='building';
  dev.planPublicWorks=()=>{};dev.requestMaterials=()=>{};dev.updateHourly();
@@ -59,17 +59,17 @@ test('investment passes have a fixed early-city cooldown despite structural chan
  assert.equal(city.development.projects.length,0);
 });
 
-test('automatic service investment waits when two construction sites are already active',()=>{
+test('automatic service investment caps the early construction pipeline at four sites',()=>{
  const city=setup({starter:true,funded:true,population:24});
- city.development.projects.push(...[1,2].map(id=>({id:`queued:${id}`,service:'building',status:'materials'})));
+ city.development.projects.push(...[1,2,3,4].map(id=>({id:`queued:${id}`,service:'building',status:'materials'})));
  assert.equal(city.economy.serviceInvestment.invest(),false);
- assert.equal(city.development.projects.length,2);
+ assert.equal(city.development.projects.length,4);
 });
 
-test('developed cities provide housing in fewer broad starting buildings',()=>{
+test('developed cities distribute housing across more modest starting buildings',()=>{
  const tiles=new Uint8Array(128*128),world={width:128,height:128,revision:0,spawnCenter:{x:64,y:64},clock:new WorldClock(),getTile(x,y){return tiles[y*128+x];},setTile(x,y,tile){tiles[y*128+x]=tile;this.revision++;},isWalkable(x,y){return x>=0&&y>=0&&x<128&&y<128&&![2,5].includes(tiles[y*128+x]);}};
  let id=0;const city=new CitySimulation({world,population:240,settlementPreset:'developed',foundingPrivateBanks:false,createEntity:data=>({id:++id,destroyed:false,...data})});city.initialize();
- const housing=city.buildings.filter(b=>b.type==='super_popular_housing');assert.equal(housing.length,2);
- assert(housing.every(b=>b.width===8&&b.depth===8));assert(city.housing.homes.size>=240);
+ const housing=city.buildings.filter(b=>b.type==='super_popular_housing');assert.equal(housing.length,3);
+ assert(housing.every(b=>b.width===6&&b.depth===6));assert(city.housing.homes.size>=240);
  const farm=city.buildings.find(b=>b.type==='farm');assert(farm.width>=8&&farm.depth>=8);
 });

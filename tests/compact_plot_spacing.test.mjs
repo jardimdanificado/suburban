@@ -40,12 +40,13 @@ test('public works register a spaced frontier parcel when the catalogue is occup
  assert(dev.publicLandReport.created);assert(gap(occupied,site.lot)>=3);
 });
 
-test('urban catalogue includes narrow and wide parcels and counts elongated lots as stock',()=>{
+test('urban catalogue mixes modest and broad parcels and counts existing supply',()=>{
  const {city,dev}=fixture();dev.ensurePlots(18);
  const urban=dev.plots.filter(p=>!['farm','quarry'].includes(p.type));
- assert(urban.some(p=>p.width===2&&p.depth===10));
- assert(urban.some(p=>p.width===10&&p.depth===2));
+ assert(urban.some(p=>p.width===4&&p.depth===4));
+ assert(urban.some(p=>p.width*p.depth>=144));
+ assert(urban.every(p=>Math.min(p.width,p.depth)>=4));
  assert(new Set(urban.map(p=>`${p.width}x${p.depth}`)).size>=6);
  const count=dev.plots.length;city.minute=120;dev.ensurePlots(18);
- assert.equal(dev.plots.length,count,'elongated plots must count toward the existing supply');
+ assert.equal(dev.plots.length,count,'existing parcels must count toward the available supply');
 });

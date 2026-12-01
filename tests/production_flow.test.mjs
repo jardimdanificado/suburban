@@ -11,10 +11,11 @@ function pendingFactory(city,type,id,{funded=true}={}){
  city.development.projects.push(project);return project;
 }
 
-test('a full factory pipeline still opens an immediately usable farm for unmet demand',()=>{
+test('a full factory pipeline permits emergency outdoor food growing',()=>{
  const city=setup({starter:true,population:24}),money=totalMoney(city),seeds=city.economy.initialStock.sementes;
  pendingFactory(city,'charcoal','queue:1');pendingFactory(city,'paper_mill','queue:2');
- city.economy.demands=[{type:'farm',crop:'cana',score:120,reason:'Cana para as bebidas locais'}];
+ const conditions=city.welfare.conditions();city.welfare.conditions=()=>({...conditions,foodDays:.5,hungry:10});
+ city.economy.demands=[{type:'farm',crop:'alface',score:120,reason:'Alimentação emergencial'}];
  assert(investProductionPlan(city.economy));
  assert(city.economy.businesses.some(b=>b.type==='farm'&&b.active));
  assert.equal(totalMoney(city)+(city.economy.initialStock.sementes-seeds)*city.economy.goods.sementes.price,money);
@@ -92,12 +93,12 @@ test('healthy employees do not leave their shift just to top up pocket supplies'
  worker.needs.water=20;assert.equal(city.supplies.route(worker),true);assert.equal(worker.task,'supplies');
 });
 
-test('compact production selects a financed vertical farm even with fertile land available',()=>{
+test('production finances a shared agricultural tower even with fertile land available',()=>{
  const city=setup({starter:true,funded:true,population:24});
  assert(city.development.plots.some(p=>city.development.isFarmPlot(p)&&!p.buildingId&&!p.projectId));
  city.economy.demands=[{type:'farm',crop:'trigo',score:120,reason:'Hortaliças locais'}];
  assert(investProductionPlan(city.economy));
- const project=city.development.projects.find(p=>p.type==='farm'&&p.crop==='trigo');
+ const project=city.development.projects.find(p=>p.type==='farm_tower');
  assert(project);assert.equal(project.kind,'building');assert.equal(project.floors,3);
  assert(project.materialAccountId);assert.equal(project.status,'materials');
 });

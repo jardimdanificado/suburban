@@ -29,7 +29,7 @@ export function civicMonumentFloors(type,tinyMap=false){
 export const DEVELOPMENT_RULES = { landPerCell: 4000, stonePerCell: 2, laborPerCell: 12, constructionFeePerCell: 12000, roadStonePerTile: 1, roadLaborPerTile: 2, roadFeePerTile: 8000, municipalMultiplier: 1.5, wearInterval: 30 * 1440, repairThreshold: 60 };
 export class CityDevelopment {
   constructor(city) { this.city = city; this.plots = []; this.projects = []; this.nextPlotId = 1; this.nextProjectId = 1; this.plotOverlapBuckets = null; }
-  get plotSpacing(){return 1;}
+  get plotSpacing(){return 3;}
   publicBuildingSite(type,options={}){return findPublicBuildingSite(this,type,options);}
   acquirePublicSite(site){return acquirePublicBuildingSite(this,site);}
   clientCitizen(accountId) { return accountId === 'treasury' ? this.city.economy.citizen(this.city.economy.mayorId) : this.ownerCitizen(accountId); }
@@ -391,7 +391,7 @@ export class CityDevelopment {
     const urbanOffset=()=>this.nextPlotId%urbanSizes.length;
     const center = this.city.world.spawnCenter;
     // Prefer spaced sites across the available land before filling irregular gaps.
-    const stride=12+this.plotSpacing;
+    const stride=10+this.plotSpacing;
     const gridRadius=Math.ceil(Math.max(center.x,center.y,this.city.world.width-center.x,this.city.world.height-center.y)/stride),gridTotal=(2*gridRadius+1)**2;
     for(let i=0;i<budget*2&&stock.urban<count;i++){
       const index=(this.spacedPlotCursor||0)%gridTotal;this.spacedPlotCursor=index+1;
@@ -517,6 +517,7 @@ export class CityDevelopment {
       for (const u of b.units) { u.occupantId = null; u.forSale = ['super_popular_housing','popular_housing','popular_luxury_housing'].includes(project.type) && project.accountId==='treasury'?false:project.accountId === 'treasury' || project.sell; u.forRent = project.accountId !== 'treasury' && !project.sell; }
     } else if (project.accountId === 'treasury') city.economy.activateMunicipalBusiness(b, b.type==='council_chamber'||project.materialAccountId?0:city.currency.price(b.type==='bank'?300000:50000), project.crop);
     else city.economy.activateBusiness(b, this.ownerCitizen(project.accountId), project.crop, false);
+    if(b.type==='farm_tower'&&project.requestedFarmCrop){const founder=this.ownerCitizen(project.accountId);if(founder)city.economy.rentFarmFloor(b.id,0,founder.id,project.requestedFarmCrop);}
     city.history.record('service',`Construção de ${b.entity.properties.name} concluída.`,[project.accountId,city.building(project.builderId)?.accountId,b.accountId],{amount:project.fee,projectId:project.id,stone:project.stone});
     city.workMeals.closeSite(project, b);finishBuildingOccupants(city,b);
     if(b.type==='council_chamber')city.politics.syncGoverningFlag();

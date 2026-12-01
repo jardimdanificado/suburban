@@ -1,8 +1,13 @@
 import {canFarmVertically,farmFootprintAllowed} from './city_farm_layout.js';
-import {officeFloors,rentOffice,createMunicipalOffice,setupOfficeTower} from './city_offices.js?v=office-demand-rollout-1';
+import {officeFloors,rentOffice,createMunicipalOffice,setupOfficeTower,ownsOfficeTower} from './city_offices.js?v=office-demand-rollout-1';
+import {economicPolicy} from './city_economic_policies.js';
 import {buildingInteriorEntrance} from './city_building_geometry.js';
 import {finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
 
+export function farmFloorStartupCost(city,tower,row,founder){
+ const own=ownsOfficeTower(tower,founder),rent=own?0:Math.max(city.currency.price(100),Math.round(row.rent*(tower.municipal?1-economicPolicy(city,'municipalRentDiscount'):1)));
+ return rent+city.currency.price(20000);
+}
 export function rentFarmFloor(city,towerId,floor,founderId,crop){
  return rentOffice(city,towerId,floor,'farm',founderId,crop);
 }
@@ -10,7 +15,7 @@ export function rentAvailableFarmFloor(city,founder,crop){
  if(!canFarmVertically(crop))return null;
  for(const tower of city.economy.businesses)if(tower.type==='farm_tower'){
   for(const row of officeFloors(city,tower))if(!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent)){
-   const own=!tower.municipal&&tower.ownerId===founder.id,cost=(own?0:Math.max(city.currency.price(100),row.rent))+city.currency.price(20000);
+   const cost=farmFloorStartupCost(city,tower,row,founder);
    if(founder.balance<cost)continue;
    const farm=rentFarmFloor(city,tower.id,row.floor,founder.id,crop);if(farm)return farm;
   }

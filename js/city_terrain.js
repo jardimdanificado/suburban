@@ -440,7 +440,7 @@ export function generateSettlement(city) {
     specs = [['townhall', 4, 4, hallFloors], ['office_tower', 4, 4, officeTypes.length + 1], ['quarry', 4, 4, 1]];
   } else if (preset === 'growing') {
     officeTypes=['builder','bank','carrier'].filter(type=>OFFICE_BUSINESSES.has(type));
-    const starterHousing=Array.from({length:Math.max(2,Math.ceil((city.initialPopulation||0)/320))},()=>['super_popular_housing',6,6,4]);
+    const starterHousing=Array.from({length:Math.max(2,Math.ceil((city.initialPopulation||0)/160))},()=>['super_popular_housing',6,6,3]);
     specs = [['townhall', 4, 4, hallFloors], ['office_tower', 4, 4, officeTypes.length+3], ['quarry', 4, 4, 1], ['popular_refectory',4,4,4], ['public_toilet',4,4,4], ...starterHousing];
   } else {
     officeTypes=['builder','bank','carrier'].filter(type=>OFFICE_BUSINESSES.has(type));

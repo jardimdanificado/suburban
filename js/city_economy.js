@@ -560,7 +560,8 @@ export class CityEconomy {
     const city = this.city, founder = this.citizen(founderId);
     if (!founder || !city.society.isAdult(founder) || !PRIVATE_TYPES.has(type) || this.city.politics.officeHolder(founder) || (type === 'farm' && !CROPS[crop])) return null;
     if (city.development.projects.some(p => p.ownerId === founder.id && p.type === type && p.crop === crop && !p.cancelled && p.status !== 'completed')) return null;
-    if(type==='farm'&&canFarmVertically(crop)&&vertical!==false){const rented=rentAvailableFarmFloor(city,founder,crop);if(rented){this.hire();this.updateDemand();return rented;}if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed'))return city.fail('Aguardando conclusão de andares agrícolas para aluguel.');type='farm_tower';crop=null;}
+    const requestedFarmCrop=type==='farm'&&canFarmVertically(crop)&&vertical!==false?crop:null;
+    if(requestedFarmCrop){const rented=rentAvailableFarmFloor(city,founder,crop);if(rented){this.hire();this.updateDemand();return rented;}if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed'))return city.fail('Aguardando conclusão de andares agrícolas para aluguel.');type='farm_tower';crop=null;}
     const ownOffice=rentAvailableOffice(city,type,founder,{ownOnly:true});if(ownOffice){this.hire();this.updateDemand();return ownOffice;}
     if(OFFICE_ONLY_TYPES.has(type)){const office=rentAvailableOffice(city,type,founder);if(office){this.hire();this.updateDemand();return office;}return city.fail('Esta atividade precisa de um andar disponível em um empresarial.');}
     const owned=this.useOwnedPremises(founder,type,crop);if(owned){this.hire();this.updateDemand();return owned;}
@@ -568,7 +569,7 @@ export class CityEconomy {
     const existing = city.buildings.find(b => b.type === type && (!isVerticalFarm(b)||canFarmVertically(crop)) && (!b.active || b.municipal) && !b.entity.destroyed && b.units.every(u => u.ownerId === 'treasury' && u.forSale));
     if (existing) return this.purchasePremises(existing, founder, crop);
     city.development.ensurePlots();
-    const fertile = p => !!automaticBuildingSize(type,p)&&(type === 'farm' ? city.development.isFarmPlot(p)||canFarmVertically(crop)&&p.width>=2&&p.depth>=2&&p.width<=32&&p.depth<=32&&!['farm','quarry'].includes(p.type) : p.width <= 32 && p.depth <= 32 && (['quarry', 'iron_mine', 'bauxite_mine'].includes(type) ? (!city.world.map || p.type === 'quarry') : !['quarry', 'farm'].includes(p.type)));
+    const fertile = p => !!automaticBuildingSize(type,p)&&(type==='farm_tower'?p.type!=='quarry':type === 'farm' ? city.development.isFarmPlot(p)||canFarmVertically(crop)&&p.width>=2&&p.depth>=2&&p.width<=32&&p.depth<=32&&!['farm','quarry'].includes(p.type) : p.width <= 32 && p.depth <= 32 && (['quarry', 'iron_mine', 'bauxite_mine'].includes(type) ? (!city.world.map || p.type === 'quarry') : !['quarry', 'farm'].includes(p.type)));
     let boughtLot=false;
     let lot = city.development.plots.find(p => p.ownerId === founder.accountId && !p.buildingId && !p.projectId && fertile(p));
     if (!lot) {
@@ -578,7 +579,8 @@ export class CityEconomy {
     }
     if (!lot) return null;
     const stacked=type==='farm'&&(vertical??!city.development.isFarmPlot(lot)),options={crop,...(stacked?{kind:'building'}:{}),...automaticBuildingSize(type,lot)},floors=stacked||type==='farm_tower'?3:businessFloors(type,lot.id);
-    let project=null;for(let f=floors;f>=1&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
+    let project=null;for(let f=floors;f>=(type==='farm_tower'?2:1)&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
+    if(project&&requestedFarmCrop)project.requestedFarmCrop=requestedFarmCrop;
     if(!project){
       if(boughtLot&&!lot.projectId&&city.transfer('treasury',founder.accountId,lot.price,'Estorno de terreno: empresa não iniciada')){lot.ownerId='treasury';lot.forSale=true;}
       return null;
@@ -724,6 +726,8 @@ export class CityEconomy {
       const municipalStart=performance.now();
       for (const opportunity of publicOpportunities) {
         if(performance.now()-municipalStart>10)break;
+        // The production planner owns farm leases, shared towers and emergency outdoor fields.
+        if(opportunity.type==='farm')continue;
         if(ESSENTIAL_SERVICES.has(opportunity.type))continue;
         if(needs.crisis && !foodPriority(opportunity) && !['farm','bakery','kitchen','market','greengrocer','mill'].includes(opportunity.type))continue;
         // Open-air farming does not consume a masonry construction slot.

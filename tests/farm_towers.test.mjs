@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import {setup,totalMoney} from './helpers/city.mjs';
 import {ensureExternalAccount} from '../js/city_currency.js';
 import {officeFloors,collectOfficeRents} from '../js/city_offices.js';
-import {rentAvailableFarmFloor} from '../js/city_farm_towers.js';
+import {farmFloorStartupCost,rentAvailableFarmFloor} from '../js/city_farm_towers.js';
 import {automaticBuildingSize} from '../js/city_building_geometry.js';
 import {interiorRoute,interiorUsePoint} from '../js/city_interior_layout.js';
+import {advanceCitizenInterior} from '../js/city_interiors.js';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
 import {investProductionPlan} from '../js/city_production_planner.js';
+import {investOilChain} from '../js/city_oil_supply.js';
 
 function fixture(){
  const city=setup({starter:true,funded:true,population:24}),owners=city.citizens.filter(c=>c.fixtureInvestor);
@@ -92,7 +94,10 @@ test('orchards remain outdoors and cannot be converted to farm towers',()=>{
 
 test('a new compatible farm venture commissions a shared tower when no floor is available',()=>{
  const {city,owners}=fixture(),project=city.economy.foundBusiness(owners[0].id,'farm','alface');
- assert(project,city.lastError);assert.equal(project.type,'farm_tower');assert.equal(project.kind,'building');assert.equal(project.floors,3);assert.equal(project.crop,null);
+ assert(project,city.lastError);assert.equal(project.type,'farm_tower');assert.equal(project.kind,'building');assert.equal(project.floors,3);assert.equal(project.crop,null);assert.equal(project.requestedFarmCrop,'alface');
+ project.inventory.pedra=project.stone;project.labor=project.requiredLabor;
+ const tower=city.development.complete(project);assert(tower,city.lastError);
+ const farm=officeFloors(city,tower)[0].tenant;assert(farm);assert.equal(farm.ownerId,owners[0].id);assert.equal(farm.crop,'alface');assert.equal(farm.officeLease.rent,0);
 });
 
 test('municipal construction creates a multi-floor agricultural landlord',()=>{
@@ -100,4 +105,64 @@ test('municipal construction creates a multi-floor agricultural landlord',()=>{
  assert(project,city.lastError);assert.equal(project.type,'farm_tower');assert.equal(project.floors,3);assert(project.stone>0);
  project.inventory.pedra=project.stone;project.labor=project.requiredLabor;
  const tower=city.development.complete(project);assert(tower,city.lastError);assert(tower.active&&tower.municipal);assert.equal(officeFloors(city,tower).filter(f=>!f.tenantId).length,3);
+});
+
+
+test('upper-floor tenants reach their own beds before using seeds or planting labor',()=>{
+ const {city,owners}=fixture(),tower=buildTower(city),farm=city.economy.rentFarmFloor(tower.id,2,owners[0].id,'alface'),farmer=owners[0];assert(farm);
+ farm.seedStock=100;farmer.task='work';farmer.jobId=farm.id;farmer.targetId=farm.id;farmer.path=[];farmer.workCell=null;farmer.indoorLocation=null;farmer.entity.x=farm.door.x;farmer.entity.y=farm.door.y;
+ const seeds=farm.seedStock;city.economy.farmWork(farm,farmer);assert.equal(farm.seedStock,seeds);assert(farm.fields.every(field=>field.plantedAt===null&&field.labor===0));
+ for(let i=0;i<400&&farm.fields.every(field=>field.plantedAt===null);i++){
+  if(farmer.path.length){const point=farmer.path.at(-1);farmer.entity.x=point.x;farmer.entity.y=point.y;farmer.path=[];}
+  advanceCitizenInterior(city,farmer,.25);city.economy.farmWork(farm,farmer);
+ }
+ assert(farm.fields.some(field=>field.plantedAt!==null&&field.labor>0));assert.equal(farmer.indoorLocation.floor,2);assert(farm.seedStock<seeds);assert.equal(tower.seedStock,0);
+});
+
+test('farm founders can commission towers on agricultural parcels',()=>{
+ const {city,owners}=fixture();
+ for(const plot of city.development.plots)if(!plot.buildingId&&!plot.projectId&&plot.type!=='farm'){plot.ownerId=owners[1].accountId;plot.forSale=false;}
+ city.development.ensurePlots=()=>{};
+ const project=city.economy.foundBusiness(owners[0].id,'farm','trigo');assert(project,city.lastError);assert.equal(project.type,'farm_tower');assert.equal(city.development.plots.find(plot=>plot.id===project.plotId).type,'farm');
+});
+
+
+test('automatic leasing honors the same municipal rent discount as a direct lease',()=>{
+ const {city,owners}=fixture(),tower=buildTower(city),founder=owners[0],row=officeFloors(city,tower)[0];
+ city.politics.policy.economicPolicies={...city.politics.policy.economicPolicies,municipalRentDiscount:.75};
+ const budget=farmFloorStartupCost(city,tower,row,founder);city.transfer(founder.accountId,'treasury',founder.balance-budget,'Capital limitado do teste');
+ assert(founder.balance<row.rent+city.currency.price(20000));
+ const farm=rentAvailableFarmFloor(city,founder,'alface');assert(farm,city.lastError);assert.equal(farm.officeLease.rent,Math.max(city.currency.price(100),Math.round(row.rent*.25)));
+});
+
+test('a full pipeline still rents existing farm floors without commissioning construction',()=>{
+ const {city}=fixture(),tower=buildTower(city);
+ city.development.projects.push(...[1,2,3,4].map(id=>({id:`queued:${id}`,type:'charcoal',kind:'building',service:'building',status:'materials',inventory:{},incoming:{},materialAccountId:`funded:${id}`})));
+ city.economy.demands=[{type:'farm',crop:'trigo',score:300,required:30,supply:0,stock:0,reason:'Alimentação local'}];
+ assert(investProductionPlan(city.economy));assert(officeFloors(city,tower).some(row=>row.tenant?.crop==='trigo'));assert.equal(city.development.projects.length,4);
+});
+
+
+test('the complete investment pass keeps automatic compatible farms inside shared towers',t=>{
+ const {city}=fixture(),tower=buildTower(city);
+ t.mock.method(city.economy,'updateDemand',()=>{city.economy.demands=[{type:'farm',crop:'trigo',score:260,required:30,supply:0,stock:0,reason:'Trigo local'}];});
+ t.mock.method(city.economy.serviceInvestment,'invest',()=>false);
+ city.economy.nextEnterpriseInvestmentAt=0;city.economy.invest();
+ const farms=city.economy.businesses.filter(b=>b.type==='farm'&&b.crop==='trigo');assert(farms.length);assert(farms.every(b=>b.officeTenantOf===tower.id));assert.equal(city.development.projects.filter(p=>p.type==='farm'&&p.crop==='trigo').length,0);
+});
+
+
+test('oil supply prefers a vacant agricultural floor for sunflower growing',()=>{
+ const {city}=fixture(),tower=buildTower(city);
+ city.lighting.sites.set('oil-demand',{id:'oil-demand',built:true,fuel:0,status:'ready'});
+ assert(investOilChain(city.economy));
+ const farm=city.economy.businesses.find(b=>b.type==='farm'&&b.crop==='girassol');assert(farm);assert.equal(farm.officeTenantOf,tower.id);assert(farm.municipal);
+});
+
+test('ordinary food demand waits for shared construction instead of bypassing a full pipeline',()=>{
+ const {city}=fixture();
+ city.development.projects.push(...[1,2,3,4].map(id=>({id:`queued:${id}`,type:'charcoal',kind:'building',service:'building',status:'materials',inventory:{},incoming:{},materialAccountId:`funded:${id}`})));
+ city.economy.demands=[{type:'farm',crop:'alface',score:300,required:30,supply:0,stock:0,reason:'Hortaliças locais'}];
+ assert(city.welfare.conditions().foodDays>=1);investProductionPlan(city.economy);
+ assert(!city.economy.businesses.some(b=>b.type==='farm'&&b.crop==='alface'));assert.equal(city.development.projects.length,4);
 });

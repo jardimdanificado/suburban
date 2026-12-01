@@ -1,3 +1,4 @@
+import {createPublicFarmFloor} from './city_farm_towers.js';
 import {LIGHTING_RULES} from './city_lighting.js';
 /** Oil planning uses one refill per public/private post per four nights. */
 export function oilSupply(economy){
@@ -22,6 +23,7 @@ export function investOilChain(economy){
   if(!type)return false;
   const crop=type==='farm'?'girassol':null,pending=city.development.projects.filter(p=>!p.cancelled&&p.status!=='completed');
   if(pending.some(p=>p.type===type&&(type!=='farm'||p.crop===crop)))return false;
+  if(type==='farm'){const farm=createPublicFarmFloor(city,crop);if(farm){economy.lastOilIntervention={minute:city.minute,type,crop,buildingId:farm.id};return true;}}
   if(city.treasury<needs.reserve+economy.quote(type)+city.currency.price(100000))return false;
   city.development.ensurePlots();
   const lots=city.development.plots.filter(p=>p.ownerId==='treasury'&&!p.buildingId&&!p.projectId&&(type==='farm'?city.development.isFarmPlot(p):p.width<=8&&p.depth<=8&&!['farm','quarry'].includes(p.type)));

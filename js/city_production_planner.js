@@ -166,8 +166,8 @@ export function investProductionPlan(economy){
   const managementSkills={farm:'agriculture'};
   for(const [type,spec]of Object.entries(INDUSTRIES))managementSkills[type]=spec.skill;
   let opened=0;
-  const lotPools=new Map(),lotsFor=row=>{
-    const kind=row.type==='farm'?(canFarmVertically(row.crop)?'vertical-farm':'farm'):['iron_mine','bauxite_mine'].includes(row.type)?'quarry':'urban';
+  const lotPools=new Map(),lotsFor=(row,sharedFarm)=>{
+    const kind=row.type==='farm'?(sharedFarm?'vertical-farm':'farm'):['iron_mine','bauxite_mine'].includes(row.type)?'quarry':'urban';
     let lots=lotPools.get(kind);if(lots)return lots;
     lots=city.development.plots.filter(p=>p.ownerId==='treasury'&&!p.buildingId&&!p.projectId&&(kind==='farm'?city.development.isFarmPlot(p):!!automaticBuildingSize(row.type,p)&&(kind==='quarry'?p.type==='quarry':kind==='vertical-farm'?p.type!=='quarry':!['farm','quarry'].includes(p.type)))).sort((a,b)=>a.price-b.price||a.id-b.id).slice(0,4);
     lotPools.set(kind,lots);return lots;
@@ -177,14 +177,19 @@ export function investProductionPlan(economy){
     if(opened>=batchLimit||performance.now()-planStart>40)break;
     // Open-air fields finish immediately and use no masonry construction slot.
     if(row.type!=='farm'&&productionProjects.length>=pipelineLimit+(officeException?1:0)){recordResponse(economy,row,`Aguardando execução das ${pipelineLimit} obras de cadeias já financiadas.`);continue;}
-    const sharedFarm=row.type==='farm'&&canFarmVertically(row.crop),constructionType=sharedFarm?'farm_tower':row.type;
+    let sharedFarm=row.type==='farm'&&canFarmVertically(row.crop);
     if(sharedFarm){
       let rented=null;
       for(const candidate of founderPool)if(!assignedManagers.has(candidate.citizen.id)){rented=rentAvailableFarmFloor(city,candidate.citizen,row.crop);if(rented){assignedManagers.add(candidate.citizen.id);break;}}
       if(!rented&&city.mayorCampaign?.mode!=='play')rented=createPublicFarmFloor(city,row.crop);
       if(rented){recordResponse(economy,row,'Produtor instalado em um andar agrícola alugado.',{buildingId:rented.id});opened++;continue;}
-      if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed')){recordResponse(economy,row,'Aguardando conclusão do empresarial agrícola em construção.');continue;}
+      // Existing floors remain preferred even while the masonry queue is full.
+      // Emergency food growing must not wait for a free construction slot.
+      const foodEmergency=needs.foodDays<1&&needs.hungry>=Math.max(3,needs.population*.1)&&!economy.crops[row.crop]?.nonFood&&!economy.crops[row.crop]?.substance;
+      if(productionProjects.length>=pipelineLimit&&foodEmergency)sharedFarm=false;
+      else if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed')){recordResponse(economy,row,'Aguardando conclusão do empresarial agrícola em construção.');continue;}
     }
+    const constructionType=sharedFarm?'farm_tower':row.type;
     if(OFFICE_ONLY_TYPES.has(row.type)){
       if(city.mayorCampaign?.mode==='play'){recordResponse(economy,row,'Aguardando decisão do prefeito para abrir atividade municipal.');continue;}
       const towers=city.economy.businesses.filter(b=>b.type==='office_tower'&&b.municipal),vacant=towers.flatMap(tower=>officeFloors(city,tower).filter(f=>!f.tenantId&&f.units.length&&f.units.every(u=>u.forRent)).map(f=>({tower,floor:f})));
@@ -198,7 +203,7 @@ export function investProductionPlan(economy){
     const upstreamMissing=row.blockedInputs.filter(g=>missingUpstreamGoods.has(g));
     if(upstreamMissing.length){recordResponse(economy,row,`Primeiro instalar fornecedores: ${upstreamMissing.map(g=>economy.goods[g].label).join(', ')}.`);continue;}
     if(['iron_mine','bauxite_mine'].includes(row.type))city.development.ensureQuarryPlot();
-    const lots=lotsFor(row);
+    const lots=lotsFor(row,sharedFarm);
     if(!lots.length){recordResponse(economy,row,row.type==='farm'?'Aguardando terreno fértil.':'Aguardando terreno urbano.');continue;}
     let selected,accessPending=false;
     for(const lot of lots){
@@ -242,7 +247,7 @@ export function investProductionPlan(economy){
       project=city.development.beginProject('treasury',lot.id,constructionType,{width,depth,crop:sharedFarm?null:row.crop,floors,...(vertical?{kind:'building'}:{}),rotation:site.rotation,builderId:builder?.id,priority:Math.max(105,Math.min(250,row.priority))});
       if(project&&project.status!=='completed')fundProject(economy,project,capital,freight);
     }
-    if(project){project.productionChain=true;project.chainReason=row.reason;project.priority=Math.max(105,Math.min(250,row.priority));if(project.accountId!=='treasury')assignedManagers.add(project.ownerId);recordResponse(economy,row,'Governo destinou a abertura a um gestor com afinidade e capacidade: materiais, construção e capital financiados.',{projectId:project.id});city.log(`Demanda iniciou ${city.buildingTypes[row.type].label}${row.crop?' de '+economy.crops[row.crop].label:''}: ${row.reason}`,'business',[],{kind:'production-chain-funded',projectId:project.id,type:row.type,crop:row.crop,accounts:[project.accountId]});opened++;continue;}
+    if(project){if(project.service==='building'&&project.kind!=='open-air'&&project.status!=='completed')productionProjects.push(project);if(sharedFarm&&project.accountId!=='treasury')project.requestedFarmCrop=row.crop;project.productionChain=true;project.chainReason=row.reason;project.priority=Math.max(105,Math.min(250,row.priority));if(project.accountId!=='treasury')assignedManagers.add(project.ownerId);recordResponse(economy,row,'Governo destinou a abertura a um gestor com afinidade e capacidade: materiais, construção e capital financiados.',{projectId:project.id});city.log(`Demanda iniciou ${city.buildingTypes[row.type].label}${row.crop?' de '+economy.crops[row.crop].label:''}: ${row.reason}`,'business',[],{kind:'production-chain-funded',projectId:project.id,type:row.type,crop:row.crop,accounts:[project.accountId]});opened++;continue;}
     recordResponse(economy,row,'A contratação ainda não encontrou condições de execução.');
   }
   markStage('complete');

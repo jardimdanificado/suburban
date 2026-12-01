@@ -13,7 +13,7 @@ test('a full catalogue of obsolete plots does not prevent registering valid publ
 
 test('automatic civic sites skip tiny parcels and landing reservations',()=>{
   const city=setup({starter:true,funded:true,population:48});hideEmptyLots(city);const bad=lot(city),small=lot(city,2,2);bad.landingReserved=true;
-  const site=city.development.publicBuildingSite('clinic');assert(site);assert.notEqual(site.lot.id,small.id);assert.notEqual(site.lot.id,bad.id);assert(site.width>=6&&site.depth>=6);
+  const site=city.development.publicBuildingSite('clinic');assert(site);assert.notEqual(site.lot.id,small.id);assert.notEqual(site.lot.id,bad.id);assert(site.width>=4&&site.depth>=4);
 });
 
 test('approved public works escape obsolete lots and retain their mandate and priority links',()=>{

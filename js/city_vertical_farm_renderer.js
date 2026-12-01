@@ -55,7 +55,7 @@ export function syncVerticalFarm(renderer,THREE,entity,b,world){
  const selected=city?.building(renderer.selectedEntityId),selectedBuilding=selected?.officeTenantOf===b.id?selected:b;
  const unit=(renderer.selectedEntityId===b.id||selected?.officeTenantOf===b.id)?selectedBuilding.units.find(u=>u.id===renderer.selectedCityUnitId):null,visibleFloor=unit?.z??(selected?.officeTenantOf===b.id?selected.officeFloor:b.floors-1);
  for(const [z,level]of group.userData.floorGroups.entries())level.visible=z<=visibleFloor;
- group.userData.roof.visible=!unit;group.userData.highlight.visible=!!unit;if(unit)group.userData.highlight.position.set(unit.x+.5,unit.z*CITY_FLOOR_HEIGHT+.08,unit.y+.5);
+ group.userData.roof.visible=!unit&&!(selected?.officeTenantOf===b.id);group.userData.highlight.visible=!!unit;if(unit)group.userData.highlight.position.set(unit.x+.5,unit.z*CITY_FLOOR_HEIGHT+.08,unit.y+.5);
  const minute=world.clock?Math.max(0,world.clock.day-1)*1440+world.clock.hour*60+world.clock.minute:0,key=`${minute}:${visibleFloor}`;
  if(group.userData.farmVisualMinute!==key){for(const {farm,plants}of group.userData.cropPlantSets){plants.visibleFloor=visibleFloor;syncFarmPlants(renderer,THREE,farm,world,plants,minute);}group.userData.farmVisualMinute=key;}
 }

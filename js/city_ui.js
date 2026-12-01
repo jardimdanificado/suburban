@@ -1,3 +1,4 @@
+import {farmFloorStartupCost} from './city_farm_towers.js';
 import {companyLogo,renderCompanyLogo} from './city_company_identity.js';
 import {ANIMAL_SPECIES,ANIMAL_GOODS} from './animal_catalog.js';
 import {graffitiSurfaceLabel,graffitiCameraFocus} from './city_graffiti_surfaces.js';
@@ -554,7 +555,7 @@ export class CityUI {
         for(const row of officeFloors(city,b)){
           p.heading(`${row.floor+1}º ANDAR`);p.kv('Aluguel diário',money(row.rent));
           if(row.tenant){p.record(name(row.tenant.entity),CROPS[row.tenant.crop]?.label||'Produtor agrícola',()=>this.openBuilding(row.tenant.id));continue;}
-          p.note('Disponível para cultivo');const founders=city.citizens.filter(c=>city.politics.canOwnBusiness(c)&&c.balance>=(ownsOfficeTower(b,c)?0:Math.max(city.currency.price(100),row.rent))+city.currency.price(20000)).sort((a,d)=>d.balance-a.balance).slice(0,8);
+          p.note('Disponível para cultivo');const founders=city.citizens.filter(c=>city.politics.canOwnBusiness(c)&&!c.entity.destroyed&&c.balance>=farmFloorStartupCost(city,b,row,c)).sort((a,d)=>d.balance-a.balance).slice(0,8);
           for(const founder of founders)p.button(`ALUGAR · ${name(founder.entity)} · ${CROPS[crop].label}`,()=>{const result=city.economy.rentFarmFloor(b.id,row.floor,founder.id,crop);this.notice=result===true?'Locação enviada à simulação.':result?'Andar agrícola alugado.':city.lastError||'Não foi possível alugar o andar.';});
         }
       }
