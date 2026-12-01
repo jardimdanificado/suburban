@@ -97,13 +97,13 @@ test('automatic footprint rules do not change with map size',()=>{
  }
 });
 
-test('private founders can use full-size vertical farming with rural plots available',()=>{
+test('private founders prefer modest shared farm towers even with rural plots available',()=>{
  const city=setup({starter:true,funded:true,population:24}),owner=city.citizens.find(c=>c.fixtureInvestor);
  assert(city.development.plots.some(p=>city.development.isFarmPlot(p)&&!p.buildingId&&!p.projectId));
  ensureExternalAccount(city,'fixture-funding','Capital do teste');city.transfer('fixture-funding',owner.accountId,city.currency.price(20000000),'Capital do teste');
  const project=city.economy.foundBusiness(owner.id,'farm','alface',{vertical:true});
  assert(project,city.lastError);assert.equal(project.kind,'building');assert.ok(project.floors>=1&&project.floors<=3);
- const lot=city.development.plots.find(p=>p.id===project.plotId);assert.equal(project.width,lot.width);assert.equal(project.depth,lot.depth);
+ const lot=city.development.plots.find(p=>p.id===project.plotId);assert.equal(project.type,'farm_tower');assert.equal(project.width,8);assert.equal(project.depth,8);assert(project.width<=lot.width&&project.depth<=lot.depth);
 });
 
 test('failed founding refunds the lot and only a successful retry reviews hiring and demand',t=>{

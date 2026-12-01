@@ -3,7 +3,7 @@ export const MAX_BUILDING_SIDE=32;
 /** Automatic offices stay modest; agriculture and manual projects can use broad sites. */
 export function automaticBuildingSize(type,lot){
  const minimum=['farm','farm_tower'].includes(type)?MIN_FARM_SIDE:['quarry','iron_mine','bauxite_mine'].includes(type)?3:type==='bike_rack'?2:4;
- const limit=type==='office_tower'?6:MAX_BUILDING_SIDE,width=Math.min(limit,lot.width),depth=Math.min(limit,lot.depth);
+ const limit=type==='office_tower'?6:type==='farm_tower'?MIN_FARM_SIDE:MAX_BUILDING_SIDE,width=Math.min(limit,lot.width),depth=Math.min(limit,lot.depth);
  return width>=minimum&&depth>=minimum&&Math.max(width,depth)<=Math.min(width,depth)*2?{width,depth}:null;
 }
 export const CITY_FLOOR_HEIGHT=1.8;

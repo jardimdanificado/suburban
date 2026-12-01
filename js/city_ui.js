@@ -1347,6 +1347,7 @@ export class CityUI {
     p.heading('VEGETAÇÃO E REPLANTIO');
     p.metrics([['PLANTAS',plants.length,C.green],['SEMENTES',nature.seeds.length,C.gold],['GERMINAÇÕES',nature.germinated,C.cyan],['CORTES',nature.harvested,C.gold]]);
     p.note(`Sementes germinam após ${NATURE_RULES.germinationMinutes/60} horas. Árvores crescem em 3–4 dias; amoreiras em um dia. Limites: ${NATURE_RULES.maxPlants} plantas e ${NATURE_RULES.maxSeeds} sementes. Estradas, lotes e instalações impedem o crescimento.`);
+    p.note(`Dispersão natural: até duas tentativas por dia. Reprodução somente após ${NATURE_RULES.naturalSeedCooldown/1440} dias de idade, com intervalo de ${NATURE_RULES.naturalSeedCooldown/1440} dias após cada semente e distância mínima de ${NATURE_RULES.naturalSeedSpacing} células entre plantas e sementes.`);
     for(const [id,spec] of Object.entries(PLANT_SPECIES))p.kv(spec.label,`${spec.scientific?`${spec.scientific} · `:''}${plants.filter(t=>t.species===id).length} plantas / ${spec.grow/1440} dias de crescimento`);
     const stage={seedling:'Muda',young:'Jovem',mature:'Madura'};
     const rows=plants.filter(t=>this.matches(`${PLANT_SPECIES[t.species]?.label||t.species} ${PLANT_SPECIES[t.species]?.scientific||t.scientific||''} ${stage[t.stage]||t.stage||''} ${t.x} ${t.y}`));

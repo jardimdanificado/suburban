@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {setup,totalMoney} from './helpers/city.mjs';
 import {ensureExternalAccount} from '../js/city_currency.js';
 import {officeFloors,collectOfficeRents} from '../js/city_offices.js';
-import {farmFloorStartupCost,rentAvailableFarmFloor} from '../js/city_farm_towers.js';
+import {farmFloorStartupCost,rentAvailableFarmFloor,investFarmTowerUpgrade} from '../js/city_farm_towers.js';
 import {automaticBuildingSize} from '../js/city_building_geometry.js';
 import {interiorRoute,interiorUsePoint} from '../js/city_interior_layout.js';
 import {advanceCitizenInterior} from '../js/city_interiors.js';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
 import {investProductionPlan} from '../js/city_production_planner.js';
 import {investOilChain} from '../js/city_oil_supply.js';
+import {DEVELOPMENT_RULES} from '../js/city_development.js';
 
 function fixture(){
  const city=setup({starter:true,funded:true,population:24}),owners=city.citizens.filter(c=>c.fixtureInvestor);
@@ -165,4 +166,59 @@ test('ordinary food demand waits for shared construction instead of bypassing a 
  city.economy.demands=[{type:'farm',crop:'alface',score:300,required:30,supply:0,stock:0,reason:'Hortaliças locais'}];
  assert(city.welfare.conditions().foodDays>=1);investProductionPlan(city.economy);
  assert(!city.economy.businesses.some(b=>b.type==='farm'&&b.crop==='alface'));assert.equal(city.development.projects.length,4);
+});
+
+test('automatic investment upgrades an eligible farm before commissioning a new tower',()=>{
+ const {city,owners}=fixture(),farm=buildFarm(city,owners[0]),inventory=farm.inventory,workers=[...farm.workers],money=totalMoney(city);
+ farm.inventory.alface=17;farm.fields[0].plantedAt=123;
+ city.economy.demands=[{type:'farm',crop:'trigo',score:300,required:30,supply:0,stock:0,reason:'Mais espaço agrícola'}];
+ assert(investProductionPlan(city.economy));
+ const project=city.development.projects.find(p=>p.farmTowerUpgrade);assert(project,'the investment pass should convert an existing farm');
+ assert.equal(project.buildingId,farm.id);assert.equal(project.accountId,owners[0].accountId);assert.equal(project.targetFloors,3);assert(project.materialAccountId);assert.equal(project.materialFundingGap,0);
+ assert.equal(city.development.projects.filter(p=>p.type==='farm_tower'&&p.service==='building').length,0);assert.equal(farm.constructionKind,'open-air');assert.equal(totalMoney(city),money);
+ assert.equal(city.development.complete(project),null);
+ investProductionPlan(city.economy);assert.equal(city.development.projects.filter(p=>p.farmTowerUpgrade).length,1);
+ project.inventory.pedra=project.stone;project.labor=project.requiredLabor;
+ const tower=city.development.complete(project);assert(tower);assert.equal(farm.officeTenantOf,tower.id);assert.equal(farm.inventory,inventory);assert.equal(farm.inventory.alface,17);assert.equal(farm.fields[0].plantedAt,123);assert.deepEqual(farm.workers,workers);
+ assert(officeFloors(city,tower).some(row=>row.floor>0&&!row.tenantId));
+ investProductionPlan(city.economy);assert(officeFloors(city,tower).some(row=>row.tenant?.crop==='trigo'));
+});
+
+
+test('automatic upgrades preserve property rights, player control and available cash',async t=>{
+ const cases=[
+  ['orchards',({city,owners})=>buildFarm(city,owners[0],'maca')],
+  ['player-managed farmers',({city,owners})=>{const farm=buildFarm(city,owners[0]);owners[0].playerManaged=true;return farm;}],
+  ['insufficient funds',({city,owners})=>{const farm=buildFarm(city,owners[0]);city.transfer(owners[0].accountId,'treasury',owners[0].balance,'Capital indisponível do teste');return farm;}],
+  ['mixed ownership',({city,owners})=>{const farm=buildFarm(city,owners[0]);farm.units.at(-1).ownerId=owners[1].accountId;return farm;}],
+  ['another conversion already contracted',({city,owners})=>{const farm=buildFarm(city,owners[0]);assert(city.economy.upgradeFarm(farm.id,3));return farm;}],
+  ['vacant agricultural floors',({city,owners})=>{buildTower(city);return buildFarm(city,owners[0]);}],
+ ];
+ for(const [name,prepare] of cases)await t.test(name,()=>{
+  const context=fixture(),farm=prepare(context),before=context.city.development.projects.length,money=totalMoney(context.city),balance=context.owners[0].balance;
+  assert.equal(investFarmTowerUpgrade(context.city,DEVELOPMENT_RULES),null);assert.equal(context.city.development.projects.length,before);assert.equal(farm.constructionKind,'open-air');assert.equal(context.owners[0].balance,balance);assert.equal(totalMoney(context.city),money);
+ });
+});
+
+test('municipal farm conversions use surplus funds and respect mayor control',async t=>{
+ for(const mode of ['funded','reserve-protected','player-mayor'])await t.test(mode,()=>{
+  const {city}=fixture(),lot=city.development.plots.find(p=>p.type==='farm'&&!p.buildingId&&!p.projectId);
+  const farm=city.addBuilding('farm',lot.x,lot.y,{width:8,depth:8,floors:1,free:true,plotId:lot.id,ownerAccountId:'treasury'});assert(farm,city.lastError);city.economy.activateMunicipalBusiness(farm,0,'alface');
+  const conditions=city.welfare.conditions(),money=totalMoney(city);
+  if(mode==='reserve-protected')city.welfare.conditions=()=>({...conditions,reserve:city.treasury});
+  if(mode==='player-mayor')city.mayorCampaign={mode:'play'};
+  city.economy.demands=[{type:'farm',crop:'trigo',score:300,required:30,supply:0,stock:0,reason:'Mais espaço agrícola'}];
+  investProductionPlan(city.economy);
+  const upgrade=city.development.projects.find(p=>p.farmTowerUpgrade);
+  if(mode==='funded'){assert(upgrade);assert.equal(upgrade.buildingId,farm.id);assert.equal(upgrade.accountId,'treasury');assert.equal(upgrade.materialFundingGap,0);assert(city.treasury>=conditions.reserve);}
+  else assert.equal(upgrade,undefined);
+  assert.equal(totalMoney(city),money);
+ });
+});
+
+test('ongoing farm conversions count toward the automatic construction limit',()=>{
+ const {city,owners}=fixture(),farm=buildFarm(city,owners[0]),upgrade=city.economy.upgradeFarm(farm.id,3);assert(upgrade);
+ city.development.projects.push({id:'queued:market',type:'market',kind:'building',service:'building',status:'materials',inventory:{},incoming:{},materialAccountId:'funded:market'});
+ city.economy.demands=[{type:'restaurant',score:300,required:30,supply:0,stock:0,reason:'Restaurante local'}];
+ investProductionPlan(city.economy);assert.equal(city.development.projects.length,2);
 });

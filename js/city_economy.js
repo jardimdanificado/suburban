@@ -379,7 +379,12 @@ export class CityEconomy {
       items.push({ type, crop: null, score: shortage ? ({ market: 90, greengrocer: 85, bakery: 80, restaurant: 74 })[type] + shortage * 10 : 0, reason: type==='restaurant'?`${wealthy} moradores têm renda para refeições preparadas`:count ? 'População e capacidade de atendimento' : 'Este tipo de comércio ainda não existe' });
     }
     const stapleCrops=Object.keys(CROPS).filter(g=>!['trigo','girassol'].includes(g)&&!CROPS[g].nonFood);
-    const foodWeights=Object.fromEntries(stapleCrops.map(g=>[g,population*.35+(foodPreferenceByGood.get(g)||0)]));
+    // Default dietary variety must not commission one broad orchard per fruit.
+    // Existing orchards and real processing orders retain their demand.
+    const orchardCrops=stapleCrops.filter(crop=>!canFarmVertically(crop)),selectedOrchards=new Set(orchardCrops.filter(crop=>farmsByCrop.has(crop)||pendingFarmCapacityByCrop.has(crop)));
+    const orchardTarget=Math.max(1,Math.ceil(population/256));
+    for(const crop of [...orchardCrops].sort((a,b)=>(foodPreferenceByGood.get(b)||0)-(foodPreferenceByGood.get(a)||0)||a.localeCompare(b))){if(selectedOrchards.size>=orchardTarget)break;selectedOrchards.add(crop);}
+    const foodWeights=Object.fromEntries(stapleCrops.filter(crop=>canFarmVertically(crop)||selectedOrchards.has(crop)).map(g=>[g,population*.35+(foodPreferenceByGood.get(g)||0)]));
     const totalFoodWeight=Object.values(foodWeights).reduce((n,v)=>n+v,0)||1;
     for (const [crop, spec] of Object.entries(CROPS)) {
       const producers = farmsByCrop.get(crop)||[];

@@ -122,9 +122,9 @@ function openMunicipalOffice(city,type,towerId,floorNumber,budget) {
   if(!building)return city.fail('Não foi possível instalar a atividade neste andar.');
   return building;
 }
-function openMunicipalFirm(city,type,crop='milho',vertical=false,floors=null) {
+function openMunicipalFirm(city,type,crop='milho',vertical=null,floors=null) {
   if(!municipalFirmType(city,type))return city.fail('Escolha uma atividade produtiva ou de serviço para a empresa municipal.');
-  const verticalFarm=type==='farm'&&vertical===true&&canFarmVertically(crop),site=city.development.publicBuildingSite(type,verticalFarm?{kind:'building'}:{});
+  const verticalFarm=type==='farm'&&(vertical??(floors!==1&&canFarmVertically(crop)))&&canFarmVertically(crop),site=city.development.publicBuildingSite(type,verticalFarm?{kind:'building'}:{});
   if(!site)return city.fail(city.development.publicLandReport?.reason||'Procurando terreno público acessível e compatível.');
   const builder=city.development.selectBuilder('treasury',site.door);
   if(!builder&&(type!=='farm'||verticalFarm))return city.fail('Aguardando construtora disponível.');
@@ -349,7 +349,7 @@ export function mayorAction(city,action,options={}) {
     project.paused=options.paused;result=true;details={projectId:project.id,paused:project.paused};
   }else if(action==='build'){
     if(OFFICE_ONLY_TYPES.has(options.type))return city.fail('Esta atividade precisa de um andar empresarial; a contratação direta deste modo atende instalações próprias.');
-    const vertical=options.type==='farm'&&options.vertical===true?true:null,floors=Number.isInteger(options.floors)?options.floors:null;
+    const vertical=options.type==='farm'&&typeof options.vertical==='boolean'?options.vertical:null,floors=Number.isInteger(options.floors)?options.floors:null;
     result=p.startPublicWork(options.type,options.crop||'milho',{vertical,floors,plotId:options.plotId??null});
     if(!result)return result;
     details={projectId:result.id};
@@ -425,7 +425,7 @@ export function mayorAction(city,action,options={}) {
     if(!result)return result;
     details={projectId:result.id,buildingId:options.buildingId,floors};
   }else if(action==='firm'){
-    result=openMunicipalFirm(city,String(options.type||''),options.crop||'milho',options.vertical===true,Number.isInteger(options.floors)?options.floors:null);
+    result=openMunicipalFirm(city,String(options.type||''),options.crop||'milho',typeof options.vertical==='boolean'?options.vertical:null,Number.isInteger(options.floors)?options.floors:null);
     if(!result)return result;
     details={projectId:result.id,type:options.type};
   }else if(action==='office'){

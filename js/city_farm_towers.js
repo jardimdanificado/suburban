@@ -30,6 +30,25 @@ export function createPublicFarmFloor(city,crop,budget=city.currency.price(10000
  }
  return null;
 }
+/** Reuse a funded outdoor farm before consuming another parcel for agricultural floors. */
+export function investFarmTowerUpgrade(city,rules){
+ const development=city.development;
+ if(development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed'))return null;
+ if(city.economy.businesses.some(tower=>tower.type==='farm_tower'&&officeFloors(city,tower).some(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent))))return null;
+ for(const farm of city.economy.businesses){
+  if(farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||!canFarmVertically(farm.crop)||!farmFootprintAllowed(farm.width,farm.depth)||!farm.units.length||development.projects.some(p=>p.buildingId===farm.id&&!p.cancelled&&p.status!=='completed'))continue;
+  const owner=city.society.citizen(farm.ownerId),accountId=farm.units[0].ownerId;
+  if(farm.municipal?city.mayorCampaign?.mode==='play':!owner||owner.playerManaged||!city.politics.canOwnBusiness(owner))continue;
+  if(!farm.units.every(u=>u.ownerId===accountId)||!(farm.municipal?['treasury',farm.accountId].includes(accountId):[owner.accountId,farm.accountId].includes(accountId)))continue;
+  const cells=farm.width*farm.depth*3,fee=cells*city.currency.price(rules.constructionFeePerCell),materials=cells*rules.stonePerCell*city.economy.goods.pedra.price;
+  const reserve=accountId==='treasury'?city.welfare.conditions().reserve:city.currency.price(20000),budget=materials+Math.ceil(fee*(accountId==='treasury'?rules.municipalMultiplier:1))+city.currency.price(24000);
+  if((city.accounts.get(accountId)?.balance||0)<budget+reserve)continue;
+  const project=development.beginFarmTowerUpgrade(accountId,farm.id);
+  if(project){project.productionChain=true;development.ensureMaterialBudget(project);return project;}
+ }
+ return null;
+}
+
 export function beginFarmTowerUpgrade(city,accountId,buildingId,{floors=3}={},rules){
  const farm=city.building(buildingId),development=city.development;
  if(!farm||farm.entity.destroyed||farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||!canFarmVertically(farm.crop)||!farmFootprintAllowed(farm.width,farm.depth)||!Number.isInteger(floors)||floors<2||floors>8||!farm.units.every(u=>u.ownerId===accountId)||development.projects.some(p=>p.buildingId===farm.id&&!p.cancelled&&p.status!=='completed'))return city.fail('Escolha uma fazenda própria ao ar livre, sem árvores e sem obra em andamento.');

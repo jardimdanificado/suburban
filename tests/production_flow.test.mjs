@@ -13,7 +13,7 @@ function pendingFactory(city,type,id,{funded=true}={}){
 
 test('a full factory pipeline permits emergency outdoor food growing',()=>{
  const city=setup({starter:true,population:24}),money=totalMoney(city),seeds=city.economy.initialStock.sementes;
- pendingFactory(city,'charcoal','queue:1');pendingFactory(city,'paper_mill','queue:2');
+ pendingFactory(city,'charcoal','queue:1');pendingFactory(city,'paper_mill','queue:2');pendingFactory(city,'steel_mill','queue:3');
  const conditions=city.welfare.conditions();city.welfare.conditions=()=>({...conditions,foodDays:.5,hungry:10});
  city.economy.demands=[{type:'farm',crop:'alface',score:120,reason:'Alimentação emergencial'}];
  assert(investProductionPlan(city.economy));

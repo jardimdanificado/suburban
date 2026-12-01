@@ -11,7 +11,7 @@ for(const [good,crop] of Object.entries(FARM_CROPS)){
  PLANT_SPECIES[species]={label:crop.label,scientific:({cubensis:'Psilocybe cubensis',amanita:'Amanita muscaria',peyote:'Lophophora williamsii',trombeta_anjo:'Brugmansia suaveolens'})[species]||'',color:0x398a29,grow:crop.grow*12,wood:0,tree:false,form:'crop',renderSize:1,terrain:[0,9],crop:good,products:{[good]:3}};
 }
 const citizenFree=c=>{c.inventoryCapacity??=24;return inventoryFree(c);};
-export const NATURE_RULES = { maxPlants: 1000, maxSeeds: 240, germinationMinutes: 360, seedAttemptsPerHour: 12 };
+export const NATURE_RULES = { maxPlants: 1000, maxSeeds: 240, germinationMinutes: 360, seedAttemptsPerHour: 12, naturalSeedInterval: 1440, naturalSeedCooldown: 7 * 1440, naturalSeedSpacing: 3 };
 /** Bounded vegetation population. Seeds are records until germination, not extra entities. */
 export class CityNature {
   constructor(city) { this.city = city; this.plants = new Map(); this.tiles = new Map(); this.seeds = []; this.growthEvents=new Map();this.growthEventsInitialized=false;this.germinated = 0; this.harvested = 0; this.lost = 0; }
@@ -121,12 +121,18 @@ export class CityNature {
       const plant=this.spawn(seed.x,seed.y,seed.species,{buildingId:seed.buildingId});
       if(plant){this.germinated++;city.log(`${PLANT_SPECIES[seed.species].label} germinou.`,'nature',[],{kind:'plant-germinated',plantId:plant.id,buildingId:seed.buildingId,parentEventId:seed.parentEventId});}
     }
-    // At most two natural dispersals per hour, even in accelerated simulation.
-    const candidates=[...this.plants.values()].filter(p=>p.stage==='mature' && !p.buildingId);
+    // At most two natural dispersal attempts per day, even in accelerated simulation.
+    if(city.minute<(this.nextNaturalSeedAt??0))return;
+    this.nextNaturalSeedAt=city.minute+NATURE_RULES.naturalSeedInterval;
+    const plants=[...this.plants.values()],candidates=plants.filter(p=>p.stage==='mature'&&!p.buildingId&&!p.entity.destroyed&&city.minute-p.plantedAt>=Math.max(PLANT_SPECIES[p.species].grow,NATURE_RULES.naturalSeedCooldown)&&city.minute>=(p.nextNaturalSeedAt??0));
+    const spacingSquared=NATURE_RULES.naturalSeedSpacing**2;
     for(let i=0;i<Math.min(2,candidates.length);i++) {
       if(city.random()>.2)continue;
       const parent=candidates[Math.floor(city.random()*candidates.length)],dx=Math.floor(city.random()*9)-4,dy=Math.floor(city.random()*9)-4;
-      this.sow(parent.x+dx,parent.y+dy,parent.species);
+      if(city.minute<(parent.nextNaturalSeedAt??0))continue;
+      const x=parent.x+dx,y=parent.y+dy;
+      if(plants.some(p=>!p.entity.destroyed&&(p.x-x)**2+(p.y-y)**2<spacingSquared)||this.seeds.some(seed=>(seed.x-x)**2+(seed.y-y)**2<spacingSquared))continue;
+      if(this.sow(x,y,parent.species))parent.nextNaturalSeedAt=city.minute+NATURE_RULES.naturalSeedCooldown;
     }
   }
   validExisting(p) {

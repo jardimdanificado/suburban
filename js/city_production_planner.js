@@ -1,4 +1,4 @@
-import {rentAvailableFarmFloor,createPublicFarmFloor} from './city_farm_towers.js';
+import {rentAvailableFarmFloor,createPublicFarmFloor,investFarmTowerUpgrade} from './city_farm_towers.js';
 import {automaticBuildingSize} from './city_building_geometry.js';
 import {canFarmVertically} from './city_farm_layout.js';
 import {fishSupplyInputs} from './city_fishing.js';
@@ -117,7 +117,7 @@ export function investProductionPlan(economy){
   const markStage=name=>{if(!detail)return;const now=performance.now();detail[`${stage}Ms`]=now-stageAt;stage=name;stageAt=now;};
   if(detail&&economy.lastInvestmentSearchProfile)economy.lastInvestmentSearchProfile.productionDetail=detail;
   const plan=productionPlan(economy);markStage('needsAndProjects');
-  const needs=city.welfare.conditions(),active=city.development.projects.filter(pending),productionProjects=active.filter(p=>p.service==='building'&&p.kind!=='open-air');
+  const needs=city.welfare.conditions(),active=city.development.projects.filter(pending),productionProjects=active.filter(p=>(p.service==='building'&&p.kind!=='open-air')||p.farmTowerUpgrade);
   // Keep construction exposure proportional to the available workforce. A
   // six-project minimum let a 48-person town borrow and fund more new firms
   // than it could staff or supply at once.
@@ -183,10 +183,16 @@ export function investProductionPlan(economy){
       for(const candidate of founderPool)if(!assignedManagers.has(candidate.citizen.id)){rented=rentAvailableFarmFloor(city,candidate.citizen,row.crop);if(rented){assignedManagers.add(candidate.citizen.id);break;}}
       if(!rented&&city.mayorCampaign?.mode!=='play')rented=createPublicFarmFloor(city,row.crop);
       if(rented){recordResponse(economy,row,'Produtor instalado em um andar agrícola alugado.',{buildingId:rented.id});opened++;continue;}
+      // Reserve one agricultural slot so ordinary construction cannot force outdoor sprawl.
+      if(productionProjects.length<pipelineLimit+1){
+        const upgrade=investFarmTowerUpgrade(city,DEVELOPMENT_RULES);
+        if(upgrade){upgrade.priority=Math.max(105,Math.min(250,row.priority));upgrade.chainReason=row.reason;productionProjects.push(upgrade);assignedManagers.add(upgrade.ownerId);recordResponse(economy,row,'Conversão de fazenda existente em empresarial agrícola financiada.',{projectId:upgrade.id});opened++;continue;}
+      }
       // Existing floors remain preferred even while the masonry queue is full.
       // Emergency food growing must not wait for a free construction slot.
       const foodEmergency=needs.foodDays<1&&needs.hungry>=Math.max(3,needs.population*.1)&&!economy.crops[row.crop]?.nonFood&&!economy.crops[row.crop]?.substance;
-      if(productionProjects.length>=pipelineLimit&&foodEmergency)sharedFarm=false;
+      const emergencyField=economy.businesses.some(b=>b.type==='farm'&&b.constructionKind==='open-air'&&canFarmVertically(b.crop)&&!economy.crops[b.crop]?.nonFood&&!economy.crops[b.crop]?.substance);
+      if(productionProjects.length>=pipelineLimit+1&&foodEmergency&&!emergencyField)sharedFarm=false;
       else if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed')){recordResponse(economy,row,'Aguardando conclusão do empresarial agrícola em construção.');continue;}
     }
     const constructionType=sharedFarm?'farm_tower':row.type;
@@ -219,7 +225,7 @@ export function investProductionPlan(economy){
       const {site,vertical,builder}=check;
       if(site.error){accessPending ||= !!site.pending;continue;}
       if((row.type!=='farm'||vertical)&&!builder)continue;
-      if(vertical&&productionProjects.length>=pipelineLimit)continue;
+      if(vertical&&productionProjects.length>=pipelineLimit+(sharedFarm?1:0))continue;
       selected={lot,width,depth,site,builder,vertical};break;
     }
     if(!selected){recordResponse(economy,row,accessPending?'Planejando acesso ao terreno.':'Aguardando terreno e construtora com acesso ao canteiro.');continue;}
