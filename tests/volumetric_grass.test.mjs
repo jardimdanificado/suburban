@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {grassRoots, createVolumetricGrassMaterial} from '../js/volumetric_grass.js';
+import {batchGrassBlades, grassBladeSurface, grassRoots, createVolumetricGrassMaterial} from '../js/volumetric_grass.js';
 
 const tile = (x = 0, z = 0) => [x, 0, z, x, 0, z+1, x+1, 0, z+1, x, 0, z, x+1, 0, z+1, x+1, 0, z];
 test('every grass tile has 100 unique roots, independent of chunk boundaries', () => {
@@ -61,12 +61,59 @@ test('grass wind holds seeded canopy poses using simulation ticks, without conti
  assert.ok(shader.vertexShader.includes('sin(windEpoch *'));
  assert.ok(!shader.vertexShader.includes('sin(grassSimTick'));
 });
-test('each angular blade has only one triangle, two fixed roots and a sharp offset tip',async()=>{
- const {grassBladeSurface}=await import('../js/volumetric_grass.js');
+test('each angular blade has only one triangle, two fixed roots and a sharp offset tip',()=>{
  const blade=grassBladeSurface();assert.equal(blade.positions.length,9);assert.deepEqual(blade.indices,[0,1,2]);
  assert.equal(blade.positions[1],0);assert.equal(blade.positions[4],0);assert.equal(blade.positions[7],1);
  assert.ok(blade.positions[6]>0&&blade.positions[6]<1);assert.equal(blade.normals.length,blade.positions.length);
  assert.ok(blade.positions.every(Number.isFinite));
+});
+
+test('batched blades preserve triangle order, per-blade attributes and world bounds', () => {
+  class BufferGeometry {
+    attributes = {};
+    userData = {};
+    setAttribute(name, attribute) { this.attributes[name] = attribute; }
+  }
+  class BufferAttribute {
+    constructor(array, itemSize, normalized = false) { Object.assign(this, {array, itemSize, normalized}); }
+  }
+  const source = new BufferGeometry(), surface = grassBladeSurface();
+  let disposals = 0;
+  Object.assign(source, {isInstancedBufferGeometry:true, instanceCount:2, boundingBox:{}, boundingSphere:{}, dispose(){ disposals++; }});
+  for (const [name, values, size] of [
+    ['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2],
+  ]) source.setAttribute(name, new BufferAttribute(new Float32Array(values), size));
+  for (const [name, size] of [['grassRoot',3], ['grassShape',4], ['grassShade',1], ['grassTint',3]]) {
+    const attribute = new BufferAttribute(Float32Array.from({length:2*size}, (_,i) => i + .25), size);
+    attribute.isInstancedBufferAttribute = true;
+    source.setAttribute(name, attribute);
+  }
+  const mesh = {geometry:source};
+  assert.equal(batchGrassBlades({BufferGeometry, BufferAttribute}, mesh), true);
+  assert.equal(mesh.geometry.userData.grassBladeCount, 2);
+  assert.equal(mesh.geometry.boundingBox, source.boundingBox);
+  assert.equal(mesh.geometry.boundingSphere, source.boundingSphere);
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    const actual = mesh.geometry.attributes[name], size = attribute.itemSize;
+    assert.equal(actual.array.length, 6 * size);
+    assert.ok(!actual.isInstancedBufferAttribute);
+    for (let vertex = 0; vertex < 6; vertex++) {
+      const index = attribute.isInstancedBufferAttribute ? Math.floor(vertex / 3) : surface.indices[vertex % 3];
+      assert.deepEqual(actual.array.slice(vertex * size, (vertex + 1) * size),
+        attribute.array.slice(index * size, (index + 1) * size));
+    }
+  }
+  assert.equal(batchGrassBlades({}, mesh), false);
+  assert.equal(disposals, 1);
+});
+
+test('large and empty fields keep their compact instance buffers', () => {
+  for (const instanceCount of [4097, 147456, 0]) {
+    const geometry = {isInstancedBufferGeometry:true, instanceCount};
+    const mesh = {geometry};
+    assert.equal(batchGrassBlades({}, mesh), false);
+    assert.equal(mesh.geometry, geometry);
+  }
 });
 
 test('early root selection preserves the exact retained roots, shapes and shading',()=>{

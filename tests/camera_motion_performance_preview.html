@@ -15,7 +15,7 @@ try{
  function step(){try{
   totalFrames++;if(!warmReady)warmFrames++;
   if(tick===8&&!warmReady){
-    if(r._terrainBuildJobs?.size||r.grassRootJobs?.running||r.grassRootJobs?.queue.length){status.textContent=JSON.stringify({warming:true,pending:r.grassRootJobs?.queue.length,terrainJobs:r._terrainBuildJobs?.size,running:r.grassRootJobs?.running?.id,blades:[...r.terrainChunks.values()].reduce((n,c)=>n+c.terrain.children.reduce((k,m)=>k+(m.geometry.getAttribute('grassRoot')?m.geometry.instanceCount:0),0),0)} );r.render(world,[],world.clock,1/60,0);schedule();return;}
+    if(r._terrainBuildJobs?.size||r.grassRootJobs?.running||r.grassRootJobs?.queue.length){status.textContent=JSON.stringify({warming:true,pending:r.grassRootJobs?.queue.length,terrainJobs:r._terrainBuildJobs?.size,running:r.grassRootJobs?.running?.id,blades:[...r.terrainChunks.values()].reduce((n,c)=>n+c.terrain.children.reduce((k,m)=>k+(m.geometry.getAttribute('grassRoot')?(m.geometry.userData.grassBladeCount??m.geometry.instanceCount):0),0),0)} );r.render(world,[],world.clock,1/60,0);schedule();return;}
     warmReady=true;
   }
   if(tick>=38){r.render(world,[],world.clock,1/60,0);if(r._terrainBuildJobs?.size||r.grassRootJobs?.running||r.grassRootJobs?.queue.length){schedule();return;}}

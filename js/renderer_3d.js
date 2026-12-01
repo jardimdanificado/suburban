@@ -6,7 +6,7 @@ import {BOTANICAL_TREE_MODELS,botanicalTreeTextures,addBotanicalTreeWind,Botanic
 import {dirtRoadGround} from './dirt_road_visuals.js';
 import {scheduleTerrainIdleWork,stopTerrainIdleWork} from './terrain_idle_work.js';
 import {beginTerrainFade,finishTerrainFade,advanceTerrainFades,clearTerrainFadeMaterials} from './terrain_quality_fade.js';
-import {syncCardboardGrass} from './cardboard_grass.js?v=local-mask-2';
+import {syncCardboardGrass} from './cardboard_grass.js?v=batched-cutouts-1';
 import {setWaterGeometryCacheEnabled} from './water_geometry_cache.js?v=terrain-revision-2';
 import {GrassRootJobs} from './grass_root_jobs.js?v=worker-roots-11';
 import {terrainZoomDetail} from './terrain_zoom_detail.js?v=zoom-density-4';
@@ -22,7 +22,7 @@ import {addShoreFoamShader,cachedShoreFoamTileSurface} from './water_foam.js?v=z
 import {farmSurfaceTile} from './city_farm_ground.js?v=whole-farm-soil-1';
 import {createTerrainTrackUniforms,addSandTracksToMaterial,addGrassTracksToMaterial,addSandDepositsToMaterial,TerrainTracks} from './terrain_tracks.js?v=animal-tracks-1';
 import {cachedConstructionFootprint,grassExclusionCells,grassExclusionSignature,grassChunkSignatures} from './city_site_footprints.js?v=local-chunk-mask-3';
-import {createVolumetricGrassMaterial,createVolumetricGrassMesh} from './volumetric_grass.js?v=typed-roots-2';
+import {batchGrassBlades,createVolumetricGrassMaterial,createVolumetricGrassMesh} from './volumetric_grass.js?v=batched-blades-1';
 import {syncSubstanceSmoke} from './city_substance_smoke.js?v=active-substance-effects-1';
 import {syncConstructionDust} from './city_construction_dust.js?v=grain-dust-8';
 import {syncMovementDust} from './city_movement_dust.js?v=ground-dust-5';
@@ -7930,6 +7930,13 @@ export class RCT3DRenderer {
     // Publish once, with the complete lawn. Never swap a finished-looking
     // terrain mesh in first and add blades several frames later.
     while(chunk.pendingRoots>0)yield {waitingForRoots:true};
+    if (this.terrainOptimizationsEnabled !== false) {
+      for (const mesh of chunk.terrain.children) {
+        const key = mesh.userData.terrainMaterialKey;
+        if (key !== 'volumetricGrass' && key !== 'volumetricHillGrass') continue;
+        if (batchGrassBlades(THREE, mesh)) yield;
+      }
+    }
     return chunk;
   }
 

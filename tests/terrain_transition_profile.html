@@ -23,7 +23,7 @@ function frame(){try{
  if(ready.length&&result.firstReadyMs===null)result.firstReadyMs=elapsed;
  if(visible.length===ready.length&&result.visibleReadyMs===null)result.visibleReadyMs=elapsed;
  if(!r._terrainBuildJobs?.size&&!r.grassRootJobs?.running&&!r.grassRootJobs?.queue.length)result.allReadyMs=elapsed;
- status.textContent=JSON.stringify({...result,workerFailed:r.grassRootJobs?.workerFailed,workerError:r.grassRootJobs?.workerError,blades:[...r.terrainChunks.values()].reduce((count,chunk)=>count+chunk.terrain.children.reduce((sum,mesh)=>sum+(mesh.geometry?.getAttribute('grassRoot')?mesh.geometry.instanceCount:0),0),0),visible:visible.length,ready:ready.length,pending:r._terrainBuildJobs?.size},null,2);
+ status.textContent=JSON.stringify({...result,workerFailed:r.grassRootJobs?.workerFailed,workerError:r.grassRootJobs?.workerError,blades:[...r.terrainChunks.values()].reduce((count,chunk)=>count+chunk.terrain.children.reduce((sum,mesh)=>sum+(mesh.geometry?.getAttribute('grassRoot')?(mesh.geometry.userData.grassBladeCount??mesh.geometry.instanceCount):0),0),0),visible:visible.length,ready:ready.length,pending:r._terrainBuildJobs?.size},null,2);
  if(result.allReadyMs===null&&elapsed<60000)requestAnimationFrame(frame);
 }catch(error){status.textContent=error.stack;}}
 requestAnimationFrame(frame);

@@ -35,6 +35,32 @@ test('no beds and distant beds never scan grass roots or allocate a cutout',()=>
  city.cardboardShelters.set('remote',{x:100,y:100,citizenId:3});city.cardboardRevision++;
  syncCardboardGrass(renderer,{},city);assert.equal(reads,0);assert.equal(allocations,0);
 });
+
+test('batched cardboard masks repeat across the three vertices of each blade', () => {
+  const site = {x:10.5, y:10.5, citizenId:5}, box = cardboardFootprint(site);
+  const reads = [];
+  const roots = {count:6, getX(i){ reads.push(i); return i < 3 ? box.x : 0; }, getZ(){ return box.z; }};
+  const geometry = {
+    attributes:{grassRoot:roots}, userData:{grassBladeCount:2},
+    getAttribute(key){ return this.attributes[key]; },
+    setAttribute(key, value){ this.attributes[key] = value; },
+    deleteAttribute(key){ delete this.attributes[key]; },
+  };
+  const renderer = {terrainChunks:new Map([[0,{terrain:{children:[{geometry}]}}]])};
+  const city = {cardboardRevision:1, cardboardShelters:new Map([['bed',site]])};
+  class BufferAttribute { constructor(array, itemSize){ Object.assign(this, {array,itemSize}); } }
+  syncCardboardGrass(renderer, {BufferAttribute}, city);
+  const mask = geometry.getAttribute('grassShelter');
+  const bounds = [box.minX, box.minZ, box.maxX, box.maxZ].map(Math.fround);
+  assert.deepEqual(reads, [0,3]);
+  assert.ok(mask instanceof BufferAttribute);
+  assert.equal(mask.itemSize, 4);
+  assert.deepEqual([...mask.array], [...bounds,...bounds,...bounds,...Array(12).fill(0)]);
+  city.cardboardShelters.clear();
+  city.cardboardRevision++;
+  syncCardboardGrass(renderer, {BufferAttribute}, city);
+  assert.equal(geometry.getAttribute('grassShelter'), undefined);
+});
 test('a changed distant shelter keeps the local mask buffer and avoids rescanning',()=>{
  let reads=0;
  const roots={count:1,getX(){reads++;return 10.5;},getZ(){reads++;return 10.5;}};

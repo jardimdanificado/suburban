@@ -14,7 +14,7 @@ try{
   const zoom=zooms[stage];if(frame===0)r.setCamera(32,32,zoom);
   const start=performance.now();r.render(world,[],world.clock,1/60,0);if(frame===0)buildMs=performance.now()-start;
   if(++frame<6||r._terrainBuildJobs?.size||r.grassRootJobs?.running||r.grassRootJobs?.queue.length){requestAnimationFrame(step);return;}
-  let blades=0;for(const chunk of r.terrainChunks.values())for(const mesh of chunk.terrain.children)if(mesh.userData.terrainMaterialKey?.startsWith('volumetric'))blades+=mesh.geometry.instanceCount||0;
+  let blades=0;for(const chunk of r.terrainChunks.values())for(const mesh of chunk.terrain.children)if(mesh.userData.terrainMaterialKey?.startsWith('volumetric'))blades+=(mesh.geometry.userData.grassBladeCount??mesh.geometry.instanceCount??0);
   results.push({zoom,blades,triangles:r.renderer.info.render.triangles,buildCpuMs:+buildMs.toFixed(1),chunkSize:r.terrainChunkSize});
   if(++stage<zooms.length){frame=0;requestAnimationFrame(step);return;}
   status.textContent=JSON.stringify({shaderErrors:errors,restoredCloseDetail:results[0].blades===results[3].blades,results},null,2);

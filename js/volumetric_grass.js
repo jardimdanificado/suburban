@@ -1,6 +1,8 @@
 import {TERRAIN_TRACK_GLSL,GRASS_TRACK_HOLD,GRASS_TRACK_LIFE} from './terrain_tracks.js?v=grass-soil-carry-1';
 // Dense, rooted blade geometry. The terrain stays still; only leaf tips bend.
 const BLADES_PER_AXIS = 10;
+// A 16 × 16 overview chunk holds at most 4 × 4 blades per tile.
+const MAX_BATCHED_BLADES = 4096;
 function hash(x, z, salt = 0) {
   let value = Math.imul(x ^ Math.imul(z, 374761393) ^ salt, 668265263);
   value = Math.imul(value ^ (value >>> 13), 1274126177);
@@ -180,4 +182,41 @@ export function grassBladeSurface(){
     uvs:[0,0, 1,0, .65,1],
     indices:[0,1,2],
   };
+}
+
+// Single-triangle instances cost more to draw than a contiguous field of
+// triangles on some WebGL backends. Expand small patches after tinting.
+export function batchGrassBlades(THREE, mesh) {
+  const source = mesh.geometry;
+  const count = source.instanceCount;
+  if (!source.isInstancedBufferGeometry || count === 0 || count > MAX_BATCHED_BLADES) return false;
+
+  const batch = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(source.attributes)) {
+    const {array, itemSize} = attribute;
+    const values = new array.constructor(count * 3 * itemSize);
+    if (attribute.isInstancedBufferAttribute) {
+      // All three vertices use the same root, shape, shade and tint.
+      for (let i = 0; i < count; i++) {
+        const start = i * itemSize;
+        const dest = start * 3;
+        for (let c = 0; c < itemSize; c++) {
+          const value = array[start + c];
+          values[dest + c] = value;
+          values[dest + itemSize + c] = value;
+          values[dest + 2 * itemSize + c] = value;
+        }
+      }
+    } else {
+      // The blade surface has three vertices with indices [0, 1, 2].
+      for (let i = 0; i < count; i++) values.set(array, i * array.length);
+    }
+    batch.setAttribute(name, new THREE.BufferAttribute(values, itemSize, attribute.normalized));
+  }
+  batch.userData.grassBladeCount = count;
+  batch.boundingBox = source.boundingBox;
+  batch.boundingSphere = source.boundingSphere;
+  mesh.geometry = batch;
+  source.dispose();
+  return true;
 }

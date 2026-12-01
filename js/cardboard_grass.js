@@ -34,11 +34,17 @@ export function syncCardboardGrass(renderer,THREE,city){
       const key=`${x},${z}`;let list=cells.get(key);if(!list)cells.set(key,list=[]);list.push(box);
     }
     const values=new Float32Array(roots.count*4);
-    for(let i=0;i<roots.count;i++){
+    const batched=geometry.userData?.grassBladeCount!==undefined;
+    const verticesPerRoot=batched?3:1;
+    for(let i=0;i<roots.count;i+=verticesPerRoot){
       const x=roots.getX(i),z=roots.getZ(i),nearby=cells.get(`${Math.floor(x)},${Math.floor(z)}`);
       const box=nearby?.find(b=>x>=b.minX-.2&&x<=b.maxX+.2&&z>=b.minZ-.2&&z<=b.maxZ+.2);
-      if(box)values.set([box.minX,box.minZ,box.maxX,box.maxZ],i*4);
+      if(box){
+        const bounds=[box.minX,box.minZ,box.maxX,box.maxZ];
+        for(let j=0;j<verticesPerRoot;j++)values.set(bounds,(i+j)*4);
+      }
     }
-    geometry.setAttribute('grassShelter',new THREE.InstancedBufferAttribute(values,4));
+    const Attribute=batched?THREE.BufferAttribute:THREE.InstancedBufferAttribute;
+    geometry.setAttribute('grassShelter',new Attribute(values,4));
   }
 }
