@@ -55,12 +55,12 @@ test('permanent contacts and residues use ordered codes without erasing earlier 
   class Geometry{constructor(){this.attributes={};}setAttribute(k,v){this.attributes[k]=v;}getAttribute(k){return this.attributes[k];}setIndex(){}dispose(){}}
   class Scene{add(){}remove(){}}
   class Color{clone(){return this;}}
-  class Target{constructor(width,height,options){Object.assign(this,{width,height,options,texture:{}});}dispose(){this.disposed=true;}}
+  class Target{constructor(width,height,options){Object.assign(this,{width,height,options,texture:{}});}clone(){return new Target(this.width,this.height,this.options);}dispose(){this.disposed=true;}}
   class Vector{set(){}}
   const THREE={DataTexture:class{},Vector2:Vector,Scene,Camera:class{},Color,ShaderMaterial:class{constructor(options){Object.assign(this,options);}},WebGLRenderTarget:Target,
     InstancedBufferGeometry:Geometry,Float32BufferAttribute:Attribute,InstancedBufferAttribute:Attribute,Mesh:class{constructor(geometry,material){Object.assign(this,{geometry,material});}},RedFormat:'red',RGBAFormat:'rgba',NoBlending:0,CustomBlending:5,MaxEquation:104};
-  const passes=[],renderer={capabilities:{maxTextureSize:4096,isWebGL2:true},autoClear:true,shadowMap:{autoUpdate:true,needsUpdate:false},target:null,
-    getRenderTarget(){return this.target;},setRenderTarget(target){this.target=target;},getClearColor:()=>new Color(),getClearAlpha:()=>1,setClearColor(){},clear(){},
+  const passes=[],clears=[],renderer={capabilities:{maxTextureSize:4096,isWebGL2:true},autoClear:true,shadowMap:{autoUpdate:true,needsUpdate:false},target:null,
+    getRenderTarget(){return this.target;},setRenderTarget(target){this.target=target;},getClearColor:()=>new Color(),getClearAlpha:()=>1,setClearColor(){},clear(){clears.push(this.target);},
     readRenderTargetPixels(){throw Error('GPU readback forbidden');},render(){passes.push({target:this.target,pass:tracks.material.uniforms.permanentPass.value,blending:tracks.material.blending});}};
   const world={width:4,height:4,getTile:()=>TILE_ROAD_GRASS},uniforms=createTerrainTrackUniforms(THREE),tracks=new TerrainTracks(THREE,uniforms);
   tracks.ensureWorld(renderer,world);
@@ -85,5 +85,18 @@ assert.notEqual(passes[2].target,permanent);
   tracks.update(renderer,world,[],.1);
   assert.equal(passes.at(-1).pass,2,'paving removes the old permanent mask');
   assert.equal(tracks.permanentRoadTiles.size,0);
+  tracks.paintPaint(renderer,[]);tracks.erasePaint(renderer,[{x:1,y:1}]);
+  assert.equal(tracks.paintTarget,null);
+  assert.equal(uniforms.terrainPaintMap.value,tracks.empty);
+  tracks.paintPaint(renderer,[{...stamp,paintColor:0xff0000}]);
+  const paint=tracks.paintTarget;
+  assert.equal(uniforms.terrainPaintMap.value,paint.texture);
+  assert.equal(paint.width,tracks.target.width);assert.equal(paint.height,tracks.target.height);
+  assert.notEqual(paint.texture,tracks.target.texture);assert.equal(passes.at(-1).target,paint);
+  tracks.paintPaint(renderer,[stamp]);tracks.erasePaint(renderer,[{x:1,y:1}]);
+  assert.equal(passes.at(-1).target,paint);assert.equal(clears.filter(target=>target===paint).length,1);
+  assert.equal(renderer.getRenderTarget(),null);assert.equal(renderer.autoClear,true);
+  tracks.ensureWorld(renderer,{...world});
+  assert(paint.disposed);assert.equal(tracks.paintTarget,null);assert.equal(uniforms.terrainPaintMap.value,tracks.empty);
   tracks.clear();assert(permanent.disposed);assert.equal(uniforms.terrainPermanentTrackMap.value,tracks.empty);
 });

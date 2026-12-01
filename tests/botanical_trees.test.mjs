@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PLANT_SPECIES} from '../js/city_nature.js';
-import {BOTANICAL_TREE_MODELS,botanicalTreeSurface,addBotanicalTreeWind,BotanicalTreeInstances} from '../js/botanical_trees.js';
+import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,botanicalTreeSurface,addBotanicalTreeWind,BotanicalTreeInstances} from '../js/botanical_trees.js';
 
 const excluded=new Set(['coconut_palm','traveller_palm']);
 test('every existing tree and broad-leaf model has a species model; revised reference models stay excluded',()=>{
@@ -72,6 +72,43 @@ class Mesh{
   dispose(){this.disposed=true;}
 }
 const THREE={BufferGeometry:Geometry,Float32BufferAttribute:Attribute,InstancedBufferAttribute:Attribute,InstancedMesh:Mesh,MeshDepthMaterial:class{constructor(values){Object.assign(this,values);}},DoubleSide:2,RGBADepthPacking:3201};
+test('compact leaves retain a visible width for vertical and horizontal blades', () => {
+  for (const tip of [[0, 1, 0], [1, 0, 0]]) {
+    const leaf = botanicalMeshBuilder(1337, true);
+    leaf.blade([0, 0, 0], tip, .2, [1, 1, 1]);
+    // The builder discards zero-area triangles.
+    assert.equal(leaf.positions.length, 2 * 9);
+    assert.deepEqual(leaf.flex, [0, .5, .5, .5, 1, .5]);
+  }
+});
+test('zoom changes reuse each tree mesh and draw each tree once at its current growth and position', () => {
+  const children = new Set();
+  const models = new BotanicalTreeInstances(THREE, {
+    add(mesh) { children.add(mesh); }, remove(mesh) { children.delete(mesh); }
+  }, {}, 2);
+  const matrix = {elements: [1,0,0,0, 0,1,0,0, 0,0,1,0, 7,2,8,1]};
+  function renderTree(compact, growth) {
+    models.begin();
+    models.add('oak', matrix, growth, compact);
+    models.end();
+    const visible = [...children].filter(mesh => mesh.visible);
+    assert.equal(visible.length, 1);
+    const [mesh] = visible;
+    assert.equal(mesh.count, 1);
+    assert.deepEqual([...mesh.instanceMatrix.array.slice(0, 16)], matrix.elements);
+    assert.equal(mesh.geometry.attributes.instanceGrowth.array[0], Math.fround(growth));
+    return mesh;
+  }
+  const overview = renderTree(true, .3);
+  const close = renderTree(false, .6);
+  assert.ok(overview.geometry.attributes.position.array.length < close.geometry.attributes.position.array.length);
+  matrix.elements[12] = 9;
+  assert.equal(renderTree(true, .8), overview);
+  assert.equal(children.size, 2);
+  models.clear();
+  assert.equal(children.size, 0);
+  assert.ok(overview.geometry.disposed && close.geometry.disposed);
+});
 test('batches reuse geometry, preserve growth, reset removed instances, rebind materials and dispose owned resources',()=>{
   const group={children:new Set(),add(mesh){this.children.add(mesh);},remove(mesh){this.children.delete(mesh);}},first={},next={};
   const models=new BotanicalTreeInstances(THREE,group,first,2),matrix={elements:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]};models.begin();

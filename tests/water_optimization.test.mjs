@@ -51,6 +51,11 @@ test('actual chunk renderer builds visible terrain only and a far building does 
  r.rebuildTerrainIfNeeded(w,40,45,40,45);assert.equal(builds,2,'a changed lot inside the visible chunk still rebuilds');
  r.zoom=.4;r.rebuildTerrainIfNeeded(w,40,45,40,45);assert.equal(r.terrainChunkSize,16);assert.equal(builds,3);
  r.zoom=.38;r.rebuildTerrainIfNeeded(w,40,45,40,45);assert.equal(builds,3,'small zoom changes inside one LOD band keep the terrain cache');
+ r.zoom=1.2;r.terrainPixelsPerTile=3;r.rebuildTerrainIfNeeded(w,40,45,40,45);
+ assert.equal(builds,3,'the same grass-free profile reuses terrain at a different resolution');
+ r.terrainPixelsPerTile=5;r.rebuildTerrainIfNeeded(w,40,45,40,45);
+ assert.equal(builds,4,'adding sparse grass rebuilds even though the coast detail band is unchanged');
+ r.terrainPixelsPerTile=10;r.rebuildTerrainIfNeeded(w,40,45,40,45);assert.equal(builds,4);
 });
 
 test('empty ocean entries do not evict useful coast arrays, and retained geometry stays bounded',()=>{
@@ -69,6 +74,11 @@ test('terrain jobs preserve the visible chunk until complete and cancel stale pa
  Object.assign(r,{zoom:2,mapWidth:128,mapHeight:128,camX:45,camY:45,terrainChunks:new Map(),visibleTerrainChunkKeys:new Set(),cityDevelopment:{city},terrainGroup:group(),waterGroup:group(),rctGridLineGroup:group(),isPerspectiveActive(){return false;},disposeTerrainChunk(c){c.disposed=true;},buildTerrainPlaceholder(){return make('pending');},*buildTerrainChunkSteps(...args){const c=make(args[6]);try{yield c;for(let i=0;i<100;i++){const start=performance.now();while(performance.now()-start<.1){}yield;}return c;}finally{cancelled=true;}}});
  r.rebuildTerrainIfNeeded(w,40,45,40,45);const placeholder=r.terrainChunks.get('2,2');assert.equal(placeholder.signature,'pending');assert.ok(r._terrainBuildJobs.size);
  r.advanceTerrainBuilds(w,new Set(['2,2']),false,1000);const complete=r.terrainChunks.get('2,2');assert.notEqual(complete,placeholder);assert.ok(placeholder.disposed);assert.equal(r._terrainBuildJobs.size,0);
+ r.terrainPixelsPerTile=5;r.rebuildTerrainIfNeeded(w,40,45,40,45);
+ const coarse=r._terrainBuildJobs.get('2,2');assert.ok(coarse.partial);
+ r.terrainPixelsPerTile=30;r.rebuildTerrainIfNeeded(w,40,45,40,45);
+ assert.ok(coarse.partial.disposed);assert.equal(r._terrainBuildJobs.has('2,2'),false);
+ assert.equal(r.terrainChunks.get('2,2'),complete);
  r.zoom=.4;r.rebuildTerrainIfNeeded(w,40,45,40,45);assert.equal(r.terrainChunks.get('2,2'),complete,'zoom changes keep existing ground until replacement is ready');
  const pending=r._terrainBuildJobs.get('2,2');assert.ok(pending.partial);cancelled=false;w.revision++;
  r.invalidateTerrainAt(115,115);

@@ -205,15 +205,15 @@ export class CityStateGraph {
           if(pathIndex>=0){const compact=[];for(let i=0;i<oldFields.length;i+=2)if(oldFields[i]!=='path')compact.push(oldFields[i],oldFields[i+1]);oldFields=compact;this.previous.set(id,{kind,data:compact});}
         }
         let index=0,delta=null,full=oldFields?null:[],fullKeep=0;
-        for (const key in object) {
-          if (!Object.prototype.hasOwnProperty.call(object, key)) continue;
-          if (localFields.has(key)||(omitCitizenPaths&&packedCitizen&&key==='path')) continue;
+        for (const key of Object.keys(object)) {
+          if (localFields.has(key) || (omitCitizenPaths && packedCitizen && key === 'path')) continue;
           if(accessorFields.has(key)&&Object.getOwnPropertyDescriptor(object,key)?.get)continue;
           const value=object[key];
           if(typeof value === 'function')continue;
-          const encoded=oldFields?.[index]===key&&(((key==='happiness'||key==='mood')&&packedCitizen)||((key==='x'||key==='y')&&packedEntity))?oldFields[index+1]:reference(value);
+          const sameKey = oldFields?.[index] === key;
+          const encoded=sameKey&&(((key==='happiness'||key==='mood')&&packedCitizen)||((key==='x'||key==='y')&&packedEntity))?oldFields[index+1]:reference(value);
           if(full)full.push(key,encoded);
-          else if(oldFields[index]===key){if(!Object.is(oldFields[index+1],encoded))(delta??=[]).push(index,encoded);}
+          else if(sameKey){if(!Object.is(oldFields[index+1],encoded))(delta??=[]).push(index,encoded);}
           else{
             fullKeep=index;full=oldFields.slice(0,index);
             if(delta)for(let i=0;i<delta.length;i+=2)full[delta[i]+1]=delta[i+1];

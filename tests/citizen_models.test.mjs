@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,headwearSurface,citizenAnimation,citizenFrame,citizenIsSleeping,CityCitizenModels} from '../js/city_citizen_models.js';
+import {createPoseWeightMorph,computeWeightMorphAttributes} from '../js/city_citizen_weight_morph.js';
+import {smoothCitizenNormals} from '../js/city_citizen_shading.js';
 class Vector3{constructor(x=0,y=0,z=0){this.set(x,y,z);}set(x,y,z){Object.assign(this,{x,y,z});return this;}applyMatrix4(m){const p=m.data?.position||{x:0,y:0,z:0};this.x+=p.x;this.y+=p.y;this.z+=p.z;return this;}}
 class Matrix4{constructor(){this.elements=new Float32Array(16);}compose(p,q,s){this.data={position:{...p},angle:q.angle,lying:!!q.lying,scale:{...s}};this.elements.fill(0);this.elements[0]=s.x;this.elements[5]=s.y;this.elements[10]=s.z;this.elements[12]=p.x;this.elements[13]=p.y;this.elements[14]=p.z;this.elements[15]=1;return this;}copy(m){this.data=structuredClone(m.data);this.elements.set(m.elements);return this;}setPosition(p){if(this.data)this.data.position={x:p.x,y:p.y,z:p.z};this.elements[12]=p.x;this.elements[13]=p.y;this.elements[14]=p.z;return this;}}
 class Quaternion{setFromAxisAngle(axis,angle){this.angle=angle;this.lying=false;return this;}multiply(){this.lying=true;return this;}}
@@ -11,7 +13,23 @@ class Float32BufferAttribute{constructor(array,itemSize){Object.assign(this,{arr
 class InstancedMesh{constructor(geometry,material,capacity){Object.assign(this,{geometry,material,capacity,matrices:[],colors:[],userData:{},instanceMatrix:{array:new Float32Array(capacity*16),setUsage(){}},instanceColor:null});}setMatrixAt(i,m){this.matrices[i]=structuredClone(m.data);this.instanceMatrix.array.set(m.elements,i*16);}getMatrixAt(i,m){m.data=structuredClone(this.matrices[i]);m.elements.set(this.instanceMatrix.array.subarray(i*16,(i+1)*16));}setColorAt(i,c){this.colors[i]=c.value;this.instanceColor??={array:new Float32Array(this.capacity*3)};this.instanceColor.array.set([c.r,c.g,c.b],i*3);}getColorAt(i,c){c.setHex(this.colors[i]);}dispose(){this.disposed=true;}}
 const THREE={Vector3,Matrix4,Quaternion,Color,BufferGeometry,Float32BufferAttribute,InstancedMesh,DoubleSide:2,DynamicDrawUsage:1,MeshLambertMaterial:class{constructor(options){this.options=options;}}};
 function person(id,x=0,y=0){return {id,x,y,properties:{render:{color:0xc42b24},citizen:{task:null,path:[]}}};}
-async function models(){const requests=[],group={meshes:new Set(),add(m){this.meshes.add(m);},remove(m){this.meshes.delete(m);}},model=new CityCitizenModels(THREE,group,{fetchAsset:async url=>{requests.push(String(url));return {ok:true,text:()=>fs.readFile(url,'utf8')};}});await model.loading;return{model,requests,group};}
+async function models(options={}){const requests=[],group={meshes:new Set(),add(m){this.meshes.add(m);},remove(m){this.meshes.delete(m);}},model=new CityCitizenModels(THREE,group,{...options,fetchAsset:async url=>{requests.push(String(url));return {ok:true,text:()=>fs.readFile(url,'utf8')};}});await model.loading;return{model,requests,group};}
+test('garment cuts preserve per-face morphs and smooth their own edges in standing and walking poses', async () => {
+  const {model} = await models({lazySecondaryClips: true});
+  await model._clipChain;
+  for (const key of ['idle:0', 'caminhar:2']) {
+    const morph = createPoseWeightMorph({positions: model.frames.get(key).attributes.position.array});
+    const shirt = model.outfits.get(`${key}:camisa`), dress = model.outfits.get(`${key}:vestido`);
+    for (const geometry of [shirt.body, shirt.clothes, shirt.bodyWithSaia, shirt.clothesWithSaiaLonga, dress.body]) {
+      const a = geometry.attributes, positions = a.position.array;
+      const expected = computeWeightMorphAttributes(positions, morph);
+      const smooth = smoothCitizenNormals(positions, a.normal.array, [expected.weightNormalLinear, expected.weightNormalQuadratic]);
+      assert.deepEqual(a.weightMorph.array, expected.weightMorph);
+      assert.deepEqual(a.weightNormalLinear.array, smooth.derivatives[0]);
+      assert.deepEqual(a.weightNormalQuadratic.array, smooth.derivatives[1]);
+    }
+  }
+});
 const frameCount=Object.values(CITIZEN_MODEL_FRAMES).reduce((sum,frames)=>sum+frames.length,0);
 test('all supplied OBJ frames parse as finite triangular meshes with shared world scale',async()=>{
  const {model,requests}=await models();assert(model.ready);assert.equal(requests.length,frameCount);assert.equal(model.frames.size,frameCount);

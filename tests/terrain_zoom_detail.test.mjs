@@ -12,6 +12,18 @@ test('zoom bands reduce invisible geometry and preserve full detail in close and
  assert.ok(far.beachSteps<mid.beachSteps&&mid.beachSteps<near.beachSteps);
  assert.ok(far.foamSteps<mid.foamSteps&&mid.foamSteps<near.foamSteps);
 });
+test('orthographic terrain detail follows framebuffer resolution at a fixed zoom', () => {
+  const detail = (pixels, mobile = false) => terrainZoomDetail(1.2, false, mobile, pixels);
+  assert.deepEqual([3.9, 4, 11.9, 12, 23.9, 24].map(pixels => detail(pixels).grassAxis),
+    [0, 4, 4, 12, 12, 24]);
+  assert.equal(detail(4).band, detail(3.9).band);
+  assert.equal(detail(24), terrainZoomDetail(1.2));
+  assert.equal(detail(24, true), terrainZoomDetail(1.2, false, true));
+  assert.equal(terrainZoomDetail(.4, false, false, 30).grassAxis, 0);
+  for (const mobile of [true, false]) {
+    assert.equal(terrainZoomDetail(.3, true, mobile, 2), terrainZoomDetail(2, true, mobile));
+  }
+});
 test('grass density falls from 576 to 144 to zero roots per tile, retaining slope and lot exclusions',()=>{
  for(const zoom of [2,.7,.3]){
    const {grassAxis}=terrainZoomDetail(zoom),options={bladesPerAxis:grassAxis},positions=[...tile(0,0),...tile(1,0)];

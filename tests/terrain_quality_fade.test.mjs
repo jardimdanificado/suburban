@@ -4,6 +4,16 @@ import {beginTerrainFade,advanceTerrainFades,finishTerrainFade,clearTerrainFadeM
 function material(){return {copy(base){this.userData=base.userData;return this;},defaultAttributeValues:{grassShelter:[0,0,0,0]},clone:material,customProgramCacheKey:()=> 'base',dispose(){this.disposed=true;},onBeforeCompile(shader){shader.uniforms.original={value:true};}};}
 function chunk(){return {terrain:{parent:{},children:[{material:material()}]},water:{children:[]}};}
 function renderer(){return {_terrainFadeClock:{value:10},disposeTerrainChunk(c){c.disposed=true;}};}
+test('terrain skips an invisible fade on a stalled frame and resumes fading at normal speed', () => {
+  const r = renderer(), old = chunk(), next = chunk();
+  advanceTerrainFades(r, 11);
+  assert.equal(beginTerrainFade(r, old, next), false);
+  assert.equal(r._terrainFadeMaterialPool, undefined);
+  advanceTerrainFades(r, 11.016);
+  assert.equal(beginTerrainFade(r, old, next), true);
+  advanceTerrainFades(r, 11.5);
+  assert.equal(old.disposed, true);
+});
 test('quality replacements retain old ground during a complementary dither fade',()=>{
  const r=renderer(),old=chunk(),next=chunk(),original=next.terrain.children[0].material;
  assert.equal(beginTerrainFade(r,old,next),true);assert.equal(old.disposed,undefined);

@@ -356,17 +356,14 @@ export class TerrainTracks {
     this.permanentTarget=new T.WebGLRenderTarget(Math.min(limit,world.width*32),Math.min(limit,world.height*32),{
       format:renderer.capabilities.isWebGL2?T.RedFormat:T.RGBAFormat,
       minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
-    this.paintTarget=new T.WebGLRenderTarget(Math.min(limit,world.width*32),Math.min(limit,world.height*32),{
-      minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
     this.uniforms.terrainPermanentTrackMap.value=this.permanentTarget.texture;
-    if(this.uniforms.terrainPaintMap)this.uniforms.terrainPaintMap.value=this.paintTarget.texture;
     this.uniforms.terrainTrackMap.value=this.target.texture;this.uniforms.terrainTrackWorldSize.value.set(world.width,world.height);
     this.uniforms.terrainTrackTexel.value.set(world.width/this.target.width,world.height/this.target.height);
     const old=renderer.getRenderTarget(),color=renderer.getClearColor(new T.Color()).clone(),alpha=renderer.getClearAlpha();
-    renderer.setRenderTarget(this.permanentTarget);renderer.setClearColor(0,0);renderer.clear();renderer.setRenderTarget(this.paintTarget);renderer.clear();renderer.setRenderTarget(this.target);renderer.clear();renderer.setClearColor(color,alpha);renderer.setRenderTarget(old);
+    renderer.setRenderTarget(this.permanentTarget);renderer.setClearColor(0,0);renderer.clear();renderer.setRenderTarget(this.target);renderer.clear();renderer.setClearColor(color,alpha);renderer.setRenderTarget(old);
   }
   paintPaint(renderer,stamps){
-    if(!stamps.length||!this.paintTarget)return;
+    if(!stamps.length||!this.target)return;
     const T=this.THREE;
     if(!this.paintMesh||this.paintCapacity<stamps.length){
       if(this.paintMesh){this.paintScene.remove(this.paintMesh);this.paintMesh.geometry.dispose();}
@@ -384,7 +381,19 @@ export class TerrainTracks {
     shape.needsUpdate=info.needsUpdate=rgba.needsUpdate=true;this.paintMesh.geometry.instanceCount=stamps.length;
     const old=renderer.getRenderTarget(),autoClear=renderer.autoClear,shadowUpdate=renderer.shadowMap.autoUpdate,shadowNeedsUpdate=renderer.shadowMap.needsUpdate;
     renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;
-    renderer.setRenderTarget(this.paintTarget);renderer.render(this.paintScene,this.camera);renderer.setRenderTarget(old);
+    if (!this.paintTarget) {
+      // Until the first deposit the terrain shaders sample the transparent 1x1 texture.
+      this.paintTarget = this.target.clone();
+      if (this.uniforms.terrainPaintMap) this.uniforms.terrainPaintMap.value = this.paintTarget.texture;
+      const color = renderer.getClearColor(new T.Color()).clone(), alpha = renderer.getClearAlpha();
+      renderer.setRenderTarget(this.paintTarget);
+      renderer.setClearColor(0, 0);
+      renderer.clear();
+      renderer.setClearColor(color, alpha);
+    } else {
+      renderer.setRenderTarget(this.paintTarget);
+    }
+    renderer.render(this.paintScene,this.camera);renderer.setRenderTarget(old);
     renderer.autoClear=autoClear;renderer.shadowMap.autoUpdate=shadowUpdate;renderer.shadowMap.needsUpdate=shadowNeedsUpdate;
   }
   erasePaint(renderer,erases){

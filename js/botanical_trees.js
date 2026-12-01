@@ -82,8 +82,14 @@ export function botanicalMeshBuilder(seed,mobile=false){
     }
   };
   const blade=(a,b,width,color,{shape='oval',part=0,fold=.12,segments=3}={})=>{
-    if(mobile&&shape!=='maple')segments=1;
     const delta=add(b,mul(a,-1)),side=unit(cross(delta,Math.abs(unit(delta)[1])>.94?[0,0,1]:[0,1,0]));
+    if(mobile && shape!=='maple'){
+      // Keep the middle of the leaf. Both endpoints taper to zero width.
+      const mid=mix(a,b,.5),left=add(mid,mul(side,-width)),right=add(mid,mul(side,width));
+      triangle(a,left,right,color,false,part,[0,.5,.5],[[.5,0],[0,.5],[1,.5]]);
+      triangle(left,b,right,color,false,part,[.5,1,.5],[[0,.5],[.5,1],[1,.5]]);
+      return;
+    }
     const normal=unit(cross(side,delta));
     if(shape==='maple'){
       const outline=[[0,0],[.28,-.32],[.29,-.8],[.49,-.5],[.7,-1],[.74,-.36],[1,0],[.74,.36],[.7,1],[.49,.5],[.29,.8],[.28,.32]];
@@ -221,10 +227,10 @@ function pinnateCrown(b,center,s,length,count){
     const point=t=>add(center,[Math.cos(angle)*length*t,Math.sin(t*Math.PI)*rise-drop*t*t,Math.sin(angle)*length*t]);
     for(let i=0;i<4;i++)b.tube(point(i/4),point((i+1)/4),.016*(1-i*.17),.009, mul(green,.88),3);
     const side=[-Math.sin(angle),0,Math.cos(angle)];
-    for(let pair=1;pair<13;pair++)for(const sign of [-1,1]){
+    for(let pair=1;pair<13;pair+=b.mobile?2:1)for(const sign of [-1,1]){
       const t=pair/14,root=point(t),reach=Math.sin(t*Math.PI)*length*.34;
       const tip=add(root,add(mul(side,reach*sign),[Math.cos(angle)*length*.08,-.12-(s.droop||0)*.1,Math.sin(angle)*length*.08]));
-      b.blade(root,tip,.065+(1-t)*.035,mul(green,.85+b.random()*.24),{shape:'lance',segments:2});
+      b.blade(root,tip,(.065+(1-t)*.035)*(b.mobile?1.6:1),mul(green,.85+b.random()*.24),{shape:'lance',segments:2});
     }
   }
 }
@@ -424,18 +430,19 @@ export class BotanicalTreeInstances {
     this.shadowMaterial.customProgramCacheKey=()=> 'botanical-wood-shadow-1';
   }
   begin(){for(const batch of this.batches.values()){batch.used=0;batch.matrixStart=batch.ageStart=Infinity;batch.matrixEnd=batch.ageEnd=0;}}
-  add(species,matrix,growth=1){
+  add(species,matrix,growth=1,compact=this.mobile){
     if(species==='tree')species='oak';
 
-    let batch=this.batches.get(species);
+    const key=compact?`${species}:compact`:species;
+    let batch=this.batches.get(key);
     if(!batch){
-      const {THREE}=this,geometry=this.geometryFactory(THREE,species,null,this.mobile);
+      const {THREE}=this,geometry=this.geometryFactory(THREE,species,null,compact);
       if(!geometry)return false;
       const age=new THREE.InstancedBufferAttribute(new Float32Array(this.capacity).fill(1),1);
       geometry.setAttribute('instanceGrowth',age);
       const mesh=new THREE.InstancedMesh(geometry,this.material,this.capacity);
       mesh.name=`botanical:${species}`;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.castShadow=true;mesh.customDepthMaterial=this.shadowMaterial;
-      this.group.add(mesh);batch={mesh,age,used:0,matrixStart:Infinity,matrixEnd:0,ageStart:Infinity,ageEnd:0};this.batches.set(species,batch);
+      this.group.add(mesh);batch={mesh,age,used:0,matrixStart:Infinity,matrixEnd:0,ageStart:Infinity,ageEnd:0};this.batches.set(key,batch);
     }
     if(batch.used>=this.capacity)return true;
     const index=batch.used,offset=index*16,values=batch.mesh.instanceMatrix.array;
@@ -447,7 +454,7 @@ export class BotanicalTreeInstances {
   }
   end(){
     for(const {mesh,age,used,matrixStart,matrixEnd,ageStart,ageEnd} of this.batches.values()){
-      mesh.count=used;
+      mesh.count=used;mesh.visible=used>0;
       if(!used)continue;
       if(matrixEnd){mesh.instanceMatrix.clearUpdateRanges();mesh.instanceMatrix.addUpdateRange(matrixStart,matrixEnd-matrixStart);mesh.instanceMatrix.needsUpdate=true;}
       if(ageEnd){age.clearUpdateRanges();age.addUpdateRange(ageStart,ageEnd-ageStart);age.needsUpdate=true;}

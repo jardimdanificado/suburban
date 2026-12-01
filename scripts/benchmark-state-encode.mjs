@@ -8,19 +8,31 @@ const load=(directory,name)=>import(pathToFileURL(resolve(directory,'js',name)).
 const {CityStateGraph,bindCityState}=await load(checkout,'city_state.js'),{CityStateGraph:BeforeGraph,bindCityState:bindBefore}=await load(baseline,'city_state.js');
 const {CitySimulation}=await load(checkout,'city_simulation.js'),{World}=await load(checkout,'world.js');
 const population=Number(process.env.SUBURBAN_BENCH_POPULATION)||1024,warmupMinutes=Number(process.env.SUBURBAN_BENCH_WARMUP_MINUTES)||660,rounds=Number(process.env.SUBURBAN_BENCH_ROUNDS)||30;
+// Fauna and other systems also consume Math.random outside the city's seeded RNG.
+// Give each restored city its own stream so alternating execution order is fair.
+function randomStream(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+Math.random = randomStream(1794658272);
 const entities=[];let nextId=1;
 const city=new CitySimulation({world:new World(1,1337,256),population,seed:1337,createEntity:data=>{const e={id:nextId++,destroyed:false,...data};entities.push(e);return e;}});city.initialize();
 for(let i=0;i<warmupMinutes;i++)city.update(.25);
 const initial=new CityStateGraph().encode({city,entities,nextId}),variants=[];
 for(const [name,Type,bind] of [['before',BeforeGraph,bindBefore],['after',CityStateGraph,bindCityState]]){
+ const random = randomStream(1337);
+ Math.random = random;
  const graph=new Type(),state=graph.apply(structuredClone(initial));bind(state.city);
  state.city.createEntity=data=>{const e={id:state.nextId++,destroyed:false,...data};state.entities.push(e);return e;};
  graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,fieldTailPatches:true});
- variants.push({name,graph,state,samples:[]});
+ variants.push({name,graph,state,random,samples:[]});
 }
 for(let round=0;round<rounds;round++){
  const order=round%2?[...variants].reverse():variants;
  for(const v of order){
+  Math.random = v.random;
   const updateCpu=process.threadCpuUsage?.(),updateAt=performance.now();
   for(let i=0;i<6;i++)v.state.city.update(1/6);
   const updateMs=performance.now()-updateAt,updateUsed=updateCpu?process.threadCpuUsage(updateCpu):null;

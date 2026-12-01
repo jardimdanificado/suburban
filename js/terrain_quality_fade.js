@@ -74,6 +74,7 @@ export function finishTerrainFade(renderer,fade){
 export function beginTerrainFade(renderer,old,next){
   if(renderer.terrainOptimizationsEnabled===false||!old?.terrain.parent)return false;
   finishTerrainFade(renderer,old._terrainFade);
+  if (renderer._terrainFrameSeconds >= DURATION) return false;
   const clock=renderer._terrainFadeClock??={value:performance.now()/1000};
   const fade={old,next,started:clock.value,originals:[],materials:[],slots:[]};
   const decorate=(chunk,incoming)=>{
@@ -94,6 +95,10 @@ export function beginTerrainFade(renderer,old,next){
   return true;
 }
 export function advanceTerrainFades(renderer,now=performance.now()/1000){
-  if(renderer._terrainFadeClock)renderer._terrainFadeClock.value=now;
+  // Drawing both chunks for a transition costs a second pass. Skip it when
+  // an entire fade fits between two rendered frames.
+  const clock = renderer._terrainFadeClock ??= {value: now};
+  renderer._terrainFrameSeconds = now - clock.value;
+  clock.value = now;
   for(const fade of renderer._terrainFades||[])if(now-fade.started>=DURATION||fade.next.disposed)finishTerrainFade(renderer,fade);
 }

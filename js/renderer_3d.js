@@ -30,7 +30,6 @@ import {syncCityFavoriteMarkers} from './city_activity_renderer.js?v=favorite-pl
 import {FARM_TILES,baseTerrainTile} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {streetSurfaceTextures} from './street_surface_textures.js?v=ground-realism-2';
 import {rockSurfaceTextures as buildRockSurfaceTextures} from './rock_surface_textures.js?v=realistic-rock-1';
-import {groundGrassSurface} from './ground_grass_geometry.js?v=natural-streets-2';
 import {terrainTransitionTriangles,sampleTerrainQuad} from './terrain_transition_geometry.js';
 import {addTerrainDitherToMaterial} from './terrain_transition_material.js';
 import {waterPollutionAt,waterTint} from './city_water.js';
@@ -216,7 +215,7 @@ const DAY_NIGHT_KEYFRAMES = [
 
 const STATIC_FOLIAGE_KEYS = [
   'oakLeaves', 'pineLeaves', 'cherryLeaves', 'birchLeaves',
-  'mapleLeaves', 'botanicalTree', 'travellerPalm', 'palmLeaves', 'cactus', 'bushLeaves', 'bushBerries', 'roseLeaves', 'roseFlowers', 'grassFoliage'
+  'mapleLeaves', 'botanicalTree', 'travellerPalm', 'palmLeaves', 'cactus', 'bushLeaves', 'bushBerries', 'roseLeaves', 'roseFlowers'
 ];
 const TROPICAL_CANOPY_COLORS = {flamboyant:0xd46b38,sea_grape:0x557b3c,tropical_almond:0x71934c,mangrove:0x416f45,banana:0x4b8e3a,mango:0x6c9a43,guava:0x7b9d50,jackfruit:0x39764b,breadfruit:0x54864b,papaya:0x82a44d,avocado:0x466f3d,tamarind:0x8a9e5a,cacao:0x376e49,soursop:0x498153,ackee:0x71994a,lime:0x8ca442,allspice:0x527848,monstera:0x326c44,guaimbe:0x4b8150,pau_brasil:0x658348,yellow_ipe:0x78964a,quaresmeira:0x61804a,manaca_serra:0x69894d,sibipiruna:0x718b46,pau_ferro:0x527846,pitanga:0x4b7c3e,jabuticaba:0x486f3e,frangipani:0x76954b,clusia:0x4b7844};
 const TROPICAL_CANOPY_ASPECT = {banana:[.82,1.18,.82],papaya:[.7,.82,.7],cacao:[.82,1.1,.82],guava:[.9,1.05,.9],mango:[1.16,.92,1.12],jackfruit:[1.13,1.02,1.13],breadfruit:[1.12,.94,1.12],soursop:[1.05,1,1.05],ackee:[.94,1.06,.94],lime:[.96,1,.96],tamarind:[1.2,.9,1.08],allspice:[.92,1.08,.92],monstera:[1.22,.78,1.22],guaimbe:[1.32,.88,1.15],pau_brasil:[1.12,1.03,1.12],yellow_ipe:[1.18,1,1.18],quaresmeira:[1.1,1.04,1.1],manaca_serra:[1.08,1,1.08],sibipiruna:[1.2,.96,1.2],pau_ferro:[1.06,1.08,1.06],pitanga:[.92,1.08,.92],jabuticaba:[1.04,1.08,1.04],frangipani:[1.04,.94,1.04],clusia:[1.12,.95,1.12]};
@@ -1380,14 +1379,6 @@ function createRoseBushLeavesGeometry() {
 
 function createRoseBushFlowersGeometry() {
   return floweringShrubFlowersGeometry(THREE);
-}
-
-function createNaturalGrassGeometry() {
-  const surface=groundGrassSurface(),geometry=new THREE.BufferGeometry();
-  geometry.setAttribute("position",new THREE.Float32BufferAttribute(surface.positions,3));
-  geometry.setAttribute("color",new THREE.Float32BufferAttribute(surface.colors,3));
-  geometry.computeVertexNormals();
-  return geometry;
 }
 
 function createPitchedRoofGeometry(width = 1.68, depth = 1.68, height = 0.78) {
@@ -4149,7 +4140,6 @@ export class RCT3DRenderer {
       [TILE_ROAD_SAND_STONE]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Brick_A.png", 0x909098, 0x383842, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normBrickA, 1.1, 0.65, 0.08),
       [TILE_ROAD_HILL_STONE]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Brick_A.png", 0x909098, 0x383842, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normBrickA, 1.1, 0.65, 0.08),
       cliff: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('rock', 1).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('rock', 1).normalMap, 0.65, 0.78, 0.05),
-      grassFoliage: makeMat(normalMapsEnabled, { color: 0xffffff, vertexColors: true, dithering: true, transparent: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide }, null, 0, 1, 0),
       treeTrunk: makeMat(normalMapsEnabled, { color: 0x583c1e, dithering: true }, normWood, 0.42, 0.92, 0),
       bananaStem: makeMat(normalMapsEnabled, { color: 0xffffff, dithering: true }, normWood, 0.24, 0.92, 0),
       oakLeaves: makeMat(normalMapsEnabled, { color: 0x3e8226, dithering: true }, normOak, 1.2, 0.65, 0.02),
@@ -4384,7 +4374,6 @@ export class RCT3DRenderer {
       applyWindFoliageShader(dict.bushBerries, 0.035);
       applyWindFoliageShader(dict.roseLeaves, 0.035);
       applyWindFoliageShader(dict.roseFlowers, 0.035);
-      applyWindFoliageShader(dict.grassFoliage, 0.07, 0);
     }
 
     this.grassWindTickUniform = {value: 0};
@@ -4827,10 +4816,6 @@ export class RCT3DRenderer {
     this.instHouseStage3.castShadow = true;
     this.instHouseStage3.receiveShadow = true;
 
-    // Natural Grass Tufts (Proportional height, delicate blades, high buffer capacity)
-    const grassGeo = createNaturalGrassGeometry();
-    this.instGrassTufts = new THREE.InstancedMesh(grassGeo, this.materials.grassFoliage, 5000);
-
     // 3D Volumetric Resource Items (Wood Logs and Stone Blocks)
     const woodLogGeo = createWoodLogGeometry();
     this.instWoodLogs = new THREE.InstancedMesh(woodLogGeo, this.materials.woodLog, this.maxInstances);
@@ -4956,7 +4941,6 @@ export class RCT3DRenderer {
     this.instHouseStage3.frustumCulled = false;
     for (const hw of this.instLeaderHouseWallVariants) hw.frustumCulled = false;
     for (const hr of this.instLeaderHouseRoofVariants) hr.frustumCulled = false;
-    this.instGrassTufts.frustumCulled = false;
     this.instWoodLogs.frustumCulled = false;
     this.instStoneItems.frustumCulled = false;
     this.instTorches.frustumCulled = false;
@@ -4995,7 +4979,6 @@ export class RCT3DRenderer {
       this.instHouseWalls, this.instHouseRoofs,
       this.instHousePegs, this.instHouseStage1,
       this.instHouseStage2, this.instHouseStage3,
-      this.instGrassTufts,
       this.instWoodLogs, this.instStoneItems,
       this.instTorches, this.instTorchesUnlit, this.instTorchFlames,
       this.instWoodCampfires, this.instCampfireFlames,
@@ -5569,7 +5552,7 @@ export class RCT3DRenderer {
     }
     for (const chunk of this.terrainChunks?.values() || []) {
       for (const mesh of chunk.terrain.children) {
-        if (!mesh.isMesh || mesh === this.instGrassTufts) continue;
+        if (!mesh.isMesh) continue;
         const key = mesh.userData.terrainMaterialKey;
         if(key?.startsWith('terrainBlend:')){const[,baseKey,side]=key.split(':');if(activeDict[baseKey])mesh.material=this.terrainTransitionMaterial(activeDict[baseKey],Number(side));}
         else if (key && activeDict[key]) mesh.material = activeDict[key];
@@ -5665,7 +5648,6 @@ export class RCT3DRenderer {
     if (this.instCacti && activeDict.cactus) this.instCacti.material = activeDict.cactus;
     if (this.instCampfireFlames && activeDict.campfireFlames) this.instCampfireFlames.material = activeDict.campfireFlames;
     if (this.instTorchFlames && activeDict.torchFlames) this.instTorchFlames.material = activeDict.torchFlames;
-    if (this.instGrassTufts && activeDict.grassFoliage) this.instGrassTufts.material = activeDict.grassFoliage;
 
     // Reset camera tile marker so terrain chunks re-bind with active materials
     this.lastBuiltCamTileX = -9999;
@@ -6894,7 +6876,8 @@ export class RCT3DRenderer {
     // Frame duration must not invalidate all cached chunks. Detail remains
     // stable for the same view/zoom and explicit terrain setting.
     const detailTier = this.terrainDetailTier ?? 2;
-    const zoomBand = terrainZoomDetail(this.zoom,this.isPerspectiveActive()||this.terrainOptimizationsEnabled===false,this.mobilePerformanceMode).band;
+    const zoomDetail = terrainZoomDetail(this.zoom, this.isPerspectiveActive() || this.terrainOptimizationsEnabled === false,
+      this.mobilePerformanceMode, this.terrainPixelsPerTile);
     const city=this.cityDevelopment?.city,party=cityGoverningParty(city),farmSignatureCache=this._terrainFarmSignatureCache;
     if(!farmSignatureCache||farmSignatureCache.city!==city||farmSignatureCache.structureRevision!==(city?.structureRevision||0)){
       this._terrainFarmSignatureCache={city,structureRevision:city?.structureRevision||0,grassValue:grassExclusionSignature(city?.buildings||[])};
@@ -6925,7 +6908,7 @@ export class RCT3DRenderer {
       this._grassChunkSignatureSize=chunkSize;
     }
     const railingSignature=`party:${party?.id??'none'}`;
-    const signature = `${visionSignature}|${this.isPerspectiveActive() ? 'p' : 'i'}|${gridEnabled ? 1 : 0}|d${detailTier}|z${zoomBand}|${railingSignature}`;
+    const signature = `${visionSignature}|${this.isPerspectiveActive() ? 'p' : 'i'}|${gridEnabled ? 1 : 0}|d${detailTier}|z${zoomDetail.band}:${zoomDetail.grassAxis}|${railingSignature}`;
     const visible = new Set();
     const x0 = Math.max(0, Math.floor(minTx / chunkSize)), x1 = Math.floor(Math.min(this.mapWidth - 1, maxTx) / chunkSize);
     const y0 = Math.max(0, Math.floor(minTy / chunkSize)), y1 = Math.floor(Math.min(this.mapHeight - 1, maxTy) / chunkSize);
@@ -6938,20 +6921,22 @@ export class RCT3DRenderer {
       build.add(key);
       // Camera motion alone must not invalidate an existing terrain mesh.
       // Fine texture variants follow the zoom band, not the moving chunk center.
-      const chunkDetailBand = zoomBand===0?0:zoomBand===1?1:2;
+      const chunkDetailBand = zoomDetail.band;
       const chunkSignature = `${signature}|c${chunkDetailBand}|grass:${this._grassChunkSignatures.get(key)||''}|soil:${this._farmChunkSignatures?.get(key)||''}|r${this._terrainChunkVersions?.get(key)||0}`;
       let chunk = this.terrainChunks.get(key);
+      // Zooming back to the displayed profile can make a queued replacement obsolete.
+      if(chunk?.signature===chunkSignature && this._terrainBuildJobs?.has(key))this.cancelTerrainBuild(key);
       if(!chunk||chunk.signature!==chunkSignature){
         if(!isVisible&&(this.terrainOptimizationsEnabled===false||typeof this.buildTerrainChunkSteps!=='function'))continue;
         if(this.terrainOptimizationsEnabled===false||typeof this.buildTerrainChunkSteps!=='function'){
           if(chunk)this.disposeTerrainChunk(chunk);
-          chunk=this.buildTerrainChunk(world,cx*chunkSize,Math.min(this.mapWidth-1,(cx+1)*chunkSize-1),cy*chunkSize,Math.min(this.mapHeight-1,(cy+1)*chunkSize-1),visionTarget,chunkSignature,chunkDetailBand,visible);
+          chunk=this.buildTerrainChunk(world,cx*chunkSize,Math.min(this.mapWidth-1,(cx+1)*chunkSize-1),cy*chunkSize,Math.min(this.mapHeight-1,(cy+1)*chunkSize-1),visionTarget,chunkSignature,chunkDetailBand,visible,zoomDetail);
           this.terrainChunks.set(key,chunk);
         }else{
           const jobs=this._terrainBuildJobs??=new Map(),pending=jobs.get(key);
           const layout=value=>value.replace(/\|grass:[^|]*/,'').replace(/\|soil:[^|]*/,'').replace(/\|r\d+$/,'');
           if(pending&&(layout(pending.signature)!==layout(chunkSignature)||pending.world!==world))this.cancelTerrainBuild(key);
-          if(!jobs.has(key))jobs.set(key,{key,world,signature:chunkSignature,steps:this.buildTerrainChunkSteps(world,cx*chunkSize,Math.min(this.mapWidth-1,(cx+1)*chunkSize-1),cy*chunkSize,Math.min(this.mapHeight-1,(cy+1)*chunkSize-1),visionTarget,chunkSignature,chunkDetailBand,visible)});
+          if(!jobs.has(key))jobs.set(key,{key,world,signature:chunkSignature,steps:this.buildTerrainChunkSteps(world,cx*chunkSize,Math.min(this.mapWidth-1,(cx+1)*chunkSize-1),cy*chunkSize,Math.min(this.mapHeight-1,(cy+1)*chunkSize-1),visionTarget,chunkSignature,chunkDetailBand,visible,zoomDetail)});
           if(!chunk&&isVisible){chunk=this.buildTerrainPlaceholder(world,cx*chunkSize,Math.min(this.mapWidth-1,(cx+1)*chunkSize-1),cy*chunkSize,Math.min(this.mapHeight-1,(cy+1)*chunkSize-1));this.terrainChunks.set(key,chunk);}
         }
       }
@@ -7059,10 +7044,10 @@ export class RCT3DRenderer {
     }finally{this._terrainSynchronousBuild=previous;}
   }
 
-  *buildTerrainChunkSteps(world, minTx, maxTx, minTy, maxTy, visionTarget, signature, detailBand = 2, visibleChunkKeys = null) {
-    const zoomDetail=terrainZoomDetail(this.zoom,this.isPerspectiveActive()||this.terrainOptimizationsEnabled===false,this.mobilePerformanceMode);
+  *buildTerrainChunkSteps(world, minTx, maxTx, minTy, maxTy, visionTarget, signature, detailBand = 2, visibleChunkKeys = null,
+    zoomDetail = terrainZoomDetail(this.zoom, this.isPerspectiveActive() || this.terrainOptimizationsEnabled === false,
+      this.mobilePerformanceMode, this.terrainPixelsPerTile)) {
     const gridEnabled = this.wireframeMode === 1 && this.zoom >= 0.45;
-    const zoomBand = zoomDetail.band;
     const curTileX = Math.floor(this.camX);
     const curTileY = Math.floor(this.camY);
     const curZoom = Math.round(this.zoom * 8);
@@ -8212,6 +8197,9 @@ export class RCT3DRenderer {
     const minTy = this.renderFullWorld ? 0 : bounds.minTy;
     const maxTy = this.renderFullWorld ? this.mapHeight - 1 : bounds.maxTy;
 
+    // The orthographic camera spans this many world units vertically. Use the
+    // internal framebuffer so a change in resolution also changes the mesh budget.
+    this.terrainPixelsPerTile = this.renderTarget.height / (this.camera.top - this.camera.bottom);
     const optimized=this.terrainOptimizationsEnabled!==false;
     if(this._terrainCacheWorld!==world||this._terrainCacheEnabled!==optimized){
       setWaterGeometryCacheEnabled(world,optimized);
@@ -8293,7 +8281,8 @@ export class RCT3DRenderer {
     const structureRevChanged = (this.cityDevelopment?.city?.structureRevision ?? 0) !== (this._lastInstStructureRev ?? -1);
     const staticHour = world?.clock ? (world.clock.hour + (world.clock.minute || 0) / 60) : 12;
     const staticIsNight = staticHour >= 17.5 || staticHour < 5.8;
-    const staticContextChanged = this._lastInstIsNight !== staticIsNight || this._lastInstIsPersp !== isPersp;
+    const compactTrees = this.mobilePerformanceMode || (optimized && !isPersp && this.terrainPixelsPerTile < 16);
+    const staticContextChanged = compactTrees !== this._lastCompactTrees || this._lastInstIsNight !== staticIsNight || this._lastInstIsPersp !== isPersp;
     const shouldUpdateStaticInstances = distInstCamX >= 2 || distInstCamY >= 2 || zoomDelta > 0.04 || worldRevChanged || structureRevChanged || staticContextChanged || this._forceInstUpdate;
     let staticSeenCount = 0;
 
@@ -8535,7 +8524,7 @@ export class RCT3DRenderer {
         const growth=r.size||1,size=growth*(isBroadLeafPlant?(e.properties.cityPlant?.visualScale||1):getTreeVisualScale(e));
         mMatrix.makeRotationY(rotation);scaleMatrix.makeScale(size,size,size);mMatrix.multiply(scaleMatrix);
         mMatrix.setPosition(e.x+.5,surfaceH,e.y+.5);
-        this.botanicalTrees.add(e.properties.species,mMatrix,growth);
+        this.botanicalTrees.add(e.properties.species,mMatrix,growth,compactTrees);
       }
       // --- 3D CHERRY BLOSSOM TREES (Sakura) ---
       else if (isCherry && cherryCount < this.maxInstances) {
@@ -9678,6 +9667,7 @@ export class RCT3DRenderer {
     this._lastInstStaticCount = staticSeenCount;
     this._lastInstIsNight = staticIsNight;
     this._lastInstIsPersp = isPersp;
+    this._lastCompactTrees = compactTrees;
     this._forceInstUpdate = false;
   } else if (staticSeenCount !== (this._lastInstStaticCount ?? -1)) {
     this._forceInstUpdate = true;
