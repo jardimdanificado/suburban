@@ -2,7 +2,8 @@ import {packBenchSeats} from './bench_seat_motion.js';
 import {mayorDecisionBlocked} from './city_mayor_decisions.js';
 import {packFishing} from './fishing_motion.js';
 import {packBoatRiders,packBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
-import { CityStateGraph, bindCityState, CITY_NEED_FIELDS } from './city_state.js?v=econ-fix-7';
+import {packCitizenMotion} from './citizen_motion.js';
+import { CityStateGraph, bindCityState } from './city_state.js?v=econ-fix-7';
 import { FF_LOD_SPEED, FF2_SPEED, simulationStepSeconds } from './simulation_time.js?v=shared-clock-1';
 import { aquecerCatalogos } from './vocabulario.js?v=economic-flow-7';
 
@@ -32,19 +33,6 @@ const stateInterval = () => {
 const motionInterval=()=>observed?(state?.city?.characterGame?.mode==='play'?33:speed>=128?320:100):500;
 const allowed = new Set(['mayorAction','gameAction','familyAction','history.configureFavorites','paint.setPalette','paint.requestPurchase','paint.requestVehicle','paint.requestBuilding','vehicles.mountFlag','vehicles.removeFlag','politics.leaseHeadquarters','economy.rentOffice','economy.rentFarmFloor','economy.upgradeFarm','economy.configureEmployment','economy.offerShares','economy.buyShares','economy.cancelShareOffer','vehicles.configureAssembly','vehicles.buyVehicle','vehicles.transferVehicle','vehicles.revisePart','politics.research.commissionService','publications.write', 'publications.read', 'publications.configure', 'politics.executePlayerAction','politics.intervene','politics.startPublicWork','politics.submitBill', 'politics.vetoBill', 'bank.deposit', 'bank.withdraw', 'bank.lend', 'bank.fileRecoveryPlan', 'currency.retire', 'addBuilding', 'setPolicies', 'setCitizenFinance','reserveWorldExport','worldExportReservationInfo','departWorldExport','completeWorldExport','returnWorldExport','reserveWorldImport','cancelWorldImport','receiveWorldImport','deliverWorldImport','reserveWorldPayment','receiveWorldPayment','settleWorldPayment','receiveWorldFreightIncome','setWorldBoatAssigned','approachWorldBoat','reserveWorldBoatCrew','departWorldBoatCrew','returnWorldBoatCrew','payWorldPassengerFare','refundWorldPassengerFare','refundWorldPayment','finalizeWorldPayment','reserveWorldCitizenMigration','cancelWorldCitizenMigration','departWorldCitizenMigration','receiveWorldCitizenMigration','completeWorldCitizenMigration','reserveWorldHouseholdMigration','cancelWorldHouseholdMigration','departWorldHouseholdMigration','receiveWorldHouseholdMigration','completeWorldHouseholdMigration']);
 
-function positions() {
-  const people = state.city.citizens, result = new Float64Array(people.length * 4);
-  for (let i = 0; i < people.length; i++) {
-    const c = people[i], at = i * 4;
-    result[at] = c.id; result[at + 1] = c.entity.x; result[at + 2] = c.entity.y; result[at + 3] = c.path?.length ? 1 : 0;
-  }
-  return result;
-}
-function interiorPositions(){
-  const people=state.city.citizens,result=new Float64Array(people.length*4);
-  for(let i=0;i<people.length;i++){const c=people[i],location=c.indoorLocation,climb=!location&&c.climbing?.z>0,bridge=!location&&c.skybridgeZ>0,at=i*4;result[at]=c.id;result[at+1]=climb?c.climbing.x:bridge?c.entity.x:location?.position?.x??NaN;result[at+2]=climb?c.climbing.y:bridge?c.entity.y:location?.position?.y??NaN;result[at+3]=climb?c.climbing.z:bridge?c.skybridgeZ:location?.position?.z??NaN;}
-  return result;
-}
 function vehiclePositions() {
   const vehicles = [...state.city.vehicles.units.values()].filter(v => v.active && !v.scrapped && v.entity);
   const result = new Float64Array(vehicles.length * 5);
@@ -70,11 +58,6 @@ function animalPositions() {
     result[at++] = a.dead ? 5 : (ANIMAL_STATE_CODE[a.state] ?? 0);
     result[at++] = a.altitude || 0;
   }
-  return result;
-}
-function vitals(){
-  const people=state.city.citizens,stride=CITY_NEED_FIELDS.length+2,result=new Float64Array(people.length*stride);
-  for(let i=0;i<people.length;i++){const c=people[i],at=i*stride;for(let j=0;j<CITY_NEED_FIELDS.length;j++)result[at+j]=c.needs[CITY_NEED_FIELDS[j]];result[at+CITY_NEED_FIELDS.length]=c.happiness;result[at+CITY_NEED_FIELDS.length+1]=c.mood;}
   return result;
 }
 function recordProfile(profile,prefix=''){
@@ -128,7 +111,7 @@ function snapshot(force = false, sync = false) {
   // object graph (measured: graph deltas cost ~8% more bytes and ~10% more
   // encode time than the packed array). The journal cadence, however, stays: it
   // trades the same bytes for lighter per-snapshot encoding and apply.
-  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,fieldTailPatches,historyEvery:sync?1:4}), motion = positions(), inside=interiorPositions(),vehicles = vehiclePositions(), animals = animalPositions();
+  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,fieldTailPatches,historyEvery:sync?1:4}), {positions:motion,inside}=packCitizenMotion(state.city.citizens,false),vehicles = vehiclePositions(), animals = animalPositions();
   lastSnapshotCost=performance.now()-started;
   if(lastSnapshotCost>maxSnapshotMs){maxSnapshotMs=lastSnapshotCost;maxSnapshotMinute=state.city.minute;}
   const checkpointIds=pendingCheckpointIds.splice(0);
@@ -144,7 +127,7 @@ function sendMotion(force=false) {
   // Keep at most one compact packet in flight. A busy or suspended UI must
   // not accumulate stale positions and typed arrays while simulation continues.
   if(motionAck&&awaitingMotionAck)return;
-  const motion = positions(), inside=interiorPositions(),vehicles = vehiclePositions(), animals = animalPositions(), needs=vitals();
+  const {positions:motion,inside,needs}=packCitizenMotion(state.city.citizens),vehicles = vehiclePositions(), animals = animalPositions();
   postMessage({ type: 'motion', cityId, motionAck, minute:state.city.minute, positions: motion, boatRiders:packBoatRiders(state.city.citizens), boatTows:packBoatTows(state.city.citizens), fishing:packFishing(state.city.citizens), benchSeats:packBenchSeats(state.city.citizens), inside, vehicles, animals, needs, tick, elapsed, workerMetrics:workerMetrics() }, [motion.buffer, inside.buffer, vehicles.buffer, animals.buffer, needs.buffer]);
   awaitingMotionAck=motionAck;
   lastMotion = performance.now();

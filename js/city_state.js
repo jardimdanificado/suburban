@@ -1,3 +1,5 @@
+import {CITY_NEED_FIELDS} from './citizen_motion.js';
+export {CITY_NEED_FIELDS};
 import {CitySubstances} from './city_substances.js?v=economic-flow-7';
 import {ensureExternalAccount} from './city_currency.js';
 import {ensureJusticeSkills} from './city_justice_skills.js';
@@ -57,7 +59,6 @@ const localFields = new Set(['_boatTowMotion','_boatTowRideId','activity','_uiRe
 // Inspecting every property descriptor in the full state graph is expensive at
 // large populations; normal fields can be read directly.
 const accessorFields = new Set(['wage','seedStock','price','balance','totalRevenue','totalExpenses']);
-export const CITY_NEED_FIELDS=['food','water','energy','hygiene','toilet','social','leisure','health','shelter','safety'];
 const needFields=CITY_NEED_FIELDS;
 const socialMemoryFields=['salience','factId','eventId','kind','actorId','targetId','otherId','minute','description','firsthand','truth','impact'];
 const socialFactFields=['id','kind','actorId','targetId','aboutId','creatorId','truth','minute','eventId','description','parentEventId'];

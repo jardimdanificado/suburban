@@ -1,0 +1,319 @@
+{
+  "baselineCommit": "0bb60a9",
+  "date": "2026-12-05",
+  "packing": [
+    {
+      "current": "/home/jardel/repos/suburban/",
+      "baseline": "/tmp/suburban-worker-20261205/before",
+      "population": 512,
+      "includeNeeds": false,
+      "iterations": 2000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 112.967,
+            "checksum": "f0f37276d1a8ddb4d9885b7d79239f4c3414ba6db6af98b4c114cb4b387790d6"
+          },
+          "after": {
+            "threadCpuMs": 89.788,
+            "checksum": "f0f37276d1a8ddb4d9885b7d79239f4c3414ba6db6af98b4c114cb4b387790d6"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 90.959,
+            "checksum": "f0f37276d1a8ddb4d9885b7d79239f4c3414ba6db6af98b4c114cb4b387790d6"
+          },
+          "before": {
+            "threadCpuMs": 99.987,
+            "checksum": "f0f37276d1a8ddb4d9885b7d79239f4c3414ba6db6af98b4c114cb4b387790d6"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 97.96,
+            "checksum": "f0f37276d1a8ddb4d9885b7d79239f4c3414ba6db6af98b4c114cb4b387790d6"
+          },
+          "after": {
+            "threadCpuMs": 88.984,
+            "checksum": "f0f37276d1a8ddb4d9885b7d79239f4c3414ba6db6af98b4c114cb4b387790d6"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 90.971,
+            "checksum": "f0f37276d1a8ddb4d9885b7d79239f4c3414ba6db6af98b4c114cb4b387790d6"
+          },
+          "before": {
+            "threadCpuMs": 101.979,
+            "checksum": "f0f37276d1a8ddb4d9885b7d79239f4c3414ba6db6af98b4c114cb4b387790d6"
+          }
+        }
+      ],
+      "beforeMeanThreadCpuMs": 103.22325,
+      "afterMeanThreadCpuMs": 90.1755,
+      "reductionPercent": 12.640320857946241
+    },
+    {
+      "current": "/home/jardel/repos/suburban/",
+      "baseline": "/tmp/suburban-worker-20261205/before",
+      "population": 512,
+      "includeNeeds": true,
+      "iterations": 2000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 348.215,
+            "checksum": "659a98afe381ec2022407b36bd340b37f0f238ef56984c40e4530509250cc23a"
+          },
+          "after": {
+            "threadCpuMs": 132.709,
+            "checksum": "659a98afe381ec2022407b36bd340b37f0f238ef56984c40e4530509250cc23a"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 136.692,
+            "checksum": "659a98afe381ec2022407b36bd340b37f0f238ef56984c40e4530509250cc23a"
+          },
+          "before": {
+            "threadCpuMs": 335.716,
+            "checksum": "659a98afe381ec2022407b36bd340b37f0f238ef56984c40e4530509250cc23a"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 332.531,
+            "checksum": "659a98afe381ec2022407b36bd340b37f0f238ef56984c40e4530509250cc23a"
+          },
+          "after": {
+            "threadCpuMs": 133.863,
+            "checksum": "659a98afe381ec2022407b36bd340b37f0f238ef56984c40e4530509250cc23a"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 131.659,
+            "checksum": "659a98afe381ec2022407b36bd340b37f0f238ef56984c40e4530509250cc23a"
+          },
+          "before": {
+            "threadCpuMs": 335.545,
+            "checksum": "659a98afe381ec2022407b36bd340b37f0f238ef56984c40e4530509250cc23a"
+          }
+        }
+      ],
+      "beforeMeanThreadCpuMs": 338.00175,
+      "afterMeanThreadCpuMs": 133.73075,
+      "reductionPercent": 60.43489419803301
+    },
+    {
+      "current": "/home/jardel/repos/suburban/",
+      "baseline": "/tmp/suburban-worker-20261205/before",
+      "population": 1024,
+      "includeNeeds": false,
+      "iterations": 2000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 228.666,
+            "checksum": "cbdb63a162a511fc6ff3868dac6a0be8eb2354aa45267b5f55a3dabd52c22dc7"
+          },
+          "after": {
+            "threadCpuMs": 189.506,
+            "checksum": "cbdb63a162a511fc6ff3868dac6a0be8eb2354aa45267b5f55a3dabd52c22dc7"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 190.685,
+            "checksum": "cbdb63a162a511fc6ff3868dac6a0be8eb2354aa45267b5f55a3dabd52c22dc7"
+          },
+          "before": {
+            "threadCpuMs": 214.696,
+            "checksum": "cbdb63a162a511fc6ff3868dac6a0be8eb2354aa45267b5f55a3dabd52c22dc7"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 207.379,
+            "checksum": "cbdb63a162a511fc6ff3868dac6a0be8eb2354aa45267b5f55a3dabd52c22dc7"
+          },
+          "after": {
+            "threadCpuMs": 189.463,
+            "checksum": "cbdb63a162a511fc6ff3868dac6a0be8eb2354aa45267b5f55a3dabd52c22dc7"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 186.861,
+            "checksum": "cbdb63a162a511fc6ff3868dac6a0be8eb2354aa45267b5f55a3dabd52c22dc7"
+          },
+          "before": {
+            "threadCpuMs": 204.343,
+            "checksum": "cbdb63a162a511fc6ff3868dac6a0be8eb2354aa45267b5f55a3dabd52c22dc7"
+          }
+        }
+      ],
+      "beforeMeanThreadCpuMs": 213.771,
+      "afterMeanThreadCpuMs": 189.12875,
+      "reductionPercent": 11.527405494664844
+    },
+    {
+      "current": "/home/jardel/repos/suburban/",
+      "baseline": "/tmp/suburban-worker-20261205/before",
+      "population": 1024,
+      "includeNeeds": true,
+      "iterations": 2000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 644.91,
+            "checksum": "3d90e881b61caff5911774420a75c98d0c34892bbd51465b81f878de8c42a895"
+          },
+          "after": {
+            "threadCpuMs": 294.604,
+            "checksum": "3d90e881b61caff5911774420a75c98d0c34892bbd51465b81f878de8c42a895"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 296.016,
+            "checksum": "3d90e881b61caff5911774420a75c98d0c34892bbd51465b81f878de8c42a895"
+          },
+          "before": {
+            "threadCpuMs": 654.143,
+            "checksum": "3d90e881b61caff5911774420a75c98d0c34892bbd51465b81f878de8c42a895"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 651.107,
+            "checksum": "3d90e881b61caff5911774420a75c98d0c34892bbd51465b81f878de8c42a895"
+          },
+          "after": {
+            "threadCpuMs": 298.952,
+            "checksum": "3d90e881b61caff5911774420a75c98d0c34892bbd51465b81f878de8c42a895"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 300.12,
+            "checksum": "3d90e881b61caff5911774420a75c98d0c34892bbd51465b81f878de8c42a895"
+          },
+          "before": {
+            "threadCpuMs": 649.026,
+            "checksum": "3d90e881b61caff5911774420a75c98d0c34892bbd51465b81f878de8c42a895"
+          }
+        }
+      ],
+      "beforeMeanThreadCpuMs": 649.7964999999999,
+      "afterMeanThreadCpuMs": 297.423,
+      "reductionPercent": 54.228285317018475
+    }
+  ],
+  "worker": {
+    "mode": "Real worker handlers on a deterministic 16 ms clock, with structured cloning and immediate acknowledgments. No UI or real scheduling. Planner clocks remain fixed within each callback; asynchronous catalogue warmup is disabled.",
+    "order": [
+      "before",
+      "after",
+      "after",
+      "before"
+    ],
+    "countsScope": "Raw counts include initialization state and final export; CPU timing excludes both. The public benchmark reports only measured message counts.",
+    "beforeMeanThreadCpuMs": 12417.672999999999,
+    "afterMeanThreadCpuMs": 12271.1155,
+    "reductionPercent": 1.180233204723613,
+    "runs": [
+      {
+        "root": "/tmp/suburban-worker-20261205/before",
+        "population": 512,
+        "speed": 1,
+        "minutes": 240,
+        "ticks": 3750,
+        "ms": 12407.353179,
+        "threadCpuMs": 12396.55,
+        "cloneMs": 318.99603300002127,
+        "counts": {
+          "state": 24,
+          "motion": 525,
+          "summary": 11,
+          "export-state": 1
+        },
+        "p50": 1.3167150000008405,
+        "p95": 14.443702999999005,
+        "max": 160.23773999999958,
+        "endMinute": 719,
+        "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+      },
+      {
+        "root": "/home/jardel/repos/suburban",
+        "population": 512,
+        "speed": 1,
+        "minutes": 240,
+        "ticks": 3750,
+        "ms": 12317.422051000001,
+        "threadCpuMs": 12307.233,
+        "cloneMs": 315.9427159999973,
+        "counts": {
+          "state": 24,
+          "motion": 525,
+          "summary": 11,
+          "export-state": 1
+        },
+        "p50": 1.2797689999997601,
+        "p95": 14.394463999999061,
+        "max": 159.4451820000004,
+        "endMinute": 719,
+        "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+      },
+      {
+        "root": "/home/jardel/repos/suburban",
+        "population": 512,
+        "speed": 1,
+        "minutes": 240,
+        "ticks": 3750,
+        "ms": 12245.187335999999,
+        "threadCpuMs": 12234.998,
+        "cloneMs": 313.14879300001394,
+        "counts": {
+          "state": 24,
+          "motion": 525,
+          "summary": 11,
+          "export-state": 1
+        },
+        "p50": 1.283610000000408,
+        "p95": 14.421284000000014,
+        "max": 158.37724199999957,
+        "endMinute": 719,
+        "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+      },
+      {
+        "root": "/tmp/suburban-worker-20261205/before",
+        "population": 512,
+        "speed": 1,
+        "minutes": 240,
+        "ticks": 3750,
+        "ms": 12447.450014000002,
+        "threadCpuMs": 12438.796,
+        "cloneMs": 315.9654819999869,
+        "counts": {
+          "state": 24,
+          "motion": 525,
+          "summary": 11,
+          "export-state": 1
+        },
+        "p50": 1.2764170000009472,
+        "p95": 14.440070999999989,
+        "max": 172.1112889999995,
+        "endMinute": 719,
+        "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+      }
+    ]
+  },
+  "verification": {
+    "focusedTests": 19,
+    "passed": 19,
+    "failed": 0,
+    "publicHarnessSmokeCheck": "24 citizens, 4 city minutes: final state hash and measured message counts match baseline"
+  }
+}
