@@ -932,8 +932,10 @@ export class CitySimulation {
   assignHousingAndJobs() { this.economy.assignHomes(); this.economy.hire(); }
   _ensureBlockedGrid() {
     const width = this.world.width, height = this.world.height, obsRev = this.obstacleRevision || 0, occSize = this.occupied.size;
-    const blockedRevision = `${width}:${height}:${obsRev}:${occSize}:${this.nature?.plants.size||0}:${this.furniture?.benches.length||0}`;
-    if (!this._pathBlockedGrid || this._pathBlockedRevision !== blockedRevision) {
+    // Movement checks this cache for every path step. Compare its inputs
+    // directly instead of allocating a revision string on each lookup.
+    const plantCount=this.nature?.plants.size||0,benchCount=this.furniture?.benches.length||0,previous=this._pathBlockedRevision;
+    if (!this._pathBlockedGrid || !previous || previous.width!==width || previous.height!==height || previous.obsRev!==obsRev || previous.occSize!==occSize || previous.plantCount!==plantCount || previous.benchCount!==benchCount) {
       const grid = new Uint8Array(width * height);
       for (const cell of this.occupied) {
         const comma = cell.indexOf(','), cx = Number(cell.slice(0, comma)), cy = Number(cell.slice(comma + 1));
@@ -942,7 +944,7 @@ export class CitySimulation {
       for(const plant of this.nature?.plants.values()||[])if(!plant.entity.destroyed&&plant.entity.properties.tree)grid[plant.y*width+plant.x]=1;
       for(const bench of this.furniture?.benches||[])grid[Math.floor(bench.y)*width+Math.floor(bench.x)]=1;
       this._pathBlockedGrid = grid;
-      this._pathBlockedRevision = blockedRevision;
+      this._pathBlockedRevision = {width,height,obsRev,occSize,plantCount,benchCount};
     }
     return this._pathBlockedGrid;
   }

@@ -1,0 +1,362 @@
+{
+  "baselineCommit": "07c6d82",
+  "date": "2026-12-05",
+  "cache": [
+    {
+      "baseline": "/tmp/suburban-collision-20261205/before",
+      "current": "/home/jardel/repos/suburban/",
+      "iterations": 2000000,
+      "changing": false,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 395.907,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          },
+          "after": {
+            "threadCpuMs": 19.005,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 19,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          },
+          "before": {
+            "threadCpuMs": 395.964,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 395.914,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          },
+          "after": {
+            "threadCpuMs": 18.999,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 18.989,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          },
+          "before": {
+            "threadCpuMs": 397.928,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          }
+        }
+      ],
+      "beforeMeanThreadCpuMs": 396.42825,
+      "afterMeanThreadCpuMs": 18.99825,
+      "reductionPercent": 95.20764476295521
+    },
+    {
+      "baseline": "/tmp/suburban-collision-20261205/before",
+      "current": "/home/jardel/repos/suburban/",
+      "iterations": 2000000,
+      "changing": true,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 445.841,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          },
+          "after": {
+            "threadCpuMs": 59.166,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 58.988,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          },
+          "before": {
+            "threadCpuMs": 451.927,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 439.943,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          },
+          "after": {
+            "threadCpuMs": 59.984,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 59.98,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          },
+          "before": {
+            "threadCpuMs": 442.879,
+            "checksum": "8baf7d3b60756eb52cca603a4eacfdf9d9a67a818dc0c6e291d93bfea4b68e2e"
+          }
+        }
+      ],
+      "beforeMeanThreadCpuMs": 445.14750000000004,
+      "afterMeanThreadCpuMs": 59.5295,
+      "reductionPercent": 86.62701688766083
+    }
+  ],
+  "fullCity": {
+    "population512": {
+      "order": [
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "beforeMeanThreadCpuMs": 9456.936000000002,
+      "afterMeanThreadCpuMs": 9258.813,
+      "reductionPercent": 2.095002017566805,
+      "runs": [
+        {
+          "root": "/tmp/suburban-collision-20261205/before",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 9475.134565,
+          "cpuMs": 14483.815,
+          "threadCpuMs": 9467.851,
+          "effectiveSpeed": 6.305979043369923,
+          "p50": 1.2966070000002219,
+          "p95": 13.611336999998457,
+          "max": 158.21031200000016,
+          "checksum": "a131e9d81b3e90d0db4e394f62c27edd0dc6ff89ca2456a901ee0d5cd2b48654",
+          "wildlifeChecksum": "195c45e21a94b1b25d349558e9711d8f2544be472d2916d61e42419c22a010bf"
+        },
+        {
+          "root": "/home/jardel/repos/suburban",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 9396.717448,
+          "cpuMs": 14362.856,
+          "threadCpuMs": 9389.683,
+          "effectiveSpeed": 6.358603451752954,
+          "p50": 1.2334040000005189,
+          "p95": 13.93138800000088,
+          "max": 159.52822900000047,
+          "checksum": "a131e9d81b3e90d0db4e394f62c27edd0dc6ff89ca2456a901ee0d5cd2b48654",
+          "wildlifeChecksum": "195c45e21a94b1b25d349558e9711d8f2544be472d2916d61e42419c22a010bf"
+        },
+        {
+          "root": "/home/jardel/repos/suburban",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 9137.825051,
+          "cpuMs": 14071.626,
+          "threadCpuMs": 9127.943,
+          "effectiveSpeed": 6.538755083022874,
+          "p50": 1.2175489999990532,
+          "p95": 13.668433999999252,
+          "max": 151.97757599999932,
+          "checksum": "a131e9d81b3e90d0db4e394f62c27edd0dc6ff89ca2456a901ee0d5cd2b48654",
+          "wildlifeChecksum": "195c45e21a94b1b25d349558e9711d8f2544be472d2916d61e42419c22a010bf"
+        },
+        {
+          "root": "/tmp/suburban-collision-20261205/before",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 9454.546144,
+          "cpuMs": 14355.382,
+          "threadCpuMs": 9446.021,
+          "effectiveSpeed": 6.319711077608761,
+          "p50": 1.282643000000462,
+          "p95": 13.611304000000018,
+          "max": 157.72840900000028,
+          "checksum": "a131e9d81b3e90d0db4e394f62c27edd0dc6ff89ca2456a901ee0d5cd2b48654",
+          "wildlifeChecksum": "195c45e21a94b1b25d349558e9711d8f2544be472d2916d61e42419c22a010bf"
+        }
+      ]
+    },
+    "population1024": {
+      "order": [
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "beforeMeanThreadCpuMs": 18211.0775,
+      "afterMeanThreadCpuMs": 17482.065000000002,
+      "reductionPercent": 4.003126668369827,
+      "runs": [
+        {
+          "root": "/tmp/suburban-collision-20261205/before",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 1024,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 17794.076471,
+          "cpuMs": 26419.752,
+          "threadCpuMs": 17780.158,
+          "effectiveSpeed": 3.357859009843973,
+          "p50": 2.6347080000014103,
+          "p95": 27.35935800000152,
+          "max": 252.79458999999952,
+          "checksum": "5cecb9ed6acc95f727fe6d72990c99c29fd6ebfef6fd6396e80acea514d90930",
+          "wildlifeChecksum": "4773e158e0e979917472d12d52ef06e5d134d7c6833324a40d98d040f992ea27"
+        },
+        {
+          "root": "/home/jardel/repos/suburban",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 1024,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 17623.329015,
+          "cpuMs": 26123.221,
+          "threadCpuMs": 17608.257,
+          "effectiveSpeed": 3.3903923571502363,
+          "p50": 2.607329000000391,
+          "p95": 27.553937000000587,
+          "max": 258.2422399999996,
+          "checksum": "5cecb9ed6acc95f727fe6d72990c99c29fd6ebfef6fd6396e80acea514d90930",
+          "wildlifeChecksum": "4773e158e0e979917472d12d52ef06e5d134d7c6833324a40d98d040f992ea27"
+        },
+        {
+          "root": "/home/jardel/repos/suburban",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 1024,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 17370.67383,
+          "cpuMs": 26034.183,
+          "threadCpuMs": 17355.873,
+          "effectiveSpeed": 3.439705366916097,
+          "p50": 2.5117159999999785,
+          "p95": 27.32059599999957,
+          "max": 255.81559199999901,
+          "checksum": "5cecb9ed6acc95f727fe6d72990c99c29fd6ebfef6fd6396e80acea514d90930",
+          "wildlifeChecksum": "4773e158e0e979917472d12d52ef06e5d134d7c6833324a40d98d040f992ea27"
+        },
+        {
+          "root": "/tmp/suburban-collision-20261205/before",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 1024,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 18662.773837,
+          "cpuMs": 27873.672,
+          "threadCpuMs": 18641.997,
+          "effectiveSpeed": 3.2015605248102115,
+          "p50": 2.7653110000001107,
+          "p95": 28.228327999999237,
+          "max": 267.96224600000096,
+          "checksum": "5cecb9ed6acc95f727fe6d72990c99c29fd6ebfef6fd6396e80acea514d90930",
+          "wildlifeChecksum": "4773e158e0e979917472d12d52ef06e5d134d7c6833324a40d98d040f992ea27"
+        }
+      ]
+    }
+  },
+  "verification": {
+    "initialGate": {
+      "tests": 34,
+      "passed": 31,
+      "failed": 3
+    },
+    "baselineFailures": [
+      "a citizen walks to a collidable bench, sits, and publishes the seat without a full snapshot",
+      "compact worker motion moves the entity onto its actual interior tile",
+      "simulation moves diagonally at the same physical speed as cardinal movement"
+    ],
+    "snapshotCacheTestPassed": true,
+    "finalGate": {
+      "tests": 35,
+      "pass": 32,
+      "fail": 3
+    }
+  }
+}
