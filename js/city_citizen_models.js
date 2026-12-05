@@ -627,7 +627,14 @@ if (vCitizenDirt.a > 0.05) {
       dressMorph.set(dressTopMorph.weightMorph);dressNormalLinear.set(dressTopSmooth.derivatives[0]);dressNormalQuadratic.set(dressTopSmooth.derivatives[1]);
       dressMorph.set(dressSkirt.morphDeltas,dressTop.clothes.length);dressNormalLinear.set(dressSkirt.normalLinear,dressTop.clothes.length);dressNormalQuadratic.set(dressSkirt.normalQuadratic,dressTop.clothes.length);
       const dressAttrs={weightMorph:dressWeightMorph,weightNormalLinear:dressWeightNormalLinear,weightNormalQuadratic:dressWeightNormalQuadratic,skirtMorph:dressMorph,skirtNormalLinear:dressNormalLinear,skirtNormalQuadratic:dressNormalQuadratic};
+      // Different garment styles often use the same anatomical cut. Within
+      // this pose, those face indices also select identical normals, morphs
+      // and canonical coordinates. Share the source geometry; instance
+      // attributes are still installed on separate clones by instancedGeometry.
+      const garmentGeometries = new Map();
       const makeGarmentGeometry = (positions, normals, {faces, attributes, reference, withUV, hideBack}) => {
+        const cacheKey=faces&&!attributes?`${withUV?1:0}:${hideBack?1:0}:${faces.join(',')}`:null;
+        if(cacheKey!==null&&garmentGeometries.has(cacheKey))return garmentGeometries.get(cacheKey);
         const geometry = new this.THREE.BufferGeometry();
         geometry.setAttribute('position', new this.THREE.Float32BufferAttribute(positions, 3));
         geometry.setAttribute('normal', new this.THREE.Float32BufferAttribute(normals, 3));
@@ -654,6 +661,7 @@ if (vCitizenDirt.a > 0.05) {
           attachWeightMorph(geometry, positions, normals, faces);
         }
         geometry.computeBoundingSphere();
+        if(cacheKey!==null)garmentGeometries.set(cacheKey,geometry);
         return geometry;
       };
       for(const piece of RENDERED_GARMENTS){

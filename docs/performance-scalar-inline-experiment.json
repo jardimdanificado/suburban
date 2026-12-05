@@ -1,0 +1,771 @@
+{
+  "baselineCommit": "fe0cc66",
+  "nodeVersion": "v24.21.0",
+  "retained": false,
+  "experiment": "Inline primitive object-field encoding; retain reference helper for object fields",
+  "encoderTrials": [
+    {
+      "checkout": "/home/jardel/repos/suburban/",
+      "baseline": "/tmp/suburban-opt4-20261205/before",
+      "population": 512,
+      "warmupMinutes": 240,
+      "rounds": 12,
+      "results": [
+        {
+          "name": "before",
+          "meanUpdateMs": 113.61060141666697,
+          "meanUpdateThreadCpuMs": 113.72691666666664,
+          "meanMs": 110.37012158333346,
+          "meanThreadCpuMs": 110.258,
+          "p95": 145.75912199999948,
+          "max": 145.75912199999948,
+          "checksum": "5bf07381618b7e984429cad6417ae28299d5e0efa1570c74c038a5bca25f0d1c",
+          "samples": [
+            {
+              "ms": 145.75912199999948,
+              "updateMs": 236.64936300000045,
+              "updateThreadCpuMs": 236.91,
+              "threadCpuMs": 145.92,
+              "nodes": 3483
+            },
+            {
+              "ms": 132.42662200000086,
+              "updateMs": 217.31532900000093,
+              "updateThreadCpuMs": 216.534,
+              "threadCpuMs": 132.934,
+              "nodes": 4647
+            },
+            {
+              "ms": 129.9440429999995,
+              "updateMs": 149.39163800000097,
+              "updateThreadCpuMs": 148.634,
+              "threadCpuMs": 129.986,
+              "nodes": 3251
+            },
+            {
+              "ms": 105.12725599999976,
+              "updateMs": 93.30835699999989,
+              "updateThreadCpuMs": 92.947,
+              "threadCpuMs": 104.986,
+              "nodes": 2465
+            },
+            {
+              "ms": 111.8313249999992,
+              "updateMs": 95.78143799999998,
+              "updateThreadCpuMs": 95.988,
+              "threadCpuMs": 112,
+              "nodes": 2207
+            },
+            {
+              "ms": 92.6589729999996,
+              "updateMs": 85.12148700000034,
+              "updateThreadCpuMs": 85.893,
+              "threadCpuMs": 91.981,
+              "nodes": 2216
+            },
+            {
+              "ms": 103.45134300000063,
+              "updateMs": 75.24564499999906,
+              "updateThreadCpuMs": 75.903,
+              "threadCpuMs": 102.983,
+              "nodes": 2130
+            },
+            {
+              "ms": 120.37494300000071,
+              "updateMs": 108.8796199999997,
+              "updateThreadCpuMs": 108.944,
+              "threadCpuMs": 119.725,
+              "nodes": 2573
+            },
+            {
+              "ms": 94.79437199999848,
+              "updateMs": 82.45606299999963,
+              "updateThreadCpuMs": 83.004,
+              "threadCpuMs": 94.952,
+              "nodes": 2669
+            },
+            {
+              "ms": 94.37679000000207,
+              "updateMs": 71.69987100000071,
+              "updateThreadCpuMs": 72,
+              "threadCpuMs": 93.877,
+              "nodes": 2638
+            },
+            {
+              "ms": 97.94079300000158,
+              "updateMs": 71.80372500000158,
+              "updateThreadCpuMs": 72,
+              "threadCpuMs": 97.877,
+              "nodes": 2544
+            },
+            {
+              "ms": 95.7558769999996,
+              "updateMs": 75.67468100000042,
+              "updateThreadCpuMs": 75.966,
+              "threadCpuMs": 95.875,
+              "nodes": 2631
+            }
+          ]
+        },
+        {
+          "name": "after",
+          "meanUpdateMs": 108.28812824999977,
+          "meanUpdateThreadCpuMs": 107.9885,
+          "meanMs": 107.94453808333371,
+          "meanThreadCpuMs": 108.01275,
+          "p95": 132.4225719999995,
+          "max": 132.4225719999995,
+          "checksum": "5bf07381618b7e984429cad6417ae28299d5e0efa1570c74c038a5bca25f0d1c",
+          "samples": [
+            {
+              "ms": 128.8603149999999,
+              "updateMs": 182.3976700000003,
+              "updateThreadCpuMs": 181.952,
+              "threadCpuMs": 128.96,
+              "nodes": 3483
+            },
+            {
+              "ms": 132.4225719999995,
+              "updateMs": 209.43722799999887,
+              "updateThreadCpuMs": 208.593,
+              "threadCpuMs": 132.963,
+              "nodes": 4647
+            },
+            {
+              "ms": 128.569845,
+              "updateMs": 137.2844359999999,
+              "updateThreadCpuMs": 136.96,
+              "threadCpuMs": 128.94,
+              "nodes": 3251
+            },
+            {
+              "ms": 110.62488600000142,
+              "updateMs": 89.09315400000014,
+              "updateThreadCpuMs": 88.965,
+              "threadCpuMs": 110.781,
+              "nodes": 2465
+            },
+            {
+              "ms": 102.76305599999978,
+              "updateMs": 94.39355199999954,
+              "updateThreadCpuMs": 93.882,
+              "threadCpuMs": 102.997,
+              "nodes": 2207
+            },
+            {
+              "ms": 101.71858000000066,
+              "updateMs": 84.52546200000143,
+              "updateThreadCpuMs": 84.767,
+              "threadCpuMs": 100.999,
+              "nodes": 2216
+            },
+            {
+              "ms": 100.18458500000088,
+              "updateMs": 81.41305300000022,
+              "updateThreadCpuMs": 80.949,
+              "threadCpuMs": 100.809,
+              "nodes": 2130
+            },
+            {
+              "ms": 107.84659699999975,
+              "updateMs": 107.53091499999937,
+              "updateThreadCpuMs": 106.997,
+              "threadCpuMs": 107.916,
+              "nodes": 2573
+            },
+            {
+              "ms": 93.49092299999938,
+              "updateMs": 85.10039499999948,
+              "updateThreadCpuMs": 85.001,
+              "threadCpuMs": 92.933,
+              "nodes": 2669
+            },
+            {
+              "ms": 93.24242700000104,
+              "updateMs": 74.37116199999946,
+              "updateThreadCpuMs": 74.909,
+              "threadCpuMs": 92.978,
+              "nodes": 2638
+            },
+            {
+              "ms": 100.72501700000066,
+              "updateMs": 74.52320699999837,
+              "updateThreadCpuMs": 73.961,
+              "threadCpuMs": 100.886,
+              "nodes": 2544
+            },
+            {
+              "ms": 94.88565400000152,
+              "updateMs": 79.3873050000002,
+              "updateThreadCpuMs": 78.926,
+              "threadCpuMs": 94.991,
+              "nodes": 2631
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "checkout": "/home/jardel/repos/suburban/",
+      "baseline": "/tmp/suburban-opt4-20261205/before",
+      "population": 1024,
+      "warmupMinutes": 660,
+      "rounds": 30,
+      "results": [
+        {
+          "name": "before",
+          "meanUpdateMs": 240.1770026333327,
+          "meanUpdateThreadCpuMs": 239.7882333333333,
+          "meanMs": 237.3158117000016,
+          "meanThreadCpuMs": 236.81453333333334,
+          "p95": 267.4324429999979,
+          "max": 332.53462500000023,
+          "checksum": "82874ea70788295ef6aba999345bc4e45f05d5009ccf46f21d3240f2cee12069",
+          "samples": [
+            {
+              "ms": 332.53462500000023,
+              "updateMs": 436.43994000000384,
+              "updateThreadCpuMs": 435.83,
+              "threadCpuMs": 332.472,
+              "nodes": 6068
+            },
+            {
+              "ms": 267.4324429999979,
+              "updateMs": 304.686569999998,
+              "updateThreadCpuMs": 303.924,
+              "threadCpuMs": 267.873,
+              "nodes": 12298
+            },
+            {
+              "ms": 258.9861300000048,
+              "updateMs": 357.7295529999974,
+              "updateThreadCpuMs": 357.114,
+              "threadCpuMs": 258.22,
+              "nodes": 6199
+            },
+            {
+              "ms": 250.86024799999723,
+              "updateMs": 221.335027000001,
+              "updateThreadCpuMs": 220.996,
+              "threadCpuMs": 250.234,
+              "nodes": 5128
+            },
+            {
+              "ms": 248.0542390000046,
+              "updateMs": 193.8930279999986,
+              "updateThreadCpuMs": 193.979,
+              "threadCpuMs": 247.266,
+              "nodes": 4974
+            },
+            {
+              "ms": 229.37814700000308,
+              "updateMs": 229.3680200000017,
+              "updateThreadCpuMs": 228.789,
+              "threadCpuMs": 228.831,
+              "nodes": 5260
+            },
+            {
+              "ms": 236.42358599999716,
+              "updateMs": 229.35998799999652,
+              "updateThreadCpuMs": 229.45,
+              "threadCpuMs": 235.029,
+              "nodes": 5479
+            },
+            {
+              "ms": 221.05950299999677,
+              "updateMs": 938.0689439999987,
+              "updateThreadCpuMs": 933.555,
+              "threadCpuMs": 220.927,
+              "nodes": 6007
+            },
+            {
+              "ms": 223.3947130000015,
+              "updateMs": 194.155491000005,
+              "updateThreadCpuMs": 193.674,
+              "threadCpuMs": 222.962,
+              "nodes": 4881
+            },
+            {
+              "ms": 221.12683000000106,
+              "updateMs": 188.7101840000032,
+              "updateThreadCpuMs": 187.903,
+              "threadCpuMs": 220.853,
+              "nodes": 4437
+            },
+            {
+              "ms": 233.6304969999983,
+              "updateMs": 207.796033000006,
+              "updateThreadCpuMs": 207.499,
+              "threadCpuMs": 233.21,
+              "nodes": 4897
+            },
+            {
+              "ms": 228.23016700000153,
+              "updateMs": 192.39144300000044,
+              "updateThreadCpuMs": 191.972,
+              "threadCpuMs": 227.744,
+              "nodes": 3967
+            },
+            {
+              "ms": 221.93251799999416,
+              "updateMs": 196.41345700000238,
+              "updateThreadCpuMs": 195.931,
+              "threadCpuMs": 221.596,
+              "nodes": 4506
+            },
+            {
+              "ms": 228.08608500000264,
+              "updateMs": 174.18964199999755,
+              "updateThreadCpuMs": 173.987,
+              "threadCpuMs": 227.463,
+              "nodes": 4233
+            },
+            {
+              "ms": 234.1036710000044,
+              "updateMs": 195.4050200000056,
+              "updateThreadCpuMs": 195.956,
+              "threadCpuMs": 233.391,
+              "nodes": 4675
+            },
+            {
+              "ms": 231.35828400000173,
+              "updateMs": 385.16896700000507,
+              "updateThreadCpuMs": 384.365,
+              "threadCpuMs": 231.312,
+              "nodes": 8041
+            },
+            {
+              "ms": 225.56398099999933,
+              "updateMs": 217.95555099999183,
+              "updateThreadCpuMs": 217.837,
+              "threadCpuMs": 224.167,
+              "nodes": 11374
+            },
+            {
+              "ms": 226.76475900001242,
+              "updateMs": 208.24238899999182,
+              "updateThreadCpuMs": 207.549,
+              "threadCpuMs": 226.54,
+              "nodes": 5481
+            },
+            {
+              "ms": 266.9328690000111,
+              "updateMs": 176.1120210000081,
+              "updateThreadCpuMs": 175.543,
+              "threadCpuMs": 266.804,
+              "nodes": 3851
+            },
+            {
+              "ms": 223.88618499999575,
+              "updateMs": 167.18820299999788,
+              "updateThreadCpuMs": 167.979,
+              "threadCpuMs": 222.746,
+              "nodes": 3949
+            },
+            {
+              "ms": 224.80731999999261,
+              "updateMs": 176.59231900000304,
+              "updateThreadCpuMs": 176.913,
+              "threadCpuMs": 224.968,
+              "nodes": 4411
+            },
+            {
+              "ms": 226.06900200000382,
+              "updateMs": 172.7666290000052,
+              "updateThreadCpuMs": 173.003,
+              "threadCpuMs": 225.578,
+              "nodes": 4110
+            },
+            {
+              "ms": 241.56892499999958,
+              "updateMs": 214.23965099999623,
+              "updateThreadCpuMs": 213.146,
+              "threadCpuMs": 241.848,
+              "nodes": 5748
+            },
+            {
+              "ms": 228.88828100000683,
+              "updateMs": 192.50598199998785,
+              "updateThreadCpuMs": 191.784,
+              "threadCpuMs": 228.8,
+              "nodes": 4927
+            },
+            {
+              "ms": 228.16668100000243,
+              "updateMs": 166.8940319999965,
+              "updateThreadCpuMs": 166.971,
+              "threadCpuMs": 227.385,
+              "nodes": 4071
+            },
+            {
+              "ms": 230.19270499999402,
+              "updateMs": 190.9933619999938,
+              "updateThreadCpuMs": 190.579,
+              "threadCpuMs": 229.462,
+              "nodes": 5087
+            },
+            {
+              "ms": 242.04915400000755,
+              "updateMs": 180.55790200000047,
+              "updateThreadCpuMs": 180.836,
+              "threadCpuMs": 241.288,
+              "nodes": 4544
+            },
+            {
+              "ms": 231.26979600000777,
+              "updateMs": 170.457190000001,
+              "updateThreadCpuMs": 171.003,
+              "threadCpuMs": 230.339,
+              "nodes": 4357
+            },
+            {
+              "ms": 227.3199270000041,
+              "updateMs": 159.60072699999728,
+              "updateThreadCpuMs": 159.622,
+              "threadCpuMs": 226.902,
+              "nodes": 3680
+            },
+            {
+              "ms": 229.40308000000368,
+              "updateMs": 166.09281399998872,
+              "updateThreadCpuMs": 165.958,
+              "threadCpuMs": 228.226,
+              "nodes": 4299
+            }
+          ]
+        },
+        {
+          "name": "after",
+          "meanUpdateMs": 215.55557543333296,
+          "meanUpdateThreadCpuMs": 215.339,
+          "meanMs": 238.05700356666736,
+          "meanThreadCpuMs": 237.45203333333336,
+          "p95": 268.9529559999937,
+          "max": 288.83918500000436,
+          "checksum": "82874ea70788295ef6aba999345bc4e45f05d5009ccf46f21d3240f2cee12069",
+          "samples": [
+            {
+              "ms": 288.83918500000436,
+              "updateMs": 388.97181999999884,
+              "updateThreadCpuMs": 388.579,
+              "threadCpuMs": 288.515,
+              "nodes": 6068
+            },
+            {
+              "ms": 268.9529559999937,
+              "updateMs": 303.6654220000055,
+              "updateThreadCpuMs": 303.779,
+              "threadCpuMs": 268.399,
+              "nodes": 12298
+            },
+            {
+              "ms": 261.27503499999875,
+              "updateMs": 333.39010899999994,
+              "updateThreadCpuMs": 332.173,
+              "threadCpuMs": 260.699,
+              "nodes": 6199
+            },
+            {
+              "ms": 240.969898000003,
+              "updateMs": 215.616151000002,
+              "updateThreadCpuMs": 215.987,
+              "threadCpuMs": 240.213,
+              "nodes": 5128
+            },
+            {
+              "ms": 242.64629599999898,
+              "updateMs": 197.51080099999672,
+              "updateThreadCpuMs": 197.985,
+              "threadCpuMs": 241.626,
+              "nodes": 4974
+            },
+            {
+              "ms": 231.82265799999732,
+              "updateMs": 224.44631200000003,
+              "updateThreadCpuMs": 224.973,
+              "threadCpuMs": 231.766,
+              "nodes": 5260
+            },
+            {
+              "ms": 237.6015969999935,
+              "updateMs": 232.4932039999985,
+              "updateThreadCpuMs": 231.726,
+              "threadCpuMs": 236.21,
+              "nodes": 5479
+            },
+            {
+              "ms": 234.51866699999664,
+              "updateMs": 239.88889599999675,
+              "updateThreadCpuMs": 239.816,
+              "threadCpuMs": 234.582,
+              "nodes": 6007
+            },
+            {
+              "ms": 231.38412500000413,
+              "updateMs": 190.87393400000292,
+              "updateThreadCpuMs": 190.935,
+              "threadCpuMs": 231.431,
+              "nodes": 4881
+            },
+            {
+              "ms": 224.125460999996,
+              "updateMs": 180.6928340000013,
+              "updateThreadCpuMs": 179.996,
+              "threadCpuMs": 224.68,
+              "nodes": 4437
+            },
+            {
+              "ms": 239.58704299999954,
+              "updateMs": 199.16778399999748,
+              "updateThreadCpuMs": 198.949,
+              "threadCpuMs": 238.307,
+              "nodes": 4897
+            },
+            {
+              "ms": 223.79490200000146,
+              "updateMs": 190.43763600000239,
+              "updateThreadCpuMs": 189.557,
+              "threadCpuMs": 223.171,
+              "nodes": 3967
+            },
+            {
+              "ms": 225.95760500000324,
+              "updateMs": 201.33334999999352,
+              "updateThreadCpuMs": 200.966,
+              "threadCpuMs": 225.358,
+              "nodes": 4506
+            },
+            {
+              "ms": 225.4836629999918,
+              "updateMs": 178.05695900000865,
+              "updateThreadCpuMs": 177.727,
+              "threadCpuMs": 225.448,
+              "nodes": 4233
+            },
+            {
+              "ms": 235.69416500000807,
+              "updateMs": 201.4429300000047,
+              "updateThreadCpuMs": 200.941,
+              "threadCpuMs": 235.024,
+              "nodes": 4675
+            },
+            {
+              "ms": 234.67301600000064,
+              "updateMs": 377.5742969999992,
+              "updateThreadCpuMs": 376.966,
+              "threadCpuMs": 233.819,
+              "nodes": 8041
+            },
+            {
+              "ms": 230.26017100000172,
+              "updateMs": 218.21487100000377,
+              "updateThreadCpuMs": 218.507,
+              "threadCpuMs": 228.961,
+              "nodes": 11374
+            },
+            {
+              "ms": 230.60225300000457,
+              "updateMs": 213.38800700000138,
+              "updateThreadCpuMs": 212.883,
+              "threadCpuMs": 229.533,
+              "nodes": 5481
+            },
+            {
+              "ms": 238.7850560000079,
+              "updateMs": 175.35110200000054,
+              "updateThreadCpuMs": 174.959,
+              "threadCpuMs": 238.515,
+              "nodes": 3851
+            },
+            {
+              "ms": 230.57068499999878,
+              "updateMs": 174.58375700000033,
+              "updateThreadCpuMs": 174.968,
+              "threadCpuMs": 228.839,
+              "nodes": 3949
+            },
+            {
+              "ms": 229.71589899998799,
+              "updateMs": 191.19387599999027,
+              "updateThreadCpuMs": 190.609,
+              "threadCpuMs": 229.952,
+              "nodes": 4411
+            },
+            {
+              "ms": 234.03327100000752,
+              "updateMs": 167.16361899999902,
+              "updateThreadCpuMs": 166.937,
+              "threadCpuMs": 232.998,
+              "nodes": 4110
+            },
+            {
+              "ms": 247.0685000000085,
+              "updateMs": 223.5487129999965,
+              "updateThreadCpuMs": 222.964,
+              "threadCpuMs": 246.063,
+              "nodes": 5748
+            },
+            {
+              "ms": 231.65978899999755,
+              "updateMs": 191.79011000000173,
+              "updateThreadCpuMs": 191.982,
+              "threadCpuMs": 231.645,
+              "nodes": 4927
+            },
+            {
+              "ms": 237.3960550000047,
+              "updateMs": 165.475557999991,
+              "updateThreadCpuMs": 165.916,
+              "threadCpuMs": 236.169,
+              "nodes": 4071
+            },
+            {
+              "ms": 232.82788200001232,
+              "updateMs": 188.96182099998987,
+              "updateThreadCpuMs": 188.984,
+              "threadCpuMs": 232.882,
+              "nodes": 5087
+            },
+            {
+              "ms": 245.32149299999583,
+              "updateMs": 189.43751000000339,
+              "updateThreadCpuMs": 188.976,
+              "threadCpuMs": 244.962,
+              "nodes": 4544
+            },
+            {
+              "ms": 237.03672199998982,
+              "updateMs": 173.37005599999975,
+              "updateThreadCpuMs": 172.916,
+              "threadCpuMs": 236.091,
+              "nodes": 4357
+            },
+            {
+              "ms": 231.95465800000238,
+              "updateMs": 164.7705810000043,
+              "updateThreadCpuMs": 164.553,
+              "threadCpuMs": 231.198,
+              "nodes": 3680
+            },
+            {
+              "ms": 237.15140100001008,
+              "updateMs": 173.85524299999815,
+              "updateThreadCpuMs": 173.961,
+              "threadCpuMs": 236.505,
+              "nodes": 4299
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "workerRuns": [
+    {
+      "variant": "before",
+      "root": "/tmp/suburban-opt4-20261205/before",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 11976.811647999999,
+      "threadCpuMs": 11966.468,
+      "cloneMs": 308.42145500000333,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.2881500000003143,
+      "p95": 14.164559999999256,
+      "max": 153.97823299999982,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "after",
+      "root": "/home/jardel/repos/suburban",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12167.714216,
+      "threadCpuMs": 12158.956,
+      "cloneMs": 304.0026159999825,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.3038650000007692,
+      "p95": 14.27972900000168,
+      "max": 153.41398499999923,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "after",
+      "root": "/home/jardel/repos/suburban",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12467.463363,
+      "threadCpuMs": 12456.729,
+      "cloneMs": 318.1827940000039,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.3514970000014728,
+      "p95": 14.454191999999239,
+      "max": 162.68197999999938,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "before",
+      "root": "/tmp/suburban-opt4-20261205/before",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12303.063708,
+      "threadCpuMs": 12291.464,
+      "cloneMs": 325.5536489999945,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.3460490000006757,
+      "p95": 14.31485900000007,
+      "max": 157.90973200000008,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    }
+  ],
+  "meanWorkerThreadCpuMs": {
+    "before": 12128.966,
+    "after": 12307.842499999999
+  },
+  "workerCpuRegressionPercent": 1.474787710675396,
+  "sameWorkerChecksums": true,
+  "sameWorkerMessageCounts": true,
+  "verification": {
+    "combinedGate": {
+      "tests": 32,
+      "passed": 31,
+      "failed": 1,
+      "failure": "New test incorrectly required receiver key insertion order to follow source reordering"
+    },
+    "correction": "Assert transmitted field order; retain value and reference assertions",
+    "targetedScalarRerun": {
+      "tests": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "distinctPassingTests": 32,
+    "fullSuiteRun": false
+  }
+}

@@ -31,6 +31,26 @@ test('garment cuts preserve per-face morphs and smooth their own edges in standi
   }
 });
 const frameCount=Object.values(CITIZEN_MODEL_FRAMES).reduce((sum,frames)=>sum+frames.length,0);
+test('identical garment cuts share pose geometry without sharing materials or instance attributes',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ const dress=model.outfits.get('idle:0:vestido'),printed=model.outfits.get('idle:0:vestido estampado');
+ assert.equal(dress.body,printed.body);
+ assert.notEqual(dress.material,printed.material);
+ assert.notEqual(dress.clothes,printed.clothes);
+ assert.equal(dress.clothes.attributes.uv,undefined);
+ assert(printed.clothes.attributes.uv);
+ assert.notEqual(dress.body,model.outfits.get('caminhar:2:vestido').body);
+ // Match Three.js's clone boundary while retaining the small test fixture.
+ const source=dress.body;source.userData={};let clones=0;
+ source.clone=()=>{clones++;const geometry=new BufferGeometry();for(const [key,a]of Object.entries(source.attributes))geometry.setAttribute(key,new Float32BufferAttribute(a.array.slice(),a.itemSize));return geometry;};
+ model.THREE={...THREE,InstancedBufferAttribute:Float32BufferAttribute};
+ const first=model.instancedGeometry(source,2),second=model.instancedGeometry(printed.body,2);
+ assert.equal(clones,2);assert.notEqual(first,second);
+ first.attributes.instanceFat.array[0]=1;
+ assert.equal(second.attributes.instanceFat.array[0],0);
+ assert.equal(source.attributes.instanceFat,undefined);
+ assert.notEqual(first.attributes.position.array,source.attributes.position.array);
+});
 test('all supplied OBJ frames parse as finite triangular meshes with shared world scale',async()=>{
  const {model,requests}=await models();assert(model.ready);assert.equal(requests.length,frameCount);assert.equal(model.frames.size,frameCount);
  for(const [clip,frames]of Object.entries(CITIZEN_MODEL_FRAMES))for(const frame of frames){const geometry=model.frames.get(`${clip}:${frame}`),p=geometry.attributes.position.array,n=geometry.attributes.normal.array;assert(p.length>0);assert(p.every(Number.isFinite));assert(n.every(Number.isFinite));assert.equal(p.length,n.length);assert(Math.max(...p.filter((_,i)=>i%3===1))<1.25);assert(Math.min(...p.filter((_,i)=>i%3===1))>=-.001);}

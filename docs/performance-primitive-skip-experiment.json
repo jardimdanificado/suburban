@@ -1,0 +1,98 @@
+{
+  "baselineCommit": "fe0cc66",
+  "retained": false,
+  "experiment": "Skip reference encoding and delta comparison for unchanged unescaped primitive object fields",
+  "workerRuns": [
+    {
+      "variant": "before",
+      "root": "/tmp/suburban-opt4-20261205/before",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12282.706182,
+      "threadCpuMs": 12272.555,
+      "cloneMs": 309.4256300000011,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.2769060000000536,
+      "p95": 14.247178000000531,
+      "max": 159.5874759999988,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "after",
+      "root": "/home/jardel/repos/suburban",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12460.739688,
+      "threadCpuMs": 12450.023,
+      "cloneMs": 320.47722499999827,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.3332710000004226,
+      "p95": 14.477410000001328,
+      "max": 159.014333000001,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "after",
+      "root": "/home/jardel/repos/suburban",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12975.735934,
+      "threadCpuMs": 12960.614,
+      "cloneMs": 318.21402000002263,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.404649000000063,
+      "p95": 14.818864000000758,
+      "max": 172.85611699999936,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "before",
+      "root": "/tmp/suburban-opt4-20261205/before",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 11940.837508999999,
+      "threadCpuMs": 11929.685,
+      "cloneMs": 308.9548630000136,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.219847999999729,
+      "p95": 14.03664199999912,
+      "max": 156.5734480000001,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    }
+  ],
+  "meanThreadCpuMs": {
+    "before": 12101.119999999999,
+    "after": 12705.3185
+  },
+  "cpuRegressionPercent": 4.992913879045902,
+  "sameChecksums": true,
+  "sameMessageCounts": true
+}

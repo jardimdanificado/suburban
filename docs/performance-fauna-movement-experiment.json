@@ -1,0 +1,274 @@
+{
+  "baselineCommit": "fe0cc66",
+  "retained": false,
+  "experiment": "Reuse a private movement-offset array and read animal coordinates once per moveTowards call",
+  "isolatedTrials": [
+    {
+      "baseline": "/tmp/suburban-opt4-20261205/before",
+      "current": "/home/jardel/repos/suburban/",
+      "rejected": 0,
+      "iterations": 200000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 45.978,
+            "checksum": "f986fe6aa64bc2a6c5bba7cbda1b53fdd489233078099c9a90646481033e5d66"
+          },
+          "after": {
+            "threadCpuMs": 42.001,
+            "checksum": "f986fe6aa64bc2a6c5bba7cbda1b53fdd489233078099c9a90646481033e5d66"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 41.98,
+            "checksum": "f986fe6aa64bc2a6c5bba7cbda1b53fdd489233078099c9a90646481033e5d66"
+          },
+          "before": {
+            "threadCpuMs": 45.996,
+            "checksum": "f986fe6aa64bc2a6c5bba7cbda1b53fdd489233078099c9a90646481033e5d66"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 46.005,
+            "checksum": "f986fe6aa64bc2a6c5bba7cbda1b53fdd489233078099c9a90646481033e5d66"
+          },
+          "after": {
+            "threadCpuMs": 42,
+            "checksum": "f986fe6aa64bc2a6c5bba7cbda1b53fdd489233078099c9a90646481033e5d66"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 41.975,
+            "checksum": "f986fe6aa64bc2a6c5bba7cbda1b53fdd489233078099c9a90646481033e5d66"
+          },
+          "before": {
+            "threadCpuMs": 45.978,
+            "checksum": "f986fe6aa64bc2a6c5bba7cbda1b53fdd489233078099c9a90646481033e5d66"
+          }
+        }
+      ],
+      "meanThreadCpuMs": {
+        "before": 45.98925,
+        "after": 41.989
+      },
+      "cpuReductionPercent": 8.698228390330353
+    },
+    {
+      "baseline": "/tmp/suburban-opt4-20261205/before",
+      "current": "/home/jardel/repos/suburban/",
+      "rejected": 4,
+      "iterations": 200000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 100.95,
+            "checksum": "8ce14f1cbe2efacb0e7d42c7a57b2b2f9dc1a866c4f1a033a456caac9fb47a17"
+          },
+          "after": {
+            "threadCpuMs": 84.986,
+            "checksum": "8ce14f1cbe2efacb0e7d42c7a57b2b2f9dc1a866c4f1a033a456caac9fb47a17"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 84.977,
+            "checksum": "8ce14f1cbe2efacb0e7d42c7a57b2b2f9dc1a866c4f1a033a456caac9fb47a17"
+          },
+          "before": {
+            "threadCpuMs": 99.976,
+            "checksum": "8ce14f1cbe2efacb0e7d42c7a57b2b2f9dc1a866c4f1a033a456caac9fb47a17"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 99.971,
+            "checksum": "8ce14f1cbe2efacb0e7d42c7a57b2b2f9dc1a866c4f1a033a456caac9fb47a17"
+          },
+          "after": {
+            "threadCpuMs": 84.982,
+            "checksum": "8ce14f1cbe2efacb0e7d42c7a57b2b2f9dc1a866c4f1a033a456caac9fb47a17"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 84.997,
+            "checksum": "8ce14f1cbe2efacb0e7d42c7a57b2b2f9dc1a866c4f1a033a456caac9fb47a17"
+          },
+          "before": {
+            "threadCpuMs": 101.969,
+            "checksum": "8ce14f1cbe2efacb0e7d42c7a57b2b2f9dc1a866c4f1a033a456caac9fb47a17"
+          }
+        }
+      ],
+      "meanThreadCpuMs": {
+        "before": 100.7165,
+        "after": 84.9855
+      },
+      "cpuReductionPercent": 15.619089225697868
+    },
+    {
+      "baseline": "/tmp/suburban-opt4-20261205/before",
+      "current": "/home/jardel/repos/suburban/",
+      "rejected": 7,
+      "iterations": 200000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 112.952,
+            "checksum": "60100535a11b018cc59fa8b14dc073ef1c8d16d37df37fee754aa7e9d1717ef4"
+          },
+          "after": {
+            "threadCpuMs": 100.988,
+            "checksum": "60100535a11b018cc59fa8b14dc073ef1c8d16d37df37fee754aa7e9d1717ef4"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 99.96,
+            "checksum": "60100535a11b018cc59fa8b14dc073ef1c8d16d37df37fee754aa7e9d1717ef4"
+          },
+          "before": {
+            "threadCpuMs": 112.972,
+            "checksum": "60100535a11b018cc59fa8b14dc073ef1c8d16d37df37fee754aa7e9d1717ef4"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 112.987,
+            "checksum": "60100535a11b018cc59fa8b14dc073ef1c8d16d37df37fee754aa7e9d1717ef4"
+          },
+          "after": {
+            "threadCpuMs": 100.964,
+            "checksum": "60100535a11b018cc59fa8b14dc073ef1c8d16d37df37fee754aa7e9d1717ef4"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 100.982,
+            "checksum": "60100535a11b018cc59fa8b14dc073ef1c8d16d37df37fee754aa7e9d1717ef4"
+          },
+          "before": {
+            "threadCpuMs": 112.991,
+            "checksum": "60100535a11b018cc59fa8b14dc073ef1c8d16d37df37fee754aa7e9d1717ef4"
+          }
+        }
+      ],
+      "meanThreadCpuMs": {
+        "before": 112.9755,
+        "after": 100.7235
+      },
+      "cpuReductionPercent": 10.84482918862939
+    }
+  ],
+  "workerRuns": [
+    {
+      "variant": "before",
+      "root": "/tmp/suburban-opt4-20261205/before",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12684.216827,
+      "threadCpuMs": 12675.455,
+      "cloneMs": 317.0032060000226,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.3318740000004254,
+      "p95": 14.63517899999897,
+      "max": 192.36004700000012,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "after",
+      "root": "/home/jardel/repos/suburban",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12804.818266999999,
+      "threadCpuMs": 12793.915,
+      "cloneMs": 315.20926700000746,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.3711250000014843,
+      "p95": 14.931306999999833,
+      "max": 164.85387900000023,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "after",
+      "root": "/home/jardel/repos/suburban",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 12437.810631,
+      "threadCpuMs": 12423.467,
+      "cloneMs": 310.1456889999872,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.3188140000002022,
+      "p95": 14.795604999999341,
+      "max": 157.80018500000006,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    },
+    {
+      "variant": "before",
+      "root": "/tmp/suburban-opt4-20261205/before",
+      "population": 512,
+      "speed": 1,
+      "cityMinutes": 240,
+      "ticks": 3750,
+      "ms": 11977.761363,
+      "threadCpuMs": 11968.124,
+      "cloneMs": 311.46179399999164,
+      "messageCounts": {
+        "motion": 525,
+        "state": 23,
+        "summary": 11
+      },
+      "p50": 1.2586109999992914,
+      "p95": 13.917489999999816,
+      "max": 153.85512799999924,
+      "endMinute": 719,
+      "checksum": "1323c950aa6a9948d44a21fa654ba1a793abbe7b3b913fccfb7ff68ca9435900"
+    }
+  ],
+  "meanWorkerThreadCpuMs": {
+    "before": 12321.789499999999,
+    "after": 12608.691
+  },
+  "workerCpuRegressionPercent": 2.3284077365548494,
+  "sameWorkerChecksums": true,
+  "sameWorkerMessageCounts": true,
+  "faunaSuite": {
+    "baseline": {
+      "passed": 13,
+      "failed": 3
+    },
+    "candidate": {
+      "passed": 13,
+      "failed": 3
+    },
+    "sameFailures": [
+      "ranches spawn livestock, feed restores hunger, and hunting harvests products",
+      "pastures preserve grass and grazed cells clear temporarily then regrow",
+      "circular grazing clears only a circle, arboreal animals climb trees, and 20+ birds nest on trees/balconies/fences/roofs"
+    ]
+  }
+}
