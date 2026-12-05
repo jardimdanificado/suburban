@@ -77,7 +77,7 @@ import { CitySociety, EVENT_CATEGORIES } from './city_society.js?v=ff2-speed-1';
 import { chooseBuildingSite, terrainWalkable, canStep, inspectBuildingSite, findTerrainPath, findSharedTerrainPath, layDirtPath, generateSettlement, hasSettlementAccess, settlementConnected, tileAt, roadTravelCost, ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, wearRoad } from './city_terrain.js?v=minimal-settlement-2';
 import {findBoatPath,BOAT_CLASSES} from './city_water_transport.js?v=regional-supply-4';
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
-const NON_FOOD_BUILDING_TYPES=new Set(['house','apartment','villa','shack','quarry','iron_mine','bauxite_mine','builder','cleaner','carrier','lamp_service','waste_collector','office_tower','townhall']);
+const NON_FOOD_BUILDING_TYPES=new Set(['house','apartment','villa','shack','quarry','iron_mine','bauxite_mine','builder','cleaner','carrier','lamp_service','waste_collector','office_tower']);
 const serviceBuildingIndexes=new WeakMap();
 function serviceBuildingIndex(city){
   const key=`${city.minute}:${city.structureRevision||0}:${city.buildings.length}`;

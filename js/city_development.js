@@ -599,7 +599,7 @@ export class CityDevelopment {
       const people=this.city.citizens.filter(person=>!person.entity.destroyed),homeless=people.reduce((n,person)=>n+Number(!person.homeUnitId),0),housingCrisis=homeless>=Math.max(12,people.length*.1);
       const projects=this.projects.filter(p=>!p.paused&&p.status!=='blocked'&&p.labor<p.requiredLabor&&!p.waitingForCouncilContract&&!p.cancelled&&p.status!=='completed'&&p.inventory.pedra>=p.stone&&(p.service!=='lamp'||!!p.builderId));
       const housing=projects.filter(p=>p.accountId==='treasury'&&['super_popular_housing','popular_housing','popular_luxury_housing'].includes(p.type)).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.startedAt-b.startedAt||String(a.id).localeCompare(String(b.id)));
-      dispatch={minute:this.city.minute,assigned,projects,housingCrisis,priorityHousingId:housing[0]?.id};
+      dispatch={minute:this.city.minute,assigned,projects,housingCrisis,priorityHousingId:housing[0]?.id,needsFarmTower:!this.city.economy.businesses.some(b=>b.type==='farm_tower')};
       constructionDispatch.set(this,dispatch);
     }
     let selected=null,selectedPriority=-Infinity,selectedCrew=Infinity;
@@ -608,7 +608,10 @@ export class CityDevelopment {
       if(!owned&&!builderJob||p.paused||p.status==='blocked'||p.labor>=p.requiredLabor||p.waitingForCouncilContract||p.cancelled||p.status==='completed'||p.inventory.pedra<p.stone)continue;
       const crew=dispatch.assigned.get(p.id)||0,limit=Math.max(1,Math.min(6,Math.ceil(Math.max(0,p.requiredLabor-p.labor)/30)));if(crew>=limit)continue;
       const housingPriority=dispatch.housingCrisis&&p.accountId==='treasury'&&['super_popular_housing','popular_housing','popular_luxury_housing'].includes(p.type)?(p.id===dispatch.priorityHousingId?500:250):0;
-      const score=housingPriority+(p.priority||0)+(p.service==='lamp'?Math.min(80,Math.max(0,this.city.minute-p.startedAt)/60*2):0)+Math.min(160,(this.city.minute-p.startedAt)/60);
+      // Complete the first shared growing space even during a housing crisis.
+      // Otherwise every new housing contract can postpone agriculture forever.
+      const farmPriority=dispatch.needsFarmTower&&(p.type==='farm_tower'||p.farmTowerUpgrade)?800:0;
+      const score=farmPriority+housingPriority+(p.priority||0)+(p.service==='lamp'?Math.min(80,Math.max(0,this.city.minute-p.startedAt)/60*2):0)+Math.min(160,(this.city.minute-p.startedAt)/60);
       if(score>selectedPriority||score===selectedPriority&&(crew<selectedCrew||crew===selectedCrew&&p.startedAt<selected?.startedAt)){selected=p;selectedPriority=score;selectedCrew=crew;}
     }
     return selected;
@@ -652,7 +655,7 @@ export class CityDevelopment {
     this.ensurePlots();
     this.updateWear();
     this.planPublicWorks();
-    const emergency=this.city.welfare.conditions().crisis,basic=new Set(['super_popular_housing','popular_housing','popular_luxury_housing','popular_refectory','public_toilet','kitchen','farm','bakery','market','greengrocer','mill','builder','quarry','carrier','cleaner','recycler','composting','waste_collector']);
+    const emergency=this.city.welfare.conditions().crisis,basic=new Set(['super_popular_housing','popular_housing','popular_luxury_housing','popular_refectory','public_toilet','kitchen','farm','farm_tower','bakery','market','greengrocer','mill','builder','quarry','carrier','cleaner','recycler','composting','waste_collector']);
     for (const p of [...this.projects].sort((a, b) => (b.priority||0)-(a.priority||0)||Number(a.service === 'lamp') - Number(b.service === 'lamp'))) {
       const defer=emergency&&p.accountId==='treasury'&&p.priority<90&&!basic.has(p.type)&&p.service!=='road-repair';
       p.waitingForBasicNeeds=defer;

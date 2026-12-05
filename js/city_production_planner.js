@@ -125,6 +125,9 @@ export function investProductionPlan(economy){
   const pipelineLimit=Math.max(1,Math.min(city.day<=7?4:6,Math.max(2,Math.ceil(builderStaff/2))));
   city.bank.developmentBanks();
   const pipelineFull=productionProjects.length>=pipelineLimit;
+  // Other planners can already exceed the ordinary queue cap. Reserve the
+  // agricultural slot by its own occupancy, not the total number of works.
+  const agriculturalSlotAvailable=!active.some(p=>p.type==='farm_tower'||p.farmTowerUpgrade||p.type==='farm'&&p.kind==='building');
   // Reserve one extra slot for the first shared office building when a backed-up
   // production queue would otherwise prevent the service from ever starting.
   const officeException=pipelineFull&&plan.some(r=>r.type==='office_tower'&&r.missing&&!r.planned&&r.waitMinutes>=720);
@@ -184,7 +187,7 @@ export function investProductionPlan(economy){
       if(!rented&&city.mayorCampaign?.mode!=='play')rented=createPublicFarmFloor(city,row.crop);
       if(rented){recordResponse(economy,row,'Produtor instalado em um andar agrícola alugado.',{buildingId:rented.id});opened++;continue;}
       // Reserve one agricultural slot so ordinary construction cannot force outdoor sprawl.
-      if(productionProjects.length<pipelineLimit+1){
+      if(agriculturalSlotAvailable){
         const upgrade=investFarmTowerUpgrade(city,DEVELOPMENT_RULES);
         if(upgrade){upgrade.priority=Math.max(105,Math.min(250,row.priority));upgrade.chainReason=row.reason;productionProjects.push(upgrade);assignedManagers.add(upgrade.ownerId);recordResponse(economy,row,'Conversão de fazenda existente em empresarial agrícola financiada.',{projectId:upgrade.id});opened++;continue;}
       }
@@ -192,7 +195,7 @@ export function investProductionPlan(economy){
       // Emergency food growing must not wait for a free construction slot.
       const foodEmergency=needs.foodDays<1&&needs.hungry>=Math.max(3,needs.population*.1)&&!economy.crops[row.crop]?.nonFood&&!economy.crops[row.crop]?.substance;
       const emergencyField=economy.businesses.some(b=>b.type==='farm'&&b.constructionKind==='open-air'&&canFarmVertically(b.crop)&&!economy.crops[b.crop]?.nonFood&&!economy.crops[b.crop]?.substance);
-      if(productionProjects.length>=pipelineLimit+1&&foodEmergency&&!emergencyField)sharedFarm=false;
+      if(!agriculturalSlotAvailable&&foodEmergency&&!emergencyField)sharedFarm=false;
       else if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed')){recordResponse(economy,row,'Aguardando conclusão do empresarial agrícola em construção.');continue;}
     }
     const constructionType=sharedFarm?'farm_tower':row.type;
@@ -225,7 +228,7 @@ export function investProductionPlan(economy){
       const {site,vertical,builder}=check;
       if(site.error){accessPending ||= !!site.pending;continue;}
       if((row.type!=='farm'||vertical)&&!builder)continue;
-      if(vertical&&productionProjects.length>=pipelineLimit+(sharedFarm?1:0))continue;
+      if(vertical&&(sharedFarm?!agriculturalSlotAvailable:productionProjects.length>=pipelineLimit))continue;
       selected={lot,width,depth,site,builder,vertical};break;
     }
     if(!selected){recordResponse(economy,row,accessPending?'Planejando acesso ao terreno.':'Aguardando terreno e construtora com acesso ao canteiro.');continue;}

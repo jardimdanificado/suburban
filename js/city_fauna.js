@@ -666,11 +666,8 @@ export class CityFauna {
     const isAquatic = !!predSpec?.aquatic;
     const isPiscivore = PISCIVORE_SPECIES.has(predator.species);
     let closest = null, bestDist = isPiscivore ? 10 : 14;
-    const counts = new Map();
-    for (const a of this.animals.values()) {
-      if (a.dead || a.entity?.destroyed || a.category !== 'wild') continue;
-      counts.set(a.species, (counts.get(a.species) || 0) + 1);
-    }
+    let counts = null;
+    const huntable = new Map();
     for (const a of this.animals.values()) {
       if (a === predator || a.dead || a.entity?.destroyed || a.category !== 'wild') continue;
       const sp = ANIMAL_SPECIES[a.species];
@@ -682,10 +679,25 @@ export class CityFauna {
       } else {
         if (sp.aquatic || sp.temperament === 'predator') continue;
       }
-      // Preserve breeding reserve so predators never cause species extinction.
-      if ((counts.get(a.species) || 0) <= this.minViableCount(a.species)) continue;
       const d = Math.hypot(a.x - predator.x, a.y - predator.y);
-      if (d < bestDist) { bestDist = d; closest = a; }
+      if (!(d < bestDist)) continue;
+      // Count only when prey is in reach. Within this synchronous search the
+      // breeding reserve is identical for every candidate of the same species.
+      // Preserve breeding reserve so predators never cause species extinction.
+      if (!counts) {
+        counts = new Map();
+        for (const animal of this.animals.values()) {
+          if (animal.dead || animal.entity?.destroyed || animal.category !== 'wild') continue;
+          counts.set(animal.species, (counts.get(animal.species) || 0) + 1);
+        }
+      }
+      let allowed = huntable.get(a.species);
+      if (allowed === undefined) {
+        allowed = !((counts.get(a.species) || 0) <= this.minViableCount(a.species));
+        huntable.set(a.species, allowed);
+      }
+      if (!allowed) continue;
+      bestDist = d; closest = a;
     }
     return closest ? { animal: closest, dist: bestDist } : null;
   }

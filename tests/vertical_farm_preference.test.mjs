@@ -33,7 +33,7 @@ test('the first shared farm gets a construction slot despite the normal factory 
 });
 
 test('a prolonged food emergency cannot commission an outdoor field for every compatible crop',()=>{
- const city=fixture();backlog(city,3);const needs=city.welfare.conditions();city.welfare.conditions=()=>({...needs,foodDays:.5,hungry:10});
+ const city=fixture();backlog(city,3);city.development.projects[2].type='farm_tower';const needs=city.welfare.conditions();city.welfare.conditions=()=>({...needs,foodDays:.5,hungry:10});
  city.economy.demands=demand('alface');assert(investProductionPlan(city.economy));assert.equal(outdoor(city).length,1);
  city.economy.demands=demand('trigo');investProductionPlan(city.economy);assert.equal(outdoor(city).length,1);
 });

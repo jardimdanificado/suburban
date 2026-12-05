@@ -1,0 +1,461 @@
+{
+  "description": "Pre-change working tree versus wildlife prey-search optimization; existing local changes retained. Full-city runs use seeded ambient randomness and disable wall-clock planner cutoffs. No rendering, FPS or transport measurements.",
+  "order": [
+    "before",
+    "after",
+    "after",
+    "before"
+  ],
+  "city": {
+    "normal1x": {
+      "beforeMeanThreadCpuMs": 9885.191,
+      "afterMeanThreadCpuMs": 9648.3625,
+      "reductionPercent": 2.3957908349975354,
+      "runs": [
+        {
+          "root": "/tmp/suburban-opt-dec05/before",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 9759.864225000001,
+          "cpuMs": 14883.092,
+          "threadCpuMs": 9750.459,
+          "effectiveSpeed": 6.122011395091922,
+          "p50": 1.3461059999999634,
+          "p95": 14.053346000000602,
+          "max": 160.572451,
+          "checksum": "a131e9d81b3e90d0db4e394f62c27edd0dc6ff89ca2456a901ee0d5cd2b48654",
+          "wildlifeChecksum": "195c45e21a94b1b25d349558e9711d8f2544be472d2916d61e42419c22a010bf"
+        },
+        {
+          "root": "/home/jardel/repos/suburban",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 9388.497733,
+          "cpuMs": 14492.731,
+          "threadCpuMs": 9379.374,
+          "effectiveSpeed": 6.364170466802412,
+          "p50": 1.2788460000001578,
+          "p95": 13.576380000000427,
+          "max": 156.6641810000001,
+          "checksum": "a131e9d81b3e90d0db4e394f62c27edd0dc6ff89ca2456a901ee0d5cd2b48654",
+          "wildlifeChecksum": "195c45e21a94b1b25d349558e9711d8f2544be472d2916d61e42419c22a010bf"
+        },
+        {
+          "root": "/home/jardel/repos/suburban",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 9925.853721,
+          "cpuMs": 15007.556,
+          "threadCpuMs": 9917.351,
+          "effectiveSpeed": 6.019633341320325,
+          "p50": 1.3491799999992509,
+          "p95": 13.930490000000646,
+          "max": 160.8176739999999,
+          "checksum": "a131e9d81b3e90d0db4e394f62c27edd0dc6ff89ca2456a901ee0d5cd2b48654",
+          "wildlifeChecksum": "195c45e21a94b1b25d349558e9711d8f2544be472d2916d61e42419c22a010bf"
+        },
+        {
+          "root": "/tmp/suburban-opt-dec05/before",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 1,
+          "dt": 0.016666666666666666,
+          "cityMinutes": 240,
+          "warmupMinutes": 0,
+          "settlementPreset": "minimal",
+          "startFoundingWorks": false,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 719,
+          "updates": 3600,
+          "ms": 10032.125471,
+          "cpuMs": 15114.861,
+          "threadCpuMs": 10019.923,
+          "effectiveSpeed": 5.955866498352731,
+          "p50": 1.400235999999495,
+          "p95": 13.817481999998563,
+          "max": 157.50824699999976,
+          "checksum": "a131e9d81b3e90d0db4e394f62c27edd0dc6ff89ca2456a901ee0d5cd2b48654",
+          "wildlifeChecksum": "195c45e21a94b1b25d349558e9711d8f2544be472d2916d61e42419c22a010bf"
+        }
+      ]
+    },
+    "growing32x": {
+      "beforeMeanThreadCpuMs": 16539.682500000003,
+      "afterMeanThreadCpuMs": 15935.866,
+      "reductionPercent": 3.650713972290598,
+      "runs": [
+        {
+          "root": "/tmp/suburban-opt-dec05/before",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 32,
+          "dt": 0.25,
+          "cityMinutes": 720,
+          "warmupMinutes": 0,
+          "settlementPreset": "growing",
+          "startFoundingWorks": true,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 1200,
+          "updates": 720,
+          "ms": 16700.644927,
+          "cpuMs": 25234.751,
+          "threadCpuMs": 16666.95,
+          "effectiveSpeed": 10.778026883799754,
+          "p50": 18.919668999998976,
+          "p95": 42.98573600000054,
+          "max": 292.5523739999999,
+          "checksum": "40fef265095420f28aee56386eb0eb900ae92b1185e3ec91eef3e487ce71a954",
+          "wildlifeChecksum": "9489b4ef11587d439e35ba7fae959d64b2a0c1c7ccf1c5fc32ac11352138ea8a"
+        },
+        {
+          "root": "/home/jardel/repos/suburban",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 32,
+          "dt": 0.25,
+          "cityMinutes": 720,
+          "warmupMinutes": 0,
+          "settlementPreset": "growing",
+          "startFoundingWorks": true,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 1200,
+          "updates": 720,
+          "ms": 15935.652742000002,
+          "cpuMs": 24464.871,
+          "threadCpuMs": 15902.015,
+          "effectiveSpeed": 11.295426859145346,
+          "p50": 17.899803999998767,
+          "p95": 41.930669999999736,
+          "max": 287.8395680000003,
+          "checksum": "40fef265095420f28aee56386eb0eb900ae92b1185e3ec91eef3e487ce71a954",
+          "wildlifeChecksum": "9489b4ef11587d439e35ba7fae959d64b2a0c1c7ccf1c5fc32ac11352138ea8a"
+        },
+        {
+          "root": "/home/jardel/repos/suburban",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 32,
+          "dt": 0.25,
+          "cityMinutes": 720,
+          "warmupMinutes": 0,
+          "settlementPreset": "growing",
+          "startFoundingWorks": true,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 1200,
+          "updates": 720,
+          "ms": 15997.750086,
+          "cpuMs": 24659.168,
+          "threadCpuMs": 15969.717,
+          "effectiveSpeed": 11.251582193268675,
+          "p50": 17.98228999999992,
+          "p95": 40.49090199999955,
+          "max": 284.19335399999954,
+          "checksum": "40fef265095420f28aee56386eb0eb900ae92b1185e3ec91eef3e487ce71a954",
+          "wildlifeChecksum": "9489b4ef11587d439e35ba7fae959d64b2a0c1c7ccf1c5fc32ac11352138ea8a"
+        },
+        {
+          "root": "/tmp/suburban-opt-dec05/before",
+          "seed": 1337,
+          "preset": 1,
+          "mapSize": 256,
+          "population": 512,
+          "speed": 32,
+          "dt": 0.25,
+          "cityMinutes": 720,
+          "warmupMinutes": 0,
+          "settlementPreset": "growing",
+          "startFoundingWorks": true,
+          "controlled": true,
+          "startMinute": 480,
+          "endMinute": 1200,
+          "updates": 720,
+          "ms": 16428.795867999997,
+          "cpuMs": 24833.281,
+          "threadCpuMs": 16412.415,
+          "effectiveSpeed": 10.956372058320106,
+          "p50": 18.45645599999989,
+          "p95": 42.63574100000005,
+          "max": 282.81532800000014,
+          "checksum": "40fef265095420f28aee56386eb0eb900ae92b1185e3ec91eef3e487ce71a954",
+          "wildlifeChecksum": "9489b4ef11587d439e35ba7fae959d64b2a0c1c7ccf1c5fc32ac11352138ea8a"
+        }
+      ]
+    }
+  },
+  "preySearch": [
+    {
+      "baseline": "/tmp/suburban-opt-dec05/before",
+      "current": "/home/jardel/repos/suburban/",
+      "animals": 435,
+      "spread": 1,
+      "iterations": 10000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 397.863,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          },
+          "after": {
+            "threadCpuMs": 168.993,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 168.946,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          },
+          "before": {
+            "threadCpuMs": 402.917,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 389.916,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          },
+          "after": {
+            "threadCpuMs": 165.825,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 166.803,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          },
+          "before": {
+            "threadCpuMs": 392.806,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          }
+        }
+      ],
+      "reductionPercent": 57.65291107936712
+    },
+    {
+      "baseline": "/tmp/suburban-opt-dec05/before",
+      "current": "/home/jardel/repos/suburban/",
+      "animals": 435,
+      "spread": 10,
+      "iterations": 10000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 406.919,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          },
+          "after": {
+            "threadCpuMs": 156.979,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 153.968,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          },
+          "before": {
+            "threadCpuMs": 407.909,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 407.917,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          },
+          "after": {
+            "threadCpuMs": 155.962,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 154.976,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          },
+          "before": {
+            "threadCpuMs": 408.926,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          }
+        }
+      ],
+      "reductionPercent": 61.88661807435445
+    }
+  ],
+  "preySearchInitial": [
+    {
+      "baseline": "/tmp/suburban-opt-dec05/before",
+      "current": "/home/jardel/repos/suburban/",
+      "animals": 435,
+      "spread": 1,
+      "iterations": 10000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 403.933,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          },
+          "after": {
+            "threadCpuMs": 169.974,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 167.892,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          },
+          "before": {
+            "threadCpuMs": 406.859,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 398.937,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          },
+          "after": {
+            "threadCpuMs": 167.928,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 167.937,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          },
+          "before": {
+            "threadCpuMs": 399.924,
+            "checksum": "8f59b77819f443ffe542cea9f902d8e1e4d4ad01f7a0f14b27215444717ae5c0"
+          }
+        }
+      ]
+    },
+    {
+      "baseline": "/tmp/suburban-opt-dec05/before",
+      "current": "/home/jardel/repos/suburban/",
+      "animals": 435,
+      "spread": 10,
+      "iterations": 10000,
+      "trials": [
+        {
+          "before": {
+            "threadCpuMs": 424.905,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          },
+          "after": {
+            "threadCpuMs": 153.005,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 152.931,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          },
+          "before": {
+            "threadCpuMs": 421.923,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          }
+        },
+        {
+          "before": {
+            "threadCpuMs": 421.922,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          },
+          "after": {
+            "threadCpuMs": 152.982,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          }
+        },
+        {
+          "after": {
+            "threadCpuMs": 153.963,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          },
+          "before": {
+            "threadCpuMs": 422.94,
+            "checksum": "7714c91d7996e82b3cc9ed8f2c042150bf1b1b9c4b136277035bfa6f26be3ec1"
+          }
+        }
+      ]
+    }
+  ],
+  "finalGrowingVerification": {
+    "root": "/home/jardel/repos/suburban/",
+    "seed": 1337,
+    "preset": 1,
+    "mapSize": 256,
+    "population": 512,
+    "speed": 32,
+    "dt": 0.25,
+    "cityMinutes": 720,
+    "warmupMinutes": 0,
+    "settlementPreset": "growing",
+    "startFoundingWorks": true,
+    "controlled": true,
+    "startMinute": 480,
+    "endMinute": 1200,
+    "updates": 720,
+    "ms": 16397.944839,
+    "cpuMs": 25063.778,
+    "threadCpuMs": 16365.999,
+    "effectiveSpeed": 10.976985333668008,
+    "p50": 18.455337999999756,
+    "p95": 43.85064599999987,
+    "max": 293.7088200000003,
+    "checksum": "40fef265095420f28aee56386eb0eb900ae92b1185e3ec91eef3e487ce71a954",
+    "wildlifeChecksum": "9489b4ef11587d439e35ba7fae959d64b2a0c1c7ccf1c5fc32ac11352138ea8a"
+  }
+}

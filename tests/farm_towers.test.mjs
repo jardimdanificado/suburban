@@ -160,12 +160,13 @@ test('oil supply prefers a vacant agricultural floor for sunflower growing',()=>
  const farm=city.economy.businesses.find(b=>b.type==='farm'&&b.crop==='girassol');assert(farm);assert.equal(farm.officeTenantOf,tower.id);assert(farm.municipal);
 });
 
-test('ordinary food demand waits for shared construction instead of bypassing a full pipeline',()=>{
+test('ordinary food demand reserves shared construction beyond an unrelated full pipeline',()=>{
  const {city}=fixture();
  city.development.projects.push(...[1,2,3,4].map(id=>({id:`queued:${id}`,type:'charcoal',kind:'building',service:'building',status:'materials',inventory:{},incoming:{},materialAccountId:`funded:${id}`})));
  city.economy.demands=[{type:'farm',crop:'alface',score:300,required:30,supply:0,stock:0,reason:'Hortaliças locais'}];
  assert(city.welfare.conditions().foodDays>=1);investProductionPlan(city.economy);
- assert(!city.economy.businesses.some(b=>b.type==='farm'&&b.crop==='alface'));assert.equal(city.development.projects.length,4);
+ assert(!city.economy.businesses.some(b=>b.type==='farm'&&b.crop==='alface'));assert.equal(city.development.projects.length,5);assert.equal(city.development.projects.at(-1).type,'farm_tower');
+ investProductionPlan(city.economy);assert.equal(city.development.projects.length,5,'the dedicated agricultural slot must not duplicate an unfinished tower');
 });
 
 test('automatic investment upgrades an eligible farm before commissioning a new tower',()=>{
