@@ -1,0 +1,360 @@
+{
+  "baseline": "0cd7797",
+  "node": "v24.21.0",
+  "three": "0.160.0",
+  "threeModuleSha256": "7e6f410362c39c724ef05eabe2890712327ebd112602feb26e04ee1fc102f73e",
+  "order": [
+    "before",
+    "after",
+    "after",
+    "before"
+  ],
+  "runs": [
+    {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-large-next/three.mjs",
+      "root": "/tmp/suburban-large-next/before",
+      "population": 1024,
+      "frames": 1200,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 12,
+      "readyMs": 165.25164700000005,
+      "loadMs": 697.822653,
+      "loadThreadCpuMs": 681.767,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 418.5679620000001,
+      "warmupThreadCpuMs": 416.342,
+      "firstCrowdFrameMs": 79.3843909999996,
+      "peakWarmupFrameMs": 79.3843909999996,
+      "sourceGeometries": 569,
+      "sourceGeometryBytes": 17912808,
+      "preparedOutfits": 276,
+      "assetChecksum": "495d1771f511613274c0216325ec442ed913e487fae32f9deae2f95125ac5c84",
+      "ms": 9575.263613,
+      "renderThreadCpuMs": 9567.902,
+      "steadyMs": 3745.552530000001,
+      "steadyThreadCpuMs": 3743.53,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 7.979386344166666,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 1215042,
+      "drawIndexBytes": 0,
+      "drawAttributeBytes": 6439560,
+      "uniqueDrawAttributeBytes": 6439560,
+      "checksum": "2ecfec2f79c8642bd6ea1c0a6eb41f09f79e37116031f46a89084bf894f83c24",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null
+    },
+    {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-large-next/three.mjs",
+      "root": "/home/jardel/repos/suburban",
+      "population": 1024,
+      "frames": 1200,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 12,
+      "readyMs": 83.016549,
+      "loadMs": 369.387775,
+      "loadThreadCpuMs": 353.223,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 244.10489499999994,
+      "warmupThreadCpuMs": 243.947,
+      "firstCrowdFrameMs": 54.72892700000011,
+      "peakWarmupFrameMs": 54.72892700000011,
+      "sourceGeometries": 569,
+      "sourceGeometryBytes": 17912808,
+      "preparedOutfits": 276,
+      "assetChecksum": "495d1771f511613274c0216325ec442ed913e487fae32f9deae2f95125ac5c84",
+      "ms": 7171.182212,
+      "renderThreadCpuMs": 7167.511,
+      "steadyMs": 3558.776187999999,
+      "steadyThreadCpuMs": 3556.656,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 5.975985176666667,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 700379,
+      "drawIndexBytes": 165060,
+      "drawAttributeBytes": 3984176,
+      "uniqueDrawAttributeBytes": 3156668,
+      "checksum": "2ecfec2f79c8642bd6ea1c0a6eb41f09f79e37116031f46a89084bf894f83c24",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null
+    },
+    {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-large-next/three.mjs",
+      "root": "/home/jardel/repos/suburban",
+      "population": 1024,
+      "frames": 1200,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 12,
+      "readyMs": 73.515987,
+      "loadMs": 341.714195,
+      "loadThreadCpuMs": 328.289,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 230.99158999999963,
+      "warmupThreadCpuMs": 230.829,
+      "firstCrowdFrameMs": 48.281540000000405,
+      "peakWarmupFrameMs": 48.281540000000405,
+      "sourceGeometries": 569,
+      "sourceGeometryBytes": 17912808,
+      "preparedOutfits": 276,
+      "assetChecksum": "495d1771f511613274c0216325ec442ed913e487fae32f9deae2f95125ac5c84",
+      "ms": 7275.674987,
+      "renderThreadCpuMs": 7271.838,
+      "steadyMs": 3584.6483550000003,
+      "steadyThreadCpuMs": 3583.718,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 6.063062489166667,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 700379,
+      "drawIndexBytes": 165060,
+      "drawAttributeBytes": 3984176,
+      "uniqueDrawAttributeBytes": 3156668,
+      "checksum": "2ecfec2f79c8642bd6ea1c0a6eb41f09f79e37116031f46a89084bf894f83c24",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null
+    },
+    {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-large-next/three.mjs",
+      "root": "/tmp/suburban-large-next/before",
+      "population": 1024,
+      "frames": 1200,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 12,
+      "readyMs": 74.56227800000005,
+      "loadMs": 354.381845,
+      "loadThreadCpuMs": 338.432,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 266.51468699999987,
+      "warmupThreadCpuMs": 266.936,
+      "firstCrowdFrameMs": 54.026602999999795,
+      "peakWarmupFrameMs": 54.026602999999795,
+      "sourceGeometries": 569,
+      "sourceGeometryBytes": 17912808,
+      "preparedOutfits": 276,
+      "assetChecksum": "495d1771f511613274c0216325ec442ed913e487fae32f9deae2f95125ac5c84",
+      "ms": 7393.053943999999,
+      "renderThreadCpuMs": 7389.04,
+      "steadyMs": 3663.910244999999,
+      "steadyThreadCpuMs": 3662.096,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 6.160878286666666,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 1215042,
+      "drawIndexBytes": 0,
+      "drawAttributeBytes": 6439560,
+      "uniqueDrawAttributeBytes": 6439560,
+      "checksum": "2ecfec2f79c8642bd6ea1c0a6eb41f09f79e37116031f46a89084bf894f83c24",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null
+    }
+  ],
+  "means": {
+    "loadThreadCpuMs": {
+      "before": 510.09950000000003,
+      "after": 340.756,
+      "changePercent": -33.198130952882735
+    },
+    "warmupThreadCpuMs": {
+      "before": 341.639,
+      "after": 237.388,
+      "changePercent": -30.514958772271317
+    },
+    "firstCrowdFrameMs": {
+      "before": 66.7054969999997,
+      "after": 51.50523350000026,
+      "changePercent": -22.787122776402533
+    },
+    "renderThreadCpuMs": {
+      "before": 8478.471,
+      "after": 7219.6745,
+      "changePercent": -14.846975356759485
+    },
+    "steadyThreadCpuMs": {
+      "before": 3702.813,
+      "after": 3570.187,
+      "changePercent": -3.5817633782748493
+    },
+    "drawVertices": {
+      "before": 1215042.0,
+      "after": 1215042.0,
+      "changePercent": 0.0
+    },
+    "distinctDrawVertices": {
+      "before": 1215042.0,
+      "after": 700379.0,
+      "changePercent": -42.357630435820326
+    },
+    "drawAttributeBytes": {
+      "before": 6439560.0,
+      "after": 3984176.0,
+      "changePercent": -38.129685879159446
+    },
+    "uniqueDrawAttributeBytes": {
+      "before": 6439560.0,
+      "after": 3156668.0,
+      "changePercent": -50.98006696109672
+    },
+    "drawIndexBytes": {
+      "before": 0.0,
+      "after": 165060.0,
+      "changePercent": null
+    }
+  },
+  "browser": {
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "synchronization": "readPixels-1x1",
+    "indexOnlyDifferentBytes": 0,
+    "controlDifferentBytes": 6,
+    "differentBytes": 6,
+    "maxChannelDelta": 140,
+    "samples": [
+      {
+        "version": 0,
+        "frames": 24,
+        "ms": 3355.4999999981374,
+        "p50": 100.69999999925494,
+        "p95": 105.29999999888241,
+        "calls": 317,
+        "triangles": 405014
+      },
+      {
+        "version": 1,
+        "frames": 24,
+        "ms": 3104.900000002235,
+        "p50": 92.59999999962747,
+        "p95": 97.59999999962747,
+        "calls": 317,
+        "triangles": 405014
+      },
+      {
+        "version": 1,
+        "frames": 24,
+        "ms": 3079.10000000149,
+        "p50": 92.30000000074506,
+        "p95": 94.40000000037253,
+        "calls": 317,
+        "triangles": 405014
+      },
+      {
+        "version": 0,
+        "frames": 24,
+        "ms": 3279.5000000018626,
+        "p50": 97.90000000037253,
+        "p95": 100.29999999888241,
+        "calls": 317,
+        "triangles": 405014
+      },
+      {
+        "version": 0,
+        "frames": 24,
+        "ms": 3274.4999999981374,
+        "p50": 97.5,
+        "p95": 100.30000000074506,
+        "calls": 317,
+        "triangles": 405014
+      },
+      {
+        "version": 1,
+        "frames": 24,
+        "ms": 3115.0999999996275,
+        "p50": 93,
+        "p95": 95.90000000037253,
+        "calls": 317,
+        "triangles": 405014
+      },
+      {
+        "version": 1,
+        "frames": 24,
+        "ms": 3125.400000002235,
+        "p50": 93.20000000111759,
+        "p95": 96.90000000037253,
+        "calls": 317,
+        "triangles": 405014
+      },
+      {
+        "version": 0,
+        "frames": 24,
+        "ms": 3305.2999999970198,
+        "p50": 98.59999999962747,
+        "p95": 105.20000000111759,
+        "calls": 317,
+        "triangles": 405014
+      }
+    ],
+    "errors": []
+  },
+  "browserMeanBlockMs": {
+    "before": 3303.6999999987893,
+    "after": 3106.125000001397,
+    "changePercent": -5.980415897250502
+  },
+  "verification": {
+    "focusedTests": 59,
+    "failures": 0,
+    "cataloguePoses": 291,
+    "instanceHashesEqual": true,
+    "sourceHashesEqual": true,
+    "expandedDrawHashesEqual": true
+  },
+  "limitations": [
+    "CPU assembly samples show substantial early JIT drift; no firm 14.85% CPU gain claim.",
+    "Browser uses SwiftShader software rendering, static crowd and forced synchronization. No hardware FPS claim.",
+    "Draw buffer payload excludes retained sources, cache metadata, instance data and total heap.",
+    "Separate scene pixel comparison differs by six channel bytes; same-scene indexed/expanded control is identical."
+  ]
+}

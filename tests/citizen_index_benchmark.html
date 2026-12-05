@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+// Serve both source trees, then provide their roots through ?before=...&after=...
+// An optional ?three=... selects a local Three.js 0.160.0 module.
+const options=new URLSearchParams(location.search),afterRoot=new URL(options.get('after')||'../',location.href),beforeRoot=new URL(options.get('before')||afterRoot,location.href);
+const THREE=await import(options.get('three')||'https://esm.sh/three@0.160.0');
+const {CityCitizenModels:Before}=await import(new URL('js/city_citizen_models.js',beforeRoot));
+const {CityCitizenModels:After}=await import(new URL('js/city_citizen_models.js',afterRoot));
+const {CitySimulation}=await import(new URL('js/city_simulation.js',beforeRoot));
+const {World}=await import(new URL('js/world.js',beforeRoot));
+window.result=null;document.body.append('Running citizen draw comparison...');
+try {
+let random=1337,nextId=1;Math.random=()=>((random=(Math.imul(random,1664525)+1013904223)>>>0)/4294967296);
+const city=new CitySimulation({world:new World(1,1337,256),population:1024,seed:1337,createEntity:data=>({id:nextId++,destroyed:false,...data})});city.initialize();
+const people=city.citizens.map((c,i)=>{const entity=c.entity;entity.x=(i%32)*1.3;entity.y=Math.floor(i/32)*1.3;c.path=i%3?[{x:entity.x+10,y:entity.y}]:[];return entity;});
+const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(1024,768);renderer.setPixelRatio(1);document.body.appendChild(renderer.domElement);
+const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info'),gpu=debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+const camera=new THREE.OrthographicCamera(-28,28,21,-21,.1,200);camera.position.set(20,50,65);camera.lookAt(20,0,20);
+const scenes=[];const models=[];
+for(const Model of [Before,After]){
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x567856);scene.add(new THREE.HemisphereLight(0xffffff,0x444444,2));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(-5,12,8);scene.add(light);const group=new THREE.Group();scene.add(group);const model=new Model(THREE,group,{lazySecondaryClips:true});await model.loading;await model._clipChain;if(!model.ready)throw Error(model.error);
+ for(let frame=0;frame<60;frame++){model.begin(1/60,1);for(const [i,e]of people.entries()){if(i%3)e.x+=.025;model.add(e,0);}model.end();}
+ // Restore the same final crowd coordinates before building the other scene.
+ for(const [i,e]of people.entries())e.x=(i%32)*1.3;
+ scenes.push(scene);models.push(model);
+}
+const pixels=[],samples=[];
+for(let i=0;i<2;i++){for(let j=0;j<20;j++)renderer.render(scenes[i],camera);gl.finish();const p=new Uint8Array(1024*768*4);gl.readPixels(0,0,1024,768,gl.RGBA,gl.UNSIGNED_BYTE,p);pixels.push(p);}
+let differentBytes=0,maxChannelDelta=0;for(let i=0;i<pixels[0].length;i++){const d=Math.abs(pixels[0][i]-pixels[1][i]);if(d)differentBytes++;maxChannelDelta=Math.max(maxChannelDelta,d);}
+const restored=[];scenes[1].traverse(o=>{if(o.geometry?.index){const indexed=o.geometry,raw=indexed.toNonIndexed();for(const [name,a]of Object.entries(indexed.attributes))if(a.isInstancedBufferAttribute)raw.setAttribute(name,a);raw.boundingSphere=indexed.boundingSphere;restored.push([o,indexed,raw]);o.geometry=raw;}});renderer.render(scenes[1],camera);gl.finish();const control=new Uint8Array(pixels[1].length);gl.readPixels(0,0,1024,768,gl.RGBA,gl.UNSIGNED_BYTE,control);let indexOnlyDifferentBytes=0,controlDifferentBytes=0;for(let i=0;i<control.length;i++){if(control[i]!==pixels[1][i])indexOnlyDifferentBytes++;if(control[i]!==pixels[0][i])controlDifferentBytes++;}for(const [mesh,indexed]of restored)mesh.geometry=indexed;
+const synchronizedPixel=new Uint8Array(4);
+for(const version of [0,1,1,0,0,1,1,0]){for(const [mesh,indexed,raw]of restored)mesh.geometry=version?indexed:raw;for(let warm=0;warm<10;warm++)renderer.render(scenes[1],camera);gl.finish();const times=[];for(let frame=0;frame<24;frame++){const at=performance.now();renderer.render(scenes[1],camera);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,synchronizedPixel);times.push(performance.now()-at);}times.sort((a,b)=>a-b);samples.push({version,frames:times.length,ms:times.reduce((a,b)=>a+b,0),p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)],calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});}
+window.result={gpu,synchronization:'readPixels-1x1',indexOnlyDifferentBytes,controlDifferentBytes,beforeRoot:beforeRoot.href,afterRoot:afterRoot.href,differentBytes,maxChannelDelta,samples,errors:renderer.info.programs.map(p=>p.diagnostics).filter(d=>d&&!d.runnable)};
+}catch(e){window.result={error:e.stack};}
+const output=document.createElement('pre');output.textContent=JSON.stringify(window.result,null,2);document.body.appendChild(output);
+</script>

@@ -1,4 +1,5 @@
 import {smoothCitizenNormals} from './city_citizen_shading.js';
+import {citizenDrawGeometry} from './city_citizen_index.js';
 import {citizenHeadAttachment,createHeadFlag} from './city_head_flag.js';
 import {advanceCitizenGait} from './city_citizen_gait.js';
 import {wickerBasketSurface,cargoCrateSurface} from './city_mobility_models.js?v=cargo-box-rear-1';
@@ -360,7 +361,10 @@ if (vCitizenDirt.a > 0.05) {
   }
   instancedGeometry(source,capacity){
     if(!this.THREE.InstancedBufferAttribute)return source;
-    const geometry=source.clone();
+    const drawable=this.THREE.BufferGeometry.prototype.setIndex?citizenDrawGeometry(this.THREE,source):source,geometry=new this.THREE.BufferGeometry();
+    for(const [name,attribute]of Object.entries(drawable.attributes))geometry.setAttribute(name,attribute);
+    if(geometry.setIndex)geometry.setIndex(drawable.index||null);
+    geometry.boundingBox=drawable.boundingBox;geometry.boundingSphere=drawable.boundingSphere;geometry.userData={...drawable.userData};
     geometry.setAttribute('instanceFat',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity),1));geometry.setAttribute('instancePattern',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity),1));geometry.setAttribute('instanceDirt',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));geometry.setAttribute('instanceDirtZoneA',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));geometry.setAttribute('instanceDirtZoneB',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));if(source.userData.citizenCombinedSurface)geometry.setAttribute('instanceGarmentColor',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3));return geometry;
   }
   combinedCitizenSurface(body,clothes){
@@ -630,7 +634,7 @@ if (vCitizenDirt.a > 0.05) {
       // Different garment styles often use the same anatomical cut. Within
       // this pose, those face indices also select identical normals, morphs
       // and canonical coordinates. Share the source geometry; instance
-      // attributes are still installed on separate clones by instancedGeometry.
+      // attributes are still installed on separate batch geometries by instancedGeometry.
       const garmentGeometries = new Map();
       const makeGarmentGeometry = (positions, normals, {faces, attributes, reference, withUV, hideBack}) => {
         const cacheKey=faces&&!attributes?`${withUV?1:0}:${hideBack?1:0}:${faces.join(',')}`:null;

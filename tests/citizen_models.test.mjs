@@ -4,11 +4,12 @@ import fs from 'node:fs/promises';
 import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,headwearSurface,citizenAnimation,citizenFrame,citizenIsSleeping,CityCitizenModels} from '../js/city_citizen_models.js';
 import {createPoseWeightMorph,computeWeightMorphAttributes} from '../js/city_citizen_weight_morph.js';
 import {smoothCitizenNormals} from '../js/city_citizen_shading.js';
+import {citizenDrawIndex,citizenDrawGeometry} from '../js/city_citizen_index.js';
 class Vector3{constructor(x=0,y=0,z=0){this.set(x,y,z);}set(x,y,z){Object.assign(this,{x,y,z});return this;}applyMatrix4(m){const p=m.data?.position||{x:0,y:0,z:0};this.x+=p.x;this.y+=p.y;this.z+=p.z;return this;}}
 class Matrix4{constructor(){this.elements=new Float32Array(16);}compose(p,q,s){this.data={position:{...p},angle:q.angle,lying:!!q.lying,scale:{...s}};this.elements.fill(0);this.elements[0]=s.x;this.elements[5]=s.y;this.elements[10]=s.z;this.elements[12]=p.x;this.elements[13]=p.y;this.elements[14]=p.z;this.elements[15]=1;return this;}copy(m){this.data=structuredClone(m.data);this.elements.set(m.elements);return this;}setPosition(p){if(this.data)this.data.position={x:p.x,y:p.y,z:p.z};this.elements[12]=p.x;this.elements[13]=p.y;this.elements[14]=p.z;return this;}}
 class Quaternion{setFromAxisAngle(axis,angle){this.angle=angle;this.lying=false;return this;}multiply(){this.lying=true;return this;}}
 class Color{setHex(value){this.value=value;this.r=((value>>16)&255)/255;this.g=((value>>8)&255)/255;this.b=(value&255)/255;return this;}}
-class BufferGeometry{constructor(){this.attributes={};}setAttribute(k,v){this.attributes[k]=v;}computeBoundingSphere(){}}
+class BufferGeometry{constructor(){this.attributes={};}setAttribute(k,v){this.attributes[k]=v;}setIndex(index){this.index=index;}computeBoundingSphere(){}}
 class Float32BufferAttribute{constructor(array,itemSize){Object.assign(this,{array,itemSize});}}
 class InstancedMesh{constructor(geometry,material,capacity){Object.assign(this,{geometry,material,capacity,matrices:[],colors:[],userData:{},instanceMatrix:{array:new Float32Array(capacity*16),setUsage(){}},instanceColor:null});}setMatrixAt(i,m){this.matrices[i]=structuredClone(m.data);this.instanceMatrix.array.set(m.elements,i*16);}getMatrixAt(i,m){m.data=structuredClone(this.matrices[i]);m.elements.set(this.instanceMatrix.array.subarray(i*16,(i+1)*16));}setColorAt(i,c){this.colors[i]=c.value;this.instanceColor??={array:new Float32Array(this.capacity*3)};this.instanceColor.array.set([c.r,c.g,c.b],i*3);}getColorAt(i,c){c.setHex(this.colors[i]);}dispose(){this.disposed=true;}}
 const THREE={Vector3,Matrix4,Quaternion,Color,BufferGeometry,Float32BufferAttribute,InstancedMesh,DoubleSide:2,DynamicDrawUsage:1,MeshLambertMaterial:class{constructor(options){this.options=options;}}};
@@ -40,20 +41,42 @@ test('identical garment cuts share pose geometry without sharing materials or in
  assert.equal(dress.clothes.attributes.uv,undefined);
  assert(printed.clothes.attributes.uv);
  assert.notEqual(dress.body,model.outfits.get('caminhar:2:vestido').body);
- // Match Three.js's clone boundary while retaining the small test fixture.
+ // Match Three.js's static/instance boundary while retaining the small test fixture.
  const source=dress.body;source.userData={};let clones=0;
- source.clone=()=>{clones++;const geometry=new BufferGeometry();for(const [key,a]of Object.entries(source.attributes))geometry.setAttribute(key,new Float32BufferAttribute(a.array.slice(),a.itemSize));return geometry;};
- model.THREE={...THREE,InstancedBufferAttribute:Float32BufferAttribute};
+ source.clone=()=>{clones++;const geometry=new BufferGeometry();geometry.setIndex=index=>{geometry.index=index;};for(const [key,a]of Object.entries(source.attributes))geometry.setAttribute(key,new Float32BufferAttribute(a.array.slice(),a.itemSize));return geometry;};
+ model.THREE={...THREE,BufferAttribute:Float32BufferAttribute,InstancedBufferAttribute:Float32BufferAttribute};
  const first=model.instancedGeometry(source,2),second=model.instancedGeometry(printed.body,2);
- assert.equal(clones,2);assert.notEqual(first,second);
+ assert.equal(clones,0);assert.notEqual(first,second);
  first.attributes.instanceFat.array[0]=1;
  assert.equal(second.attributes.instanceFat.array[0],0);
  assert.equal(source.attributes.instanceFat,undefined);
  assert.notEqual(first.attributes.position.array,source.attributes.position.array);
+ assert.equal(first.attributes.position,second.attributes.position);
+ assert(first.index);assert.equal(first.index,second.index);assert.equal(source.index,undefined);
 });
 test('all supplied OBJ frames parse as finite triangular meshes with shared world scale',async()=>{
  const {model,requests}=await models();assert(model.ready);assert.equal(requests.length,frameCount);assert.equal(model.frames.size,frameCount);
  for(const [clip,frames]of Object.entries(CITIZEN_MODEL_FRAMES))for(const frame of frames){const geometry=model.frames.get(`${clip}:${frame}`),p=geometry.attributes.position.array,n=geometry.attributes.normal.array;assert(p.length>0);assert(p.every(Number.isFinite));assert(n.every(Number.isFinite));assert.equal(p.length,n.length);assert(Math.max(...p.filter((_,i)=>i%3===1))<1.25);assert(Math.min(...p.filter((_,i)=>i%3===1))>=-.001);}
+ const sources=new Set([...model.frames.values(),...model.headwear.values()]);
+ for(const outfit of model.outfits.values())for(const part of Object.values(outfit))if(part?.attributes?.position)sources.add(part);
+ let indexed=0;
+ for(const source of sources){
+  const index=citizenDrawIndex({BufferAttribute:Float32BufferAttribute},source);if(!index)continue;indexed++;
+  const count=source.attributes.position.array.length/3;assert.equal(index.array.length,count);
+  for(const [name,a]of Object.entries(source.attributes)){
+   const bits=new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length);let equal=true;
+   for(let i=0;i<count&&equal;i++)for(let j=0;j<a.itemSize;j++)if(bits[i*a.itemSize+j]!==bits[index.array[i]*a.itemSize+j]){equal=false;break;}
+   assert(equal,`${name} retains every triangle input`);
+  }
+  assert.equal(source.index,undefined);
+  const draw=citizenDrawGeometry({BufferAttribute:Float32BufferAttribute,BufferGeometry},source);
+  for(const [name,a]of Object.entries(source.attributes)){
+   const original=new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length),packed=draw.attributes[name].array,bits=new Uint32Array(packed.buffer,packed.byteOffset,packed.length);let equal=true;
+   for(let i=0;i<count&&equal;i++)for(let j=0;j<a.itemSize;j++)if(original[i*a.itemSize+j]!==bits[draw.index.array[i]*a.itemSize+j]){equal=false;break;}
+   assert(equal,`${name} retains every compact triangle input`);
+  }
+ }
+ assert(indexed>10000,'index all supplied poses, garment combinations and accessories');
 });
 test('OBJ parser triangulates quads, resolves negative indices and rejects invalid meshes',()=>{
  const data=parseCitizenOBJ('v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf -4 -3 -2 -1');assert.equal(data.triangles,2);assert.equal(data.positions.length,18);assert(data.normals.every(Number.isFinite));
