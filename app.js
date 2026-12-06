@@ -3,7 +3,7 @@ import {CharacterGameUI} from './js/character_game_ui.js';
 import {playing,controlledCitizen,movementVector} from './js/character_game.js';
 import { FreeCameraTouchControls } from './js/free_camera_touch_controls.js';
 import {CityFavorites} from './js/city_favorites.js?v=custom-history-limit-1';
-import { CitySimulationBridge } from './js/city_sim_bridge.js?v=fauna-motion-1';
+import { CitySimulationBridge } from './js/city_sim_bridge.js?v=motion-idle-work-1';
 import { resolveWorldSettings, DEFAULT_SETTLEMENT_PRESET, WORLD_PRESETS } from './js/world_settings.js';
 import { CitySimulation, BUILDING_TYPES } from "./js/city_simulation.js?v=pathcache-fix-1";
 import { CityDesktop } from "./js/city_desktop.js?v=game-approach-camera-9";
@@ -233,8 +233,8 @@ function profileCityMeshes(groups){
 
 function profileWorkerMetrics(metrics){
   if(!metrics)return null;
-  const {lastUpdateMs,maxUpdateMs,maxUpdateMinute,maxUpdateProfile,averageUpdateMs,maxSnapshotMs,maxSnapshotMinute,encodeMs,applyMs,changedNodes,newEvents}=metrics;
-  return {lastUpdateMs,maxUpdateMs,maxUpdateMinute,maxUpdateProfile,averageUpdateMs,maxSnapshotMs,maxSnapshotMinute,encodeMs,applyMs,changedNodes,newEvents};
+  const {lastUpdateMs,maxUpdateMs,maxUpdateMinute,maxUpdateProfile,averageUpdateMs,maxSnapshotMs,maxSnapshotMinute,encodeMs,applyMs,motionApplyMs,maxMotionApplyMs,motionPackets,changedNodes,newEvents}=metrics;
+  return {lastUpdateMs,maxUpdateMs,maxUpdateMinute,maxUpdateProfile,averageUpdateMs,maxSnapshotMs,maxSnapshotMinute,encodeMs,applyMs,motionApplyMs,maxMotionApplyMs,motionPackets,changedNodes,newEvents};
 }
 
 

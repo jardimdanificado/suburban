@@ -64,7 +64,7 @@ import { CityLighting } from './city_lighting.js';
 import { TILE_WATER } from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import { CityCurrency, CURRENCY_RULES, ensureExternalAccount } from './city_currency.js';
 
-import { CityHousing, HOUSING_RULES } from './city_housing.js?v=econ-fix-7';
+import { CityHousing, HOUSING_RULES } from './city_housing.js?v=housing-reconcile-1';
 import { CitySanitation } from './city_sanitation.js?v=ff2-speed-2';
 import { CityLife } from './city_life.js?v=shared-crossings-1';
 import { CityWorkMeals } from './city_work_meals.js?v=wardrobe-expansion-1';

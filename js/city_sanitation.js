@@ -1,6 +1,6 @@
 import {activityRoomReady} from './city_interiors.js?v=citizen-access-1';
 import { inventoryFree } from './city_inventory.js';
-import { HOUSING_TYPES } from './city_housing.js?v=ff2-speed-2';
+import { HOUSING_TYPES } from './city_housing.js?v=housing-reconcile-1';
 import {reducedCadence} from './city_fast_forward.js';
 export const SANITATION_RULES = { dirtPerUse: 6, freeCleaningInterval: 0, paidCleaningInterval: 180, privateCleaningInterval: 1440, bathroomCleaningLabor:12, fecesCleaningBaseLabor:8, fecesCleaningExtraLabor:4, cleaningPrice: 400, usePrice: 300, wastePerUse: 1, wasteToStone: 2 };
 const clamp = n => Math.max(0, Math.min(100, n));

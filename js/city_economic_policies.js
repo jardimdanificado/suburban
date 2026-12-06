@@ -1,4 +1,5 @@
 import {ensureExternalAccount} from './city_currency.js';
+import {CityBank} from './city_bank.js?v=econ-fix-7';
 const spec=(label,value,min,max,step,group,description)=>Object.freeze({label,default:value,min,max,step,group,description});
 // Annual taxes accrue over 360 simulation days. Monetary values are cents at initial prices.
 export const ECONOMIC_POLICIES=Object.freeze({
@@ -56,13 +57,17 @@ export function recordEconomicIncome(city,from,to,amount,reason){
 }
 export function collectEconomicTaxes(city){
  const fiscal=city.fiscal;if(fiscal.lastEconomicTaxDay===city.day)return;fiscal.lastEconomicTaxDay=city.day;fiscal.taxDebts??={};
+ const loanDebt=new Map();for(const l of city.bank.loans){if(['paid','written-off','foreclosed'].includes(l.status)||l.clientId!==l.clientId)continue;const previous=loanDebt.has(l.clientId)?loanDebt.get(l.clientId):0;loanDebt.set(l.clientId,previous+l.remaining+(l.interest||0));}
+ const debtFor=accountId=>loanDebt.has(accountId)?loanDebt.get(accountId):0,standardSavings=city.bank.savings===CityBank.prototype.savings&&Object.getPrototypeOf(city.bank)===CityBank.prototype,savingsByClient=new Map();
+ if(standardSavings)for(const d of city.bank.deposits.values()){if(d.clientId!==d.clientId)continue;const previous=savingsByClient.has(d.clientId)?savingsByClient.get(d.clientId):0;savingsByClient.set(d.clientId,previous+d.balance);}
+ const savingsFor=accountId=>standardSavings?(savingsByClient.has(accountId)?savingsByClient.get(accountId):0):city.bank.savings(accountId);
  const people=city.citizens.filter(c=>!c.entity.destroyed&&city.society.isAdult(c)),assets=new Map(people.map(c=>[c.accountId,{property:0,vacant:0,land:0,vehicles:0,equity:0}]));
  for(const u of city.units.values()){const a=assets.get(u.ownerId);if(!a)continue;a.property+=u.price||0;if(!u.tenantId&&!u.occupantId)a.vacant+=u.price||0;}
  for(const p of city.development.plots){const a=assets.get(p.ownerId);if(a&&!p.buildingId&&!p.projectId)a.land+=p.price||0;}
  for(const v of city.vehicles?.units?.values?.()||[]){const a=assets.get(v.ownerAccountId);if(a&&v.active&&!v.scrapped)a.vehicles+=(v.purchasePrice||v.ownershipHistory?.findLast(row=>row.price>0)?.price||city.economy.goods[v.good]?.price||city.currency.price(30000))*Math.max(.2,(v.condition??100)/100);}
- for(const b of city.economy.businesses){const value=Math.max(0,b.balance||0)+b.units.reduce((n,u)=>n+(u.ownerId===b.accountId?u.price||0:0),0)+Object.entries(b.inventory||{}).reduce((n,[g,q])=>n+Math.max(0,q)*(city.economy.goods[g]?.price||0),0)-city.bank.loans.filter(l=>l.clientId===b.accountId&&!['paid','written-off','foreclosed'].includes(l.status)).reduce((n,l)=>n+l.remaining+(l.interest||0),0);for(const s of b.equityShares||[{accountId:b.ownerId?`citizen:${b.ownerId}`:'treasury',points:10000}]){const a=assets.get(s.accountId);if(a)a.equity+=Math.max(0,value)*s.points/10000;}}
+ for(const b of city.economy.businesses){const value=Math.max(0,b.balance||0)+b.units.reduce((n,u)=>n+(u.ownerId===b.accountId?u.price||0:0),0)+Object.entries(b.inventory||{}).reduce((n,[g,q])=>n+Math.max(0,q)*(city.economy.goods[g]?.price||0),0)-debtFor(b.accountId);for(const s of b.equityShares||[{accountId:b.ownerId?`citizen:${b.ownerId}`:'treasury',points:10000}]){const a=assets.get(s.accountId);if(a)a.equity+=Math.max(0,value)*s.points/10000;}}
  for(const c of people){
-  const a=assets.get(c.accountId),income=c.fiscalIncome||{income:0,dividends:0,rent:0,inheritance:0},home=city.housing.home(c),ownsHome=home&&city.housing.units(home).every(u=>u.ownerId===c.accountId),debt=city.bank.loans.filter(l=>l.clientId===c.accountId&&!['paid','written-off','foreclosed'].includes(l.status)).reduce((n,l)=>n+l.remaining+(l.interest||0),0),wealth=c.balance+city.bank.savings(c.accountId)+a.property+a.land+a.vehicles+a.equity-debt;
+  const a=assets.get(c.accountId),income=c.fiscalIncome||{income:0,dividends:0,rent:0,inheritance:0},home=city.housing.home(c),ownsHome=home&&city.housing.units(home).every(u=>u.ownerId===c.accountId),debt=debtFor(c.accountId),wealth=c.balance+savingsFor(c.accountId)+a.property+a.land+a.vehicles+a.equity-debt;
   const credit=c.taxPaidToday||0,withholding=income.dividends*economicPolicy(city,'dividendRate')+income.rent*economicPolicy(city,'rentIncomeRate'),assessments={
    wealth:Math.max(0,wealth-city.currency.price(economicPolicy(city,'wealthExemption')))*economicPolicy(city,'wealthRate')/360,
    property:Math.max(0,a.property-(ownsHome?city.currency.price(economicPolicy(city,'homeExemption')):0)+a.vacant*(economicPolicy(city,'vacantPropertyMultiplier')-1))*economicPolicy(city,'propertyRate')/360,

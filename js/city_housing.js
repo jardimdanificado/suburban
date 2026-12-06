@@ -378,12 +378,16 @@ export class CityHousing {
   }
   reconcile() {
     if(this.rentPolicyVersion!==2){for(const home of this.homes.values()){const b=this.city.building(home.buildingId);if(!b||!HOUSING_TYPES.includes(b.type))continue;const cap=this.city.currency.price(HOUSING_RULES.roomRent*(b.type==='luxury_housing'?2:1));for(const unit of this.units(home))if(unit.rent>cap){unit.rent=cap;unit.arrears=0;unit.missedDays=0;}}this.rentPolicyVersion=2;}
-    for (const [id, h] of this.homes) if (!this.city.building(h.buildingId)) this.homes.delete(id);
+    const homesByBuilding=new Map();
+    for(const [id,home] of this.homes){
+      if(!this.city.building(home.buildingId)){this.homes.delete(id);continue;}
+      let homes=homesByBuilding.get(home.buildingId);if(!homes)homesByBuilding.set(home.buildingId,homes=[]);homes.push(home);
+    }
     for(const b of this.city.buildings)if(b.type==='super_popular_housing'&&b.units.length){
       const bathroom=b.units.find(u=>u.id===b.sharedBathroomUnitId&&u.roomType==='bathroom')||b.units.filter(u=>u.roomType==='bathroom').sort((a,b)=>a.z-b.z)[0];
       if(!bathroom)continue;b.sharedBathroomUnitId=bathroom.id;
       for(const u of b.units)if(u.roomType==='bathroom'&&u!==bathroom){u.roomType='bedroom';configureRoomWindow(b,u);b.layoutRevision=(b.layoutRevision||0)+1;this.city.sanitation.removeFacility(`toilet:${u.id}`);}
-      const homes=[...this.homes.values()].filter(h=>h.buildingId===b.id);for(const h of homes)h.bathroomUnitId=bathroom.id;
+      const homes=homesByBuilding.get(b.id)||[];for(const h of homes)h.bathroomUnitId=bathroom.id;
       const facility=this.city.sanitation.facilities.get(`toilet:${bathroom.id}`);if(facility)this.city.sanitation.updateFacilityHomeIds(facility,homes.map(h=>h.id));
     }
     if(this.sharedRoomHousingVersion!==1)this.migrateSharedRooms();

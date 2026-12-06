@@ -36,7 +36,7 @@ import { CityWelfare } from './city_welfare.js';
 import { CityBank } from './city_bank.js?v=econ-fix-7';
 import { CityLighting } from './city_lighting.js';
 import { CityCurrency } from './city_currency.js';
-import { CityHousing } from './city_housing.js?v=econ-fix-7';
+import { CityHousing } from './city_housing.js?v=housing-reconcile-1';
 import { CitySanitation } from './city_sanitation.js?v=ff2-speed-2';
 import { CityLife } from './city_life.js?v=shared-crossings-1';
 import { CityWorkMeals } from './city_work_meals.js?v=wardrobe-expansion-1';

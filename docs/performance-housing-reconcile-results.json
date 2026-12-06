@@ -1,0 +1,56 @@
+{
+  "scenario": {
+    "buildingCount": 128,
+    "homesPerBuilding": 64,
+    "homeCount": 8192,
+    "rounds": 3,
+    "warmupPerVariant": 1
+  },
+  "checksumMatches": true,
+  "results": [
+    {
+      "name": "baseline",
+      "root": "/home/jardel/.hermes/cache/scratch/suburban-perf-before",
+      "samples": [
+        {
+          "ms": 146.1879100000001,
+          "homeVisits": 1056768,
+          "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+        },
+        {
+          "ms": 146.13154800000007,
+          "homeVisits": 1056768,
+          "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+        },
+        {
+          "ms": 109.6800780000001,
+          "homeVisits": 1056768,
+          "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+        }
+      ],
+      "medianMs": 146.13154800000007
+    },
+    {
+      "name": "candidate",
+      "root": "/home/jardel/repos/suburban",
+      "samples": [
+        {
+          "ms": 10.227202000000034,
+          "homeVisits": 8192,
+          "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+        },
+        {
+          "ms": 11.765245999999934,
+          "homeVisits": 8192,
+          "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+        },
+        {
+          "ms": 1.8825710000000981,
+          "homeVisits": 8192,
+          "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+        }
+      ],
+      "medianMs": 10.227202000000034
+    }
+  ]
+}

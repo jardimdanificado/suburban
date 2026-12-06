@@ -1,0 +1,129 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CitySimulationBridge,sampleCitizenMotion} from '../js/city_sim_bridge.js';
+import {queueMotion,sampleRoundedMotion,MOTION_BUFFER_MS} from '../js/city_motion.js';
+import {TILE_FLOOR} from '../js/world_gen.js';
+
+function fixture(population=1){
+ const citizens=Array.from({length:population},(_,i)=>({id:i+1,needs:{},path:[],entity:{x:10.5,y:10.5}}));
+ const byId=new Map(citizens.map(c=>[c.id,c])),counts={collision:0,passes:0,lookups:0};
+ const iterator=citizens[Symbol.iterator].bind(citizens);
+ citizens[Symbol.iterator]=()=>{counts.passes++;return iterator();};
+ const grid=new Uint8Array(32*32);
+ const city={citizens,world:{width:32,height:32,revision:1,getTile:()=>TILE_FLOOR},occupied:new Set(),obstacleRevision:1,
+  society:{citizen(id){counts.lookups++;return byId.get(id);}},vehicles:{units:new Map()},
+  _ensureBlockedGrid(){counts.collision++;return grid;}};
+ const bridge=new CitySimulationBridge({city,entities:citizens.map(c=>c.entity),nextId:population+1,time:{paused:false},changed(){},notice(){}});
+ for(const c of citizens)bridge.motionSamples.set(c.id,{id:c.id,citizen:c,entity:c.entity,city,from:{...c.entity},to:{...c.entity}});
+ const positions=new Float64Array(population*4);
+ citizens.forEach((c,i)=>positions.set([c.id,c.entity.x,c.entity.y,0],i*4));
+ return{city,bridge,counts,packet:{positions,tick:0,elapsed:0}};
+}
+
+test('unchanged citizens retire from frame interpolation without querying collision grids',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,counts,packet}=fixture(1024);
+ for(let i=0;i<30;i++){
+  now+=100;bridge.receiveMotion(packet);bridge.interpolate(now+16);
+  assert.equal(bridge.motion.size,0,'stationary people must not stay scheduled between packets');
+ }
+ assert.equal(counts.collision,0,'an unchanged position does not need a walkability search');
+ for(const sample of bridge.motionSamples.values())assert.ok(sample.points.length<=2,'idle history stays bounded');
+});
+
+test('idle retirement preserves buffered departures, corners, stops and restarts',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,packet,city}=fixture(),entity=city.citizens[0].entity;
+ const reference={entity:{...entity},to:{...entity}};
+ for(let tick=0;tick<100;tick++){
+  const x=tick<30?10.5:tick<40?10.5+(tick-29)*.1:tick<70?11.5:11.5+(tick-69)*.1;
+  const y=tick<35?10.5:tick<45?10.5+(tick-34)*.1:11.5;
+  now=1000+tick*100;packet.positions.set([1,x,y,Number(tick>=30&&tick<45||tick>=70)]);
+  bridge.receiveMotion(packet);queueMotion(reference,x,y,now);
+  for(let frame=0;frame<100;frame+=10){
+   bridge.interpolate(now+frame);sampleRoundedMotion(reference,now+frame);
+   assert.ok(Math.abs(entity.x-reference.entity.x)<1e-12,`x differs at ${tick}:${frame}`);
+   assert.ok(Math.abs(entity.y-reference.entity.y)<1e-12,`y differs at ${tick}:${frame}`);
+  }
+ }
+ bridge.interpolate(now+1000);sampleRoundedMotion(reference,now+1000);
+ assert.deepEqual(entity,reference.entity);
+});
+
+test('compact packets apply citizen poses once before sampling the new movement',()=>{
+ const {bridge,counts,packet,city}=fixture(12);
+ packet.boatRiders=Float64Array.from(city.citizens.flatMap(c=>[c.id,0,0]));
+ packet.boatTows=new Float64Array();packet.fishing=new Float64Array();packet.benchSeats=[];
+ counts.passes=0;counts.lookups=0;bridge.receiveMotion(packet);
+ assert.equal(counts.passes,3,'tow, fishing and bench cleanup each need only one population pass');
+ assert.equal(counts.lookups,12,'boat membership must be applied only once');
+});
+
+test('indoor packets retain only the current pose instead of an unconsumed route',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,packet,city}=fixture(),c=city.citizens[0];
+ c.indoorLocation={buildingId:2,position:{x:10.5,y:10.5,z:0}};
+ for(let tick=0;tick<1000;tick++){
+  now+=100;const x=10.5+tick%4*.1,z=tick%3*.2;
+  packet.positions.set([1,x,10.5,0]);packet.inside=Float64Array.of(1,x,10.5,z);
+  bridge.receiveMotion(packet);bridge.interpolate(now+16);
+  assert.deepEqual(c._renderIndoorPosition,{x,y:10.5,z});
+  assert.ok((bridge.interiorMotion.get(1).points?.length||0)<=2,'indoor rendering consumes the latest pose immediately');
+  assert.ok((bridge.motionSamples.get(1).points?.length||0)<=2,'the outdoor queue is not active while indoors');
+ }
+});
+
+test('motion application exposes its own cost independently of the frame profiler',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,packet,city}=fixture();city.profileDiagnostics=true;
+ t.mock.method(bridge,'applyAnimalPositions',()=>{now+=7;});
+ bridge.receiveMotion(packet);
+ assert.equal(bridge.metrics?.motionApplyMs,7);
+ assert.equal(bridge.metrics?.maxMotionApplyMs,7);
+ assert.equal(bridge.metrics?.motionPackets,1);
+ t.mock.method(bridge,'applyAnimalPositions',()=>{now+=2;});
+ bridge.receiveMotion(packet);
+ assert.equal(bridge.metrics.motionApplyMs,2);assert.equal(bridge.metrics.maxMotionApplyMs,7);
+ assert.equal(bridge.metrics.motionPackets,2);
+});
+
+test('one pose application preserves boarding, seating, fishing and their cleanup',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,packet,city}=fixture(3),[rider,seated,fisher]=city.citizens;
+ const boat={id:7,boatClass:'launch',entity:{x:10.5,y:10.5},passengerIds:[]};
+ city.vehicles.units.set(7,boat);
+ seated.indoorLocation={buildingId:2,position:{x:10.5,y:10.5,z:0}};
+ packet.boatRiders=Float64Array.of(1,7,2,2,0,0,3,0,0);
+ packet.boatTows=new Float64Array();packet.fishing=Float64Array.of(3,1,0,12,13,1,0,19);
+ packet.benchSeats=[{id:2,use:{id:'bench:9:0',type:'bench',posePoint:{x:10.5,y:10.5,z:.1}},facing:{x:11,y:10.5}}];
+ packet.vehicles=Float64Array.of(7,15,16,0,0);
+ bridge.receiveMotion(packet);bridge.interpolate(now+16);
+ assert.equal(rider.boatVehicleId,7);assert.deepEqual(rider.entity,boat.entity);
+ assert.equal(seated.seated,true);assert.equal(seated.indoorLocation,null);assert.equal(seated.furnitureUse.id,'bench:9:0');
+ assert.deepEqual(fisher.fishingPose,{chair:true,boat:false,water:{x:12,y:13},salinity:'salt',zone:'shore'});
+ now+=100;packet.boatRiders=Float64Array.of(1,0,0,2,0,0,3,0,0);packet.benchSeats=[];packet.fishing=new Float64Array();packet.vehicles=Float64Array.of(7,30,30,0,0);
+ bridge.receiveMotion(packet);bridge.interpolate(now+1000);
+ assert.equal(rider.boatVehicleId,null);assert.notDeepEqual(rider.entity,boat.entity);
+ assert.equal(seated.seated,false);assert.equal(seated.furnitureUse,null);assert.equal(fisher.fishingPose,null);
+});
+
+test('paused snapshots, teleports and player input still snap to the authoritative point',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,packet,city}=fixture(),c=city.citizens[0];
+ bridge.receiveMotion(packet);
+ for(const mode of ['paused','teleport','player']){
+  bridge.time.paused=mode==='paused';c.playerControlled=mode==='player';now+=100;
+  const x=mode==='teleport'?28.5:mode==='player'?28.6:20.5;packet.positions.set([1,x,10.5,1]);
+  bridge.receiveMotion(packet);
+  assert.deepEqual(c.entity,{x,y:10.5});assert.equal(bridge.motion.size,0);
+ }
+});
+
+test('stationary early exit never discards pending travel or blocked recovery',()=>{
+ const world={revision:1,getTile:()=>TILE_FLOOR},sample={entity:{x:10.5,y:10.5},to:{}};
+ queueMotion(sample,10.5,10.5,1000);queueMotion(sample,11.5,10.5,1100);queueMotion(sample,10.5,10.5,1200);
+ assert.equal(sampleCitizenMotion(world,sample,1050+MOTION_BUFFER_MS),false);
+ assert.equal(sample.entity.x,11);
+ sample.entity.x=9.5;sample.points=[{x:10.5,y:10.5,at:1000},{x:10.5,y:10.5,at:1100}];
+ assert.equal(sampleCitizenMotion(world,sample,1500),true);assert.equal(sample.entity.x,10.5);
+});

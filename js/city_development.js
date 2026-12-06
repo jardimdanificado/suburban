@@ -7,7 +7,7 @@ import {OFFICE_ONLY_TYPES} from './city_offices.js?v=office-demand-rollout-1';
 import {outdoorCellReady,activityRoomReady,finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
 import {findPublicBuildingSite,acquirePublicBuildingSite} from './city_public_land.js?v=econ-fix-7';
 import {INDUSTRIES} from './city_industries.js';
-import {floorCells} from './city_housing.js?v=econ-fix-7';
+import {floorCells} from './city_housing.js?v=housing-reconcile-1';
 import {MAX_BUILDING_SIDE,automaticBuildingSize,MIN_PLOT_CELLS} from './city_building_geometry.js';
 import { chooseBuildingSite, inspectBuildingSite, findTerrainPath, flatSiteLevel, tileAt, tileHeight, canStep, ROAD_TILES, PAVED_ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, pavePath, roadFor, wearRoad, isRoadAt } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { initializeInventory, inventoryFree } from './city_inventory.js';

@@ -1,0 +1,147 @@
+{
+  "baselineCommit": "3dac4fe962d930566a0f562777f4cd9222e7e2d5",
+  "nodeVersion": "v24.21.0",
+  "housing": {
+    "scenario": {
+      "buildingCount": 128,
+      "homesPerBuilding": 64,
+      "homeCount": 8192,
+      "rounds": 3,
+      "warmupPerVariant": 1
+    },
+    "checksumMatches": true,
+    "results": [
+      {
+        "name": "baseline",
+        "root": "/home/jardel/.hermes/cache/scratch/suburban-perf-before",
+        "samples": [
+          {
+            "ms": 153.08752600000003,
+            "homeVisits": 1056768,
+            "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+          },
+          {
+            "ms": 121.28734299999996,
+            "homeVisits": 1056768,
+            "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+          },
+          {
+            "ms": 139.65007100000003,
+            "homeVisits": 1056768,
+            "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+          }
+        ],
+        "medianMs": 139.65007100000003
+      },
+      {
+        "name": "candidate",
+        "root": "/home/jardel/repos/suburban",
+        "samples": [
+          {
+            "ms": 10.506008000000065,
+            "homeVisits": 8192,
+            "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+          },
+          {
+            "ms": 10.77168400000005,
+            "homeVisits": 8192,
+            "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+          },
+          {
+            "ms": 2.116747999999916,
+            "homeVisits": 8192,
+            "checksum": "611954d23ba02c678d5e12c8ab14d60b637dbd45adbe6f8fbf1a245444941593"
+          }
+        ],
+        "medianMs": 10.506008000000065
+      }
+    ]
+  },
+  "economicTaxes": {
+    "mode": "real-tax-collector-synthetic-ledgers",
+    "fixture": "CitySimulation starter entities with explicitly synthetic loan/deposit records",
+    "baseline": "/home/jardel/.hermes/cache/scratch/suburban-perf-before",
+    "current": "/home/jardel/repos/suburban/",
+    "population": 1024,
+    "adultTaxpayers": 924,
+    "businesses": 6,
+    "loans": 8192,
+    "deposits": 1024,
+    "trials": 3,
+    "estimatedLegacyLedgerRowReads": {
+      "loans": 7618560,
+      "deposits": 946176
+    },
+    "expectedSinglePassLedgerRowReads": {
+      "loans": 8192,
+      "deposits": 1024
+    },
+    "meanElapsedMs": {
+      "before": 298.93549399999966,
+      "after": 20.941080999999638
+    },
+    "meanThreadCpuMs": {
+      "before": 298.632,
+      "after": 21.326
+    },
+    "checksum": "990cf3dcfa77119dd9f927f76f64b768c56e37679f0a998d0fc269edb1168de0",
+    "checksumsMatch": true,
+    "samples": [
+      {
+        "before": {
+          "elapsedMs": 368.0881909999998,
+          "threadCpuMs": 367.959,
+          "checksum": "990cf3dcfa77119dd9f927f76f64b768c56e37679f0a998d0fc269edb1168de0"
+        },
+        "after": {
+          "elapsedMs": 24.929760999999417,
+          "threadCpuMs": 24.984,
+          "checksum": "990cf3dcfa77119dd9f927f76f64b768c56e37679f0a998d0fc269edb1168de0"
+        }
+      },
+      {
+        "after": {
+          "elapsedMs": 20.09164899999996,
+          "threadCpuMs": 20.997,
+          "checksum": "990cf3dcfa77119dd9f927f76f64b768c56e37679f0a998d0fc269edb1168de0"
+        },
+        "before": {
+          "elapsedMs": 321.41831999999886,
+          "threadCpuMs": 320.979,
+          "checksum": "990cf3dcfa77119dd9f927f76f64b768c56e37679f0a998d0fc269edb1168de0"
+        }
+      },
+      {
+        "before": {
+          "elapsedMs": 207.29997100000037,
+          "threadCpuMs": 206.958,
+          "checksum": "990cf3dcfa77119dd9f927f76f64b768c56e37679f0a998d0fc269edb1168de0"
+        },
+        "after": {
+          "elapsedMs": 17.801832999999533,
+          "threadCpuMs": 17.997,
+          "checksum": "990cf3dcfa77119dd9f927f76f64b768c56e37679f0a998d0fc269edb1168de0"
+        }
+      }
+    ]
+  },
+  "motionResultsFile": "performance-motion-receive-results.json",
+  "browserSmoke": {
+    "mode": "2d",
+    "seed": 1337,
+    "population": 64,
+    "mapSize": 128,
+    "observedMinute": 550,
+    "motionApplyMs": 1.7999999970197678,
+    "maxMotionApplyMs": 6.5999999940395355,
+    "motionPackets": 123,
+    "errors": [],
+    "scope": "Integration/metric visibility only, not before/after FPS or pixel parity"
+  },
+  "baselineSuite": {
+    "tests": 1924,
+    "pass": 1725,
+    "fail": 197,
+    "skipped": 2
+  }
+}

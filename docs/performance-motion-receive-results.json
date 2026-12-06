@@ -1,0 +1,370 @@
+[
+  {
+    "root": "/home/jardel/.hermes/cache/scratch/suburban-perf-before",
+    "population": 1024,
+    "framesPerPacket": 6,
+    "results": [
+      {
+        "scenario": "idle",
+        "moving": 0,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 814.5430649999996,
+        "frameMs": 1512.835171999993,
+        "totalMs": 2327.3782369999926,
+        "p50": 3.5401130000000194,
+        "p95": 5.605457999999999,
+        "max": 28.12471699999969,
+        "counts": {
+          "passes": 3600,
+          "lookups": 1228800,
+          "collision": 4915200
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "4e275dd225dc33be0d01daa98e156327726505cb9c6159558f8ee38fa3f995bd"
+      },
+      {
+        "scenario": "mixed",
+        "moving": 0.25,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 927.646502999989,
+        "frameMs": 1644.6814820000036,
+        "totalMs": 2572.3279849999926,
+        "p50": 3.9215860000003886,
+        "p95": 6.040708999999879,
+        "max": 31.310386000000108,
+        "counts": {
+          "passes": 3600,
+          "lookups": 1228800,
+          "collision": 4915200
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "fab58d9dd3cf0a64b554683f6970eb9f3560abda6eb625f365ab9b0121637047"
+      },
+      {
+        "scenario": "moving",
+        "moving": 1,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 913.2964070000098,
+        "frameMs": 1567.5292739999995,
+        "totalMs": 2480.8256810000094,
+        "p50": 3.7944750000006024,
+        "p95": 4.742081000000326,
+        "max": 34.61192099999971,
+        "counts": {
+          "passes": 3600,
+          "lookups": 1228800,
+          "collision": 4915200
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "985f0f094ef1770e8fc0c0c59c60afccd45e36806f2c37cb6fa259ff3e41aa8b"
+      },
+      {
+        "scenario": "indoors",
+        "moving": 1,
+        "indoors": true,
+        "packets": 600,
+        "receiveMs": 1387.9170839999733,
+        "frameMs": 314.74793199999476,
+        "totalMs": 1702.665015999968,
+        "p50": 2.1292499999999563,
+        "p95": 3.3874399999986053,
+        "max": 254.53604500000074,
+        "counts": {
+          "passes": 3600,
+          "lookups": 1843200,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 701,
+        "maxIndoorPoints": 701,
+        "checksum": "f674053f457e363e3f3bc4fc0966940a411a3f926ddbd2c18364ca424e64a985"
+      }
+    ],
+    "version": "before"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "population": 1024,
+    "framesPerPacket": 6,
+    "results": [
+      {
+        "scenario": "idle",
+        "moving": 0,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 356.5511210000018,
+        "frameMs": 2.980186999999205,
+        "totalMs": 359.531308000001,
+        "p50": 0.561104000000114,
+        "p95": 0.8273389999999381,
+        "max": 1.4265069999999014,
+        "counts": {
+          "passes": 1800,
+          "lookups": 614400,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "4e275dd225dc33be0d01daa98e156327726505cb9c6159558f8ee38fa3f995bd"
+      },
+      {
+        "scenario": "mixed",
+        "moving": 0.25,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 532.5886910000013,
+        "frameMs": 407.13250800000856,
+        "totalMs": 939.7211990000098,
+        "p50": 1.4923670000002858,
+        "p95": 2.2321260000001075,
+        "max": 2.5897830000003523,
+        "counts": {
+          "passes": 1800,
+          "lookups": 614400,
+          "collision": 1228800
+        },
+        "activeCitizens": 256,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "fab58d9dd3cf0a64b554683f6970eb9f3560abda6eb625f365ab9b0121637047"
+      },
+      {
+        "scenario": "moving",
+        "moving": 1,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 857.568197999999,
+        "frameMs": 1636.8744910000155,
+        "totalMs": 2494.4426890000145,
+        "p50": 3.8438520000008793,
+        "p95": 5.23599699999977,
+        "max": 32.353533999999854,
+        "counts": {
+          "passes": 1800,
+          "lookups": 614400,
+          "collision": 4915200
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "985f0f094ef1770e8fc0c0c59c60afccd45e36806f2c37cb6fa259ff3e41aa8b"
+      },
+      {
+        "scenario": "indoors",
+        "moving": 1,
+        "indoors": true,
+        "packets": 600,
+        "receiveMs": 910.5425899999918,
+        "frameMs": 316.1870680000129,
+        "totalMs": 1226.7296580000047,
+        "p50": 1.8786589999999705,
+        "p95": 3.270944999999301,
+        "max": 8.790568000000349,
+        "counts": {
+          "passes": 1800,
+          "lookups": 1228800,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "f674053f457e363e3f3bc4fc0966940a411a3f926ddbd2c18364ca424e64a985"
+      }
+    ],
+    "version": "after"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "population": 1024,
+    "framesPerPacket": 6,
+    "results": [
+      {
+        "scenario": "idle",
+        "moving": 0,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 323.84487300000103,
+        "frameMs": 2.5077949999991915,
+        "totalMs": 326.3526680000002,
+        "p50": 0.5318409999999858,
+        "p95": 0.6051750000001448,
+        "max": 1.2295550000001185,
+        "counts": {
+          "passes": 1800,
+          "lookups": 614400,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "4e275dd225dc33be0d01daa98e156327726505cb9c6159558f8ee38fa3f995bd"
+      },
+      {
+        "scenario": "mixed",
+        "moving": 0.25,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 498.9544700000033,
+        "frameMs": 384.9197259999978,
+        "totalMs": 883.8741960000011,
+        "p50": 1.4258780000000115,
+        "p95": 1.7063610000000153,
+        "max": 2.5594719999999143,
+        "counts": {
+          "passes": 1800,
+          "lookups": 614400,
+          "collision": 1228800
+        },
+        "activeCitizens": 256,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "fab58d9dd3cf0a64b554683f6970eb9f3560abda6eb625f365ab9b0121637047"
+      },
+      {
+        "scenario": "moving",
+        "moving": 1,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 839.1199239999905,
+        "frameMs": 1911.752574000002,
+        "totalMs": 2750.8724979999924,
+        "p50": 4.340352999999595,
+        "p95": 5.474924999999985,
+        "max": 34.15481099999943,
+        "counts": {
+          "passes": 1800,
+          "lookups": 614400,
+          "collision": 4915200
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "985f0f094ef1770e8fc0c0c59c60afccd45e36806f2c37cb6fa259ff3e41aa8b"
+      },
+      {
+        "scenario": "indoors",
+        "moving": 1,
+        "indoors": true,
+        "packets": 600,
+        "receiveMs": 858.0948740000067,
+        "frameMs": 465.65214500000275,
+        "totalMs": 1323.7470190000095,
+        "p50": 2.082875000000058,
+        "p95": 3.483820999999807,
+        "max": 8.445133000000169,
+        "counts": {
+          "passes": 1800,
+          "lookups": 1228800,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "f674053f457e363e3f3bc4fc0966940a411a3f926ddbd2c18364ca424e64a985"
+      }
+    ],
+    "version": "after"
+  },
+  {
+    "root": "/home/jardel/.hermes/cache/scratch/suburban-perf-before",
+    "population": 1024,
+    "framesPerPacket": 6,
+    "results": [
+      {
+        "scenario": "idle",
+        "moving": 0,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 783.2791879999972,
+        "frameMs": 1516.1791170000015,
+        "totalMs": 2299.4583049999987,
+        "p50": 3.489827000000332,
+        "p95": 5.594423000000006,
+        "max": 30.026773999999932,
+        "counts": {
+          "passes": 3600,
+          "lookups": 1228800,
+          "collision": 4915200
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "4e275dd225dc33be0d01daa98e156327726505cb9c6159558f8ee38fa3f995bd"
+      },
+      {
+        "scenario": "mixed",
+        "moving": 0.25,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 939.4713669999992,
+        "frameMs": 1493.2512160000078,
+        "totalMs": 2432.722583000007,
+        "p50": 3.8611030000001847,
+        "p95": 4.419273999999859,
+        "max": 32.13870299999962,
+        "counts": {
+          "passes": 3600,
+          "lookups": 1228800,
+          "collision": 4915200
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "fab58d9dd3cf0a64b554683f6970eb9f3560abda6eb625f365ab9b0121637047"
+      },
+      {
+        "scenario": "moving",
+        "moving": 1,
+        "indoors": false,
+        "packets": 600,
+        "receiveMs": 1142.0018440000067,
+        "frameMs": 1776.8078859999741,
+        "totalMs": 2918.809729999981,
+        "p50": 4.5331850000002305,
+        "p95": 6.068924000000152,
+        "max": 43.422043999999914,
+        "counts": {
+          "passes": 3600,
+          "lookups": 1228800,
+          "collision": 4915200
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "985f0f094ef1770e8fc0c0c59c60afccd45e36806f2c37cb6fa259ff3e41aa8b"
+      },
+      {
+        "scenario": "indoors",
+        "moving": 1,
+        "indoors": true,
+        "packets": 600,
+        "receiveMs": 1135.9556119999743,
+        "frameMs": 338.4480429999876,
+        "totalMs": 1474.4036549999619,
+        "p50": 2.0372000000006665,
+        "p95": 2.8240999999998166,
+        "max": 110.83888399999887,
+        "counts": {
+          "passes": 3600,
+          "lookups": 1843200,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 701,
+        "maxIndoorPoints": 701,
+        "checksum": "f674053f457e363e3f3bc4fc0966940a411a3f926ddbd2c18364ca424e64a985"
+      }
+    ],
+    "version": "before"
+  }
+]
