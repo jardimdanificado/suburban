@@ -1,0 +1,177 @@
+{
+  "date": "2026-12-06",
+  "baseline": "d3282e106dd0a66f40411d7794601377361cdbd3",
+  "environment": {
+    "node": "v24.21.0",
+    "platform": "Linux",
+    "architecture": "x86_64"
+  },
+  "workerCommands": {
+    "fixture": "Actual worker command handlers, structuredClone transfer, CityStateGraph mirror apply; paused city; stubbed interval and catalogue warmup timers",
+    "population": 1024,
+    "seed": 1337,
+    "mapSize": 128,
+    "rounds": 8,
+    "commandsPerRun": 32,
+    "virtualPollIntervalMs": 2000,
+    "order": [
+      "before",
+      "after",
+      "after",
+      "before"
+    ],
+    "initializationAndFinalExportExcluded": true,
+    "means": {
+      "before": {
+        "ms": 4807.899052500001,
+        "threadCpuMs": 4769.117,
+        "encodeMs": 4631.459906,
+        "cloneMs": 6.501490999999987,
+        "applyMs": 83.14761349999799,
+        "encodes": 32.0,
+        "states": 32.0,
+        "changedNodes": 0.0
+      },
+      "after": {
+        "ms": 0.49269500000013977,
+        "threadCpuMs": 0.0,
+        "encodeMs": 0.0,
+        "cloneMs": 0.20048149999956877,
+        "applyMs": 0.0,
+        "encodes": 0.0,
+        "states": 0.0,
+        "changedNodes": 0.0
+      }
+    },
+    "stateHashesMatch": true,
+    "responseHashesMatch": true,
+    "samples": [
+      {
+        "root": "/tmp/suburban-structural9/before",
+        "population": 1024,
+        "rounds": 8,
+        "commands": 32,
+        "ms": 3160.8472389999997,
+        "threadCpuMs": 3153.672,
+        "encodes": 32,
+        "states": 32,
+        "changedNodes": 0,
+        "encodeMs": 3041.1154720000004,
+        "cloneMs": 4.4472810000006575,
+        "applyMs": 55.94733399999859,
+        "responseHash": "22e76ef42afa0ce87d62c8a3b3af94c4ebf024bd98fab5634ffe98087173e89b",
+        "stateHash": "4864162aa7fabfb0f4d154a3d4edf07e1fcc0bc196cf11c6826b932fa4b2d6f5",
+        "endMinute": 480,
+        "waitingStatus": "loading",
+        "variant": "before"
+      },
+      {
+        "root": "/home/jardel/repos/suburban",
+        "population": 1024,
+        "rounds": 8,
+        "commands": 32,
+        "ms": 0.5112380000000485,
+        "threadCpuMs": 0,
+        "encodes": 0,
+        "states": 0,
+        "changedNodes": 0,
+        "encodeMs": 0,
+        "cloneMs": 0.20449499999949694,
+        "applyMs": 0,
+        "responseHash": "22e76ef42afa0ce87d62c8a3b3af94c4ebf024bd98fab5634ffe98087173e89b",
+        "stateHash": "4864162aa7fabfb0f4d154a3d4edf07e1fcc0bc196cf11c6826b932fa4b2d6f5",
+        "endMinute": 480,
+        "waitingStatus": "loading",
+        "variant": "after"
+      },
+      {
+        "root": "/home/jardel/repos/suburban",
+        "population": 1024,
+        "rounds": 8,
+        "commands": 32,
+        "ms": 0.47415200000023106,
+        "threadCpuMs": 0,
+        "encodes": 0,
+        "states": 0,
+        "changedNodes": 0,
+        "encodeMs": 0,
+        "cloneMs": 0.1964679999996406,
+        "applyMs": 0,
+        "responseHash": "22e76ef42afa0ce87d62c8a3b3af94c4ebf024bd98fab5634ffe98087173e89b",
+        "stateHash": "4864162aa7fabfb0f4d154a3d4edf07e1fcc0bc196cf11c6826b932fa4b2d6f5",
+        "endMinute": 480,
+        "waitingStatus": "loading",
+        "variant": "after"
+      },
+      {
+        "root": "/tmp/suburban-structural9/before",
+        "population": 1024,
+        "rounds": 8,
+        "commands": 32,
+        "ms": 6454.950866000001,
+        "threadCpuMs": 6384.562,
+        "encodes": 32,
+        "states": 32,
+        "changedNodes": 0,
+        "encodeMs": 6221.80434,
+        "cloneMs": 8.555700999999317,
+        "applyMs": 110.34789299999738,
+        "responseHash": "22e76ef42afa0ce87d62c8a3b3af94c4ebf024bd98fab5634ffe98087173e89b",
+        "stateHash": "4864162aa7fabfb0f4d154a3d4edf07e1fcc0bc196cf11c6826b932fa4b2d6f5",
+        "endMinute": 480,
+        "waitingStatus": "loading",
+        "variant": "before"
+      }
+    ]
+  },
+  "worldTickBackpressure": {
+    "scenario": "eight-overlapping-ticks-with-a-blocked-pilot-reservation",
+    "results": [
+      {
+        "name": "before",
+        "root": "/tmp/suburban-structural9/before",
+        "timerAttempts": 8,
+        "simultaneousReservations": 8,
+        "requests": 26,
+        "counts": {
+          "reserveWorldBoatCrew": 8,
+          "departWorldBoatCrew": 8,
+          "departWorldExport": 8,
+          "worldMigrationCandidates": 2
+        },
+        "status": "in-transit",
+        "ledgerHash": "523a8ef08bc0d6fb250eba3644ab019698bb4a07749bb40605255b543a11806c"
+      },
+      {
+        "name": "after",
+        "root": "/home/jardel/repos/suburban/",
+        "timerAttempts": 8,
+        "simultaneousReservations": 1,
+        "requests": 5,
+        "counts": {
+          "reserveWorldBoatCrew": 1,
+          "departWorldBoatCrew": 1,
+          "departWorldExport": 1,
+          "worldMigrationCandidates": 2
+        },
+        "status": "in-transit",
+        "ledgerHash": "523a8ef08bc0d6fb250eba3644ab019698bb4a07749bb40605255b543a11806c"
+      }
+    ]
+  },
+  "validation": {
+    "relatedTestsPassed": 25,
+    "relatedTestsFailed": 0,
+    "fullSuiteRun": false,
+    "syntaxChecksPassed": true,
+    "diffCheckPassed": true
+  },
+  "limits": [
+    "No rendering, browser FPS or hardware GPU measurement.",
+    "Worker callbacks run in one Node process; OS worker scheduling and bridge pose application are excluded.",
+    "Paused city with explicitly seeded export reservations and two-second virtual command cadence; not an observed live traffic rate.",
+    "Baseline wall and thread CPU times varied about twofold; report raw runs and removed graph traversals rather than an overall speedup.",
+    "After-change thread CPU samples are below the counter resolution.",
+    "Backpressure fixture blocks a pilot request explicitly; it proves duplicate work suppression, not typical latency."
+  ]
+}

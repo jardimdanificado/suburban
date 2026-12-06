@@ -207,6 +207,12 @@ self.onmessage = ({ data }) => {
     } else if (data.type === 'step' && state && paused) {
       state.city.update(MIN_STEP); tick++; elapsed += MIN_STEP; dirty = true; snapshot(true, true);
     } else if (data.type === 'command' && state) {
+      // These two export operations mutate state only when the reservation
+      // advances status. In particular, loading -> reserved must still sync
+      // when departure then fails for insufficient port inventory.
+      const tracksExportStatus=data.path==='departWorldExport'||data.path==='completeWorldExport';
+      const exportId=tracksExportStatus?graph.value(data.args[0]):null;
+      const exportStatusBefore=tracksExportStatus?state.city.worldPort.reservations[exportId]?.status:null;
       let result;
       if (data.path === 'world.setTile') result = state.city.world.setTile(...data.args);
       else if (data.path === 'destroy') {
@@ -229,6 +235,10 @@ self.onmessage = ({ data }) => {
       };
       const ok = result !== false && result !== null;
       postMessage({ type: 'result', cityId, id: data.id, ok, value:result, message: ok ? (['politics.leaseHeadquarters','economy.rentOffice','economy.rentFarmFloor','economy.upgradeFarm','politics.intervene','economy.offerShares','economy.buyShares','economy.cancelShareOffer','politics.submitBill'].includes(data.path)?(result?.description||'Operação concluída.'):'') : errors[data.path] || state.city.lastError });
+      // A read or an unchanged export poll needs only its result. Keep any
+      // existing dirty/pending checkpoint flags; other commands retain their
+      // snapshots, even when their return value reports failure.
+      if(data.path==='worldExportReservationInfo'||tracksExportStatus&&exportStatusBefore===state.city.worldPort.reservations[exportId]?.status)return;
       // Commands still answer immediately; the mirror of a background city
       // catches up on its next checkpoint instead of paying a graph transfer.
       dirty = true;

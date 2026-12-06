@@ -33,6 +33,7 @@ export class WorldServer extends EventEmitter {
     this.regionalTradeCooldownMs = regionalTradeCooldownMs;
     this.freightWaiting = new Map();
     this.autonomousMigrationDays = new Map();
+    this._tickPromise = null;
     this._saveTimer = null;
     this.dataDir = dataDir;
     this.ledgerPath = dataDir ? join(dataDir, 'ledger.json') : null;
@@ -334,7 +335,15 @@ export class WorldServer extends EventEmitter {
   }
 
   // ── Periodic processing ──────────────────────────────────────────────────
-  async tick() {
+  tick() {
+    // Requests can outlive the two-second timer. Reuse the running cycle
+    // instead of repeating departures, deliveries and their worker commands.
+    if (this._tickPromise) return this._tickPromise;
+    this._tickPromise = this._runTick().finally(() => { this._tickPromise = null; });
+    return this._tickPromise;
+  }
+
+  async _runTick() {
     await this._departDueTransfers();
     await this._deliverDueTransfers();
     await this._processContracts();
