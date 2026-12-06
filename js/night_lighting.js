@@ -111,7 +111,10 @@ export class NightLighting {
       if(shader.fragmentShader.includes('uniform sampler2D nightLightData;'))return;
       shader.fragmentShader=declarations+shader.fragmentShader.replace('#include <lights_fragment_begin>','#include <lights_fragment_begin>\n'+buildLightingChunk(slopeBias));
     };
-    material.customProgramCacheKey=()=>`${key}:local-night-lights-v1${slopeBias?':terrain-slope':''}`;
+    // A retained source hook already injects these lights. Match the shader's
+    // idempotence guard in its cache identity as well, including nested fades.
+    const inheritedLighting=/:local-night-lights-v1(?=:|\||$)/.test(key);
+    material.customProgramCacheKey=()=>inheritedLighting?key:`${key}:local-night-lights-v1${slopeBias?':terrain-slope':''}`;
     material.needsUpdate=true;
   }
   updateBlockers(boxes,lightsChanged,blockerRev=null) {

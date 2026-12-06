@@ -36,11 +36,31 @@ test('a cloned terrain variant retaining the decorated source hook injects light
  const n=new NightLighting(THREE),base={isMeshLambertMaterial:true,onBeforeCompile(){},customProgramCacheKey(){return 'ground';}};
  n.decorate(base);
  const variant={isMeshLambertMaterial:true,onBeforeCompile(shader){base.onBeforeCompile(shader);shader.vertexShader+='// terrain blend';},customProgramCacheKey(){return base.customProgramCacheKey()+':blend';}};
+ const inheritedKey=variant.customProgramCacheKey();
  n.decorate(variant);
+ assert.equal(variant.customProgramCacheKey(),inheritedKey,'the inherited lighting hook must not create another program identity');
  const shader={uniforms:{},vertexShader:'',fragmentShader:'#include <lights_fragment_begin>'};variant.onBeforeCompile(shader,{});
  assert.equal(shader.fragmentShader.match(/uniform sampler2D nightLightData;/g).length,1);
  assert.equal(shader.fragmentShader.match(/RE_Direct\(directLight/g).length,1);
  assert.match(shader.vertexShader,/terrain blend/);
+});
+
+test('nested terrain wrappers retain one lighting identity and bind the current lighting uniforms',()=>{
+ const first=new NightLighting(THREE),second=new NightLighting(THREE);
+ let material={isMeshLambertMaterial:true,userData:{nightTerrainSlopeLighting:true},onBeforeCompile(){},customProgramCacheKey(){return 'terrain';}};
+ first.decorate(material);
+ for(const suffix of [':blend','|quality-fade']){
+  const parent=material,key=parent.customProgramCacheKey()+suffix;
+  material={isMeshLambertMaterial:true,userData:parent.userData,onBeforeCompile(shader){parent.onBeforeCompile(shader);},customProgramCacheKey(){return key;}};
+  second.decorate(material);
+  assert.equal(material.customProgramCacheKey(),key);
+ }
+ const shader={uniforms:{},vertexShader:'',fragmentShader:'#include <lights_fragment_begin>'};
+ material.onBeforeCompile(shader,{});
+ assert.equal(shader.fragmentShader.match(/uniform sampler2D nightLightData;/g).length,1);
+ assert.equal(shader.fragmentShader.match(/RE_Direct\(directLight/g).length,1);
+ assert.equal(shader.uniforms.nightLightCount,second.uniforms.nightLightCount);
+ assert.equal(material.customProgramCacheKey().match(/:local-night-lights-v1/g).length,1);
 });
 
 

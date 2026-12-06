@@ -1,0 +1,281 @@
+{
+  "date": "2026-12-06",
+  "baselineCommit": "cae7ee16f25e544ede2239ebf2a8c1f08d2afdb9",
+  "environment": {
+    "browser": "Chrome/158.0.8127.36",
+    "v8": "15.8.62.31",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "method": "ABBA, fresh WebGL renderers, Three.js 0.160.0, 320x240, Lambert/Phong/Standard terrain, complementary masks, quality fades, one local light, readPixels after every render; GPU shader disk cache state uncontrolled.",
+  "summary": {
+    "beforeMs": 1401.6499999985099,
+    "afterMs": 895.1999999992549,
+    "reductionPercent": 36.132415367587726,
+    "beforePrograms": 18,
+    "afterPrograms": 12,
+    "pixelHashesMatch": true
+  },
+  "standardRuns": [
+    {
+      "variant": "before",
+      "root": "http://127.0.0.1:8899/before/",
+      "totalMs": 1352.4999999925494,
+      "programCreates": 18,
+      "distinctPrograms": 18,
+      "programLogMs": 391.9999999925494,
+      "pixels": [
+        "a8e86c0b41e730935512b97ab0d2b1b00c56455ae66a0587d9eb5502b222fcfb",
+        "0fe59497003acb9a377f9f44d326c1dc1c898a3dbe394883dc04c29801007ff0",
+        "306e2be7f5c698340adaf1e0cc1023f234f09534bf354c505c137ecdb756a366"
+      ],
+      "samples": [
+        {
+          "time": 1,
+          "ms": 780.8999999985099,
+          "activePrograms": 9,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.2,
+          "ms": 12.5,
+          "activePrograms": 9,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.5,
+          "ms": 559.0999999940395,
+          "activePrograms": 18,
+          "calls": 9,
+          "triangles": 18
+        }
+      ],
+      "errors": []
+    },
+    {
+      "variant": "after",
+      "root": "http://127.0.0.1:8899/after/",
+      "totalMs": 893.8000000044703,
+      "programCreates": 12,
+      "distinctPrograms": 12,
+      "programLogMs": 183.5,
+      "pixels": [
+        "a8e86c0b41e730935512b97ab0d2b1b00c56455ae66a0587d9eb5502b222fcfb",
+        "0fe59497003acb9a377f9f44d326c1dc1c898a3dbe394883dc04c29801007ff0",
+        "306e2be7f5c698340adaf1e0cc1023f234f09534bf354c505c137ecdb756a366"
+      ],
+      "samples": [
+        {
+          "time": 1,
+          "ms": 502.1000000014901,
+          "activePrograms": 6,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.2,
+          "ms": 4.600000001490116,
+          "activePrograms": 6,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.5,
+          "ms": 387.1000000014901,
+          "activePrograms": 12,
+          "calls": 9,
+          "triangles": 18
+        }
+      ],
+      "errors": []
+    },
+    {
+      "variant": "after",
+      "root": "http://127.0.0.1:8899/after/",
+      "totalMs": 896.5999999940395,
+      "programCreates": 12,
+      "distinctPrograms": 12,
+      "programLogMs": 170.80000001192093,
+      "pixels": [
+        "a8e86c0b41e730935512b97ab0d2b1b00c56455ae66a0587d9eb5502b222fcfb",
+        "0fe59497003acb9a377f9f44d326c1dc1c898a3dbe394883dc04c29801007ff0",
+        "306e2be7f5c698340adaf1e0cc1023f234f09534bf354c505c137ecdb756a366"
+      ],
+      "samples": [
+        {
+          "time": 1,
+          "ms": 485.29999999701977,
+          "activePrograms": 6,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.2,
+          "ms": 4.899999998509884,
+          "activePrograms": 6,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.5,
+          "ms": 406.3999999985099,
+          "activePrograms": 12,
+          "calls": 9,
+          "triangles": 18
+        }
+      ],
+      "errors": []
+    },
+    {
+      "variant": "before",
+      "root": "http://127.0.0.1:8899/before/",
+      "totalMs": 1450.8000000044703,
+      "programCreates": 18,
+      "distinctPrograms": 18,
+      "programLogMs": 318.3999999985099,
+      "pixels": [
+        "a8e86c0b41e730935512b97ab0d2b1b00c56455ae66a0587d9eb5502b222fcfb",
+        "0fe59497003acb9a377f9f44d326c1dc1c898a3dbe394883dc04c29801007ff0",
+        "306e2be7f5c698340adaf1e0cc1023f234f09534bf354c505c137ecdb756a366"
+      ],
+      "samples": [
+        {
+          "time": 1,
+          "ms": 785.5,
+          "activePrograms": 9,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.2,
+          "ms": 6,
+          "activePrograms": 9,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.5,
+          "ms": 659.3000000044703,
+          "activePrograms": 18,
+          "calls": 9,
+          "triangles": 18
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "lateDecorationRuns": [
+    {
+      "variant": "before",
+      "root": "http://127.0.0.1:8899/before/",
+      "late": true,
+      "totalMs": 1968.9999999925494,
+      "programCreates": 27,
+      "distinctPrograms": 27,
+      "programLogMs": 429.2999999895692,
+      "pixels": [
+        "a8e86c0b41e730935512b97ab0d2b1b00c56455ae66a0587d9eb5502b222fcfb",
+        "334d50e71f0236893983a596ba248c69152ca8a4a1c5e431e2207dd0215c6cc3",
+        "0fe59497003acb9a377f9f44d326c1dc1c898a3dbe394883dc04c29801007ff0",
+        "306e2be7f5c698340adaf1e0cc1023f234f09534bf354c505c137ecdb756a366"
+      ],
+      "samples": [
+        {
+          "time": 1,
+          "ms": 690.7999999970198,
+          "activePrograms": 9,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.1,
+          "ms": 663.3000000044703,
+          "activePrograms": 18,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.2,
+          "ms": 5.799999997019768,
+          "activePrograms": 18,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.5,
+          "ms": 609.0999999940395,
+          "activePrograms": 27,
+          "calls": 9,
+          "triangles": 18
+        }
+      ],
+      "errors": []
+    },
+    {
+      "variant": "after",
+      "root": "http://127.0.0.1:8899/after/",
+      "late": true,
+      "totalMs": 837.8000000044703,
+      "programCreates": 12,
+      "distinctPrograms": 12,
+      "programLogMs": 171.50000000745058,
+      "pixels": [
+        "a8e86c0b41e730935512b97ab0d2b1b00c56455ae66a0587d9eb5502b222fcfb",
+        "334d50e71f0236893983a596ba248c69152ca8a4a1c5e431e2207dd0215c6cc3",
+        "0fe59497003acb9a377f9f44d326c1dc1c898a3dbe394883dc04c29801007ff0",
+        "306e2be7f5c698340adaf1e0cc1023f234f09534bf354c505c137ecdb756a366"
+      ],
+      "samples": [
+        {
+          "time": 1,
+          "ms": 458.70000000298023,
+          "activePrograms": 6,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.1,
+          "ms": 5.700000002980232,
+          "activePrograms": 6,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.2,
+          "ms": 4.399999998509884,
+          "activePrograms": 6,
+          "calls": 18,
+          "triangles": 36
+        },
+        {
+          "time": 1.5,
+          "ms": 369,
+          "activePrograms": 12,
+          "calls": 9,
+          "triangles": 18
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "diagnosticCapture": {
+    "scope": "Main-thread V8 samples and Long Tasks API in the full 512-person game, 128 map, seed 1337; initial 3D population after a 2D session, not a controlled before/after game benchmark.",
+    "getProgramInfoLogSelfSampleMs": 1623.6,
+    "unattributedProgramSampleMs": 14978.6,
+    "longTasks": 63,
+    "maxLongTaskMs": 2299,
+    "programObjectsObserved": 90,
+    "programKeysRepeatingNightLighting": 12
+  },
+  "verification": {
+    "redRegressionFailures": 3,
+    "focusedAndAdjacentTests": 35,
+    "passed": 34,
+    "failed": 1,
+    "baselineFailure": "tests/terrain_tracks.test.mjs: carts produce two narrow wheel paths separated by the actual axle width; expected 3.67/4.33, actual 3.76/4.24; reproduced unchanged on baseline (14/15 passing).",
+    "fullSuiteRun": false
+  }
+}

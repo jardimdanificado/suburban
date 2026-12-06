@@ -29,7 +29,8 @@ float terrainBlendRounded = smoothstep(0.0, 1.0, vTerrainBlendRatio);
 float terrainBlendChoice = step(terrainBlendNoise(floor(vTerrainBlendWorldPosition.xz * 32.0)), terrainBlendRounded);
 if ((terrainBlendSide < 0.5 && terrainBlendChoice > 0.5) || (terrainBlendSide >= 0.5 && terrainBlendChoice < 0.5)) discard;`);
   };
-  blendMaterial.customProgramCacheKey = () => `${groundProgramKey}:terrain-clipped-surface-blend-${side}`;
+  // The complementary side is a per-material uniform, not a shader variant.
+  blendMaterial.customProgramCacheKey = () => `${groundProgramKey}:terrain-clipped-surface-blend`;
   blendMaterial.polygonOffset = true;
   blendMaterial.polygonOffsetFactor = -1;
   blendMaterial.polygonOffsetUnits = -1;

@@ -36,3 +36,17 @@ test('transition materials retain the ground lighting shader and its program ide
     assert.ok(material.customProgramCacheKey().includes('retro-ground-v1'));
   }
 });
+
+test('complementary terrain masks share shader code and program identity with independent side uniforms',()=>{
+  const source={name:'ground',clone:()=>({}),customProgramCacheKey:()=> 'retro-ground-v1',onBeforeCompile(){}};
+  const materials=[0,1].map(side=>addTerrainDitherToMaterial(source,side));
+  const shaders=materials.map(material=>{
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <clipping_planes_fragment>'};
+    material.onBeforeCompile(shader);return shader;
+  });
+  assert.equal(shaders[0].vertexShader,shaders[1].vertexShader);
+  assert.equal(shaders[0].fragmentShader,shaders[1].fragmentShader);
+  assert.deepEqual(shaders.map(shader=>shader.uniforms.terrainBlendSide.value),[0,1]);
+  assert.notEqual(shaders[0].uniforms.terrainBlendSide,shaders[1].uniforms.terrainBlendSide);
+  assert.equal(materials[0].customProgramCacheKey(),materials[1].customProgramCacheKey());
+});
