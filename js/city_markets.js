@@ -26,9 +26,17 @@ function fairStock(economy,business){
  for(const good of offered.slice(0,6))stock[good]=Math.min(business.inventory[good],['market','greengrocer'].includes(business.type)?6:business.type==='restaurant'?3:4);
  return stock;
 }
+function hasSaleableStreetStock(economy,business,stock){
+ if(!business?.active||business.entity.destroyed)return false;
+ const inventory=Object.fromEntries(Object.entries(stock||{}).map(([good,quantity])=>[good,Math.min(quantity,business.inventory[good]||0)]).filter(([,quantity])=>quantity>0));
+ if(!Object.keys(inventory).length)return false;
+ if(business.type==='market'&&inventory.oleo>0)return true;
+ if(['farm','bakery','greengrocer','market','restaurant'].includes(business.type))return !!economy.mealOffer({...business,inventory});
+ return true;
+}
 function prepareStreetMarkets(economy){
   const city=economy.city,owners=new Set(),vendors=[];
-  for(const business of economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&hasStreetProducts(b))){const owner=city.society.citizen(business.ownerId)||business.workers.map(id=>city.society.citizen(id)).find(live);if(!live(owner)||owners.has(owner.id))continue;owners.add(owner.id);vendors.push({business,owner});}
+  for(const business of economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&hasStreetProducts(b))){const owner=city.society.citizen(business.ownerId)||business.workers.map(id=>city.society.citizen(id)).find(live),stock=fairStock(economy,business);if(!live(owner)||owners.has(owner.id)||!hasSaleableStreetStock(economy,business,stock))continue;owners.add(owner.id);vendors.push({business,owner,stock});}
   economy.streetMarkets=[];economy.streetMarketsDay=city.day;
   for(const c of city.citizens)if(c.marketStall){c.marketStall=null;if(c.task==='market-vending'){c.task=null;c.targetId=null;c.path=[];}}
   if(vendors.length<2)return;
@@ -40,13 +48,13 @@ function prepareStreetMarkets(economy){
   const entrances=city.buildings.filter(b=>b.active&&!b.entity.destroyed&&b.door).map(b=>b.door),nearEntrance=(x,y)=>entrances.some(door=>Math.hypot(x-door.x,y-door.y)<2.25);
   vendors.sort((a,b)=>Number(a.business.type!=='market')-Number(b.business.type!=='market')||a.business.id-b.business.id);
   const occupied=new Set();
-  for(const {business,owner} of vendors){const site=sites.slice().sort((a,b)=>a.vendors.length-b.vendors.length||b.flow-a.flow)[0],slot=site.vendors.length,candidates=[];
+  for(const {business,owner,stock} of vendors){const site=sites.slice().sort((a,b)=>a.vendors.length-b.vendors.length||b.flow-a.flow)[0],slot=site.vendors.length,candidates=[];
     for(let radius=2;radius<=6;radius++)for(let step=0;step<24;step++){const angle=(slot*2.399963229728653+step*Math.PI/12),x=site.x+Math.cos(angle)*radius,y=site.y+Math.sin(angle)*radius,cx=Math.floor(x)+.5,cy=Math.floor(y)+.5,key=`${Math.floor(x)},${Math.floor(y)}`,position={x:cx,y:cy},road=isRoadAt(city.world,Math.floor(x),Math.floor(y));if(occupied.has(key)||[...occupied].some(other=>{const [ox,oy]=other.split(',').map(Number);return Math.hypot(cx-(ox+.5),cy-(oy+.5))<1.35;})||nearEntrance(cx,cy)||road||!city.walkable(Math.floor(x),Math.floor(y))||city.buildings.some(b=>!b.entity.destroyed&&x>=b.entity.x&&x<b.entity.x+b.width&&y>=b.entity.y&&y<b.entity.y+b.depth))continue;
       const roadside=nearRoad(city,Math.floor(x),Math.floor(y)),hasStall=STREET_MERCHANT_TYPES.has(business.type);if(hasStall&&!stallFootprintClear(city,site,position))continue;candidates.push({position,roadside,radius,step});}
     candidates.sort((a,b)=>Number(!a.roadside)-Number(!b.roadside)||a.radius-b.radius||a.step-b.step);const position=candidates[0]?.position||null;
     if(!position)continue;
     occupied.add(`${Math.floor(position.x)},${Math.floor(position.y)}`);
-    const vendor={marketId:site.id,businessId:business.id,ownerId:owner.id,name:business.entity.properties.name,position,stock:fairStock(economy,business),stockRevision:0};
+    const vendor={marketId:site.id,businessId:business.id,ownerId:owner.id,name:business.entity.properties.name,position,stock,stockRevision:0};
     site.vendors.push(vendor);owner.marketStall={marketId:site.id,businessId:business.id,position,until:city.minute+(17-city.hour)*60};if(['work','manage','work-wait'].includes(owner.task)){city.furniture.release(owner);owner.workWait=null;owner.task=null;owner.targetId=null;owner.path=[];owner.serviceQueue=null;}}
   economy.streetMarkets=sites;
   const vendorCount=sites.reduce((n,s)=>n+s.vendors.length,0);
@@ -54,6 +62,8 @@ function prepareStreetMarkets(economy){
 }
 export function streetMarketFor(economy,c){
   const stall=c?.marketStall;if(!stall||economy.city.minute>=stall.until||economy.city.hour<8||economy.city.hour>=17)return null;
+  const site=economy.streetMarkets?.find(site=>site.id===stall.marketId),vendor=site?.vendors.find(vendor=>vendor.businessId===stall.businessId),business=economy.city.building(stall.businessId);
+  if(!vendor||!hasSaleableStreetStock(economy,business,vendor.stock))return null;
   return stall;
 }
 export function discoverStreetMarket(economy,c,point){
@@ -116,9 +126,10 @@ export function kitchenWork(economy,b,c){
   b.lastRecipe=recipe.good;return true;
 }
 export function preparedOffer(economy,b,c=null,affordable=false){
-  const foods=Object.keys(MEAL_COMPONENTS).filter(g=>(b.inventory[g]||0)>0&&(!affordable||!c||['townhall','popular_refectory'].includes(b.type)||economy.goods[g].price<=(economy.city.accounts.get(economy.city.payerFor(c))?.balance||0)));
+  const price=g=>['townhall','popular_refectory'].includes(b.type)?0:economy.mealPrice?.(b,{[g]:1})??Math.ceil(economy.goods[g].price*1.35);
+  const foods=Object.keys(MEAL_COMPONENTS).filter(g=>(b.inventory[g]||0)>0&&(!affordable||!c||price(g)<=(economy.city.accounts.get(economy.city.payerFor(c))?.balance||0)));
   const good=foods.sort((a,d)=>economy.mealTaste(c,{good:d,ingredients:MEAL_COMPONENTS[d].ingredients})-economy.mealTaste(c,{good:a,ingredients:MEAL_COMPONENTS[a].ingredients}))[0];
-  if(!good)return null;return {good,quantity:1,inputs:{[good]:1},ingredients:MEAL_COMPONENTS[good].ingredients,quality:MEAL_COMPONENTS[good].quality,price:['townhall','popular_refectory'].includes(b.type)?0:economy.goods[good].price};
+  if(!good)return null;return {good,quantity:1,inputs:{[good]:1},ingredients:MEAL_COMPONENTS[good].ingredients,quality:MEAL_COMPONENTS[good].quality,price:price(good)};
 }
 export function bootstrapEnterprise(economy){
   const city=economy.city;if(economy.lastBootstrapDay===city.day)return false;

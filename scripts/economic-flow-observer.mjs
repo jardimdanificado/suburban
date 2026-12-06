@@ -13,11 +13,12 @@ export function observeEconomicFlow(city){
   city.transfer=function(from,to,amount,reason,details={}){
     const source=this.accounts.get(from),seller=this.accounts.get(to),result=original.call(this,from,to,amount,reason,details);
     if(!result||!(amount>0)||from===to)return result;
+    const kind=marketKind(reason),meal=/^(Serviço: Alimentação|Serviço: Refeição na feira de rua|Alimento para levar)/.test(reason);
+    if(reason!=='Salário'&&!meal&&kind!=='retail'&&kind!=='wholesale')return result;
     const payer=source?.seller?source.payerAccountId||from:from;
     const project=this.development.projects.find(p=>p.feeAccountId===payer||p.materialAccountId===payer),job=this.sanitation.jobs.find(j=>j.accountId===payer),buyerId=project?.accountId||job?.payerId||payer,buyer=this.accounts.get(buyerId);
     if(!buyer||!seller||buyer.externalMoney||seller.externalMoney)return result;
-    const household=!!buyer.entity?.properties?.citizen,business=!!seller.entity?.properties?.cityBuilding,kind=marketKind(reason);
-    const meal=/^(Serviço: Alimentação|Serviço: Refeição na feira de rua|Alimento para levar)/.test(reason);
+    const household=!!buyer.entity?.properties?.citizen,business=!!seller.entity?.properties?.cityBuilding||meal&&(this.buildings||[]).some(b=>b.accountId===to&&b.active&&!b.entity.destroyed);
     for(const current of [period,total]){
       if(reason==='Salário'&&seller.entity?.properties?.citizen){current.wages.payments++;current.wages.amount+=amount;current.wages.recipients.add(to);}
       const good=details.good||(source?.seller?source.good:null),quantity=details.quantity??(source?.seller?source.quantity:null);

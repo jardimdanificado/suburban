@@ -281,7 +281,10 @@ export class CityEconomy {
   }
   retailAssortment(b) {
     if(!['market','greengrocer'].includes(b?.type))return [];
-    if(Array.isArray(b.retailAssortment)&&b.retailAssortment.length){if(b.type==='market'&&!b.retailAssortment.includes('oleo'))b.retailAssortment.push('oleo');return b.retailAssortment;}
+    if(Array.isArray(b.retailAssortment)&&b.retailAssortment.length){
+      b.retailAssortmentDay??=this.city.day;
+      if(b.retailAssortmentDay===this.city.day){if(b.type==='market'&&!b.retailAssortment.includes('oleo'))b.retailAssortment.push('oleo');return b.retailAssortment;}
+    }
     const candidates=edible.filter(g=>this.accepts(b,g));
     if(b.type==='market')candidates.push('pao');
     const preference=new Map();
@@ -300,6 +303,7 @@ export class CityEconomy {
     const staples=candidates.filter(g=>['pao','feijao','milho','mandioca','arroz','alface','tomate','cebola'].includes(g)).sort(rank).slice(0,2);
     b.retailAssortment=[...staples,...candidates.filter(g=>!staples.includes(g)).sort(rank)].slice(0,4);
     if(b.type==='market')b.retailAssortment=[...new Set([...b.retailAssortment,'oleo'])];
+    b.retailAssortmentDay=this.city.day;
     return b.retailAssortment;
   }
   updateDemand(force=false) {
@@ -772,13 +776,20 @@ export class CityEconomy {
     if(kind==='recipe-input' && source){source.lastInputEventIds??=[];source.lastInputEventIds.push(entry.id);if(source.lastInputEventIds.length>8)source.lastInputEventIds.shift();}
     return entry;
   }
-  transferGoods(seller, buyer, good, quantity, unitPrice) {
+  transferGoods(seller, buyer, good, quantity, unitPrice, {reserveBalance=0,partial=false} = {}) {
     if (!GOODS[good]) return false;
     const pendingBodies=this.city.justice?.bodies||[],funeralPriority=buyer?.type==='iml'&&pendingBodies.some(body=>['waiting','transporting','autopsy'].includes(body.status))||buyer?.type==='crematorium'&&pendingBodies.some(body=>['cremation-wait','cremation-transporting','cremating'].includes(body.status));
     const options=['townhall','popular_refectory'].includes(buyer.type)?{purpose:'public-meals'}:good==='girassol'&&buyer.type==='mill'?{purpose:'lighting-input'}:funeralPriority?{purpose:'funeral-procedure'}:{};
     const broker=this.businesses.find(b=>b.type==='domestic_trader'&&b.active&&!b.entity.destroyed&&b.accountId!==seller.accountId&&b.accountId!==buyer.accountId);
-    if(broker&&PRIVATE_TYPES.has(seller.type)&&PRIVATE_TYPES.has(buyer.type)){const amount=Math.ceil(quantity*unitPrice*.01);if(amount>0)options.serviceFees=[{amount,accountId:broker.accountId}];}
-    return this.city.logistics.order(seller, buyer, good, quantity, unitPrice,options);
+    options.reserveBalance=reserveBalance;
+    // An unaffordable replenishment can use a smaller physical shipment. Every
+    // attempt still passes through logistics, including freight and escrow.
+    for(let amount=quantity;amount>=1;amount=partial&&amount>1?Math.floor(amount/2):0){
+      if(broker&&PRIVATE_TYPES.has(seller.type)&&PRIVATE_TYPES.has(buyer.type)){const fee=Math.ceil(amount*unitPrice*.01);options.serviceFees=fee>0?[{amount:fee,accountId:broker.accountId}]:[];}
+      const shipment=this.city.logistics.order(seller,buyer,good,amount,unitPrice,options);
+      if(shipment)return shipment;
+    }
+    return false;
   }
 
   trade() {
@@ -859,9 +870,10 @@ export class CityEconomy {
           ? Math.max(this.city.currency.price(5000),this.city.fiscal.businessReserve(buyer))
           : buyer.workers.length * buyer.wage * 90;
         for (const seller of sellers) {
-          const quantity = Math.min(this.city.logistics.transportLimit(seller,buyer), inventoryFree(buyer), remaining, seller.inventory[good], seller===importDepot?importDepotClaim(importDepot,buyer,good):Infinity, Math.max(0, Math.floor((buyer.balance - reserve) / this.goods[good].price)));
           const agreement=activeAgreements?.get(`${seller.id}:${buyer.id}:${good}`),unitPrice=seller===importDepot?0:agreement?.unitPrice??(seller.type==='import_exporter'?Math.ceil((seller.importedUnitPrice?.[good]||this.goods[good].price)*1.12):this.goods[good].price);
-          const shipment=quantity>0?this.transferGoods(seller,buyer,good,quantity,unitPrice):false;if(shipment){if(seller===importDepot){importDepot.claims[buyer.id][good]-=quantity;shipment.importDepotClaim={buyerId:buyer.id,good,quantity};}remaining-=quantity;}
+          const quotedPrice=seller.playerPrices?.[good]>0?seller.playerPrices[good]:unitPrice;
+          const quantity = Math.min(this.city.logistics.transportLimit(seller,buyer), inventoryFree(buyer), remaining, seller.inventory[good], seller===importDepot?importDepotClaim(importDepot,buyer,good):Infinity, quotedPrice?Math.max(0,Math.floor((buyer.balance-reserve)/quotedPrice)):Infinity);
+          const shipment=quantity>0?this.transferGoods(seller,buyer,good,quantity,unitPrice,{reserveBalance:reserve,partial:true}):false;if(shipment){const deliveredQuantity=shipment.quantity;if(seller===importDepot){importDepot.claims[buyer.id][good]-=deliveredQuantity;shipment.importDepotClaim={buyerId:buyer.id,good,quantity:deliveredQuantity};}remaining-=deliveredQuantity;}
         }
         // Import only after checking local makers and their available stock. The
         // import price includes a substantial premium and still uses real freight.
@@ -937,6 +949,19 @@ export class CityEconomy {
     }
   }
   inventory(b) { if (!b) return 0; return edible.reduce((sum, good) => sum + b.inventory[good], 0) + b.inventory.pao; }
+  consumerUnitPrice(b, good) {
+    const acquired=b?.inventoryUnitCost?.[good],rate=taxRate(this.city,taxCategory(good));
+    return Math.ceil(Math.max(this.goods[good]?.price||0,Number.isFinite(acquired)?acquired*1.35*(1+rate):0));
+  }
+  mealPrice(b, inputs, margin = 1.35) {
+    const rate=taxRate(this.city,'food');let marketValue=0,acquiredValue=0;
+    for(const [good,quantity] of Object.entries(inputs)){
+      const value=this.goods[good]?.price||0,acquired=b?.inventoryUnitCost?.[good];
+      marketValue+=value*quantity;
+      acquiredValue+=(Number.isFinite(acquired)?Math.max(0,acquired)*(1+rate):value)*quantity;
+    }
+    return Math.ceil(Math.max(marketValue,acquiredValue)*margin);
+  }
   mealTaste(c, offer) {
     if (!c || !offer) return 0;
     const preferences = c.foodPreferences || {};
@@ -962,27 +987,26 @@ export class CityEconomy {
   }
   mealOffer(b, citizen = null) {
     if (!b?.active || b.entity.destroyed || (!retailTypes.has(b.type) && !['townhall','farm','popular_refectory','jail'].includes(b.type) && INDUSTRIES[b.type]?.category !== 'food')) return null;
-    const packed=b.type==='jail'||b.type==='restaurant'?null:preparedOffer(this,b,citizen,true);if(packed&&(!citizen||packed.price<=(this.city.accounts.get(this.city.payerFor(citizen))?.balance||0))){if(packed.price>0)packed.price=Math.ceil(packed.price*1.35);return this.city.welfare.mealContribution(b,citizen,packed);}if(b.type==='kitchen')return null;
+    const packed=b.type==='jail'||b.type==='restaurant'?null:preparedOffer(this,b,citizen,true);if(packed)return this.city.welfare.mealContribution(b,citizen,packed);if(b.type==='kitchen')return null;
     const free=b.type==='townhall'||b.type==='popular_refectory'||b.type==='jail',cash=citizen?(this.city.accounts.get(this.city.payerFor(citizen))?.balance||0):Infinity;
     let details=null,bestScore=-Infinity;
     for(const option of mealOptions(this.recipes)){
       if(b.type==='restaurant'&&option.good.startsWith('single_'))continue;
       if(!option.entries.every(([g,n])=>(b.inventory[g]||0)>=n))continue;
-      const optionCost=option.entries.reduce((sum,[g,n])=>sum+this.goods[g].price*n,0)*(b.type==='restaurant'?1.6:1);
+      const optionCost=this.mealPrice(b,option.inputs,b.type==='restaurant'?1.6:1.35);
       if(citizen&&!free&&optionCost>cash)continue;
       const score=option.quality+(citizen?this.mealTaste(citizen,option)*10:0);
       if(score>bestScore){bestScore=score;details=option;}
     }
     if(!details){if(b.type==='restaurant')return null;const fallback=this.foodOffer(b);return fallback?this.city.welfare.mealContribution(b,citizen,{...fallback,inputs:{[fallback.good]:fallback.quantity},quality:1}):null;}
-    const inputValue=details.entries.reduce((n,[g,q])=>n+(this.goods[g]?.price||0)*q,0);
     const quality = details.quality + (b.mealQuality || 0) - 1;
-    const restaurantPrice=b.type==='restaurant'?Math.ceil(inputValue*1.6):Math.ceil(inputValue*1.35);
+    const restaurantPrice=this.mealPrice(b,details.inputs,b.type==='restaurant'?1.6:1.35);
     return this.city.welfare.mealContribution(b,citizen,{ good: details.good, label:details.label||details.good, quantity: 1, inputs: details.inputs, quality, price: free ? 0 : restaurantPrice });
   }
   foodOffer(b) {
     const goods = b.type === 'bakery' ? ['pao'] : [...edible, 'pao'];
     const good = goods.filter(g => b.inventory[g] >= (MEAL_COMPONENTS[g]?1:ECONOMY_RULES.mealUnits)).sort((a, c) => b.inventory[c] - b.inventory[a])[0];
-    return good ? { good, quantity: MEAL_COMPONENTS[good]?1:ECONOMY_RULES.mealUnits, price: b.type === 'townhall' || b.type === 'popular_refectory' ? 0 : Math.round(this.goods[good].price*1.35*(MEAL_COMPONENTS[good]?1:ECONOMY_RULES.mealUnits)) } : null;
+    return good ? { good, quantity: MEAL_COMPONENTS[good]?1:ECONOMY_RULES.mealUnits, price: b.type === 'townhall' || b.type === 'popular_refectory' ? 0 : this.mealPrice(b,{[good]:MEAL_COMPONENTS[good]?1:ECONOMY_RULES.mealUnits}) } : null;
   }
   consumeMeal(c, b) {
     const baseOffer=this.mealOffer(b,c),offer=baseOffer&&{...baseOffer,quality:(baseOffer.quality||1)+(c.indoorLocation?.roomType==='dining'?.5:0)}; if (!offer) { this.failedMeals++; if (b) b.stockouts++; return false; }
@@ -1114,22 +1138,26 @@ export class CityEconomy {
     return true;
   }
   consumerOffer(c, b) {
-    if(b?.type==='market'&&b.active&&!b.entity.destroyed&&(b.inventory.oleo||0)>0&&(c.inventory?.oleo||0)<1&&c.balance>=this.goods.oleo.price)return {good:'oleo',price:this.goods.oleo.price};
-    if(b?.type==='laundromat'&&b.active&&!b.entity.destroyed&&(b.workers.length>0||b.ownerId)&&b.inventory.sabao>0&&(c.wardrobe||[]).some(g=>(g.dirt||0)>=12)&&c.balance>=this.city.currency.price(700))return {service:'laundry',good:'sabao',price:this.city.currency.price(700)};
+    const price=good=>this.consumerUnitPrice(b,good);
+    if(b?.type==='market'&&b.active&&!b.entity.destroyed&&(b.inventory.oleo||0)>0&&(c.inventory?.oleo||0)<1&&c.balance>=price('oleo'))return {good:'oleo',price:price('oleo')};
+    if(b?.type==='laundromat'&&b.active&&!b.entity.destroyed&&(b.workers.length>0||b.ownerId)&&b.inventory.sabao>0&&(c.wardrobe||[]).some(g=>(g.dirt||0)>=12)){
+      const laundryPrice=Math.max(this.city.currency.price(700),Math.ceil((b.inventoryUnitCost?.sabao||0)*1.35*(1+taxRate(this.city,taxCategory('sabao')))));
+      return c.balance>=laundryPrice?{service:'laundry',good:'sabao',price:laundryPrice}:null;
+    }
     if(b?.active&&!b.entity.destroyed&&['tailor','clothing_store','thrift_store'].includes(b.type))return clothingOffer(this.city,c,b);
     if(b?.active&&!b.entity.destroyed&&b.type==='newsroom')return newspaperOffer(this.city,c,b);
-    if(b?.type==='sports_shop'&&b.active&&!b.entity.destroyed&&b.inventory.capacete>0&&c.needs.safety<80&&c.balance>=this.goods.capacete.price)return {good:'capacete',spec:INDUSTRIES.sports_shop,price:this.goods.capacete.price};
-    if(b?.type==='toolmaker'&&b.active&&!b.entity.destroyed&&(b.inventory.garrucha||0)>0&&!c.equipment?.weapon&&c.needs.safety<42&&(c.traits?.riskTolerance??.5)>.94&&(c.skills?.combat||0)>=35&&this.city.society.isAdult(c)&&c.balance>=this.goods.garrucha.price)return {good:'garrucha',spec:INDUSTRIES.toolmaker,price:this.goods.garrucha.price};
-    if(b?.type==='foundry'&&b.active&&!b.entity.destroyed&&(b.inventory.barra_ferro||0)>0&&!c.equipment?.weapon&&c.needs.safety<48&&(c.traits?.riskTolerance??.5)>.78&&c.balance>=this.goods.barra_ferro.price)return {good:'barra_ferro',spec:INDUSTRIES.foundry,price:this.goods.barra_ferro.price};
-    if(b?.type==='toolmaker'&&b.active&&!b.entity.destroyed&&(b.inventory.faca||0)>0&&!c.equipment?.weapon&&c.needs.safety<55&&(c.traits?.riskTolerance??.5)>.72&&c.balance>=this.goods.faca.price)return {good:'faca',spec:INDUSTRIES.toolmaker,price:this.goods.faca.price};
-    if(b?.type==='artisan'&&b.active&&!b.entity.destroyed){if((b.inventory.porrete||0)>0&&!c.equipment?.weapon&&c.needs.safety<65&&(c.traits?.riskTolerance??.5)>.62&&c.balance>=this.goods.porrete.price)return {good:'porrete',spec:INDUSTRIES.artisan,price:this.goods.porrete.price};const capacity=this.city.vehicles?.cargoCapacity(c)??carryCapacity(c),good=['carrinho','cesta'].find(g=>b.inventory[g]>0&&c.balance>=this.goods[g].price&&capacity<(g==='carrinho'?72:36));return good?{good,spec:INDUSTRIES.artisan,price:this.goods[good].price}:null;}
+    if(b?.type==='sports_shop'&&b.active&&!b.entity.destroyed&&b.inventory.capacete>0&&c.needs.safety<80&&c.balance>=price('capacete'))return {good:'capacete',spec:INDUSTRIES.sports_shop,price:price('capacete')};
+    if(b?.type==='toolmaker'&&b.active&&!b.entity.destroyed&&(b.inventory.garrucha||0)>0&&!c.equipment?.weapon&&c.needs.safety<42&&(c.traits?.riskTolerance??.5)>.94&&(c.skills?.combat||0)>=35&&this.city.society.isAdult(c)&&c.balance>=price('garrucha'))return {good:'garrucha',spec:INDUSTRIES.toolmaker,price:price('garrucha')};
+    if(b?.type==='foundry'&&b.active&&!b.entity.destroyed&&(b.inventory.barra_ferro||0)>0&&!c.equipment?.weapon&&c.needs.safety<48&&(c.traits?.riskTolerance??.5)>.78&&c.balance>=price('barra_ferro'))return {good:'barra_ferro',spec:INDUSTRIES.foundry,price:price('barra_ferro')};
+    if(b?.type==='toolmaker'&&b.active&&!b.entity.destroyed&&(b.inventory.faca||0)>0&&!c.equipment?.weapon&&c.needs.safety<55&&(c.traits?.riskTolerance??.5)>.72&&c.balance>=price('faca'))return {good:'faca',spec:INDUSTRIES.toolmaker,price:price('faca')};
+    if(b?.type==='artisan'&&b.active&&!b.entity.destroyed){if((b.inventory.porrete||0)>0&&!c.equipment?.weapon&&c.needs.safety<65&&(c.traits?.riskTolerance??.5)>.62&&c.balance>=price('porrete'))return {good:'porrete',spec:INDUSTRIES.artisan,price:price('porrete')};const capacity=this.city.vehicles?.cargoCapacity(c)??carryCapacity(c),good=['carrinho','cesta'].find(g=>b.inventory[g]>0&&c.balance>=price(g)&&capacity<(g==='carrinho'?72:36));return good?{good,spec:INDUSTRIES.artisan,price:price(good)}:null;}
     const spec=INDUSTRIES[b?.type];
     if(!b?.active || b.entity.destroyed || !spec?.use) return null;
-    if(b.type==='publisher'){const owned=this.city.publications.owned(c.accountId);const good=['livros','panfletos'].find(g=>b.inventory[g]>0&&c.balance>=this.goods[g].price&&!owned.some(d=>d.good===g&&d.entries.length<this.city.publications.capacity(d)));return good?{good,spec,price:this.goods[good].price}:null;}
+    if(b.type==='publisher'){const owned=this.city.publications.owned(c.accountId);const good=['livros','panfletos'].find(g=>b.inventory[g]>0&&c.balance>=price(g)&&!owned.some(d=>d.good===g&&d.entries.length<this.city.publications.capacity(d)));return good?{good,spec,price:price(good)}:null;}
     const domestic=spec.use.need==='shelter';
     if(domestic ? !c.homeUnitId : c.needs[spec.use.need]>=80) return null;
-    const good=Object.keys(spec.outputs).find(g=>b.inventory[g]>0 && c.balance>=this.goods[g].price && (!domestic || (c.homeComfort?.[g]||0)<this.city.minute));
-    return good ? {good,spec,price:this.goods[good].price} : null;
+    const good=Object.keys(spec.outputs).find(g=>b.inventory[g]>0 && c.balance>=price(g) && (!domestic || (c.homeComfort?.[g]||0)<this.city.minute));
+    return good ? {good,spec,price:price(good)} : null;
   }
   streetMarketVendors(){
     const city=this.city;if(city.hour<8||city.hour>=17||city.economy.streetMarketsDay!==city.day)return [];

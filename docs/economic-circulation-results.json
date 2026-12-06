@@ -1,0 +1,231 @@
+{
+  "settings": {
+    "population": 128,
+    "days": 12,
+    "seed": 1337,
+    "preset": 1
+  },
+  "completed": true,
+  "simulatedMinutes": 17280,
+  "finalPopulation": 129,
+  "deaths": 0,
+  "elapsedMs": 138920,
+  "moneyConservedAtAllInspections": true,
+  "auditPassed": false,
+  "economicFlow": {
+    "fromMinute": 480,
+    "toMinute": 17760,
+    "consumer": {
+      "transactions": 4295,
+      "amount": 2811563,
+      "buyers": 116,
+      "sellers": 3,
+      "units": {
+        "single_alface": 2748,
+        "pao": 723,
+        "single_pao": 162,
+        "single_goiaba": 215,
+        "single_uva_praia": 181,
+        "oleo": 178,
+        "single_amora": 2,
+        "single_feijao": 23,
+        "single_coco": 7,
+        "single_buriti": 5,
+        "single_tamarindo": 1,
+        "single_tomate": 48,
+        "single_coquinho": 1,
+        "single_manga": 1
+      }
+    },
+    "wholesale": {
+      "transactions": 204,
+      "amount": 14373641,
+      "buyers": 7,
+      "sellers": 6,
+      "units": {
+        "pedra": 913,
+        "goiaba": 72,
+        "alface": 30,
+        "oleo": 131,
+        "amora": 5,
+        "coco": 12,
+        "buriti": 10,
+        "girassol": 257,
+        "tomate": 2,
+        "coquinho": 1,
+        "manga": 3
+      }
+    },
+    "wages": {
+      "payments": 123065,
+      "amount": 886514,
+      "recipients": 94
+    },
+    "produced": {
+      "peyote": 18,
+      "canhamo": 278,
+      "cha_peyote": 3,
+      "minerio": 39,
+      "fezes": 1793,
+      "coco": 159,
+      "muda_royal_palm": 72,
+      "banana": 9,
+      "manga": 15,
+      "goiaba": 75,
+      "tamarindo": 33,
+      "cacau": 3,
+      "graviola": 3,
+      "limao": 3,
+      "uva_praia": 3,
+      "muda_oak": 2,
+      "muda_pine": 23,
+      "amora": 24,
+      "muda_monstera": 20,
+      "muda_guaimbe": 3,
+      "muda_watermelon_calathea": 45,
+      "muda_red_ginger": 1,
+      "muda_bird_of_paradise": 25,
+      "muda_torch_ginger": 5,
+      "muda_silver_vase_bromeliad": 33,
+      "muda_prayer_plant": 1,
+      "muda_pau_brasil": 8,
+      "muda_yellow_ipe": 1,
+      "muda_manaca_serra": 5,
+      "coquinho": 15,
+      "buriti": 60,
+      "pitanga": 12,
+      "jabuticaba": 12,
+      "muda_frangipani": 17,
+      "muda_indian_shot": 2,
+      "muda_allamanda": 8,
+      "flor_cannabis": 142,
+      "tomate": 3,
+      "girassol": 509,
+      "trigo": 140,
+      "feijao": 3,
+      "cevada": 128,
+      "lupulo": 136,
+      "uva": 3,
+      "oleo": 239,
+      "pedra": 5180,
+      "lixo": 1808
+    },
+    "consumed": {
+      "peyote": 14,
+      "cha_peyote": 3,
+      "minerio": 15,
+      "coco": 143,
+      "muda_royal_palm": 44,
+      "banana": 9,
+      "manga": 13,
+      "goiaba": 504,
+      "tamarindo": 31,
+      "cacau": 3,
+      "graviola": 3,
+      "limao": 3,
+      "uva_praia": 483,
+      "muda_oak": 1,
+      "muda_pine": 13,
+      "amora": 19,
+      "muda_monstera": 14,
+      "muda_guaimbe": 2,
+      "muda_watermelon_calathea": 32,
+      "muda_red_ginger": 1,
+      "muda_bird_of_paradise": 16,
+      "muda_torch_ginger": 3,
+      "muda_silver_vase_bromeliad": 21,
+      "muda_prayer_plant": 1,
+      "muda_pau_brasil": 4,
+      "muda_yellow_ipe": 1,
+      "muda_manaca_serra": 3,
+      "coquinho": 11,
+      "buriti": 57,
+      "pitanga": 11,
+      "jabuticaba": 12,
+      "muda_frangipani": 10,
+      "muda_indian_shot": 1,
+      "muda_allamanda": 7,
+      "alface": 5997,
+      "tomate": 109,
+      "girassol": 239,
+      "feijao": 66,
+      "oleo": 348,
+      "pao": 2181,
+      "pedra": 4010,
+      "sementes": 307
+    },
+    "deliveries": 1213
+  },
+  "chains": {
+    "girassol": {
+      "produced": 509,
+      "consumed": 239
+    },
+    "oleo": {
+      "produced": 239,
+      "consumed": 348
+    },
+    "trigo": {
+      "produced": 140,
+      "consumed": 0
+    },
+    "pao": {
+      "produced": 0,
+      "consumed": 2181
+    }
+  },
+  "retailBusinesses": [
+    {
+      "id": 1380,
+      "type": "market",
+      "balance": 282822,
+      "workers": 1,
+      "revenue": 1314808,
+      "expenses": 1062376,
+      "stockouts": 0
+    },
+    {
+      "id": 3945,
+      "type": "greengrocer",
+      "balance": 230014,
+      "workers": 0,
+      "revenue": 408317,
+      "expenses": 352260,
+      "stockouts": 0
+    }
+  ],
+  "violations": [
+    {
+      "type": "goods-conservation",
+      "count": 338,
+      "examples": [
+        {
+          "good": "ferry",
+          "expected": 2,
+          "actual": 3
+        },
+        {
+          "good": "ferry",
+          "expected": 2,
+          "actual": 3
+        },
+        {
+          "good": "ferry",
+          "expected": 2,
+          "actual": 3
+        },
+        {
+          "good": "ferry",
+          "expected": 2,
+          "actual": 3
+        },
+        {
+          "good": "ferry",
+          "expected": 2,
+          "actual": 3
+        }
+      ]
+    }
+  ],
+  "validationLimit": "A divergência de estoque de ferry também ocorre no commit de referência c3cc5ac. A rodada comprova produção e consumo na cadeia girassol/óleo, mas não completou trigo/pão e não garante equilíbrio de todas as cadeias ou sementes."
+}

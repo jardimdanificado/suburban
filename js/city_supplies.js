@@ -23,7 +23,7 @@ export class CitySupplies{
  }
  routeLake(c){const shore=this.city.water.nearestShore(c);if(!shore)return false;c.lakeCollection={bodyId:shore.bodyId,point:shore.point};c.task='lake-water';c.targetId=null;c.path=shore.path;c.action='Buscando água de lago como último recurso';return true;}
  arrive(c){const city=this.city,b=city.building(c.targetId),p=pocket(c);if(!b?.active){c.task=null;return;}
-  let meals=0;while(p.food.length+(c.provisions||0)<POCKET_RULES.foodCapacity){const offer=city.economy.mealOffer(b,c);if(!offer||!city.transfer(city.payerFor(c),b.accountId,offer.price,'Alimento para levar',{good:offer.good,quantity:offer.quantity||1}))break;
+  let meals=0;while(p.food.length+(c.provisions||0)<POCKET_RULES.foodCapacity){const offer=city.economy.mealOffer(b,c);if(!offer||!city.transfer(city.payerFor(c),b.accountId,offer.price,'Serviço: Alimentação para levar',{good:offer.good,quantity:offer.quantity||1}))break;
    for(const [g,q]of Object.entries(offer.inputs))b.inventory[g]-=q;
    p.food.push({good:offer.good,inputs:{...offer.inputs},quality:offer.quality||1,ingredients:offer.ingredients?{...offer.ingredients}:null,sourceId:b.id,packedAt:city.minute});meals++;b.lastSaleAt=city.minute;
    city.history.record('sale',`${c.entity.properties.name} comprou ou retirou comida para levar.`,[c.accountId,b.accountId],{amount:offer.price,good:offer.good,quantity:offer.quantity||1,packedMeal:true});

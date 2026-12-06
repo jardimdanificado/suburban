@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {observeEconomicFlow} from '../scripts/economic-flow-observer.mjs';
 
 function fixture(){
-  const city={minute:480,economy:{produced:{trigo:10,pao:0},consumed:{trigo:0,pao:0}},logistics:{delivered:3},development:{projects:[]},sanitation:{jobs:[]},accounts:new Map()};
+  const city={minute:480,economy:{produced:{trigo:10,pao:0},consumed:{trigo:0,pao:0}},logistics:{delivered:3},development:{projects:[]},sanitation:{jobs:[]},accounts:new Map(),buildings:[{accountId:'treasury',active:true,entity:{destroyed:false}}]};
   const account=(id,properties={},extra={})=>city.accounts.set(id,{balance:100000,entity:{properties},...extra});
   account('person:1',{citizen:true});account('person:2',{citizen:true});account('shop',{cityBuilding:true});account('farm',{cityBuilding:true});account('treasury');account('foreign',{}, {externalMoney:true});
   city.transfer=function(from,to,amount){const a=this.accounts.get(from),b=this.accounts.get(to);if(!a||!b||amount<0||a.balance<amount)return false;if(from!==to){a.balance-=amount;b.balance+=amount;}return true;};
@@ -15,9 +15,10 @@ test('flow counts household purchases, takeaway and fair meals without a commerc
   for(const reason of ['Serviço: Alimentação (Pão)','Alimento para levar','Serviço: Refeição na feira de rua (Pão)','Serviço: Venda de Roupa'])assert(city.transfer('person:1','shop',100,reason,{good:'pao',quantity:3}));
   assert(city.transfer('person:2','shop',100,'Compra de bicicleta',{good:'bicicleta',quantity:1}));
   assert(city.transfer('person:1','shop',100,'Compra de participação empresarial'));
+  assert(city.transfer('person:1','treasury',50,'Serviço: Alimentação (Pão)',{good:'pao',quantity:3}));
   const {cumulative}=flow.snapshot();
-  assert.deepEqual(cumulative.consumer,{transactions:5,amount:500,buyers:2,sellers:1,units:{pao:12,bicicleta:1}});
-  assert.equal(city.accounts.get('person:1').balance,initial-500);
+  assert.deepEqual(cumulative.consumer,{transactions:6,amount:550,buyers:2,sellers:2,units:{pao:15,bicicleta:1}});
+  assert.equal(city.accounts.get('person:1').balance,initial-550);
   assert.equal(city.marketHistory,undefined);
 });
 

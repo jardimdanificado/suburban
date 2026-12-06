@@ -1374,7 +1374,17 @@ export class CitySimulation {
   performTask(c) {
     if(c.task==='forage'||c.task==='forage-sale'){this.nature.perform(c);return;}
     if(c.task==='work-wait'){if(!c.seatId&&!syncCitizenInterior(this,c))return;this.furniture.advanceWait(c);return;}
-    if(c.task==='market-vending'){const stall=streetMarketFor(this.economy,c);if(!stall){c.marketStall=null;c.task=null;c.targetId=null;c.path=[];c.action='Encerrando o mercado de rua';return;}if(this.urgentNeed(c)){c.task=null;c.targetId=null;c.path=[];return;}c.action=`Vendendo ${this.building(stall.businessId)?.entity.properties.name||'produtos'} na feira`;this.economy.practice(c,'commerce',1);return;}
+    if(c.task==='market-vending'){
+      const stall=streetMarketFor(this.economy,c);
+      if(!stall){c.marketStall=null;c.task=null;c.targetId=null;c.path=[];c.action='Encerrando o mercado de rua';return;}
+      if(this.urgentNeed(c)){c.task=null;c.targetId=null;c.path=[];return;}
+      if(c.path.length||Math.hypot(c.entity.x-stall.position.x,c.entity.y-stall.position.y)>.2)return;
+      const business=this.building(stall.businessId);
+      if(c.jobId===business.id&&business.ownerId!==c.id&&!this.payWage(c,business)){
+        c.marketStall=null;c.task=null;c.targetId=null;c.path=[];c.action='Empregador sem caixa';return;
+      }
+      c.action=`Vendendo ${business.entity.properties.name||'produtos'} na feira`;this.economy.practice(c,'commerce',1);return;
+    }
     if(c.task==='sit'){if(c.path.length)return;this.furniture.syncCitizen(c);if(!c.seatId){c.task=null;return;}if(!c.seated)return;if(c.sitStartedAt==null){c.sitStartedAt=this.minute;c.sitUntil=this.minute+30;}c.needs.leisure=clamp(c.needs.leisure+.7);c.action='Descansando sentado no banco';if(this.minute>=c.sitUntil||this.urgentNeed(c)){this.furniture.release(c);c.task=null;}return;}
     if(c.task==='beach_leisure'){
       const setup=c.beachLeisure;if(!setup){c.task=null;return;}

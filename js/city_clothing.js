@@ -247,7 +247,7 @@ export function clothingOffer(city,c,b){
     if(!b.clothingPatterns?.length)craftClothingPattern(city,b);
     for(const g of b.garments||[])if(['camisa estampada','vestido estampado'].includes(g.piece)&&!g.patternFlag&&!g.artPrint&&b.clothingPatterns.length)applyPatternToGarment(g,b.clothingPatterns[Math.floor(city.random()*b.clothingPatterns.length)]);
   }
-  const price=Math.ceil(city.economy.goods.roupas.price*(b.type==='thrift_store'?.58:b.type==='clothing_store'?1.2:1));
+  const price=Math.max(Math.ceil(city.economy.goods.roupas.price*(b.type==='thrift_store'?.58:b.type==='clothing_store'?1.2:1)),(b.inventoryUnitCost?.roupas||0)>0?city.economy.consumerUnitPrice(b,'roupas'):0);
   if(!b.inventory.roupas||c.balance<price+city.currency.price(2500)||city.minute-(c.lastClothingPurchaseAt??-Infinity)<1440)return null;
   const garments=b.garments||[],best=garments.map((g,i)=>({g,i,score:garmentScore(c,g)+(LOWER_BODY_TYPES.has(g.piece)&&!wornLowerGarment(c)?35:HANDWEAR_TYPES.has(g.piece)&&!wornHandwear(c)?28:FOOTWEAR_TYPES.has(g.piece)&&!wornFootwear(c)?30:0)})).filter(({g})=>g.reservedPartyId==null&&g.uniformCompanyId==null&&(g.dirt||0)<8&&!dislikesColor(c,g.color)).sort((a,b)=>b.score-a.score)[0];
   if(!best)return null;

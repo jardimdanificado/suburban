@@ -61,7 +61,7 @@ export class CityLogistics {
       const options=carriers.filter(b=>(s.purpose==='lamp-refill'||b.type==='carrier')&&[...b.workers,b.ownerId].some(id=>this.capacity(city.society.citizen(id))>=s.quantity)&&city.economy.connected(b,{id:`cargo:${s.id}`,door:s.position}));
       options.sort((a,b)=>(s.purpose==='lamp-refill'?Number(b.type==='lamp_service')-Number(a.type==='lamp_service'):0)||(load.get(a.id)||0)/Math.max(1,a.workers.length+(a.ownerId?1:0))-(load.get(b.id)||0)/Math.max(1,b.workers.length+(b.ownerId?1:0))||a.id-b.id);
       const carrier=options[0];if(!carrier)continue;
-      if(!s.fee){const fee=city.currency.price(Math.max(120,s.routeLength*12+s.quantity*4));const price=Math.ceil(fee*(s.payerAccountId==='treasury'?1.5:1));if(!city.transfer(s.payerAccountId,s.accountId,price,'Reserva de transporte por nova prestadora'))continue;s.fee=price;}
+      if(!s.fee){const fee=city.currency.price(Math.max(120,s.routeLength*12+s.quantity*4));const price=Math.ceil(fee*(s.payerAccountId==='treasury'?1.5:1));if((city.accounts.get(s.payerAccountId)?.balance||0)-price<(s.reserveBalance||0)||!city.transfer(s.payerAccountId,s.accountId,price,'Reserva de transporte por nova prestadora'))continue;s.fee=price;}
       s.carrierId=carrier.id;load.set(carrier.id,(load.get(carrier.id)||0)+Math.max(8,s.routeLength));
     }
   }
@@ -101,7 +101,7 @@ export class CityLogistics {
     if (!requireCarrier && carrier && funds < cost + fee + serviceFee + reserveBalance && funds >= cost + serviceFee + reserveBalance) { carrier = null; fee = 0; }
     if (funds < cost + fee + serviceFee + reserveBalance) return false;
     const id = this.nextId++, accountId = `shipment:${id}`;
-    const s = { id, accountId, payerAccountId, purpose, requireCarrier, serviceFee, serviceAccountId, serviceFees:fees, name: `Frete ${id}`, balance: 0, seller, buyer, good, quantity, cost, fee, carrierId: carrier?.id || null, driverId: null, status: 'waiting', pickedUp: false, createdAt: city.minute, routeLength: route.length };
+    const s = { id, accountId, payerAccountId, purpose, requireCarrier, serviceFee, serviceAccountId, serviceFees:fees, reserveBalance, name: `Frete ${id}`, balance: 0, seller, buyer, good, quantity, cost, fee, carrierId: carrier?.id || null, driverId: null, status: 'waiting', pickedUp: false, createdAt: city.minute, routeLength: route.length };
     if(seller.importDepot&&unitPrice===0&&importDepotClaim(seller,buyer,good)>=quantity)s.prepaidUnitCost=importDepotClaimUnitCost(seller,buyer,good);
     initializeInventory(s, city.economy.goods, Math.max(24,quantity)); s.inventory[good] = quantity;
     city.accounts.set(accountId, s);
@@ -180,7 +180,7 @@ export class CityLogistics {
     for(const shipment of this.shipments)if(shipment.imported&&!['delivered','cancelled'].includes(shipment.status)&&shipment.buyer?.id!==depot.id)this.cancel(shipment);
   }
   recordReceivedCost(s,previousStock){
-    const {buyer,good,quantity}=s,cost=(s.cost||0)+(s.fee||0)+(s.serviceFee||0)+(s.prepaidUnitCost||0)*quantity;
+    const {buyer,good,quantity}=s,prepaidUnitCost=s.prepaidUnitCost??(s.seller.importDepot&&s.importDepotClaim&&s.cost===0?importDepotClaimUnitCost(s.seller,buyer,good):0),cost=(s.cost||0)+(s.fee||0)+(s.serviceFee||0)+prepaidUnitCost*quantity;
     buyer.inventoryUnitCost??={};buyer.inventoryUnitCost[good]=averageUnitCost(previousStock,buyer.inventoryUnitCost[good],quantity,cost);
     if(s.imported&&buyer.importDepot&&s.importClaimBuyerId&&this.city.building(s.importClaimBuyerId)){
       const claimant=this.city.building(s.importClaimBuyerId),previousClaim=Math.max(0,importDepotClaim(buyer,claimant,good)-quantity),costs=buyer.claimUnitCost??={},row=costs[claimant.id]??={};
