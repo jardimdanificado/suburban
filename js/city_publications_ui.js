@@ -1,4 +1,5 @@
 import {renderCompanyLogo} from './city_company_identity.js';
+import {anuncioDoEstabelecimento} from './city_commercial_text.js';
 const stamp=n=>`D${Math.floor(n/1440)+1} ${String(Math.floor(n%1440/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`;
 const types={event:'Evento',information:'Informação',propaganda:'Propaganda',advertisement:'Anúncio de negócio',lie:'Mentira'};
 export function renderPublications(ui,p){
@@ -46,6 +47,10 @@ export function renderPublications(ui,p){
     p.note(`Autor: ${owner.entity.properties.name}. Próximo registro na página ${Math.floor(doc.entries.length/2)+1}.`);
     if(source){p.note(`Evento de origem: ${source.message}`);p.button('USAR TEXTO DO EVENTO',()=>{ui.publicationDraft.value=source.message;ui.publicationContentType=source.truth===false?'lie':'event';});}
     p.buttons(Object.entries(types).map(([id,label])=>({label,selected:type===id,click:()=>{ui.publicationContentType=id;}})));
+    if(type==='advertisement'){
+      const firm=city.building(owner.businessIds?.[0]);
+      if(firm)p.button('GERAR ANÚNCIO',()=>{ui.publicationDraft.value=anuncioDoEstabelecimento(city,firm);});
+    }
     p.note('Texto a escrever (até 1.200 caracteres):');if(p.y>=p.top&&p.y+20<=p.bottom)ui.inputAt(ui.publicationDraft,p.x,p.y,p.w);p.space(25);
     p.button('ESCREVER NESTE EXEMPLAR',()=>{if(!city.publications.write(doc.id,owner.id,{eventId:source?.id??null,text:ui.publicationDraft.value,type,truth:type==='lie'?false:null,buildingId:type==='advertisement'?owner.businessIds?.[0]??null:null}))ui.notice=city.lastError;});
     p.note('Os registros ocupam espaço e não podem ser apagados. Marcar uma invenção como mentira registra sua veracidade na simulação; leitores ainda podem acreditar nela.');

@@ -7,4 +7,7 @@ export {
   gerarSloganPartidario,
   gerarDialogoTematico,
   criarSubstantivoCombinado,
+  gerarAnuncioComercial,
+  gerarChamadaComercial,
+  gerarSloganComercial,
 } from './vocabulario.js';

@@ -32,13 +32,17 @@ function importDepotArrival(city,anchor,current=null){
 }
 export function ensureImportDepot(city){
  const economy=city.economy,anchor=city.buildings.find(b=>b.type==='townhall'&&!b.entity.destroyed)||city.buildings.find(b=>!b.entity.destroyed);
- if(economy.importDepot){const depot=economy.importDepot;depot.inventory??={};for(const good of Object.keys(economy.goods))depot.inventory[good]??=0;depot.incoming??={};depot.claims??={};depot.importedUnitPrice??={};depot.inventoryCapacity=Number.MAX_SAFE_INTEGER;if(anchor){const arrival=importDepotArrival(city,anchor,depot.door);depot.door=arrival.door||{...anchor.door};depot.markerDirection=arrival.direction;}for(const seller of economy.externalImporters?.values?.()||[])seller.door={...depot.door};for(const pending of city.logistics?.shipments||[])if(pending.imported&&pending.buyer===depot&&pending.status==='waiting'&&!pending.pickedUp)pending.position={...depot.door};city.accounts.set(depot.accountId||'import-depot',depot);return depot;}
+ if(economy.importDepot){const depot=economy.importDepot;depot.inventory??={};for(const good of Object.keys(economy.goods))depot.inventory[good]??=0;depot.incoming??={};depot.claims??={};depot.claimUnitCost??={};depot.importedUnitPrice??={};depot.inventoryCapacity=Number.MAX_SAFE_INTEGER;if(anchor){const arrival=importDepotArrival(city,anchor,depot.door);depot.door=arrival.door||{...anchor.door};depot.markerDirection=arrival.direction;}for(const seller of economy.externalImporters?.values?.()||[])seller.door={...depot.door};for(const pending of city.logistics?.shipments||[])if(pending.imported&&pending.buyer===depot&&pending.status==='waiting'&&!pending.pickedUp)pending.position={...depot.door};city.accounts.set(depot.accountId||'import-depot',depot);return depot;}
  if(!anchor)return null;
  const arrival=importDepotArrival(city,anchor);
- const depot={id:'import-depot',type:'import_depot',name:'Depósito de importação municipal',active:true,importDepot:true,entity:{id:null,destroyed:false,properties:{name:'Depósito de importação municipal',externalImportDepot:true}},door:arrival.door||{...anchor.door},markerDirection:arrival.direction,inventory:Object.fromEntries(Object.keys(economy.goods).map(g=>[g,0])),incoming:{},inventoryCapacity:Number.MAX_SAFE_INTEGER,balance:0,totalRevenue:0,totalExpenses:0,workers:[],ownerId:null,accountId:'import-depot',claims:{},importedUnitPrice:{}};
+ const depot={id:'import-depot',type:'import_depot',name:'Depósito de importação municipal',active:true,importDepot:true,entity:{id:null,destroyed:false,properties:{name:'Depósito de importação municipal',externalImportDepot:true}},door:arrival.door||{...anchor.door},markerDirection:arrival.direction,inventory:Object.fromEntries(Object.keys(economy.goods).map(g=>[g,0])),incoming:{},inventoryCapacity:Number.MAX_SAFE_INTEGER,balance:0,totalRevenue:0,totalExpenses:0,workers:[],ownerId:null,accountId:'import-depot',claims:{},claimUnitCost:{},importedUnitPrice:{}};
  economy.importDepot=depot;city.accounts.set(depot.accountId,depot);return depot;
 }
 export function importDepotClaim(depot,buyer,good){return Math.max(0,depot?.claims?.[buyer?.id]?.[good]||0);}
+export function importDepotClaimUnitCost(depot,buyer,good){
+ const value=depot?.claimUnitCost?.[buyer?.id]?.[good]??buyer?.importedUnitPrice?.[good]??depot?.importedUnitPrice?.[good]??0;
+ return Number.isFinite(value)?Math.max(0,value):0;
+}
 function importGate(city,buyer){
  // International cargo is registered at the municipal depot. The foreign
  // supplier is virtual, so placing its door at the map edge only made imports

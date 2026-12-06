@@ -6,6 +6,7 @@ import {
     gerarDialogoTematico,
     aquecerCatalogos,
 } from './gerador_textos.js';
+import { gerarAnuncioComercial, gerarChamadaComercial, gerarSloganComercial } from './gerador_comercial.js';
 
 // --- 1) Sanitização ------------------------------------
 function sanitizar(str) {
@@ -384940,6 +384941,28 @@ export const vocabulario = {
     ]
 }
 
+// Vocabulário cotidiano dos quadros semânticos, ausente da lista original.
+// Entradas explícitas permitem validar as cenas sem aceitar palavras novas automaticamente.
+vocabulario.palavras.push(
+    'acesso', 'acessórios', 'agricultores', 'apoio', 'armários', 'armazenamento', 'artesãos',
+    'artistas', 'atletas', 'aulas', 'autoridades', 'bancas', 'brincadeiras', 'calçados',
+    'caminhada', 'chegada', 'coleta', 'comerciantes', 'compras', 'comunidade', 'condições',
+    'consulta', 'consumidores', 'consumo', 'cooperativa', 'costureiras', 'cursos', 'demanda',
+    'depoimentos', 'descobertas', 'despesas', 'doações', 'embalagens', 'encanamento',
+    'enfermeiros', 'equipamentos', 'esportiva', 'eventos', 'fachada', 'feirantes', 'férias',
+    'ferramentas', 'funcionários', 'gastos', 'histórias', 'imóvel', 'ingredientes', 'inquilinos',
+    'inscrições', 'itinerários', 'jogadas', 'jovens', 'jurídica', 'leituras', 'lembranças',
+    'locais', 'luminárias', 'materiais', 'metas', 'moradores', 'mostra', 'nascentes',
+    'necessidades', 'ofertas', 'oficinas', 'orientações', 'pacientes', 'parentes', 'passeio',
+    'patrulhamento', 'pedagógica', 'pedestres', 'pedido', 'pedidos', 'planejamento', 'prioridades',
+    'procurar', 'produtos', 'promoções', 'proposta', 'propostas', 'qualidade', 'reajuste',
+    'receitas', 'recicláveis', 'recolher', 'recomendações', 'reduzir', 'refeições', 'reformar',
+    'reivindicações', 'representantes', 'resíduos', 'responsáveis', 'resultados', 'retorno',
+    'revisar', 'saneamento', 'semáforos', 'sindicato', 'sopa', 'sugestões', 'técnica', 'torneio',
+    'treinamento', 'utensílios', 'vagas', 'vendas', 'verduras', 'vereadores', 'visitantes',
+    'visitas', 'voluntários',
+);
+
 // Tags are computed from the existing lexicon instead of being duplicated on
 // every entry. This keeps the source compact while exposing the full catalog.
 const semAcento = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
@@ -385155,10 +385178,12 @@ export function classificarPalavraCompleta(word){
 }
 export function* iterarPalavrasClassificadas(){for(const word of vocabulario.palavras)yield classificarPalavraCompleta(word);}
 export { gerarFrase, gerarFraseTematica, gerarTituloTematico, gerarSloganPartidario, gerarDialogoTematico, aquecerCatalogos };
+export { gerarAnuncioComercial, gerarChamadaComercial, gerarSloganComercial };
 export function criarSubstantivoCombinado(palavra1,palavra2,{genero,tags}={}){
   if(!['masculino','feminino'].includes(genero))throw new TypeError('Informe gênero como masculino ou feminino');if(!Array.isArray(tags)||!tags.length)throw new TypeError('Informe etiquetas semânticas');
   const lema=vocabulario.combinar(palavra1,palavra2,'eufonia',genero,'singular'),plural=vocabulario.combinar(palavra1,palavra2,'eufonia',genero,'plural');if(classificarPalavra(lema)!==genero||converterParaSingular(plural)!==lema)throw new RangeError('A combinação não produziu formas coerentes de gênero e número');return {lema,plural,genero,classes:['substantivo'],temas:[...new Set(tags)]};
 }
 Object.assign(vocabulario,{classificarPalavraCompleta,classificarTemas,classificarVertentePolitica,iterarPalavrasClassificadas,conjugarVerbo,gerarFrase,gerarFraseTematica,gerarSloganPartidario,gerarDialogoTematico,criarSubstantivoCombinado});
+Object.assign(vocabulario,{gerarAnuncioComercial,gerarChamadaComercial,gerarSloganComercial});
 
 export { CORES_BANDEIRAS_POR_FAMILIA, contrasteEntreCores, gerarPaletaDeBandeira } from './paletas_bandeiras.js';

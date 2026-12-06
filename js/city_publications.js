@@ -2,6 +2,7 @@ import {appearance,brandPreference} from './city_clothing.js?v=party-apparel-1';
 import {inventoryFree} from './city_inventory.js';
 import {reducedCadence} from './city_fast_forward.js';
 import {companyLogo} from './city_company_identity.js';
+import {anuncioDoEstabelecimento} from './city_commercial_text.js';
 /** Physical paper media. Written entries are independent of journal retention. */
 export const PUBLICATION_RULES=Object.freeze({bookPages:5,maxPages:32,entriesPerPage:2,writersPerHour:4});
 const printedGoods=new Set(['livros','panfletos','jornais']);
@@ -99,7 +100,7 @@ export class CityPublications {
       const readable=docs.find(d=>(c.publicationReading?.[d.id]||0)<d.entries.length);if(readable)this.read(readable.id,c.id);
       if(budget<=0||c.lastAuthoredDay===city.day||!this.writable(c))continue;
       const firm=city.building(c.businessIds?.[0]);
-      if(firm){if(this.write(this.writable(c,true).id,c.id,{type:'advertisement',buildingId:firm.id,text:`${firm.entity.properties.name}: ${city.buildingTypes[firm.type]?.label||firm.type}. Atendimento na localização (${Math.floor(firm.door.x)}, ${Math.floor(firm.door.y)}).`}))budget--;continue;}
+      if(firm){if(this.write(this.writable(c,true).id,c.id,{type:'advertisement',buildingId:firm.id,text:anuncioDoEstabelecimento(city,firm)}))budget--;continue;}
       const known=(city.history.byCitizen.get(c.id)||[]).slice(-40).reverse().find(e=>!['publication','finance','production','sale','service'].includes(e.kind)&&!this.owned(c.accountId).some(d=>d.entries.some(r=>r.sourceEventId===e.id)));
       if(known&&this.preserveEvent(c,known))budget--;
     }

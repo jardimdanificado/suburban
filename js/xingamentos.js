@@ -37,14 +37,14 @@ export const XINGAMENTOS = Object.freeze([
   entrada('traidor', 'traidor', 'traidora', ['carater', 'eleitoral']),
   entrada('vendido', 'vendido', 'vendida', ['politica', 'eleitoral']),
   entrada('lacaio', 'lacaio', 'lacaia', ['politica']),
-  entrada('marionete', 'marionete', 'marionete', ['politica']),
-  entrada('fantoche', 'fantoche', 'fantoche', ['politica']),
+  entrada('marionete', 'marionete', 'marionete', ['politica'], 'f'),
+  entrada('fantoche', 'fantoche', 'fantoche', ['politica'], 'm'),
   entrada('boneco', 'boneco', 'boneca', ['politica']),
   entrada('testa-de-ferro', 'testa de ferro', 'testa de ferro', ['politica', 'conduta']),
   entrada('aproveitador', 'aproveitador', 'aproveitadora', ['carater']),
   entrada('sanguessuga', 'sanguessuga', 'sanguessuga', ['carater']),
   entrada('parasita', 'parasita', 'parasita', ['carater']),
-  entrada('chupim', 'chupim', 'chupim', ['carater']),
+  entrada('chupim', 'chupim', 'chupim', ['carater'], 'm'),
   entrada('encostado', 'encostado', 'encostada', ['carater']),
   entrada('vagabundo', 'vagabundo', 'vagabunda', ['carater', 'conduta']),
   entrada('preguicoso', 'preguiçoso', 'preguiçosa', ['carater']),
@@ -258,9 +258,100 @@ export const MODELOS = Object.freeze([
   'triplo',
   'interrogacao',
   'sigla',
+  'vocativo',
+  'reacao',
 ]);
 
-export const MODELOS_PRECONCEITO = Object.freeze(MODELOS.filter(modelo => modelo !== 'predicado'));
+export const MODELOS_PRECONCEITO = Object.freeze(MODELOS.filter(modelo => !['predicado', 'vocativo', 'reacao'].includes(modelo)));
+
+// Na conversa, formas declarativas e vocativos soam mais naturais do que
+// abreviações de muro. Os modelos antigos continuam disponíveis por opção.
+const MODELOS_CONVERSA = Object.freeze([
+  'e', 'possessivo', 'naoPresta', 'manchete', 'duplo', 'predicado', 'vocativo', 'reacao',
+]);
+
+const contexto = (ids, predicados) => Object.freeze({
+  ids: Object.freeze(ids.split(' ')),
+  predicados: Object.freeze(predicados),
+});
+
+// Cada encadeamento parte da mesma conduta. Isso impede misturar posições
+// políticas incompatíveis ou explicar uma ofensa com uma acusação sem relação.
+const CONTEXTOS = Object.freeze([
+  contexto('ladrao corrupto bandido vigarista estelionatario trapaceiro trambiqueiro embusteiro charlatao enganador desonesto chantagista contrabandista', [
+    'passa os outros para trás', 'engana quem confia', 'vive de trambique', 'não assume o que faz',
+  ]),
+  contexto('assassino criminoso delinquente meliante traficante miliciano pistoleiro jagunco capanga', [
+    'tenta resolver tudo na força', 'ameaça quem discorda', 'espalha medo por onde passa', 'só sabe intimidar',
+  ]),
+  contexto('mentiroso falso hipocrita cinico caluniador difamador manipulador', [
+    'muda a história toda hora', 'fala uma coisa e faz outra', 'inventa desculpa para tudo', 'mente até quando não precisa',
+  ]),
+  contexto('safado canalha pilantra sem-vergonha sem-carater descarado cara-de-pau', [
+    'não respeita ninguém', 'faz coisa errada e ainda acha bonito', 'não tem vergonha do que faz', 'só pensa em levar vantagem',
+  ]),
+  contexto('vendido lacaio marionete fantoche boneco testa-de-ferro entreguista', [
+    'faz tudo que mandam', 'troca de lado por conveniência', 'só defende quem paga', 'não decide nada por conta própria',
+  ]),
+  contexto('aproveitador sanguessuga oportunista explorador traidor', [
+    'só aparece quando precisa', 'só pensa em levar vantagem', 'abandona os outros na primeira dificuldade', 'sempre quer ganhar em cima de alguém',
+  ]),
+  contexto('parasita chupim encostado vagabundo preguicoso', [
+    'deixa o trabalho para os outros', 'some na hora de ajudar', 'não move um dedo por ninguém', 'só aparece quando está tudo pronto',
+  ]),
+  contexto('irresponsavel incompetente fracassado trapalhao', [
+    'promete e não entrega', 'deixa tudo pela metade', 'faz besteira e joga a culpa nos outros', 'nunca assume a responsabilidade',
+  ]),
+  contexto('ditador tirano golpista autoritario opressor usurpador oligarca elitista', [
+    'não aceita ser contrariado', 'acha que manda em todo mundo', 'não escuta ninguém', 'tenta calar quem discorda',
+  ]),
+  contexto('demagogo populista', [
+    'promete o que não vai cumprir', 'só aparece na eleição', 'fala bonito e não resolve nada', 'faz discurso e foge da cobrança',
+  ]),
+  contexto('covarde frango frouxo medroso bundao mole molenga', [
+    'se esconde quando a coisa aperta', 'some na hora de assumir', 'joga a culpa nos outros', 'foge de qualquer confronto',
+  ]),
+  contexto('palhaco otario babaca idiota imbecil burro tapado lerdo panaca trouxa tonto abobalhado pateta besta jumento ignorante incapaz inutil imprestavel desqualificado amador mediocre patetico ridiculo anta mula', [
+    'fala sem pensar', 'não entende nem o que diz', 'faz confusão com tudo', 'se atrapalha até para explicar',
+  ]),
+  contexto('arrogante prepotente narcisista esnobe metido convencido petulante insolente atrevido', [
+    'se acha melhor que todo mundo', 'não deixa ninguém falar', 'só sabe dar lição nos outros', 'acha que tem sempre razão',
+  ]),
+  contexto('egoista mesquinho sovina invejoso', [
+    'só pensa em si', 'nunca divide nada com ninguém', 'não suporta ver os outros bem', 'quer tudo só para si',
+  ]),
+  contexto('fofoqueiro intrigante folgado abusado sem-nocao chato grosseiro mal-educado desbocado', [
+    'não respeita o espaço dos outros', 'arruma confusão por nada', 'não sabe a hora de parar', 'só abre a boca para provocar',
+  ]),
+  contexto('porco porcalhao fedorento imundo nojento asqueroso', [
+    'deixa sujeira por onde passa', 'não limpa nem o que suja', 'acha normal viver nessa sujeira', 'não cuida nem do próprio canto',
+  ]),
+  contexto('desprezivel miseravel repugnante lixo verme urubu abutre bosta merda escoria rale gentalha hiena barata peste praga', [
+    'não respeita ninguém', 'só trata os outros com desprezo', 'se aproveita de quem precisa', 'não tem consideração por ninguém',
+  ]),
+  contexto('tarado pervertido depravado devasso', [
+    'não respeita os limites dos outros', 'insiste mesmo depois de ouvir não', 'vive fazendo comentário inconveniente', 'não sabe a hora de parar',
+  ]),
+  contexto('arrombado escroto cuzao sacana filho-da-puta', [
+    'não respeita ninguém', 'só abre a boca para provocar', 'arruma confusão por nada', 'não sabe a hora de parar',
+  ]),
+]);
+
+const CONTEXTO_PADRAO = Object.freeze({predicados: Object.freeze([
+  'não escuta ninguém', 'acha que tem sempre razão', 'fala muito e não resolve nada', 'não aceita ser contrariado',
+])});
+const CONTEXTO_POR_ID = new Map(CONTEXTOS.flatMap(item => item.ids.map(id => [id, item])));
+const contextoDaEntrada = item => CONTEXTO_POR_ID.get(item.id) || CONTEXTO_PADRAO;
+
+// Fragmentos como “no cu” e “que pariu” precisam de outra construção verbal.
+// O catálogo público fica disponível, mas não entra como sufixo automático.
+const SUFIXOS_NOMINAIS = Object.freeze(INTENSIFICADORES.filter(item =>
+  !['pra caralho', 'de cu', 'do cu', 'no cu', 'que pariu'].includes(item)));
+const modificadoresDaEntrada = item => SUFIXOS_NOMINAIS.filter(modificador => {
+  if (['bosta', 'merda'].includes(item.id) && ['de bosta', 'de merda'].includes(modificador)) return false;
+  return !['de quinta categoria', 'de meia-tigela'].includes(modificador)
+    || ['conduta', 'politica', 'eleitoral', 'estupidez'].some(tipo => item.tipos.includes(tipo));
+});
 
 export const CATEGORIAS_DE_ODIO = Object.freeze(Object.keys(PREJUDICE_CRIME_TYPES));
 
@@ -278,8 +369,8 @@ export function limitarXingamento(texto, limite = 180) {
   return limitarTexto(texto, limite);
 }
 
-// Monta o texto a partir de uma lista já filtrada. Mantém o mesmo sorteio
-// para xingamento comum e para ofensa de categoria preconceituosa.
+// Monta o texto a partir de uma lista já filtrada. Ofensas de categoria
+// preconceituosa preservam os modelos e a ordem de sorteio do cadastro manual.
 function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio, limite, pixacao, detalhe = 0, categoriaTipo = null}) {
   const entradaEscolhida = escolhe(entradas, sorteio);
   const insulto = feminino ? entradaEscolhida.f : entradaEscolhida.m;
@@ -288,21 +379,30 @@ function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio,
   const possessivo = generoArtigo === 'f' ? 'sua' : 'seu';
 
   const podeIntensificar = escolhido !== 'predicado' && sorteio() < chance;
-  const intensificador = podeIntensificar ? escolhe(INTENSIFICADORES, sorteio) : '';
-  const sufixo = intensificador ? ` ${intensificador}` : '';
+  const intensificadorPreconceito = categoriaTipo && podeIntensificar ? escolhe(INTENSIFICADORES, sorteio) : '';
+  let entradaIntensificada = entradaEscolhida;
+  const contextoEscolhido = contextoDaEntrada(entradaEscolhida);
+  const predicados = categoriaTipo ? PREDICADOS : contextoEscolhido.predicados;
 
   let adicionais = [];
   if (escolhido === 'duplo' || escolhido === 'triplo') {
-    const outras = entradas.filter(item => item.id !== entradaEscolhida.id);
+    const outras = entradas.filter(item => item.id !== entradaEscolhida.id
+      && (categoriaTipo || (contextoEscolhido !== CONTEXTO_PADRAO && contextoDaEntrada(item) === contextoEscolhido)));
     const quantos = escolhido === 'triplo' ? 2 : 1;
     while (adicionais.length < quantos && outras.length) {
       const [escolhida] = outras.splice(Math.min(outras.length - 1, Math.floor(sorteio() * outras.length)), 1);
       adicionais.push(feminino ? escolhida.f : escolhida.m);
+      entradaIntensificada = escolhida;
     }
     if (adicionais.length < (escolhido === 'triplo' ? 2 : 1)) {
       escolhido = adicionais.length ? 'duplo' : 'e';
     }
   }
+
+  const modificadores = modificadoresDaEntrada(entradaIntensificada);
+  const intensificador = categoriaTipo ? intensificadorPreconceito
+    : podeIntensificar ? escolhe(modificadores, sorteio) : '';
+  const sufixo = intensificador ? ` ${intensificador}` : '';
 
   let texto;
   switch (escolhido) {
@@ -342,8 +442,14 @@ function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio,
     case 'sigla':
       texto = `${nome} = ${insulto}${sufixo}`;
       break;
+    case 'vocativo':
+      texto = `${nome}, ${possessivo} ${insulto}${sufixo}, vê se toma jeito!`;
+      break;
+    case 'reacao':
+      texto = `${nome}, que ${insulto}${sufixo}!`;
+      break;
     case 'predicado':
-      texto = `${nome} ${escolhe(PREDICADOS, sorteio)}`;
+      texto = `${nome} ${escolhe(predicados, sorteio)}`;
       break;
     default:
       texto = `${nome} é ${artigo} ${insulto}${sufixo}`;
@@ -354,13 +460,26 @@ function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio,
   // correta sem inventar palavras fora do repertório curado.
   const quantidade = Math.max(0, Math.min(3, Math.floor(Number(detalhe) || 0)));
   if (quantidade && !texto.endsWith('?')) {
-    const restantes = PREDICADOS.filter(predicado => !texto.includes(predicado));
+    const restantes = predicados.filter(predicado => !texto.includes(predicado));
     const extras = [];
     while (extras.length < quantidade && restantes.length) {
       const [predicado] = restantes.splice(Math.min(restantes.length - 1, Math.floor(sorteio() * restantes.length)), 1);
       extras.push(predicado);
     }
-    if (extras.length) texto = `${texto.replace(/[.!]+$/u, '')}; ${extras.join('; ')}.`;
+    while (extras.length) {
+      const complemento = categoriaTipo ? extras.join('; ')
+        : extras.length === 1 ? extras[0] : `${extras.slice(0, -1).join(', ')} e ${extras.at(-1)}`;
+      const candidato = ['vocativo', 'reacao'].includes(escolhido)
+        ? `${texto} ${nome} ${complemento}.`
+        : `${texto.replace(/[.!]+$/u, '')}; ${complemento}.`;
+      // Retira uma oração inteira quando falta espaço; o limite público ainda
+      // protege alvos ou modelos que já sejam maiores do que o suporte.
+      if (categoriaTipo || candidato.length <= limite) {
+        texto = candidato;
+        break;
+      }
+      extras.pop();
+    }
   }
 
   const textoFinal = pixacao ? texto.toLocaleUpperCase('pt-BR') : texto;
@@ -407,7 +526,7 @@ export function gerarXingamentoDetalhado({
     nome,
     feminino,
     entradas,
-    escolhido: modeloPedido || escolhe(MODELOS, sorteio),
+    escolhido: modeloPedido || escolhe(pixacao ? MODELOS : MODELOS_CONVERSA, sorteio),
     chance,
     sorteio,
     limite,

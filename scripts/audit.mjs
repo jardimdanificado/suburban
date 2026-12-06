@@ -6,6 +6,7 @@ import { INDUSTRIES } from '../js/city_industries.js';
 import { CityStateGraph,bindCityState } from '../js/city_state.js';
 import { readFileSync,writeFileSync } from 'node:fs';
 import { serialize,deserialize } from 'node:v8';
+import { observeEconomicFlow } from './economic-flow-observer.mjs';
 const options=Object.fromEntries(process.argv.slice(2).map(arg=>arg.replace(/^--/,'').split('=')));
 const population=Number(options.population||512),days=Number(options.days||3),seed=Number(options.seed||1337),preset=Number(options.preset||1);
 if(!Number.isInteger(population)||population<1||!Number.isFinite(days)||days<=0||!Number.isInteger(seed)||![0,1,2].includes(preset))throw Error('Invalid audit settings');
@@ -13,6 +14,7 @@ let id=0,city;
 const started=performance.now();
 if(options.resume){const state=new CityStateGraph().apply(deserialize(readFileSync(options.resume)));city=state.city;id=state.nextId-1;bindCityState(city);city.createEntity=data=>({id:++id,destroyed:false,...data});}
 else{const world=new World(preset,seed);city=new CitySimulation({world,population,seed,createEntity:data=>({id:++id,destroyed:false,...data})});city.initialize();}
+const economicFlow=observeEconomicFlow(city);
 let interrupted=false;process.on('SIGINT',()=>{interrupted=true;});process.on('SIGTERM',()=>{interrupted=true;});
 const violations=new Map(),timings=new Map(),samples=[];let firstPublicLight=null,peakPublicLights=0;
 const traced=new Set((options.trace||'').split(',').filter(Boolean).map(Number));
@@ -39,7 +41,7 @@ function inspect(){
     for(const [need,n] of Object.entries(c.needs))if(!Number.isFinite(n)||n<0||n>100)violation('need',`${c.id}: ${need}=${n}`);
   }
   for(const good of Object.keys(GOODS)){
-    const expected=city.economy.initialStock[good]+city.economy.produced[good]-city.economy.consumed[good]-city.economy.lost[good],actual=city.goodsStock(good);
+    const expected=city.economy.initialStock[good]+city.economy.produced[good]+(city.economy.externalTrade?.importedGoods?.[good]||0)-city.economy.consumed[good]-city.economy.lost[good],actual=city.goodsStock(good);
     if(Math.abs(expected-actual)>.001)violation('goods-conservation',{good,expected,actual});
   }
   for(const [key,d]of city.bank.deposits)if(city.accounts.get(key)!==d)violation('deposit-reserve',key);
@@ -67,6 +69,7 @@ function save(){if(options.state)writeFileSync(options.state,serialize(new CityS
 function report(){
   inspect();const stats=city.stats(),firms=city.economy.businesses,projects=city.development.projects;
   const row={violations:[...violations.values()],services:services(),day:city.day,minute:city.minute,population:stats.population,employed:stats.employed,homeless:stats.homeless,deaths:city.life.deathCount,hungry:city.citizens.filter(c=>c.needs.food<20).length,happiness:stats.happiness,treasury:city.treasury,buildings:city.buildings.length,businesses:firms.length,sectors:Object.keys(INDUSTRIES).filter(type=>firms.some(b=>b.type===type)),crops:firms.filter(b=>b.type==='farm').map(b=>b.crop),produced:Object.fromEntries(Object.entries(city.economy.produced).filter(([,n])=>n>0)),projects:{active:projects.filter(p=>!p.cancelled&&p.status!=='completed').length,completed:projects.filter(p=>p.status==='completed').length},deliveries:city.logistics.delivered,elections:city.politics.elections.length,relationships:city.society.relations.size,events:city.history.nextId,heapMB:Math.round(process.memoryUsage().heapUsed/1048576),elapsedMs:Math.round(performance.now()-started)};
+  row.economicFlow=economicFlow.snapshot();
   samples.push(row);console.log(JSON.stringify({type:'checkpoint',...row}));
 }
 report();const end=city.minute+Math.ceil(days*1440),minuteTimes=[];

@@ -1,190 +1,160 @@
 # Gerador de textos
 
 O gerador produz frases, títulos, slogans e diálogos do jogo. A prioridade é
-gramática e sentido; variedade vem depois, sem inventar palavra nem quebrar
-concordância.
+sentido, gramática e naturalidade. A variedade vem de combinações compatíveis,
+com a mesma semente produzindo o mesmo texto.
 
 ## Arquivos
 
-- `js/gerador_textos.js`: motor. Monta o discurso (relações, coesão, tempo
-  verbal, voz, negação, advérbio, adjunto) sobre as cenas do banco.
-- `js/cenas_do_vocabulario.js`: monta o banco de cenas em tempo de execução.
-  Toda palavra de conteúdo vem do catálogo; o arquivo só guarda as regras de
-  montagem.
-- `js/cenas_padroes.js`: estruturas gramaticais extraídas das cenas antigas.
-  Artigo, substantivo, adjetivo, preposição e adjunto, sem palavra de conteúdo.
-- `js/adjetivos_frequentes.js`: recurso de vocabulário com formas de adjetivo
-  separadas por gênero e número, conferidas contra o catálogo.
-- `js/generos_frequentes.js`: recurso de vocabulário com o gênero do substantivo
-  conferido pelo spaCy. O gerador escolhe o artigo por este mapa.
-- `js/vocabulario_frequente.js`: interseção do catálogo com uma lista de
-  frequência. Também exporta `VERBOS_FREQUENTES`, conferido contra a lista de
-  verbos de fserb/pt-br.
-- `js/lexico_sinonimos.js`: variantes curadas de substantivos e verbos. Importa
-  as listas amplas e funde todas sem repetir variante.
-- `js/lexico_amplo_substantivos.js`, `js/lexico_amplo_substantivos_b.js`,
-  `js/lexico_amplo_verbos.js`, `js/lexico_amplo_verbos_b.js`: variantes amplas,
-  quase todas de uma só palavra.
-- `js/vocabulario.js`: catálogo de palavras, conjugação e reexportação da API
-  pública (`gerarFrase`, `gerarFraseTematica`, `gerarTituloTematico`,
-  `gerarSloganPartidario`, `gerarDialogoTematico`, `aquecerCatalogos`).
-- `scripts/validar_lexico_sinonimos.mjs`: confere o léxico de variantes.
-- `scripts/extrair_padroes_cenas.py`: extrai as estruturas das cenas antigas e
-  grava `js/cenas_padroes.js` e `js/adjetivos_frequentes.js`.
-- `scripts/gerar_vocabulario_frequente.py`: gera
-  `js/vocabulario_frequente.js` a partir do catálogo e da lista de verbos.
-- `scripts/gerar_generos_frequentes.py`: gera `js/generos_frequentes.js` com o
-  gênero que o spaCy atribui às palavras que o gerador pode escolher.
-- `scripts/contar_vocabulario.mjs`: conta lemas e formas que o gerador alcança.
-- `tests/vocabulario_qualidade.test.mjs`: regressão de gramática, construções,
-  escala do banco e variedade.
-- `js/xingamentos.js`: repertório curado de xingamentos, palavrões,
-  intensificadores e modelos de pichação. Não traz discurso de ódio pronto.
-- `js/xingamentos_preconceito.js`: listas vazias por categoria de preconceito,
-  preenchidas manualmente; cadastro, remoção e validação das entradas.
-- `js/city_graffiti_size.js`: medidas da peça, orçamento de texto e resolução do
-  canvas para pichações de um ou vários tiles.
-- `tests/xingamentos.test.mjs`: regressão de concordância, modelos,
-  determinismo e integração com pichação.
+- `js/gerador_textos.js`: realiza as cenas com concordância, tempo, voz,
+  conectores, elipse, advérbios e adjuntos.
+- `js/cenas_semanticas.js`: quadros de participantes, ações, objetos e
+  complementos compatíveis, separados por tema e contexto.
+- `js/vocabulario.js`: catálogo, complemento explícito de palavras cotidianas,
+  conjugação e reexportação da API pública.
+- `js/gerador_frases.js`: mantém os imports usados pelos sistemas do jogo.
+- `js/gerador_comercial.js`: anúncios com preço, chamadas de venda e slogans
+  ligados à categoria e ao uso do produto.
+- `js/city_commercial_text.js`: seleciona ofertas reais dos estabelecimentos
+  para os anúncios automáticos e o rascunho do editor de publicações.
+- `scripts/contar_vocabulario.mjs`: conta o banco efetivamente disponível e
+  informa o catálogo de sinônimos separadamente.
+- `tests/vocabulario_qualidade.test.mjs`: verifica catálogo, concordância,
+  regência, diversidade e cobertura dos temas.
+- `tests/gerador_coerencia.test.mjs`: verifica continuidade de assunto,
+  alinhamento dos tempos, ausência de predicados repetidos e nomes dos alvos.
 
-## Cena
+Os recursos `cenas_do_vocabulario.js`, `cenas_padroes.js`, os léxicos de
+sinônimos e os scripts de extração permanecem disponíveis para pesquisa e
+manutenção do vocabulário. A geração de frases usa os quadros semânticos.
 
-Cada cena é uma combinação de sujeito, verbo no infinitivo, objeto direto
-opcional e complemento opcional. Não há frase pronta: o banco é montado a
-partir do catálogo de `js/vocabulario.js`.
+## Quadros e cenas
+
+Cada quadro define participantes e ações que fazem sentido juntos. Por
+exemplo, prefeitura e equipe de manutenção podem reformar uma calçada ou
+consertar os bancos de uma praça. A combinação é procedural: sujeitos, ações,
+objetos e adjuntos são escolhidos separadamente dentro desse limite.
 
 ```js
-{s: 'A prefeitura', v: 'reformar', o: {d: 'a', n: 'praça do bairro', g: 'f'}, c: ''}
+{
+  s: 'A prefeitura',
+  v: 'reformar',
+  o: {d: 'a', n: 'calçada', g: 'f'},
+  c: 'no bairro',
+  contexto: 'cidade:manutencao',
+  falante: true,
+}
 ```
 
-O objeto guarda artigo e gênero para a concordância do particípio na voz
-passiva. O complemento é usado como está (lugar, modo, finalidade).
+O objeto guarda artigo e gênero para concordar com o particípio. Cenas sem
+objeto direto preservam sua regência no complemento, como `cuidar do jardim`.
+O metadado `falante` autoriza atribuição de fala a pessoas e instituições.
 
-As 934 estruturas de `js/cenas_padroes.js` preservam os padrões das cenas
-antigas: artigo definido ou indefinido, singular ou plural, adjetivo antes ou
-depois do substantivo, sintagma com `de`/`em`/`por`, e complemento com
-infinitivo. O preenchimento usa substantivos do tema, adjetivos concordados e
-verbos conferidos.
+O banco contém 1.488 cenas, 48 contextos em 16 temas, 79 sujeitos, 275 objetos
+e 55 verbos. São 413 palavras distintas nas cenas. O catálogo recebeu 113
+entradas explícitas de uso cotidiano que faltavam na lista original,
+incluindo flexões. Os testes conferem essas palavras contra o catálogo.
 
-## Discurso
+## Continuidade e naturalidade
 
-A frase não é uma pilha de orações sorteadas. O motor escolhe uma relação de
-discurso e só aceita as que combinam com a anterior:
+As orações seguintes pertencem ao contexto da primeira, inclusive quando a
+chamada aceita vários temas. O motor prefere ações complementares do mesmo
+ator e evita repetir o mesmo predicado. Quando possível, também escolhe
+outro verbo e outro objeto.
 
-- adição, oposição, causa, condição, concessão, tempo, conclusão e adição
-  enfática;
-- `causa` pede `conclusão`; `oposição` pede réplica; `conclusão` não abre uma
-  frase sem uma causa antes.
+- Mesmo ator em voz ativa: elipse do sujeito, como
+  `Os irmãos compartilham as novidades e organizam o almoço`.
+- Outro ator: adição ou simultaneidade, preservando o tempo verbal.
+- Complemento já usado: um adjunto transitivo repetido é omitido; complementos
+  necessários à regência permanecem.
+- Nomes informados em `alvo`: mantêm grafia e maiúsculas nas introduções e
+  continuações.
 
-Cada relação tem conectores próprios e, quando necessário, subjuntivo
-(`se`, `caso`, `embora`, `antes que`). O mesmo conector não se repete na frase.
+Um assunto compartilhado não comprova causa, oposição ou condição. Por isso o
+motor usa adição e simultaneidade, sem inventar essas relações entre cenas.
+Os quadros também substituem a troca indiscriminada por sinônimos, que podia
+mudar o sentido de uma ação ou de um objeto.
 
-## Coesão
+## Complexidade e estilo
 
-O motor acompanha o ator da oração anterior:
+`gerarFrase` e `gerarFraseTematica` aceitam `complexidade`:
 
-- mesmo ator em adição: o sujeito repetido vira elipse;
-  `A prefeitura reformou a praça e ampliou a ciclovia`;
-- ator que volta: retomada por descrição definida do léxico;
-  `A prefeitura ... A administração ...`;
-- oposição e concessão preferem outro ator, para não opor alguém a si mesmo.
+- `simples`: uma oração curta;
+- `variada`: uma ou duas orações;
+- `complexa`: duas ou três orações, se houver predicados distintos disponíveis.
 
-`js/cenas_do_vocabulario.js` cria pares de mesmo ator em todos os temas para
-garantir a elipse.
+A primeira oração pode usar clivagem, passiva analítica ou sintética,
+atribuição de fala, adjunto fronteado ou inversão locativa. O tempo escolhido
+é compartilhado com a continuação. A clivagem também alinha a cópula ao tempo
+da ação; a passiva sintética evita mesóclise no futuro e no condicional.
 
-## Construções
+A opção `estilo` controla as probabilidades dessas construções:
 
-Além da ordem direta, a primeira oração pode receber:
+- `auto`: favorece ordem direta, com variação moderada;
+- `popular`: quase sempre ordem direta;
+- `jornal`: mais vozes marcadas e atribuição de fala;
+- `oficial`: mais passivas.
 
-| Construção | Exemplo |
-| --- | --- |
-| clivagem | `Foi a prefeitura que reformou a praça.` |
-| passiva sintética | `Reformou-se a praça do bairro.` |
-| atribuição de fala | `A prefeitura anunciou que vai reformar a praça.` |
-| adjunto fronteado | `No conselho municipal, a prefeitura aprovou o orçamento.` |
-| inversão locativa | `No parque, caminham os moradores.` |
-
-A passiva sintética só usa verbos de `PASSIVA_SE`, que não mudam de sentido com
-o pronome. `formar-se`, `ocupar-se`, `tratar-se` e `empregar-se` ficam de fora.
-O verbo concorda com o paciente: `Aprovaram-se as contas`.
-
-## Estilo
-
-`gerarFrase` e `gerarFraseTematica` aceitam `estilo`:
-
-- `auto` (padrão): mistura equilibrada;
-- `popular`: ordem direta, quase sem passiva nem clivagem;
-- `jornal`: mais passiva, clivagem e atribuição de fala;
-- `oficial`: mais passiva e passiva sintética.
-
-O estilo muda probabilidades, nunca a gramática. A mesma semente e o mesmo
-estilo produzem o mesmo texto.
-
-## Variantes
-
-O motor troca a palavra-chave da cena por um sinônimo do mesmo gênero e
-número, com chance independente por campo:
-
-- sujeito: só o núcleo, o token seguinte ao artigo;
-- objeto: primeiro token com entrada no léxico, da esquerda para a direita;
-- verbo: só em cena com objeto direto, porque `VERBOS_TRANSITIVOS` reúne
-  verbos de transitividade direta.
-
-No sujeito a busca não avança para o modificador preposicional. Sem essa
-restrição, `O cinema de rua` viraria `O cinema de via`. A busca também para na
-primeira preposição, para não trocar o núcleo de um sintagma preposicionado.
-
-## Escala atual
-
-O banco tem 8.207 cenas, 3.222 sujeitos, 2.089 objetos e 1.049 verbos de cena
-distintos. O léxico curado tem 484 chaves de substantivo com 1.502 variantes e
-327 chaves de verbo com 1.441 variantes. Somando cenas e léxico, o gerador
-alcança 3.781 lemas de substantivo e 1.332 lemas de verbo, que viram cerca de
-6.504 e 19.956 formas flexionadas.
-
-Os números contam lemas, não flexões: `praça` e `praças` são um lema. Para ver
-os totais atuais, rode `node scripts/contar_vocabulario.mjs`.
-
-## Por que o léxico é curado
-
-O catálogo tem 320 mil palavras, mas não guarda relação de sinonímia. Extrair
-sinônimos de listas genéricas produziu pares como `praça -> forte` e
-`iluminação -> ideia`, porque a lista mistura sentidos. Por isso a relação de
-sinonímia é curada; o catálogo participa da validação:
-
-- número (singular/plural) pelo lema;
-- conjugação em todos os tempos usados pelo motor;
-- ortografia pelo modelo spaCy `pt_core_news_md`, quando disponível.
+O estilo altera as probabilidades, mantendo as restrições gramaticais e
+semânticas. A mesma semente, opções e versão do gerador produzem o mesmo texto.
 
 ## Como ampliar
 
-Para vocabulário:
+1. Acrescente ou ajuste um quadro em `js/cenas_semanticas.js`, sem guardar
+   frases completas. Confira todas as combinações de ator, verbo e objeto.
+2. Separe ações com participantes incompatíveis em quadros distintos.
+3. Preserve regência, artigo, gênero e número. Mantenha pelo menos dois atores
+   e duas ações em cada contexto para permitir continuações.
+4. Quando uma palavra cotidiana faltar no catálogo, acrescente a entrada
+   explicitamente em `js/vocabulario.js`, com a flexão usada na cena.
+5. Rode os testes de frases, qualidade e coerência, o contador e confira
+   amostras com sementes fixas em todos os temas.
 
-1. Acrescente a variante em `js/lexico_amplo_substantivos.js`,
-   `js/lexico_amplo_substantivos_b.js`, `js/lexico_amplo_verbos.js` ou
-   `js/lexico_amplo_verbos_b.js`, mantendo gênero e número da chave.
-2. Prefira uma só palavra. Sintagma curto só entra quando cabe no contexto sem
-   deixar palavra sobrando. Não repita a chave.
-3. Rode `node scripts/validar_lexico_sinonimos.mjs`.
-4. Rode `node --test tests/vocabulario_qualidade.test.mjs`.
-5. Confira `node scripts/contar_vocabulario.mjs` e ajuste os limites do teste
-   de escala só quando o ganho for real.
+## Comércio, anúncios e slogans de produto
 
-Para cenas:
+As três funções comerciais são exportadas por `js/gerador_frases.js`,
+`js/vocabulario.js` e pelo próprio `js/gerador_comercial.js`:
 
-1. Não acrescente frase pronta. Ajuste as regras de
-   `js/cenas_do_vocabulario.js` ou o vocabulário que elas consomem.
-2. Para preservar uma estrutura nova, acrescente o padrão em
-   `js/cenas_padroes.js` usando só artigo, `n`/`N` (substantivo singular ou
-   plural), `j` (adjetivo), `p:preposição`, `f:palavra funcional` e `V`
-   (infinitivo).
-3. Mantenha verbo no infinitivo e objeto direto com artigo e gênero.
-4. Rode a suíte de qualidade e confira amostras com sementes baixas.
+```js
+const produto = {id: 'marmita', nome: 'Marmita da Dona Ana'};
+gerarAnuncioComercial({produto, preco: 1290, estabelecimento: 'Cozinha da Praça', random});
+gerarChamadaComercial({produto, random});
+gerarSloganComercial({produto, random});
+```
 
-Verbos exigem cuidado extra. Só entram na lista de variantes os que aceitam
-qualquer objeto já usado nas cenas, sem preposição fixa e sem forma pronominal.
-Uma variante que só funciona com parte dos objetos deve ser cortada, não
-tratada como exceção.
+`preco` é um inteiro não negativo em **centavos**, como no restante da economia:
+`1290` vira `R$ 12,90`. O anúncio sempre preserva nome, preço e estabelecimento
+informados. Chamadas e slogans dispensam o preço. O nome também pode entrar
+como string; produtos novos aceitam categoria explícita:
+
+```js
+gerarSloganComercial({produto: 'Coleção Aurora', categoria: 'moda', random});
+```
+
+Há contextos para `alimentacao` (ingredientes), `refeicoes` (comida pronta),
+`bebidas`, `moda`, `limpeza`, `casa`, `construcao`, `ferramentas`, `mobilidade`,
+`cultura`, `agricultura`, `industria`, `saude` e `generico`. IDs conhecidos do
+jogo recebem categoria automaticamente. Nomes desconhecidos usam o contexto
+genérico. Categoria explícita inválida e preço ausente ou inválido geram erro.
+
+Os textos combinam a oferta com perguntas, usos e convites compatíveis. Não
+inventam desconto, prazo, entrega, estoque limitado ou qualidade. As estruturas
+evitam concordar adjetivos com nomes arbitrários, preservando nomes próprios
+e produtos no singular ou plural.
+
+Os panfletos automáticos usam produtos vendáveis em estoque e preços atuais.
+Refeições usam nome, porção e valor de `mealOffer`, em vez de anunciar insumos
+como pratos. Produtos brutos de fazendas e indústrias alimentícias identificam
+o preço por unidade. Bebidas com lote usam a marca e a cotação existente de
+qualidade e teor, respeitando a permissão comercial vigente. Ramos sem uma
+oferta disponível ou com preço individual seguem
+com anúncio institucional, sem cotação inventada. O editor oferece
+**GERAR ANÚNCIO** no tipo **Anúncio de negócio**; o botão preenche o rascunho e
+a escrita continua pelo botão existente.
+
+`tests/gerador_comercial.test.mjs` verifica semântica, nomes, preços, validação,
+variedade, determinismo e API pública. `tests/city_commercial_text.test.mjs`
+verifica estoque, ofertas, panfletos e preenchimento do rascunho.
 
 ## Xingamentos e pichações
 
@@ -208,17 +178,33 @@ gerarXingamento({
 - `tipo` filtra o repertório: `conduta`, `politica`, `eleitoral`, `violencia`,
   `carater`, `covardia`, `profano`, `estupidez` e `desprezo`.
 - `intensidade` é a chance de acrescentar um intensificador curado, como
-  `de merda`, `do caralho` ou `da porra`.
+  `de merda`, `do caralho` ou `da porra`, compatível com o insulto final.
 - `modelo` escolhe o formato: frase com verbo, possessivo, seco, fora, abaixo,
   ninguém aguenta, não presta, manchete, duplo, triplo, interrogação, sigla ou
-  predicado.
+  predicado, além de vocativo e reação coloquial.
 - `genero` escolhe a forma masculina ou feminina. Substantivos de gênero fixo,
   como `lixo`, `bosta` e `anta`, guardam o artigo original.
 - `pixacao` converte para maiúsculas e o texto respeita o limite de 180
   caracteres usado pelas pichações.
 
-O banco atual tem 162 entradas, 16 intensificadores, 24 predicados e 13
-modelos. Cada entrada traz forma masculina, forma feminina e categorias.
+O banco atual tem 162 entradas, catálogo de 16 intensificadores e 15 modelos.
+Cada entrada traz forma masculina, forma feminina e categorias. A geração
+comum filtra fragmentos que não funcionam como sufixo, como `no cu` e
+`que pariu`, e repetições como `bosta de bosta`.
+
+Dezenove contextos alinham insultos e continuações à mesma conduta. Uma ofensa
+por covardia pode seguir com `se esconde quando a coisa aperta`, sem inventar
+uma acusação sobre verbas públicas. Modelos duplos e triplos só coordenam
+entradas do mesmo contexto; se faltarem opções compatíveis, usam menos
+insultos. Posições políticas incompatíveis não entram juntas.
+
+Conversas favorecem formas declarativas, vocativos e reações. Pichações
+mantêm todo o conjunto de modelos. Detalhes usam orações distintas do mesmo
+contexto, com vírgulas e coordenação; quando falta espaço, o motor retira
+orações inteiras antes de aplicar o limite final. A API pública, as opções
+de intensidade e o determinismo permanecem; os textos das sementes mudam
+com esta versão. O cadastro manual de preconceito preserva o repertório e os
+modelos anteriores, incluindo o banco legado de 24 predicados.
 
 O projeto não traz slurs prontos. `js/xingamentos_preconceito.js` define uma
 lista vazia para cada categoria de `PREJUDICE_TYPES`. O conteúdo entra por

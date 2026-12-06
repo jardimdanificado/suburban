@@ -1,9 +1,8 @@
 // Gerador de textos em português com concordância explícita.
 // As cenas são montadas a partir do catálogo de vocabulário do jogo; este
 // arquivo guarda só a estrutura gramatical (tempo, voz, conectores, adjuntos).
-import { conjugarVerbo, classificarTemas } from './vocabulario.js';
-import { SUBSTANTIVOS, VERBOS_TRANSITIVOS } from './lexico_sinonimos.js';
-import { construirBancoDeCenas } from './cenas_do_vocabulario.js';
+import { conjugarVerbo } from './vocabulario.js';
+import { construirCenasSemanticas } from './cenas_semanticas.js';
 
 const TEMAS = [
   'politica', 'cidade', 'trabalho', 'economia', 'moradia', 'familia',
@@ -79,16 +78,16 @@ const minusculaInicial = text =>
 // Nome próprio no começo da oração mantém a maiúscula; artigo e pronome
 // inicial continuam sendo rebaixados quando a oração entra depois de vírgula.
 const minusculaInicialSegura = text =>
-  /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+$/u.test(text.split(/\s+/u)[0])
-    ? text
-    : minusculaInicial(text);
+  /^(?:A|O|As|Os|Um|Uma|Uns|Umas|Ele|Ela|Eles|Elas|Nós|Você|Vocês)\b/u.test(text)
+    ? minusculaInicial(text)
+    : text;
 
 // O banco de cenas é montado a partir do catálogo de js/vocabulario.js.
 // Não há frase pronta: só estrutura gramatical e palavras do vocabulário.
 // A montagem é preguiçosa porque js/vocabulario.js importa este módulo: com o
 // catálogo ainda em inicialização, ler `vocabulario` agora falharia.
 let bancoDeCenas = null;
-const bancoAtual = () => (bancoDeCenas ||= construirBancoDeCenas());
+const bancoAtual = () => (bancoDeCenas ||= construirCenasSemanticas());
 export const CENAS = new Proxy({}, {
   get: (_, chave) => bancoAtual()[chave],
   has: (_, chave) => chave in bancoAtual(),
@@ -101,12 +100,12 @@ export const CENAS = new Proxy({}, {
 const ADVERBIOS = [
   'de fato', 'aos poucos', 'em geral', 'muitas vezes',
   'cada vez mais', 'quase sempre', 'na prática', 'de imediato',
-  'por enquanto', 'a médio prazo', 'em conjunto', 'pouco a pouco',
+  'em conjunto', 'pouco a pouco',
 ];
 
 const ADJUNTOS = {
-  presente: ['neste momento', 'nesta semana', 'na gestão atual', 'todos os dias'],
-  'pretérito-perfeito': ['na semana passada', 'no mês passado', 'durante a reunião'],
+  presente: ['neste momento', 'nesta semana', 'todos os dias'],
+  'pretérito-perfeito': ['na semana passada', 'no mês passado'],
   'pretérito-imperfeito': ['naquela época', 'durante anos', 'todos os dias'],
   futuro: ['no próximo mês', 'em breve', 'até o fim do ano'],
   condicional: ['em outra situação', 'com mais recursos'],
@@ -129,11 +128,6 @@ const PARTICIPIOS = {
   proteger: 'protegido', envolver: 'envolvido', resolver: 'resolvido',
 };
 
-// Um verbo aceita passiva quando é transitivo direto no léxico curado. A
-// regência vem do léxico, não de uma frase pronta.
-const TRANSITIVOS = new Set(Object.keys(VERBOS_TRANSITIVOS));
-const PASSIVAVEIS = TRANSITIVOS;
-
 // "Se" pronominal muda o sentido de alguns transitivos. Esta é a única lista
 // de exceção da passiva sintética; o resto dos transitivos aceita a forma.
 const NAO_PASSIVA_SE = new Set([
@@ -141,43 +135,21 @@ const NAO_PASSIVA_SE = new Set([
   'lembrar', 'esquecer', 'mudar', 'tornar', 'chamar', 'manter', 'dedicar',
 ]);
 
-// Relações de discurso. Cada uma tem conectores próprios e, quando precisa,
-// modo subjuntivo. O encadeamento não é sorteio puro: TRANSICOES define quais
-// relações combinam com a anterior (causa pede consequência, concessão pede
-// réplica), o que evita frases apenas justapostas.
+// Compartilhar assunto permite adição ou simultaneidade. Causa, oposição e
+// condição exigiriam fatos que o quadro não fornece; não são inventadas.
 const RELACOES = {
   adicao: { joiners: [' e ', '; ', ', e '] },
-  oposicao: { joiners: [', mas ', ', porém, ', ', contudo, ', ', todavia, ', '; ainda assim, '] },
-  causa: { joiners: [' porque ', ' já que ', ' pois '] },
-  condicao: { joiners: [' se ', ' caso ', ' desde que ', ' antes que '], subjuntivo: true },
-  concessao: { joiners: [' embora '], subjuntivo: true },
-  tempo: { joiners: [' quando ', ' enquanto ', ' sempre que '], temporal: true },
-  conclusao: { joiners: ['; por isso, ', ', por isso, ', ' e, por isso, '] },
+  tempo: { joiners: [' enquanto ', '. Ao mesmo tempo, '] },
   adicaoForte: { joiners: ['. Além disso, ', '. Ao mesmo tempo, '] },
-};
-
-const TRANSICOES = {
-  afirmacao: ['oposicao', 'causa', 'adicao', 'condicao', 'adicaoForte', 'tempo'],
-  adicao: ['oposicao', 'causa', 'condicao', 'tempo'],
-  oposicao: ['causa', 'adicaoForte', 'adicao'],
-  causa: ['conclusao', 'oposicao', 'adicao'],
-  condicao: ['conclusao', 'oposicao', 'adicao'],
-  concessao: ['oposicao'],
-  tempo: ['oposicao', 'adicao'],
-  conclusao: ['oposicao', 'adicaoForte'],
-  adicaoForte: ['oposicao', 'causa'],
 };
 
 // Registro. As probabilidades mudam a voz, nunca a gramática.
 const PERFIS = {
-  auto: { passiva: 0.16, clivada: 0.10, passivaSe: 0.08, atribuicao: 0.04, frente: 0.20, inversao: 0.06, negacao: 0.08, adverbio: 0.18, adjunto: 0.35 },
+  auto: { passiva: 0.10, clivada: 0.04, passivaSe: 0.05, atribuicao: 0.06, frente: 0.15, inversao: 0.04, negacao: 0.04, adverbio: 0.12, adjunto: 0.24 },
   popular: { passiva: 0.01, clivada: 0, passivaSe: 0, atribuicao: 0, frente: 0.06, inversao: 0.03, negacao: 0.10, adverbio: 0.12, adjunto: 0.18 },
   jornal: { passiva: 0.18, clivada: 0.14, passivaSe: 0.18, atribuicao: 0.10, frente: 0.24, inversao: 0.05, negacao: 0.05, adverbio: 0.12, adjunto: 0.30 },
   oficial: { passiva: 0.30, clivada: 0.04, passivaSe: 0.22, atribuicao: 0.08, frente: 0.10, inversao: 0, negacao: 0.04, adverbio: 0.10, adjunto: 0.22 },
 };
-
-// Passiva sintética: todo transitivo direto, menos as exceções pronominais.
-const PASSIVA_SE = new Set([...TRANSITIVOS].filter(verbo => !NAO_PASSIVA_SE.has(verbo)));
 
 const DIZER = {
   singular: ['anunciou', 'informou', 'afirmou', 'confirmou', 'prometeu'],
@@ -312,7 +284,7 @@ function participioConcordante(verbo, genero, plural) {
 
 function agenteContraido(sujeito) {
   const partes = sujeito.match(/^(A|O|As|Os|Um|Uma|Uns|Umas)\s+(.*)$/u);
-  if (!partes) return `por ${minusculaInicial(sujeito)}`;
+  if (!partes) return `por ${minusculaInicialSegura(sujeito)}`;
   const mapa = {
     A: 'pela', O: 'pelo', As: 'pelas', Os: 'pelos',
     Um: 'por um', Uma: 'por uma', Uns: 'por uns', Umas: 'por umas',
@@ -328,10 +300,10 @@ function escolherTempo(level, random) {
     return 'pretérito-imperfeito';
   }
   if (level === 'complexa') {
-    if (rolagem < 0.24) return 'presente';
-    if (rolagem < 0.44) return 'pretérito-perfeito';
-    if (rolagem < 0.6) return 'pretérito-imperfeito';
-    if (rolagem < 0.78) return 'futuro';
+    if (rolagem < 0.42) return 'presente';
+    if (rolagem < 0.68) return 'pretérito-perfeito';
+    if (rolagem < 0.82) return 'pretérito-imperfeito';
+    if (rolagem < 0.94) return 'futuro';
     return 'condicional';
   }
   if (rolagem < 0.4) return 'presente';
@@ -376,24 +348,6 @@ function emFrase(frase) {
   return `${{ a: 'na', o: 'no', as: 'nas', os: 'nos' }[partes[1]]} ${partes[2]}`;
 }
 
-// Atribuição de fala só combina com ator que pode falar. Em vez de uma lista
-// fixa de sujeitos, a decisão usa o próprio vocabulário: nome próprio sempre
-// fala; substantivo de assunto político, trabalhista ou de justiça pode falar
-// como instituição ("a prefeitura anunciou"). Os demais ficam na voz direta.
-const CACHE_FALANTE = new Map();
-function podeFalar(sujeito) {
-  if (CACHE_FALANTE.has(sujeito)) return CACHE_FALANTE.get(sujeito);
-  let resposta = /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+$/u.test(sujeito);
-  if (!resposta) {
-    const nucleo = sujeito.replace(/^(?:A|O|As|Os|Um|Uma|Uns|Umas)\s+/u, '').split(/\s+/u)[0];
-    const temas = classificarTemas(nucleo);
-    resposta = temas.includes('politica') || temas.includes('trabalho')
-      || temas.includes('seguranca_justica');
-  }
-  CACHE_FALANTE.set(sujeito, resposta);
-  return resposta;
-}
-
 // Evita repetir no adjunto uma palavra já usada no objeto ou no complemento:
 // "investir mais recursos ... com mais recursos".
 function adjuntoDoTempo(cena, tempo, random) {
@@ -415,7 +369,7 @@ function montarOracao(cena, random, {
   const plural = sujeitoPlural(cena.s);
   const tempo = tempoFixo || (subjuntivo ? (modoSubjuntivo === 'futuro' ? 'futuro-subjuntivo' : 'subjuntivo-presente') : escolherTempo(level, random));
   const passiva = permitirPassiva && Boolean(cena.o) && !subjuntivo && level !== 'simples'
-    && PASSIVAVEIS.has(cena.v) && random() < perfil.passiva;
+    && random() < perfil.passiva;
   const negacao = !subjuntivo && level !== 'simples' && random() < perfil.negacao ? 'não ' : '';
   const adverbio = !subjuntivo && level !== 'simples' && random() < perfil.adverbio
     ? `${escolhe(ADVERBIOS, random)} `
@@ -454,7 +408,7 @@ function montarOracao(cena, random, {
     frente,
   });
   if (!intro) return oracao;
-  return `${escolhe(INTROS, random)}, ${minusculaInicial(oracao)}`;
+  return `${escolhe(INTROS, random)}, ${minusculaInicialSegura(oracao)}`;
 }
 
 // Remove o sujeito da oração para coordenar dois predicados com elipse:
@@ -465,39 +419,44 @@ function semSujeito(oracao, sujeito) {
 
 // "Foi a prefeitura que reformou a praça": destaca o agente e muda a ordem.
 function montarClivada(cena, random, opts) {
+  const meta = {};
   const oracao = montarOracao(cena, random, {
-    ...opts, intro: false, permitirPassiva: false, permitirFronteamento: false, meta: null,
+    ...opts, intro: false, permitirPassiva: false, permitirFronteamento: false, meta,
   });
-  const copula = sujeitoPlural(cena.s) ? 'Foram' : 'Foi';
-  return `${copula} ${minusculaInicial(cena.s)} que ${semSujeito(oracao, cena.s)}`;
+  if (opts.meta) Object.assign(opts.meta, meta, {tipo: 'clivada'});
+  const copula = conjugar('ser', meta.tempo, sujeitoPlural(cena.s));
+  return `${copula} ${minusculaInicialSegura(cena.s)} que ${semSujeito(oracao, cena.s)}`;
 }
 
 // Passiva sintética: "Reformou-se a praça". O verbo concorda com o paciente.
-function montarPassivaSe(cena, random) {
-  const tempo = escolhe(['presente', 'pretérito-perfeito', 'pretérito-imperfeito'], random);
+function montarPassivaSe(cena, random, opts) {
+  const tempo = opts.tempoFixo;
   const plural = artigoPlural(cena.o.d);
   const verbo = conjugar(cena.v, tempo, plural);
   const complemento = cena.c ? ` ${cena.c}` : '';
   const adjuntoOpcao = random() < 0.22 ? adjuntoDoTempo(cena, tempo, random) : null;
   const adjunto = adjuntoOpcao ? ` ${adjuntoOpcao}` : '';
+  if (opts.meta) Object.assign(opts.meta, {tipo: 'passiva-se', tempo, sujeito: cena.s});
   return `${verbo}-se ${objetoFrase(cena.o)}${complemento}${adjunto}`;
 }
 
 // Atribuição de fala: "A prefeitura anunciou que vai reformar a praça".
-function montarAtribuicao(cena, random) {
+function montarAtribuicao(cena, random, opts) {
   const plural = sujeitoPlural(cena.s);
   const verboFala = escolhe(plural ? DIZER.plural : DIZER.singular, random);
   const auxiliar = plural ? 'vão' : 'vai';
   const complemento = cena.c ? ` ${cena.c}` : '';
+  if (opts.meta) Object.assign(opts.meta, {tipo: 'atribuicao', tempo: 'futuro', sujeito: cena.s});
   return `${cena.s} ${verboFala} que ${auxiliar} ${cena.v} ${objetoFrase(cena.o)}${complemento}`;
 }
 
 // Inversão locativa: "No parque, caminham os moradores".
 function montarInversao(cena, random, opts) {
   const plural = sujeitoPlural(cena.s);
-  const tempo = escolherTempo(opts.level || 'variada', random);
+  const tempo = opts.tempoFixo;
   const verbo = conjugar(cena.v, tempo, plural);
-  return `${minusculaInicial(cena.c)}, ${verbo} ${minusculaInicial(cena.s)}`;
+  if (opts.meta) Object.assign(opts.meta, {tipo: 'inversao', tempo, sujeito: cena.s});
+  return `${minusculaInicial(cena.c)}, ${verbo} ${minusculaInicialSegura(cena.s)}`;
 }
 
 // Escolhe a construção sintática da primeira oração. As formas avançadas só
@@ -507,153 +466,55 @@ function realizarOracao(cena, random, opts = {}) {
   if ((opts.level || 'variada') === 'simples' || opts.subjuntivo) {
     return montarOracao(cena, random, opts);
   }
+  opts = {...opts, tempoFixo: opts.tempoFixo || escolherTempo(opts.level || 'variada', random)};
   const rolagem = random();
   const limiteClivada = perfil.clivada;
   const limiteSe = limiteClivada + perfil.passivaSe;
   const limiteAtribuicao = limiteSe + perfil.atribuicao;
   const limiteInversao = limiteAtribuicao + perfil.inversao;
   if (rolagem < limiteClivada) {
-    if (opts.meta) opts.meta.tipo = 'clivada';
     return montarClivada(cena, random, opts);
   }
-  if (rolagem < limiteSe && cena.o && PASSIVA_SE.has(cena.v)) {
-    if (opts.meta) opts.meta.tipo = 'passiva-se';
-    return montarPassivaSe(cena, random);
+  if (rolagem < limiteSe && cena.o && !NAO_PASSIVA_SE.has(cena.v)
+    && opts.permitirOcultarAgente !== false
+    && !['futuro', 'condicional'].includes(opts.tempoFixo)) {
+    return montarPassivaSe(cena, random, opts);
   }
-  if (rolagem < limiteAtribuicao && cena.o) {
-    // A atribuição exige ator que possa falar. Quando a cena sorteada não
-    // serve, procura outra do mesmo tema em vez de perder a construção.
-    const falante = podeFalar(cena.s)
-      ? cena
-      : (opts.cenas || []).find(outra => outra.o && podeFalar(outra.s));
-    if (falante) {
-      if (opts.meta) opts.meta.tipo = 'atribuicao';
-      return montarAtribuicao(falante, random);
-    }
+  if (rolagem < limiteAtribuicao && cena.o && cena.falante) {
+    return montarAtribuicao(cena, random, opts);
   }
   if (rolagem < limiteInversao && !cena.o && cena.c && ADJUNTO_INVERSIVEL.test(cena.c)) {
-    if (opts.meta) opts.meta.tipo = 'inversao';
     return montarInversao(cena, random, opts);
   }
   return montarOracao(cena, random, opts);
 }
 
-// Retomada por descrição definida, mantendo o artigo da cena:
-// "A prefeitura ... A administração ...". Evita repetir o sujeito inteiro.
-function retomadaDe(sujeito, random) {
-  const partes = sujeito.match(/^(A|O|As|Os|Um|Uma|Uns|Umas)\s+(.+)$/u);
-  if (!partes) return null;
-  const opcoes = SUBSTANTIVOS[partes[2].split(' ')[0].toLocaleLowerCase('pt-BR')];
-  if (!opcoes || !opcoes.length) return null;
-  return `${partes[1]} ${escolhe(opcoes, random)}`;
-}
-
-function escolherRelacao(anterior, random, usadas) {
-  const opcoes = TRANSICOES[anterior] || TRANSICOES.afirmacao;
-  const disponiveis = opcoes.filter(relacao => !usadas.has(relacao));
-  return escolhe(disponiveis.length ? disponiveis : opcoes, random);
-}
-
-
 function cenasDosTemas(temas) {
   return temas.flatMap(tema => CENAS[tema]);
 }
 
-// Troca a palavra-chave da cena por uma variante do léxico. No sujeito o
-// núcleo é sempre o token seguinte ao artigo, então a busca não avança para o
-// modificador preposicional ("O cinema de rua" não vira "O cinema de via").
-// No objeto, a busca percorre os tokens porque o núcleo pode vir depois de um
-// adjetivo ou de outro substantivo.
-const PREPOSICOES_DO_SINTAGMA = new Set([
-  'a', 'à', 'ao', 'aos', 'às', 'com', 'como', 'contra', 'de', 'do', 'da',
-  'dos', 'das', 'desde', 'em', 'entre', 'na', 'nas', 'no', 'nos', 'para',
-  'pel', 'pela', 'pelas', 'pelo', 'pelos', 'por', 'sem', 'sob', 'sobre',
-]);
+const mesmoPredicado = (a, b) => a.v === b.v && a.o?.n === b.o?.n;
 
-function trocarCabeca(tokens, inicio, random, limite = tokens.length) {
-  for (let i = inicio; i < limite; i++) {
-    const token = tokens[i];
-    if (typeof token !== 'string') continue;
-    if (PREPOSICOES_DO_SINTAGMA.has(token.toLocaleLowerCase('pt-BR'))) break;
-    const opcoes = SUBSTANTIVOS[token.toLocaleLowerCase('pt-BR')];
-    if (!opcoes) continue;
-    const copia = tokens.slice();
-    copia[i] = escolhe(opcoes, random);
-    return removerRepeticoes(copia.join(' '));
-  }
-  return tokens.join(' ');
+// A continuação fica no mesmo contexto. Repetir o assunto cria coesão;
+// repetir a mesma ação com outro artigo ou adjunto só enche a frase.
+function escolherContinuacao(cenas, usadas, base, random) {
+  let opcoes = cenas.filter(cena => cena.contexto === base.contexto
+    && ![...usadas].some(usada => mesmoPredicado(cena, usada)));
+  if (!opcoes.length) return null;
+  const mesmoAtor = opcoes.filter(cena => cena.s === base.s);
+  if (mesmoAtor.length && random() < 0.7) opcoes = mesmoAtor;
+  const outrasAcoes = opcoes.filter(cena => ![...usadas].some(usada => usada.v === cena.v));
+  if (outrasAcoes.length) opcoes = outrasAcoes;
+  const outrosObjetos = opcoes.filter(cena => !cena.o
+    || ![...usadas].some(usada => usada.o?.n === cena.o.n));
+  if (outrosObjetos.length) opcoes = outrosObjetos;
+  return escolhe(opcoes, random);
 }
 
-// Uma variante com modificador pode repetir a palavra seguinte da cena:
-// "programas sociais" -> "benefícios sociais sociais". Remove só a repetição
-// imediatamente vizinha, sem mexer no resto do sintagma.
-function removerRepeticoes(texto) {
-  const palavras = texto.split(' ');
-  const saida = [];
-  for (const palavra of palavras) {
-    if (saida.length
-      && saida[saida.length - 1].toLocaleLowerCase('pt-BR') === palavra.toLocaleLowerCase('pt-BR')) continue;
-    saida.push(palavra);
-  }
-  return saida.join(' ');
-}
-
-// Aplica uma variante por campo, com chance independente. O verbo só troca em
-// cena com objeto direto: a lista é de transitivos diretos.
-function aplicarVariantes(cena, random) {
-  const sujeito = random() < 0.5
-    ? trocarCabeca(cena.s.split(' '), 1, random, 2)
-    : cena.s;
-  const verbo = cena.o && VERBOS_TRANSITIVOS[cena.v] && random() < 0.45
-    ? escolhe(VERBOS_TRANSITIVOS[cena.v], random)
-    : cena.v;
-  const objeto = cena.o && random() < 0.4
-    ? { ...cena.o, n: trocarCabeca(cena.o.n.split(' '), 0, random) }
-    : cena.o;
-  return { s: sujeito, v: verbo, o: objeto, c: cena.c };
-}
-
-// Palavras de conteúdo servem para não repetir o mesmo substantivo em duas
-// orações: "o trânsito mudou ... o crescimento do trânsito".
-const PALAVRAS_FUNCIONAIS = new Set([
-  'para', 'pelo', 'pela', 'pelos', 'pelas', 'com', 'sem', 'entre', 'durante',
-  'desde', 'após', 'antes', 'sobre', 'mais', 'menos', 'todos', 'todas',
-  'cada', 'muito', 'muita', 'muitos', 'muitas', 'outro', 'outra', 'outros',
-  'outras', 'novo', 'nova', 'novos', 'novas', 'local', 'locais', 'atual',
-  'atuais', 'central', 'centrais', 'público', 'pública', 'públicos',
-  'públicas', 'popular', 'populares', 'comunitário', 'comunitária',
-  'comunitários', 'comunitárias', 'municipal', 'municipais', 'estadual',
-  'estaduais', 'federal', 'federais', 'grande', 'grandes', 'pequeno',
-  'pequena', 'pequenos', 'pequenas', 'melhor', 'melhores', 'pior', 'piores',
-]);
-
-function palavrasConteudo(cena) {
-  const texto = `${cena.s} ${cena.o ? `${cena.o.d} ${cena.o.n}` : ''} ${cena.c || ''}`;
-  return new Set(texto
-    .toLocaleLowerCase('pt-BR')
-    .split(/[^\p{L}\p{N}-]+/u)
-    .filter(palavra => palavra.length > 4 && !PALAVRAS_FUNCIONAIS.has(palavra)));
-}
-
-function cenaDoMesmoSujeito(cenas, sujeitoBase, usadas, random) {
-  const opcoes = cenas.filter(cena => cena.s === sujeitoBase && !usadas.has(cena));
-  return opcoes.length ? escolhe(opcoes, random) : null;
-}
-
-// Em oposição e concessão, outro ator rende mais sentido que o mesmo. Em
-// qualquer relação, evita repetir palavra de conteúdo da cena anterior.
-function escolherCenaParaRelacao(cenas, usadas, relacao, baseAtual, random) {
-  const livres = cenas.filter(cena => !usadas.has(cena));
-  let pool = livres.length ? livres : cenas;
-  const anteriores = palavrasConteudo(baseAtual);
-  const semRepeticao = pool.filter(cena =>
-    ![...palavrasConteudo(cena)].some(palavra => anteriores.has(palavra)));
-  if (semRepeticao.length) pool = semRepeticao;
-  if ((relacao === 'oposicao' || relacao === 'concessao') && pool.length > 1) {
-    const opostas = pool.filter(cena => cena.s !== baseAtual.s);
-    if (opostas.length) return escolhe(opostas, random);
-  }
-  return escolhe(pool, random);
+function escolherRelacao(mesmoAtor, usadas, random) {
+  const opcoes = mesmoAtor ? ['adicao'] : ['adicao', 'tempo', 'adicaoForte'];
+  const livres = opcoes.filter(relacao => !usadas.has(relacao));
+  return escolhe(livres.length ? livres : opcoes, random);
 }
 
 export function gerarFrase({ tema = null, random = Math.random, complexidade = 'variada', estilo = 'auto', alvo = null } = {}) {
@@ -665,95 +526,68 @@ export function gerarFrase({ tema = null, random = Math.random, complexidade = '
   const level = complexidade === 'simples' ? 'simples' : complexidade === 'complexa' ? 'complexa' : 'variada';
   const usadas = new Set();
   const relacoesUsadas = new Set();
+  const conectoresUsados = new Set();
 
   const alvoLimpo = typeof alvo === 'string' ? alvo.trim().replace(/\s+/gu, ' ').slice(0, 56) : '';
-  let primeiraBase = escolhe(cenas, random);
+  const primeiraBase = escolhe(cenas, random);
   // O alvo entra como sujeito da primeira oração, sem artigo: nome de pessoa,
   // partido ou apelido. O resto da cena (verbo, objeto, complemento) continua
   // vindo do vocabulário.
-  if (alvoLimpo) primeiraBase = {...primeiraBase, s: alvoLimpo};
+  const comAlvo = cena => alvoLimpo ? {...cena, s: alvoLimpo, falante: true} : cena;
   usadas.add(primeiraBase);
-  const primeira = aplicarVariantes(primeiraBase, random);
+  const primeira = comAlvo(primeiraBase);
   const meta = {};
   let frase = realizarOracao(primeira, random, {
-    level, estilo, meta, cenas,
+    level, estilo, meta,
+    permitirOcultarAgente: !alvoLimpo,
     intro: level !== 'simples' && random() < 0.08,
   });
   let baseAtual = primeiraBase;
-  let sujeitoAtual = meta.sujeito || primeira.s;
-  let tempoAtual = meta.tempo || null;
-  let podeElidir = meta.tipo === 'ativa' && Boolean(tempoAtual);
-  let relacaoAnterior = 'afirmacao';
+  let sujeitoAtual = primeira.s;
+  let tempoAtual = meta.tempo;
+  let podeElidir = meta.tipo === 'ativa';
+  const complementosUsados = new Set(primeira.c ? [primeira.c] : []);
 
-  const extras = level === 'simples' ? 0 : level === 'complexa' ? (random() < 0.45 ? 2 : 1) : (random() < 0.55 ? 1 : 0);
+  const extras = level === 'simples' ? 0 : level === 'complexa' ? (random() < 0.35 ? 2 : 1) : (random() < 0.45 ? 1 : 0);
   for (let i = 0; i < extras; i++) {
-    const relacao = escolherRelacao(relacaoAnterior, random, relacoesUsadas);
+    const base = escolherContinuacao(cenas, usadas, baseAtual, random);
+    if (!base) break;
+    usadas.add(base);
+    let cena = comAlvo(base);
+    // O complemento de uma cena transitiva é adjunto, enquanto o de uma
+    // intransitiva pode completar a regência e precisa permanecer.
+    if (cena.o && complementosUsados.has(cena.c)) cena = {...cena, c: ''};
+    if (cena.c) complementosUsados.add(cena.c);
+    const mesmoAtor = cena.s === sujeitoAtual;
+    const relacao = escolherRelacao(mesmoAtor, relacoesUsadas, random);
     relacoesUsadas.add(relacao);
-    relacaoAnterior = relacao;
 
     // Mesmo ator: coordena os predicados e cala o sujeito repetido.
-    if (relacao === 'adicao' && podeElidir && tempoAtual && random() < 0.6) {
-      const parBase = cenaDoMesmoSujeito(cenas, baseAtual.s, usadas, random);
-      if (parBase) {
-        usadas.add(parBase);
-        const par = aplicarVariantes(parBase, random);
-        const oracao = montarOracao({ ...par, s: sujeitoAtual }, random, {
-          level, estilo, tempoFixo: tempoAtual,
-          permitirPassiva: false, permitirFronteamento: false, permitirAdjunto: false,
-        });
-        frase += ` e ${minusculaInicial(semSujeito(oracao, sujeitoAtual))}`;
-        baseAtual = parBase;
-        podeElidir = true;
-        continue;
-      }
+    // Tempo e voz permanecem alinhados, mesmo com adjunto na primeira oração.
+    if (mesmoAtor && podeElidir && relacao === 'adicao') {
+      const oracao = montarOracao(cena, random, {
+        level, estilo, tempoFixo: tempoAtual,
+        permitirPassiva: false, permitirFronteamento: false, permitirAdjunto: false,
+      });
+      frase += `${i < extras - 1 ? ', ' : ' e '}${semSujeito(oracao, sujeitoAtual)}`;
+      baseAtual = base;
+      continue;
     }
 
     const grupo = RELACOES[relacao];
-    let conector = escolhe(grupo.joiners, random);
-    // Sem tempo conhecido (clivada, atribuição, inversão), "ao mesmo tempo"
-    // não tem com o que concordar; a adição simples serve melhor.
-    if (conector === '. Ao mesmo tempo, ' && !tempoAtual) conector = '. Além disso, ';
-    const base = escolherCenaParaRelacao(cenas, usadas, relacao, baseAtual, random);
-    usadas.add(base);
-    let cena = aplicarVariantes(base, random);
-
-    // O ator volta: retoma por descrição definida em vez de repetir o nome.
-    if (base.s === baseAtual.s && relacao !== 'adicao' && random() < 0.5) {
-      const retomada = retomadaDe(sujeitoAtual, random);
-      if (retomada) cena = { ...cena, s: retomada };
-    }
-
-    let subjuntivo = Boolean(grupo.subjuntivo);
-    let modoSubjuntivo = 'presente';
-    let tempoFixo = null;
-    if (grupo.subjuntivo) modoSubjuntivo = conector === ' se ' ? 'futuro' : 'presente';
-    if (grupo.temporal) {
-      if (conector === ' enquanto ') {
-        subjuntivo = false;
-        tempoFixo = 'presente';
-      } else {
-        subjuntivo = true;
-        modoSubjuntivo = 'futuro';
-      }
-    }
-
-    // "Ao mesmo tempo" exige simultaneidade: a oração herda o tempo da
-    // anterior em vez de sortear outro.
-    if (conector === '. Ao mesmo tempo, ' && tempoAtual && !tempoAtual.includes('subjuntivo')) {
-      subjuntivo = false;
-      tempoFixo = tempoAtual;
-    }
-
+    const livres = grupo.joiners.filter(conector => !conectoresUsados.has(conector));
+    const conector = escolhe(livres.length ? livres : grupo.joiners, random);
+    conectoresUsados.add(conector);
     const metaExtra = {};
     const oracao = montarOracao(cena, random, {
-      level, estilo, subjuntivo, modoSubjuntivo, tempoFixo, meta: metaExtra,
-      permitirAdjunto: false,
+      level, estilo, tempoFixo: tempoAtual, meta: metaExtra,
+      permitirAdjunto: false, permitirPassiva: false, permitirFronteamento: false,
     });
-    frase += `${conector}${minusculaInicial(oracao)}`;
+    frase += `${conector}${minusculaInicialSegura(oracao)}`;
     baseAtual = base;
     sujeitoAtual = cena.s;
-    tempoAtual = metaExtra.tempo || tempoFixo;
-    podeElidir = metaExtra.tipo === 'ativa' && !subjuntivo && Boolean(tempoAtual);
+    tempoAtual = metaExtra.tempo;
+    podeElidir = true;
   }
 
   return `${capitalizar(frase)}.`;

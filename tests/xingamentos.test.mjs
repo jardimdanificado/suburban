@@ -194,3 +194,93 @@ test('hate graffiti requires a known category and a caller-supplied text', () =>
     crimeLabel: 'Discriminação racial',
   });
 });
+
+const comEntradaEscolhida = (id, opcoes = {}, valorRestante = 0) => {
+  const entradas = opcoes.tipo ? XINGAMENTOS.filter(item => item.tipos.includes(opcoes.tipo)) : XINGAMENTOS;
+  const indice = entradas.findIndex(item => item.id === id);
+  assert(indice >= 0, id);
+  let primeiro = true;
+  return gerarXingamentoDetalhado({
+    alvo: 'Fulano', modelo: 'e', intensidade: 0, ...opcoes,
+    random: () => {
+      if (!primeiro) return valorRestante;
+      primeiro = false;
+      return (indice + .5) / entradas.length;
+    },
+  });
+};
+
+test('nominal modifiers never leave fragments or repeat the final insult', () => {
+  for (const item of XINGAMENTOS) {
+    for (let i = 0; i < 24; i++) {
+      for (const modelo of ['e', 'triplo']) {
+        const resultado = comEntradaEscolhida(item.id, {intensidade: 1, modelo}, (i + .5) / 24);
+        assert(!/ (?:no cu|do cu|de cu|que pariu|pra caralho)(?:$|[.!?])/u.test(resultado.texto), resultado.texto);
+        assert(!/(?:bosta|merda) de (?:bosta|merda)/u.test(resultado.texto), resultado.texto);
+      }
+    }
+  }
+});
+
+test('details explain the selected conduct instead of inventing political accusations', () => {
+  const covarde = comEntradaEscolhida('covarde', {detalhe: 3});
+  assert.equal(covarde.texto, 'Fulano é um covarde; se esconde quando a coisa aperta, some na hora de assumir e joga a culpa nos outros.');
+  const arrogante = comEntradaEscolhida('arrogante', {modelo: 'predicado', detalhe: 3});
+  assert.equal(arrogante.texto, 'Fulano se acha melhor que todo mundo; não deixa ninguém falar, só sabe dar lição nos outros e acha que tem sempre razão.');
+  const porco = comEntradaEscolhida('porco', {detalhe: 3});
+  assert(porco.texto.includes('deixa sujeira por onde passa'), porco.texto);
+  for (const texto of [covarde.texto, arrogante.texto, porco.texto]) {
+    assert(!/verba|mandato|eleição|merenda|campanha/u.test(texto), texto);
+  }
+});
+
+test('coordinated insults stay in the same semantic family', () => {
+  const covarde = comEntradaEscolhida('covarde', {modelo: 'triplo'});
+  assert.equal(covarde.texto, 'Fulano, covarde, frango e frouxo');
+  for (const id of ['comunista', 'fascista', 'neoliberal', 'reacionario']) {
+    const resultado = comEntradaEscolhida(id, {modelo: 'triplo'});
+    assert.equal(resultado.modelo, 'e');
+    assert.equal(resultado.texto, `Fulano é um ${resultado.insulto}`);
+  }
+});
+
+test('colloquial models keep fixed gender and separate follow-up sentences', () => {
+  assert.equal(comEntradaEscolhida('lixo', {alvo: 'Fulana', genero: 'f', modelo: 'vocativo'}).texto, 'Fulana, seu lixo, vê se toma jeito!');
+  const resultado = comEntradaEscolhida('covarde', {alvo: 'Fulana', genero: 'f', modelo: 'reacao', detalhe: 1});
+  assert.equal(resultado.texto, 'Fulana, que covarde! Fulana se esconde quando a coisa aperta.');
+  assert(!MODELOS_PRECONCEITO.includes('vocativo'));
+  assert(!MODELOS_PRECONCEITO.includes('reacao'));
+});
+
+test('seeded conversations remain deterministic across models and detail levels', () => {
+  const randomDaSeed = seed => () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+  const vistos = new Set();
+  for (let seed = 1; seed <= 160; seed++) {
+    const opcoes = {alvo: 'Ana Silva', genero: 'f', detalhe: seed % 4, intensidade: .65, limite: 220};
+    const primeiro = gerarXingamentoDetalhado({...opcoes, random: randomDaSeed(Math.imul(seed, 0x9e3779b1) >>> 0)});
+    const segundo = gerarXingamentoDetalhado({...opcoes, random: randomDaSeed(Math.imul(seed, 0x9e3779b1) >>> 0)});
+    assert.deepEqual(primeiro, segundo);
+    assert(primeiro.texto.includes('Ana Silva'), primeiro.texto);
+    assert(!/undefined|null/u.test(primeiro.texto), primeiro.texto);
+    assert(primeiro.texto.length <= 220, primeiro.texto);
+    vistos.add(primeiro.modelo);
+  }
+  assert(vistos.size >= 6, [...vistos].join(', '));
+});
+
+test('short supports keep complete contextual clauses instead of clipping a detail', () => {
+  const resultado = comEntradaEscolhida('covarde', {detalhe: 3, limite: 65});
+  assert.equal(resultado.texto, 'Fulano é um covarde; se esconde quando a coisa aperta.');
+  const curto = comEntradaEscolhida('covarde', {detalhe: 3, limite: 30});
+  assert.equal(curto.texto, 'Fulano é um covarde');
+});
+
+
+test('metaphorical nouns retain their grammatical gender in every address model', () => {
+  assert.equal(comEntradaEscolhida('marionete', {genero: 'm'}).texto, 'Fulano é uma marionete');
+  assert.equal(comEntradaEscolhida('fantoche', {alvo: 'Fulana', genero: 'f'}).texto, 'Fulana é um fantoche');
+  assert.equal(comEntradaEscolhida('chupim', {alvo: 'Fulana', genero: 'f', modelo: 'possessivo'}).texto, 'Fulana, seu chupim');
+});

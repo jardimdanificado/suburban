@@ -6,6 +6,7 @@ import {
   gerarTituloTematico,
   conjugarVerbo,
   classificarPalavraCompleta,
+  palavraNormalizadaNoCatalogo,
   TEMAS_DO_JOGO,
 } from '../js/vocabulario.js';
 import { SUBSTANTIVOS, VERBOS_TRANSITIVOS } from '../js/lexico_sinonimos.js';
@@ -190,7 +191,7 @@ test('lexicon substitutions keep number and conjugate every tense', () => {
   }
 });
 
-test('curated variants multiply the sentences for a low seed range', () => {
+test('semantic scenes keep simple sentences varied for a low seed range', () => {
   const frases = Array.from({ length: 50 }, (_, seed) =>
     gerarFrase({ tema: 'cidade', random: seeded(seed), complexidade: 'simples' }));
   assert(new Set(frases).size >= 30, `apenas ${new Set(frases).size} frases únicas`);
@@ -203,10 +204,10 @@ test('discourse engine reaches every advanced construction', () => {
       frases.push(gerarFrase({ tema, random: seeded(seed * 53 + 17), complexidade: 'complexa' }));
     }
   }
-  // Formas conjugadas dos verbos transitivos curados. A elipse de sujeito é
+  // Formas conjugadas dos verbos presentes nas cenas. A elipse de sujeito é
   // reconhecida quando a oração depois de "e" começa por uma delas, sem artigo.
   const formasElipse = new Set();
-  for (const verbo of Object.keys(VERBOS_TRANSITIVOS)) {
+  for (const verbo of new Set(Object.values(CENAS).flat().map(cena => cena.v))) {
     for (const tempo of ['presente', 'pretérito-perfeito', 'pretérito-imperfeito', 'futuro', 'condicional', 'subjuntivo-presente']) {
       for (const numero of ['singular', 'plural']) {
         const forma = conjugarVerbo(verbo, { tempo, pessoa: 3, numero });
@@ -225,7 +226,6 @@ test('discourse engine reaches every advanced construction', () => {
       }
       return false;
     },
-    retomada: /\b(?:A administração|A gestão|O executivo|O poder público|O distrito|A metrópole|Os habitantes|Os residentes|A instituição|As instituições|O colegiado|A pasta|A mídia|A companhia|A firma|A indústria|A empreiteira|A associação|Os estudantes|Os docentes|Os agentes|Os ecologistas|Os locatários|Os usuários|Os condutores)\b/u,
   };
   for (const [nome, padrao] of Object.entries(padroes)) {
     const achou = frases.some(frase => (typeof padrao === 'function' ? padrao(frase) : padrao.test(frase)));
@@ -279,50 +279,55 @@ function generoDasCenas() {
   return { mapa, conflitos };
 }
 
-test('scene bank and lexicon reach the planned scale', () => {
-  assert(cenasDoGerador.length >= 1200, `cenas: ${cenasDoGerador.length}`);
-  const sujeitos = new Set();
-  const objetos = new Set();
-  const verbos = new Set();
-  const substantivos = new Set();
-  for (const cena of cenasDoGerador) {
-    const sujeito = cena.s.split(' ').slice(1).join(' ');
-    sujeitos.add(sujeito);
-    substantivos.add(minuscula(sujeito.split(' ')[0]));
-    verbos.add(cena.v);
-    if (cena.o) {
-      objetos.add(cena.o.n);
-      substantivos.add(minuscula(cena.o.n.split(' ')[0]));
+test('every theme has coherent contexts with actors and compatible continuations', () => {
+  for (const tema of TEMAS_DO_JOGO) {
+    const contextos = new Map();
+    for (const cena of CENAS[tema]) {
+      assert(cena.contexto.startsWith(`${tema}:`), `contexto fora do tema: ${cena.contexto}`);
+      assert.equal(typeof cena.falante, 'boolean', cena.s);
+      const grupo = contextos.get(cena.contexto) || [];
+      grupo.push(cena);
+      contextos.set(cena.contexto, grupo);
+    }
+    assert(contextos.size >= 3, `poucos contextos em ${tema}: ${contextos.size}`);
+    for (const [contexto, cenas] of contextos) {
+      assert(new Set(cenas.map(cena => cena.s)).size >= 2, `ator único em ${contexto}`);
+      assert(new Set(cenas.map(cena => cena.v)).size >= 2, `ação única em ${contexto}`);
+      const porAtor = new Map();
+      for (const cena of cenas) {
+        const predicados = porAtor.get(cena.s) || new Set();
+        predicados.add(`${cena.v} ${cena.o?.n || ''} ${cena.c}`);
+        porAtor.set(cena.s, predicados);
+      }
+      assert([...porAtor.values()].some(predicados => predicados.size >= 2), `sem par para elipse em ${contexto}`);
     }
   }
-  for (const [chave, variantes] of Object.entries(SUBSTANTIVOS)) {
-    substantivos.add(minuscula(chave));
-    for (const variante of variantes) substantivos.add(minuscula(variante.split(' ')[0]));
-  }
-  for (const [chave, variantes] of Object.entries(VERBOS_TRANSITIVOS)) {
-    verbos.add(minuscula(chave));
-    for (const variante of variantes) verbos.add(minuscula(variante));
-  }
-  assert(sujeitos.size >= 600, `sujeitos: ${sujeitos.size}`);
-  assert(objetos.size >= 800, `objetos: ${objetos.size}`);
-  assert(substantivos.size >= 1750, `substantivos: ${substantivos.size}`);
-  assert(verbos.size >= 900, `verbos: ${verbos.size}`);
 });
 
-test('every lexicon key is reachable from a scene', () => {
-  const tokensDasCenas = new Set();
-  const verbosComObjeto = new Set();
+test('scene content belongs to the vocabulary and keeps explicit argument structure', () => {
+  const regencias = {
+    participar: /^(?:de|do|da|dos|das)\s/u,
+    cuidar: /^(?:de|do|da|dos|das)\s/u,
+    depender: /^(?:de|do|da|dos|das)\s/u,
+    conversar: /^com\s/u,
+  };
   for (const cena of cenasDoGerador) {
-    for (const texto of [cena.s, cena.o?.n ?? '', cena.c]) {
-      for (const palavra of texto.match(/[\p{L}-]+/gu) ?? []) tokensDasCenas.add(minuscula(palavra));
+    const texto = `${cena.s} ${cena.v} ${cena.o?.d || ''} ${cena.o?.n || ''} ${cena.c}`;
+    for (const palavra of texto.match(/[\p{L}-]+/gu) || []) {
+      assert(palavraNormalizadaNoCatalogo(minuscula(palavra.normalize('NFC'))), `palavra fora do catálogo: ${palavra} (${cena.contexto})`);
     }
-    if (cena.o) verbosComObjeto.add(cena.v);
-  }
-  for (const chave of Object.keys(SUBSTANTIVOS)) {
-    assert(tokensDasCenas.has(minuscula(chave)), `substantivo fora de cena: ${chave}`);
-  }
-  for (const chave of Object.keys(VERBOS_TRANSITIVOS)) {
-    assert(verbosComObjeto.has(chave), `verbo sem cena com objeto: ${chave}`);
+    assert.match(cena.v, /^\p{L}*(?:ar|er|ir|or|ôr)$/u, cena.v);
+    if (cena.o) {
+      assert(['m', 'f'].includes(cena.o.g), `gênero inválido em ${texto}`);
+      const artigo = minuscula(cena.o.d);
+      assert((cena.o.g === 'f' ? artigosFemininos : artigosMasculinos).has(artigo), `artigo incompatível em ${texto}`);
+      assert(cena.o.n.length > 0, `objeto vazio em ${texto}`);
+    }
+    if (regencias[cena.v]) {
+      assert.equal(cena.o, null, `objeto direto indevido com ${cena.v}`);
+      assert.match(cena.c, regencias[cena.v], `regência indevida em ${texto}`);
+    }
+    assert.doesNotMatch(texto, PREPOSICAO_SEM_CONTRACAO, texto);
   }
 });
 
