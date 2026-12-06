@@ -80,6 +80,107 @@ function fakeAudio() {
   };
 }
 
+test('32 concurrent cold sound loads share one fetch, decode and cached buffer', async () => {
+  const context = fakeContext();
+  let fetches = 0, decodes = 0;
+  context.decodeAudioData = async () => { decodes++; return { length: 48000 * 8, numberOfChannels: 2 }; };
+  const audio = new SpatialAudio({
+    fetchImpl: async () => { fetches++; return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; },
+  });
+  audio.ctx = context;
+  const buffers = await Promise.all(Array.from({ length: 32 }, () => audio.loadBuffer('cold.ogg')));
+  assert.equal(fetches, 1);
+  assert.equal(decodes, 1);
+  assert.equal(new Set(buffers).size, 1);
+  assert.equal(audio.buffers.size, 1);
+  assert.equal(audio.bufferBytes, 48000 * 8 * 2 * 4);
+  assert.equal(await audio.loadBuffer('cold.ogg'), buffers[0]);
+  assert.equal(fetches, 1, 'cache hits need no new request');
+});
+
+test('concurrent different sounds preserve LRU order and exact cached byte count', async () => {
+  const context = fakeContext(), pending = new Map();
+  const audio = new SpatialAudio({
+    maxBufferBytes: 24,
+    fetchImpl: async file => ({ ok: true, arrayBuffer: () => new Promise(resolve => pending.set(file, resolve)) }),
+  });
+  context.decodeAudioData = async () => ({ length: 3, numberOfChannels: 1 });
+  audio.ctx = context;
+  const first = audio.loadBuffer('first.ogg'), second = audio.loadBuffer('second.ogg');
+  await Promise.resolve();
+  assert.deepEqual([...pending.keys()], ['first.ogg', 'second.ogg'], 'different files start independently');
+  pending.get('second.ogg')(new ArrayBuffer(8));
+  const secondBuffer = await second;
+  pending.get('first.ogg')(new ArrayBuffer(8));
+  await first;
+  assert.equal(audio.bufferBytes, 24);
+  assert.equal(await audio.loadBuffer('second.ogg'), secondBuffer);
+  const third = audio.loadBuffer('third.ogg');
+  await Promise.resolve();
+  pending.get('third.ogg')(new ArrayBuffer(8));
+  await third;
+  assert.deepEqual([...audio.buffers.keys()], ['second.ogg', 'third.ogg']);
+  assert.equal(audio.bufferBytes, [...audio.buffers.values()].reduce((sum, row) => sum + row.size, 0));
+  assert.equal(audio.bufferBytes, 24);
+});
+
+for (const failure of ['fetch', 'decode']) {
+  test(`failed shared ${failure} loads reject all callers and allow a fresh retry`, async () => {
+    const context = fakeContext(), error = new Error(`${failure} failed`);
+    let fetches = 0, decodes = 0, failing = true;
+    const audio = new SpatialAudio({
+      fetchImpl: async () => { fetches++; if (failing && failure === 'fetch') throw error; return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) }; },
+    });
+    context.decodeAudioData = async () => { decodes++; if (failing && failure === 'decode') throw error; return { length: 3, numberOfChannels: 1 }; };
+    audio.ctx = context;
+    const failed = await Promise.allSettled([audio.loadBuffer('retry.ogg'), audio.loadBuffer('retry.ogg')]);
+    assert(failed.every(result => result.status === 'rejected' && result.reason === error));
+    assert.equal(fetches, 1);
+    assert.equal(decodes, failure === 'decode' ? 1 : 0);
+    assert.equal(audio.buffers.size, 0);
+    assert.equal(audio.bufferBytes, 0);
+    failing = false;
+    assert.equal((await audio.loadBuffer('retry.ogg')).length, 3);
+    assert.equal(fetches, 2);
+    assert.equal(audio.bufferBytes, 12);
+  });
+}
+
+for (const stage of ['fetch', 'decode']) {
+  test(`disposing during a sound ${stage} releases cache and cannot repopulate it`, async () => {
+    const context = fakeContext();
+    let release, started, decodes = 0;
+    const reachedStage = new Promise(resolve => { started = resolve; });
+    const gate = new Promise(resolve => { release = resolve; });
+    const audio = new SpatialAudio({
+      fetchImpl: async file => {
+        if (file === 'pending.ogg' && stage === 'fetch') { started(); await gate; }
+        return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+      },
+    });
+    context.decodeAudioData = async () => {
+      decodes++;
+      if (decodes > 1 && stage === 'decode') { started(); await gate; }
+      return { length: 3, numberOfChannels: 1 };
+    };
+    audio.ctx = context;
+    await audio.loadBuffer('cached.ogg');
+    const pending = audio.loadBuffer('pending.ogg');
+    const settled = Promise.allSettled([pending]);
+    await reachedStage;
+    audio.dispose();
+    assert.equal(audio.buffers.size, 0);
+    assert.equal(audio.bufferBytes, 0);
+    release();
+    const [result] = await settled;
+    assert.equal(result.status, 'rejected');
+    assert.equal(audio.buffers.size, 0);
+    assert.equal(audio.bufferBytes, 0);
+    assert.equal(decodes, stage === 'fetch' ? 1 : 2, 'disposal before decoding skips the pending decode');
+    await assert.rejects(audio.loadBuffer('after-dispose.ogg'));
+  });
+}
+
 test('isometric listener sits at the camera focus with the zoom altitude', () => {
   const renderer = {
     camX: 10, camY: 20, zoom: 1.2,

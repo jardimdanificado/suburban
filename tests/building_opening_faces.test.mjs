@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createBuildingOpeningFaces,updateBuildingOpeningFaces} from '../js/city_building_openings.js';
+import {createBuildingOpeningFaces} from '../js/city_building_openings.js';
 import {CITY_FLOOR_HEIGHT} from '../js/city_building_geometry.js';
 import {applyInteriorCutaway} from '../js/city_interior_view.js';
 
@@ -10,7 +10,6 @@ class Geometry{constructor(){this.attributes={};}setAttribute(name,value){this.a
 class Color{
  constructor(hex){this.setHex(hex);}
  setHex(hex){const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;this.r=linear((hex>>16&255)/255);this.g=linear((hex>>8&255)/255);this.b=linear((hex&255)/255);return this;}
- lerp(other,t){for(const channel of ['r','g','b'])this[channel]+=(other[channel]-this[channel])*t;return this;}
 }
 class Material{constructor(options){Object.assign(this,{transparent:false,opacity:1,depthWrite:true},options);this.color=new Color(options.color);}}
 class Mesh{constructor(geometry,material){Object.assign(this,{geometry,material,userData:{},visible:true});}}
@@ -57,18 +56,11 @@ test('interior doorways and sides without actual facade openings remain untouche
  assert.equal(faces.geometry.attributes.position.count,60,'one window and one exterior door; the interior door is excluded');
 });
 
-test('opening faces change from dark charcoal to warm yellow without replacing geometry or material',()=>{
- const faces=createBuildingOpeningFaces(THREE,[{units:[{x:0,y:0,z:0}],facadeMask:1,openingMask:1,doorMask:0}]),geometry=faces.geometry,material=faces.material;
- const setTime=(hour,minute=0)=>updateBuildingOpeningFaces(faces,{clock:{hour,minute}});
- const day=new Color(0x26323a),night=new Color(0xffd45c),twilight=new Color(0x26323a).lerp(night,.5),colors=geometry.attributes.color;
- setTime(12);closeColor(material.color,day);
- setTime(0);closeColor(material.color,night);
- setTime(6,15);closeColor(material.color,twilight);
- setTime(18,15);closeColor(material.color,twilight);
- setTime(12);closeColor(material.color,day);
- assert.equal(faces.geometry,geometry);assert.equal(faces.material,material);
- assert.equal(geometry.attributes.color,colors);
- updateBuildingOpeningFaces(null,{clock:{hour:0}});
+test('opening faces use fixed dark charcoal independent of scene lighting',()=>{
+ const faces=createBuildingOpeningFaces(THREE,[{units:[{x:0,y:0,z:0}],facadeMask:1,openingMask:1,doorMask:0}]);
+ assert.ok(faces.material instanceof THREE.MeshBasicMaterial);
+ closeColor(faces.material.color,new Color(0x26323a));
+ assert.equal(faces.material.toneMapped,false);
 });
 
 // Ray/triangle intersection checks what an oblique camera can see through an opening.
@@ -107,5 +99,4 @@ test('facade panels inherit exterior-door visibility in cutaway mode',()=>{
  applyInteriorCutaway(context,group,null);assert.equal(group.userData.exteriorDoorFrames.visible,true);
  const source=readFileSync(new URL('../js/city_renderer_3d.js',import.meta.url),'utf8');
  assert.match(source,/exteriorDoorFrames\.add\(openingFaces\)/);
- assert.match(source,/updateBuildingOpeningFaces\(group\.userData\.openingFaces,world\)/);
 });

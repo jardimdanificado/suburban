@@ -298,6 +298,7 @@ export class SpatialAudio {
     this.animalFiles = {};
     this.worldFiles = {};
     this.buffers = new Map();
+    this.bufferLoads = new Map();
     this.bufferBytes = 0;
     this.playing = new Set();
     this.barMusicTimer = 0;
@@ -1116,26 +1117,40 @@ export class SpatialAudio {
   }
 
   async loadBuffer(file) {
+    if (this.disposed) throw new Error('Áudio indisponível após descarte.');
     const cached = this.buffers.get(file);
     if (cached) {
       this.buffers.delete(file);
       this.buffers.set(file, cached);
       return cached.buffer;
     }
-    const response = await this.fetchImpl(file);
-    if (!response.ok) throw new Error(`Som indisponível: ${file}`);
-    const bytes = await response.arrayBuffer();
-    const buffer = await this.ctx.decodeAudioData(bytes);
-    const size = buffer.length * buffer.numberOfChannels * 4;
-    this.buffers.set(file, { buffer, size });
-    this.bufferBytes += size;
-    while (this.bufferBytes > this.maxBufferBytes && this.buffers.size > 1) {
-      const [oldestKey, oldest] = this.buffers.entries().next().value;
-      if (oldestKey === file) break;
-      this.buffers.delete(oldestKey);
-      this.bufferBytes -= oldest.size;
+    const pending = this.bufferLoads.get(file);
+    if (pending) return pending;
+    const context = this.ctx;
+    const loading = (async () => {
+      const response = await this.fetchImpl(file);
+      if (!response.ok) throw new Error(`Som indisponível: ${file}`);
+      const bytes = await response.arrayBuffer();
+      if (this.disposed) throw new Error('Áudio indisponível após descarte.');
+      const buffer = await context.decodeAudioData(bytes);
+      if (this.disposed) throw new Error('Áudio indisponível após descarte.');
+      const size = buffer.length * buffer.numberOfChannels * 4;
+      this.buffers.set(file, { buffer, size });
+      this.bufferBytes += size;
+      while (this.bufferBytes > this.maxBufferBytes && this.buffers.size > 1) {
+        const [oldestKey, oldest] = this.buffers.entries().next().value;
+        if (oldestKey === file) break;
+        this.buffers.delete(oldestKey);
+        this.bufferBytes -= oldest.size;
+      }
+      return buffer;
+    })();
+    this.bufferLoads.set(file, loading);
+    try {
+      return await loading;
+    } finally {
+      this.bufferLoads.delete(file);
     }
-    return buffer;
   }
 
   playBuffer(buffer, { x, y, z, gain = 1, kind = 'world', duration = 0, offset = 0, playbackRate = 1 } = {}) {
@@ -1188,6 +1203,9 @@ export class SpatialAudio {
   dispose() {
     this.disposed = true;
     this.silenceSources();
+    this.buffers.clear();
+    this.bufferLoads.clear();
+    this.bufferBytes = 0;
     for (const channel of this.channels.values()) {
       try { channel.source.disconnect(); } catch {}
       try { channel.panner.disconnect(); } catch {}

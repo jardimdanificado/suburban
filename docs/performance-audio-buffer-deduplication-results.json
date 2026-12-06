@@ -1,0 +1,81 @@
+{
+  "version": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.6",
+    "revision": "@98a2592026af8d673b9fa83b626ac68bdf4ae78a",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.1"
+  },
+  "result": [
+    {
+      "mode": "before",
+      "fetches": 32,
+      "decodes": 32,
+      "uniqueBuffers": 32,
+      "length": 2089751,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 43.536479166666666,
+      "uniqueDecodedBytes": 267488128,
+      "cachedBytes": 8359004,
+      "reportedCacheBytes": 267488128,
+      "elapsedMs": 929.6000000005588
+    },
+    {
+      "mode": "after",
+      "fetches": 1,
+      "decodes": 1,
+      "uniqueBuffers": 1,
+      "length": 2089751,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 43.536479166666666,
+      "uniqueDecodedBytes": 8359004,
+      "cachedBytes": 8359004,
+      "reportedCacheBytes": 8359004,
+      "elapsedMs": 84.3999999994412
+    },
+    {
+      "mode": "after",
+      "fetches": 1,
+      "decodes": 1,
+      "uniqueBuffers": 1,
+      "length": 2089751,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 43.536479166666666,
+      "uniqueDecodedBytes": 8359004,
+      "cachedBytes": 8359004,
+      "reportedCacheBytes": 8359004,
+      "elapsedMs": 80.5
+    },
+    {
+      "mode": "before",
+      "fetches": 32,
+      "decodes": 32,
+      "uniqueBuffers": 32,
+      "length": 2089751,
+      "channels": 1,
+      "sampleRate": 48000,
+      "duration": 43.536479166666666,
+      "uniqueDecodedBytes": 267488128,
+      "cachedBytes": 8359004,
+      "reportedCacheBytes": 267488128,
+      "elapsedMs": 637
+    }
+  ],
+  "errors": [],
+  "workload": {
+    "asset": "data/audio/world/saw.ogg",
+    "simultaneousRequests": 32,
+    "sampleRate": 48000,
+    "order": [
+      "before",
+      "after",
+      "after",
+      "before"
+    ],
+    "baseline": "HEAD:js/spatial_audio.js",
+    "scope": "Decoded AudioBuffer payloads, fetch/decode counts, cache accounting. Not browser RSS, peak RAM, GPU memory, or FPS."
+  }
+}

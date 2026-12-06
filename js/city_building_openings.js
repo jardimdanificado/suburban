@@ -1,5 +1,4 @@
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js?v=banner-placement-2';
-import {flagNightFactor} from './city_terrain.js?v=entrance-retaining-clearance-1';
 
 // One opaque surface mesh per building closes only its actual exterior openings.
 // Coordinates match the room walls, which already include the building rotation.
@@ -39,14 +38,5 @@ export function createBuildingOpeningFaces(THREE,cellMasks){
   const material=new THREE.MeshBasicMaterial({color:0x26323a,vertexColors:true,side:THREE.DoubleSide,transparent:false,toneMapped:false});
   const mesh=new THREE.Mesh(geometry,material);
   mesh.userData.skipStaticMerge=true;
-  mesh.userData.openingNightColor=new THREE.Color(0xffd45c);
   return mesh;
-}
-
-export function updateBuildingOpeningFaces(mesh,world){
-  if(!mesh)return;
-  const glow=Math.max(0,Math.min(1,(1-flagNightFactor(world))/.82));
-  if(mesh.userData.openingNightGlow===glow)return;
-  mesh.userData.openingNightGlow=glow;
-  mesh.material.color.setHex(0x26323a).lerp(mesh.userData.openingNightColor,glow);
 }
