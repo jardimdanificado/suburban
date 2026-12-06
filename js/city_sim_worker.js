@@ -5,7 +5,7 @@ import {packBoatRiders,packBoatTows} from './boat_rider_motion.js?v=shared-cross
 import {packCitizenMotion} from './citizen_motion.js';
 import { CityStateGraph, bindCityState } from './city_state.js?v=econ-fix-7';
 import { FF_LOD_SPEED, FF2_SPEED, simulationStepSeconds } from './simulation_time.js?v=shared-clock-1';
-import { aquecerCatalogos } from './vocabulario.js?v=economic-flow-7';
+import { aquecerCatalogos } from './vocabulario.js';
 
 const graph = new CityStateGraph();
 let fieldTailPatches=false, motionAck=false, awaitingMotionAck=false;

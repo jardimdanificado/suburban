@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vocabulary startup benchmark</title>
+<pre id="output">Loading…</pre>
+<script type="module">
+// Serve both checkouts under one origin. Example:
+// ?root=/before/ or ?root=/after/. Add &worker=1 for a module worker.
+async function runStartup(root,population,seed){
+  let randomState=seed>>>0;
+  Math.random=()=>((randomState=(Math.imul(randomState,1664525)+1013904223)>>>0)/4294967296);
+  performance.setResourceTimingBufferSize(2000);
+  const started=performance.now();
+  const {CitySimulation}=await import(new URL('js/city_simulation.js',root));
+  const {World}=await import(new URL('js/world.js',root));
+  const importsMs=performance.now()-started;
+  let nextId=1;
+  const at=performance.now();
+  const city=new CitySimulation({world:new World(1,seed,256),population,seed,
+    createEntity:data=>({id:nextId++,destroyed:false,...data})});
+  city.initialize();
+  const firstCityMs=performance.now()-at;
+  // Keep the city's object graph alive for optional CDP heap measurements.
+  globalThis.benchmarkCity=city;
+  const grammar=await import(new URL('js/gerador_frases.js',root));
+  const {TEMAS_DO_JOGO}=await import(new URL('js/vocabulario.js',root));
+  const observed=[JSON.stringify({seed:city.seed,
+    people:city.citizens.map(c=>[c.id,c.entity.properties.name,c.needs,c.balance,c.wardrobe,c.bodyWeightKg,c.bodyHeightCm]),
+    buildings:city.buildings.map(b=>[b.id,b.entity.properties.name]),parties:city.politics.parties})];
+  for(const tema of TEMAS_DO_JOGO)for(const complexidade of ['simples','variada','complexa'])for(let i=0;i<40;i++){
+    const options={tema,complexidade,random:Math.random};
+    observed.push(JSON.stringify([
+      grammar.gerarFrase(options),grammar.gerarTituloTematico(tema,options),
+      grammar.gerarSloganPartidario(options),grammar.gerarDialogoTematico(tema,options),
+    ]));
+  }
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(observed.join('')));
+  const vocabularyResources=performance.getEntriesByType('resource')
+    .filter(entry=>new URL(entry.name).pathname.endsWith('/js/vocabulario.js'))
+    .map(({name,decodedBodySize,encodedBodySize,transferSize})=>({name,decodedBodySize,encodedBodySize,transferSize}));
+  return {root,population,seed,importsMs,firstCityMs,startupMs:importsMs+firstCityMs,
+    vocabularyResources,checksum:Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')};
+}
+const params=new URLSearchParams(location.search);
+const root=new URL(params.get('root')||'../',location.href).href;
+const population=Number(params.get('population'))||1024,seed=Number(params.get('seed')??1337);
+try{
+  if(params.get('worker')==='1'){
+    const source=`${runStartup.toString()};runStartup(${JSON.stringify(root)},${population},${seed}).then(result=>postMessage({result}),error=>postMessage({error:error.stack||String(error)}));`;
+    const url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+    window.benchmarkWorker=new Worker(url,{type:'module'});
+    window.result=await new Promise((resolve,reject)=>{
+      window.benchmarkWorker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data.result);
+      window.benchmarkWorker.onerror=event=>reject(Error(event.message));
+    });
+    URL.revokeObjectURL(url);
+  }else window.result=await runStartup(root,population,seed);
+}catch(error){window.result={error:error.stack||String(error)};}
+document.getElementById('output').textContent=JSON.stringify(window.result,null,2);
+</script>

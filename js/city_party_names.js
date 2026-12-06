@@ -1,4 +1,4 @@
-import {vocabulario,palavrasPorVertentePolitica} from './vocabulario.js?v=economic-flow-7';
+import {vocabulario,palavrasPorVertentePolitica} from './vocabulario.js';
 export const PARTY_ORGANIZATIONS=Object.freeze(
   [
     ["Partido", "m"], 

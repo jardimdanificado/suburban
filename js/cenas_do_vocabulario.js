@@ -27,6 +27,7 @@ import {
   classificarPalavraCompleta,
   classificarTemas,
   conjugarVerbo,
+  palavraNormalizadaNoCatalogo as existeNoCatalogo,
 } from './vocabulario.js';
 import {SUBSTANTIVOS, VERBOS_TRANSITIVOS} from './lexico_sinonimos.js';
 import {PALAVRAS_FREQUENTES, VERBOS_FREQUENTES} from './vocabulario_frequente.js';
@@ -70,14 +71,6 @@ const ehPlural = palavra => {
 
 // O catálogo guarda as formas flexionadas. Antes de inventar um plural, a
 // candidata é conferida no catálogo: "irmãos" existe, "irmões" não.
-let palavrasDoCatalogo = null;
-const existeNoCatalogo = forma => {
-  if (!palavrasDoCatalogo) {
-    palavrasDoCatalogo = new Set(vocabulario.palavras.map(p => String(p).toLocaleLowerCase('pt-BR')));
-  }
-  return palavrasDoCatalogo.has(forma);
-};
-
 const pluralizar = palavra => {
   // Substantivo de plural invariante, como "ônibus" e "lápis".
   if (ehPlural(palavra)) return palavra;

@@ -20,7 +20,7 @@ import { SpatialAudio } from "./js/spatial_audio.js?v=audio-1";
 import { MainMenu, SUBURBAN_PRESETS } from "./js/main_menu.js";
 import { WorldNetClient, WorldNetCoordinator } from './js/world_net.js?v=world-net-1';
 import { StartupLoading } from './js/startup_loading.js';
-import { aquecerCatalogos } from './js/vocabulario.js?v=economic-flow-7';
+import { aquecerCatalogos } from './js/vocabulario.js';
 import { openCreatureInfoEntityId } from './js/selection_outline.js';
 
 const root = document.querySelector("#experience");

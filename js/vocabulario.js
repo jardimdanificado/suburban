@@ -384990,7 +384990,9 @@ const temasLexicais=Object.freeze({
 });
 export const TEMAS_DO_JOGO=Object.freeze(Object.keys(temasLexicais));
 function catalogoSet(){return palavrasNormalizadas||=new Set(vocabulario.palavras.map(word=>normalizaLexema(word)));}
-function palavraPertenceAoCatalogo(word){return catalogoSet().has(normalizaLexema(word));}
+// Exact membership for callers that already supply normalized catalogue forms.
+export function palavraNormalizadaNoCatalogo(word){return catalogoSet().has(word);}
+function palavraPertenceAoCatalogo(word){return palavraNormalizadaNoCatalogo(normalizaLexema(word));}
 export function palavraNoCatalogo(word){return palavraPertenceAoCatalogo(String(word??''));}
 function verboRegular(lemma,tempo,index){
   const end=lemma.slice(-2);let stem=lemma.slice(0,-2);if(!['ar','er','ir'].includes(end))return null;

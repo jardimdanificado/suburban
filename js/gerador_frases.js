@@ -7,4 +7,4 @@ export {
   gerarSloganPartidario,
   gerarDialogoTematico,
   criarSubstantivoCombinado,
-} from './vocabulario.js?v=economic-flow-7';
+} from './vocabulario.js';

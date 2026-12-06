@@ -1,0 +1,279 @@
+{
+  "date": "2026-12-06",
+  "baselineCommit": "70cfc9d",
+  "node": "v24.21.0",
+  "method": "Fresh Node processes, candidate/baseline/baseline/candidate; no Chromium or tests during the final startup set; explicit GC outside timed regions.",
+  "startupRuns": [
+    {
+      "label": "after-2",
+      "root": "/home/jardel/repos/suburban",
+      "population": 1024,
+      "seed": 1337,
+      "gc": true,
+      "initialHeapBytes": 4514232,
+      "phases": {
+        "imports": {
+          "ms": 403.92776,
+          "threadCpuMs": 398.145,
+          "heapBytes": 32278456
+        },
+        "firstCity": {
+          "ms": 1412.140009,
+          "threadCpuMs": 1404.897,
+          "heapBytes": 100266304
+        }
+      },
+      "startupMs": 1816.067769,
+      "retainedHeapBytes": 95752072,
+      "checksum": "6dea0e4d41090522f9161ee9fa99d00e60c054dee18633e4a2331ede7e98311d"
+    },
+    {
+      "label": "before-2",
+      "root": "/tmp/suburban-impact/before",
+      "population": 1024,
+      "seed": 1337,
+      "gc": true,
+      "initialHeapBytes": 4515520,
+      "phases": {
+        "imports": {
+          "ms": 518.780983,
+          "threadCpuMs": 515.845,
+          "heapBytes": 35546536
+        },
+        "firstCity": {
+          "ms": 1560.1742960000001,
+          "threadCpuMs": 1550.652,
+          "heapBytes": 125504304
+        }
+      },
+      "startupMs": 2078.9552790000002,
+      "retainedHeapBytes": 120988784,
+      "checksum": "6dea0e4d41090522f9161ee9fa99d00e60c054dee18633e4a2331ede7e98311d"
+    },
+    {
+      "label": "before-3",
+      "root": "/tmp/suburban-impact/before",
+      "population": 1024,
+      "seed": 1337,
+      "gc": true,
+      "initialHeapBytes": 4514560,
+      "phases": {
+        "imports": {
+          "ms": 517.462101,
+          "threadCpuMs": 514.31,
+          "heapBytes": 35502960
+        },
+        "firstCity": {
+          "ms": 1556.788395,
+          "threadCpuMs": 1547.565,
+          "heapBytes": 125806368
+        }
+      },
+      "startupMs": 2074.250496,
+      "retainedHeapBytes": 121291808,
+      "checksum": "6dea0e4d41090522f9161ee9fa99d00e60c054dee18633e4a2331ede7e98311d"
+    },
+    {
+      "label": "after-3",
+      "root": "/home/jardel/repos/suburban",
+      "population": 1024,
+      "seed": 1337,
+      "gc": true,
+      "initialHeapBytes": 4514232,
+      "phases": {
+        "imports": {
+          "ms": 400.95741399999997,
+          "threadCpuMs": 395.889,
+          "heapBytes": 32273960
+        },
+        "firstCity": {
+          "ms": 1397.46337,
+          "threadCpuMs": 1390.126,
+          "heapBytes": 101727800
+        }
+      },
+      "startupMs": 1798.420784,
+      "retainedHeapBytes": 97213568,
+      "checksum": "6dea0e4d41090522f9161ee9fa99d00e60c054dee18633e4a2331ede7e98311d"
+    }
+  ],
+  "summary": {
+    "startupMs": {
+      "before": 2076.6028875,
+      "after": 1807.2442765,
+      "reductionPercent": 12.971118003417496
+    },
+    "retainedHeapBytes": {
+      "before": 121140296.0,
+      "after": 96482820.0,
+      "reductionPercent": 20.354478909313546
+    }
+  },
+  "browserValidation": {
+    "purpose": "Module graph and output parity only; timings are exploratory, not an established browser performance improvement.",
+    "runs": [
+      {
+        "context": "page",
+        "version": "before",
+        "root": "http://127.0.0.1:8897/before/",
+        "population": 1024,
+        "seed": 1337,
+        "importsMs": 757,
+        "firstCityMs": 5560.60000000149,
+        "startupMs": 6317.60000000149,
+        "vocabularyResources": [
+          {
+            "name": "http://127.0.0.1:8897/before/js/vocabulario.js?v=economic-flow-7",
+            "decodedBodySize": 8578231,
+            "encodedBodySize": 8578231,
+            "transferSize": 8578531
+          },
+          {
+            "name": "http://127.0.0.1:8897/before/js/vocabulario.js",
+            "decodedBodySize": 8578231,
+            "encodedBodySize": 8578231,
+            "transferSize": 8578531
+          }
+        ],
+        "checksum": "6dea0e4d41090522f9161ee9fa99d00e60c054dee18633e4a2331ede7e98311d"
+      },
+      {
+        "context": "page",
+        "version": "after",
+        "root": "http://127.0.0.1:8897/after/",
+        "population": 1024,
+        "seed": 1337,
+        "importsMs": 608.9000000022352,
+        "firstCityMs": 3859.699999999255,
+        "startupMs": 4468.60000000149,
+        "vocabularyResources": [
+          {
+            "name": "http://127.0.0.1:8897/after/js/vocabulario.js",
+            "decodedBodySize": 8578406,
+            "encodedBodySize": 8578406,
+            "transferSize": 8578706
+          }
+        ],
+        "checksum": "6dea0e4d41090522f9161ee9fa99d00e60c054dee18633e4a2331ede7e98311d"
+      },
+      {
+        "context": "module-worker",
+        "version": "before",
+        "root": "http://127.0.0.1:8897/before/",
+        "population": 1024,
+        "seed": 1337,
+        "importsMs": 1034.4000000022352,
+        "firstCityMs": 5644.199999999255,
+        "startupMs": 6678.60000000149,
+        "vocabularyResources": [
+          {
+            "name": "http://127.0.0.1:8897/before/js/vocabulario.js?v=economic-flow-7",
+            "decodedBodySize": 8578231,
+            "encodedBodySize": 8578231,
+            "transferSize": 0
+          },
+          {
+            "name": "http://127.0.0.1:8897/before/js/vocabulario.js",
+            "decodedBodySize": 8578231,
+            "encodedBodySize": 8578231,
+            "transferSize": 0
+          }
+        ],
+        "checksum": "6dea0e4d41090522f9161ee9fa99d00e60c054dee18633e4a2331ede7e98311d"
+      },
+      {
+        "context": "module-worker",
+        "version": "after",
+        "root": "http://127.0.0.1:8897/after/",
+        "population": 1024,
+        "seed": 1337,
+        "importsMs": 754,
+        "firstCityMs": 3935.89999999851,
+        "startupMs": 4689.89999999851,
+        "vocabularyResources": [
+          {
+            "name": "http://127.0.0.1:8897/after/js/vocabulario.js",
+            "decodedBodySize": 8578406,
+            "encodedBodySize": 8578406,
+            "transferSize": 0
+          }
+        ],
+        "checksum": "6dea0e4d41090522f9161ee9fa99d00e60c054dee18633e4a2331ede7e98311d"
+      }
+    ]
+  },
+  "simulationParity": {
+    "purpose": "Behavior verification only; controlled clock and ambient randomness, no performance claim.",
+    "runs": [
+      {
+        "root": "/tmp/suburban-impact/before",
+        "seed": 1337,
+        "preset": 1,
+        "mapSize": 256,
+        "population": 1024,
+        "speed": 1,
+        "dt": 0.016666666666666666,
+        "cityMinutes": 120,
+        "warmupMinutes": 660,
+        "settlementPreset": "minimal",
+        "startFoundingWorks": false,
+        "controlled": true,
+        "startMinute": 1140,
+        "endMinute": 1259,
+        "updates": 1800,
+        "ms": 10549.852491000005,
+        "cpuMs": 12282.234,
+        "threadCpuMs": 10543.014,
+        "effectiveSpeed": 2.819944641442095,
+        "p50": 2.6657650000051945,
+        "p95": 40.888474999999744,
+        "max": 170.49910800000362,
+        "checksum": "cfa4c938fb19b60852102fa2cbdc8536cb480c5c51cd8708e87b1b7e86a0f26d",
+        "wildlifeChecksum": "5ab1aa3203d8658c8035c85647b623291a0483edd4428acad62e11fbdda88717"
+      },
+      {
+        "root": "/home/jardel/repos/suburban/",
+        "seed": 1337,
+        "preset": 1,
+        "mapSize": 256,
+        "population": 1024,
+        "speed": 1,
+        "dt": 0.016666666666666666,
+        "cityMinutes": 120,
+        "warmupMinutes": 660,
+        "settlementPreset": "minimal",
+        "startFoundingWorks": false,
+        "controlled": true,
+        "startMinute": 1140,
+        "endMinute": 1259,
+        "updates": 1800,
+        "ms": 10012.955841999996,
+        "cpuMs": 11611.548,
+        "threadCpuMs": 10005.274,
+        "effectiveSpeed": 2.9711506241954737,
+        "p50": 2.5290170000007492,
+        "p95": 38.48831500000233,
+        "max": 161.06378399999812,
+        "checksum": "cfa4c938fb19b60852102fa2cbdc8536cb480c5c51cd8708e87b1b7e86a0f26d",
+        "wildlifeChecksum": "5ab1aa3203d8658c8035c85647b623291a0483edd4428acad62e11fbdda88717"
+      }
+    ]
+  },
+  "tests": {
+    "focused": {
+      "total": 51,
+      "passed": 50,
+      "failed": 1
+    },
+    "baselineFailure": {
+      "name": "founding banks keep their vocabulary-generated registered names",
+      "file": "tests/city_names.test.mjs:24",
+      "expected": 2,
+      "actual": 1,
+      "baselinePassed": 6,
+      "baselineFailed": 1
+    },
+    "catalogueDistinctKeys": 318540,
+    "catalogueEntries": 320370
+  }
+}
