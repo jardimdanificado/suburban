@@ -6,14 +6,15 @@ import {CITY_FLOOR_HEIGHT} from '../js/city_building_geometry.js';
 import {applyInteriorCutaway} from '../js/city_interior_view.js';
 
 class Attribute{constructor(values,itemSize){this.array=Float32Array.from(values);this.itemSize=itemSize;this.count=this.array.length/itemSize;}}
-class Geometry{constructor(){this.attributes={};}setAttribute(name,value){this.attributes[name]=value;return this;}computeBoundingSphere(){this.hasBounds=true;}}
+class Geometry{constructor(){this.attributes={};}setAttribute(name,value){this.attributes[name]=value;return this;}computeVertexNormals(){this.hasNormals=true;}computeBoundingSphere(){this.hasBounds=true;}}
 class Color{
  constructor(hex){this.setHex(hex);}
  setHex(hex){const linear=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;this.r=linear((hex>>16&255)/255);this.g=linear((hex>>8&255)/255);this.b=linear((hex&255)/255);return this;}
 }
-class Material{constructor(options){Object.assign(this,{transparent:false,opacity:1,depthWrite:true},options);this.color=new Color(options.color);}}
+class Material{constructor(options){Object.assign(this,{transparent:false,opacity:1,depthWrite:true,toneMapped:true},options);this.color=new Color(options.color);}}
+class LambertMaterial extends Material{constructor(options){super(options);this.emissive=new Color(0);}}
 class Mesh{constructor(geometry,material){Object.assign(this,{geometry,material,userData:{},visible:true});}}
-const THREE={BufferGeometry:Geometry,Float32BufferAttribute:Attribute,MeshBasicMaterial:Material,Mesh,Color,DoubleSide:2};
+const THREE={BufferGeometry:Geometry,Float32BufferAttribute:Attribute,MeshBasicMaterial:Material,MeshLambertMaterial:LambertMaterial,Mesh,Color,DoubleSide:2};
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} differs from ${b}`);
 const closeColor=(a,b)=>{for(const channel of ['r','g','b'])close(a[channel],b[channel]);};
 function bounds(mesh,face){
@@ -26,7 +27,7 @@ test('one opaque mesh closes facade windows and doors on all four sides',()=>{
  const faces=createBuildingOpeningFaces(THREE,[{units:[{x:2,y:3,z:1}],facadeMask:15,openingMask:5,doorMask:10}]);
  assert.equal(faces.geometry.attributes.position.count,120);
  assert.equal(faces.material.transparent,false);assert.equal(faces.material.opacity,1);assert.equal(faces.material.depthWrite,true);
- assert.equal(faces.material.side,THREE.DoubleSide);assert.equal(faces.material.toneMapped,false);
+ assert.equal(faces.material.side,THREE.DoubleSide);assert.equal(faces.material.toneMapped,true);
  assert.equal(faces.material.vertexColors,true);
  assert.equal(faces.userData.skipStaticMerge,true);assert.equal(faces.geometry.hasBounds,true);
  const [back,front,left,right]=[0,5,10,15].map(i=>bounds(faces,i));
@@ -56,11 +57,14 @@ test('interior doorways and sides without actual facade openings remain untouche
  assert.equal(faces.geometry.attributes.position.count,60,'one window and one exterior door; the interior door is excluded');
 });
 
-test('opening faces use fixed dark charcoal independent of scene lighting',()=>{
+test('opening faces use non-emissive dark material that responds to lighting and shadows',()=>{
  const faces=createBuildingOpeningFaces(THREE,[{units:[{x:0,y:0,z:0}],facadeMask:1,openingMask:1,doorMask:0}]);
- assert.ok(faces.material instanceof THREE.MeshBasicMaterial);
+ assert.ok(faces.material instanceof THREE.MeshLambertMaterial);
  closeColor(faces.material.color,new Color(0x26323a));
- assert.equal(faces.material.toneMapped,false);
+ closeColor(faces.material.emissive,new Color(0));
+ assert.equal(faces.geometry.hasNormals,true);
+ assert.equal(faces.receiveShadow,true);
+ assert.equal(faces.material.toneMapped,true);
 });
 
 // Ray/triangle intersection checks what an oblique camera can see through an opening.

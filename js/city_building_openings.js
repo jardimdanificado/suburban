@@ -34,9 +34,11 @@ export function createBuildingOpeningFaces(THREE,cellMasks){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
-  const material=new THREE.MeshBasicMaterial({color:0x26323a,vertexColors:true,side:THREE.DoubleSide,transparent:false,toneMapped:false});
+  const material=new THREE.MeshLambertMaterial({color:0x26323a,vertexColors:true,side:THREE.DoubleSide,transparent:false});
   const mesh=new THREE.Mesh(geometry,material);
+  mesh.receiveShadow=true;
   mesh.userData.skipStaticMerge=true;
   return mesh;
 }
