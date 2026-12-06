@@ -59,18 +59,22 @@ test('compact packets apply citizen poses once before sampling the new movement'
  assert.equal(counts.lookups,12,'boat membership must be applied only once');
 });
 
-test('indoor packets retain only the current pose instead of an unconsumed route',t=>{
+test('indoor packets consume one bounded movement queue for position and height',t=>{
  let now=1000;t.mock.method(performance,'now',()=>now);
  const {bridge,packet,city}=fixture(),c=city.citizens[0];
  c.indoorLocation={buildingId:2,position:{x:10.5,y:10.5,z:0}};
  for(let tick=0;tick<1000;tick++){
-  now+=100;const x=10.5+tick%4*.1,z=tick%3*.2;
+  now+=100;const x=10.5+tick*.01,z=tick*.001;
   packet.positions.set([1,x,10.5,0]);packet.inside=Float64Array.of(1,x,10.5,z);
   bridge.receiveMotion(packet);bridge.interpolate(now+16);
-  assert.deepEqual(c._renderIndoorPosition,{x,y:10.5,z});
-  assert.ok((bridge.interiorMotion.get(1).points?.length||0)<=2,'indoor rendering consumes the latest pose immediately');
-  assert.ok((bridge.motionSamples.get(1).points?.length||0)<=2,'the outdoor queue is not active while indoors');
+  assert.equal(c._renderIndoorPosition.x,c.entity.x);assert.equal(c._renderIndoorPosition.y,c.entity.y);
+  assert(c._renderIndoorPosition.x<=x&&c._renderIndoorPosition.x>=x-.02,'indoor movement uses the same short observation buffer');
+  assert(c._renderIndoorPosition.z<=z&&c._renderIndoorPosition.z>=z-.002,'height follows the position buffer');
+  assert.equal(bridge.interiorMotion.get(1),bridge.motionSamples.get(1),'interior and exterior consume the same queue');
+  assert.ok(bridge.motionSamples.get(1).points.length<=4,'consumed indoor samples do not accumulate until the next graph');
  }
+ bridge.interpolate(now+1000);assert.deepEqual(c._renderIndoorPosition,{x:10.5+999*.01,y:10.5,z:999*.001});
+ assert(bridge.motionSamples.get(1).points.length<=2);
 });
 
 test('motion application exposes its own cost independently of the frame profiler',t=>{

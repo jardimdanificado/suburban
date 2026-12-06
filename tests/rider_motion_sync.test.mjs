@@ -5,7 +5,7 @@ import {TILE_FLOOR} from '../js/world_gen.js';
 
 test('vehicle packets and subsequent render updates keep riders at the vehicle position',()=>{
  const c={id:4,ridingVehicleId:9,entity:{x:1,y:1}},passenger={id:5,ridingVehicleId:9,entity:{x:1,y:1}},v={id:9,driverId:4,passengerIds:[5],entity:{x:1,y:1}};
- const bridge=Object.assign(Object.create(CitySimulationBridge.prototype),{city:{world:{width:20,height:20,getTile:()=>TILE_FLOOR},vehicles:{units:new Map([[9,v]])},society:{citizen:id=>id===4?c:id===5?passenger:null}},time:{paused:false},vehicleMotion:new Map(),motion:new Map(),interiorMotion:new Map()});
+ const bridge=Object.assign(Object.create(CitySimulationBridge.prototype),{city:{world:{width:20,height:20,getTile:()=>TILE_FLOOR},vehicles:{units:new Map([[9,v]])},society:{citizen:id=>id===4?c:id===5?passenger:null}},time:{paused:false},vehicleMotion:new Map(),animalMotion:new Map(),motion:new Map(),interiorMotion:new Map()});
  bridge.applyVehiclePositions(new Float64Array([9,2.5,3.5,0,1]),1000);
  bridge.applyVehiclePositions(new Float64Array([9,4.5,5.5,0,1]),1100);
  bridge.interpolate(1230);
@@ -21,7 +21,7 @@ test('vehicle packets and subsequent render updates keep riders at the vehicle p
 });
 
 test('slow bike samples interpolate position and shortest heading arc between packets',()=>{
- const v={id:9,entity:{x:1,y:1}},bridge=Object.assign(Object.create(CitySimulationBridge.prototype),{city:{vehicles:{units:new Map([[9,v]])},society:{citizen:()=>null}},time:{paused:false},vehicleMotion:new Map(),motion:new Map(),interiorMotion:new Map()});
+ const v={id:9,entity:{x:1,y:1}},bridge=Object.assign(Object.create(CitySimulationBridge.prototype),{city:{vehicles:{units:new Map([[9,v]])},society:{citizen:()=>null}},time:{paused:false},vehicleMotion:new Map(),animalMotion:new Map(),motion:new Map(),interiorMotion:new Map()});
  bridge.applyVehiclePositions(new Float64Array([9,1,1,0,Math.PI-.1]),1000);
  bridge.applyVehiclePositions(new Float64Array([9,1.025,1,0,-Math.PI+.1]),1100);
  bridge.interpolate(1230);const first=v.entity.x;

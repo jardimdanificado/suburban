@@ -299,8 +299,8 @@ export function finishBuildingOccupants(city,b){
  for(const c of city.citizens){if(c.entity.destroyed||c.entity.x<b.entity.x||c.entity.x>=b.entity.x+b.width||c.entity.y<b.entity.y||c.entity.y>=b.entity.y+b.depth)continue;
   const goal=c.path.at(-1),position={x:c.entity.x,y:c.entity.y,z:Math.min(b.floors-1,c.workCell?.z||0)*CITY_FLOOR_HEIGHT};
   if(c.mobilityTrip||c.ridingVehicleId)city.vehicles.releaseTrip(c);
-  c.entity.x=b.door.x;c.entity.y=b.door.y;c.path=goal?city.findPath(c.entity,goal)||[]:[];
   c.indoorLocation={buildingId:b.id,unitId:null,targetUnitId:null,roomType:'circulation',position,path:interiorRoute(b,position,{x:b.door.x,y:b.door.y,z:0})||[],floor:Math.floor(position.z/CITY_FLOOR_HEIGHT),exiting:true,phase:'leaving',task:c.task,layoutRevision:b.layoutRevision||0};c.workCell=null;
+  c.path=goal?city.findPath(c.entity,goal)||[]:[];
  }
  for(const v of city.vehicles.units.values())if(v.active&&!v.scrapped&&v.x>=b.entity.x&&v.x<b.entity.x+b.width&&v.y>=b.entity.y&&v.y<b.entity.y+b.depth){city.vehicles.freeParking(v);v.x=v.entity.x=b.door.x;v.y=v.entity.y=b.door.y;city.vehicles.parkNearby(v,b.door);}
 }

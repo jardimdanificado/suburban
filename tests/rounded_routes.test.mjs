@@ -49,7 +49,7 @@ test('turning smoothing off restores discrete movement; turning it on restores r
 test('a running bridge reads preference changes immediately without recreation',async()=>{
  const {CitySimulationBridge}=await import('../js/city_sim_bridge.js');
  const bridge=Object.create(CitySimulationBridge.prototype),options={smoothMovement:true},sample=route();sample.id=1;
- Object.assign(bridge,{motionOptions:options,city:{world:{revision:1,getTile:()=>0}},time:{paused:false},motion:new Map([[1,sample]]),interiorMotion:new Map(),synchronizeRiders(){}});
+ Object.assign(bridge,{motionOptions:options,city:{world:{revision:1,getTile:()=>0}},time:{paused:false},motion:new Map([[1,sample]]),interiorMotion:new Map(),vehicleMotion:new Map(),animalMotion:new Map(),synchronizeRiders(){}});
  bridge.interpolate(100+MOTION_BUFFER_MS);assert(sample.entity.x<2.5);
  options.smoothMovement=false;bridge.interpolate(101+MOTION_BUFFER_MS);assert.deepEqual(sample.entity,{x:3.5,y:2.5});assert.equal(bridge.motion.size,0);
  options.smoothMovement=true;const next=route();next.id=1;bridge.motion.set(1,next);bridge.interpolate(100+MOTION_BUFFER_MS);assert(next.entity.x<2.5&&next.entity.y>1.5);

@@ -5,6 +5,7 @@ const source=readFileSync(new URL('../js/renderer_3d.js',import.meta.url),'utf8'
 const start=source.indexOf('function indoorCitizenVisibleFromOutside('),end=source.indexOf('\nconst roadRailingLayouts=',start);
 assert(start>=0&&end>start);
 const visible=new Function(`${source.slice(start,end)};return indoorCitizenVisibleFromOutside;`)();
+const renderInterior=new Function(`${source.slice(start,end)};return {location:citizenRenderIndoorLocation,position:citizenRenderIndoorPosition};`)();
 function fixture(){
  const building={id:1,entity:{destroyed:false}},unit={x:0,y:0,z:1},mesh={visible:true,userData:{windowCellKeys:new Set(['0,0,1']),balconyCellKeys:new Set()}},location={buildingId:1,unitId:2,floor:1,roomType:'bedroom'};
  const city={building:id=>id===1?building:null,units:new Map([[2,unit]])};
@@ -44,6 +45,18 @@ test('exiting and moving indoor occupants keep their existing visibility rules',
  const {renderer,location}=fixture();location.exiting=true;assert.equal(visible(renderer,location),false);
  location.exiting=false;location.path=[{}];assert.equal(visible(renderer,location),false);
  assert.equal(visible(renderer,null),false);
+});
+
+test('an explicit compact exit releases the old interior for drawing, picking and following',()=>{
+ const location={buildingId:1,position:{x:10,y:11,z:2}},citizen={indoorLocation:location};
+ assert.equal(renderInterior.location(citizen),location);
+ assert.equal(renderInterior.position(citizen),location.position,'local simulation without a compact stream retains its indoor position');
+ citizen._renderInside=true;citizen._renderIndoorPosition={x:12,y:13,z:0};
+ assert.equal(renderInterior.position(citizen),citizen._renderIndoorPosition,'the live pose takes precedence over the older graph');
+ citizen._renderInside=false;citizen._renderIndoorPosition=null;
+ assert.equal(renderInterior.location(citizen),null);
+ assert.equal(renderInterior.position(citizen),null,'null means outside, not an invitation to resurrect the older interior');
+ assert.equal(renderInterior.position(undefined),undefined);
 });
 
 test('raised house occupants follow the visible shell base, including occupied balconies',async()=>{

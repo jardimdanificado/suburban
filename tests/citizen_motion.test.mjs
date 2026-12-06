@@ -8,7 +8,7 @@ function reference(citizens){
   const positions=new Float64Array(citizens.length*4),inside=new Float64Array(citizens.length*4),needs=new Float64Array(citizens.length*12);
   for(let i=0;i<citizens.length;i++){
     const c=citizens[i],at=i*4;
-    positions[at]=c.id;positions[at+1]=c.entity.x;positions[at+2]=c.entity.y;positions[at+3]=c.path?.length?1:0;
+    positions[at]=c.id;positions[at+1]=c.entity.x;positions[at+2]=c.entity.y;positions[at+3]=c.path?.length||c.indoorLocation?.path?.length?1:0;
   }
   for(let i=0;i<citizens.length;i++){
     const c=citizens[i],location=c.indoorLocation,climb=!location&&c.climbing?.z>0,bridge=!location&&c.skybridgeZ>0,at=i*4;
@@ -59,6 +59,13 @@ test('numeric conversion preserves zero signs, nonfinite values and missing need
   const values=[-0,NaN,Infinity,-Infinity,undefined,null,'23',0,100,-1];
   CITY_NEED_FIELDS.forEach((key,i)=>{c.needs[key]=values[i];});
   assertBuffers(packCitizenMotion([c]),reference([c]));
+});
+
+test('the active path bit follows indoor walking and clears on arrival',()=>{
+  const c=person(1,{indoorLocation:{position:{x:8,y:9,z:0},path:[{x:8.5,y:9,z:0}]}});
+  assert.equal(packCitizenMotion([c]).positions[3],1,'an indoor route keeps the walking direction active between graph snapshots');
+  c.indoorLocation.path=[];
+  assert.equal(packCitizenMotion([c]).positions[3],0,'arrival allows the stationary furniture orientation again');
 });
 
 test('snapshot position packing skips needs and handles an empty city',()=>{

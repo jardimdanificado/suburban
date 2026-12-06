@@ -92,6 +92,13 @@ function indoorCitizenVisibleFromOutside(renderer,location){
   const floor=location.floor??unit.z;
   return !renderer.sleepingFloorsByBuilding?.get(location.buildingId)?.has(floor);
 }
+function citizenRenderIndoorLocation(citizen){
+  return citizen?._renderInside===false?null:citizen?.indoorLocation;
+}
+function citizenRenderIndoorPosition(citizen){
+  // An explicit compact exit must not fall back to the older graph position.
+  return citizen?._renderIndoorPosition===undefined?citizen?.indoorLocation?.position:citizen._renderIndoorPosition;
+}
 const roadRailingLayouts=new WeakMap();
 const roadRailingFaceKey=(x,y,face)=>`${x},${y},${face.side},${face.from.toFixed(5)},${face.to.toFixed(5)}`;
 const roadRailingNodeKey=(x,z)=>`${x.toFixed(5)},${z.toFixed(5)}`;
@@ -6203,9 +6210,9 @@ export class RCT3DRenderer {
 
       const citizen=e.properties.citizen;
       if(citizen){
-        const location=citizen.indoorLocation,building=location&&this.cityDevelopment?.city?.building(location.buildingId);
+        const location=citizenRenderIndoorLocation(citizen),building=location&&this.cityDevelopment?.city?.building(location.buildingId);
         if(location&&!indoorCitizenVisibleFromOutside(this,location))continue;
-        const point=location?.position||citizen._renderIndoorPosition;
+        const point=citizenRenderIndoorPosition(citizen);
         const crowdOffset=this._citizenRenderOffsets?.get(e.id),x=(point?.x??e.x)+(crowdOffset?.x||0),y=(point?.y??e.y)+(crowdOffset?.y||0),z=(point?.z||0)+(citizen.ridingVehicleId ? .18 : 0);
         const surface=location&&building?(building.terrain?.base??(map?this.getSurfaceElevation(map,x,y):0)):(map?this.getSurfaceElevation(map,x,y):0);
         const size=Math.max(.65,Math.min(1.2,e.properties.render.size||1)),radius=.19*size;
@@ -6456,7 +6463,7 @@ export class RCT3DRenderer {
       const targetEnt = this.findCameraEntity(this.fpEntityId, entities);
 
       if (targetEnt) {
-        const citizen=targetEnt.properties?.citizen,indoorLocation=citizen?.indoorLocation,inside=citizen?._renderIndoorPosition||indoorLocation?.position;
+        const citizen=targetEnt.properties?.citizen,indoorLocation=citizenRenderIndoorLocation(citizen),inside=citizenRenderIndoorPosition(citizen);
         const indoorBuilding=indoorLocation?this.cityDevelopment?.city?.building(indoorLocation.buildingId):null;
         const anchor=this.isThirdPersonActive()?this.thirdPersonFreeTarget:null;
         const eyeX = anchor?.x??inside?.x??targetEnt.x;
@@ -6588,8 +6595,8 @@ export class RCT3DRenderer {
     if (this.followCharacterId !== null) {
       const target=this.findCameraEntity(this.followCharacterId,entities);
       if (target) {
-        const citizen=target.properties?.citizen,location=citizen?.indoorLocation;
-        const point=citizen?._renderIndoorPosition||location?.position;
+        const citizen=target.properties?.citizen,location=citizenRenderIndoorLocation(citizen);
+        const point=citizenRenderIndoorPosition(citizen);
         this.camX=point?.x??target.x; this.camY=point?.y??target.y;
         const building=location?this.cityDevelopment?.city?.building(location.buildingId):null;
         const surface=this.currentMap?this.getSurfaceElevation(this.currentMap,this.camX,this.camY):1;
@@ -8381,8 +8388,8 @@ export class RCT3DRenderer {
         continue;
       }
       const profileCitizenStart = this.profileFrame && e.properties.citizen ? performance.now() : 0;
-      const cityCitizen=e.properties.citizen,indoorLocation=cityCitizen?.indoorLocation;
-      const interiorPosition=cityCitizen?._renderIndoorPosition||indoorLocation?.position;
+      const cityCitizen=e.properties.citizen,indoorLocation=citizenRenderIndoorLocation(cityCitizen);
+      const interiorPosition=citizenRenderIndoorPosition(cityCitizen);
       if(indoorLocation&&!indoorCitizenVisibleFromOutside(this,indoorLocation))continue;
       const renderElevated=!!(cityCitizen&&!indoorLocation&&(interiorPosition?.z>0||cityCitizen.skybridgeZ>0)),renderAtInterior=!!(cityCitizen&&indoorLocation&&interiorPosition),renderX=renderElevated||renderAtInterior?(interiorPosition?.x??e.x):e.x,renderY=renderElevated||renderAtInterior?(interiorPosition?.y??e.y):e.y;
 
@@ -8398,7 +8405,7 @@ export class RCT3DRenderer {
         }
       }
 
-      const interiorBuilding=cityCitizen?.indoorLocation&&this.cityDevelopment?.city?.building(cityCitizen.indoorLocation.buildingId);
+      const interiorBuilding=indoorLocation&&this.cityDevelopment?.city?.building(indoorLocation.buildingId);
       const r = e.properties.render;
       let classification=cachedClass?.properties===e.properties&&cachedClass.render===r?cachedClass:null;
       if(!classification){

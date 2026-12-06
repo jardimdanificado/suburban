@@ -56,8 +56,9 @@ export function sampleCitizenMotion(world,sample,now,smoothMovement=true){
       sample.motionRevision=(sample.motionRevision||0)+1;
     }
     const allowWaterAt=(ax,ay,bx,by)=>!!sample.citizen?.boatClass||!!sample.citizen?.swimming||sample.clearWorld.getTile(Math.floor(ax),Math.floor(ay))===TILE_WATER||sample.clearWorld.getTile(Math.floor(bx),Math.floor(by))===TILE_WATER;
-    sample.segmentClear??=((a,b)=>renderSegmentWalkable(sample.clearWorld,a.x,a.y,b.x,b.y,allowWaterAt(a.x,a.y,b.x,b.y),sample.collisionTiles||sample.city?.occupied));
+    sample.segmentClear??=((a,b)=>a.indoor||b.indoor||renderSegmentWalkable(sample.clearWorld,a.x,a.y,b.x,b.y,allowWaterAt(a.x,a.y,b.x,b.y),sample.collisionTiles||sample.city?.occupied));
     sample.cornerClear??=((a,b,c)=>{
+      if(a.indoor||b.indoor||c.indoor)return false;
       const world=sample.clearWorld,occupied=sample.collisionTiles||sample.city?.occupied,margin=.28;
       const allowW=allowWaterAt(a.x,a.y,c.x,c.y)||world.getTile(Math.floor(b.x),Math.floor(b.y))===TILE_WATER;
       const x0=Math.floor(Math.min(a.x,b.x,c.x)-margin),x1=Math.floor(Math.max(a.x,b.x,c.x)+margin);
@@ -75,6 +76,9 @@ export function sampleCitizenMotion(world,sample,now,smoothMovement=true){
     return false;
   }
   const x=sample.entity.x,y=sample.entity.y,tx=sample.to.x,ty=sample.to.y;
+  if(sample.indoorPose||sample.points?.some(point=>point.indoor)){
+    sample.entity.x=tx;sample.entity.y=ty;sample.blockedSince=null;sample.points.length=0;return true;
+  }
   // Most worker updates move a citizen within the same tile. The current tile
   // is already known to be walkable, so avoid sampling its terrain repeatedly
   // on every motion packet and render frame.
@@ -89,16 +93,22 @@ export function sampleCitizenMotion(world,sample,now,smoothMovement=true){
   if(now-sample.blockedSince>=600&&(terrainWalkable(world,Math.floor(tx),Math.floor(ty))||world.getTile(Math.floor(tx),Math.floor(ty))===TILE_WATER)&&!obstacles?.has(`${Math.floor(tx)},${Math.floor(ty)}`)){sample.entity.x=tx;sample.entity.y=ty;sample.points.length=0;sample.blockedSince=null;return true;}
   return false;
 }
+function sampleCitizenPath(sample,now){
+  if(sample.pathActive===undefined)return;
+  const points=sample.points,a=points?.[0],b=points?.[1]||a;
+  sample.citizen._renderPathActive=!b?sample.pathActive:now-MOTION_BUFFER_MS<b.at?!!(a.pathActive||b.pathActive):!!b.pathActive;
+}
 function activateCitizenMotion(bridge,sample,now){
   // Check once per packet, not on every render sample. Keep recent stationary
   // anchors so a departure retains the same observation buffer and curve.
   const points=sample.points,x=sample.entity.x,y=sample.entity.y;
-  if(!sample.citizen?.playerControlled&&x===sample.to.x&&y===sample.to.y&&points?.length&&points.every(point=>point.x===x&&point.y===y)){
+  if(!sample.citizen?.playerControlled&&x===sample.to.x&&y===sample.to.y&&points?.length&&points.every(point=>point.x===x&&point.y===y&&(point.z??0)===(sample.indoorPose?.z??0)&&point.pathActive===sample.pathActive)){
     if(points.length>2)points.splice(0,points.length-2);
-    sample.previous=null;sample.motionBlocked=false;sample.blockedSince=null;bridge.motion.delete(sample.id);return;
+    sample.previous=null;sample.motionBlocked=false;sample.blockedSince=null;bridge.motion.delete(sample.id);sampleCitizenPath(sample,now);return;
   }
   bridge.motion.set(sample.id,sample);
   if(sampleCitizenMotion(bridge.city.world,sample,now,bridge.motionOptions?.smoothMovement!==false))bridge.motion.delete(sample.id);
+  sampleCitizenPath(sample,now);
 }
 function renderIndoorPosition(c,position){
   if(Object.prototype.hasOwnProperty.call(c,'_renderIndoorPosition'))c._renderIndoorPosition=position;
@@ -108,23 +118,38 @@ function renderIndoorPosition(c,position){
   else Object.defineProperty(c,'_renderInside',{value:inside,writable:true,configurable:true,enumerable:false});
 }
 function sampleInterior(bridge,sample,now){
-  if(bridge.time.paused)return;
- sample.entity.x=sample.to.x;sample.entity.y=sample.to.y;sample.entity.z=sample.to.z??0;
- renderIndoorPosition(sample.citizen,{x:sample.entity.x,y:sample.entity.y,z:sample.entity.z});
+  if(bridge.time.paused){renderIndoorPosition(sample.citizen,sample.indoorPose?{x:sample.entity.x,y:sample.entity.y,z:sample.indoorPose.z}:null);return;}
+ const points=sample.points,a=points?.[0],b=points?.[1]||a;
+ const t=!a||a===b?1:Math.max(0,Math.min(1,(now-MOTION_BUFFER_MS-a.at)/(b.at-a.at)));
+ const inside=a?!!(t>=1?b.indoor:a.indoor||b.indoor):!!sample.indoorPose;
+ const z=a?(a.z??0)+((b.z??0)-(a.z??0))*t:sample.indoorPose?.z??0;
+ renderIndoorPosition(sample.citizen,inside?{x:sample.entity.x,y:sample.entity.y,z}:null);
+ if(!inside&&!sample.indoorPose)bridge.interiorMotion.delete(sample.id);
 }
-function receiveInteriorMotion(bridge,packet){
+function receiveInteriorMotion(bridge,packet,now){
   if(!packet)return;
   const live=new Set();
   for(let i=0;i<(packet?.length||0);i+=4){
     const id=packet[i],c=bridge.city.society.citizen(id);if(!c)continue;
     const x=packet[i+1],y=packet[i+2],z=packet[i+3];
-    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z)||(!c.indoorLocation&&z<=0)){renderIndoorPosition(c,null);bridge.interiorMotion.delete(id);continue;}
-    live.add(id);let sample=bridge.interiorMotion.get(id);if(!sample){sample={id,citizen:c,entity:{x,y},to:{}};bridge.interiorMotion.set(id,sample);}sample.citizen=c;
-    // Indoor poses are displayed immediately, not sampled from the delayed
-    // outdoor route. Retaining their unused queue grew it until the next graph.
-    sample.to.x=x;sample.to.y=y;sample.to.z=z;
-    sample.entity.x=x;sample.entity.y=y;sample.entity.z=z;
-    renderIndoorPosition(c,{x,y,z});
+    const position=Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)?{x,y,z}:null;
+    const sample=bridge.motionSamples.get(id);
+    if(sample){
+      sample.indoorPose=position;
+      const points=sample.points,last=points?.at(-1);
+      if(last){
+        const wasInside=!!last.indoor;last.indoor=!!position;last.z=position?.z??0;
+        if(wasInside!==last.indoor)sample.motionRevision=(sample.motionRevision||0)+1;
+        if(points.length===2&&points[0].x===last.x&&points[0].y===last.y&&points[0].indoor===undefined){points[0].indoor=last.indoor;points[0].z=last.z;}
+      }
+      activateCitizenMotion(bridge,sample,now);
+    }
+    // Share one consumed timeline for both poses; retaining a second unused
+    // queue grew it until the next graph and switched clocks at each doorway.
+    const pending=sample?.points?.some(point=>point.indoor);
+    if(sample&&(position||pending)){
+      live.add(id);sample.citizen=c;bridge.interiorMotion.set(id,sample);sampleInterior(bridge,sample,now);
+    }else{renderIndoorPosition(c,position);bridge.interiorMotion.delete(id);}
   }
   for(const [id,sample]of bridge.interiorMotion)if(!live.has(id)){renderIndoorPosition(sample.citizen,null);bridge.interiorMotion.delete(id);}
 }
@@ -267,7 +292,7 @@ export class CitySimulationBridge {
         terrainTiles=[...dirty].map(index=>({x:index%world.width,y:Math.floor(index/world.width)}));
       }
     }
-    this.interiorMotion.clear();for(const c of this.city.citizens)renderIndoorPosition(c,c.indoorLocation?.position?{...c.indoorLocation.position}:null);receiveInteriorMotion(this,data.inside);
+    if(!data.inside)for(const c of this.city.citizens)renderIndoorPosition(c,c.indoorLocation?.position?{...c.indoorLocation.position}:null);
     this.time.observeProgress?.(data.elapsed);this.time.tick = data.tick; this.time.elapsed = data.elapsed;
     this.city._statsCache = null;this.city._uiRevision=(this.city._uiRevision||0)+1;
     const now = performance.now();
@@ -280,14 +305,16 @@ export class CitySimulationBridge {
       sample.entity=c.entity;sample.citizen=c;sample.city=this.city;sample.seen=this.city._uiRevision;
       sample.to.x=data.positions?.[at]===c.id?data.positions[at+1]:c.entity.x;
       sample.to.y=data.positions?.[at]===c.id?data.positions[at+2]:c.entity.y;
-      if(Array.isArray(c.path))c.path.length=0;else c.path=[];c._renderPathActive=data.positions?.[at]===c.id&&data.positions[at+3]===1;
+      if(Array.isArray(c.path))c.path.length=0;else c.path=[];sample.pathActive=data.positions?.[at]===c.id&&data.positions[at+3]===1;
       c.entity.x=sample.to.x;c.entity.y=sample.to.y;
       const dx=sample.to.x-sample.from.x,dy=sample.to.y-sample.from.y;
       const reset=!existing||this.time.paused||Math.hypot(dx,dy)>=8;
       queueMotion(sample,sample.to.x,sample.to.y,now,{reset});
-      if(!reset)activateCitizenMotion(this,sample,now);
+      sample.points.at(-1).pathActive=sample.pathActive;sample.points[0].pathActive??=sample.pathActive;
+      if(!reset)activateCitizenMotion(this,sample,now);else sampleCitizenPath(sample,now);
     }
     for(const [id,sample] of this.motionSamples)if(sample.seen!==this.city._uiRevision)this.motionSamples.delete(id);
+    receiveInteriorMotion(this,data.inside,now);
     applyBoatRiders(this.city,data.boatRiders);applyBoatTows(this.city,data.boatTows);applyFishing(this.city,data.fishing);applyBenchSeats(this.city,data.benchSeats);
     this.applyVehiclePositions(data.vehicles);
     this.applyAnimalPositions(data.animals, now);
@@ -310,22 +337,22 @@ export class CitySimulationBridge {
       const sample=this.motionSamples.get(positions[i]);
       if(!sample||sample.entity.destroyed)continue;
       if(needs){const c=sample.citizen,at=i/4*needsStride;for(let j=0;j<CITY_NEED_FIELDS.length;j++)c.needs[CITY_NEED_FIELDS[j]]=needs[at+j];c.happiness=needs[at+CITY_NEED_FIELDS.length];c.mood=needs[at+CITY_NEED_FIELDS.length+1];}
-      if(Array.isArray(sample.citizen.path))sample.citizen.path.length=0;else sample.citizen.path=[];sample.citizen._renderPathActive=positions[i+3]===1;
+      if(Array.isArray(sample.citizen.path))sample.citizen.path.length=0;else sample.citizen.path=[];sample.pathActive=positions[i+3]===1;
       sample.city=this.city;
       const x=positions[i+1],y=positions[i+2],fromX=sample.to.x,fromY=sample.to.y;
       sample.from.x=fromX;sample.from.y=fromY;sample.to.x=x;sample.to.y=y;
       const dx=x-fromX,dy=y-fromY;
       const reset=this.time.paused||Math.hypot(dx,dy)>=8;
-      queueMotion(sample,x,y,now,{reset:reset||!!sample.citizen.indoorLocation});
-      if(sample.citizen.indoorLocation){sample.entity.x=x;sample.entity.y=y;this.motion.delete(sample.id);}
-      else if(!reset)activateCitizenMotion(this,sample,now);
-      else {sample.entity.x=x;sample.entity.y=y;this.motion.delete(sample.id);}
+      queueMotion(sample,x,y,now,{reset});
+      sample.points.at(-1).pathActive=sample.pathActive;sample.points[0].pathActive??=sample.pathActive;
+      if(!reset)activateCitizenMotion(this,sample,now);
+      else {sample.entity.x=x;sample.entity.y=y;this.motion.delete(sample.id);sampleCitizenPath(sample,now);}
       // Older/diagnostic motion packets carried a compact inside bit beside
       // ground coordinates. Keep it readable while current packets use the
       // richer four-float interior position stream below.
       if(data.indoors)renderIndoorPosition(sample.citizen,data.indoors[i/4]?{x,y,z:0}:null);
     }
-    receiveInteriorMotion(this,data.inside);
+    receiveInteriorMotion(this,data.inside,now);
     // Poses were applied before sampling: repeating them here rescans the whole
     // population and recreates the same fishing/seat state on every packet.
     this.applyVehiclePositions(data.vehicles);
@@ -399,11 +426,12 @@ export class CitySimulationBridge {
     }
   }
   interpolate(now) {
-    for(const motion of this.interiorMotion.values())sampleInterior(this,motion,now);
     for (const motion of this.motion.values()) {
       if(this.time.paused)continue;
       if(sampleCitizenMotion(this.city.world,motion,now,this.motionOptions?.smoothMovement!==false))this.motion.delete(motion.id);
+      sampleCitizenPath(motion,now);
     }
+    for(const motion of this.interiorMotion.values())sampleInterior(this,motion,now);
     if(!this.time.paused)for(const motion of this.vehicleMotion.values())if(!motion.snap)sampleVehicleMotion(motion,now);
     if(!this.time.paused)for(const motion of this.animalMotion.values())if(!motion.snap){sampleVehicleMotion(motion,now);if(motion.vehicle){motion.vehicle.x=motion.entity.x;motion.vehicle.y=motion.entity.y;}}
     this.synchronizeRiders();

@@ -42,6 +42,15 @@ test('councilors count for quorum only after reaching the plenary, and use their
  const office=hall.units.find(u=>u.roomType==='office');assert(office);member.officeUnitId=office.id;city.minute=14*60;assert.equal(syncCitizenInterior(city,c),false);advanceCitizenInterior(city,c,100);assert.equal(c.indoorLocation.unitId,office.id);assert.equal(c.indoorLocation.roomType,'office');
 });
 
-test('construction crews can leave a completed building instead of being trapped on its blocked tiles',()=>{
- const city=setup({starter:true,population:128}),b=city.buildings.find(b=>b.type==='bank'),c=city.citizens[0];fresh(c);c.entity.x=b.entity.x+.5;c.entity.y=b.entity.y+.5;c.task='construction';c.workCell={z:0};finishBuildingOccupants(city,b);assert.equal(c.entity.x,b.door.x);assert.equal(c.entity.y,b.door.y);assert(c.indoorLocation.exiting);assert(c.indoorLocation.path.length);advanceCitizenInterior(city,c,100);assert.equal(c.indoorLocation,null);assert(city.walkable(Math.floor(c.entity.x),Math.floor(c.entity.y)));
+test('construction crews walk out of a completed building without jumping and keep their outdoor destination',()=>{
+ const city=setup({starter:true,population:128}),b=city.buildings.find(b=>b.type==='bank'),c=city.citizens[0],goal={...city.townhall().door};fresh(c);c.entity.x=b.entity.x+.5;c.entity.y=b.entity.y+.5;c.task='construction';c.workCell={z:0};c.path=[goal];
+ const start={x:c.entity.x,y:c.entity.y};finishBuildingOccupants(city,b);
+ assert.deepEqual({x:c.entity.x,y:c.entity.y},start,'finishing the shell preserves the crew member\'s physical position');assert(c.indoorLocation.exiting);assert(c.indoorLocation.path.length);assert.deepEqual(c.path.at(-1),goal);
+ const outdoorPath=c.path,minutes=.05;let steps=0;
+ while(c.indoorLocation){
+  const before={...c.indoorLocation.position};advanceCitizenInterior(city,c,minutes);
+  const after=c.indoorLocation?.position||{x:c.entity.x,y:c.entity.y,z:0};
+  assert(Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z)<=minutes*city.justice.mobilityFactor(c)+1e-6,'each exit step respects walking distance');assert(++steps<3000);
+ }
+ assert.deepEqual({x:c.entity.x,y:c.entity.y},{...b.door});assert.equal(c.path,outdoorPath);assert.deepEqual(c.path.at(-1),goal);assert(city.walkable(Math.floor(c.entity.x),Math.floor(c.entity.y)));
 });

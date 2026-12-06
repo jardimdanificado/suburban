@@ -15,7 +15,7 @@ export const CITIZEN_MODEL_FRAMES=Object.freeze({idle:[0],run:[0,1,2,3,4],caminh
 const citizenHasPath=c=>c?._renderPathActive??!!c?.path?.length;
 export function citizenIsSleeping(c){
  if(c?.task!=='energy'||!c.sleep?.active||citizenHasPath(c)||c.mobilityTrip||c.ridingVehicleId||c.deliveryId)return false;
- const s=c.indoorLocation;
+ const s=c._renderInside===false?null:c.indoorLocation;
  if(s)return s.roomType==='bedroom'&&!s.exiting&&!s.path?.length;
  return !!c.homelessSleepSpot&&!!c.entity&&Math.hypot(c.entity.x-c.homelessSleepSpot.x,c.entity.y-c.homelessSleepSpot.y)<=.3;
 }
@@ -67,9 +67,10 @@ export function citizenAnimation(c,moving=false,inWater=undefined){
   if(c.combatReaction)return 'derrotado';
   if(c.combatAnimation?.clip)return c.combatAnimation.clip;
   if(citizenIsSleeping(c))return 'dormindo';
-  if(c.furnitureUse?.pose==='ground_sit')return 'sentado_no_chao';
-  if(c.task==='sit'&&c.seated||c.furnitureUse?.type==='bench'||c.furnitureUse?.type==='beach_chair')return 'sentado_no_banco';
-  if(c.seated)return 'seated';
+  const indoorExit=c._renderInside===false&&c.indoorLocation,furnitureUse=indoorExit?null:c.furnitureUse,seated=!indoorExit&&c.seated;
+  if(furnitureUse?.pose==='ground_sit')return 'sentado_no_chao';
+  if(c.task==='sit'&&seated||furnitureUse?.type==='bench'||furnitureUse?.type==='beach_chair')return 'sentado_no_banco';
+  if(seated)return 'seated';
   if(c.policePatrol)return 'a_postos';
   if(c.graffitiMission?.status==='painting')return 'pichar';
   if(c.deliveryId||c.forestryJob?.stage==='return'||c.carryLoad)return 'carregar_parado';
@@ -80,9 +81,9 @@ export function citizenAnimation(c,moving=false,inWater=undefined){
   if(c.dancing||c.task==='dance')return c.danceStyle&&CITIZEN_MODEL_FRAMES[c.danceStyle]?c.danceStyle:DANCE_CLIPS[(c.id||0)%DANCE_CLIPS.length];
   if(c.waving||c.task==='wave')return 'acenar';
   if(c.crying)return 'chorar';
-  const activelyUsingFurniture=!!c.furnitureUse&&!c.furnitureUse.seated;
+  const activelyUsingFurniture=!!furnitureUse&&!furnitureUse.seated;
   const activelyWorkingOutside=!!c.workCell||!!c.forestryJob||!!c.paintWorkId;
-  const activelyInsideWork=!!c.indoorLocation?.unitId&&WORK_TASKS.has(c.task);
+  const activelyInsideWork=c._renderInside!==false&&!!c.indoorLocation?.unitId&&WORK_TASKS.has(c.task);
   const activelyOnGig=!!c.informalJobId&&!citizenHasPath(c);
   const activelyWorking=WORK_TASKS.has(c.task)&&!citizenHasPath(c)&&(activelyUsingFurniture||activelyWorkingOutside||activelyInsideWork||activelyOnGig||c.task==='construction'&&c.workProjectId!=null);
   if(!activelyWorking)return substance&&CITIZEN_MODEL_FRAMES[`droga_${substance}_idle`]?`droga_${substance}_idle`:(c.mood??0)<=-20?'chorar':'idle';
@@ -737,12 +738,13 @@ if (vCitizenDirt.a > 0.05) {
     if(!this.ready)return false;
     const c=entity.properties.citizen;if(!c)return false;
     if(hidden)return true;
-    const inside=c.ridingVehicleId?null:c._renderIndoorPosition||c.indoorLocation?.position,posePoint=!citizenHasPath(c)&&!c.indoorLocation?.path?.length&&(c.furnitureUse?.pose==='lying'||c.furnitureUse?.seated)?c.furnitureUse.posePoint:null;
+    const location=c._renderInside===false?null:c.indoorLocation,furnitureUse=c._renderInside===false&&c.indoorLocation?null:c.furnitureUse;
+    const inside=c.ridingVehicleId?null:c._renderIndoorPosition===undefined?location?.position:c._renderIndoorPosition,settledFurniture=!!furnitureUse?.seated||furnitureUse?.pose==='lying',posePoint=!citizenHasPath(c)&&!location?.path?.length&&settledFurniture?furnitureUse.posePoint:null;
     let x=posePoint?.x??inside?.x??entity.x,y=posePoint?.y??inside?.y??entity.y;const bodyShape=this.bodyShapeFor(c);
     // Large body morphs can cross the exterior wall when an indoor route
     // passes close to a window. Keep the rendered body inside the shell while
     // moving as well as while stationary; simulation coordinates stay intact.
-    if(inside&&indoorBounds&&!c.indoorLocation?.exiting){
+    if(inside&&indoorBounds&&!location?.exiting){
       const desiredMargin=Math.min(.47,.28+Math.max(0,bodyShape.fat)*.105);
       if(bodyShape.fat>.35){
         const marginX=Math.min(desiredMargin,Math.max(0,(indoorBounds.maxX-indoorBounds.minX)/2-.02));
@@ -757,19 +759,22 @@ if (vCitizenDirt.a > 0.05) {
     const moved=dx*dx+dy*dy>1e-7;
      if(moved){motion.angle=Math.atan2(dx,dy);if(!this.animationPaused)motion.walkDistance+=Math.hypot(dx,dy);motion.x=x;motion.y=y;}
     if(c.ridingVehicleId&&Number.isFinite(vehicleAngle))motion.angle=vehicleAngle+(c.ridingAsPassenger?Math.PI/2:0);
-    if(!citizenHasPath(c)&&!c.indoorLocation?.path?.length&&c.facingTarget)motion.angle=Math.atan2(c.facingTarget.x-x,c.facingTarget.y-y);
+    if((!moved||settledFurniture)&&!citizenHasPath(c)&&!location?.path?.length&&c.facingTarget)motion.angle=Math.atan2(c.facingTarget.x-x,c.facingTarget.y-y);
     if(c.fishingPose)motion.angle=Math.atan2(c.fishingPose.water.x-x,c.fishingPose.water.y-y);
     let renderX=x,renderY=y,renderAngle=motion.angle;
     // Vehicle entities already receive bridge interpolation; smoothing riders
     // a second time leaves them visibly trailing their vehicle.
     if(smoothMovement&&!c.ridingVehicleId){
       const alpha=1-Math.exp(-Math.max(0.001,this.frameDelta||0.016)*14);
+      const displayDx=(x-motion.renderX)*alpha,displayDy=(y-motion.renderY)*alpha;
       motion.renderX+=(x-motion.renderX)*alpha;motion.renderY+=(y-motion.renderY)*alpha;
       const angleDelta=Math.atan2(Math.sin(motion.angle-motion.renderAngle),Math.cos(motion.angle-motion.renderAngle));
       motion.renderAngle+=angleDelta*alpha;
+      // A sharp turn must not slide the walking body against its facing.
+      if(!settledFurniture&&!c.fishingPose&&!c.climbing&&displayDx*displayDx+displayDy*displayDy>1e-7&&Math.sin(motion.renderAngle)*displayDx+Math.cos(motion.renderAngle)*displayDy<0)motion.renderAngle=Math.atan2(displayDx,displayDy);
       renderX=motion.renderX;renderY=motion.renderY;renderAngle=motion.renderAngle;
     }else{motion.renderX=x;motion.renderY=y;motion.renderAngle=motion.angle;}
-    const workerClimb=!c.indoorLocation&&c.climbing&&c._renderIndoorPosition!==undefined?(c._renderIndoorPosition?.z||0):null;
+    const workerClimb=!location&&c.climbing&&c._renderIndoorPosition!==undefined?(c._renderIndoorPosition?.z||0):null;
     const simClimbZ=workerClimb!==null?workerClimb:(c.climbing?.z||0);
     if(c.dead||c.unconsciousUntil||simClimbZ<=0&&(!c.climbing||c.climbing.phase==='down')){motion.renderClimbZ=0;}
     else if(this.frameDelta>0&&!this.animationPaused){
@@ -778,16 +783,15 @@ if (vCitizenDirt.a > 0.05) {
       motion.renderClimbZ=Math.abs(diff)<=maxStep?goal:cur+Math.sign(diff)*maxStep;
     }else{motion.renderClimbZ=simClimbZ;}
     if(visualOffset){renderX+=visualOffset.x;renderY+=visualOffset.y;}
-    if((c.furnitureUse?.type==='bench'||c.furnitureUse?.type==='beach_chair')&&c.furnitureUse.seated){renderX+=Math.sin(renderAngle)*.16;renderY+=Math.cos(renderAngle)*.16;}
+    if((furnitureUse?.type==='bench'||furnitureUse?.type==='beach_chair')&&furnitureUse.seated){renderX+=Math.sin(renderAngle)*.16;renderY+=Math.cos(renderAngle)*.16;}
     // Match gait to the distance displayed, including high-speed interpolation.
     if(moved)advanceCitizenGait(motion,this.animationPaused);
     // Keep the travel pose for the full route, including frames between
     // simulation movement updates. A sit task can be assigned before arrival.
     // Once a seat is confirmed, stale delivery/mobility flags must not turn
     // the seated body back into the walking one at the seat anchor.
-    const settledFurniture=!!c.furnitureUse?.seated||c.furnitureUse?.pose==='lying';
-    const traveling=citizenHasPath(c)||!!c.indoorLocation?.path?.length||!settledFurniture&&(moved||!!c.deliveryId||!!c.mobilityTrip&&c.mobilityTrip.stage!=='boarding');
-    const sleeping=citizenIsSleeping(c),lying=!sleeping&&!traveling&&c.furnitureUse?.pose==='lying',rawClip=citizenAnimation(c,traveling,inWater),clip=(rawClip==='escalar'&&c.climbing?.phase==='down'&&(motion.renderClimbZ??0)<=.05)?citizenAnimation({...c,climbing:null},traveling,inWater):rawClip,actionState=clip==='murro'||clip==='chute'||clip==='derrotado',actionToken=c.combatAnimation?.sequence??c.combatReaction?.sequence??c.unconsciousUntil??null;
+    const traveling=citizenHasPath(c)||!!location?.path?.length||!settledFurniture&&(moved||!!c.deliveryId||!!c.mobilityTrip&&c.mobilityTrip.stage!=='boarding');
+    const sleeping=citizenIsSleeping(c),lying=!sleeping&&!traveling&&furnitureUse?.pose==='lying',rawClip=citizenAnimation(c,traveling,inWater),clip=(rawClip==='escalar'&&c.climbing?.phase==='down'&&(motion.renderClimbZ??0)<=.05)?citizenAnimation({...c,climbing:null},traveling,inWater):rawClip,actionState=clip==='murro'||clip==='chute'||clip==='derrotado',actionToken=c.combatAnimation?.sequence??c.combatReaction?.sequence??c.unconsciousUntil??null;
     // The seated OBJ pose puts the legs in the same vertical bands used by
     // the standing-body fat mask. Cap its morph so those vertices do not
     // balloon sideways while sitting; standing citizens retain the full shape.
@@ -825,7 +829,7 @@ if (vCitizenDirt.a > 0.05) {
       }batch.capacity=capacity;
     }
     const bikeRider=c.ridingVehicleId&&BIKE_KINDS.has(c.ridingVehicleKind),riderLift=bikeRider?(c.ridingAsPassenger?0.23:0.38):c.ridingVehicleKind==='patinete'?0.14:c.ridingVehicleKind==='skate'?0.136:c.ridingVehicleKind==='patins'?0.09:c.ridingVehicleKind==='carrinho'?0:c.ridingVehicleId?0.18:0;
-    const size=(entity.properties.render.size||1)*(perspective?1.05:1),heightScale=(c.bodyHeightCm||170)/170,baseSurfaceH=waterSurfaceY!=null&&(clip==='nadar'||clip==='boiar')?(clip==='boiar'?waterSurfaceY-0.77*size*heightScale:waterSurfaceY-0.32*size):surfaceH,insideZ=c.indoorLocation?(inside?.z??0):0,positionY=baseSurfaceH+(posePoint?.z??insideZ)+(motion.renderClimbZ||0)+riderLift,bodyIndex=batch.count;
+    const size=(entity.properties.render.size||1)*(perspective?1.05:1),heightScale=(c.bodyHeightCm||170)/170,baseSurfaceH=waterSurfaceY!=null&&(clip==='nadar'||clip==='boiar')?(clip==='boiar'?waterSurfaceY-0.77*size*heightScale:waterSurfaceY-0.32*size):surfaceH,insideZ=location?(inside?.z??0):0,positionY=baseSurfaceH+(posePoint?.z??insideZ)+(motion.renderClimbZ||0)+riderLift,bodyIndex=batch.count;
     const transformUnchanged=motion.bodyBatch===batch&&motion.bodyMesh===batch.mesh&&motion.clothingMesh===batch.clothingMesh&&motion.bodyIndex===bodyIndex&&motion.bodyFrame===this.frameToken-1&&motion.bodyX===renderX&&motion.bodyY===positionY&&motion.bodyZ===renderY&&motion.bodyAngle===renderAngle&&motion.bodySize===size&&motion.bodyHeightScale===heightScale&&motion.bodyLying===lying;
     this.position.set(renderX,positionY,renderY);
     // Accessory meshes can change batch/index even while the body keeps its

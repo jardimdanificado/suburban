@@ -198,6 +198,52 @@ test('a walking interior resident keeps the physical position and walking pose i
  const walking=[...model.batches.entries()].find(([key,b])=>key.startsWith('run')&&b.count);assert(walking,'the body uses the walking animation while crossing the door');
  assert.equal(walking[1].mesh.matrices[0].position.x,2);assert.equal(walking[1].mesh.matrices[0].position.z,3);
 });
+test('doorway movement faces its travel direction despite a stale queue target between snapshots',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ const e=person(92,3.5,4.5),c=e.properties.citizen;
+ c.task='food';c._renderPathActive=false;c.facingTarget={x:3.5,y:4.5};
+ const draw=()=>{model.begin(1/60,1);model.add(e,0);model.end();return [...model.batches.values()].find(b=>b.count).mesh.matrices[0];};
+ draw();e.x=3.7;
+ assert.equal(draw().angle,Math.PI/2,'an old queue target must not reverse a moving body');
+ c._renderPathActive=true;
+ assert.equal(draw().angle,Math.PI/2,'the active internal route retains heading between motion packets');
+ c._renderPathActive=false;c.facingTarget={x:3.7,y:5.5};
+ assert.equal(draw().angle,0,'a stationary citizen can still face a new interaction target');
+ c.seated=true;c.furnitureUse={type:'bench',seated:true};c.facingTarget={x:2.7,y:4.5};e.x=3.72;
+ assert.equal(draw().angle,-Math.PI/2,'a confirmed seated pose retains its facing despite position jitter');
+});
+test('an explicit compact exit ignores an old indoor position while outdoor seats retain their pose point',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ const e=person(93,1,2),c=e.properties.citizen;
+ c.indoorLocation={buildingId:1,position:{x:10,y:11,z:0},path:[]};
+ const draw=()=>{model.begin(1/60,1);model.add(e,0);model.end();return [...model.batches.values()].find(b=>b.count).mesh.matrices[0].position;};
+ assert.equal(draw().x,10,'local simulation still uses its indoor position without a compact stream');
+ c._renderIndoorPosition={x:9,y:8,z:0};assert.equal(draw().x,9);
+ c._renderIndoorPosition=null;c._renderInside=false;
+ assert.equal(draw().x,1,'null means the resident has left, not that its old indoor position should return');
+ assert.equal(draw().z,2);
+ c.task='food';c.seated=true;c.furnitureUse={type:'chair',seated:true,posePoint:{x:10,y:11,z:1.8}};
+ assert.equal(draw().x,1,'an old indoor chair must not anchor someone who has already left');
+ assert.equal(draw().z,2);assert.equal(citizenAnimation(c),'idle');
+ c.furnitureUse={pose:'lying',posePoint:{x:10,y:11,z:1.8}};
+ assert.equal(draw().x,1,'an old indoor bed must not anchor someone who has already left');
+ c.task='energy';c.sleep={active:true};c.indoorLocation.roomType='bedroom';assert.equal(citizenIsSleeping(c),false);
+ c.indoorLocation=null;c.task='sit';c.seated=true;c.furnitureUse={type:'chair',seated:true,posePoint:{x:5,y:6,z:0}};
+ assert.equal(draw().x,5,'an outdoor seat remains valid when the compact stream says outdoors');
+ assert.equal(draw().z,6);
+});
+test('smoothed sharp turns never move a walking body backwards and retain ordinary turn smoothing',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ const e=person(94),c=e.properties.citizen;c.task='walk';c.path=[{x:10,y:0}];
+ const draw=(smoothMovement=true)=>{model.begin(1/60,1);model.add(e,0,{smoothMovement});model.end();return [...model.batches.values()].find(b=>b.count).mesh.matrices[0];};
+ draw(false);e.x=.1;let previous=draw(false).position;
+ for(let step=0;step<5;step++){
+  e.x-=.025;const pose=draw(),dx=pose.position.x-previous.x,dy=pose.position.z-previous.z;
+  assert(Math.sin(pose.angle)*dx+Math.cos(pose.angle)*dy>=0,'a reversal faces the displayed displacement');previous=pose.position;
+ }
+ e.x=0;e.y=0;draw(false);e.x=.1;draw(false);e.y=.1;
+ const turn=draw();assert(turn.angle>0&&turn.angle<Math.PI/2,'a right-angle turn still rotates gradually');
+});
 test('sleepers and patients on an exam bed use the lying pose at their physical furniture point',async()=>{
  const {model}=await models(),e=person(88);e.properties.citizen.task='health';e.properties.citizen.indoorLocation={buildingId:1,roomType:'treatment',position:{x:2,y:3,z:1.8},path:[]};e.properties.citizen.furnitureUse={pose:'lying',posePoint:{x:2.5,y:3.25,z:1.98}};
  model.begin(.1,1);model.add(e,4);model.end();let batch=[...model.batches.values()].find(b=>b.count);assert(batch);assert.equal(batch.mesh.matrices[0].lying,true);assert.equal(batch.mesh.matrices[0].position.x,2.5);assert.equal(batch.mesh.matrices[0].position.y,5.98);assert.equal(batch.mesh.matrices[0].position.z,3.25);
