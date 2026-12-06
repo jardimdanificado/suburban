@@ -17,7 +17,8 @@ function approachLowerBound(start,goal,boat){
 const water=(city,x,y)=>city.world.getTile(Math.floor(x),Math.floor(y))===TILE_WATER;
 const free=v=>v.active&&!v.scrapped&&!v.worldFleetReserved&&!v.worldMigrationPending&&!v.driverId&&!v.transportCitizenId&&!v.mechanicId&&!v.paintJobId&&!v.serviceBodyId&&!v.policeRecoveryOfficerId&&!v.localTripCitizenId&&!v.fishingCitizenId;
 export function boatAccessAccounts(city,person){return new Set([person.accountId,city.building?.(person.jobId)?.accountId,...(person.businessIds||[]).map(id=>city.building?.(id)?.accountId)].filter(Boolean));}
-const speed=(city,mode,boat,bike,point)=>mode==='sail'||mode==='pickup'?4*BOAT_CLASSES[boat.boatClass].speed:mode==='tow'?BOAT_TOW_RULES[boat.boatClass].speed/roadTravelCost(tileAt(city.world,Math.floor(point.x),Math.floor(point.y))):mode==='cycle'?(ROAD_TILES.has(tileAt(city.world,Math.floor(point.x),Math.floor(point.y)))?(bike.good==='bicicleta'?8:6.5):4)/roadTravelCost(tileAt(city.world,Math.floor(point.x),Math.floor(point.y))):4/roadTravelCost(tileAt(city.world,Math.floor(point.x),Math.floor(point.y)));
+const speedAt=(city,mode,boat,bike,x,y)=>mode==='sail'||mode==='pickup'?4*BOAT_CLASSES[boat.boatClass].speed:mode==='tow'?BOAT_TOW_RULES[boat.boatClass].speed/roadTravelCost(tileAt(city.world,Math.floor(x),Math.floor(y))):mode==='cycle'?(ROAD_TILES.has(tileAt(city.world,Math.floor(x),Math.floor(y)))?(bike.good==='bicicleta'?8:6.5):4)/roadTravelCost(tileAt(city.world,Math.floor(x),Math.floor(y))):4/roadTravelCost(tileAt(city.world,Math.floor(x),Math.floor(y)));
+const speed=(city,mode,boat,bike,point)=>speedAt(city,mode,boat,bike,point.x,point.y);
 export function boatRouteTime(city,start,path){
  if(path===null)return Infinity;
  const plan=path[0]?.boatPlan;if(plan)return plan.seconds;
@@ -66,7 +67,8 @@ function createHullTerrain(city,sampleHeights=true){
 }
 function hullClear(city,boat,x,y,dx,dy,terrain=null){
  const length=boat.pickLength||2.8,width=boat.pickWidth||.75,centerX=Math.floor(x),centerY=Math.floor(y),centerHeight=terrain?terrain.heights[terrain.sample(centerX,centerY)]:tileHeight(tileAt(city.world,centerX,centerY));
- for(let along=-length/2;along<=length/2+.001;along+=length/4)for(const across of [-width/2,0,width/2]){
+ for(let along=-length/2;along<=length/2+.001;along+=length/4)for(let cross=0;cross<3;cross++){
+  const across=cross===0?-width/2:cross===1?0:width/2;
   const px=x+dx*along+dy*across,py=y+dy*along-dx*across,tx=Math.floor(px),ty=Math.floor(py);
   if(tx<0||ty<0||tx>=city.world.width||ty>=city.world.height)return false;
   if(terrain){
@@ -137,14 +139,14 @@ function computeCrossingRoute(city,boat,bike,goal,{relocate=false,limitSeconds=I
   const key=pop(heap),cost=heap.poppedCost;if(cost!==costs[key]||cost>limitSeconds)continue;
   const cell=key%size,flag=key>=size,x=cell%width,y=Math.floor(cell/width),fromWater=water(city,x,y);
   if(cell===goalCell&&(relocate||!towing||flag)){target=key;break;}
-  for(const [dx,dy]of directions){
-   const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=width||ny>=height)continue;
+  for(let direction=0;direction<directions.length;direction++){
+   const dx=directions[direction][0],dy=directions[direction][1],nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=width||ny>=height)continue;
    const toWater=water(city,nx,ny);if(!toWater&&!(hullTerrain.status[hullTerrain.sample(nx,ny)]&4)||!towing&&flag&&toWater)continue;
    if(fromWater!==toWater){const landX=fromWater?nx:x,landY=fromWater?ny:y;if(tileHeight(tileAt(city.world,landX,landY))>1.25)continue;}
    else if(!toWater&&!canStep(city.world,x,y,nx,ny))continue;
    if(towing&&!toWater&&(!hullClear(city,boat,nx+.5,ny+.5,dx,dy,hullTerrain)||!hullClear(city,boat,x+.5+dx*.5,y+.5+dy*.5,dx,dy,hullTerrain)))continue;
    const nextFlag=towing?flag||toWater:flag||!toWater,next=ny*width+nx+(nextFlag?size:0),mode=toWater?'sail':towing?'tow':'walkAfter';
-   const candidate=cost+1/speed(city,mode,boat,bike,{x:nx+.5,y:ny+.5})+(fromWater!==toWater?1.5:0);
+   const candidate=cost+1/speedAt(city,mode,boat,bike,nx+.5,ny+.5)+(fromWater!==toWater?1.5:0);
    if(candidate>=costs[next])continue;costs[next]=candidate;parents[next]=key;push(heap,candidate,next);
   }
  }
