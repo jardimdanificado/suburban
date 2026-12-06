@@ -143,8 +143,9 @@ export class CityStateGraph {
       // A previously encoded mutable node can stay on the normal path even if
       // it is frozen later. Avoid probing every object in the graph on each send.
       else if ((!previous || object.appliedAt!=null && object.status!=='análise') && (Array.isArray(object) || Object.getPrototypeOf(object)===Object.prototype) && Object.isFrozen(object) && hasOnlyPrimitiveValues(object)) {
-        if(!Array.isArray(object)&&object.salience!=null&&hasShape(object,socialMemoryFields)){kind='SocialMemory';data=socialMemoryFields.map(key=>object[key]);}
-        else if(!Array.isArray(object)&&object.parentEventId!=null&&hasShape(object,socialFactFields)){kind='SocialFact';data=socialFactFields.map(key=>object[key]);}
+        // Keep callback captures inside their branch, avoiding a context allocation on every visitor call.
+        if(!Array.isArray(object)&&object.salience!=null&&hasShape(object,socialMemoryFields)){kind='SocialMemory';const source=object;data=socialMemoryFields.map(key=>source[key]);}
+        else if(!Array.isArray(object)&&object.parentEventId!=null&&hasShape(object,socialFactFields)){kind='SocialFact';const source=object;data=socialFactFields.map(key=>source[key]);}
         else{kind=Array.isArray(object)?'FrozenArray':'FrozenObject';data=Array.isArray(object)?object.map(reference):Object.entries(object).flatMap(([key,value])=>[key,reference(value)]);}
       }
       else if (object === root.city.events) { kind = 'CityFeed'; data = object.map(entry => entry.id); }
@@ -168,7 +169,7 @@ export class CityStateGraph {
             i += 2;
           }
           if (!changed) return id;
-        } else { data = []; object.forEach((v, k) => data.push(reference(k), reference(v))); }
+        } else { const encoded = []; object.forEach((v, k) => encoded.push(reference(k), reference(v))); data = encoded; }
       }
       else if (object instanceof Set) {
         kind = 'Set';
@@ -182,7 +183,7 @@ export class CityStateGraph {
             i++;
           }
           if (!changed) return id;
-        } else { data = []; object.forEach(value => data.push(reference(value))); }
+        } else { const encoded = []; object.forEach(value => encoded.push(reference(value))); data = encoded; }
       }
       else if (Array.isArray(object)) {
         kind = 'Array';
@@ -206,7 +207,10 @@ export class CityStateGraph {
           if(pathIndex>=0){const compact=[];for(let i=0;i<oldFields.length;i+=2)if(oldFields[i]!=='path')compact.push(oldFields[i],oldFields[i+1]);oldFields=compact;this.previous.set(id,{kind,data:compact});}
         }
         let index=0,delta=null,full=oldFields?null:[],fullKeep=0;
-        for (const key of Object.keys(object)) {
+        // Index the key snapshot so this recursive hot path does not allocate an iterator per object.
+        const keys = Object.keys(object);
+        for (let keyAt = 0; keyAt < keys.length; keyAt++) {
+          const key = keys[keyAt];
           if (localFields.has(key) || (omitCitizenPaths && packedCitizen && key === 'path')) continue;
           if(accessorFields.has(key)&&Object.getOwnPropertyDescriptor(object,key)?.get)continue;
           const value=object[key];

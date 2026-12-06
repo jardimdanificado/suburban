@@ -1,0 +1,1998 @@
+{
+  "reference": {
+    "commit": "5d4a7a3",
+    "title": "otimização 10",
+    "date": "2026-12-06"
+  },
+  "environment": {
+    "node": "v24.21.0",
+    "v8": "13.6.233.17-node.53",
+    "platform": "linux",
+    "arch": "x64",
+    "three": "0.160.0"
+  },
+  "limits": [
+    "Allocated bytes are cumulative V8 sampling estimates, including objects collected by minor and major GC; they are not simultaneous live RAM.",
+    "The reported 4–6 GB RAM peak was not reproduced.",
+    "No before/after browser peak RSS, GPU memory, pause latency or FPS comparison was performed.",
+    "HeapProfiler affects runtime. Sampled durations do not establish CPU gains.",
+    "Exploratory simulation/render/browser probes are baseline diagnostics, not before/after comparisons."
+  ],
+  "allocationComparison": {
+    "population": 1024,
+    "mapSize": 256,
+    "seed": 1337,
+    "warmupCityMinutes": 96,
+    "warmupUpdates": 96,
+    "secondsPerWarmupUpdate": 0.25,
+    "roundsPerProcess": 32,
+    "samplingIntervalBytes": 32768,
+    "options": {
+      "packNeeds": true,
+      "packPositions": true,
+      "omitCitizenPaths": true,
+      "fieldTailPatches": true,
+      "historyEvery": 4
+    },
+    "order": [
+      "before",
+      "after",
+      "after",
+      "before"
+    ],
+    "processes": [
+      {
+        "rounds": 32,
+        "nodes": 0,
+        "graphObjects": 115610,
+        "before": {
+          "rss": 738254848,
+          "heapTotal": 366903296,
+          "heapUsed": 192733920,
+          "external": 29678024,
+          "arrayBuffers": 10472715
+        },
+        "after": {
+          "rss": 738537472,
+          "heapTotal": 366903296,
+          "heapUsed": 262264784,
+          "external": 31054320,
+          "arrayBuffers": 12143883
+        },
+        "afterGc": {
+          "rss": 747966464,
+          "heapTotal": 357335040,
+          "heapUsed": 194743456,
+          "external": 29481456,
+          "arrayBuffers": 10571019
+        },
+        "ms": 3840.092541,
+        "sampledTotal": 1599865864,
+        "variant": "before",
+        "name": "abba-before1",
+        "topAllocationSites": [
+          {
+            "bytes": 333853112,
+            "name": "visit",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 265591968,
+            "name": "visit",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 239779920,
+            "name": "visit",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 219141096,
+            "name": "visit",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 176728280,
+            "name": "encode",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 85,
+            "column": 9,
+            "parents": [
+              "(root)",
+              "",
+              ""
+            ]
+          }
+        ]
+      },
+      {
+        "rounds": 32,
+        "nodes": 0,
+        "graphObjects": 115610,
+        "before": {
+          "rss": 759123968,
+          "heapTotal": 554336256,
+          "heapUsed": 192464304,
+          "external": 53985736,
+          "arrayBuffers": 10472715
+        },
+        "after": {
+          "rss": 759275520,
+          "heapTotal": 554336256,
+          "heapUsed": 246017504,
+          "external": 29776368,
+          "arrayBuffers": 10865931
+        },
+        "afterGc": {
+          "rss": 731803648,
+          "heapTotal": 352907264,
+          "heapUsed": 192794344,
+          "external": 29481456,
+          "arrayBuffers": 10571019
+        },
+        "ms": 3609.2083710000006,
+        "sampledTotal": 654937600,
+        "variant": "after",
+        "name": "abba-after1",
+        "topAllocationSites": [
+          {
+            "bytes": 149014568,
+            "name": "encode",
+            "url": "file:///tmp/suburban-memory11/transport/city_state_numeric_keys.mjs",
+            "line": 85,
+            "column": 9,
+            "parents": [
+              "(root)",
+              "",
+              ""
+            ]
+          },
+          {
+            "bytes": 83094024,
+            "name": "keys",
+            "url": "",
+            "line": 0,
+            "column": 0,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 79079304,
+            "name": "visit",
+            "url": "file:///tmp/suburban-memory11/transport/city_state_numeric_keys.mjs",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 59958744,
+            "name": "keys",
+            "url": "",
+            "line": 0,
+            "column": 0,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 42036336,
+            "name": "keys",
+            "url": "",
+            "line": 0,
+            "column": 0,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          }
+        ]
+      },
+      {
+        "rounds": 32,
+        "nodes": 0,
+        "graphObjects": 115610,
+        "before": {
+          "rss": 769486848,
+          "heapTotal": 553811968,
+          "heapUsed": 192900344,
+          "external": 53985736,
+          "arrayBuffers": 10472715
+        },
+        "after": {
+          "rss": 769617920,
+          "heapTotal": 553811968,
+          "heapUsed": 246581472,
+          "external": 29776368,
+          "arrayBuffers": 10865931
+        },
+        "afterGc": {
+          "rss": 740712448,
+          "heapTotal": 352645120,
+          "heapUsed": 193128648,
+          "external": 29481456,
+          "arrayBuffers": 10571019
+        },
+        "ms": 3674.137048999999,
+        "sampledTotal": 651710472,
+        "variant": "after",
+        "name": "abba-after2",
+        "topAllocationSites": [
+          {
+            "bytes": 148684448,
+            "name": "encode",
+            "url": "file:///tmp/suburban-memory11/transport/city_state_numeric_keys.mjs",
+            "line": 85,
+            "column": 9,
+            "parents": [
+              "(root)",
+              "",
+              ""
+            ]
+          },
+          {
+            "bytes": 81494224,
+            "name": "keys",
+            "url": "",
+            "line": 0,
+            "column": 0,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 80293432,
+            "name": "visit",
+            "url": "file:///tmp/suburban-memory11/transport/city_state_numeric_keys.mjs",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 59302792,
+            "name": "keys",
+            "url": "",
+            "line": 0,
+            "column": 0,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 44367144,
+            "name": "next",
+            "url": "",
+            "line": 0,
+            "column": 0,
+            "parents": [
+              "",
+              "",
+              "encode"
+            ]
+          }
+        ]
+      },
+      {
+        "rounds": 32,
+        "nodes": 0,
+        "graphObjects": 115610,
+        "before": {
+          "rss": 766152704,
+          "heapTotal": 556957696,
+          "heapUsed": 192957824,
+          "external": 53887432,
+          "arrayBuffers": 10472715
+        },
+        "after": {
+          "rss": 766152704,
+          "heapTotal": 556957696,
+          "heapUsed": 262413840,
+          "external": 31054320,
+          "arrayBuffers": 12143883
+        },
+        "afterGc": {
+          "rss": 749355008,
+          "heapTotal": 357072896,
+          "heapUsed": 194848848,
+          "external": 29481456,
+          "arrayBuffers": 10571019
+        },
+        "ms": 3867.4986709999994,
+        "sampledTotal": 1601185080,
+        "variant": "before",
+        "name": "abba-before2",
+        "topAllocationSites": [
+          {
+            "bytes": 335067128,
+            "name": "visit",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 263296104,
+            "name": "visit",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 242041224,
+            "name": "visit",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 224619224,
+            "name": "visit",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 105,
+            "column": 19,
+            "parents": [
+              "visit",
+              "visit",
+              "visit"
+            ]
+          },
+          {
+            "bytes": 174231984,
+            "name": "encode",
+            "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+            "line": 85,
+            "column": 9,
+            "parents": [
+              "(root)",
+              "",
+              ""
+            ]
+          }
+        ]
+      }
+    ],
+    "meanBeforeAllocatedBytes": 1600525472.0,
+    "meanAfterAllocatedBytes": 653324036.0,
+    "meanBeforeBytesPerEncode": 50016421.0,
+    "meanAfterBytesPerEncode": 20416376.125,
+    "reductionPercent": 59.18065363973164
+  },
+  "packetParity": {
+    "initialNodes": 80027,
+    "rounds": 32,
+    "allPacketsDeepEqual": true,
+    "counts": [
+      7074,
+      3961,
+      4650,
+      5276,
+      6492,
+      7124,
+      5596,
+      5824,
+      3851,
+      3940,
+      4036,
+      4230,
+      4280,
+      4018,
+      3323,
+      12043,
+      9514,
+      4716,
+      3524,
+      3391,
+      3498,
+      4858,
+      4038,
+      4646,
+      3707,
+      4190,
+      4156,
+      3912,
+      3852,
+      4195,
+      5875,
+      10709
+    ],
+    "minute": 607
+  },
+  "reviewParity": {
+    "factories": 5,
+    "comparisons": 30,
+    "packetsDeepEqual": true,
+    "cases": [
+      "Enumerable getter deleting and adding fields while a captured Object.keys snapshot is visited; skipped balance accessor must not run.",
+      "Custom Map.forEach deleting an unvisited entry and adding another entry.",
+      "Custom Set.forEach adding an entry during iteration.",
+      "Frozen SocialMemory-shaped object with ordered getters.",
+      "Proxy modifying own properties while fields are read."
+    ]
+  },
+  "baselineTransportMemory": [
+    {
+      "stage": "module",
+      "before": {
+        "rss": 170209280,
+        "heapTotal": 48373760,
+        "heapUsed": 32988696,
+        "external": 19124771,
+        "arrayBuffers": 348885
+      },
+      "after": {
+        "rss": 170602496,
+        "heapTotal": 50995200,
+        "heapUsed": 32294600,
+        "external": 18729004,
+        "arrayBuffers": 145835
+      }
+    },
+    {
+      "stage": "city-init",
+      "before": {
+        "rss": 401637376,
+        "heapTotal": 252686336,
+        "heapUsed": 160391912,
+        "external": 27055291,
+        "arrayBuffers": 8364471
+      },
+      "after": {
+        "rss": 388833280,
+        "heapTotal": 239620096,
+        "heapUsed": 101488472,
+        "external": 24237243,
+        "arrayBuffers": 5546423
+      }
+    },
+    {
+      "stage": "initial-encode",
+      "before": {
+        "rss": 442585088,
+        "heapTotal": 276197376,
+        "heapUsed": 160091696,
+        "external": 40571041,
+        "arrayBuffers": 6136247
+      },
+      "after": {
+        "rss": 441159680,
+        "heapTotal": 280817664,
+        "heapUsed": 144382864,
+        "external": 40571041,
+        "arrayBuffers": 6136247
+      },
+      "nodes": 80027,
+      "serializedBytes": 15743974
+    },
+    {
+      "stage": "clone",
+      "before": {
+        "rss": 447647744,
+        "heapTotal": 286875648,
+        "heapUsed": 206301760,
+        "external": 40636577,
+        "arrayBuffers": 6201783
+      },
+      "after": {
+        "rss": 443375616,
+        "heapTotal": 334413824,
+        "heapUsed": 191512136,
+        "external": 40636577,
+        "arrayBuffers": 6201783
+      }
+    },
+    {
+      "stage": "apply",
+      "before": {
+        "rss": 551247872,
+        "heapTotal": 383545344,
+        "heapUsed": 282801552,
+        "external": 40702113,
+        "arrayBuffers": 6267319
+      },
+      "after": {
+        "rss": 544616448,
+        "heapTotal": 391311360,
+        "heapUsed": 247547832,
+        "external": 40702113,
+        "arrayBuffers": 6267319
+      }
+    },
+    {
+      "stage": "drop-initial-packet",
+      "before": {
+        "rss": 544616448,
+        "heapTotal": 391311360,
+        "heapUsed": 247557344,
+        "external": 40702113,
+        "arrayBuffers": 6267319
+      },
+      "after": {
+        "rss": 542949376,
+        "heapTotal": 387653632,
+        "heapUsed": 237353056,
+        "external": 40702113,
+        "arrayBuffers": 6267319
+      }
+    },
+    {
+      "stage": "tick-3",
+      "before": {
+        "rss": 624869376,
+        "heapTotal": 433537024,
+        "heapUsed": 331189008,
+        "external": 52716559,
+        "arrayBuffers": 17495479
+      },
+      "after": {
+        "rss": 598761472,
+        "heapTotal": 428023808,
+        "heapUsed": 267117160,
+        "external": 35650239,
+        "arrayBuffers": 16905655
+      },
+      "minute": 495,
+      "packetNodes": 5276,
+      "serializedBytes": 732522,
+      "sourceObjects": 90138,
+      "destinationObjects": 90138
+    },
+    {
+      "stage": "tick-7",
+      "before": {
+        "rss": 646479872,
+        "heapTotal": 464986112,
+        "heapUsed": 382297480,
+        "external": 41846668,
+        "arrayBuffers": 22275511
+      },
+      "after": {
+        "rss": 644108288,
+        "heapTotal": 457121792,
+        "heapUsed": 288505056,
+        "external": 40823487,
+        "arrayBuffers": 22078903
+      },
+      "minute": 511,
+      "packetNodes": 5824,
+      "serializedBytes": 826573,
+      "sourceObjects": 103075,
+      "destinationObjects": 103075
+    },
+    {
+      "stage": "tick-11",
+      "before": {
+        "rss": 668094464,
+        "heapTotal": 479141888,
+        "heapUsed": 399199688,
+        "external": 42487270,
+        "arrayBuffers": 23137719
+      },
+      "after": {
+        "rss": 665108480,
+        "heapTotal": 473374720,
+        "heapUsed": 296585424,
+        "external": 41685695,
+        "arrayBuffers": 22941111
+      },
+      "minute": 527,
+      "packetNodes": 4230,
+      "serializedBytes": 604967,
+      "sourceObjects": 107312,
+      "destinationObjects": 107312
+    },
+    {
+      "stage": "tick-15",
+      "before": {
+        "rss": 707444736,
+        "heapTotal": 516497408,
+        "heapUsed": 402159880,
+        "external": 48287478,
+        "arrayBuffers": 27762103
+      },
+      "after": {
+        "rss": 701308928,
+        "heapTotal": 504541184,
+        "heapUsed": 315053688,
+        "external": 29469375,
+        "arrayBuffers": 10724791
+      },
+      "minute": 543,
+      "packetNodes": 12043,
+      "serializedBytes": 1780791,
+      "sourceObjects": 114406,
+      "destinationObjects": 114406
+    },
+    {
+      "stage": "tick-19",
+      "before": {
+        "rss": 731893760,
+        "heapTotal": 536231936,
+        "heapUsed": 453348712,
+        "external": 33877263,
+        "arrayBuffers": 14622135
+      },
+      "after": {
+        "rss": 727134208,
+        "heapTotal": 522862592,
+        "heapUsed": 323847024,
+        "external": 30331583,
+        "arrayBuffers": 11586999
+      },
+      "minute": 559,
+      "packetNodes": 3391,
+      "serializedBytes": 510544,
+      "sourceObjects": 114531,
+      "destinationObjects": 114531
+    },
+    {
+      "stage": "tick-23",
+      "before": {
+        "rss": 751644672,
+        "heapTotal": 544096256,
+        "heapUsed": 456460488,
+        "external": 34044972,
+        "arrayBuffers": 14687671
+      },
+      "after": {
+        "rss": 748810240,
+        "heapTotal": 536231936,
+        "heapUsed": 329208408,
+        "external": 29469375,
+        "arrayBuffers": 10724791
+      },
+      "minute": 575,
+      "packetNodes": 4646,
+      "serializedBytes": 612717,
+      "sourceObjects": 115871,
+      "destinationObjects": 115871
+    },
+    {
+      "stage": "final",
+      "before": {
+        "rss": 748810240,
+        "heapTotal": 536231936,
+        "heapUsed": 329212584,
+        "external": 29469375,
+        "arrayBuffers": 10724791
+      },
+      "after": {
+        "rss": 748810240,
+        "heapTotal": 535969792,
+        "heapUsed": 327410288,
+        "external": 29272767,
+        "arrayBuffers": 10528183
+      }
+    }
+  ],
+  "baselineSimulation": {
+    "description": "Restored 1024-person minimal city, 256x256 world, fastForward=true, 720 updates of 0.25 seconds; excludes normal periodic graph transport and rendering.",
+    "samples": [
+      {
+        "phase": "start",
+        "minute": 480,
+        "rss": 504053760,
+        "heapTotal": 367181824,
+        "heapUsed": 222308496,
+        "external": 25832904,
+        "arrayBuffers": 6267147,
+        "people": 1024,
+        "entities": 1900,
+        "pathCache": 0,
+        "history": 2164,
+        "finance": 1033,
+        "relations": 2423,
+        "facts": 0,
+        "deposits": 0
+      },
+      {
+        "phase": "run",
+        "minute": 510,
+        "rss": 570920960,
+        "heapTotal": 381075456,
+        "heapUsed": 294669000,
+        "external": 44938825,
+        "arrayBuffers": 26027287,
+        "people": 1024,
+        "entities": 1923,
+        "pathCache": 1226,
+        "history": 2863,
+        "finance": 1036,
+        "relations": 2485,
+        "facts": 108,
+        "deposits": 0,
+        "elapsed": 1123.991392
+      },
+      {
+        "phase": "run",
+        "minute": 540,
+        "rss": 604606464,
+        "heapTotal": 400707584,
+        "heapUsed": 275520432,
+        "external": 45821513,
+        "arrayBuffers": 26909975,
+        "people": 1024,
+        "entities": 1946,
+        "pathCache": 2989,
+        "history": 4157,
+        "finance": 2898,
+        "relations": 2640,
+        "facts": 288,
+        "deposits": 924,
+        "elapsed": 2142.523927
+      },
+      {
+        "phase": "run",
+        "minute": 570,
+        "rss": 634097664,
+        "heapTotal": 422080512,
+        "heapUsed": 315870008,
+        "external": 54150729,
+        "arrayBuffers": 35239191,
+        "people": 1024,
+        "entities": 1959,
+        "pathCache": 651,
+        "history": 4509,
+        "finance": 3118,
+        "relations": 2742,
+        "facts": 379,
+        "deposits": 924,
+        "elapsed": 3629.0093670000006
+      },
+      {
+        "phase": "run",
+        "minute": 600,
+        "rss": 651005952,
+        "heapTotal": 436760576,
+        "heapUsed": 311692600,
+        "external": 52375753,
+        "arrayBuffers": 33464215,
+        "people": 1024,
+        "entities": 1985,
+        "pathCache": 1678,
+        "history": 4198,
+        "finance": 4060,
+        "relations": 2841,
+        "facts": 467,
+        "deposits": 926,
+        "elapsed": 4724.07552
+      },
+      {
+        "phase": "run",
+        "minute": 630,
+        "rss": 663326720,
+        "heapTotal": 448004096,
+        "heapUsed": 343110144,
+        "external": 56142025,
+        "arrayBuffers": 37230487,
+        "people": 1024,
+        "entities": 1994,
+        "pathCache": 206,
+        "history": 4512,
+        "finance": 4100,
+        "relations": 2899,
+        "facts": 513,
+        "deposits": 926,
+        "elapsed": 5907.448457
+      },
+      {
+        "phase": "run",
+        "minute": 660,
+        "rss": 682856448,
+        "heapTotal": 459509760,
+        "heapUsed": 362950240,
+        "external": 63294921,
+        "arrayBuffers": 44383383,
+        "people": 1024,
+        "entities": 2000,
+        "pathCache": 495,
+        "history": 4395,
+        "finance": 5044,
+        "relations": 2986,
+        "facts": 582,
+        "deposits": 927,
+        "elapsed": 7207.526814999999
+      },
+      {
+        "phase": "run",
+        "minute": 690,
+        "rss": 698585088,
+        "heapTotal": 472879104,
+        "heapUsed": 385380560,
+        "external": 64177609,
+        "arrayBuffers": 45266071,
+        "people": 1024,
+        "entities": 2016,
+        "pathCache": 946,
+        "history": 4479,
+        "finance": 5081,
+        "relations": 3098,
+        "facts": 684,
+        "deposits": 927,
+        "elapsed": 8443.545861
+      },
+      {
+        "phase": "run",
+        "minute": 720,
+        "rss": 712740864,
+        "heapTotal": 483364864,
+        "heapUsed": 405305688,
+        "external": 65902025,
+        "arrayBuffers": 46990487,
+        "people": 1024,
+        "entities": 2020,
+        "pathCache": 1912,
+        "history": 4335,
+        "finance": 6058,
+        "relations": 3251,
+        "facts": 768,
+        "deposits": 930,
+        "elapsed": 9651.22326
+      },
+      {
+        "phase": "run",
+        "minute": 750,
+        "rss": 738168832,
+        "heapTotal": 497397760,
+        "heapUsed": 395167208,
+        "external": 66764233,
+        "arrayBuffers": 47852695,
+        "people": 1024,
+        "entities": 2020,
+        "pathCache": 2345,
+        "history": 4433,
+        "finance": 6095,
+        "relations": 3367,
+        "facts": 768,
+        "deposits": 930,
+        "elapsed": 10857.385521
+      },
+      {
+        "phase": "run",
+        "minute": 780,
+        "rss": 747212800,
+        "heapTotal": 504971264,
+        "heapUsed": 406544944,
+        "external": 68509129,
+        "arrayBuffers": 49597591,
+        "people": 1024,
+        "entities": 2028,
+        "pathCache": 3060,
+        "history": 4389,
+        "finance": 7071,
+        "relations": 3516,
+        "facts": 768,
+        "deposits": 930,
+        "elapsed": 11969.279263
+      },
+      {
+        "phase": "run",
+        "minute": 810,
+        "rss": 777097216,
+        "heapTotal": 517693440,
+        "heapUsed": 414326832,
+        "external": 74100169,
+        "arrayBuffers": 55188631,
+        "people": 1024,
+        "entities": 2031,
+        "pathCache": 497,
+        "history": 4162,
+        "finance": 7265,
+        "relations": 3679,
+        "facts": 768,
+        "deposits": 930,
+        "elapsed": 13303.240625
+      },
+      {
+        "phase": "run",
+        "minute": 840,
+        "rss": 789811200,
+        "heapTotal": 527855616,
+        "heapUsed": 448860176,
+        "external": 77069769,
+        "arrayBuffers": 58158231,
+        "people": 1024,
+        "entities": 2033,
+        "pathCache": 24,
+        "history": 4125,
+        "finance": 8233,
+        "relations": 3833,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 14496.333810000002
+      },
+      {
+        "phase": "run",
+        "minute": 870,
+        "rss": 801214464,
+        "heapTotal": 537292800,
+        "heapUsed": 428450448,
+        "external": 78325193,
+        "arrayBuffers": 59413655,
+        "people": 1024,
+        "entities": 2035,
+        "pathCache": 359,
+        "history": 4055,
+        "finance": 8248,
+        "relations": 3971,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 15878.007683000002
+      },
+      {
+        "phase": "run",
+        "minute": 900,
+        "rss": 810258432,
+        "heapTotal": 544051200,
+        "heapUsed": 456935144,
+        "external": 80049609,
+        "arrayBuffers": 61138071,
+        "people": 1024,
+        "entities": 2044,
+        "pathCache": 656,
+        "history": 4449,
+        "finance": 9205,
+        "relations": 4113,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 17033.721115
+      },
+      {
+        "phase": "run",
+        "minute": 930,
+        "rss": 817991680,
+        "heapTotal": 552177664,
+        "heapUsed": 417903608,
+        "external": 80049609,
+        "arrayBuffers": 61138071,
+        "people": 1024,
+        "entities": 2046,
+        "pathCache": 726,
+        "history": 4376,
+        "finance": 9239,
+        "relations": 4222,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 18128.170427999998
+      },
+      {
+        "phase": "run",
+        "minute": 960,
+        "rss": 825724928,
+        "heapTotal": 558993408,
+        "heapUsed": 472963968,
+        "external": 80049609,
+        "arrayBuffers": 61138071,
+        "people": 1024,
+        "entities": 2048,
+        "pathCache": 880,
+        "history": 4296,
+        "finance": 10204,
+        "relations": 4365,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 19380.93961
+      },
+      {
+        "phase": "run",
+        "minute": 990,
+        "rss": 838307840,
+        "heapTotal": 568692736,
+        "heapUsed": 438008912,
+        "external": 82888137,
+        "arrayBuffers": 63976599,
+        "people": 1024,
+        "entities": 2058,
+        "pathCache": 213,
+        "history": 4370,
+        "finance": 10292,
+        "relations": 4484,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 20873.829717
+      },
+      {
+        "phase": "run",
+        "minute": 1020,
+        "rss": 848793600,
+        "heapTotal": 577839104,
+        "heapUsed": 479249128,
+        "external": 83750345,
+        "arrayBuffers": 64838807,
+        "people": 1024,
+        "entities": 2060,
+        "pathCache": 430,
+        "history": 4436,
+        "finance": 11326,
+        "relations": 4626,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 22308.223031
+      },
+      {
+        "phase": "run",
+        "minute": 1050,
+        "rss": 882348032,
+        "heapTotal": 594235392,
+        "heapUsed": 480912384,
+        "external": 88554953,
+        "arrayBuffers": 69643415,
+        "people": 1024,
+        "entities": 2066,
+        "pathCache": 187,
+        "history": 4187,
+        "finance": 11525,
+        "relations": 4740,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 24002.268562999998
+      },
+      {
+        "phase": "run",
+        "minute": 1080,
+        "rss": 897683456,
+        "heapTotal": 606818304,
+        "heapUsed": 531877680,
+        "external": 91579849,
+        "arrayBuffers": 72668311,
+        "people": 1024,
+        "entities": 2082,
+        "pathCache": 24,
+        "history": 4295,
+        "finance": 12000,
+        "relations": 4878,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 25473.739077
+      },
+      {
+        "phase": "run",
+        "minute": 1110,
+        "rss": 893566976,
+        "heapTotal": 561790976,
+        "heapUsed": 211219112,
+        "external": 29078973,
+        "arrayBuffers": 10167435,
+        "people": 1024,
+        "entities": 2085,
+        "pathCache": 231,
+        "history": 4124,
+        "finance": 12000,
+        "relations": 5005,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 27002.985830999998
+      },
+      {
+        "phase": "run",
+        "minute": 1140,
+        "rss": 893566976,
+        "heapTotal": 561790976,
+        "heapUsed": 200042848,
+        "external": 30803389,
+        "arrayBuffers": 11891851,
+        "people": 1024,
+        "entities": 2089,
+        "pathCache": 636,
+        "history": 4334,
+        "finance": 12000,
+        "relations": 5135,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 28479.596881999998
+      },
+      {
+        "phase": "run",
+        "minute": 1170,
+        "rss": 893960192,
+        "heapTotal": 561790976,
+        "heapUsed": 262113648,
+        "external": 34252221,
+        "arrayBuffers": 15340683,
+        "people": 1024,
+        "entities": 2090,
+        "pathCache": 982,
+        "history": 4317,
+        "finance": 12000,
+        "relations": 5239,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 29923.996097000003
+      },
+      {
+        "phase": "run",
+        "minute": 1200,
+        "rss": 894484480,
+        "heapTotal": 562024448,
+        "heapUsed": 230030688,
+        "external": 35976637,
+        "arrayBuffers": 17065099,
+        "people": 1024,
+        "entities": 2111,
+        "pathCache": 1406,
+        "history": 4199,
+        "finance": 12000,
+        "relations": 5345,
+        "facts": 768,
+        "deposits": 932,
+        "elapsed": 31340.263468999998
+      },
+      {
+        "phase": "before-gc",
+        "minute": 1200,
+        "rss": 839204864,
+        "heapTotal": 410124288,
+        "heapUsed": 180960784,
+        "external": 35976637,
+        "arrayBuffers": 16934027,
+        "people": 1024,
+        "entities": 2111,
+        "pathCache": 1406,
+        "history": 4199,
+        "finance": 12000,
+        "relations": 5345,
+        "facts": 768,
+        "deposits": 932
+      },
+      {
+        "phase": "after-gc",
+        "minute": 1200,
+        "rss": 831414272,
+        "heapTotal": 348749824,
+        "heapUsed": 174685576,
+        "external": 35845565,
+        "arrayBuffers": 16934027,
+        "people": 1024,
+        "entities": 2111,
+        "pathCache": 1406,
+        "history": 4199,
+        "finance": 12000,
+        "relations": 5345,
+        "facts": 768,
+        "deposits": 932
+      }
+    ],
+    "maxSampledHeapUsed": 531877680,
+    "maxSampledRss": 897683456
+  },
+  "baselineCitizenRender": {
+    "description": "Real Three.js citizen model batch assembly; 1024 real city citizens, 720 frames, lazy clips; sampled measured frame loop. No WebGL draw.",
+    "renderResult": {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-structural8/three.mjs",
+      "root": "/home/jardel/repos/suburban",
+      "population": 1024,
+      "frames": 720,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 13,
+      "readyMs": 83.14690100000001,
+      "loadMs": 361.00956800000006,
+      "loadThreadCpuMs": 347.045,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 300.8976929999999,
+      "warmupThreadCpuMs": 300.663,
+      "firstCrowdFrameMs": 49.71095299999979,
+      "peakWarmupFrameMs": 49.71095299999979,
+      "sourceGeometries": 612,
+      "sourceGeometryBytes": 19389720,
+      "preparedOutfits": 299,
+      "assetChecksum": "627669a2d20015e5a45bf5d599742be0e06c56de94bf2dbfeb76184a192e7305",
+      "ms": 6009.614503000001,
+      "renderThreadCpuMs": 6007.898,
+      "steadyMs": 3032.923659000001,
+      "steadyThreadCpuMs": 3031.844,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 8.346686809722224,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 699829,
+      "drawIndexBytes": 165060,
+      "drawAttributeBytes": 3984176,
+      "uniqueDrawAttributeBytes": 3156668,
+      "checksum": "e02cc2510a6bee5ccdcadc009dc1ef8930d398ea96fc7603a0a609c1fecb2e73",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null
+    },
+    "sampledAllocatedBytes": 706852176,
+    "topAllocationSites": [
+      {
+        "label": "add file:///home/jardel/repos/suburban/js/city_citizen_models.js:725",
+        "selfBytes": 429049528,
+        "subtreeBytes": 670895200
+      },
+      {
+        "label": "appearanceFor file:///home/jardel/repos/suburban/js/city_citizen_models.js:425",
+        "selfBytes": 95960512,
+        "subtreeBytes": 95960512
+      },
+      {
+        "label": "citizenDirtVisual file:///home/jardel/repos/suburban/js/city_citizen_models.js:716",
+        "selfBytes": 54666808,
+        "subtreeBytes": 54666808
+      },
+      {
+        "label": "get :0",
+        "selfBytes": 30937184,
+        "subtreeBytes": 30937184
+      },
+      {
+        "label": "bodyShapeFor file:///home/jardel/repos/suburban/js/city_citizen_models.js:385",
+        "selfBytes": 22676848,
+        "subtreeBytes": 22676848
+      }
+    ]
+  },
+  "baselineModelCatalogue": {
+    "description": "Explicitly requested all 291 model poses. Not normal startup preload or a city benchmark.",
+    "summary": {
+      "preload": {
+        "label": "preload",
+        "ms": 918.143406,
+        "rss": 200921088,
+        "heapTotal": 66908160,
+        "heapUsed": 28090592,
+        "external": 41428137,
+        "arrayBuffers": 21333582,
+        "maxRSS": 196212
+      },
+      "complete": {
+        "label": "complete",
+        "ms": 7291.638907,
+        "rss": 794263552,
+        "heapTotal": 212631552,
+        "heapUsed": 76626800,
+        "external": 459295052,
+        "arrayBuffers": 440001361,
+        "maxRSS": 775648
+      },
+      "gc": {
+        "label": "gc",
+        "ms": 7363.061478,
+        "rss": 794263552,
+        "heapTotal": 207912960,
+        "heapUsed": 66374312,
+        "external": 448769468,
+        "arrayBuffers": 430154185,
+        "maxRSS": 775648
+      },
+      "peakRss": 794263552,
+      "peakHeap": 157769272,
+      "peakArrayBuffers": 440679769,
+      "poses": 291
+    }
+  },
+  "baselineBrowser": {
+    "description": "Headless Chromium, 1024-person minimal continent, 256x256, seed 1337; 30 seconds at 1x and 30 seconds at 16x. Real Three.js 0.160.0 served for esm.sh imports. Runtime.getHeapUsage observations are valid; the separate UI metadata evaluation threw, so city-minute/progress metadata was unavailable.",
+    "samples": [
+      {
+        "speed": 1,
+        "seconds": 0,
+        "usage": {
+          "usedSize": 191580372,
+          "totalSize": 256569344,
+          "embedderHeapUsedSize": 35153280,
+          "backingStorageSize": 171759674
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 167774096,
+            "totalSize": 232198144,
+            "embedderHeapUsedSize": 712240,
+            "backingStorageSize": 34593368
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1018444,
+            "totalSize": 3932160,
+            "embedderHeapUsedSize": 773712,
+            "backingStorageSize": 354319
+          }
+        ]
+      },
+      {
+        "speed": 1,
+        "seconds": 5,
+        "usage": {
+          "usedSize": 180763604,
+          "totalSize": 263741440,
+          "embedderHeapUsedSize": 14045256,
+          "backingStorageSize": 155146997
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 155396472,
+            "totalSize": 241090560,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 26899032
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1753044,
+            "totalSize": 3932160,
+            "embedderHeapUsedSize": 773712,
+            "backingStorageSize": 510927
+          }
+        ]
+      },
+      {
+        "speed": 1,
+        "seconds": 10,
+        "usage": {
+          "usedSize": 212818168,
+          "totalSize": 267931648,
+          "embedderHeapUsedSize": 22992808,
+          "backingStorageSize": 180649428
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 173445296,
+            "totalSize": 246857728,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 29208440
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1619156,
+            "totalSize": 2883584,
+            "embedderHeapUsedSize": 773712,
+            "backingStorageSize": 720959
+          }
+        ]
+      },
+      {
+        "speed": 1,
+        "seconds": 15,
+        "usage": {
+          "usedSize": 245539948,
+          "totalSize": 291811328,
+          "embedderHeapUsedSize": 28169096,
+          "backingStorageSize": 204409002
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 196921092,
+            "totalSize": 261808128,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 33135128
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1328580,
+            "totalSize": 2621440,
+            "embedderHeapUsedSize": 773712,
+            "backingStorageSize": 669487
+          }
+        ]
+      },
+      {
+        "speed": 1,
+        "seconds": 20,
+        "usage": {
+          "usedSize": 256607916,
+          "totalSize": 313929728,
+          "embedderHeapUsedSize": 31697152,
+          "backingStorageSize": 220062292
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 206540372,
+            "totalSize": 272179200,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 36811256
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1738940,
+            "totalSize": 2883584,
+            "embedderHeapUsedSize": 773712,
+            "backingStorageSize": 851359
+          }
+        ]
+      },
+      {
+        "speed": 1,
+        "seconds": 25,
+        "usage": {
+          "usedSize": 263523468,
+          "totalSize": 331046912,
+          "embedderHeapUsedSize": 37981040,
+          "backingStorageSize": 242277271
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 205385212,
+            "totalSize": 280829952,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 40874520
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1566160,
+            "totalSize": 3670016,
+            "embedderHeapUsedSize": 591464,
+            "backingStorageSize": 363983
+          }
+        ]
+      },
+      {
+        "speed": 16,
+        "seconds": 0,
+        "usage": {
+          "usedSize": 303604784,
+          "totalSize": 343597056,
+          "embedderHeapUsedSize": 42777640,
+          "backingStorageSize": 251618559
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 226387184,
+            "totalSize": 292888576,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 43078136
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1537944,
+            "totalSize": 4194304,
+            "embedderHeapUsedSize": 591464,
+            "backingStorageSize": 558559
+          }
+        ]
+      },
+      {
+        "speed": 16,
+        "seconds": 5,
+        "usage": {
+          "usedSize": 316747140,
+          "totalSize": 378224640,
+          "embedderHeapUsedSize": 49675088,
+          "backingStorageSize": 277494855
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 231774352,
+            "totalSize": 304685056,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 45441592
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1084312,
+            "totalSize": 3670016,
+            "embedderHeapUsedSize": 591464,
+            "backingStorageSize": 144127
+          }
+        ]
+      },
+      {
+        "speed": 16,
+        "seconds": 10,
+        "usage": {
+          "usedSize": 332080800,
+          "totalSize": 402554880,
+          "embedderHeapUsedSize": 53238176,
+          "backingStorageSize": 294633387
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 247770640,
+            "totalSize": 316743680,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 46279128
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1041256,
+            "totalSize": 3670016,
+            "embedderHeapUsedSize": 591464,
+            "backingStorageSize": 354799
+          }
+        ]
+      },
+      {
+        "speed": 16,
+        "seconds": 15,
+        "usage": {
+          "usedSize": 382799548,
+          "totalSize": 426270720,
+          "embedderHeapUsedSize": 58321872,
+          "backingStorageSize": 310720822
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 284196412,
+            "totalSize": 333684736,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 50700824
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1262088,
+            "totalSize": 3145728,
+            "embedderHeapUsedSize": 591464,
+            "backingStorageSize": 556031
+          }
+        ]
+      },
+      {
+        "speed": 16,
+        "seconds": 20,
+        "usage": {
+          "usedSize": 412386296,
+          "totalSize": 456675328,
+          "embedderHeapUsedSize": 62025312,
+          "backingStorageSize": 319845995
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 287397124,
+            "totalSize": 345239552,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 53221912
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1377140,
+            "totalSize": 3670016,
+            "embedderHeapUsedSize": 591464,
+            "backingStorageSize": 688671
+          }
+        ]
+      },
+      {
+        "speed": 16,
+        "seconds": 25,
+        "usage": {
+          "usedSize": 234382072,
+          "totalSize": 436342784,
+          "embedderHeapUsedSize": 21186312,
+          "backingStorageSize": 258638812
+        },
+        "workers": [
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/city_sim_worker.js?v=econ-fix-7",
+            "usedSize": 306283284,
+            "totalSize": 355336192,
+            "embedderHeapUsedSize": 711368,
+            "backingStorageSize": 53246520
+          },
+          {
+            "type": "worker",
+            "url": "http://127.0.0.1:8898/js/grass_root_worker.js",
+            "usedSize": 1369944,
+            "totalSize": 2359296,
+            "embedderHeapUsedSize": 591464,
+            "backingStorageSize": 972607
+          }
+        ]
+      }
+    ],
+    "pageAfterExplicitGc": {
+      "usedSize": 198081324,
+      "totalSize": 213315584,
+      "embedderHeapUsedSize": 19052192,
+      "backingStorageSize": 259854092
+    },
+    "errors": [],
+    "maxSampledPageHeapUsed": 412386296,
+    "maxSampledSimulationWorkerHeapUsed": 306283284,
+    "maxSampledPageBackingStorage": 319845995,
+    "sampledAllocations": {
+      "page": {
+        "cumulativeBytes": 3029969040,
+        "topAllocationSites": [
+          {
+            "label": "map :0",
+            "selfBytes": 188489724,
+            "subtreeBytes": 321402664
+          },
+          {
+            "label": "smoothCitizenNormals http://127.0.0.1:8898/js/city_citizen_shading.js:4",
+            "selfBytes": 180625984,
+            "subtreeBytes": 201351072
+          },
+          {
+            "label": "push :0",
+            "selfBytes": 153306428,
+            "subtreeBytes": 153306428
+          },
+          {
+            "label": "record http://127.0.0.1:8898/js/terrain_tracks.js?v=animal-tracks-1:60",
+            "selfBytes": 140250248,
+            "subtreeBytes": 209719956
+          },
+          {
+            "label": "next :0",
+            "selfBytes": 112726904,
+            "subtreeBytes": 256194532
+          }
+        ]
+      },
+      "worker-0": {
+        "cumulativeBytes": 2712258492,
+        "topAllocationSites": [
+          {
+            "label": "update http://127.0.0.1:8898/js/city_simulation.js?v=pathcache-fix-1:1882",
+            "selfBytes": 252190048,
+            "subtreeBytes": 2172279236
+          },
+          {
+            "label": "visit http://127.0.0.1:8898/js/city_state.js?v=econ-fix-7:105",
+            "selfBytes": 233986660,
+            "subtreeBytes": 453895988
+          },
+          {
+            "label": "keys :0",
+            "selfBytes": 151909316,
+            "subtreeBytes": 151909316
+          },
+          {
+            "label": "stepMinute http://127.0.0.1:8898/js/city_simulation.js?v=pathcache-fix-1:1685",
+            "selfBytes": 125312068,
+            "subtreeBytes": 1417988228
+          },
+          {
+            "label": "next :0",
+            "selfBytes": 115873388,
+            "subtreeBytes": 209488348
+          }
+        ]
+      }
+    }
+  },
+  "browserAllocationComparison": {
+    "version": {
+      "protocolVersion": "1.3",
+      "product": "Chrome/158.0.8127.36",
+      "revision": "@14d6f648e8cd7ad750a4044200ce94d3321be260",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "jsVersion": "15.8.62.31"
+    },
+    "fixture": {
+      "minute": 576,
+      "objects": 115610
+    },
+    "rounds": 32,
+    "results": [
+      {
+        "variant": "before",
+        "ms": 3050.39999999851,
+        "nodes": 0,
+        "allocated": 382259508,
+        "before": {
+          "usedSize": 132652288,
+          "totalSize": 140521472,
+          "embedderHeapUsedSize": 1625696,
+          "backingStorageSize": 23135088
+        },
+        "afterGc": {
+          "usedSize": 132655248,
+          "totalSize": 136589312,
+          "embedderHeapUsedSize": 1418696,
+          "backingStorageSize": 23135088
+        }
+      },
+      {
+        "variant": "after",
+        "ms": 2894.7000000029802,
+        "nodes": 0,
+        "allocated": 279115044,
+        "before": {
+          "usedSize": 132655248,
+          "totalSize": 136589312,
+          "embedderHeapUsedSize": 1418696,
+          "backingStorageSize": 23135088
+        },
+        "afterGc": {
+          "usedSize": 132671764,
+          "totalSize": 137113600,
+          "embedderHeapUsedSize": 1418696,
+          "backingStorageSize": 23135088
+        }
+      },
+      {
+        "variant": "after",
+        "ms": 2914.5,
+        "nodes": 0,
+        "allocated": 263868356,
+        "before": {
+          "usedSize": 132671764,
+          "totalSize": 137113600,
+          "embedderHeapUsedSize": 1418696,
+          "backingStorageSize": 23135088
+        },
+        "afterGc": {
+          "usedSize": 132672592,
+          "totalSize": 137113600,
+          "embedderHeapUsedSize": 1417888,
+          "backingStorageSize": 23135088
+        }
+      },
+      {
+        "variant": "before",
+        "ms": 3064.5,
+        "nodes": 0,
+        "allocated": 364764704,
+        "before": {
+          "usedSize": 132672592,
+          "totalSize": 137113600,
+          "embedderHeapUsedSize": 1417888,
+          "backingStorageSize": 23135088
+        },
+        "afterGc": {
+          "usedSize": 132675780,
+          "totalSize": 137113600,
+          "embedderHeapUsedSize": 1417888,
+          "backingStorageSize": 23135088
+        }
+      }
+    ],
+    "errors": [],
+    "description": "One shared unchanged city, independent baseline and candidate encoders, five warmups each; ABBA in one headless Chromium process. Baseline source was served from saved pre-edit contents.",
+    "samplingIntervalBytes": 32768,
+    "meanBeforeAllocatedBytes": 373512106.0,
+    "meanAfterAllocatedBytes": 271491700.0,
+    "meanBeforeBytesPerEncode": 11672253.3125,
+    "meanAfterBytesPerEncode": 8484115.625,
+    "reductionPercent": 27.313815097602223
+  },
+  "focusedVerification": {
+    "testsPassed": 19,
+    "testsFailed": 0,
+    "source": "Root agent ran focused state protocol tests; complete repository suite not run."
+  },
+  "liveClockBenchmarkDiagnostic": {
+    "task": "diagnose-state-encode-benchmark-divergence",
+    "reproduction": {
+      "population": 512,
+      "mapSize": 256,
+      "warmupMinutes": 96,
+      "rounds": 32,
+      "dt": 0.16666666666666666,
+      "updatesPerRound": 6,
+      "nodeMaxOldSpaceMiB": 512
+    },
+    "sameEncoderLiveClock": {
+      "sameEncoderModule": true,
+      "same": "1",
+      "differences": [
+        {
+          "path": ".seed",
+          "a": 1241170252,
+          "b": 941369594
+        },
+        {
+          "path": ".people.0.2.food",
+          "a": 75.13144460494671,
+          "b": 75.65144460494669
+        },
+        {
+          "path": ".people.0.2.water",
+          "a": 90.90999999999978,
+          "b": 91.62999999999982
+        },
+        {
+          "path": ".people.0.2.energy",
+          "a": 60.3398490330325,
+          "b": 60.8549257881613
+        },
+        {
+          "path": ".people.0.2.hygiene",
+          "a": 94.21518338040796,
+          "b": 94.47118338040792
+        },
+        {
+          "path": ".people.0.2.toilet",
+          "a": 48.2351370433626,
+          "b": 48.915137043362606
+        },
+        {
+          "path": ".people.0.2.social",
+          "a": 98.91500000000002,
+          "b": 100
+        },
+        {
+          "path": ".people.0.2.leisure",
+          "a": 98.91500000000002,
+          "b": 100
+        }
+      ],
+      "checksums": [
+        {
+          "name": "before",
+          "checksum": "05156eb1d9b0a79f080970b33f276e05b2c25161378a4909216b2d475f3bd61a"
+        },
+        {
+          "name": "after",
+          "checksum": "c2ecdc199595bb58751996ec1c0d712a1226f600938604bcfbf6c22fda2b1e23"
+        }
+      ]
+    },
+    "pairedEncoderFixedClock": {
+      "sameEncoderModule": false,
+      "clock": "1",
+      "differences": [],
+      "checksums": [
+        {
+          "name": "before",
+          "checksum": "82156711ae6f088936901fa709499e122c5b15194a5b0dbda73f931623f7bb16"
+        },
+        {
+          "name": "after",
+          "checksum": "82156711ae6f088936901fa709499e122c5b15194a5b0dbda73f931623f7bb16"
+        }
+      ],
+      "note": "performance.now returns0; intended for deterministic parity only, no timing claim"
+    },
+    "mechanisms": [
+      {
+        "file": "js/city_economy.js",
+        "lines": [
+          667,
+          685,
+          698,
+          710,
+          731,
+          733
+        ],
+        "effect": "investment work stops after25/30/10ms elapsed"
+      },
+      {
+        "file": "js/city_economy.js",
+        "lines": [
+          824,
+          827,
+          834
+        ],
+        "effect": "trading stops after16ms elapsed and changes tradeCursor"
+      },
+      {
+        "file": "js/city_production_planner.js",
+        "lines": [
+          168,
+          180
+        ],
+        "effect": "production planning stops after40ms elapsed"
+      }
+    ],
+    "conclusion": "Live-clock benchmark can diverge with the identical encoder. Fixed-clock paired512-person replay has identical city hashes."
+  },
+  "newBenchmarkVerification": {
+    "population": 1024,
+    "warmupMinutes": 96,
+    "mapSize": 256,
+    "rounds": 32,
+    "samplingInterval": 32768,
+    "minute": 576,
+    "nodes": 0,
+    "graphObjects": 115610,
+    "before": {
+      "rss": 763015168,
+      "heapTotal": 551976960,
+      "heapUsed": 192516968,
+      "external": 53125900,
+      "arrayBuffers": 10472715
+    },
+    "after": {
+      "rss": 763015168,
+      "heapTotal": 551976960,
+      "heapUsed": 246177848,
+      "external": 29680436,
+      "arrayBuffers": 10767627
+    },
+    "afterGc": {
+      "rss": 735653888,
+      "heapTotal": 352382976,
+      "heapUsed": 192743824,
+      "external": 29385524,
+      "arrayBuffers": 10472715
+    },
+    "ms": 3818.935875000001,
+    "sampledTotal": 651266496,
+    "sampledBytesPerEncode": 20352078
+  }
+}
