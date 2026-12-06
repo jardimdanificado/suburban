@@ -2,7 +2,7 @@
 <style>body{margin:0;background:#dce3df;font:14px sans-serif}#status{position:absolute;top:14px;left:18px;background:#fff;padding:12px;max-width:420px}</style>
 <div id="status">Carregando fachadas…</div>
 <script type="module">
-import * as THREE from 'https://esm.sh/three@0.160.0';
+const options=new URLSearchParams(location.search),THREE=await import(options.get('three')||'https://esm.sh/three@0.160.0');
 import {syncCityBuildings} from '../js/city_renderer_3d.js';
 import {CityHousing} from '../js/city_housing.js';
 import {architectureFor} from '../js/city_culture.js';
@@ -14,7 +14,7 @@ try{
  const light=new THREE.DirectionalLight(0xffeed4,2.2);light.position.set(-10,22,15);scene.add(light);
  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);document.body.append(renderer.domElement);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshLambertMaterial({color:0xc5cbbd}));ground.rotation.x=-Math.PI/2;ground.position.set(12,-.025,4);scene.add(ground);
- const world={width:128,height:128,map:new Uint8Array(128*128).fill(3),seed:0,revision:0,getTile:()=>3,clock:{hour:12,minute:0,day:1}};
+ const world={width:128,height:128,map:new Uint8Array(128*128).fill(3),seed:0,revision:0,getTile:()=>3,clock:{hour:Number(options.get('hour')??12),minute:0,day:1}};
  const city={buildingTypes:{popular_housing:{rent:120,price:120000}},currency:{price:v=>v},units:new Map(),minute:0};
  const housing=new CityHousing(city),entities=[],ids=[];
  for(const family of [0,1,2,3]){
@@ -22,15 +22,19 @@ try{
   ids.push(id);
  }
  for(const [i,id] of ids.entries()){
-  const entity={id,x:3+i*9,y:4,properties:{}},b={id,type:'popular_housing',width:[4,3,5,6][i],depth:3,floors:[4,6,5,4][i],rotation:0,architecture:architectureFor('popular_housing',id),entity,units:[],constructionKind:'building'};
-  b.door=buildingEntrance(entity.x,entity.y,b.width,b.depth);entity.properties.cityBuilding=b;
+  const entity={id,x:3+i*9,y:4,properties:{}},b={id,type:'popular_housing',width:[4,3,5,6][i],depth:3,floors:[4,6,5,4][i],rotation:options.has('rotations')?i%4:0,architecture:architectureFor('popular_housing',id),entity,units:[],constructionKind:'building'};
+  b.door=buildingEntrance(entity.x,entity.y,b.width,b.depth,b.rotation);entity.properties.cityBuilding=b;
   for(let z=0;z<b.floors;z++)housing.addFloor(b,z,'treasury');entities.push(entity);
  }
  const view={scene,getSurfaceElevation:()=>0};syncCityBuildings(view,THREE,entities,world);
  const camera=new THREE.OrthographicCamera(-22,22,13.75,-13.75,.1,200);camera.position.set(35,27,43);camera.lookAt(18,5,5);
+ if(options.has('focus')){
+  const entity=entities[Number(options.get('focus'))]||entities[0],b=entity.properties.cityBuilding,x=entity.x+b.width/2,z=entity.y+b.depth/2;
+  camera.position.set(x+8,6,z+10);camera.lookAt(x,2.8,z);camera.zoom=4;camera.updateProjectionMatrix();
+ }
  let shaderErrors=0;renderer.debug.onShaderError=()=>shaderErrors++;
  renderer.render(scene,camera);
  document.querySelector('#status').textContent='Quatro composições · paredes lisas ocasionais · ciclos de 2 a 4 andares';
- window.facadePreview={renderer,scene,camera,view,entities,shaderErrors};document.body.dataset.ready='true';
+ window.facadePreview={renderer,scene,camera,view,entities,world,shaderErrors};document.body.dataset.ready='true';
 }catch(error){document.querySelector('#status').textContent=error.stack;document.body.dataset.ready='error';}
 </script>
