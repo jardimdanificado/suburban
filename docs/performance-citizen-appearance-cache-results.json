@@ -1,0 +1,670 @@
+{
+  "date": "2026-12-06",
+  "baseline": "06c1f06ee38744e2199c25413de31164f95d6d51",
+  "summary": {
+    "before": {
+      "meanInitialHeapBytes": 31221068.0,
+      "meanFinalHeapBytes": 135349524.0,
+      "meanHeapGrowthBytes": 104128456.0,
+      "finalCacheEntries": 132096,
+      "meanRenderThreadCpuMs": 4786.249,
+      "meanSteadyThreadCpuMs": 2345.5455
+    },
+    "after": {
+      "meanInitialHeapBytes": 31203876.0,
+      "meanFinalHeapBytes": 31484088.0,
+      "meanHeapGrowthBytes": 280212.0,
+      "finalCacheEntries": 1024,
+      "meanRenderThreadCpuMs": 4771.534,
+      "meanSteadyThreadCpuMs": 2361.7005
+    }
+  },
+  "finalHeapBytesAvoided": 103865436.0,
+  "finalHeapReductionPercent": 76.73867844559247,
+  "retentionRuns": [
+    {
+      "mode": "citizen-appearance-cache",
+      "root": "/tmp/suburban-structural10/before",
+      "environment": {
+        "node": "v24.21.0",
+        "v8": "13.6.233.17-node.53",
+        "three": "160",
+        "platform": "linux",
+        "arch": "x64"
+      },
+      "population": 1024,
+      "changes": 128,
+      "scenario": "wardrobe",
+      "loadedPoses": 12,
+      "cataloguePoses": 291,
+      "exercisedPoses": 1,
+      "description": "Unchanged outfit, replacing wardrobe array as the daily clothing update does",
+      "samples": [
+        {
+          "stage": 0,
+          "heapUsed": 31215576,
+          "arrayBuffers": 18405385,
+          "external": 37378187,
+          "rss": 207486976,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 1,
+          "heapUsed": 32031872,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 211136512,
+          "poseMaps": 1024,
+          "entries": 2048,
+          "maxEntriesPerPose": 2,
+          "distinctAppearances": 2048,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 8,
+          "heapUsed": 37949624,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 216510464,
+          "poseMaps": 1024,
+          "entries": 9216,
+          "maxEntriesPerPose": 9,
+          "distinctAppearances": 9216,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 32,
+          "heapUsed": 57465064,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 236613632,
+          "poseMaps": 1024,
+          "entries": 33792,
+          "maxEntriesPerPose": 33,
+          "distinctAppearances": 33792,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 128,
+          "heapUsed": 135340168,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 354381824,
+          "poseMaps": 1024,
+          "entries": 132096,
+          "maxEntriesPerPose": 129,
+          "distinctAppearances": 132096,
+          "batches": 1,
+          "meshes": 1
+        }
+      ],
+      "hashes": [
+        {
+          "stage": 0,
+          "hash": "77401615fbc8fb4f1f2ef04280b591931dad592f8b86e5216b01936820214298"
+        },
+        {
+          "stage": 1,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 8,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 32,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 128,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        }
+      ],
+      "variant": "before"
+    },
+    {
+      "mode": "citizen-appearance-cache",
+      "root": "/home/jardel/repos/suburban",
+      "environment": {
+        "node": "v24.21.0",
+        "v8": "13.6.233.17-node.53",
+        "three": "160",
+        "platform": "linux",
+        "arch": "x64"
+      },
+      "population": 1024,
+      "changes": 128,
+      "scenario": "wardrobe",
+      "loadedPoses": 12,
+      "cataloguePoses": 291,
+      "exercisedPoses": 1,
+      "description": "Unchanged outfit, replacing wardrobe array as the daily clothing update does",
+      "samples": [
+        {
+          "stage": 0,
+          "heapUsed": 31226568,
+          "arrayBuffers": 18405385,
+          "external": 37378187,
+          "rss": 208916480,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 1,
+          "heapUsed": 31381776,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 212066304,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 8,
+          "heapUsed": 31450152,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 215212032,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 32,
+          "heapUsed": 31482496,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 235921408,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 128,
+          "heapUsed": 31491032,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 361750528,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        }
+      ],
+      "hashes": [
+        {
+          "stage": 0,
+          "hash": "77401615fbc8fb4f1f2ef04280b591931dad592f8b86e5216b01936820214298"
+        },
+        {
+          "stage": 1,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 8,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 32,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 128,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        }
+      ],
+      "variant": "after"
+    },
+    {
+      "mode": "citizen-appearance-cache",
+      "root": "/home/jardel/repos/suburban",
+      "environment": {
+        "node": "v24.21.0",
+        "v8": "13.6.233.17-node.53",
+        "three": "160",
+        "platform": "linux",
+        "arch": "x64"
+      },
+      "population": 1024,
+      "changes": 128,
+      "scenario": "wardrobe",
+      "loadedPoses": 12,
+      "cataloguePoses": 291,
+      "exercisedPoses": 1,
+      "description": "Unchanged outfit, replacing wardrobe array as the daily clothing update does",
+      "samples": [
+        {
+          "stage": 0,
+          "heapUsed": 31181184,
+          "arrayBuffers": 18405385,
+          "external": 37378187,
+          "rss": 204206080,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 1,
+          "heapUsed": 31288584,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 209428480,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 8,
+          "heapUsed": 31435336,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 211263488,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 32,
+          "heapUsed": 31470008,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 234594304,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 128,
+          "heapUsed": 31477144,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 356884480,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        }
+      ],
+      "hashes": [
+        {
+          "stage": 0,
+          "hash": "77401615fbc8fb4f1f2ef04280b591931dad592f8b86e5216b01936820214298"
+        },
+        {
+          "stage": 1,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 8,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 32,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 128,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        }
+      ],
+      "variant": "after"
+    },
+    {
+      "mode": "citizen-appearance-cache",
+      "root": "/tmp/suburban-structural10/before",
+      "environment": {
+        "node": "v24.21.0",
+        "v8": "13.6.233.17-node.53",
+        "three": "160",
+        "platform": "linux",
+        "arch": "x64"
+      },
+      "population": 1024,
+      "changes": 128,
+      "scenario": "wardrobe",
+      "loadedPoses": 12,
+      "cataloguePoses": 291,
+      "exercisedPoses": 1,
+      "description": "Unchanged outfit, replacing wardrobe array as the daily clothing update does",
+      "samples": [
+        {
+          "stage": 0,
+          "heapUsed": 31226560,
+          "arrayBuffers": 18405385,
+          "external": 37378187,
+          "rss": 201297920,
+          "poseMaps": 1024,
+          "entries": 1024,
+          "maxEntriesPerPose": 1,
+          "distinctAppearances": 1024,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 1,
+          "heapUsed": 32042720,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 207855616,
+          "poseMaps": 1024,
+          "entries": 2048,
+          "maxEntriesPerPose": 2,
+          "distinctAppearances": 2048,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 8,
+          "heapUsed": 37959560,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 213098496,
+          "poseMaps": 1024,
+          "entries": 9216,
+          "maxEntriesPerPose": 9,
+          "distinctAppearances": 9216,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 32,
+          "heapUsed": 57482576,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 232730624,
+          "poseMaps": 1024,
+          "entries": 33792,
+          "maxEntriesPerPose": 33,
+          "distinctAppearances": 33792,
+          "batches": 1,
+          "meshes": 1
+        },
+        {
+          "stage": 128,
+          "heapUsed": 135358880,
+          "arrayBuffers": 18262537,
+          "external": 37235379,
+          "rss": 349175808,
+          "poseMaps": 1024,
+          "entries": 132096,
+          "maxEntriesPerPose": 129,
+          "distinctAppearances": 132096,
+          "batches": 1,
+          "meshes": 1
+        }
+      ],
+      "hashes": [
+        {
+          "stage": 0,
+          "hash": "77401615fbc8fb4f1f2ef04280b591931dad592f8b86e5216b01936820214298"
+        },
+        {
+          "stage": 1,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 8,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 32,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        },
+        {
+          "stage": 128,
+          "hash": "bb74c2e1edbab217716610ad572de700d914d6435ac9cd90717bad935497f55e"
+        }
+      ],
+      "variant": "before"
+    }
+  ],
+  "warmRenderRuns": [
+    {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-structural8/three.mjs",
+      "root": "/tmp/suburban-structural10/before",
+      "population": 1024,
+      "frames": 720,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 12,
+      "readyMs": 85.19061200000004,
+      "loadMs": 384.235067,
+      "loadThreadCpuMs": 366.615,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 273.01636599999983,
+      "warmupThreadCpuMs": 271.615,
+      "firstCrowdFrameMs": 52.37430399999994,
+      "peakWarmupFrameMs": 52.37430399999994,
+      "sourceGeometries": 569,
+      "sourceGeometryBytes": 17912808,
+      "preparedOutfits": 276,
+      "assetChecksum": "495d1771f511613274c0216325ec442ed913e487fae32f9deae2f95125ac5c84",
+      "ms": 4645.17167,
+      "renderThreadCpuMs": 4641.039,
+      "steadyMs": 2287.1472670000003,
+      "steadyThreadCpuMs": 2286.179,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 6.4516273194444445,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 699829,
+      "drawIndexBytes": 165060,
+      "drawAttributeBytes": 3984176,
+      "uniqueDrawAttributeBytes": 3156668,
+      "checksum": "e02cc2510a6bee5ccdcadc009dc1ef8930d398ea96fc7603a0a609c1fecb2e73",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null,
+      "variant": "before"
+    },
+    {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-structural8/three.mjs",
+      "root": "/home/jardel/repos/suburban",
+      "population": 1024,
+      "frames": 720,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 12,
+      "readyMs": 82.344651,
+      "loadMs": 379.49780499999997,
+      "loadThreadCpuMs": 363.005,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 258.27546299999995,
+      "warmupThreadCpuMs": 256.363,
+      "firstCrowdFrameMs": 51.030349000000115,
+      "peakWarmupFrameMs": 51.030349000000115,
+      "sourceGeometries": 569,
+      "sourceGeometryBytes": 17912808,
+      "preparedOutfits": 276,
+      "assetChecksum": "495d1771f511613274c0216325ec442ed913e487fae32f9deae2f95125ac5c84",
+      "ms": 4805.067419,
+      "renderThreadCpuMs": 4803.122,
+      "steadyMs": 2372.4941149999995,
+      "steadyThreadCpuMs": 2370.94,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 6.673704748611111,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 699829,
+      "drawIndexBytes": 165060,
+      "drawAttributeBytes": 3984176,
+      "uniqueDrawAttributeBytes": 3156668,
+      "checksum": "e02cc2510a6bee5ccdcadc009dc1ef8930d398ea96fc7603a0a609c1fecb2e73",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null,
+      "variant": "after"
+    },
+    {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-structural8/three.mjs",
+      "root": "/home/jardel/repos/suburban",
+      "population": 1024,
+      "frames": 720,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 12,
+      "readyMs": 77.60319900000002,
+      "loadMs": 366.42897,
+      "loadThreadCpuMs": 350.407,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 286.92923199999996,
+      "warmupThreadCpuMs": 286.516,
+      "firstCrowdFrameMs": 53.17873499999996,
+      "peakWarmupFrameMs": 53.17873499999996,
+      "sourceGeometries": 569,
+      "sourceGeometryBytes": 17912808,
+      "preparedOutfits": 276,
+      "assetChecksum": "495d1771f511613274c0216325ec442ed913e487fae32f9deae2f95125ac5c84",
+      "ms": 4744.700692,
+      "renderThreadCpuMs": 4739.946,
+      "steadyMs": 2354.1333380000005,
+      "steadyThreadCpuMs": 2352.461,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 6.589862072222223,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 699829,
+      "drawIndexBytes": 165060,
+      "drawAttributeBytes": 3984176,
+      "uniqueDrawAttributeBytes": 3156668,
+      "checksum": "e02cc2510a6bee5ccdcadc009dc1ef8930d398ea96fc7603a0a609c1fecb2e73",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null,
+      "variant": "after"
+    },
+    {
+      "mode": "citizen-render",
+      "threeModule": "/tmp/suburban-structural8/three.mjs",
+      "root": "/tmp/suburban-structural10/before",
+      "population": 1024,
+      "frames": 720,
+      "assetsOnly": false,
+      "lazySecondaryClips": true,
+      "eagerOutfits": false,
+      "verifyAll": false,
+      "cityCrowd": true,
+      "poseFrames": 12,
+      "readyMs": 84.21625699999998,
+      "loadMs": 358.0312579999999,
+      "loadThreadCpuMs": 342.38,
+      "preloadAssets": {
+        "sourceGeometries": 527,
+        "sourceGeometryBytes": 17853192,
+        "preparedOutfits": 276,
+        "assetChecksum": "386df762533f0e68eb51f20ebb25771288e8731f7c3d231a8d33ee19eea26a7e"
+      },
+      "warmupMs": 258.0926879999997,
+      "warmupThreadCpuMs": 257.707,
+      "firstCrowdFrameMs": 47.17168899999979,
+      "peakWarmupFrameMs": 47.17168899999979,
+      "sourceGeometries": 569,
+      "sourceGeometryBytes": 17912808,
+      "preparedOutfits": 276,
+      "assetChecksum": "495d1771f511613274c0216325ec442ed913e487fae32f9deae2f95125ac5c84",
+      "ms": 4933.493538,
+      "renderThreadCpuMs": 4931.459,
+      "steadyMs": 2405.2278699999997,
+      "steadyThreadCpuMs": 2404.912,
+      "steadyStartOutfits": 276,
+      "steadyEndOutfits": 276,
+      "msPerFrame": 6.852074358333333,
+      "batches": 91,
+      "headwearBatches": 94,
+      "visibleInstances": 1024,
+      "drawVertices": 1215042,
+      "distinctDrawVertices": 699829,
+      "drawIndexBytes": 165060,
+      "drawAttributeBytes": 3984176,
+      "uniqueDrawAttributeBytes": 3156668,
+      "checksum": "e02cc2510a6bee5ccdcadc009dc1ef8930d398ea96fc7603a0a609c1fecb2e73",
+      "usedGeometryChecksum": "eb52855ede1170b531a598327b154e287d0b30e3e315cbfb44f5cb8796f2eaf3",
+      "completeAssets": null,
+      "variant": "before"
+    }
+  ],
+  "validation": {
+    "testsPassed": 62,
+    "testsFailed": 0,
+    "fullRepositorySuiteRun": false,
+    "retentionHashesMatch": true,
+    "warmInstanceAndGeometryHashesMatch": true
+  },
+  "limits": [
+    "Controlled repetition of wardrobe array replacement, not 128 complete simulated city days.",
+    "Retention fixture exercises one idle pose per citizen; twelve poses are loaded out of the 291-pose catalogue.",
+    "Memory readings use explicit GC in Node with real Three.js; they are not browser heap, RSS savings or GPU memory measurements.",
+    "Warm render workload is CPU-only, with 1024 generated citizens and 720 frames; it does not measure gameplay FPS.",
+    "Data hashes establish parity for measured fixtures, not framebuffer pixel parity."
+  ]
+}

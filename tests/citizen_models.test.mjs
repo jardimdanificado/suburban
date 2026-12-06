@@ -369,3 +369,45 @@ test('tool-using animations render the matching instanced prop in hand',async()=
   assert(batch&&batch.count===1,`${batchKey} should render in hand`);
  }
 });
+
+test('pose resolution retains only the current appearance across daily wardrobe copies',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ const e=person(97),c=e.properties.citizen;
+ c.wardrobe=[{piece:'camisa',color:'#314b65'},{piece:'camiseta',color:'#b75d29'}];
+ c.wearingIndex=0;c.lowerWearIndex=c.headwearIndex=c.footwearIndex=c.handwearIndex=-1;
+ const visited=new Set();
+ const draw=(walking=false)=>{
+  c.path=walking?[{x:e.x+4,y:e.y}]:[];c.task=walking?'walk':null;
+  if(walking)e.x+=.25;
+  model.begin(.1,1);model.add(e,0);model.end();
+  const [key,batch]=[...model.batches].find(([,b])=>b.count);
+  const pose=key.split(':').slice(0,2).join(':'),garment=c.wardrobe[c.wearingIndex];
+  visited.add(pose);
+  assert.equal(batch.mesh.geometry,model.outfits.get(`${pose}:${garment.piece}`).body);
+  assert.equal(batch.clothingMesh.geometry,model.outfits.get(`${pose}:${garment.piece}`).clothes);
+  assert.equal(batch.clothingMesh.colors[0],parseInt(garment.color.slice(1),16));
+ };
+ const inspect=()=>{
+  const motion=model.motion.get(e),appearance=model.appearanceCache.get(c);
+  let count=0;
+  for(const poses of motion.poseBatches.values()){
+   count+=poses.size;
+   for(const retained of poses.keys())assert.equal(retained,appearance,'old wardrobe appearances must not stay reachable through pose caches');
+  }
+  assert.ok(count<=model.frames.size,'cache size must depend on loaded poses, not wardrobe history');
+  return motion.poseBatches;
+ };
+ draw();const initialCache=inspect(),initialAppearance=model.appearanceCache.get(c),initialPose=initialCache.get('idle:0'),initialResolved=initialPose.get(initialAppearance);
+ draw();assert.equal(inspect(),initialCache,'unchanged appearances keep their pose cache');
+ assert.equal(initialCache.get('idle:0'),initialPose,'unchanged appearances keep the same per-pose map');
+ assert.equal(initialCache.get('idle:0').get(initialAppearance),initialResolved,'unchanged appearances reuse the resolved geometry');
+ for(let day=0;day<24;day++){
+  // The daily clothing update replaces this array even if every garment stays.
+  c.wardrobe=c.wardrobe.filter(()=>true);
+  c.wearingIndex=day%2;
+  draw();inspect();
+  for(let frame=0;frame<16;frame++)draw(true);
+  draw();inspect();
+ }
+ assert.ok(visited.size>=7,'visit idle and all six real walking poses');
+});
