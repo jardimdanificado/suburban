@@ -1,10 +1,13 @@
 // Short, local visual reactions to completed simulation events. Never changes city state.
-import {createCityEventEffectField} from './city_event_effect_field.js?v=event-sans-ofl-1';
+import {createCityEventEffectField} from './city_event_effect_field.js?v=event-dynamics-1';
+import {dynamicEventCues,CityEventDynamicObserver} from './city_event_effect_triggers.js?v=event-dynamics-1';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 
 const MAX_EVENTS_PER_FRAME=128,MAX_CUES_PER_FRAME=8,MAX_EVENT_AGE=60;
 const COOLDOWN={coins:2.4,music:4,feast:5,confetti:3,streamers:3,fireworks:6,harvest:5,baking:7,delivery:4,repair:4,gardening:5,laundry:5,cleaning:4,recycling:7,art:4,research:5,combat:0,damage:0,friendship:6,love:6,poop:4,sleep:4};
 const PRIORITY={damage:8,combat:7,fireworks:6,love:5,friendship:5,art:5,research:5,harvest:4,delivery:4,repair:4,gardening:4,cleaning:4,poop:4,feast:5,confetti:4,streamers:3,baking:2,laundry:2,recycling:2,music:2,coins:1,sleep:0};
+Object.assign(COOLDOWN,{breakdown:8,braking:2,pothole:3,'pipe-burst':8,'electrical-fault':6,construction:5,demolition:5,'machine-jam':6,'burnt-food':8,'pressure-cooker':7,sneeze:5,fright:3,slip:3,dizzy:5,'water-exit':5,breakage:3,argument:6,goal:2});
+Object.assign(PRIORITY,{breakdown:5,braking:4,pothole:2,'pipe-burst':7,'electrical-fault':6,construction:4,demolition:6,'machine-jam':4,'burnt-food':5,'pressure-cooker':2,sneeze:1,fright:7,slip:7,dizzy:4,'water-exit':3,breakage:5,argument:4,goal:5});
 const FRIEND_LEVEL={known:0,friend:1,close:2,confidant:3};
 const dataFor=event=>event.data||event,actionFor=event=>{const data=dataFor(event);return data.action||data.kind||event.kind;};
 const finitePoint=point=>Number.isFinite(point?.x)&&Number.isFinite(point?.y);
@@ -57,7 +60,7 @@ function milestoneKey(city,event){
   }
   return null;
 }
-function eventCues(city,event,scenePoint){
+function legacyEventCues(city,event,scenePoint){
   const data=dataFor(event),action=actionFor(event);
   if(action==='combat-injury'){
     if(!(Number.isFinite(data.damage)&&data.damage>0))return [];
@@ -167,6 +170,10 @@ function eventCues(city,event,scenePoint){
   return [cue(kind,point,key,event)];
 }
 
+function eventCues(city,event,scenePoint){
+  return [...legacyEventCues(city,event,scenePoint),...(dynamicEventCues(city,event,scenePoint)||[])];
+}
+
 export class CityEventEffectTracker {
   constructor(){this.city=null;this.history=null;this.lastId=0;this.minute=0;this.time=0;this.cooldowns=new Map();this.firsts=new Set();this.firstsKnown=false;this.sleepers=new Map();this.sleepCursor=0;this.sleepTime=0;}
   collect(city,dt=0,inView=()=>true,scenePoint){
@@ -250,15 +257,19 @@ export function clearCityEventEffects(renderer){
 
 export function syncCityEventEffects(renderer,THREE,city,world,dt){
   if(!city?.history||!world){clearCityEventEffects(renderer);return;}
-  const state=renderer.cityEventEffects??={tracker:new CityEventEffectTracker(),field:null,world};
-  if(state.world!==world){state.field?.clear();state.tracker=new CityEventEffectTracker();state.world=world;}
+  const state=renderer.cityEventEffects??={tracker:new CityEventEffectTracker(),observer:new CityEventDynamicObserver(),field:null,world};
+  state.observer??=new CityEventDynamicObserver();
+  if(state.world!==world){state.field?.clear();state.tracker=new CityEventEffectTracker();state.observer.reset();state.world=world;}
   const inView=(x,y)=>!Number.isFinite(renderer.renderedMinTx)||
     x>=renderer.renderedMinTx-1&&x<=renderer.renderedMaxTx+1&&y>=renderer.renderedMinTy-1&&y<=renderer.renderedMaxTy+1;
   const {reset,cues}=state.tracker.collect(city,dt,inView,renderer.cityEventEffectScenePoint?.bind(renderer));
-  if(reset)state.field?.clear();
+  if(reset){state.field?.clear();state.observer.reset();}
   const sleep=state.tracker.collectSleep(city,dt,inView,Math.min(2,MAX_CUES_PER_FRAME-cues.length));
   state.field?.clearSleepEffects?.(sleep.activeIds);
-  for(const effect of dt>0?[...cues,...sleep.cues]:[]){
+  const observed=state.observer.collect(city,dt,inView,renderer.cityEventEffectScenePoint?.bind(renderer),Math.min(2,MAX_CUES_PER_FRAME-cues.length-sleep.cues.length))
+    .filter(effect=>(state.tracker.cooldowns.get(effect.key)??0)<=state.tracker.time);
+  for(const effect of observed)state.tracker.cooldowns.set(effect.key,state.tracker.time+COOLDOWN[effect.kind]);
+  for(const effect of dt>0?[...cues,...sleep.cues,...observed]:[]){
     state.field??=createCityEventEffectField(THREE,renderer.scene,group=>renderer.decorateCityMaterials?.(group));
     state.field.emit({...effect,y:surfaceElevation(world,effect.x,effect.y)+.08+(Number.isFinite(effect.height)?effect.height:0),z:effect.y});
   }

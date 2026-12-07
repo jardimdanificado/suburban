@@ -9,6 +9,23 @@ const luminance=color=>{
  return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
 };
 const contrast=(a,b)=>{const x=luminance(a),y=luminance(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+const attachedWords=new Set(['a','à','as','às','o','os','e','ou','de','da','das','do','dos','em','na','nas','no','nos','com','sem','por','para','pelo','pelos','pela','pelas','um','uma','uns','umas','ao','aos']);
+
+function balancedLines(ctx,words,width,count){
+ if(count<2)return [words.join(' ')];
+ const space=ctx.measureText(' ').width,prefix=[0];
+ for(const word of words)prefix.push(prefix.at(-1)+ctx.measureText(word).width+space);
+ const states=Array.from({length:count+1},()=>Array(words.length+1).fill(null));states[0][0]={score:0,lines:[]};
+ for(let line=1;line<=count;line++)for(let end=line;end<=words.length;end++)for(let start=end-1;start>=line-1;start--){
+  const measured=prefix[end]-prefix[start]-space;if(measured>width+1e-6)break;
+  const previous=states[line-1][start];if(!previous)continue;
+  const ratio=measured/width,last=line===count&&end===words.length,attached=attachedWords.has(words[end-1].toLocaleLowerCase('pt-BR').replace(/[.,;:!?]+$/,''));
+  // Balance line lengths without leaving a linking word detached from its phrase.
+  const score=previous.score+(1-ratio)**2+(!last&&attached?.4:0)+(last&&ratio<.3?1:0);
+  if(!states[line][end]||score<states[line][end].score-1e-9)states[line][end]={score,lines:[...previous.lines,words.slice(start,end).join(' ')]};
+ }
+ return states[count][words.length]?.lines;
+}
 
 /** Fit the complete wording with word breaks, at most three lines, and no horizontal scaling. */
 export function layoutFlagText(ctx,value,width,height){
@@ -33,14 +50,16 @@ export function layoutFlagText(ctx,value,width,height){
  try{
   let low=3,high=Math.floor(height/1.2),best=null;
   while(low<=high){const size=Math.floor((low+high)/2),layout=fit(size);if(layout){best=layout;low=size+1;}else high=size-1;}
-  return best||emptyLayout();
+  if(!best)return emptyLayout();
+  ctx.font=`bold ${best.fontSize}px monospace`;
+  return {...best,lines:balancedLines(ctx,words,width,best.lines.length)||best.lines};
  }finally{ctx.restore();}
 }
 
-function sampleField(ctx,lines,lineWidths,lineHeight,field){
+function sampleField(ctx,lines,lineWidths,lineLefts,lineHeight,field){
  if(typeof ctx.getTransform!=='function'||typeof ctx.getImageData!=='function')return[field];
  const transform=ctx.getTransform(),point=(x,y)=>typeof transform.transformPoint==='function'?transform.transformPoint({x,y}):{x:transform.a*x+transform.c*y+transform.e,y:transform.b*x+transform.d*y+transform.f};
- const width=Math.max(...lineWidths),height=lines.length*lineHeight,corners=[[-width/2,-height/2],[width/2,-height/2],[-width/2,height/2],[width/2,height/2]].map(([x,y])=>point(x,y));
+ const leftEdge=Math.min(...lineLefts),rightEdge=Math.max(...lineLefts.map((left,index)=>left+lineWidths[index])),height=lines.length*lineHeight,corners=[[leftEdge,-height/2],[rightEdge,-height/2],[leftEdge,height/2],[rightEdge,height/2]].map(([x,y])=>point(x,y));
  const left=Math.max(0,Math.floor(Math.min(...corners.map(p=>p.x)))),top=Math.max(0,Math.floor(Math.min(...corners.map(p=>p.y)))),right=Math.min(ctx.canvas.width,Math.ceil(Math.max(...corners.map(p=>p.x)))),bottom=Math.min(ctx.canvas.height,Math.ceil(Math.max(...corners.map(p=>p.y))));
  if(!(right>left&&bottom>top))return[field];
  let pixels;try{pixels=ctx.getImageData(left,top,right-left,bottom-top).data;}catch{return[field];}
@@ -48,7 +67,7 @@ function sampleField(ctx,lines,lineWidths,lineHeight,field){
  for(let line=0;line<lines.length;line++){
   const columns=Math.max(2,Math.min(64,Math.ceil(lineWidths[line]))),rows=Math.max(2,Math.min(16,Math.ceil(lineHeight)));
   for(let row=0;row<rows;row++)for(let column=0;column<columns;column++){
-   const p=point(-lineWidths[line]/2+(column+.5)*lineWidths[line]/columns,-height/2+line*lineHeight+(row+.5)*lineHeight/rows),px=Math.floor(p.x)-left,py=Math.floor(p.y)-top;
+   const p=point(lineLefts[line]+(column+.5)*lineWidths[line]/columns,-height/2+line*lineHeight+(row+.5)*lineHeight/rows),px=Math.floor(p.x)-left,py=Math.floor(p.y)-top;
    if(px<0||py<0||px>=right-left||py>=bottom-top)continue;
    const index=(py*(right-left)+px)*4;if(pixels[index+3]<128)continue;
    const color='#'+[pixels[index],pixels[index+1],pixels[index+2]].map(value=>value.toString(16).padStart(2,'0')).join('');
@@ -76,15 +95,16 @@ export function drawFlagText(ctx,text,flag,x,y,w,h){
  try{
   ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   ctx.translate(x+w/2,y+h/2);if(rotation)ctx.rotate(rotation);if(scale>1)ctx.scale(1/scale,1/scale);
-  ctx.font=`bold ${layout.fontSize}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.imageSmoothingEnabled=false;
-  const palette=uniqueColors([flag?.background,...(flag?.colors||[])]),field=validColor(flag?.background)?flag.background.toLowerCase():palette[0]||'#000000',candidates=uniqueColors([text.color,...(flag?.colors||[]),flag?.foreground,'#ffffff','#000000']),lineWidths=layout.lines.map(line=>ctx.measureText(line).width),sampled=sampleField(ctx,layout.lines,lineWidths,layout.lineHeight,field);
-  let ink=candidates.find(color=>sampled.every(background=>contrast(color,background)>=4.5));
+  const align=['left','right'].includes(text.align)?text.align:'center',anchor=align==='left'?-contentWidth/2:align==='right'?contentWidth/2:0;
+  ctx.font=`bold ${layout.fontSize}px monospace`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.imageSmoothingEnabled=false;
+  const palette=uniqueColors([flag?.background,...(flag?.colors||[])]),field=validColor(flag?.background)?flag.background.toLowerCase():palette[0]||'#000000',candidates=uniqueColors([text.color,...(flag?.colors||[]),flag?.foreground,'#ffffff','#000000']),lineWidths=layout.lines.map(line=>ctx.measureText(line).width),lineLefts=lineWidths.map(width=>align==='left'?anchor:align==='right'?anchor-width:-width/2),band=text.panel==='band',sampled=band?[field]:sampleField(ctx,layout.lines,lineWidths,lineLefts,layout.lineHeight,field);
+  let ink=band?null:candidates.find(color=>sampled.every(background=>contrast(color,background)>=4.5));
   if(!ink){
    let best={score:0,background:field,ink:'#ffffff'};
    for(const background of palette.length?palette:[field])for(const color of candidates){const score=contrast(color,background);if(score>best.score)best={score,background,ink:color};}
    ink=best.ink;ctx.fillStyle=best.background;
-   const backingWidth=Math.min(width,Math.max(...lineWidths)+paddingX*2),backingHeight=Math.min(height,layout.lines.length*layout.lineHeight+paddingY*2);
-   ctx.fillRect(-backingWidth/2,-backingHeight/2,backingWidth,backingHeight);
+   const backingWidth=band?width:Math.min(width,Math.max(...lineWidths)+paddingX*2),backingHeight=band?height:Math.min(height,layout.lines.length*layout.lineHeight+paddingY*2),backingLeft=align==='left'?-width/2:align==='right'?width/2-backingWidth:-backingWidth/2;
+   ctx.fillRect(backingLeft,-backingHeight/2,backingWidth,backingHeight);
   }
   ctx.fillStyle=ink;
   const totalHeight=layout.lines.length*layout.lineHeight;
@@ -94,10 +114,10 @@ export function drawFlagText(ctx,text,flag,x,y,w,h){
    // Give the pixel mask its own surface in that case so no wording is clipped.
    if(contentWidth>ctx.canvas.width){
     const canvas=document.createElement('canvas');canvas.width=Math.ceil(contentWidth);canvas.height=Math.ceil(layout.lineHeight);
-    const target=canvas.getContext('2d');target.font=ctx.font;target.textAlign='center';target.textBaseline='middle';target.fillStyle=ink;
-    drawPixelText(target,layout.lines[index],canvas.width/2,canvas.height/2,contentWidth);
-    ctx.drawImage(canvas,-canvas.width/2,lineY-canvas.height/2);
-   }else drawPixelText(ctx,layout.lines[index],0,lineY,contentWidth);
+    const target=canvas.getContext('2d');target.font=ctx.font;target.textAlign=align;target.textBaseline='middle';target.fillStyle=ink;
+    drawPixelText(target,layout.lines[index],align==='left'?0:align==='right'?canvas.width:canvas.width/2,canvas.height/2,contentWidth);
+    ctx.drawImage(canvas,align==='left'?anchor:align==='right'?anchor-canvas.width:-canvas.width/2,lineY-canvas.height/2);
+   }else drawPixelText(ctx,layout.lines[index],anchor,lineY,contentWidth);
   }
  }finally{ctx.restore();}
 }

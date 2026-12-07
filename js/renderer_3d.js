@@ -42,7 +42,7 @@ import * as THREE from "https://esm.sh/three@0.160.0";
 import {NightLighting,hasOutdoorTorch} from "./night_lighting.js?v=building-occlusion-2";
 import { CITY_FLOOR_HEIGHT,cityBuildingPickVerticalBounds,citizenBuildingSurfaceHeight,citizenStairSurfaceHeight } from "./city_building_geometry.js";
 import { syncCityBuildings } from "./city_renderer_3d.js?v=stairs-height-1";
-import {syncCityEventEffects,clearCityEventEffects} from './city_event_effects.js?v=event-sans-ofl-1';
+import {syncCityEventEffects,clearCityEventEffects} from './city_event_effects.js?v=event-dynamics-1';
 import { CityCitizenBatches } from './city_citizen_batches.js';
 import {crowdDirection,crowdGroupKey} from './citizen_crowd.js?v=citizen-group-key-1';
 import { CityCitizenModels, citizenIsSleeping } from './city_citizen_models.js?v=head-flag-crown-1';

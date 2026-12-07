@@ -27,6 +27,7 @@
     <label>Peso <input id="weight" type="range" min="42" max="160" step="1" value="61"><output id="weightValue">61 kg</output></label>
     <label>Altura <input id="height" type="range" min="148" max="196" step="1" value="170"><output id="heightValue">170 cm</output></label>
     <label>Cor <input id="color" type="color" value="#bc7456" aria-label="Cor dos chapéus"></label>
+    <label>Cabelo <select id="hair" aria-label="Penteado para comparar o encaixe"></select></label>
     <label>Zoom <input id="zoom" type="range" min="0.75" max="2.2" step="0.05" value="0.95"></label>
     <div class="views" aria-label="Ângulo de visão"><button type="button" data-view="0">Frente</button><button type="button" data-view="0.65">¾</button><button type="button" data-view="1.5707963">Lado</button><button type="button" data-view="3.1415927">Costas</button></div>
   </div>
@@ -42,7 +43,7 @@
 import * as THREE from 'https://esm.sh/three@0.160.0';
 import {CityCitizenModels,CITIZEN_MODEL_FRAMES} from '../js/city_citizen_models.js';
 import {HEADWEAR_TYPES} from '../js/city_clothing.js';
-import {setCitizenHair} from '../js/city_hair.js';
+import {HAIR_STYLES,setCitizenHair} from '../js/city_hair.js';
 import {hairFrameAtWeight} from '../js/city_hair_geometry.js';
 import {bodyFatAmount} from '../js/city_body_metrics.js';
 
@@ -57,6 +58,9 @@ let playing=false,frameIndex=0,elapsed=0,yaw=.30,pitch=.12,dirty=true,drag=null,
 try{
   for(const [clip,frames]of Object.entries(CITIZEN_MODEL_FRAMES)){
     const option=document.createElement('option');option.value=clip;option.textContent=`${names[clip]||clip.replaceAll('_',' ')} · ${frames.length}`;$('pose').append(option);
+  }
+  for(const {id,label}of HAIR_STYLES){
+    const option=document.createElement('option');option.value=id;option.textContent=label;$('hair').append(option);
   }
 
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.autoClear=false;renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -86,14 +90,15 @@ try{
     for(const item of people){
       item.c.bodyWeightKg=weight;item.c.bodyHeightCm=height;
       if(item.c.wardrobe[1])item.c.wardrobe[1].color=color;
-      item.subtitle.textContent=item.piece==='cesta'?'Cesta de trabalho':item.piece?'Mesmo personagem · mesmo tamanho':'Referência da cabeça';
+      setCitizenHair(item.c,{style:$('hair').value,color:'#35251c'});
+      item.subtitle.textContent=item.piece==='cesta'?'Cesta de trabalho':item.piece==='viseira'?'Topo aberto · cabelo preservado':item.piece?'Mesmo personagem · mesmo tamanho':'Referência da cabeça';
     }
-    preview.weight=weight;preview.height=height;dirty=true;
+    preview.weight=weight;preview.height=height;preview.hair=$('hair').value;dirty=true;
   }
   function changePose(){frameIndex=0;elapsed=0;const frames=CITIZEN_MODEL_FRAMES[$('pose').value];$('frame').max=String(frames.length-1);$('frame').value='0';dirty=true;}
   $('pose').addEventListener('change',changePose);$('frame').addEventListener('input',()=>{frameIndex=Number($('frame').value);elapsed=0;dirty=true;});
   $('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pausar':'Reproduzir';dirty=true;});
-  for(const id of ['weight','height','color'])$(id).addEventListener('input',appearance);
+  for(const id of ['weight','height','color','hair'])$(id).addEventListener('input',appearance);
   $('zoom').addEventListener('input',()=>dirty=true);
   for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{yaw=Number(button.dataset.view);pitch=.12;dirty=true;});
   addEventListener('resize',()=>dirty=true);addEventListener('scroll',()=>dirty=true,{passive:true});
@@ -129,6 +134,7 @@ try{
   preview.render=()=>{dirty=true;draw();};
   preview.selectPose=(clip,frame=0)=>{if(!CITIZEN_MODEL_FRAMES[clip])throw Error('Pose inválida: '+clip);$('pose').value=clip;changePose();frameIndex=Math.max(0,Math.min(CITIZEN_MODEL_FRAMES[clip].length-1,frame));draw();};
   preview.setColor=color=>{$('color').value=color;appearance();draw();};
+  preview.setHair=style=>{if(!HAIR_STYLES.some(item=>item.id===style))throw Error('Penteado inválido: '+style);$('hair').value=style;appearance();draw();};
   preview.setBody=(weight,height=Number($('height').value))=>{$('weight').value=String(weight);$('height').value=String(height);appearance();draw();};
   preview.setView=(angle,elevation=.12)=>{yaw=angle;pitch=elevation;draw();};
   renderer.setAnimationLoop(now=>{const dt=lastTime?Math.min(.1,(now-lastTime)/1000):0;lastTime=now;if(playing){elapsed+=dt;const step=1/fps($('pose').value);if(elapsed>=step){const frames=CITIZEN_MODEL_FRAMES[$('pose').value];frameIndex=(frameIndex+Math.floor(elapsed/step))%frames.length;elapsed%=step;dirty=true;}}if(dirty)draw();});

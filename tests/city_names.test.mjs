@@ -101,13 +101,14 @@ test('exhausted random sampling falls back to vocabulary with unique serials',()
 
 test('newspapers without events generate thematic editorial text',async()=>{
  const {printNewspaper,NEWS_GENRES}=await import('../js/city_newspapers.js');
- const {gerarFraseTematica}=await import('../js/gerador_frases.js');
  for(const genre of NEWS_GENRES){
   const building={id:1,accountId:'paper',entity:{properties:{name:'Jornal Teste'}},newsGenre:genre};
   const city={day:1,minute:0,events:[],history:{entries:[],record:()=>({id:1})},politics:{},random:()=>.5,
    publications:{stock:()=>({id:1,entries:[]}),capacity:()=>10,nextEntryId:1,eventIndex:new Map()}};
   printNewspaper(city,building,1,{id:1,entity:{properties:{name:'Editor'}}});
-  assert.equal(building.newsArticles[0].text,gerarFraseTematica(genre==='fofocas'?'familia':genre,{random:()=>.5,complexidade:'simples'}));
+  assert.ok(building.newsArticles[0].headline);
+  assert.match(building.newsArticles[0].text,/^(?:Como|O que|Por onde|Que informações).+\?/u);
+  assert.equal(building.newsArticles[0].sourceEventId,undefined);
   assert.equal(building.newsArticles[0].truth,null);
  }
 });

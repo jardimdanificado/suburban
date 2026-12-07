@@ -6,6 +6,14 @@ export const CITY_EVENT_DYNAMIC_KINDS=new Set([
 ]);
 const clamp=(value,min,max,fallback=min)=>Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
 
+// Keep physical fragments visible through the same finite bounces used by their poses.
+function fallLife(height,up,gravity,restitution,hops,minimum=0){
+  const impact=Math.sqrt(up*up+2*gravity*height);
+  let duration=(up+impact)/gravity,speed=impact*restitution;
+  for(let i=0;i<hops;i++){duration+=2*speed/gravity;speed*=restitution;}
+  return Math.max(minimum,duration+.25);
+}
+
 function flatShape(THREE,points,depth=.025){
   const shape=new THREE.Shape();shape.moveTo(...points[0]);
   for(const point of points.slice(1))shape.lineTo(...point);
@@ -48,9 +56,15 @@ export function emitCityEventDynamicRows(cue,add,base,random){
   const dust=(i,role,overrides={})=>prop('puff',i,role,{life:1.05,color:0xb4a184,...overrides});
   const water=(i,role,overrides={})=>prop('droplet',i,role,{life:1.3,color:0x83adb0,...overrides});
   const intensity=clamp(cue.intensity,.4,2,1),footprint=clamp(cue.footprint,.4,3,.8);
+  const halfWidth=Number.isFinite(cue.width)?clamp(cue.width/2,.4,8):footprint;
+  const halfDepth=Number.isFinite(cue.depth)?clamp(cue.depth/2,.4,8):footprint;
+  const sourceHeight=clamp(cue.sourceHeight,0,8,0);
   switch(cue.kind){
     case 'breakdown':
-      for(let i=0;i<6;i++)dust(i,'exhaust',{delay:[0,.1,.26,.75,.86,1.65][i],life:i===5?1.2:.85,size:i===5?1.7:1,y0:.22,side:(random()-.5)*.16,color:i%2?0x827e74:0xa7a18e});
+      if(cue.motorized===false){
+        prop('nut',0,'loose-nut',{life:1.65,color:0x89958a,size:.65});
+        for(let i=0;i<3;i++)dust(i,'axle-dust',{delay:[0,.12,.65][i],life:.65,size:.55});
+      }else for(let i=0;i<6;i++)dust(i,'exhaust',{delay:[0,.1,.26,.75,.86,1.65][i],life:i===5?1.2:.85,size:i===5?1.7:1,y0:.22,side:(random()-.5)*.16,color:i%2?0x827e74:0xa7a18e});
       break;
     case 'braking':
       for(let i=0;i<8;i++)dust(i,'brake-dust',{side:(i-3.5)*.1,speed:.8+random()*.7,life:.8+random()*.4});
@@ -65,24 +79,33 @@ export function emitCityEventDynamicRows(cue,add,base,random){
       if(cue.wet)prop('foam',0,'splash-tongue',{life:.65,color:0x7f9e9f});
       break;
     case 'pipe-burst':
-      for(let i=0;i<18;i++)water(i,'pipe-water',{delay:i<4?i*.055:.48+(i-4)*.055,life:1.25,up:i<4?1.1+random()*.4:2.3+random()*.6,speed:i<4?.55:.85+random()*.35,side:(random()-.5)*.2,size:i<4?.8:1.1});
+      for(let i=0;i<18;i++){
+        const up=i<4?1.1+random()*.4:2.3+random()*.6;
+        water(i,'pipe-water',{delay:i<4?i*.055:.48+(i-4)*.055,life:fallLife(.16+sourceHeight,up,5.8,.25,1,1.25),up,speed:i<4?.55:.85+random()*.35,side:(random()-.5)*.2,size:i<4?.8:1.1});
+      }
       for(let i=0;i<5;i++)prop('foam',i,'water-ring',{delay:.5+i*.16,life:.7,size:.5,color:0xb0c6be});
       break;
     case 'electrical-fault':
       prop('jag',0,'wire-travel',{life:.6,color:0xd9bd68,size:.8});
-      for(let i=0;i<5;i++)prop('jag',i,'wire-fall',{delay:.5+i*.035,life:.85,color:i%2?0xc98e4f:0xe0c979,size:.5+random()*.35,speed:(random()-.5)*.7,side:(random()-.5)*.65});
+      for(let i=0;i<5;i++)prop('jag',i,'wire-fall',{delay:.5+i*.035,life:fallLife(sourceHeight+.8,.25,6,.22,1,.85),color:i%2?0xc98e4f:0xe0c979,size:.5+random()*.35,speed:(random()-.5)*.7,side:(random()-.5)*.65});
       break;
     case 'construction':
-      for(let i=0;i<12;i++)dust(i,'construction-dust',{delay:i*.055,life:.95,edge:i%4,along:(Math.floor(i/4)-1)*footprint*.65,footprint});
-      for(let i=0;i<4;i++)prop('chip',i,'roof-crumb',{delay:1.15+i*.09,life:1.5,size:.35+random()*.2,color:0xaf9773,side:(random()-.5)*footprint,roof:clamp(cue.roofHeight,.4,6,1.5)});
+      for(let i=0;i<12;i++)dust(i,'construction-dust',{delay:i*.055,life:.95,edge:i%4,along:(Math.floor(i/4)-1)*.65,halfWidth,halfDepth});
+      for(let i=0;i<4;i++){
+        const roof=clamp(cue.roofHeight,.4,12,1.5);
+        prop('chip',i,'roof-crumb',{delay:1.15+i*.09,life:fallLife(roof,0,6,.26,2,1.5),size:.35+random()*.2,color:0xaf9773,side:(random()-.5)*halfWidth*1.5,front:halfDepth+.1,roof});
+      }
       break;
     case 'demolition':
-      for(let i=0;i<10;i++)prop(i%3?'chip':'dirt',i,'demolition-debris',{delay:i*.035,life:1.9,angle:i*TAU/10,roof:.35+random()*clamp(cue.roofHeight,.4,5,1.7),radius:footprint*(.5+random()*.4),size:.7+random()*.6,color:i%2?0xb2936b:0xa19c8d});
+      for(let i=0;i<10;i++){
+        const spread=.5+random()*.4,roof=.35+random()*clamp(cue.roofHeight,.4,12,1.7);
+        prop(i%3?'chip':'dirt',i,'demolition-debris',{delay:i*.035,life:fallLife(roof,-.3,5.7,.22,1,1.9),angle:i*TAU/10,roof,radius:footprint*spread,radiusX:halfWidth*spread,radiusZ:halfDepth*spread,size:.7+random()*.6,color:i%2?0xb2936b:0xa19c8d});
+      }
       for(let i=0;i<10;i++)dust(i,'demolition-dust',{delay:.25+i*.045,life:1.2,angle:i*TAU/10,speed:.7+random()*.45,size:1.4});
       break;
     case 'machine-jam':
       for(let i=0;i<2;i++)prop('jam-plate',i,'jam-plate',{life:1.3,color:i?0x687d78:0xa5afa0});
-      prop('nut',0,'jam-nut',{delay:.75,life:1.9,color:0x9da69a});
+      prop('nut',0,'jam-nut',{delay:.75,life:fallLife(sourceHeight+.42,1.3,6,.35,2,1.9),color:0x9da69a});
       for(let i=0;i<3;i++)dust(i,'jam-dust',{delay:.68+i*.07,life:.7,size:.6});
       break;
     case 'burnt-food':
@@ -112,7 +135,10 @@ export function emitCityEventDynamicRows(cue,add,base,random){
       break;
     case 'water-exit':
       for(let i=0;i<6;i++)water(i,'water-trail',{delay:i*.09,life:1.15,side:(i%2?1:-1)*(.1+random()*.1),up:.2+random()*.25,size:.7+random()*.4});
-      for(let i=0;i<9;i++)water(i,'water-shake',{delay:.7+i%3*.035,life:1.05,angle:-Math.PI/2+i*Math.PI/8,speed:.7+random()*.5,up:.8+random()*.6,size:.65+random()*.4});
+      for(let i=0;i<9;i++){
+        const up=.8+random()*.6;
+        water(i,'water-shake',{delay:.7+i%3*.035,life:fallLife(.65,up,6,.22,1,1.05),angle:-Math.PI/2+i*Math.PI/8,speed:.7+random()*.5,up,size:.65+random()*.4});
+      }
       break;
     case 'breakage':
       for(let i=0;i<9;i++)prop('chip',i,'broken-shard',{life:i===8?2.55:1.75,size:.6+random()*.65,color:i%3?0xb6aa8d:0xb68365,speed:.45+random()*.75,side:(random()-.5)*.9,up:i===8?2.1:1+random()*.65,late:i===8});
@@ -146,9 +172,13 @@ function bounce(t,height,up,gravity=6,restitution=.35,hops=2){
 export function sampleCityEventDynamicRow(effect,row,t){
   if(!CITY_EVENT_DYNAMIC_KINDS.has(effect?.kind)||!Number.isFinite(t))return null;
   t=Math.max(0,t);
-  const i=row.i??0,q=clamp(t/row.life,0,1),phase=row.phase??0;
+  const i=row.i??0,q=clamp(t/row.life,0,1),phase=row.phase??0,sourceHeight=clamp(effect.sourceHeight,0,8,0);
   let x=0,y=.08,z=0,rx=0,ry=0,rz=0,s=1,sx=1,sy=1,sz=1,billboard=false;
   switch(row.role){
+    case 'dynamic-loose-nut':{
+      const hop=bounce(t,.18,.55,6,.3,2);x=-.15-hop.travel*.32;y=.11+hop.h;rz=-t*8;ry=Math.PI/2;break;}
+    case 'dynamic-axle-dust':
+      x=-.15-t*.18;z=(i-1)*(.04+t*.1);y=.06;sy=.4;s=q>.65?.5:1;break;
     case 'dynamic-exhaust':
       x=-.2-t*.48;z=row.side+Math.sin(t*5+phase)*.06;y=row.y0+t*.25;
       s=q<.25?.75:q<.65?1.25:.65;rx=Math.floor(t*5)*.5;sy=.8;break;
@@ -156,7 +186,7 @@ export function sampleCityEventDynamicRow(effect,row,t){
       x=-.1-row.speed*(t-t*t*.23);z=row.side*(1+t*2.2);y=.06+t*.06;
       sx=1.5+t*1.2;sy=.35;sz=1.2;s=q>.7?.6:1;break;
     case 'dynamic-rolling-gravel':{
-      const hop=bounce(t,.04,.65,7,.3,2);x=-row.speed*hop.travel;z=row.side*(.3+hop.travel);y=.035+hop.h;
+      const hop=bounce(t,.04,.65,7,.3,2);x=-row.speed*hop.travel;z=row.side*(.3+hop.travel);y=.075+hop.h;
       rx=phase;rz=-t*11;ry=t*3;break;}
     case 'dynamic-pothole-dust':
       x=t*.3;z=row.side*(.08+row.speed*t);y=.06+Math.max(0,t*.35-.45*t*t);
@@ -168,37 +198,37 @@ export function sampleCityEventDynamicRow(effect,row,t){
       x=t*.35;z=.13+t*.45;y=.07+Math.sin(Math.min(t/.55,1)*Math.PI)*.2;
       sx=.75+q*1.5;sy=.35;sz=1+q*3;rz=.2;break;
     case 'dynamic-pipe-water':{
-      const hop=bounce(t,.16,row.up,5.8,.25,1);x=row.speed*hop.travel;z=row.side+Math.sin(i)*.12*hop.travel;y=.035+hop.h;
+      const hop=bounce(t,.16+sourceHeight,row.up,5.8,.25,1);x=row.speed*hop.travel;z=row.side+Math.sin(i)*.12*hop.travel;y=.035+hop.h;
       rz=-Math.atan2(row.up-5.8*t,row.speed)+Math.PI/2;sy=hop.landed?.45:1;break;}
     case 'dynamic-water-ring':{
       const a=i*TAU/5; x=.8+Math.cos(a)*t*.55;z=Math.sin(a)*t*.55;y=.025;
       sx=1+t*3;sy=.2;sz=.4;s=q>.65?.5:1;ry=-a;break;}
     case 'dynamic-wire-travel':
-      x=-.65+t*1.8;y=.8+Math.round(Math.sin(t*20))*.045;rz=Math.round(t*12)*Math.PI/2;s=.75;break;
+      x=-.65+t*1.8;y=sourceHeight+.8+Math.round(Math.sin(t*20))*.045;rz=Math.round(t*12)*Math.PI/2;s=.75;break;
     case 'dynamic-wire-fall':{
-      const hop=bounce(t,.8,.25,6,.22,1);x=.4+row.speed*hop.travel;z=row.side*hop.travel;y=.035+hop.h;
+      const hop=bounce(t,sourceHeight+.8,.25,6,.22,1);x=.4+row.speed*hop.travel;z=row.side*hop.travel;y=.035+hop.h;
       rz=t*8+phase;s=q>.7?.5:1;break;}
     case 'dynamic-construction-dust':{
-      const a=row.edge*Math.PI/2,away=.1+t*.4;
-      x=Math.cos(a)*(row.footprint+away)-Math.sin(a)*row.along;z=Math.sin(a)*(row.footprint+away)+Math.cos(a)*row.along;
+      const a=row.edge*Math.PI/2,away=.1+t*.4,perpendicular=row.edge%2?row.halfDepth:row.halfWidth,along=row.along*(row.edge%2?row.halfWidth:row.halfDepth);
+      x=Math.cos(a)*(perpendicular+away)-Math.sin(a)*along;z=Math.sin(a)*(perpendicular+away)+Math.cos(a)*along;
       y=.055+t*.08;sx=1.6;sy=.35;sz=1.2;s=q<.6?1.2:.6;break;}
     case 'dynamic-roof-crumb':{
-      const hop=bounce(t,row.roof,0,6,.26,2);x=.3+hop.travel*.18;z=row.side;y=.035+hop.h;
+      const hop=bounce(t,row.roof,0,6,.26,2);x=row.side+hop.travel*.12;z=row.front+hop.travel*.09;y=.085+hop.h;
       rx=t*3;rz=t*6;break;}
     case 'dynamic-demolition-debris':{
-      const hop=bounce(t,row.roof,-.3,5.7,.22,1),inward=Math.max(.08,row.radius-hop.travel*.7);
-      x=Math.cos(row.angle)*inward;z=Math.sin(row.angle)*inward;y=.04+hop.h;
+      const hop=bounce(t,row.roof,-.3,5.7,.22,1),inwardX=Math.max(.08,row.radiusX-hop.travel*.7),inwardZ=Math.max(.08,row.radiusZ-hop.travel*.7);
+      x=Math.cos(row.angle)*inwardX;z=Math.sin(row.angle)*inwardZ;y=.16+hop.h;
       rx=phase+t*3;rz=t*4;break;}
     case 'dynamic-demolition-dust':
       x=Math.cos(row.angle)*t*row.speed;z=Math.sin(row.angle)*t*row.speed;
       y=.06+(t<.45?0:(t-.45)*.45);sx=1.4+t*.7;sy=t<.45?.35:.7;sz=1.4+t*.7;s=q>.75?.7:1;break;
     case 'dynamic-jam-plate':{
       const knock=t<.18?.035:t<.5?0:t<.67?.08:t<.9?-.06:0;
-      x=(i?1:-1)*(.16+knock);y=.2+i*.08;rz=(i?1:-1)*(t<.18?.18:t<.5?0:t<.9?.35:0);break;}
+      x=(i?1:-1)*(.16+knock);y=sourceHeight+.2+i*.08;rz=(i?1:-1)*(t<.18?.18:t<.5?0:t<.9?.35:0);break;}
     case 'dynamic-jam-nut':{
-      const hop=bounce(t,.42,1.3,6,.35,2);x=hop.travel*.65;y=.14+hop.h;rz=-t*11;ry=Math.PI/2;break;}
+      const hop=bounce(t,sourceHeight+.42,1.3,6,.35,2);x=hop.travel*.65;y=.14+hop.h;rz=-t*11;ry=Math.PI/2;break;}
     case 'dynamic-jam-dust':
-      x=(i-1)*(.12+t*.4);y=.16+t*.2;z=Math.sin(phase)*t*.15;s=q>.6?.5:1;sy=.7;break;
+      x=(i-1)*(.12+t*.4);y=sourceHeight+.16+t*.2;z=Math.sin(phase)*t*.15;s=q>.6?.5:1;sy=.7;break;
     case 'dynamic-burnt-smoke':
       x=row.side+(t<.45?t*.06:.027+(t-.45)*.34);y=.25+t*.7;z=Math.floor(t*5)%2?.06:-.035;
       rx=Math.floor(t*5)*Math.PI/4;rz=Math.floor(t*4)*Math.PI/6;s=q<.3?.75:q<.7?1.2:1.6;sy=1.2;break;
@@ -228,7 +258,7 @@ export function sampleCityEventDynamicRow(effect,row,t){
     case 'dynamic-dizzy':{
       const dropAt=1.5+i*.2,orbit=Math.min(t,dropAt),a=row.angle+orbit*5-orbit*orbit*.9;
       x=Math.cos(a)*(.31+i*.035);z=Math.sin(a)*(.2+i*.025);
-      y=1.2+i*.08+Math.sin(a*2)*.045-Math.max(0,t-dropAt)**2*2.3; y=Math.max(.08,y);
+      y=1.2+i*.08+Math.sin(a*2)*.045-Math.max(0,t-dropAt)**2*2.3; y=Math.max(.15,y);
       rz=phase+t*2;billboard=true;break;}
     case 'dynamic-water-trail':{
       const hop=bounce(t,.3,.1+row.up,6,.22,1);x=-i*.09;z=row.side;y=.025+hop.h;sy=hop.landed?.45:1;break;}
@@ -236,7 +266,7 @@ export function sampleCityEventDynamicRow(effect,row,t){
       const hop=bounce(t,.65,row.up,6,.22,1);x=Math.cos(row.angle)*row.speed*hop.travel;z=Math.sin(row.angle)*row.speed*hop.travel;y=.025+hop.h;
       rz=row.angle+t*3;sy=hop.landed?.5:1;break;}
     case 'dynamic-broken-shard':{
-      const hop=bounce(t,.08,row.up,6,row.late?.5:.32,3);x=row.speed*hop.travel;z=row.side*hop.travel;y=.035+hop.h;
+      const hop=bounce(t,.08,row.up,6,row.late?.5:.32,3);x=row.speed*hop.travel;z=row.side*hop.travel;y=.16+hop.h;
       rx=phase+hop.travel*7;ry=hop.travel*5;rz=hop.travel*9;break;}
     case 'dynamic-break-dust':
       x=Math.cos(row.angle)*t*.4;z=Math.sin(row.angle)*t*.4;y=.045+t*.06;
@@ -256,5 +286,6 @@ export function sampleCityEventDynamicRow(effect,row,t){
   }
   const direction=effect.direction,dx=Number.isFinite(direction?.x)?direction.x:1,dz=Number.isFinite(direction?.y)?direction.y:0;
   const length=Math.hypot(dx,dz),fx=length>1e-6?dx/length:1,fz=length>1e-6?dz/length:0;
-  return {x:fx*x-fz*z,y,z:fz*x+fx*z,rx,ry:ry-Math.atan2(fz,fx),rz,s,sx,sy,sz,billboard};
+  if(effect.kind==='burnt-food'||effect.kind==='pressure-cooker')y+=sourceHeight;
+  return {x:fx*x-fz*z,y,z:fz*x+fx*z,rx,ry:billboard?ry:ry-Math.atan2(fz,fx),rz,s,sx,sy,sz,billboard};
 }

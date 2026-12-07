@@ -17,6 +17,8 @@
  <div class="controls">
   <label>Paleta <select id="palette"><option value="0">Marinho e dourado</option><option value="1">Verde e creme</option><option value="2">Vermelho e branco</option></select></label>
   <label>Resolução <select id="resolution"><option value="240">240 × 152</option><option value="120">120 × 76</option><option value="60">60 × 38</option></select></label>
+  <label>Nome <input id="identity-name" value="Nova Aurora" style="width:170px"></label>
+  <label>Lema <input id="identity-motto" value="Cuidar das pessoas e preservar o nosso futuro" style="width:330px"></label>
   <label>Semente <input id="seed" type="number" value="1337" style="width:90px"></label>
   <button id="generate">Gerar outra série</button>
   <label><input id="symbols" type="checkbox"> Símbolos sobre os fundos</label>
@@ -25,6 +27,7 @@
 </main>
 <script type="module">
 import {FLAG_PATTERN_COLLECTIONS} from '../js/city_flag_patterns.js';
+import {FLAG_COMPOSITIONS,FLAG_COMPOSITION_LAYOUTS} from '../js/city_flag_compositions.js';
 import {drawPartyFlag,makePartyFlag,makeMunicipalFlag} from '../js/city_party_flags.js';
 const palettes=[['#153052','#f2d580','#bf5037','#4d946c'],['#164b43','#f5e9bf','#d08338','#202e4c'],['#af2639','#fff4db','#183f74','#e4b347']];
 const rng=seed=>({random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}});
@@ -34,9 +37,18 @@ function render(){
   gallery.replaceChildren();const seed=Number(document.querySelector('#seed').value)||0,city=rng(seed),colors=palettes[Number(document.querySelector('#palette').value)];let checked=0;
   const section=title=>{const h=document.createElement('h2'),grid=document.createElement('div');h.textContent=title;grid.className='grid';gallery.append(h,grid);return grid;};
   const card=(grid,flag,label)=>{
-   const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');canvas.width=Number(document.querySelector('#resolution').value);canvas.height=Math.round(canvas.width*76/120);caption.textContent=label;
+   const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');canvas.width=Number(document.querySelector('#resolution').value);canvas.height=Math.round(canvas.width*76/120);caption.textContent=label;figure.dataset.layout=flag.compositionId||'';
    const paint=()=>drawPartyFlag(canvas.getContext('2d',{willReadFrequently:true}),flag,0,0,canvas.width,canvas.height,paint);paint();figure.append(canvas,caption);grid.append(figure);
   };
+  const compositions=section('Composições: formas, hierarquia e leitura');
+  const fields={seal:'shield-field',formal:'double-border',horizontal:'triband-horizontal',radial:'compass-rose',diagonal:'tricolor-diagonal',hoist:'hoist-chevron-panel',fly:'fly-chevron-panel',chief:'chief-fimbriated',base:'base-fimbriated',landscape:'bridge-river',typographic:'tricolor-horizontal'};
+  const name=document.querySelector('#identity-name').value,motto=document.querySelector('#identity-motto').value;
+  for(const composition of FLAG_COMPOSITIONS){
+   const layouts=FLAG_COMPOSITION_LAYOUTS.filter(layout=>layout.compositionId===composition.id),layout=layouts.find(layout=>layout.textBoxes.length===2)||layouts.find(layout=>layout.textBoxes.length===1),words={name,phrase:motto,number:'17'},groups=new Map();
+   const emblems=layout.slots.map((slot,index)=>{const group=slot.repeatGroup||String(index);if(!groups.has(group))groups.set(group,index%2?'Feature_Flower.png':'favorite-glyph:42');return{...slot,skin:groups.get(group),color:colors[3]};});
+   const texts=layout.textBoxes.map(box=>({...box,value:words[box.kind],color:colors[2]}));
+   card(compositions,{background:colors[0],foreground:colors[1],colors,backgroundStyle:fields[composition.families[0]],compositionId:composition.id,texts,emblems},composition.label);
+  }
   for(const collection of FLAG_PATTERN_COLLECTIONS){
    const grid=section(collection.label);
    for(const pattern of collection.patterns){
@@ -69,7 +81,7 @@ function render(){
   status.textContent=`${checked} fundos verificados: três cores visíveis e desenho contido nos limites. Semente ${seed}.`;document.body.dataset.ready='true';
  }catch(error){status.textContent=error.stack;document.body.dataset.error=error.message;throw error;}
 }
-for(const id of ['palette','resolution','symbols','seed'])document.querySelector('#'+id).onchange=render;
+for(const id of ['palette','resolution','symbols','seed','identity-name','identity-motto'])document.querySelector('#'+id).onchange=render;
 document.querySelector('#generate').onclick=()=>{document.querySelector('#seed').value=Number(document.querySelector('#seed').value)+1;render();};
 render();
 </script>

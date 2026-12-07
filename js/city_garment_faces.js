@@ -44,9 +44,8 @@ const SHORT_SKIRT=Object.freeze([
   126,127,128,129,130,131,167,168,169,170,171,172,173,174,175,176,185,186,187,188,
 ]);
 
-// A dress is a fitted blouse over a skirt. Its visible skirt surface is built
-// from the same pose-following garment as a separate skirt; these face IDs
-// describe the body lining to hide beneath that surface.
+// Dresses use a continuous pose-following surface from torso to hem. These
+// anatomical face IDs describe the body coverage beneath fitted and loose cuts.
 const DRESS=Object.freeze([...new Set([...LONG_SLEEVES,...SHORT_SKIRT.filter(face=>![44,45,46,47,167,168,169,170].includes(face))])].sort((a,b)=>a-b));
 
 const LONG_SKIRT=Object.freeze([
@@ -99,9 +98,12 @@ export const CITIZEN_GARMENT_FACES=Object.freeze({
   'calça social': TROUSERS,
   'vestido': DRESS,
   'vestido estampado': DRESS,
+  'vestido solto': DRESS,
   'casaco': LONG_SLEEVES,
   'saia': SHORT_SKIRT,
   'saia longa': LONG_SKIRT,
+  'saia solta': SHORT_SKIRT,
+  'saia longa solta': LONG_SKIRT,
   'macacão': SUIT_OR_COVERALL,
   'shorts': SHORTS,
   'bermuda': SHORTS,

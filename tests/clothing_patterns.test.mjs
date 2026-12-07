@@ -10,9 +10,14 @@ import {
   createClothingLine,
   garmentScore,
   initializeClothes,
-  manufactureClothes
+  manufactureClothes,
+  selectClothes,
+  wearGarment,
+  GARMENT_TYPES,
+  LOWER_BODY_TYPES
 } from '../js/city_clothing.js';
 import {CityCitizenModels} from '../js/city_citizen_models.js';
+import {CITIZEN_GARMENT_FACES} from '../js/city_garment_faces.js';
 
 function makeRng(seed=12345){
   let s=seed>>>0;
@@ -130,6 +135,54 @@ test('clothing stores and tailors craft new patterns and apply them to garments'
   assert.equal(store.garments[0].piece,'camisa estampada');
   assert.equal(store.garments[0].patternFlag,created.flag);
   assert.equal(store.garments[0].patternFlag.texts.length,0);
+});
+
+test('loose dresses and skirts reach manufactured stock with their anatomical coverage',()=>{
+  const city=makeCity(42),tailor=makeStore(10,'tailor');
+  const variants=[['vestido solto','vestido'],['saia solta','saia'],['saia longa solta','saia longa']];
+  for(const [piece,fitted] of variants){
+    assert(GARMENT_TYPES.includes(piece));
+    assert.equal(CITIZEN_GARMENT_FACES[piece],CITIZEN_GARMENT_FACES[fitted]);
+    const line=createClothingLine(city,tailor,{piece,editionSize:1});
+    manufactureClothes(city,tailor,1);
+    const garment=tailor.garments.at(-1);
+    assert.equal(garment.piece,piece);
+    assert.equal(garment.lineId,line.lineId);
+    assert.equal(line.produced,1);
+  }
+  const automatic=makeStore(11,'tailor'),pieces=new Set();city.random=()=>0;
+  for(let i=0;i<52;i++)pieces.add(createClothingLine(city,automatic).piece);
+  for(const [piece] of variants)assert(pieces.has(piece),`${piece}: ordinary clothing lines must offer the loose cut`);
+});
+
+test('loose dresses occupy one body slot and loose skirts share the lower garment slot',()=>{
+  const garment=(piece,id)=>({piece,garmentId:id,color:'#657b70',style:'simples',quality:70,condition:100,dirt:0,municipalKit:true});
+  const c=makeCitizen(42);
+  c.wardrobe=[garment('vestido solto','dress'),garment('calça','trousers')];
+  selectClothes(c);
+  assert.equal(c.wearingIndex,0);
+  assert.equal(c.lowerWearIndex,-1);
+  assert(wearGarment(c,1));
+  assert.equal(c.lowerWearIndex,-1,'a manual lower garment cannot overlap a one-piece dress');
+  for(const piece of ['saia solta','saia longa solta']){
+    assert(LOWER_BODY_TYPES.has(piece));
+    const wearer=makeCitizen(43);
+    wearer.wardrobe=[garment('camisa','shirt'),garment(piece,'skirt')];
+    selectClothes(wearer);
+    assert.equal(wearer.wearingIndex,0);
+    assert.equal(wearer.lowerWearIndex,1);
+    assert(wearGarment(wearer,1));
+    assert.equal(wearer.playerOutfit.lowerWearIndex,'skirt');
+  }
+});
+
+test('applying a clothing pattern preserves the loose dress cut',()=>{
+  const city=makeCity(99),store=makeStore(2);
+  store.garments=[{garmentId:'loose-dress',piece:'vestido solto',color:'#bd4545',quality:80,condition:100,dirt:0}];
+  const pattern=craftClothingPattern(city,store,{applyToStock:true});
+  assert.equal(store.garments[0].piece,'vestido solto');
+  assert.equal(store.garments[0].patternFlag,pattern.flag);
+  assert.equal(store.garments[0].style,'estampado');
 });
 
 test('citizens choose clothes to buy by favorite symbols and colors',()=>{

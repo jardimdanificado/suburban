@@ -63,6 +63,7 @@ export function renderPublications(ui,p){
     if(entry.companyName)p.kv('Empresa',entry.companyName);
     if(entry.sellerName)p.kv('Vendedor',entry.sellerName);
     if(entry.sponsorAccountId)p.kv('PUBLICIDADE PAGA',`${city.accountName(entry.sponsorAccountId)} · R$ ${(entry.paidAmount/100).toFixed(2)} por edição`);
+    if(entry.headline)p.note(entry.headline);
     p.note(entry.text);p.kv('Autor / data',`${entry.authorName} · ${stamp(entry.writtenAt)}`);
     p.kv('Veracidade na simulação',entry.truth===false?'Falso':entry.truth===true?'Verdadeiro':'Não verificado');
     p.button('ABRIR REGISTRO PRESERVADO',()=>ui.openEvent(entry.eventId));

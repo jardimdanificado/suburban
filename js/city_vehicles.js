@@ -13,6 +13,7 @@ import {surfaceElevation,tileAt,ROAD_TILES,roadTravelCost,canStep,wearRoad,ROAD_
 import {BOAT_CLASSES} from './boat_types.js?v=local-sea-travel-2';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
+import {gerarNomeModeloVeiculo} from './gerador_nomes_modelos.js';
 
 const GROUND_VEHICLE_SPECS={
   bicicleta:{label:'Bicicleta',speed:8,seats:2,cargo:36},
@@ -251,7 +252,7 @@ export class CityVehicles {
       if(inventoryFree(b)<plan.size||!Object.entries(plan.inputs).every(([g,n])=>b.inventory[g]>=n*plan.size)||b.inventory[plan.good]>=12)return false;
       const components=this.takeComponents(b,plan.inputs,plan.size),signature=JSON.stringify([b.id,plan.good,Object.entries(plan.inputs),components.map(p=>[p.good,p.producerId,p.design,p.brand,p.quantity/plan.size]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))]);
       let model=this.models.get(signature);
-      if(!model){const id=this.nextModelId++;model={id,signature,kind:plan.good,manufacturerId:b.id,brand:b.entity.properties.name,name:`${VEHICLE_SPECS[plan.good].label} ${id}-${String(hash(signature)%1000).padStart(3,'0')}`,components:components.map(p=>({...p,quantity:p.quantity/plan.size})),createdAt:city.minute};this.models.set(signature,model);}
+      if(!model){const id=this.nextModelId++;model={id,signature,kind:plan.good,manufacturerId:b.id,brand:b.entity.properties.name,name:gerarNomeModeloVeiculo({tipo:plan.good,rotulo:VEHICLE_SPECS[plan.good].label,codigo:`${id}-${String(hash(signature)%1000).padStart(3,'0')}`,assinatura:signature}),components:components.map(p=>({...p,quantity:p.quantity/plan.size})),createdAt:city.minute};this.models.set(signature,model);}
       const labor={canoe:85,launch:150,ferry:280,cargo:440};const batch={id:this.nextBatchId++,modelId:model.id,manufacturerId:b.id,good:plan.good,quantity:plan.size,components,startedAt:city.minute,labor:0,requiredLabor:(labor[plan.good]||80)*plan.size,status:'assembly'};
       b.vehicleAssembly=batch;this.batches.push(batch);city.log(`${model.brand}: iniciado lote ${batch.id}, ${plan.size} unidades de ${model.name}.`,'production',[],{kind:'vehicle-batch-started',buildingId:b.id,batchId:batch.id,modelId:model.id});
     }
@@ -263,7 +264,7 @@ export class CityVehicles {
   }
   registerUnits(b,good,quantity,modelId=null,batchId=null){
     if(!VEHICLE_SPECS[good])return;
-    if(modelId==null){const signature=`${b.id}:${good}:${b.partDesign||1}`,existing=this.models.get(signature);let model=existing;if(!model){model={id:this.nextModelId++,signature,kind:good,manufacturerId:b.id,brand:b.entity.properties.name,name:`${VEHICLE_SPECS[good].label} ${b.partDesign||1}`,components:Object.entries(VEHICLE_RECIPES[good]||{}).map(([good,quantity])=>({good,quantity,producerId:b.id,design:1})),createdAt:this.city.minute};this.models.set(signature,model);}modelId=model.id;}
+    if(modelId==null){const signature=`${b.id}:${good}:${b.partDesign||1}`,existing=this.models.get(signature);let model=existing;if(!model){model={id:this.nextModelId++,signature,kind:good,manufacturerId:b.id,brand:b.entity.properties.name,name:gerarNomeModeloVeiculo({tipo:good,rotulo:VEHICLE_SPECS[good].label,codigo:b.partDesign||1,assinatura:signature}),components:Object.entries(VEHICLE_RECIPES[good]||{}).map(([good,quantity])=>({good,quantity,producerId:b.id,design:1})),createdAt:this.city.minute};this.models.set(signature,model);}modelId=model.id;}
     for(let i=0;i<quantity;i++){const id=this.nextId++,boat=BOAT_CLASSES[good],v={id,good,modelId,batchId,manufacturerId:b.id,holderAccountId:b.accountId,ownerAccountId:b.accountId,active:false,scrapped:false,condition:100,color:boat?.color||COLOR_PALETTE[(b.id+i*7)%COLOR_PALETTE.length].hex,distance:0,passengerIds:[],driverId:null,journey:null,...(boat?{boatClass:good,pickLength:good==='cargo'?5:good==='ferry'?3.7:good==='launch'?2.5:2.8,pickWidth:good==='cargo'?2.2:good==='ferry'?1.8:good==='launch'?1.2:.75,pickHeight:good==='cargo'?2.8:good==='ferry'?2.1:good==='launch'?1.8:1.3}: {})};v.createdAt=this.city.minute;v.ownershipHistory=[{minute:this.city.minute,from:null,to:b.accountId,toName:b.entity.properties.name,price:0,reason:'Fabricação'}];this.units.set(id,v);if(boat)this.boatCount++;this.placeDisplay(v,b);}
   }
   placeDisplay(v,building,slotOverride=null){
@@ -506,7 +507,11 @@ export class CityVehicles {
       while(elapsed>0&&c.path.length){
         const p=c.path[0],tx=Math.floor(p.x),ty=Math.floor(p.y),sx=Math.floor(c.entity.x),sy=Math.floor(c.entity.y);
         const tile=tileAt(city.world,tx,ty),water=city.world.getTile(tx,ty)===TILE_WATER,fromWater=city.world.getTile(sx,sy)===TILE_WATER,boatLeg=water&&!!p.boatClass;
-        if(water&&!boatLeg||!water&&!city.walkable(tx,ty)||!water&&!fromWater&&!canStep(city.world,sx,sy,tx,ty)){c.path=[];c.task=null;blocked=true;break;}
+        if(water&&!boatLeg||!water&&!city.walkable(tx,ty)||!water&&!fromWater&&!canStep(city.world,sx,sy,tx,ty)){
+          city.log?.('Equipamento de mobilidade freou ao encontrar a rota bloqueada.','city',[c.id],
+            {kind:'hard-braking',vehicleId:v.id,position:{x:v.x,y:v.y},direction:{x:Math.sin(v.angle||0),y:Math.cos(v.angle||0)}});
+          c.path=[];c.task=null;blocked=true;break;
+        }
         const road=ROAD_TILES.has(tile),speed=boatLeg?BOAT_CLASSES[p.boatClass].speed:(road?VEHICLE_SPECS[v.good].speed:4)*(PERSONAL_MOBILITY.has(v.good)?1+cyclingBonus:1)*injuryMovementFactor(c)*injuryWorkFactor(c)/roadTravelCost(tile),dx=p.x-c.entity.x,dy=p.y-c.entity.y,len=Math.hypot(dx,dy),travel=Math.min(len,elapsed*speed);
         if(len>0){c.entity.x+=dx/len*travel;c.entity.y+=dy/len*travel;v.angle=Math.atan2(dx,dy);}
         elapsed-=travel/speed;v.distance+=travel;this.stats.distance+=travel;if(boatLeg)c.boatClass=p.boatClass;else if(!water)c.boatClass=null;v.ferrying=boatLeg;v.ferryBoatClass=boatLeg?p.boatClass:null;v.condition=Math.max(0,v.condition-travel*(road?.012:.004)*(1-safetyBonus));

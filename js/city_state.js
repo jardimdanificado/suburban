@@ -10,7 +10,7 @@ import {taxCategory,taxRate} from './city_sales_tax.js';
 import {CityPaint} from './city_paint.js?v=interiors-completion-2';
 import {CityFiscal} from './city_fiscal.js';
 import {CityInterventions} from './city_interventions.js?v=infinite-external-money-1';
-import {CityVehicles} from './city_vehicles.js?v=shared-crossings-1';
+import {CityVehicles} from './city_vehicles.js?v=event-dynamics-1';
 import {CityCampaignMaterials} from './city_campaign_materials.js?v=no-party-slogans-1';
 import {CityCouncilChamber} from './city_council_chamber.js?v=citizen-access-1';
 import {CityResearch} from './city_research.js';
@@ -29,7 +29,7 @@ import { CityNature } from './city_nature.js?v=ff-growth-events-1';
 import { CityFauna } from './city_fauna.js?v=fauna-nest-2';
 import { CityPolitics } from './city_politics.js?v=needs-recovery-1';
 import { CityReputation } from './city_reputation.js';
-import { CitySimulation,BUILDING_TYPES } from './city_simulation.js?v=pathcache-fix-1';
+import { CitySimulation,BUILDING_TYPES } from './city_simulation.js?v=event-dynamics-1';
 import { CityHistory } from './city_history.js';
 import { CityJustice } from './city_justice.js?v=econ-fix-7';
 import { CityWelfare } from './city_welfare.js';
@@ -386,6 +386,7 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.paint??=new CityPaint(city);
   city.fiscal??=new CityFiscal(city);
   if(city.substanceSchemaVersion!==6||city.goodsCatalogSchemaVersion!==3||city.developmentCatalogVersion!==1){city.economy.crops=CROPS;city.buildingTypes=BUILDING_TYPES;for(const [good,spec]of Object.entries(GOODS)){city.economy.goods[good]??={...spec};city.economy.goods[good].label??=spec.label;city.economy.goods[good].price??=spec.price;for(const key of ['initialStock','produced','consumed','lost'])city.economy[key][good]??=0;for(const b of [...city.buildings,...city.citizens,city.worldPort,city.economy.importDepot].filter(holder=>holder?.inventory)){b.inventory[good]??=0;b.incoming??={};}}city.substanceSchemaVersion=6;city.goodsCatalogSchemaVersion=3;city.developmentCatalogVersion=1;}
+  if(!Object.prototype.hasOwnProperty.call(city.buildingTypes,'barber'))city.buildingTypes.barber=structuredClone(BUILDING_TYPES.barber);
   city.housing.invalidateResidents();
   if(city.development)city.development.plotOverlapBuckets=null;
   city.buildingsById ??= new Map();

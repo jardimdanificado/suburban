@@ -137,6 +137,28 @@ test('orthographic changes survive the subjunctive and first person', () => {
   }
 });
 
+test('new craft and writing verbs preserve irregular stems and participles', () => {
+  const expected = {
+    conferir: ['confiro', 'confere', 'conferem', 'confira', 'confiram', 'conferido'],
+    repetir: ['repito', 'repete', 'repetem', 'repita', 'repitam', 'repetido'],
+    polir: ['pulo', 'pule', 'pulem', 'pula', 'pulam', 'polido'],
+    escrever: ['escrevo', 'escreve', 'escrevem', 'escreva', 'escrevam', 'escrito'],
+  };
+  for (const [verb, forms] of Object.entries(expected)) {
+    assert.deepEqual([
+      conjugarVerbo(verb, {pessoa: 1}),
+      conjugarVerbo(verb, {pessoa: 3}),
+      conjugarVerbo(verb, {pessoa: 6}),
+      conjugarVerbo(verb, {tempo: 'subjuntivo-presente', pessoa: 3}),
+      conjugarVerbo(verb, {tempo: 'subjuntivo-presente', pessoa: 6}),
+      conjugarVerbo(verb, {tempo: 'participio'}),
+    ], forms, verb);
+  }
+  const replacement = classificarPalavraCompleta('repor');
+  assert.equal(replacement.lema, 'repor');
+  assert(replacement.classes.includes('verbo'));
+});
+
 test('compound verbs follow their irregular base', () => {
   const formas = {
     conter: ['contém', 'contêm', 'conteve', 'continha', 'contenha', 'contido'],

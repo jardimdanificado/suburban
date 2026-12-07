@@ -1,5 +1,6 @@
 import {appearance,companyPreference} from './city_clothing.js?v=party-apparel-1';
 import {initializePrejudices,prejudiceAgainstTypes,prejudicesInCommon} from './city_prejudice.js?v=discrimination-laws-1';
+import {gerarDescricaoBoato,gerarRelatoCompartilhado} from './gerador_textos_boatos.js';
 // Personal relationships react to encounters and known facts, not to a scan of all pairs.
 export const RELATIONSHIP_RULES = { memories: 24, beliefs: 24, grief: 8, facts: 768, gossipHops: 6, proposalCooldown: 1440, forgetAfter:3*1440, visitCooldown: 60, visitDistance: 32, visitPathBudget: 3 };
 export const FEELING_LABELS = { affection: 'Afeto', trust: 'Confiança', respect: 'Respeito', attraction: 'Atração', resentment: 'Ressentimento', fear: 'Receio' };
@@ -9,6 +10,8 @@ export const ORIENTATION_LABELS = { hetero:'Interesse por outro gênero', homo:'
 export const GENDER_LABELS = { man:'Homem', woman:'Mulher', nonbinary:'Não binário' };
 const bounded = (n,min=0,max=100) => Math.max(min,Math.min(max,n));
 const trait = (c,key) => c.traits?.[key] ?? .5;
+// Text variation uses event identities, preserving all simulation random draws.
+function narrationRandom(...parts){let state=2166136261;for(const ch of parts.join(':'))state=Math.imul(state^ch.charCodeAt(0),16777619);return ()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);}
 const positive = new Set(['praise','gift','food-shared','support','mentoring','care','good-work','friendship','ride-share','reconciliation']);
 const serious = new Set(['betrayal','humiliation','unpaid-work','breakup','murder','assault','robbery','theft','vandalism','corruption','prejudice']);
 const labels = {murder:'um homicídio',assault:'uma agressão',robbery:'um roubo',theft:'um furto',vandalism:'uma depredação',corruption:'um caso de corrupção',prejudice:'um ato de preconceito', praise:'um elogio',gift:'ajuda financeira','food-shared':'partilha de comida',support:'apoio emocional',mentoring:'uma orientação profissional',care:'cuidado familiar',insult:'uma ofensa',humiliation:'uma humilhação',betrayal:'uma quebra de fidelidade','unpaid-work':'um salário não pago','good-work':'trabalho remunerado',competition:'uma disputa',reconciliation:'uma reconciliação','ride-share':'uma carona de bicicleta',rejection:'uma proposta rejeitada',flirt:'uma aproximação romântica',proposal:'uma proposta de relacionamento',partnership:'o início de um relacionamento',breakup:'uma separação',loss:'uma perda',apology:'um pedido de desculpas' };
@@ -232,9 +235,10 @@ export class CityRelationships {
     if(!possible.length)return null;
     const evidence=speaker.social.memories.slice(-8).map(m=>this.facts.get(m.factId)).find(f=>f?.truth && positive.has(f.kind) && possible.some(c=>c.id===f.actorId));
     const accused=evidence?this.city.society.citizen(evidence.actorId):possible[Math.floor(this.city.random()*Math.min(8,possible.length))],kind=evidence?'insult':accused.partnerId?'betrayal':'insult',id=this.nextFactId++;
-    const description=`${speaker.entity.properties.name} inventou uma história sobre ${accused.entity.properties.name}: ${labels[kind]}.`;
+    const account=gerarDescricaoBoato({alvo:accused.entity.properties.name,tipo:kind,random:narrationRandom(this.city.initialSeed,id,speaker.id)});
+    const description=`${speaker.entity.properties.name} inventou esta história: “${account}”`;
     const event=this.city.log(description,'social',[speaker.id,accused.id],{kind:'rumor-fabricated',socialFactId:id,accusedId:accused.id,parentEventId});
-    const fact=Object.freeze({id,kind,actorId:accused.id,targetId:accused.partnerId||listener.id,aboutId:accused.id,creatorId:speaker.id,truth:false,minute:this.city.minute,eventId:event.id,description:`História sobre ${accused.entity.properties.name}: ${labels[kind]}.`,evidenceFactId:evidence?.id??null});
+    const fact=Object.freeze({id,kind,actorId:accused.id,targetId:accused.partnerId||listener.id,aboutId:accused.id,creatorId:speaker.id,truth:false,minute:this.city.minute,eventId:event.id,description:account,evidenceFactId:evidence?.id??null});
     this.facts.set(id,fact);if(this.facts.size>RELATIONSHIP_RULES.facts)this.facts.delete(this.facts.keys().next().value);
     this.remember(speaker,fact,{otherId:accused.id,truth:false});return fact;
   }
@@ -268,7 +272,8 @@ export class CityRelationships {
     const belief=Object.freeze({...(fact.narrative?{artId:fact.artId,narrative:structuredClone(fact.narrative),narrativeSourceEventId:fact.narrative.sourceEventId}:{}),factId:fact.id,eventId:fact.eventId,kind:fact.kind,aboutId,sourceId:speaker.id,description:fact.description,believes,corrected:false,confidence:Math.round(chance*100),hops:(believed?.hops||0)+1,heardAt:this.city.minute,affectionDelta:impact.affection||0,trustDelta:impact.trust||0,respectDelta:impact.respect||0,resentmentDelta:impact.resentment||0,rivalId:rival && rival!==listener?rival.id:null,rivalAffectionDelta:rivalImpact.affection||0,rivalResentmentDelta:rivalImpact.resentment||0,moodDelta});
     listener.social.heardFacts.push(fact.id);if(listener.social.heardFacts.length>96)listener.social.heardFacts.shift();
     listener.social.beliefs.push(belief);if(listener.social.beliefs.length>RELATIONSHIP_RULES.beliefs)listener.social.beliefs.shift();this.rumorsShared++;
-    this.city.log(`${speaker.entity.properties.name} contou a ${listener.entity.properties.name} uma história sobre ${about.entity.properties.name} (${labels[fact.kind]||fact.kind}); ${listener.entity.properties.name} ${believes?'acreditou':'ficou em dúvida'}.`,'social',[speaker.id,listener.id,about.id],{kind:'rumor-heard',socialFactId:fact.id,sourceId:speaker.id,listenerId:listener.id,believes,objectiveTruth:fact.truth,parentEventId:fact.eventId,conversationEventId:parentEventId});
+    const report=gerarRelatoCompartilhado({falante:speaker.entity.properties.name,ouvinte:listener.entity.properties.name,alvo:about.entity.properties.name,descricao:fact.description||labels[fact.kind]||fact.kind,acreditou:believes,random:narrationRandom(this.city.initialSeed,fact.id,speaker.id,listener.id,this.city.minute)});
+    this.city.log(report,'social',[speaker.id,listener.id,about.id],{kind:'rumor-heard',socialFactId:fact.id,sourceId:speaker.id,listenerId:listener.id,believes,objectiveTruth:fact.truth,parentEventId:fact.eventId,conversationEventId:parentEventId});
     if(personalBetrayal)this.city.log(`${listener.entity.properties.name} reagiu com ciúme à história que ouviu sobre ${about.entity.properties.name}.`,'relationship',[listener.id,about.id],{kind:'jealousy-heard',socialFactId:fact.id,parentEventId:fact.eventId});
     this.updateBond(listener,about);if(rival && rival!==listener)this.updateBond(listener,rival);
     return true;

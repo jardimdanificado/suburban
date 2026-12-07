@@ -7,9 +7,9 @@ import {wickerBasketSurface,cargoCrateSurface} from './city_mobility_models.js?v
 import {partyFlagCanvas,drawPartyFlag} from './city_party_flags.js';
 import {clothFlagGeometry,animateClothFlag} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {bodyFatAmount} from './city_body_metrics.js?v=citizen-access-1';
-import {TROPICAL_PRINTS,wornGarment,wornLowerGarment} from './city_clothing.js?v=party-apparel-1';
-import {CITIZEN_BODY_FACE_COUNT,CITIZEN_GARMENT_FACES} from './city_garment_faces.js?v=shared-anatomical-faces-2';
-import {fittedSkirtSurface} from './city_citizen_skirts.js?v=anatomical-dress-skirt-1';
+import {HEADWEAR_TYPES,TROPICAL_PRINTS,wornGarment,wornLowerGarment} from './city_clothing.js?v=party-apparel-1';
+import {CITIZEN_BODY_FACE_COUNT,CITIZEN_GARMENT_FACES} from './city_garment_faces.js?v=continuous-dress-fit-1';
+import {fittedSkirtSurface,fittedDressSurface} from './city_citizen_skirts.js?v=continuous-dress-fit-1';
 import {createPoseWeightMorph,computeWeightMorphAttributes} from './city_citizen_weight_morph.js?v=anatomical-3d-morph-1';
 /** OBJ snapshots share one geometry per frame and one instanced draw per visible frame. */
 export const CITIZEN_MODEL_FRAMES=Object.freeze({idle:[0],run:[0,1,2,3,4],caminhar:[0,1,2,3,4,5],use:[0,1,2],use_alt:[0,1,2],a_postos:[0,1],chute:[0,1],derrotado:[0,1],dormindo:[0],morto:[0],murro:[0,1],sentado_no_banco:[0],sentado_no_chao:[0],acenar:[0,1,2,3,4,5],comemorar:[0,1,2,3],conversar:[0,1,2,3],cavar:[0,1,2,3],colher:[0,1,2,3],aplaudir:[0,1,2,3,4,5],beber:[0,1,2,3],pescar:[0],chorar:[0,1,2,3],tocar_violao:[0,1,2,3],escalar:[0,1,2,3,4,5],pichar:[0,1,2,3],pedalar:[0,1,2,3],patinete:[0,1,2,3],skate:[0,1,2,3],patins:[0,1,2,3],empurrar_carrinho:[0,1,2,3],dancar_samba:[0,1,2,3,4,5,6,7,8,9],dancar_salsa:[0,1,2,3,4,5,6,7,8,9],dancar_rumba:[0,1,2,3,4,5,6,7,8,9],dancar_hiphop:[0,1,2,3,4,5,6,7,8,9],dancar_boba:[0,1,2,3,4,5,6,7,8,9],dancar_breakdance:[0,1,2,3,4,5,6,7,8,9],dancar_macarena:[0,1,2,3,4,5,6,7,8,9],nadar:[0,1,2,3,4,5],boiar:[0,1,2,3],carregar:[0,1,2,3,4,5],carregar_parado:[0,1,2,3],droga_cafe_andar:[0,1,2,3,4,5],droga_cafe_idle:[0,1,2,3],droga_alcool_andar:[0,1,2,3,4,5],droga_alcool_idle:[0,1,2,3],droga_folha_coca_andar:[0,1,2,3,4,5],droga_folha_coca_idle:[0,1,2,3],droga_tabaco_andar:[0,1,2,3,4,5],droga_tabaco_idle:[0,1,2,3],droga_cannabis_andar:[0,1,2,3,4,5],droga_cannabis_idle:[0,1,2,3],droga_coca_andar:[0,1,2,3,4,5],droga_coca_idle:[0,1,2,3],droga_cubensis_andar:[0,1,2,3,4,5],droga_cubensis_idle:[0,1,2,3],droga_amanita_andar:[0,1,2,3,4,5],droga_amanita_idle:[0,1,2,3],droga_peyote_andar:[0,1,2,3,4,5],droga_peyote_idle:[0,1,2,3],droga_trombeta_anjo_andar:[0,1,2,3,4,5],droga_trombeta_anjo_idle:[0,1,2,3]});
@@ -34,11 +34,11 @@ function activeSubstanceEffect(c){
 }
 const TOOL_CLIPS=Object.freeze({cavar:'shovel',colher:'scythe',pescar:'rod',tocar_violao:'guitar',beber:'mug',pichar:'spray'});
 const ACTION_CLIPS=new Set(['run','caminhar','pedal','pedalar','patinete','skate','patins','empurrar_carrinho','murro','chute','derrotado','nadar','carregar','escalar','pichar']);
-const PRINTED_GARMENTS=new Set(['camisa social','camisa estampada','vestido estampado']),PATTERNED_GARMENTS=new Set(['camisa estampada','vestido estampado']),DRESS_PIECES=new Set(['vestido','vestido estampado']),SKIRT_PIECES=new Set(['saia','saia longa']),HAND_PIECES=new Set(['luvas']);
+const PRINTED_GARMENTS=new Set(['camisa social','camisa estampada','vestido estampado']),PATTERNED_GARMENTS=new Set(['camisa estampada','vestido estampado']),DRESS_PIECES=new Set(['vestido','vestido estampado','vestido solto']),SKIRT_PIECES=new Set(['saia','saia longa','saia solta','saia longa solta']),HAND_PIECES=new Set(['luvas']);
 const COMBINABLE_GARMENTS=new Set(['camisa','camiseta','regata','terno','casaco','trapos','macacão']);
-const HEADWEAR_PIECES=new Set(['boné','cartola','chapéu','chapéu nordestino','chapéu de cangaceiro','chapéu de couro','chapéu de vaqueiro','chapéu de palha pequeno','chapéu de palha médio','chapéu de palha grande','cesta']);
-const LOWER_PIECES=new Set(['sapatos','botas','calça','calça social','shorts','bermuda','sunga','saia','saia longa']);
-const RENDERED_ACCESSORIES=new Set(['boné','cartola','chapéu','chapéu nordestino','chapéu de cangaceiro','chapéu de couro','chapéu de vaqueiro','chapéu de palha pequeno','chapéu de palha médio','chapéu de palha grande','cesta','sapatos','botas','calça','calça social','shorts','bermuda','sunga','saia','saia longa','luvas']);
+const HEADWEAR_PIECES=new Set([...HEADWEAR_TYPES,'cesta']);
+const LOWER_PIECES=new Set(['sapatos','botas','calça','calça social','shorts','bermuda','sunga','saia','saia longa','saia solta','saia longa solta']);
+const RENDERED_ACCESSORIES=new Set([...HEADWEAR_PIECES,...LOWER_PIECES,...HAND_PIECES]);
 export function citizenAnimation(c,moving=false,inWater=undefined){
   if(c.dead)return 'morto';
   if(c.unconsciousUntil)return 'derrotado';
@@ -144,7 +144,7 @@ export function parseCitizenOBJ(text){
   return {positions,normals:normalData,bounds:{min,max},triangles:triangles.length};
 }
 // Partition the animated surface itself: covered body faces are replaced, never layered.
-export const RENDERED_GARMENTS=Object.freeze(['camisa','camisa social','camisa estampada','camiseta','regata','terno','calça','calça social','vestido','vestido estampado','casaco','saia','saia longa','macacão','shorts','bermuda','sunga','biquíni','maiô','sapatos','botas','luvas','trapos']);
+export const RENDERED_GARMENTS=Object.freeze(['camisa','camisa social','camisa estampada','camiseta','regata','terno','calça','calça social','vestido','vestido estampado','vestido solto','casaco','saia','saia longa','saia solta','saia longa solta','macacão','shorts','bermuda','sunga','biquíni','maiô','sapatos','botas','luvas','trapos']);
 export function garmentSurface(faceCount,piece){
   if(faceCount!==CITIZEN_BODY_FACE_COUNT)throw Error(`Topologia de roupa incompatível: ${faceCount} faces`);
   const mask=new Uint8Array(faceCount);
@@ -169,26 +169,112 @@ export function headwearSurface(data,piece){
   const anchor=citizenHeadAttachment(data).position;
   // Shared shapes use normalized idle-body units, with the anatomical crown at zero.
   // The head frame supplies pose rotation, authored head size and weight changes.
-  const positions=[],normals=[],tri=(a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz)||1;for(const q of [a,b,c]){positions.push(...q);normals.push(nx/len,ny/len,nz/len);}};
+  const positions=[],normals=[],tri=(a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz);if(len<1e-12)return;for(const q of [a,b,c]){positions.push(...q);normals.push(nx/len,ny/len,nz/len);}};
   if(piece==='cesta'){
     const basket=wickerBasketSurface({y:.004,width:.25,depth:.22,height:.13,segments:12,courses:4});
     return {positions:basket.positions,normals:basket.normals,anchor};
   }
   const base=-.043,rx=.048,rz=.059,centerZ=.003,slices=16;
+  const finish=(crownLength=positions.length,{openingY=base,openTop=false}={})=>{
+    if(piece==='boné para trás'){
+      for(let i=0;i<positions.length;i+=3){positions[i]=-positions[i];positions[i+2]=2*centerZ-positions[i+2];normals[i]=-normals[i];normals[i+2]=-normals[i+2];}
+    }
+    const surface=new Float32Array(positions);
+    // Keep the fitted shell separate from trim so brim and ornament geometry
+    // cannot mask a skull intersection when inspecting an accessory's fit.
+    return {positions:surface,normals:new Float32Array(normals),anchor,crownPositions:surface.subarray(0,crownLength),openingY,openTop};
+  };
   const ring=(xRadius,zRadius,y,i,tilt=0)=>{const angle=i*Math.PI*2/slices;return [Math.cos(angle)*xRadius,y+Math.sin(angle)*tilt,centerZ+Math.sin(angle)*zRadius];};
-  if(piece==='boné'){
+  const loft=(profiles,{count=slices,close=true,warp=null}={})=>{
+    const point=(row,i)=>{
+      const [xRadius,zRadius,y,x=0,z=centerZ]=profiles[row],angle=i*Math.PI*2/count;
+      const p=[x+Math.cos(angle)*xRadius,y,z+Math.sin(angle)*zRadius];
+      return warp?warp(p,angle,row):p;
+    };
+    for(let row=0;row<profiles.length-1;row++)for(let i=0;i<count;i++){
+      const a=point(row,i),b=point(row,i+1),c=point(row+1,i+1),d=point(row+1,i);tri(a,d,b);tri(b,d,c);
+    }
+    if(close){const row=profiles.length-1,[,,y,x=0,z=centerZ]=profiles[row];for(let i=0;i<count;i++)tri(point(row,i),[x,y,z],point(row,i+1));}
+  };
+  const dome=(xRadius,zRadius,height)=>loft(Array.from({length:7},(_,row)=>{const angle=row*Math.PI/12;return [xRadius*Math.cos(angle),zRadius*Math.cos(angle),base+height*Math.sin(angle)];}));
+  const roll=(xRadius,zRadius,y,width,height,tilt=0)=>{
+    const point=(i,j)=>{const a=i*Math.PI*2/slices,b=j*Math.PI/2;return [Math.cos(a)*(xRadius+width*Math.cos(b)),y+height*Math.sin(b)+Math.sin(a)*tilt,centerZ+Math.sin(a)*(zRadius+width*Math.cos(b))];};
+    for(let i=0;i<slices;i++)for(let j=0;j<4;j++){const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1);tri(a,d,b);tri(b,d,c);}
+  };
+  const ellipsoid=(center,radii)=>{
+    const point=(row,i)=>{const a=i*Math.PI/6,b=-Math.PI/2+row*Math.PI/6;return [center[0]+Math.cos(a)*Math.cos(b)*radii[0],center[1]+Math.sin(b)*radii[1],center[2]+Math.sin(a)*Math.cos(b)*radii[2]];};
+    for(let row=0;row<6;row++)for(let i=0;i<12;i++){const a=point(row,i),b=point(row,i+1),c=point(row+1,i+1),d=point(row+1,i);tri(a,d,b);tri(b,d,c);}
+  };
+  const brim=(outerX,outerZ,y=base,drop=0)=>{
+    for(let i=0;i<slices;i++){const a=ring(rx,rz,y,i),b=ring(rx,rz,y,i+1),c=ring(outerX,outerZ,y+drop,i+1),d=ring(outerX,outerZ,y+drop,i);tri(a,b,d);tri(b,c,d);}
+  };
+  const visor=(depth=.068,length=.040,y=base)=>{
+    const point=(i,outer)=>{const angle=Math.PI/2+(i/8-.5)*Math.PI*.78,front=Math.max(0,Math.sin(angle));return [Math.cos(angle)*(outer?.052:rx),y-(outer?.006*front:0),centerZ+Math.sin(angle)*depth+(outer?length*front:0)];};
+    for(let i=0;i<8;i++){const a=point(i,false),b=point(i+1,false),c=point(i+1,true),d=point(i,true);tri(a,b,d);tri(b,c,d);}
+  };
+  if(piece==='boné'||piece==='boné para trás'){
     // A fitted dome and a front visor; a cap has no brim at the sides or back.
     const rows=6,capDepth=.068,capHeight=.063,point=(row,i)=>{const theta=row*Math.PI/(2*rows);return ring(rx*Math.cos(theta),capDepth*Math.cos(theta),base+capHeight*Math.sin(theta),i);};
     for(let row=0;row<rows;row++)for(let i=0;i<slices;i++){
       const a=point(row,i),b=point(row,i+1),c=point(row+1,i+1),d=point(row+1,i);
       tri(a,d,b);if(row<rows-1)tri(b,d,c);
     }
-    const visor=(i,outer)=>{
-      const angle=Math.PI/2+(i/8-.5)*Math.PI*.78,front=Math.max(0,Math.sin(angle));
-      return [Math.cos(angle)*(outer?.052:rx),base-(outer?.006*front:0),centerZ+Math.sin(angle)*capDepth+(outer?.040*front:0)];
-    };
-    for(let i=0;i<8;i++){const a=visor(i,false),b=visor(i+1,false),c=visor(i+1,true),d=visor(i,true);tri(a,b,d);tri(b,c,d);}
-    return {positions:new Float32Array(positions),normals:new Float32Array(normals),anchor};
+    const crownLength=positions.length;visor();return finish(crownLength);
+  }
+  if(piece==='viseira'){
+    // The band sits on the forehead; no crown covers the hairstyle above it.
+    loft([[.052,.068,-.060],[.051,.067,base]],{close:false});
+    const crownLength=positions.length;visor(.068,.044,-.057);
+    return finish(crownLength,{openingY:-.060,openTop:true});
+  }
+  if(piece==='chapéu de pescador'){
+    loft([[rx,.063,base],[.046,.060,.020]]);
+    const crownLength=positions.length;brim(.076,.089,base,-.017);
+    roll(.0465,.0605,.012,.0015,.0015);return finish(crownLength);
+  }
+  if(piece==='boina'){
+    loft([[rx,.063,base],[.063,.073,-.024,-.010],[.065,.075,-.010,-.013],[.048,.060,.014,-.016],[.022,.030,.022,-.016]],{
+      warp:(p,angle,row)=>[p[0],p[1]-(row?.18*p[0]:0),p[2]],
+    });
+    const crownLength=positions.length;roll(.049,.064,base+.003,.002,.003);
+    ellipsoid([-.016,.029,centerZ],[.004,.005,.004]);return finish(crownLength);
+  }
+  if(piece==='gorro'){
+    dome(.050,.065,.086);
+    const crownLength=positions.length;roll(.050,.065,-.032,.004,.010);
+    ellipsoid([0,.053,centerZ],[.014,.014,.014]);return finish(crownLength);
+  }
+  if(piece==='turbante'){
+    dome(.054,.070,.092);
+    const crownLength=positions.length;
+    roll(.053,.069,-.030,.005,.008,.009);roll(.051,.066,-.009,.005,.008,-.012);roll(.042,.055,.019,.005,.008,.009);
+    ellipsoid([.007,.042,.047],[.017,.022,.018]);return finish(crownLength);
+  }
+  if(piece==='capacete de obra'){
+    dome(.053,.070,.079);
+    const crownLength=positions.length;brim(.064,.080);
+    // Raised center rib follows the shell instead of floating above it.
+    const ridge=(i,side,raised)=>{const angle=-1.35+i*2.7/8,z=.070*Math.sin(angle),y=base+.079*Math.sqrt(Math.max(0,1-(.004/.053)**2-(z/.070)**2));return [side*.004,y+(raised?.005:0),centerZ+z];};
+    for(let i=0;i<8;i++){
+      const a=ridge(i,-1,true),b=ridge(i,1,true),c=ridge(i+1,1,true),d=ridge(i+1,-1,true);tri(a,d,b);tri(b,d,c);
+      for(const side of [-1,1]){const a=ridge(i,side,false),b=ridge(i+1,side,false),c=ridge(i+1,side,true),d=ridge(i,side,true);if(side>0){tri(a,d,b);tri(b,d,c);}else{tri(a,b,d);tri(b,c,d);}}
+    }
+    return finish(crownLength);
+  }
+  if(piece==='quepe'){
+    loft([[.049,.063,base],[.058,.071,.004],[.056,.068,.018]]);
+    const crownLength=positions.length;visor(.063,.030);roll(.050,.064,-.034,.002,.005);return finish(crownLength);
+  }
+  if(piece==='chapéu de festa'){
+    loft([[.051,.065,base],[.050,.064,-.018],[0,0,.145]]);
+    const crownLength=positions.length;roll(.051,.065,base+.002,.002,.003);
+    ellipsoid([0,.148,centerZ],[.008,.009,.008]);return finish(crownLength);
+  }
+  if(piece==='chapéu de cozinheiro'){
+    loft([[.049,.063,base],[.049,.063,.025],[.064,.077,.049],[.067,.080,.076],[.045,.054,.099],[0,0,.108]],{
+      count:32,warp:(p,angle,row)=>{const ripple=row>=2&&row<=4?.004*Math.cos(angle*8):0;return [p[0]+Math.cos(angle)*ripple,p[1],p[2]+Math.sin(angle)*ripple];},
+    });
+    const crownLength=positions.length;roll(.049,.063,-.034,.002,.009);return finish(crownLength);
   }
   const hat=piece==='cartola'?{brim:.078,height:.140,top:.044,tilt:0}:
     piece==='chapéu de cangaceiro'?{brim:.086,height:.078,top:.046,tilt:.025}:
@@ -203,10 +289,14 @@ export function headwearSurface(data,piece){
   for(let i=0;i<slices;i++){
     const a=ring(rx,rz,base,i),b=ring(rx,rz,base,i+1),c=ring(hat.top,hat.top*rz/rx,crownTop,i+1),d=ring(hat.top,hat.top*rz/rx,crownTop,i);
     tri(a,d,b);tri(b,d,c);tri(d,[0,crownTop,centerZ],c);
+  }
+  const crownLength=positions.length;
+  for(let i=0;i<slices;i++){
+    const a=ring(rx,rz,base,i),b=ring(rx,rz,base,i+1);
     const outerA=ring(hat.brim,hat.brim*1.08,base,i,hat.tilt),outerB=ring(hat.brim,hat.brim*1.08,base,i+1,hat.tilt);
     tri(a,outerB,outerA);tri(a,b,outerB);
   }
-  return {positions:new Float32Array(positions),normals:new Float32Array(normals),anchor};
+  return finish(crownLength);
 }
 function partyNumberSurface(THREE,number){
   const positions=[],normals=[],digits=String(number).slice(-3),height=.018,width=Math.min(.035,height*.64*digits.length),digitW=width/digits.length,thickness=.0023,centerY=-.020,segments={0:[0,1,2,4,5,6],1:[2,5],2:[0,2,3,4,6],3:[0,2,3,5,6],4:[1,2,3,5],5:[0,1,3,5,6],6:[0,1,3,4,5,6],7:[0,2,5],8:[0,1,2,3,4,5,6],9:[0,1,2,3,5,6]};
@@ -643,22 +733,21 @@ if (vCitizenDirt.a > 0.05) {
       };
       const geometry=new this.THREE.BufferGeometry();geometry.setAttribute('position',new this.THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new this.THREE.Float32BufferAttribute(data.normals,3));attachCanonicalBodyPos(geometry,positions,idleBodyPos);attachWeightMorph(geometry,positions,data.normals);geometry.computeBoundingSphere();this.frames.set(key,geometry);
       const skirtCuts={};
-      for(const piece of ['saia','saia longa']){
+      for(const piece of SKIRT_PIECES){
         const surface=fittedSkirtSurface(data,piece,morphVertex),mask=surface.bodyMask,parts=splitGarmentSurface(data,mask);
         const smooth=smoothCitizenNormals(surface.positions,surface.normals,[surface.normalLinear,surface.normalQuadratic]);
         surface.normals=smooth.normals;[surface.normalLinear,surface.normalQuadratic]=smooth.derivatives;
         parts.clothes=surface.positions;parts.clothesNormals=surface.normals;skirtCuts[piece]={mask,parts,surface};
       }
-      const dressSkirt=skirtCuts.saia.surface,dressMask=new Uint8Array(CITIZEN_BODY_FACE_COUNT),dressTopMask=new Uint8Array(CITIZEN_BODY_FACE_COUNT);
-      for(let i=0;i<dressMask.length;i++){dressMask[i]=Number(Boolean(masks.camisa[i]||dressSkirt.bodyMask[i]));dressTopMask[i]=Number(Boolean(masks.camisa[i]&&!dressSkirt.bodyMask[i]));}
-      const dressBody=splitGarmentSurface(data,dressMask),dressTop=splitGarmentSurface(data,dressTopMask),dressPositions=new Float32Array(dressTop.clothes.length+dressSkirt.positions.length),dressNormals=new Float32Array(dressPositions.length),dressWeightMorph=new Float32Array(dressPositions.length),dressWeightNormalLinear=new Float32Array(dressPositions.length),dressWeightNormalQuadratic=new Float32Array(dressPositions.length),dressMorph=new Float32Array(dressPositions.length),dressNormalLinear=new Float32Array(dressPositions.length),dressNormalQuadratic=new Float32Array(dressPositions.length);
-      dressPositions.set(dressTop.clothes);dressPositions.set(dressSkirt.positions,dressTop.clothes.length);dressNormals.set(dressTop.clothesNormals);dressNormals.set(dressSkirt.normals,dressTop.clothesNormals.length);
-      const dressTopMorph=morphForFaces(dressTop.clothesFaces);
-      const dressTopSmooth=smoothCitizenNormals(dressTop.clothes,dressTop.clothesNormals,[dressTopMorph.weightNormalLinear,dressTopMorph.weightNormalQuadratic]);
-      dressWeightMorph.set(dressTopMorph.weightMorph);dressWeightNormalLinear.set(dressTopSmooth.derivatives[0]);dressWeightNormalQuadratic.set(dressTopSmooth.derivatives[1]);
-      dressMorph.set(dressTopMorph.weightMorph);dressNormalLinear.set(dressTopSmooth.derivatives[0]);dressNormalQuadratic.set(dressTopSmooth.derivatives[1]);
-      dressMorph.set(dressSkirt.morphDeltas,dressTop.clothes.length);dressNormalLinear.set(dressSkirt.normalLinear,dressTop.clothes.length);dressNormalQuadratic.set(dressSkirt.normalQuadratic,dressTop.clothes.length);
-      const dressAttrs={weightMorph:dressWeightMorph,weightNormalLinear:dressWeightNormalLinear,weightNormalQuadratic:dressWeightNormalQuadratic,skirtMorph:dressMorph,skirtNormalLinear:dressNormalLinear,skirtNormalQuadratic:dressNormalQuadratic};
+      const dressCuts={};
+      for(const piece of ['vestido','vestido solto']){
+        const surface=fittedDressSurface(data,piece,morphVertex),parts=splitGarmentSurface(data,surface.bodyMask);
+        const smooth=smoothCitizenNormals(surface.positions,surface.normals,[surface.normalLinear,surface.normalQuadratic]);
+        parts.clothes=surface.positions;parts.clothesNormals=smooth.normals;
+        const attributes={weightMorph:surface.morphDeltas,weightNormalLinear:smooth.derivatives[0],weightNormalQuadratic:smooth.derivatives[1],skirtMorph:surface.morphDeltas,skirtNormalLinear:smooth.derivatives[0],skirtNormalQuadratic:smooth.derivatives[1]};
+        dressCuts[piece]={parts,attributes};
+      }
+      dressCuts['vestido estampado']=dressCuts.vestido;
       // Different garment styles often use the same anatomical cut. Within
       // this pose, those face indices also select identical normals, morphs
       // and canonical coordinates. Share the source geometry; instance
@@ -698,8 +787,8 @@ if (vCitizenDirt.a > 0.05) {
       };
       for(const piece of RENDERED_GARMENTS){
         let parts;
-        if(piece==='saia'||piece==='saia longa')parts=skirtCuts[piece].parts;
-        else if(DRESS_PIECES.has(piece))parts={body:dressBody.body,bodyNormals:dressBody.bodyNormals,bodyFaces:dressBody.bodyFaces,clothes:dressPositions,clothesNormals:dressNormals};
+        if(SKIRT_PIECES.has(piece))parts=skirtCuts[piece].parts;
+        else if(DRESS_PIECES.has(piece))parts=dressCuts[piece].parts;
         else parts=splitGarmentSurface(data,masks[piece]);
         const idleOutfit=key==='idle:0'?null:this.outfits.get(`idle:0:${piece}`);
         const printed=PRINTED_GARMENTS.has(piece);
@@ -707,8 +796,8 @@ if (vCitizenDirt.a > 0.05) {
         const outfit = {
           body: makeGarmentGeometry(parts.body, parts.bodyNormals, {faces: parts.bodyFaces, reference: idleOutfit?.body}),
           clothes: makeGarmentGeometry(parts.clothes, parts.clothesNormals, {
-            withUV: printed || piece === 'macacão', hideBack: piece === 'camisa social',
-            attributes: DRESS_PIECES.has(piece) ? dressAttrs : null,
+            withUV: printed || piece === 'macacão' || piece === 'vestido solto', hideBack: piece === 'camisa social',
+            attributes: DRESS_PIECES.has(piece) ? dressCuts[piece].attributes : null,
             faces: SKIRT_PIECES.has(piece) ? null : parts.clothesFaces, reference: idleOutfit?.clothes
           }),
           material: garmentMaterial
@@ -719,7 +808,7 @@ if (vCitizenDirt.a > 0.05) {
           outfit.clothes.setAttribute('skirtNormalLinear',new this.THREE.Float32BufferAttribute(surface.normalLinear,3));
           outfit.clothes.setAttribute('skirtNormalQuadratic',new this.THREE.Float32BufferAttribute(surface.normalQuadratic,3));
         }
-        if(['camisa','camisa social','camisa estampada','camiseta','regata','terno','casaco','trapos'].includes(piece))for(const skirtPiece of SKIRT_PIECES){
+        if(['camisa','camisa social','camisa estampada','camiseta','regata','terno','casaco','trapos'].includes(piece))for(const skirtPiece of ['saia','saia longa']){
           const union=new Uint8Array(skirtCuts[skirtPiece].mask.length),tucked=new Uint8Array(union.length),upperMask=masks[piece];
           for(let i=0;i<union.length;i++){union[i]=Number(skirtCuts[skirtPiece].mask[i]||upperMask[i]);tucked[i]=Number(upperMask[i]&&!skirtCuts[skirtPiece].mask[i]);}
           const combined = splitGarmentSurface(data, union), top = splitGarmentSurface(data, tucked);
@@ -735,7 +824,13 @@ if (vCitizenDirt.a > 0.05) {
         this.outfits.set(`${key}:${piece}`,outfit);
         if(LOWER_PIECES.has(piece)||HAND_PIECES.has(piece))this.headwear.set(`${key}:${piece}`,outfit.clothes);
       }
-      for(const piece of HEADWEAR_PIECES){const part=headwearSurface(data,piece),anchorKey=`${key}:${piece}`;this.headwearAnchors.set(anchorKey,part.anchor);if(!this.headwear.has(`static:${piece}`)){const g=new this.THREE.BufferGeometry();g.setAttribute('position',new this.THREE.Float32BufferAttribute(part.positions,3));g.setAttribute('normal',new this.THREE.Float32BufferAttribute(part.normals,3));attachElevatedBodyPos(g,0.92);g.computeBoundingSphere();this.headwear.set(`static:${piece}`,g);}}
+      for(const piece of HEADWEAR_PIECES){
+        this.headwearAnchors.set(`${key}:${piece}`,attachment.position);
+        if(!this.headwear.has(`static:${piece}`)){
+          const part=headwearSurface(data,piece),g=new this.THREE.BufferGeometry();
+          g.setAttribute('position',new this.THREE.Float32BufferAttribute(part.positions,3));g.setAttribute('normal',new this.THREE.Float32BufferAttribute(part.normals,3));attachElevatedBodyPos(g,0.92);g.computeBoundingSphere();this.headwear.set(`static:${piece}`,g);
+        }
+      }
       if(key.startsWith('carregar:')||key.startsWith('carregar_parado:')){this.carryAnchors.set(key,carryBoxAnchor(data));if(!this.headwear.has('static:carry-box'))this.headwear.set('static:carry-box',attachElevatedBodyPos(carryBoxGeometry(this.THREE),0.55));}
       const toolKind=TOOL_CLIPS[key.split(':')[0]];
       if(toolKind){this.carryAnchors.set(key,toolAnchor(data,toolKind));if(!this.headwear.has(`static:tool:${toolKind}`))this.headwear.set(`static:tool:${toolKind}`,attachElevatedBodyPos(toolPropGeometry(this.THREE,toolKind),0.55));}
@@ -829,7 +924,7 @@ if (vCitizenDirt.a > 0.05) {
     // appearance instead of retaining every daily wardrobe-array replacement.
     if(motion.poseAppearance!==appearance){motion.poseBatches?.clear();motion.poseAppearance=appearance;}
     let poseBatch=motion.poseBatches?.get(key);if(!poseBatch){poseBatch=new Map();motion.poseBatches??=new Map();motion.poseBatches.set(key,poseBatch);}
-    let resolved=poseBatch.get(appearance);if(!resolved){const outfitKey=piece?`${key}:${piece}`:null,outfit=outfitKey?this.outfits.get(outfitKey):null,skirtOutfit=lowerSkirt?this.outfits.get(`${key}:${lowerSkirt}`):null,bodyWithSkirt=lowerSkirt?outfit?.[lowerSkirt==='saia'?'bodyWithSaia':'bodyWithSaiaLonga']:null,bodySource=bodyWithSkirt||skirtOutfit?.body||outfit?.body||this.frames.get(key),clothingSource=(lowerSkirt?outfit?.[lowerSkirt==='saia'?'clothesWithSaia':'clothesWithSaiaLonga']:null)||outfit?.clothes,combine=!!(outfit&&COMBINABLE_GARMENTS.has(piece)&&!printed&&!lowerSkirt&&this.THREE.InstancedBufferAttribute),combinedSource=combine?this.combinedCitizenSurface(bodySource,clothingSource):null,batchKey=`${piece?`${key}:${piece}:${garmentMaterial?.uuid||'shared'}${lowerSkirt?`+${lowerSkirt}`:''}`:lowerSkirt?`${key}:lower:${lowerSkirt}`:key}${combine?':combined':''}`;resolved={batchKey,outfit,bodySource,clothingSource,combinedSource};poseBatch.set(appearance,resolved);}
+    let resolved=poseBatch.get(appearance);if(!resolved){const outfitKey=piece?`${key}:${piece}`:null,outfit=outfitKey?this.outfits.get(outfitKey):null,skirtOutfit=lowerSkirt?this.outfits.get(`${key}:${lowerSkirt}`):null,bodyWithSkirt=lowerSkirt?outfit?.[lowerSkirt.includes('longa')?'bodyWithSaiaLonga':'bodyWithSaia']:null,bodySource=bodyWithSkirt||skirtOutfit?.body||outfit?.body||this.frames.get(key),clothingSource=(lowerSkirt?outfit?.[lowerSkirt.includes('longa')?'clothesWithSaiaLonga':'clothesWithSaia']:null)||outfit?.clothes,combine=!!(outfit&&COMBINABLE_GARMENTS.has(piece)&&!printed&&!lowerSkirt&&this.THREE.InstancedBufferAttribute),combinedSource=combine?this.combinedCitizenSurface(bodySource,clothingSource):null,batchKey=`${piece?`${key}:${piece}:${garmentMaterial?.uuid||'shared'}${lowerSkirt?`+${lowerSkirt}`:''}`:lowerSkirt?`${key}:lower:${lowerSkirt}`:key}${combine?':combined':''}`;resolved={batchKey,outfit,bodySource,clothingSource,combinedSource};poseBatch.set(appearance,resolved);}
     const {batchKey,outfit,bodySource,clothingSource,combinedSource}=resolved;
     let batch=this.batches.get(batchKey);if(!batch){batch={count:0,capacity:0,mesh:null,clothingMesh:null,combined:!!combinedSource};this.batches.set(batchKey,batch);}this.activeBatches.add(batch);
     if(batch.count===batch.capacity){
@@ -883,7 +978,7 @@ if (vCitizenDirt.a > 0.05) {
     }
     if(this.hair.frames.has(key)){
       if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}
-      this.hair.add(c,key,this.matrix,{fat:poseBodyShape.fat,covered:appearance.items.some(item=>HEADWEAR_PIECES.has(item.piece)),dimmed,combatFlash,outline});
+      this.hair.add(c,key,this.matrix,{fat:poseBodyShape.fat,covered:appearance.items.some(item=>HEADWEAR_PIECES.has(item.piece)&&item.piece!=='viseira'),dimmed,combatFlash,outline});
     }
     const items=appearance.items;
     motion.accessoryTransforms??=[];

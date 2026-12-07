@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup,ensureBusiness,putAtWorkCell,finishActivityRoute,totalMoney} from './helpers/city.mjs';
 import {characterMinute,canControl} from '../js/character_game.js';
-import {citizenHair} from '../js/city_hair.js';
+import {citizenHair,setCitizenHair} from '../js/city_hair.js';
 import {interactionOptions,entryRoom} from '../js/character_interactions.js';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
 import {drawPlayerActions} from '../js/character_player_ui.js';
+import {BUILDING_TYPES} from '../js/city_simulation.js';
 
 function fixture(){
   const city=setup(),shop=ensureBusiness(city,'barber');city.minute=9*60;
@@ -17,6 +18,25 @@ function fixture(){
   return {city,c,shop};
 }
 function minute(city,c){city.minute++;characterMinute(city,c);}
+
+test('current-version saves receive the missing barber catalog entry while preserving saved customization and hair',()=>{
+  const city=setup(),c=city.citizens[0];assert(setCitizenHair(c,{style:'mullet',color:'azul'}));
+  city.buildingTypes={...city.buildingTypes,market:{...city.buildingTypes.market,label:'Mercado preservado',price:98765},saved_custom:{label:'Oficina personalizada',price:12345}};
+  delete city.buildingTypes.barber;
+  Object.assign(city,{substanceSchemaVersion:6,goodsCatalogSchemaVersion:3,developmentCatalogVersion:1});
+  const graph=new CityStateGraph(),mirror=new CityStateGraph().apply(graph.encode({city})).city;
+  const catalog=mirror.buildingTypes,savedCatalog=structuredClone(catalog),originalBarber=structuredClone(BUILDING_TYPES.barber);
+  bindCityState(mirror);
+  assert.equal(mirror.buildingTypes,catalog,'restoring one new business must retain the saved catalog object');
+  assert.deepEqual(mirror.buildingTypes,{...savedCatalog,barber:originalBarber});
+  assert.deepEqual(citizenHair(mirror.society.citizen(c.id)),{style:'mullet',color:'#355cae'});
+  assert.deepEqual([mirror.substanceSchemaVersion,mirror.goodsCatalogSchemaVersion,mirror.developmentCatalogVersion],[6,3,1]);
+  assert.notEqual(catalog.barber,BUILDING_TYPES.barber);
+  catalog.barber.label='Salão preservado';catalog.barber.inputs.savedCustomInput=1;
+  const savedBarber=catalog.barber;bindCityState(mirror);
+  assert.equal(mirror.buildingTypes.barber,savedBarber);assert.equal(savedBarber.label,'Salão preservado');assert.equal(savedBarber.inputs.savedCustomInput,1);
+  assert.deepEqual(BUILDING_TYPES.barber,originalBarber,'restored catalog edits must not mutate the shared canonical business');
+});
 
 test('player selects cut and tint, reaches a chair, pays once, and retains the result after state restore',()=>{
   const {city,c,shop}=fixture(),before={...citizenHair(c)},cash=c.balance,money=totalMoney(city);

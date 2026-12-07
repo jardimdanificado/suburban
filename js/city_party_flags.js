@@ -6,6 +6,7 @@ import {ideologicalProfile,politicalPosition} from './city_ideology.js';
 import {drawFlagText} from './city_flag_text.js';
 import {gerarPaletaDeBandeira} from './paletas_bandeiras.js';
 import {ADDITIONAL_FLAG_BACKGROUNDS,drawAdditionalFlagBackground} from './city_flag_patterns.js';
+import {FLAG_COMPOSITION_LAYOUTS,flagCompositionFamilies} from './city_flag_compositions.js';
 
 export const COUNCIL_INSTITUTIONAL_FLAG=Object.freeze({foreground:'#f5e9bf',background:'#4c655c',skin:'Feature_Flower.png',pattern:1});
 const PARTY_EMBLEMS=CITY_SYMBOLS;
@@ -160,7 +161,23 @@ function chooseTextLayout(city,party,count,style,preferred=[]){
  const choices=favored.length&&city.random()<.75?favored:pool;
  return choices[Math.floor(city.random()*choices.length)];
 }
-export const PARTY_FLAG_LAYOUTS=Object.freeze(Object.entries(ICON_LAYOUTS).flatMap(([count,arrangements])=>arrangements.flatMap(arrangement=>TEXT_LAYOUTS.map(textLayout=>Object.freeze({id:`${count}-${arrangement.name}-${textLayout.id}`,count:Number(count),arrangement:arrangement.name,textLayout:textLayout.id,slots:Object.freeze(arrangement.slots.map(slot=>Object.freeze({...slot}))),iconArea:Object.freeze({...textLayout.area}),textBoxes:Object.freeze((Number(count)===0?textOnlyBoxes(textLayout.boxes):textLayout.boxes).map(box=>Object.freeze({...box})))})))));
+export const PARTY_FLAG_LAYOUTS=Object.freeze([
+ ...Object.entries(ICON_LAYOUTS).flatMap(([count,arrangements])=>arrangements.flatMap(arrangement=>TEXT_LAYOUTS.map(textLayout=>Object.freeze({id:`${count}-${arrangement.name}-${textLayout.id}`,count:Number(count),arrangement:arrangement.name,textLayout:textLayout.id,slots:Object.freeze(arrangement.slots.map(slot=>Object.freeze({...slot}))),iconArea:Object.freeze({...textLayout.area}),textBoxes:Object.freeze((Number(count)===0?textOnlyBoxes(textLayout.boxes):textLayout.boxes).map(box=>Object.freeze({...box})))})))),
+ ...FLAG_COMPOSITION_LAYOUTS
+]);
+
+function chooseCoherentLayout(city,party,style,count=null){
+ const compatible=FLAG_COMPOSITION_LAYOUTS.filter(layout=>(count==null?layout.count>0:layout.count===count)&&textLayoutCompatible({boxes:layout.textBoxes},120/76,party,layout.count));
+ if(!compatible.length)return null;
+ const families=flagCompositionFamilies(style),matched=compatible.filter(layout=>layout.families.some(family=>families.includes(family))),pool=count===0?compatible:matched.length?matched:compatible.filter(layout=>layout.families.includes('formal'));
+ if(!pool.length)return null;
+ // Prefer a clear name followed by a complete motto or a separate party number.
+ const paired=pool.filter(layout=>layout.textBoxes.length===2),named=pool.filter(layout=>layout.textBoxes.some(box=>box.kind==='name'));
+ const choices=paired.length&&city.random()<.8?paired:named.length?named:pool;
+ let total=0;const weights=choices.map(layout=>{const weight=layout.count<=1?4:layout.count===2?2:1;total+=weight;return weight;});
+ let pick=city.random()*total;for(let index=0;index<choices.length;index++){pick-=weights[index];if(pick<=0)return choices[index];}
+ return choices.at(-1);
+}
 
 export function flagContrast(a,b){
  const luminance=hex=>{const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;},x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
@@ -199,7 +216,7 @@ function layoutEmblems(city,party,layout,palette){
  const used=new Set(),detailModes=new Map(),repeatSkins=new Map();return Object.freeze(layout.slots.map((slot,index)=>{
   let skin;if(slot.repeatGroup&&repeatSkins.has(slot.repeatGroup))skin=repeatSkins.get(slot.repeatGroup);else{skin=weightedSprite(city,party,used);used.add(skin);if(slot.repeatGroup)repeatSkins.set(slot.repeatGroup,skin);}const area=layout.iconArea;
   const color=palette[3]||palette[1],shade=color,detailGroup=slot.detailGroup??index;if(!detailModes.has(detailGroup))detailModes.set(detailGroup,city.random()<.8?'detailed':'flat');
-  return Object.freeze({skin,x:area.x+slot.x*area.w,y:area.y+slot.y*area.h,w:slot.w*area.w,h:slot.h*area.h,...(slot.crop?{crop:Object.freeze({...slot.crop})}:{}),...(slot.clip?{clip:Object.freeze({x:area.x+slot.clip.x*area.w,y:area.y+slot.clip.y*area.h,w:slot.clip.w*area.w,h:slot.clip.h*area.h})}:{}),color,shade,detailMode:detailModes.get(detailGroup),backgroundMode:'transparent'});
+  return Object.freeze({skin,x:area.x+slot.x*area.w,y:area.y+slot.y*area.h,w:slot.w*area.w,h:slot.h*area.h,...(slot.mount?{mount:slot.mount}:{}),...(slot.fieldIndex!=null?{fieldIndex:slot.fieldIndex}:{}),...(slot.crop?{crop:Object.freeze({...slot.crop})}:{}),...(slot.clip?{clip:Object.freeze({x:area.x+slot.clip.x*area.w,y:area.y+slot.clip.y*area.h,w:slot.clip.w*area.w,h:slot.clip.h*area.h})}:{}),color,shade,detailMode:detailModes.get(detailGroup),backgroundMode:'transparent'});
  }));
 }
 function flagPalette(city,hue,background,foreground){
@@ -249,8 +266,9 @@ export function makePartyFlag(city,index,founders=[],party=null){
  let count=city.random()<.15&&chooseText(null,party,'name')?0:1+Math.floor(city.random()*4),backgroundStyle=PARTY_FLAG_BACKGROUND_CHOICES[Math.floor(city.random()*PARTY_FLAG_BACKGROUND_CHOICES.length)],textLayout=chooseTextLayout(city,party,count,backgroundStyle);
  if(count===0&&!textLayout.boxes.length){count=1;textLayout=chooseTextLayout(city,party,count,backgroundStyle);}
  if(count===0&&textLayout.id.endsWith('-com-fundo')&&backgroundStyle==='solid')backgroundStyle=PARTY_FLAG_BACKGROUNDS.filter(style=>style!=='solid')[Math.floor(city.random()*(PARTY_FLAG_BACKGROUNDS.length-1))];
- const arrangement=chooseFlagArrangement(city,ICON_LAYOUTS[count],backgroundStyle,count),layout=PARTY_FLAG_LAYOUTS.find(item=>item.id===`${count}-${arrangement.name}-${textLayout.id}`),emblems=layoutEmblems(city,party,layout,colors),texts=buildTexts(city,party,layout.textBoxes,colors);
- return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:Math.floor(city.random()*3),backgroundStyle,layoutId:layout.id,layoutName:arrangement.name,textLayout:layout.textLayout,colorSource:palette.colorSource,emblems,texts,politicalPosition:party?.ideology?politicalPosition(ideologicalProfile(party).economy):null});
+ const coherent=city.random()<.62?chooseCoherentLayout(city,party,backgroundStyle,count===0?0:null):null;
+ const arrangement=coherent?null:chooseFlagArrangement(city,ICON_LAYOUTS[count],backgroundStyle,count),layout=coherent||PARTY_FLAG_LAYOUTS.find(item=>item.id===`${count}-${arrangement.name}-${textLayout.id}`),emblems=layoutEmblems(city,party,layout,colors),texts=buildTexts(city,party,layout.textBoxes,colors);
+ return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:Math.floor(city.random()*3),backgroundStyle,layoutId:layout.id,layoutName:layout.arrangement,textLayout:layout.textLayout,...(layout.compositionId?{compositionId:layout.compositionId}:{}),colorSource:palette.colorSource,emblems,texts,politicalPosition:party?.ideology?politicalPosition(ideologicalProfile(party).economy):null});
 }
 export function makeMunicipalFlag(city,identity={}){
  const name=String(identity.name||'Cidade'),subject={name,short:name,slogan:String(identity.slogan||''),number:null,municipal:true};let flag;
@@ -298,10 +316,13 @@ export function makeClothingPattern(city,options={}){
  return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:Math.floor(rng.random()*3),backgroundStyle,layoutId:layout.id||`repeated-${arrangementName}`,layoutName:arrangementName,textLayout:'sem-texto',tileRepeat,colorSource:palette.colorSource,emblems,texts:Object.freeze([])});
 }
 function remapMunicipalFlag(city,flag,emblems,texts,identity){
- const count=emblems.length,textCount=texts.length,layouts=PARTY_FLAG_LAYOUTS.filter(layout=>layout.slots.length===count&&layout.textBoxes.length===textCount),fitting=layouts.filter(layout=>layout.textBoxes.every((box,index)=>textFitsBox(texts[index].value,box))),matching=fitting.filter(layout=>layout.textLayout===flag.textLayout),area=layout=>layout.textBoxes.reduce((sum,box)=>sum+box.w*box.h,0),largest=Math.max(0,...layouts.map(area)),roomiest=layouts.filter(layout=>area(layout)>=largest-1e-6),pool=matching.length?matching:fitting.length?fitting:roomiest,arrangementMatches=pool.filter(layout=>layout.arrangement===flag.layoutName),choices=arrangementMatches.length?arrangementMatches:pool,chosen=choices[Math.floor(city.random()*choices.length)];
+ const count=emblems.length,textCount=texts.length,layouts=PARTY_FLAG_LAYOUTS.filter(layout=>layout.slots.length===count&&layout.textBoxes.length===textCount),fitting=layouts.filter(layout=>layout.textBoxes.every((box,index)=>textFitsBox(texts[index].value,box))),matching=fitting.filter(layout=>layout.textLayout===flag.textLayout),area=layout=>layout.textBoxes.reduce((sum,box)=>sum+box.w*box.h,0),largest=Math.max(0,...layouts.map(area)),roomiest=layouts.filter(layout=>area(layout)>=largest-1e-6),pool=matching.length?matching:fitting.length?fitting:roomiest,arrangementMatches=pool.filter(layout=>layout.arrangement===flag.layoutName),families=flagCompositionFamilies(flag.backgroundStyle),familyMatches=pool.filter(layout=>layout.families?.some(family=>families.includes(family))),choices=arrangementMatches.length?arrangementMatches:familyMatches.length?familyMatches:pool,chosen=choices[Math.floor(city.random()*choices.length)];
  if(!chosen)return flag;
- const iconArea=chosen.iconArea,placed=Object.freeze(chosen.slots.map((slot,index)=>Object.freeze({...emblems[index],x:iconArea.x+slot.x*iconArea.w,y:iconArea.y+slot.y*iconArea.h,w:slot.w*iconArea.w,h:slot.h*iconArea.h,...(slot.clip?{clip:Object.freeze({x:iconArea.x+slot.clip.x*iconArea.w,y:iconArea.y+slot.clip.y*iconArea.h,w:slot.clip.w*iconArea.w,h:slot.clip.h*iconArea.h})}:{clip:undefined})}))),placedTexts=Object.freeze(chosen.textBoxes.map((box,index)=>Object.freeze({...box,...texts[index],x:box.x,y:box.y,w:box.w,h:box.h,rotation:box.rotation||0,color:texts[index]?.color||flag.colors?.[2]||flag.foreground})));
- return Object.freeze({...flag,layoutId:chosen.id,layoutName:chosen.arrangement,textLayout:chosen.textLayout,emblems:placed,texts:placedTexts,...(identity.name!=null?{municipalName:identity.name}:{}),...(identity.slogan!=null?{municipalSlogan:identity.slogan}:{})});
+ const iconArea=chosen.iconArea,placed=Object.freeze(chosen.slots.map((slot,index)=>Object.freeze({...emblems[index],x:iconArea.x+slot.x*iconArea.w,y:iconArea.y+slot.y*iconArea.h,w:slot.w*iconArea.w,h:slot.h*iconArea.h,mount:slot.mount,fieldIndex:slot.fieldIndex,...(slot.clip?{clip:Object.freeze({x:iconArea.x+slot.clip.x*iconArea.w,y:iconArea.y+slot.clip.y*iconArea.h,w:slot.clip.w*iconArea.w,h:slot.clip.h*iconArea.h})}:{clip:undefined})}))),placedTexts=Object.freeze(chosen.textBoxes.map((box,index)=>{
+  const {x,y,w,h,rotation,align,panel,...content}=texts[index];
+  return Object.freeze({...box,...content,rotation:box.rotation||0,color:content.color||flag.colors?.[2]||flag.foreground});
+ }));
+ return Object.freeze({...flag,layoutId:chosen.id,layoutName:chosen.arrangement,textLayout:chosen.textLayout,compositionId:chosen.compositionId,emblems:placed,texts:placedTexts,...(identity.name!=null?{municipalName:identity.name}:{}),...(identity.slogan!=null?{municipalSlogan:identity.slogan}:{})});
 }
 // Refit linked wording from old saves or identity changes without changing its content.
 export function fitFlagTextLayout(flag){
@@ -350,11 +371,11 @@ export function makeMergedPartyFlag(city,index,party,sourceFlag,destinationFlag)
  const inherited=[...sourceSymbols,...destinationSymbols].filter(emblem=>emblem?.skin&&!used.has(emblem.skin)),targetCount=2+Math.floor(city.random()*3);
  while(chosen.length<targetCount&&inherited.length){const index=Math.floor(city.random()*inherited.length),[emblem]=inherited.splice(index,1);if(used.has(emblem.skin))continue;chosen.push(emblem);used.add(emblem.skin);}
  while(chosen.length<targetCount){const skin=weightedSprite(city,party,used);if(!skin)break;used.add(skin);chosen.push({skin});}
- const count=chosen.length||1,arrangements=ICON_LAYOUTS[count]||ICON_LAYOUTS[1],arrangement=arrangements[Math.floor(city.random()*arrangements.length)],layout=PARTY_FLAG_LAYOUTS.find(item=>item.id===`${count}-${arrangement.name}-${textLayout.id}`),detailModes=new Map(),emblems=Object.freeze(layout.slots.map((slot,slotIndex)=>{
+ const count=chosen.length||1,arrangements=ICON_LAYOUTS[count]||ICON_LAYOUTS[1],arrangement=arrangements[Math.floor(city.random()*arrangements.length)],layout=(city.random()<.62?chooseCoherentLayout(city,party,backgroundStyle,count):null)||PARTY_FLAG_LAYOUTS.find(item=>item.id===`${count}-${arrangement.name}-${textLayout.id}`),detailModes=new Map(),emblems=Object.freeze(layout.slots.map((slot,slotIndex)=>{
   const source=chosen[slotIndex],detailGroup=slot.detailGroup??slotIndex;if(!detailModes.has(detailGroup))detailModes.set(detailGroup,source.detailMode||(city.random()<.8?'detailed':'flat'));
-  return Object.freeze({skin:source.skin,x:layout.iconArea.x+slot.x*layout.iconArea.w,y:layout.iconArea.y+slot.y*layout.iconArea.h,w:slot.w*layout.iconArea.w,h:slot.h*layout.iconArea.h,...(source.crop?{crop:Object.freeze({...source.crop})}:{}),...(slot.clip?{clip:Object.freeze({x:layout.iconArea.x+slot.clip.x*layout.iconArea.w,y:layout.iconArea.y+slot.clip.y*layout.iconArea.h,w:slot.clip.w*layout.iconArea.w,h:slot.clip.h*layout.iconArea.h})}:{}),color:iconColor,shade:iconColor,detailMode:detailModes.get(detailGroup),backgroundMode:'transparent'});
+  return Object.freeze({skin:source.skin,x:layout.iconArea.x+slot.x*layout.iconArea.w,y:layout.iconArea.y+slot.y*layout.iconArea.h,w:slot.w*layout.iconArea.w,h:slot.h*layout.iconArea.h,...(slot.mount?{mount:slot.mount}:{}),...(slot.fieldIndex!=null?{fieldIndex:slot.fieldIndex}:{}),...(source.crop?{crop:Object.freeze({...source.crop})}:{}),...(slot.clip?{clip:Object.freeze({x:layout.iconArea.x+slot.clip.x*layout.iconArea.w,y:layout.iconArea.y+slot.clip.y*layout.iconArea.h,w:slot.clip.w*layout.iconArea.w,h:slot.clip.h*layout.iconArea.h})}:{}),color:iconColor,shade:iconColor,detailMode:detailModes.get(detailGroup),backgroundMode:'transparent'});
  })),texts=buildTexts(city,party,layout.textBoxes,colors);
- return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:0,backgroundStyle,layoutId:layout.id,layoutName:arrangement.name,textLayout:layout.textLayout,colorSource:palette.colorSource==='merged'?'merged':'merged-palette-generator',mergedFrom:[sourceFlag?.partyId??null,destinationFlag?.partyId??null].filter(id=>id!=null),emblems,texts,politicalPosition:party?.ideology?politicalPosition(ideologicalProfile(party).economy):null});
+ return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:0,backgroundStyle,layoutId:layout.id,layoutName:layout.arrangement,textLayout:layout.textLayout,...(layout.compositionId?{compositionId:layout.compositionId}:{}),colorSource:palette.colorSource==='merged'?'merged':'merged-palette-generator',mergedFrom:[sourceFlag?.partyId??null,destinationFlag?.partyId??null].filter(id=>id!=null),emblems,texts,politicalPosition:party?.ideology?politicalPosition(ideologicalProfile(party).economy):null});
 }
 export function upgradePartyFlagPalette(city,flag){
  if(!flag)return flag;const updatePalette=flag.paletteVersion<2,updateScheme=flag.paletteVersion<3,updateDetails=(flag.detailVersion||0)<1;if(!updatePalette&&!updateScheme&&!updateDetails)return flag;
@@ -513,18 +534,48 @@ function drawFlagBackground(ctx,flag,x,y,w,h){
  }
  if(style==='dots-small'||style==='dots-large'){const columns=style==='dots-small'?9:5,rows=style==='dots-small'?5:3,r=Math.min(w,h)*(style==='dots-small'?.025:.06);for(let row=0;row<rows;row++)for(let col=0;col<columns;col++)if((row+col)%2===0)circlePath(ctx,x+(col+.5)*w/columns,y+(row+.5)*h/rows,r);return;}
 }
+function readableFlagInk(flag,preferred,background){
+ return [preferred,...(flag.colors||[]),flag.foreground,'#ffffff','#000000'].find(color=>/^#[\da-f]{6}$/i.test(color||'')&&flagContrast(color,background)>=4.5)||'#000000';
+}
+function flagMountColors(flag,emblem){
+ const background=flag.colors?.[1]||flag.foreground,ink=readableFlagInk(flag,emblem.color,background);
+ return {background,ink};
+}
+function drawFlagMount(ctx,shape,x,y,w,h,colors){
+ const path=(inset,color)=>{
+  const dx=x+w*inset,dy=y+h*inset,dw=w*(1-inset*2),dh=h*(1-inset*2);ctx.fillStyle=color;ctx.beginPath();
+  if(shape==='disc')ctx.arc(dx+dw/2,dy+dh/2,Math.min(dw,dh)/2,0,Math.PI*2);
+  else{
+   const points=shape==='shield'?[[0,0],[1,0],[1,.56],[.82,.82],[.5,1],[.18,.82],[0,.56]]:shape==='lozenge'?[[.5,0],[1,.5],[.5,1],[0,.5]]:[[.25,0],[.75,0],[1,.5],[.75,1],[.25,1],[0,.5]];
+   points.forEach(([px,py],index)=>index?ctx.lineTo(dx+px*dw,dy+py*dh):ctx.moveTo(dx+px*dw,dy+py*dh));ctx.closePath();
+  }
+  ctx.fill();
+ };
+ path(0,colors.ink);path(.045,colors.background);
+}
 export function drawPartyFlag(ctx,flag,x,y,w=60,h=38,onReady=null,options=null){
  if(!flag)return;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();drawFlagBackground(ctx,flag,x,y,w,h);
  const emblems=flag.emblems?.length?flag.emblems:flag.skin?[{skin:flag.skin,x:.3,y:.12,w:.4,h:.76}]:[];
  for(const emblem of emblems){
   const contained=patternContainsRect(flag.backgroundStyle,{x:emblem.x,y:emblem.y,w:emblem.w,h:emblem.h},w/h);
-  let knockout=contained&&flag.colors?.[1]&&flagContrast(flag.background,flag.colors[1])>=3;
+  const sealedField=emblem.fieldIndex===2&&flagCompositionFamilies(flag.backgroundStyle).includes('seal')&&inside(emblem,{x:.28,y:.24,w:.44,h:.52}),fieldIndex=sealedField?2:emblem.fieldIndex!=null&&flag.backgroundStyle==='solid'?0:null;
+  // A changed field can invalidate a saved quiet-area hint. Mount that symbol
+  // on its own readable disc instead of trusting the former field's color.
+  const mountShape=['disc','shield','lozenge','hexagon'].includes(emblem.mount)?emblem.mount:emblem.fieldIndex!=null&&fieldIndex==null?'disc':null,mount=mountShape?flagMountColors(flag,emblem):null;
+  let knockout=!mount&&fieldIndex==null&&contained&&flag.colors?.[1]&&flagContrast(flag.background,flag.colors[1])>=3;
   const textInk=flag.colors?.[2],preferredInk=flag.colors?.[3]||flag.foreground,detailed=emblem.detailMode!=='flat';
   let ink,image;
   if(knockout){ink=flag.background;image=tintedSprite(emblem.skin,ink,flag.background,true,detailed,onReady);if(!image)knockout=false;}
-  if(!knockout){ink=emblem.color===textInk?(preferredInk!==textInk?preferredInk:flag.colors?.[1]||flag.foreground):(emblem.color||preferredInk);image=tintedSprite(emblem.skin,ink,flag.background,true,detailed,onReady);}
+  if(!knockout){ink=mount?.ink||(fieldIndex!=null?readableFlagInk(flag,emblem.color,flag.colors?.[fieldIndex]||flag.background):emblem.color===textInk?(preferredInk!==textInk?preferredInk:flag.colors?.[1]||flag.foreground):(emblem.color||preferredInk));image=tintedSprite(emblem.skin,ink,flag.background,true,detailed,onReady);}
   if(!image)continue;
-  ctx.save();ctx.imageSmoothingEnabled=false;const dx=x+emblem.x*w,dy=y+emblem.y*h,dw=emblem.w*w,dh=emblem.h*h,crop=emblem.crop,sx=crop?crop.x*image.width:0,sy=crop?crop.y*image.height:0,sw=crop?crop.w*image.width:image.width,sh=crop?crop.h*image.height:image.height,scale=Math.min(dw/sw,dh/sh),drawW=sw*scale,drawH=sh*scale,drawX=dx+(dw-drawW)/2,drawY=dy+(dh-drawH)/2;if(emblem.clip){ctx.beginPath();ctx.rect(x+emblem.clip.x*w,y+emblem.clip.y*h,emblem.clip.w*w,emblem.clip.h*h);ctx.clip();}ctx.drawImage(image,sx,sy,sw,sh,drawX,drawY,drawW,drawH);ctx.restore();
+  ctx.save();ctx.imageSmoothingEnabled=false;let dx=x+emblem.x*w,dy=y+emblem.y*h,dw=emblem.w*w,dh=emblem.h*h;
+  if(emblem.clip){ctx.beginPath();ctx.rect(x+emblem.clip.x*w,y+emblem.clip.y*h,emblem.clip.w*w,emblem.clip.h*h);ctx.clip();}
+  if(mount){
+   if(mountShape==='disc'){const size=Math.min(dw,dh);dx+=(dw-size)/2;dy+=(dh-size)/2;dw=size;dh=size;}
+   drawFlagMount(ctx,mountShape,dx,dy,dw,dh,mount);
+   const inset=mountShape==='lozenge'?.3:mountShape==='shield'?.24:mountShape==='hexagon'?.23:.19;dx+=dw*inset;dy+=dh*inset;dw*=1-inset*2;dh*=1-inset*2;
+  }
+  const crop=emblem.crop,sx=crop?crop.x*image.width:0,sy=crop?crop.y*image.height:0,sw=crop?crop.w*image.width:image.width,sh=crop?crop.h*image.height:image.height,scale=Math.min(dw/sw,dh/sh),drawW=sw*scale,drawH=sh*scale,drawX=dx+(dw-drawW)/2,drawY=dy+(dh-drawH)/2;ctx.drawImage(image,sx,sy,sw,sh,drawX,drawY,drawW,drawH);ctx.restore();
  }
  const seenTexts=new Set();
  for(const original of flag.texts||[]){

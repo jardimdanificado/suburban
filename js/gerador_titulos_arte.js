@@ -132,7 +132,51 @@ const FAMILIAS = [
   },
 ];
 
+const familia = (masculinos, femininos, qualidades, complementos) => ({
+  imagens: [...masculinos.split('|').map(item => imagem(item, 'm')), ...femininos.split('|').map(item => imagem(item, 'f'))],
+  qualidades, complementos: complementos.split('|'),
+});
+FAMILIAS.push(
+  familia('Canteiro|Sulco|Pomar|Arado|Plantio|Semeio|Terreiro|Ramo|Grão|Broto',
+    'Horta|Safra|Roça|Colheita|Enxada|Sementeira|Seiva|Lavoura|Palha|Espiga',
+    [qualidade('novo', 'nova'), qualidade('fecundo', 'fecunda'), qualidade('paciente'), qualidade('maduro', 'madura'), qualidade('silencioso', 'silenciosa'), qualidade('antigo', 'antiga')],
+    'antes da colheita|sob a terra|depois do plantio|no começo das chuvas|entre raízes|ao pé da serra'),
+  familia('Alicerce|Andaime|Tijolo|Pilar|Prumo|Ladrilho|Reboco|Seixo|Chão|Patamar',
+    'Viga|Coluna|Laje|Argamassa|Obra|Escada|Fachada|Soleira|Parede|Telha',
+    [qualidade('inacabado', 'inacabada'), qualidade('antigo', 'antiga'), qualidade('novo', 'nova'), qualidade('exposto', 'exposta'), qualidade('irregular'), qualidade('partilhado', 'partilhada')],
+    'entre poeira e barro|antes da morada|ao fim da obra|sob o céu aberto|nas marcas das mãos|à espera de abrigo'),
+  familia('Retalho|Novelo|Linho|Ponto|Avesso|Vinco|Laço|Botão|Pano|Vestido',
+    'Agulha|Bainha|Fita|Estampa|Dobra|Manga|Barra|Costura|Renda|Trama',
+    [qualidade('colorido', 'colorida'), qualidade('gasto', 'gasta'), qualidade('delicado', 'delicada'), qualidade('guardado', 'guardada'), qualidade('solto', 'solta'), qualidade('inacabado', 'inacabada')],
+    'do lado de dentro|entre fios|na caixa de costura|depois da festa|à luz da janela|entre as mãos'),
+  familia('Caderno|Livro|Verso|Conto|Poema|Rascunho|Manuscrito|Registro|Bilhete|Enredo',
+    'Página|Letra|Prosa|Crônica|Fábula|Leitura|Escrita|Margem|Tinta|Palavra',
+    [qualidade('inédito', 'inédita'), qualidade('incompleto', 'incompleta'), qualidade('guardado', 'guardada'), qualidade('livre'), qualidade('anônimo', 'anônima'), qualidade('rasurado', 'rasurada')],
+    'à margem do relato|entre folhas|no canto da página|antes do ponto final|na gaveta|em voz baixa'),
+  familia('Amparo|Apoio|Zelo|Alento|Repouso|Acolhimento|Abraço|Cuidado|Leito|Gesto',
+    'Escuta|Presença|Espera|Vigília|Convalescença|Mão|Companhia|Pausa|Partilha|Visita',
+    [qualidade('próximo', 'próxima'), qualidade('silencioso', 'silenciosa'), qualidade('atento', 'atenta'), qualidade('cotidiano', 'cotidiana'), qualidade('demorado', 'demorada'), qualidade('delicado', 'delicada')],
+    'junto ao leito|entre dois silêncios|à porta de casa|durante a espera|ao alcance das mãos|depois da partida'),
+  familia('Pedal|Giro|Trajeto|Percurso|Passeio|Rastro|Passo|Guidão|Selim|Desvio',
+    'Bicicleta|Roda|Trilha|Estrada|Rota|Volta|Jornada|Passagem|Travessia|Encruzilhada',
+    [qualidade('livre'), qualidade('lento', 'lenta'), qualidade('distante'), qualidade('interrompido', 'interrompida'), qualidade('cotidiano', 'cotidiana'), qualidade('inesperado', 'inesperada')],
+    'na volta para casa|antes da curva|no fim da rua|entre ida e volta|ao nascer do dia|sem pressa'),
+  familia('Luto|Lenço|Vestígio|Nome|Retrato|Adeus|Silêncio|Cortejo|Vazio|Rito',
+    'Ausência|Despedida|Saudade|Flor|Vigília|Lembrança|Carta|Lágrima|Prece|Permanência',
+    [qualidade('guardado', 'guardada'), qualidade('demorado', 'demorada'), qualidade('quieto', 'quieta'), qualidade('íntimo', 'íntima'), qualidade('antigo', 'antiga'), qualidade('compartilhado', 'compartilhada')],
+    'depois do adeus|entre flores|na cadeira vazia|junto ao retrato|em voz baixa|ao cair da tarde'),
+  familia('Voto|Acordo|Conselho|Debate|Pacto|Direito|Mandato|Mutirão|Encontro|Testemunho',
+    'Assembleia|Urna|Faixa|Palavra|Escuta|Praça|Escolha|Partilha|Proposta|Reunião',
+    [qualidade('coletivo', 'coletiva'), qualidade('aberto', 'aberta'), qualidade('público', 'pública'), qualidade('inacabado', 'inacabada'), qualidade('plural'), qualidade('comum')],
+    'na roda da praça|entre tantas vozes|ao alcance de todos|antes da escolha|no centro da conversa|em dia de reunião'),
+  familia('Jogo|Campo|Pátio|Lance|Salto|Passeio|Compasso|Riso|Intervalo|Movimento',
+    'Bola|Roda|Brincadeira|Corrida|Dança|Pausa|Disputa|Torcida|Festa|Partida',
+    [qualidade('livre'), qualidade('leve'), qualidade('improvisado', 'improvisada'), qualidade('breve'), qualidade('compartilhado', 'compartilhada'), qualidade('inesperado', 'inesperada')],
+    'no fim da tarde|depois do trabalho|em dia de descanso|entre amigos|no pátio|antes da chuva'),
+);
+
 const escolher = (lista, random) => lista[Math.floor(Math.max(0, Math.min(0.999999999, random())) * lista.length)];
+const minuscula = valor => valor.charAt(0).toLocaleLowerCase('pt-BR') + valor.slice(1);
 
 /** Gera uma imagem poética, compartilhada pelo editor e pelas obras espontâneas. */
 export function gerarTituloArte({random = Math.random} = {}) {
@@ -150,6 +194,12 @@ export function gerarTituloArte({random = Math.random} = {}) {
     const outra = escolher(familia.imagens.filter(item => item !== principal
       && !item.texto.startsWith(`${principal.texto} `) && !principal.texto.startsWith(`${item.texto} `)), random);
     return `${principal.texto} · ${outra.texto}`;
+  }
+  if (formato >= .96) {
+    const outra = escolher(familia.imagens.filter(item => item !== principal
+      && !item.texto.startsWith(`${principal.texto} `) && !principal.texto.startsWith(`${item.texto} `)), random);
+    if (formato < .98) return `Entre ${principal.genero === 'f' ? 'a' : 'o'} ${minuscula(principal.texto)} e ${outra.genero === 'f' ? 'a' : 'o'} ${minuscula(outra.texto)}`;
+    return `${principal.texto}: ${minuscula(outra.texto)} ${escolher(familia.qualidades, random)[outra.genero]}`;
   }
   const atributo = escolher(familia.qualidades, random)[principal.genero];
   return `${principal.texto} ${atributo} ${escolher(familia.complementos, random)}`;

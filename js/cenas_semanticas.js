@@ -7,6 +7,24 @@ const quadro = (contexto, sujeitos, acoes) => ({contexto, sujeitos, acoes});
 
 const QUADROS = {
   politica: [
+    quadro('vida_partidaria', ['Os filiados', 'A direção partidária', 'Os organizadores do partido'], [
+      acao(['examinar', 'discutir'], ['as propostas dos filiados', 'as regras da convenção', 'as prioridades do partido']),
+      acao(['organizar', 'preparar'], ['as assembleias partidárias', 'as reuniões de filiação', 'os encontros de campanha'], ['', 'na sede partidária']),
+      acao(['registrar', 'conferir'], ['as inscrições dos candidatos', 'as atas da convenção', 'as contribuições dos filiados']),
+      acao(['distribuir', 'recolher'], ['os panfletos', 'as bandeiras de campanha', 'as faixas do partido']),
+    ]),
+    quadro('audiencia_publica', ['Os participantes da audiência', 'Os representantes locais', 'Os moradores inscritos'], [
+      acao(['apresentar', 'explicar'], ['as demandas da vizinhança', 'os pedidos de melhoria', 'as dificuldades de acesso']),
+      acao(['examinar', 'comparar'], ['as alternativas de atendimento', 'as propostas de orçamento', 'as prioridades apresentadas'], ['', 'durante a audiência']),
+      acao(['formular', 'registrar'], ['as perguntas', 'as sugestões de mudança', 'os pedidos de informação']),
+      acao(['discutir', 'avaliar'], ['o destino dos recursos', 'a distribuição das obras', 'os critérios de prioridade']),
+    ]),
+    quadro('atividade_legislativa', ['Os vereadores', 'A comissão legislativa', 'Os assessores da câmara'], [
+      acao(['examinar', 'revisar'], ['os projetos de lei', 'as emendas ao orçamento', 'os pareceres das comissões']),
+      acao(['preparar', 'organizar'], ['as pautas de votação', 'os registros da sessão', 'os relatórios de fiscalização'], ['', 'na câmara municipal']),
+      acao(['discutir', 'avaliar'], ['as despesas propostas', 'as regras de contratação', 'os critérios de tributação']),
+      acao(['publicar', 'divulgar'], ['os resultados das votações', 'os textos aprovados', 'as datas das sessões']),
+    ]),
     quadro('debate', ['O conselho municipal', 'Os vereadores', 'Os representantes do bairro'], [
       acao(['discutir', 'analisar'], ['o orçamento', 'a proposta', 'o projeto'], ['', 'durante a reunião']),
       acao(['revisar'], ['as prioridades', 'as regras', 'as contas'], ['', 'com a comunidade']),
@@ -41,6 +59,24 @@ const QUADROS = {
     ]),
   ],
   cidade: [
+    quadro('coleta_urbana', ['Os coletores', 'A equipe de recolhimento', 'Os trabalhadores da coleta'], [
+      acao(['recolher', 'transportar'], ['os sacos de resíduos', 'as caixas descartadas', 'os materiais separados']),
+      acao(['conferir', 'registrar'], ['os pontos de coleta', 'as cargas recolhidas', 'os percursos de recolhimento'], ['', 'durante o serviço']),
+      acao(['lavar', 'higienizar'], ['os recipientes de coleta', 'os carrinhos de transporte', 'as ferramentas de recolhimento']),
+      acao(['organizar', 'planejar'], ['as viagens de coleta', 'a separação das cargas', 'os horários de recolhimento']),
+    ]),
+    quadro('passagens_elevadas', ['Os construtores', 'A equipe de manutenção', 'Os técnicos de obras'], [
+      acao(['inspecionar', 'verificar'], ['os apoios das passarelas', 'os corrimãos das escadas', 'as ligações entre edifícios']),
+      acao(['reparar', 'reforçar'], ['os pisos das passagens', 'os guarda-corpos', 'os degraus de acesso'], ['', 'nas passarelas']),
+      acao(['examinar', 'medir'], ['a largura das travessias', 'a altura dos apoios', 'a distância entre os acessos']),
+      acao(['organizar', 'sinalizar'], ['os caminhos de pedestres', 'as áreas de reparo', 'os acessos provisórios']),
+    ]),
+    quadro('espacos_internos', ['Os responsáveis pelo prédio', 'A equipe de conservação', 'Os funcionários do edifício'], [
+      acao(['inspecionar', 'verificar'], ['as portas de acesso', 'as escadas internas', 'os corredores de circulação']),
+      acao(['limpar', 'lavar'], ['os pisos dos corredores', 'os patamares das escadas', 'as áreas de entrada'], ['', 'no edifício']),
+      acao(['organizar', 'conferir'], ['as placas dos cômodos', 'os avisos aos visitantes', 'os mapas dos andares']),
+      acao(['reparar', 'ajustar'], ['os trincos das portas', 'as dobradiças das janelas', 'os rodapés dos corredores']),
+    ]),
     quadro('manutencao', ['A prefeitura', 'A equipe de manutenção', 'Os trabalhadores'], [
       acao(['reformar', 'recuperar'], ['a praça', 'a calçada', 'as ruas'], ['', 'no bairro']),
       acao(['consertar'], ['os bancos', 'as lamparinas'], ['', 'na praça']),
@@ -75,6 +111,24 @@ const QUADROS = {
     ]),
   ],
   trabalho: [
+    quadro('montagem_veiculos', ['Os montadores', 'A equipe de montagem', 'Os operários da fábrica'], [
+      acao(['separar', 'conferir'], ['os quadros de bicicleta', 'os conjuntos de rodas', 'as peças do lote']),
+      acao(['montar', 'ajustar'], ['os guidões', 'os eixos das rodas', 'os conjuntos de direção'], ['', 'na fábrica']),
+      acao(['inspecionar', 'testar'], ['os freios das bicicletas', 'as fixações dos selins', 'os mecanismos de transmissão']),
+      acao(['registrar', 'identificar'], ['os lotes de montagem', 'as peças utilizadas', 'os fabricantes dos componentes']),
+    ]),
+    quadro('ferraria', ['Os ferreiros', 'Os auxiliares da ferraria', 'A equipe metalúrgica'], [
+      acao(['aquecer', 'forjar'], ['as barras de ferro', 'as ferragens', 'as ferramentas de corte']),
+      acao(['moldar', 'preparar'], ['as peças de metal', 'os suportes de ferro', 'os encaixes metálicos'], ['', 'na ferraria']),
+      acao(['examinar', 'verificar'], ['os moldes', 'as dimensões das peças', 'as junções de metal']),
+      acao(['separar', 'reaproveitar'], ['as sobras de ferro', 'as aparas metálicas', 'os fragmentos de metal']),
+    ]),
+    quadro('rotina_profissional', ['Os funcionários', 'Os trabalhadores contratados', 'Os responsáveis pela equipe'], [
+      acao(['conferir', 'registrar'], ['as horas trabalhadas', 'os pagamentos de salário', 'os turnos cumpridos']),
+      acao(['examinar', 'discutir'], ['as escalas de trabalho', 'os pedidos de folga', 'as mudanças de turno'], ['', 'na empresa']),
+      acao(['organizar', 'planejar'], ['as pausas da equipe', 'os horários de entrada', 'a divisão das tarefas']),
+      acao(['comparar', 'avaliar'], ['as propostas de emprego', 'as condições de contratação', 'as remunerações oferecidas']),
+    ]),
     quadro('equipe', ['Os trabalhadores', 'A equipe', 'Os funcionários'], [
       acao(['organizar'], ['as tarefas', 'o trabalho', 'os horários']),
       acao(['revisar'], ['o planejamento', 'as metas', 'os prazos']),
@@ -110,6 +164,24 @@ const QUADROS = {
     ]),
   ],
   economia: [
+    quadro('cunhagem', ['Os trabalhadores da casa da moeda', 'Os responsáveis pela cunhagem', 'A equipe da casa da moeda'], [
+      acao(['conferir', 'pesar'], ['os discos de metal', 'as reservas de matéria-prima', 'os lotes de moedas']),
+      acao(['preparar', 'inspecionar'], ['os moldes de cunhagem', 'as matrizes', 'os instrumentos de pesagem'], ['', 'na casa da moeda']),
+      acao(['registrar', 'contabilizar'], ['as moedas produzidas', 'as remessas ao tesouro', 'as quantidades de metal']),
+      acao(['examinar', 'comparar'], ['as marcas das moedas', 'os registros de emissão', 'os pesos dos lotes']),
+    ]),
+    quadro('comercio_portuario', ['Os agentes do porto', 'Os comerciantes do cais', 'Os responsáveis pelas encomendas'], [
+      acao(['conferir', 'registrar'], ['as mercadorias importadas', 'os carregamentos de saída', 'as encomendas externas']),
+      acao(['comparar', 'avaliar'], ['as cotações de compra', 'os custos de transporte', 'as condições de fornecimento'], ['', 'no porto']),
+      acao(['organizar', 'preparar'], ['as remessas de produtos', 'os documentos de embarque', 'os lotes de exportação']),
+      acao(['examinar', 'revisar'], ['os pedidos dos compradores', 'as quantidades encomendadas', 'os prazos de entrega']),
+    ]),
+    quadro('contabilidade_empresarial', ['Os contadores', 'Os responsáveis pelo negócio', 'Os administradores da empresa'], [
+      acao(['registrar', 'contabilizar'], ['os salários pagos', 'os aluguéis do estabelecimento', 'as compras de insumos']),
+      acao(['calcular', 'comparar'], ['as margens de venda', 'os custos de cada lote', 'as receitas do período'], ['', 'no escritório']),
+      acao(['examinar', 'revisar'], ['os registros de estoque', 'os pagamentos pendentes', 'os comprovantes de despesa']),
+      acao(['organizar', 'preparar'], ['os balanços da empresa', 'os relatórios de produção', 'os demonstrativos de despesas']),
+    ]),
     quadro('comercio', ['Os comerciantes', 'A cooperativa', 'O mercado do bairro'], [
       acao(['revisar'], ['os preços', 'os custos', 'os pedidos']),
       acao(['organizar'], ['o estoque', 'as entregas', 'as compras']),
@@ -147,6 +219,24 @@ const QUADROS = {
     ]),
   ],
   moradia: [
+    quadro('hospedagem', ['Os funcionários da hospedaria', 'A equipe de hospedagem', 'Os responsáveis pela pousada'], [
+      acao(['preparar', 'organizar'], ['os quartos de hóspedes', 'as camas', 'os espaços de descanso']),
+      acao(['lavar', 'trocar'], ['os lençóis', 'as fronhas', 'as toalhas de banho'], ['', 'na hospedaria']),
+      acao(['conferir', 'registrar'], ['as reservas de quartos', 'as entradas dos hóspedes', 'os pagamentos das diárias']),
+      acao(['apresentar', 'explicar'], ['as regras da hospedagem', 'os horários de entrada', 'as condições de permanência']),
+    ]),
+    quadro('moradia_compartilhada', ['Os companheiros de moradia', 'Os moradores da casa', 'As pessoas da residência'], [
+      acao(['discutir', 'combinar'], ['a divisão do aluguel', 'os horários de descanso', 'o uso da cozinha']),
+      acao(['organizar', 'planejar'], ['a limpeza dos cômodos', 'as compras da casa', 'a distribuição dos móveis'], ['', 'em casa']),
+      acao(['conferir', 'comparar'], ['as contas da residência', 'as despesas compartilhadas', 'os valores do aluguel']),
+      acao(['revisar', 'ajustar'], ['os acordos de convivência', 'as escalas de limpeza', 'os planos de mudança']),
+    ]),
+    quadro('mobilia_domestica', ['Os moradores', 'As famílias', 'Os responsáveis pela casa'], [
+      acao(['escolher', 'comparar'], ['as mesas', 'os armários', 'as camas de madeira']),
+      acao(['medir', 'verificar'], ['as dimensões dos cômodos', 'a largura das portas', 'a altura das prateleiras'], ['', 'na residência']),
+      acao(['organizar', 'rearrumar'], ['as cadeiras', 'os bancos', 'os móveis do quarto']),
+      acao(['limpar', 'conservar'], ['os tampos de madeira', 'as superfícies dos móveis', 'os estofados']),
+    ]),
     quadro('reforma', ['Os moradores', 'A equipe de obras', 'Os pedreiros'], [
       acao(['reformar'], ['a casa', 'o telhado', 'a cozinha']),
       acao(['consertar'], ['o portão', 'as janelas', 'o encanamento']),
@@ -182,6 +272,24 @@ const QUADROS = {
     ]),
   ],
   familia: [
+    quadro('chegada_crianca', ['Os responsáveis pelo bebê', 'Os familiares', 'Os pais da criança'], [
+      acao(['preparar', 'organizar'], ['as roupas do bebê', 'o espaço de descanso', 'os horários de cuidado']),
+      acao(['lavar', 'separar'], ['as mantas', 'os panos de cuidado', 'as peças de roupa'], ['', 'em casa']),
+      acao(['acompanhar', 'observar'], ['o crescimento da criança', 'os primeiros passos', 'as mudanças na rotina']),
+      acao(['dividir', 'combinar'], ['as tarefas de cuidado', 'os turnos de descanso', 'as visitas dos parentes']),
+    ]),
+    quadro('apoio_no_luto', ['Os familiares', 'Os amigos próximos', 'As pessoas da família'], [
+      acao(['compartilhar', 'relembrar'], ['as histórias da pessoa falecida', 'os momentos de convivência', 'as lembranças do convívio']),
+      acao(['preparar', 'organizar'], ['a homenagem', 'o encontro de despedida', 'a visita aos parentes'], ['', 'durante o luto']),
+      acao(['oferecer', 'combinar'], ['a ajuda com as refeições', 'o acompanhamento dos parentes', 'o apoio nas tarefas da casa']),
+      acao(['guardar', 'preservar'], ['as cartas da família', 'os objetos de lembrança', 'os retratos da pessoa falecida']),
+    ]),
+    quadro('cuidado_compartilhado', ['Os responsáveis pelas crianças', 'Os parentes', 'Os cuidadores da família'], [
+      acao(['planejar', 'combinar'], ['os horários de acompanhamento', 'as refeições das crianças', 'as atividades em família']),
+      acao(['preparar', 'organizar'], ['as roupas para o passeio', 'os materiais de estudo', 'os objetos de uso diário'], ['', 'na residência']),
+      acao(['observar', 'acompanhar'], ['as brincadeiras', 'a aprendizagem das crianças', 'os hábitos de descanso']),
+      acao(['discutir', 'revisar'], ['as necessidades dos dependentes', 'a divisão dos cuidados', 'as despesas de alimentação']),
+    ]),
     quadro('rotina', ['A família', 'Os pais', 'Os responsáveis'], [
       acao(['organizar'], ['a rotina', 'os horários', 'as tarefas da casa']),
       acao(['preparar'], ['o almoço', 'o jantar', 'o café da manhã']),
@@ -217,6 +325,24 @@ const QUADROS = {
     ]),
   ],
   alimentacao: [
+    quadro('preparo_pescado', ['Os cozinheiros', 'Os auxiliares da cozinha', 'Os preparadores de pescado'], [
+      acao(['limpar', 'temperar'], ['os filés de peixe', 'as postas', 'o pescado']),
+      acao(['separar', 'pesar'], ['as porções de peixe', 'os ingredientes do caldo', 'os acompanhamentos'], ['', 'na cozinha']),
+      acao(['preparar', 'servir'], ['a moqueca', 'o peixe assado', 'o ensopado de peixe']),
+      acao(['lavar', 'higienizar'], ['as facas de preparo', 'as tábuas da cozinha', 'os recipientes do pescado']),
+    ]),
+    quadro('moagem', ['Os moleiros', 'Os trabalhadores do moinho', 'A equipe de moagem'], [
+      acao(['separar', 'pesar'], ['os grãos de trigo', 'as sacas de milho', 'os lotes de grãos']),
+      acao(['peneirar', 'ensacar'], ['a farinha de trigo', 'a farinha de milho', 'o farelo'], ['', 'no moinho']),
+      acao(['examinar', 'inspecionar'], ['as mós', 'as peneiras', 'os recipientes de moagem']),
+      acao(['conferir', 'registrar'], ['as quantidades moídas', 'as sacas de farinha', 'os lotes destinados à padaria']),
+    ]),
+    quadro('refeitorio_popular', ['As cozinheiras do refeitório', 'A equipe do refeitório popular', 'Os auxiliares do refeitório'], [
+      acao(['preparar', 'servir'], ['o arroz', 'o feijão', 'os legumes cozidos']),
+      acao(['organizar', 'distribuir'], ['as porções do almoço', 'os pratos', 'as marmitas'], ['', 'no refeitório']),
+      acao(['conferir', 'registrar'], ['os ingredientes disponíveis', 'as refeições servidas', 'as quantidades de alimento']),
+      acao(['limpar', 'higienizar'], ['as mesas do refeitório', 'os utensílios de servir', 'as bancadas de preparo']),
+    ]),
     quadro('cozinha', ['Os cozinheiros', 'A equipe de alimentação', 'A família'], [
       acao(['preparar'], ['o almoço', 'a sopa', 'a refeição'], ['', 'na cozinha']),
       acao(['lavar'], ['as verduras', 'os legumes', 'as frutas']),
@@ -250,6 +376,24 @@ const QUADROS = {
     ]),
   ],
   saude: [
+    quadro('acolhimento_hospitalar', ['Os enfermeiros', 'A equipe do hospital', 'Os profissionais de saúde'], [
+      acao(['receber', 'acompanhar'], ['os pacientes', 'os acompanhantes', 'os moradores em atendimento']),
+      acao(['examinar', 'verificar'], ['os ferimentos', 'as condições de saúde', 'os sinais de recuperação'], ['', 'no hospital']),
+      acao(['preparar', 'organizar'], ['os materiais de curativo', 'as salas de atendimento', 'os instrumentos de cuidado']),
+      acao(['registrar', 'revisar'], ['as observações do atendimento', 'os horários dos cuidados', 'os pedidos de acompanhamento']),
+    ]),
+    quadro('higiene_pessoal', ['Os moradores', 'As famílias', 'Os responsáveis pelo cuidado'], [
+      acao(['lavar', 'higienizar'], ['as mãos', 'os utensílios de uso pessoal', 'os recipientes de água']),
+      acao(['separar', 'guardar'], ['as toalhas limpas', 'os panos de banho', 'as roupas de uso pessoal'], ['', 'em casa']),
+      acao(['organizar', 'planejar'], ['os horários de banho', 'a lavagem das roupas', 'a limpeza dos recipientes']),
+      acao(['verificar', 'repor'], ['a água para higiene', 'o sabão', 'os materiais de limpeza pessoal']),
+    ]),
+    quadro('preparo_medicinal', ['Os farmacêuticos', 'A equipe da farmácia', 'Os preparadores de remédios'], [
+      acao(['separar', 'conferir'], ['as ervas medicinais', 'os frascos de preparo', 'as matérias-primas dos remédios']),
+      acao(['lavar', 'higienizar'], ['os pilões', 'os recipientes de mistura', 'as bancadas da farmácia'], ['', 'na farmácia']),
+      acao(['pesar', 'registrar'], ['as quantidades de ervas', 'as porções preparadas', 'os lotes de remédio']),
+      acao(['examinar', 'verificar'], ['as instruções de uso', 'as datas de preparo', 'as condições de armazenamento']),
+    ]),
     quadro('atendimento', ['A equipe de saúde', 'Os médicos', 'Os enfermeiros'], [
       acao(['atender'], ['os pacientes', 'as famílias', 'os moradores'], ['', 'no posto de saúde']),
       acao(['avaliar'], ['os sintomas', 'os exames', 'as condições dos pacientes']),
@@ -281,6 +425,24 @@ const QUADROS = {
     ]),
   ],
   mobilidade: [
+    quadro('frete_local', ['Os carregadores', 'A equipe de fretes', 'Os transportadores'], [
+      acao(['separar', 'conferir'], ['as encomendas do bairro', 'os volumes de carga', 'os endereços de entrega']),
+      acao(['carregar', 'descarregar'], ['os carrinhos de carga', 'as bicicletas de carga', 'as caixas de mercadorias'], ['', 'no depósito']),
+      acao(['organizar', 'planejar'], ['as rotas de entrega', 'a sequência de visitas', 'os percursos de transporte']),
+      acao(['registrar', 'confirmar'], ['as entregas concluídas', 'os volumes recebidos', 'os pedidos de transporte']),
+    ]),
+    quadro('aluguel_bicicletas', ['Os atendentes do aluguel', 'A equipe da bicicletaria', 'Os responsáveis pelas bicicletas'], [
+      acao(['conferir', 'registrar'], ['as retiradas de bicicletas', 'as devoluções', 'os horários de aluguel']),
+      acao(['verificar', 'inspecionar'], ['os pneus', 'os freios', 'os ajustes dos selins'], ['', 'na bicicletaria']),
+      acao(['explicar', 'apresentar'], ['as regras do aluguel', 'os cuidados com a bicicleta', 'as condições de devolução']),
+      acao(['organizar', 'limpar'], ['as bicicletas devolvidas', 'os suportes de estacionamento', 'as áreas de retirada']),
+    ]),
+    quadro('construcao_naval', ['Os carpinteiros navais', 'Os trabalhadores do estaleiro', 'A equipe de construção naval'], [
+      acao(['montar', 'ajustar'], ['os cascos', 'os mastros', 'as estruturas de madeira']),
+      acao(['preparar', 'inspecionar'], ['as velas', 'as cordas de amarração', 'as ferragens navais'], ['', 'no estaleiro']),
+      acao(['examinar', 'verificar'], ['as junções do casco', 'as fixações dos mastros', 'as bordas da embarcação']),
+      acao(['separar', 'registrar'], ['as tábuas utilizadas', 'as peças de reposição', 'os componentes do barco']),
+    ]),
     quadro('transporte', ['A prefeitura', 'A empresa de transporte', 'A equipe de transporte'], [
       acao(['revisar'], ['os horários', 'as linhas', 'os itinerários']),
       acao(['ampliar'], ['a frota', 'o atendimento', 'as linhas de ônibus']),
@@ -314,6 +476,24 @@ const QUADROS = {
     ]),
   ],
   educacao_cultura: [
+    quadro('encadernacao', ['Os encadernadores', 'A equipe da editora', 'Os artesãos do papel'], [
+      acao(['dobrar', 'recortar'], ['as folhas de papel', 'as capas', 'os cadernos de impressão']),
+      acao(['costurar', 'prensar'], ['as lombadas', 'os conjuntos de páginas', 'os cadernos do livro'], ['', 'na editora']),
+      acao(['examinar', 'conferir'], ['a ordem das páginas', 'as margens do texto', 'os títulos impressos']),
+      acao(['separar', 'organizar'], ['os exemplares', 'as edições', 'os lotes de publicação']),
+    ]),
+    quadro('criacao_literaria', ['Os escritores', 'Os autores locais', 'Os participantes da oficina de escrita'], [
+      acao(['escrever', 'revisar'], ['os contos', 'as crônicas', 'os poemas']),
+      acao(['descrever', 'imaginar'], ['os encontros da história', 'as paisagens do bairro', 'os personagens da narrativa'], ['', 'durante a oficina']),
+      acao(['comparar', 'discutir'], ['os estilos de escrita', 'os títulos dos textos', 'as escolhas de palavras']),
+      acao(['organizar', 'apresentar'], ['as leituras dos textos', 'as rodas de poesia', 'os encontros com leitores']),
+    ]),
+    quadro('bastidores_teatro', ['Os atores', 'A equipe do teatro', 'Os participantes do grupo teatral'], [
+      acao(['ensaiar', 'revisar'], ['as falas', 'as entradas em cena', 'os movimentos do espetáculo']),
+      acao(['preparar', 'organizar'], ['os figurinos', 'os adereços', 'os objetos de cena'], ['', 'no teatro']),
+      acao(['examinar', 'ajustar'], ['as cortinas', 'os suportes do cenário', 'as marcações do palco']),
+      acao(['discutir', 'planejar'], ['a sequência dos atos', 'os intervalos da apresentação', 'as leituras do roteiro']),
+    ]),
     quadro('leitura', ['Os estudantes', 'Os leitores', 'Os moradores'], [
       acao(['escolher'], ['os livros', 'as histórias', 'os textos'], ['', 'na biblioteca']),
       acao(['ler'], ['o livro', 'as histórias', 'os poemas']),
@@ -345,6 +525,24 @@ const QUADROS = {
     ]),
   ],
   seguranca_justica: [
+    quadro('audiencia_judicial', ['Os advogados', 'Os representantes das partes', 'A equipe jurídica'], [
+      acao(['examinar', 'comparar'], ['os depoimentos', 'as provas apresentadas', 'os registros da investigação']),
+      acao(['preparar', 'organizar'], ['os argumentos da defesa', 'as perguntas às testemunhas', 'os documentos do processo'], ['', 'no tribunal']),
+      acao(['apresentar', 'discutir'], ['os pedidos das partes', 'as contestações', 'os termos da decisão']),
+      acao(['conferir', 'registrar'], ['as datas das audiências', 'as notificações do processo', 'os pedidos de recurso']),
+    ]),
+    quadro('restituicao_bens', ['Os agentes responsáveis', 'Os funcionários da delegacia', 'A equipe de restituição'], [
+      acao(['examinar', 'conferir'], ['os registros de propriedade', 'os comprovantes de compra', 'os documentos dos bens']),
+      acao(['identificar', 'registrar'], ['as bicicletas recuperadas', 'os objetos apreendidos', 'os pertences dos moradores'], ['', 'na delegacia']),
+      acao(['preparar', 'organizar'], ['as devoluções aos proprietários', 'os termos de recebimento', 'as entregas de bens']),
+      acao(['explicar', 'apresentar'], ['as etapas da devolução', 'os critérios de identificação', 'as condições de retirada']),
+    ]),
+    quadro('cuidados_custodia', ['Os funcionários da cadeia', 'Os responsáveis pela custódia', 'A equipe de atendimento da cadeia'], [
+      acao(['preparar', 'distribuir'], ['as refeições', 'a água potável', 'os materiais de higiene']),
+      acao(['inspecionar', 'limpar'], ['os espaços de permanência', 'os recipientes de água', 'as áreas de banho'], ['', 'na cadeia']),
+      acao(['conferir', 'registrar'], ['os atendimentos de saúde', 'as necessidades dos presos', 'as entregas de alimentação']),
+      acao(['organizar', 'acompanhar'], ['os deslocamentos internos', 'as rotinas de cuidado', 'os horários de descanso']),
+    ]),
     quadro('prevencao', ['A guarda municipal', 'Os agentes', 'A equipe de segurança'], [
       acao(['orientar'], ['os moradores', 'os comerciantes', 'os visitantes']),
       acao(['acompanhar'], ['a movimentação', 'os eventos', 'a entrada da biblioteca']),
@@ -378,6 +576,24 @@ const QUADROS = {
     ]),
   ],
   meio_ambiente: [
+    quadro('triagem_residuos', ['Os trabalhadores da reciclagem', 'A equipe de triagem', 'Os separadores de materiais'], [
+      acao(['separar', 'classificar'], ['os cacos de vidro', 'as aparas de papel', 'os fragmentos de metal']),
+      acao(['pesar', 'registrar'], ['as cargas de resíduos', 'os lotes reaproveitáveis', 'as quantidades de material'], ['', 'no pátio de triagem']),
+      acao(['lavar', 'higienizar'], ['os recipientes reutilizáveis', 'os utensílios de separação', 'as caixas de armazenamento']),
+      acao(['organizar', 'preparar'], ['as remessas de vidro', 'os fardos de papel', 'os lotes de metal']),
+    ]),
+    quadro('abastecimento_agua', ['Os trabalhadores do abastecimento', 'A equipe da rede de água', 'Os técnicos de saneamento'], [
+      acao(['inspecionar', 'verificar'], ['as tubulações de água', 'os recipientes de distribuição', 'as válvulas da rede']),
+      acao(['limpar', 'lavar'], ['os reservatórios de água', 'os filtros', 'os recipientes de coleta'], ['', 'na estação de abastecimento']),
+      acao(['conferir', 'registrar'], ['os volumes distribuídos', 'os níveis de armazenamento', 'as interrupções do fornecimento']),
+      acao(['reparar', 'substituir'], ['as conexões danificadas', 'as torneiras', 'os trechos de tubulação']),
+    ]),
+    quadro('manejo_arvores', ['Os trabalhadores da jardinagem', 'A equipe de manejo', 'Os cuidadores das áreas verdes'], [
+      acao(['examinar', 'inspecionar'], ['os galhos das árvores', 'as copas', 'os pontos de poda']),
+      acao(['recolher', 'transportar'], ['os troncos cortados', 'as folhas da poda', 'as aparas de vegetação'], ['', 'no parque']),
+      acao(['organizar', 'preparar'], ['o replantio das mudas', 'a proteção dos canteiros', 'os cuidados com o solo']),
+      acao(['verificar', 'acompanhar'], ['o crescimento das árvores', 'a umidade da terra', 'a recuperação da vegetação']),
+    ]),
     quadro('plantio', ['Os moradores', 'A equipe de jardinagem', 'Os voluntários'], [
       acao(['plantar'], ['as árvores', 'as mudas', 'as flores'], ['', 'no bairro']),
       acao(['regar'], ['as mudas', 'os canteiros', 'as plantas']),
@@ -413,6 +629,24 @@ const QUADROS = {
     ]),
   ],
   substancias: [
+    quadro('producao_bebidas', ['Os produtores de bebidas', 'Os trabalhadores da cervejaria', 'A equipe de produção de bebidas'], [
+      acao(['separar', 'pesar'], ['os grãos de cevada', 'as porções de lúpulo', 'os ingredientes do lote']),
+      acao(['lavar', 'higienizar'], ['os tonéis', 'os recipientes de preparo', 'as garrafas'], ['', 'na cervejaria']),
+      acao(['examinar', 'acompanhar'], ['a fermentação', 'os lotes em preparo', 'as condições dos recipientes']),
+      acao(['conferir', 'registrar'], ['as datas de produção', 'as quantidades engarrafadas', 'os lotes de bebida']),
+    ]),
+    quadro('cultivo_tabaco', ['Os cultivadores de tabaco', 'Os trabalhadores da lavoura', 'A equipe de cultivo'], [
+      acao(['selecionar', 'separar'], ['as folhas de tabaco', 'as sementes', 'as mudas']),
+      acao(['preparar', 'organizar'], ['os canteiros de tabaco', 'as áreas de secagem', 'os lotes colhidos'], ['', 'na propriedade rural']),
+      acao(['examinar', 'acompanhar'], ['o crescimento das mudas', 'as condições da lavoura', 'a secagem das folhas']),
+      acao(['conferir', 'registrar'], ['as quantidades colhidas', 'as datas de plantio', 'as remessas de folhas']),
+    ]),
+    quadro('comercio_regulado', ['Os comerciantes de bebidas', 'Os responsáveis pelo estabelecimento', 'Os atendentes do comércio'], [
+      acao(['examinar', 'conferir'], ['as licenças de venda', 'as regras do comércio', 'as condições de armazenamento']),
+      acao(['organizar', 'identificar'], ['os lotes de bebidas', 'as embalagens de tabaco', 'os produtos expostos'], ['', 'no estabelecimento']),
+      acao(['explicar', 'apresentar'], ['as restrições de venda', 'as informações dos rótulos', 'as regras de atendimento']),
+      acao(['registrar', 'contabilizar'], ['as compras de mercadoria', 'as vendas do período', 'as quantidades em estoque']),
+    ]),
     quadro('orientacao', ['A equipe de saúde', 'Os agentes de saúde', 'O posto de saúde'], [
       acao(['orientar'], ['os jovens', 'as famílias', 'os moradores']),
       acao(['organizar'], ['a conversa', 'a oficina', 'a campanha de prevenção']),
@@ -444,6 +678,24 @@ const QUADROS = {
     ]),
   ],
   moda: [
+    quadro('barbearia', ['Os barbeiros', 'A equipe da barbearia', 'Os profissionais do salão'], [
+      acao(['preparar', 'higienizar'], ['as tesouras', 'os pentes', 'os instrumentos de corte']),
+      acao(['examinar', 'comparar'], ['os estilos de cabelo', 'os formatos de corte', 'as referências do cliente'], ['', 'na barbearia']),
+      acao(['aparar', 'pentear'], ['os cabelos', 'as franjas', 'os fios da barba']),
+      acao(['organizar', 'conferir'], ['os horários de atendimento', 'os pedidos dos clientes', 'os materiais de cuidado']),
+    ]),
+    quadro('joalheria_artesanal', ['Os artesãos de joias', 'As joalheiras', 'A equipe do ateliê'], [
+      acao(['desenhar', 'modelar'], ['os anéis', 'os pingentes', 'os braceletes']),
+      acao(['polir', 'lustrar'], ['as peças de metal', 'os adornos', 'as superfícies das joias'], ['', 'no ateliê']),
+      acao(['examinar', 'ajustar'], ['os fechos', 'as argolas', 'os encaixes dos adornos']),
+      acao(['separar', 'organizar'], ['os fios metálicos', 'as pequenas ferramentas', 'os materiais de acabamento']),
+    ]),
+    quadro('reparo_vestuario', ['As costureiras', 'Os alfaiates', 'Os responsáveis pelos consertos'], [
+      acao(['examinar', 'conferir'], ['as costuras soltas', 'os rasgos', 'as bainhas']),
+      acao(['costurar', 'reforçar'], ['os remendos', 'os bolsos', 'as barras das calças'], ['', 'na oficina de costura']),
+      acao(['trocar', 'substituir'], ['os botões', 'os forros', 'as tiras de tecido']),
+      acao(['medir', 'ajustar'], ['o comprimento das mangas', 'a largura dos punhos', 'a largura das roupas']),
+    ]),
     quadro('costura', ['As costureiras', 'Os artesãos', 'A equipe da oficina'], [
       acao(['cortar'], ['o tecido', 'os moldes', 'as peças']),
       acao(['costurar'], ['as roupas', 'as peças', 'os vestidos']),
@@ -479,6 +731,24 @@ const QUADROS = {
     ]),
   ],
   esportes_lazer: [
+    quadro('recreacao_parque', ['Os visitantes do parque', 'Os grupos de amigos', 'As famílias do bairro'], [
+      acao(['organizar', 'planejar'], ['as brincadeiras ao ar livre', 'os jogos em grupo', 'os passeios pelo parque']),
+      acao(['escolher', 'preparar'], ['os lugares de descanso', 'os espaços do piquenique', 'os pontos de encontro'], ['', 'no parque']),
+      acao(['observar', 'admirar'], ['as árvores', 'as paisagens', 'os jardins']),
+      acao(['compartilhar', 'trocar'], ['as histórias do passeio', 'as ideias de brincadeira', 'as sugestões de lazer']),
+    ]),
+    quadro('rodas_e_equilibrio', ['Os praticantes', 'Os frequentadores do centro esportivo', 'Os grupos de treino'], [
+      acao(['praticar', 'repetir'], ['as manobras de skate', 'os movimentos de patins', 'os exercícios de equilíbrio']),
+      acao(['examinar', 'inspecionar'], ['as rodas dos patins', 'as plataformas dos skates', 'os capacetes'], ['', 'no centro esportivo']),
+      acao(['organizar', 'planejar'], ['as sequências de treino', 'os circuitos de prática', 'os intervalos de descanso']),
+      acao(['demonstrar', 'ensinar'], ['as técnicas de frenagem', 'as posições de equilíbrio', 'os movimentos de curva']),
+    ]),
+    quadro('jogos_de_mesa', ['Os jogadores', 'Os frequentadores do centro de lazer', 'Os participantes da roda de jogos'], [
+      acao(['organizar', 'preparar'], ['as partidas de xadrez', 'as rodadas de dominó', 'os jogos de tabuleiro']),
+      acao(['conferir', 'separar'], ['as peças de xadrez', 'as pedras de dominó', 'os tabuleiros'], ['', 'no centro de lazer']),
+      acao(['examinar', 'discutir'], ['as jogadas', 'as regras da partida', 'as estratégias dos jogadores']),
+      acao(['registrar', 'comparar'], ['os resultados dos jogos', 'as pontuações da rodada', 'os tempos das partidas']),
+    ]),
     quadro('treino', ['Os atletas', 'Os jogadores', 'A equipe'], [
       acao(['organizar'], ['o treino', 'a partida', 'os exercícios']),
       acao(['preparar'], ['os equipamentos', 'a quadra', 'o campo']),
@@ -512,6 +782,24 @@ const QUADROS = {
     ]),
   ],
   cotidiano: [
+    quadro('coleta_domestica_agua', ['Os moradores', 'Os responsáveis pela casa', 'As famílias da vizinhança'], [
+      acao(['preparar', 'lavar'], ['os baldes', 'as jarras', 'os recipientes de água']),
+      acao(['recolher', 'transportar'], ['a água para consumo', 'a água para higiene', 'a água para a casa'], ['', 'na margem do lago']),
+      acao(['conferir', 'organizar'], ['as reservas de água', 'os recipientes cheios', 'os lugares de armazenamento']),
+      acao(['planejar', 'discutir'], ['os horários de coleta', 'a divisão do transporte', 'os cuidados com os recipientes']),
+    ]),
+    quadro('banheiros_publicos', ['Os responsáveis pelos banheiros', 'A equipe de limpeza', 'Os funcionários da manutenção'], [
+      acao(['lavar', 'higienizar'], ['os pisos', 'os assentos', 'os lavatórios']),
+      acao(['conferir', 'repor'], ['a água dos recipientes', 'o sabão', 'os materiais de higiene'], ['', 'no banheiro público']),
+      acao(['recolher', 'transportar'], ['os resíduos do banheiro', 'os recipientes de descarte', 'os materiais usados']),
+      acao(['verificar', 'inspecionar'], ['as portas dos sanitários', 'as travas', 'os recipientes de lavagem']),
+    ]),
+    quadro('visitas_entre_amigos', ['Os amigos', 'Os vizinhos', 'Os parentes em visita'], [
+      acao(['combinar', 'planejar'], ['os horários das visitas', 'os encontros da semana', 'os passeios em companhia']),
+      acao(['compartilhar', 'trocar'], ['as notícias da família', 'as lembranças dos encontros', 'as ideias para o almoço'], ['', 'durante a visita']),
+      acao(['preparar', 'organizar'], ['a mesa do café', 'os lugares para sentar', 'os lanches da tarde']),
+      acao(['relembrar', 'comentar'], ['as histórias do bairro', 'os momentos de amizade', 'os encontros antigos']),
+    ]),
     quadro('casa', ['Os moradores', 'A família', 'Os irmãos'], [
       acao(['organizar'], ['a casa', 'os armários', 'as tarefas']),
       acao(['preparar'], ['o café', 'o almoço', 'o jantar']),

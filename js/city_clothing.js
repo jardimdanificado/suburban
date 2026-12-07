@@ -3,12 +3,12 @@ import {companyUniform,manufactureCompanyUniform} from './city_company_uniforms.
 import {symbolAffinity} from './city_symbols.js';
 import {makeClothingPattern} from './city_party_flags.js';
 /** Durable garments keep their manufacturer through wholesale transport. */
-export const GARMENT_TYPES=['camisa','camisa social','camisa estampada','camiseta','regata','terno','vestido','vestido estampado','casaco','saia','saia longa','macacão','calça','calça social','shorts','bermuda','sunga','biquíni','maiô','luvas','sapatos','botas','boné','cartola','chapéu','chapéu nordestino','chapéu de cangaceiro','chapéu de couro','chapéu de vaqueiro','chapéu de palha pequeno','chapéu de palha médio','chapéu de palha grande'];
-export const HEADWEAR_TYPES=new Set(['boné','cartola','chapéu','chapéu nordestino','chapéu de cangaceiro','chapéu de couro','chapéu de vaqueiro','chapéu de palha pequeno','chapéu de palha médio','chapéu de palha grande']);
+export const HEADWEAR_TYPES=new Set(['boné','cartola','chapéu','chapéu nordestino','chapéu de cangaceiro','chapéu de couro','chapéu de vaqueiro','chapéu de palha pequeno','chapéu de palha médio','chapéu de palha grande','chapéu de pescador','boina','gorro','viseira','turbante','capacete de obra','quepe','chapéu de festa','chapéu de cozinheiro','boné para trás']);
+export const GARMENT_TYPES=['camisa','camisa social','camisa estampada','camiseta','regata','terno','vestido','vestido estampado','vestido solto','casaco','saia','saia longa','saia solta','saia longa solta','macacão','calça','calça social','shorts','bermuda','sunga','biquíni','maiô','luvas','sapatos','botas',...HEADWEAR_TYPES];
 export const FOOTWEAR_TYPES=new Set(['sapatos','botas']);
 export const HANDWEAR_TYPES=new Set(['luvas']);
-export const LOWER_BODY_TYPES=new Set(['calça','calça social','shorts','bermuda','saia','saia longa','sunga']);
-const ONE_PIECE_TYPES=new Set(['vestido','vestido estampado','macacão','terno','maiô']);
+export const LOWER_BODY_TYPES=new Set(['calça','calça social','shorts','bermuda','saia','saia longa','saia solta','saia longa solta','sunga']);
+const ONE_PIECE_TYPES=new Set(['vestido','vestido estampado','vestido solto','macacão','terno','maiô']);
 export const CLOTHING_STYLES=['simples','social','esportivo','colorido','clássico','estampado','listrado','floral','sertanejo','festa'];
 export const TROPICAL_PRINTS=Object.freeze(['hibisco','palmeiras','folhagem','frutas-tropicais','ondas-caribenhas','flores-miudas']);
 export const tropicalPrintFor=(id,seed=0)=>TROPICAL_PRINTS[((Math.imul((Number(id)||0)+1,2654435761)^(Number(seed)||0))>>>0)%TROPICAL_PRINTS.length];
@@ -49,7 +49,7 @@ export function craftClothingPattern(city,b,options={}){
     const eligible=b.garments.filter(g=>g.reservedPartyId==null&&g.uniformCompanyId==null&&!HEADWEAR_TYPES.has(g.piece)&&!FOOTWEAR_TYPES.has(g.piece)&&!HANDWEAR_TYPES.has(g.piece)&&!LOWER_BODY_TYPES.has(g.piece));
     const target=(Number.isInteger(options.garmentIndex)?b.garments[options.garmentIndex]:null)||eligible.find(g=>!g.patternFlag)||eligible[0];
     if(target){
-      target.piece=target.piece==='vestido'||target.piece==='vestido estampado'?'vestido estampado':'camisa estampada';
+      if(target.piece!=='vestido solto')target.piece=target.piece==='vestido'||target.piece==='vestido estampado'?'vestido estampado':'camisa estampada';
       applyPatternToGarment(target,pattern);
     }
   }
@@ -60,9 +60,11 @@ export function createClothingLine(city,b,options={}){
   b.clothingLines??=[];
   const seq=b.clothingLineSerial=(b.clothingLineSerial||0)+1;
   const rng=typeof city?.random==='function'?city:{random:Math.random};
-  const defaultPieces=['camisa estampada','vestido estampado','camisa','camiseta','vestido','calça','saia','casaco','camisa social','shorts'];
+  const defaultPieces=['camisa estampada','vestido estampado','camisa','camiseta','vestido','calça','saia','casaco','camisa social','shorts','vestido solto','saia solta','saia longa solta'];
   const patternedPieces=['camisa estampada','vestido estampado'];
-  const piece=options.piece&&GARMENT_TYPES.includes(options.piece)?options.piece:(seq%2===1?patternedPieces[(b.id+seq)%patternedPieces.length]:defaultPieces[(b.id+seq*3+Math.floor(rng.random()*defaultPieces.length))%defaultPieces.length]);
+  // Rotate all headwear through every fourth line, alongside the regular clothing runs.
+  const headwear=[...HEADWEAR_TYPES];
+  const piece=options.piece&&GARMENT_TYPES.includes(options.piece)?options.piece:(seq%4===0?headwear[(b.id+Math.floor(seq/4)-1)%headwear.length]:seq%2===1?patternedPieces[(b.id+seq)%patternedPieces.length]:defaultPieces[(b.id+seq*3+Math.floor(rng.random()*defaultPieces.length))%defaultPieces.length]);
   const patterned=['camisa estampada','vestido estampado'].includes(piece);
   const pattern=patterned?craftClothingPattern(city,b,options):null;
   const color=pattern?.background||options.color||COLOR_PALETTE[(b.id+seq*7+Math.floor(rng.random()*COLOR_PALETTE.length))%COLOR_PALETTE.length].hex;

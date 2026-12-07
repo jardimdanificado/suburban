@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCityEventEffectField} from '../js/city_event_effect_field.js';
 import {cityEventTextLayout} from '../js/city_event_effect_geometry.js';
+import {CITY_EVENT_DYNAMIC_KINDS,emitCityEventDynamicRows,sampleCityEventDynamicRow} from '../js/city_event_effect_dynamics.js';
 
 // Record the public Three.js transform/material boundary. Geometry tessellation
 // belongs to Three.js; these tests exercise event lifetime, poses and ownership.
@@ -103,6 +104,73 @@ function assertFinitePoses(group,label){
     }
   }
 }
+function dynamicRows(kind,details={}){
+  const rows=[],cue={kind,...details};
+  emitCityEventDynamicRows(cue,row=>rows.push(row),(bucket,i,overrides)=>({bucket,phase:0,spin:0,delay:0,life:1,size:1,...overrides}),()=>.5);
+  return rows;
+}
+
+test('the full requested dynamic repertoire has finite, ground-safe poses and directional motion',()=>{
+  assert.deepEqual([...CITY_EVENT_DYNAMIC_KINDS],dynamicKinds,'all 18 requested events are available');
+  for(const kind of dynamicKinds){
+    for(const wet of [false,true]){
+      const rows=dynamicRows(kind,{wet});assert(rows.length>0,`${kind} emits local geometry`);
+      for(const row of rows){
+        assert(row.life>0&&Number.isFinite(row.life)&&row.delay>=0,`${kind} has a bounded lifetime`);
+        for(let t=0;t<row.life;t+=1/12){
+          const a=sampleCityEventDynamicRow({kind,direction:{x:1,y:0}},row,t);
+          const b=sampleCityEventDynamicRow({kind,direction:{x:0,y:10}},row,t);
+          assert(Object.values(a).filter(value=>typeof value==='number').every(Number.isFinite),`${kind}: finite trajectory`);
+          assert(a.y>=0,`${kind}: particles never pass through the ground`);
+          assert(Math.abs(b.x+a.z)<1e-9&&Math.abs(b.z-a.x)<1e-9,`${kind}: motion follows a quarter-turn in source direction`);
+          assert.equal(b.y,a.y,`${kind}: changing direction preserves height`);
+        }
+      }
+    }
+  }
+});
+
+test('braking settles gravel while demolition pulls debris inward before ground dust rises',()=>{
+  const gravel=dynamicRows('braking').find(row=>row.role==='dynamic-rolling-gravel');
+  const early=sampleCityEventDynamicRow({kind:'braking'},gravel,.15),late=sampleCityEventDynamicRow({kind:'braking'},gravel,1.4);
+  assert(early.x<0,'a brake throws gravel behind the vehicle');assert(early.y>late.y,'gravel lands after its initial hop');
+  assert(late.y<.1,'landed gravel remains near the pavement');
+  assert.equal(late.y,sampleCityEventDynamicRow({kind:'braking'},gravel,1.55).y,'the grounded gravel stops bouncing');
+  const rows=dynamicRows('demolition'),debris=rows.find(row=>row.role==='dynamic-demolition-debris');
+  const a=sampleCityEventDynamicRow({kind:'demolition'},debris,0),b=sampleCityEventDynamicRow({kind:'demolition'},debris,.5);
+  assert(Math.hypot(b.x,b.z)<Math.hypot(a.x,a.z),'demolition fragments fold into the footprint');
+  const dust=rows.find(row=>row.role==='dynamic-demolition-dust');
+  const low=sampleCityEventDynamicRow({kind:'demolition'},dust,.2),spread=sampleCityEventDynamicRow({kind:'demolition'},dust,.4),rising=sampleCityEventDynamicRow({kind:'demolition'},dust,.8);
+  assert.equal(low.y,spread.y,'the first dust wave spreads along the ground');assert(rising.y>spread.y,'the dust rises only after spreading');
+});
+
+test('comic pulses keep pauses, delayed reactions and a final stubborn bounce',()=>{
+  const exhaust=dynamicRows('breakdown').sort((a,b)=>a.delay-b.delay);
+  assert(exhaust.at(-1).delay-exhaust.at(-2).delay>.5,'the last exhaust cough arrives after a comic pause');
+  assert(exhaust.at(-1).size>exhaust[0].size,'the final cough is heavier');
+  const fright=dynamicRows('fright');
+  assert(fright.some(row=>row.delay>.2)&&fright.some(row=>row.delay===0),'one fright mark reacts later than the others');
+  const shards=dynamicRows('breakage').filter(row=>row.role==='dynamic-broken-shard'),last=shards.find(row=>row.late);
+  assert(last.life>Math.max(...shards.filter(row=>!row.late).map(row=>row.life)),'one fragment stays after the ordinary shards');
+  const at=(row,t)=>sampleCityEventDynamicRow({kind:'breakage'},row,t).y;
+  assert(at(last,1.15)>at(last,2.4)+.005,'the last fragment still bounces');
+  assert(shards.filter(row=>!row.late).every(row=>at(row,1.15)===at(row,1.65)),'the other fragments have landed');
+});
+
+test('dizzy orbits slow down and release their stars at different times',()=>{
+  const rows=dynamicRows('dizzy'),row=rows[0],point=t=>sampleCityEventDynamicRow({kind:'dizzy'},row,t);
+  const step=(a,b)=>Math.abs(Math.atan2(a.x*b.z-a.z*b.x,a.x*b.x+a.z*b.z));
+  assert(step(point(1.1),point(1.2))<step(point(.2),point(.3)),'angular travel slows near the end of the orbit');
+  const released=rows.map(row=>sampleCityEventDynamicRow({kind:'dizzy'},row,1.8));
+  assert(released[0].y<released[1].y&&released[1].y<released[2].y,'stars drop one at a time rather than disappearing together');
+});
+
+test('a goal gives the net two short recoils and then settles',()=>{
+  const net=dynamicRows('goal').find(row=>row.role==='dynamic-goal-net'),at=t=>sampleCityEventDynamicRow({kind:'goal'},net,t).x;
+  const rest=at(0);
+  assert(at(.08)>rest,'first impact pushes the net');assert(at(.25)<rest,'the net rebounds');
+  assert(at(.43)>rest,'a smaller second recoil follows');assert.equal(at(.8),rest,'the net settles promptly');
+});
 
 test('floating labels keep bold eight-pixel bitmaps, a generated shadow and tabular digit spacing',()=>{
   const {field,group}=fixture(),pixel=.032;
@@ -260,4 +328,26 @@ test('material decoration runs once and clear/dispose return every shared resour
   field.dispose();field.dispose();assert.equal(parent.children.length,0);assert.equal(emit(field,'combat'),false);
   for(const mesh of meshes){assert.equal(mesh.disposeCount,1,`${mesh.name} batch disposal`);assert.equal(mesh.geometry.disposeCount,1,`${mesh.name} geometry disposal`);}
   for(const material of materials)assert.equal(material.disposeCount,1,'shared materials, including lettering, dispose exactly once');
+});
+
+test('physical fragments land before expiring even at the highest supported source and roof heights',()=>{
+  const cases=[
+    ['construction',{roofHeight:12},'dynamic-roof-crumb',.085],
+    ['demolition',{roofHeight:12},'dynamic-demolition-debris',.16],
+    ['pipe-burst',{sourceHeight:8},'dynamic-pipe-water',.035],
+    ['electrical-fault',{sourceHeight:8},'dynamic-wire-fall',.035],
+    ['machine-jam',{sourceHeight:8},'dynamic-jam-nut',.14],
+    ['water-exit',{},'dynamic-water-shake',.025],
+  ];
+  for(const [kind,details,role,ground]of cases){
+    const cue={kind,...details},rows=[];
+    emitCityEventDynamicRows(cue,row=>rows.push(row),(bucket,i,overrides)=>({bucket,phase:0,spin:0,delay:0,life:1,size:1,...overrides}),()=>.999999);
+    const physical=rows.filter(row=>row.role===role);assert(physical.length>0,`${kind}: physical rows exist`);
+    for(const row of physical){
+      assert(row.delay+row.life<8,`${kind}: delayed reaction finishes within eight seconds`);
+      const beforeExpiry=sampleCityEventDynamicRow(cue,row,row.life-1/12);
+      assert.equal(beforeExpiry.y,ground,`${kind}: last visible pose has landed`);
+      assert.equal(sampleCityEventDynamicRow(cue,row,row.life-.2).y,ground,`${kind}: rests briefly before disappearing`);
+    }
+  }
 });

@@ -1,4 +1,4 @@
-import {CITIZEN_BODY_FACE_COUNT} from './city_garment_faces.js?v=shared-anatomical-faces-2';
+import {CITIZEN_BODY_FACE_COUNT,CITIZEN_GARMENT_FACES} from './city_garment_faces.js?v=continuous-dress-fit-1';
 
 // Anatomical face groups, shared by every cleaned OBJ pose. Quad groups are
 // used for landmarks because some exports choose a different quad diagonal.
@@ -106,7 +106,10 @@ function boundWaist(waist,ring){
       const a=projected[edge],b=projected[(edge+1)%waist.length],delta=[b[0]-a[0],b[1]-a[1]],det=cross2(direction,delta);
       if(Math.abs(det)<1e-10)continue;
       const distance=cross2(a,delta)/det,t=cross2(a,direction)/det;
-      if(distance>=0&&t>=-1e-8&&t<=1+1e-8){hit={...blend(waist[edge],waist[(edge+1)%waist.length],Math.max(0,Math.min(1,t))),edge};break;}
+      if(distance>=0&&t>=-1e-8&&t<=1+1e-8){
+        const along=Math.max(0,Math.min(1,t));
+        hit={...blend(waist[edge],waist[(edge+1)%waist.length],along),edge,t:along};break;
+      }
     }
     if(!hit)throw Error('Cós da saia sem vínculo com a cintura');
     // Preserve the non-planar waist edge in bent/seated poses. Averaging the
@@ -118,9 +121,9 @@ function boundWaist(waist,ring){
   return inner;
 }
 
-/** A single fitted skirt construction for standing, walking, seated and lying poses. */
-export function fittedSkirtSurface(data,piece,morphVertex=()=>[0,0,0]){
-  const long=piece==='saia longa',{left,right,waist}=landmarks(data,morphVertex);
+/** Pose-bound cloth; dresses sew the bodice directly to the lower shell. */
+function garmentSurface(data,piece,morphVertex,dress){
+  const long=piece.includes('longa'),loose=piece.includes('solt'),{left,right,waist}=landmarks(data,morphVertex);
   const hip=legPoints(left.hip,right.hip),knee=legPoints(left.upperKnee,right.upperKnee),lowerKnee=legPoints(left.lowerKnee,right.lowerKnee),ankle=legPoints(left.ankle,right.ankle);
   const sections=[waist,...[.3,.65,1].map(t=>blendRing(waist,hip,t)),...[.35,.7,1].map(t=>blendRing(hip,knee,t))];
   if(long)sections.push(blendRing(knee,lowerKnee,.5),lowerKnee,...[.35,.7,1].map(t=>blendRing(lowerKnee,ankle,t)));
@@ -129,9 +132,13 @@ export function fittedSkirtSurface(data,piece,morphVertex=()=>[0,0,0]){
   const centers=sections.map(anchors=>mean(anchors.map(a=>a.p))),rings=[];
   for(let i=0;i<sections.length;i++){
     if(i>0){const tangent=sub(centers[Math.max(0,i-1)],centers[Math.min(sections.length-1,i+1)]);if(length(tangent)>1e-6)frame=frameFor(unit(tangent),frame);}
-    const t=i/(sections.length-1),clearance=.0035+.0015*t*t;
+    // Ease grows below the waist. A flared hem keeps the same leg envelope
+    // and follows its local frame in seated, raised-leg and lying poses.
+    const t=i/(sections.length-1),clearance=.0035+.0015*t*t+(loose?(long ? .13 : .09)*t*t:0);
     rings.push(fittedRing(sections[i],frame,clearance));
   }
+  // Bind in the waist's own frame. Bent and floating poses can project the
+  // waist edge-on in the hip frame, which would lose its closed contour.
   const waistInner=boundWaist(waist,rings[0]);
   const positions=[],normals=[],morphDeltas=[],normalLinear=[],normalQuadratic=[];
   const triangle=(a,b,c)=>{
@@ -144,9 +151,42 @@ export function fittedSkirtSurface(data,piece,morphVertex=()=>[0,0,0]){
     const next=(i+1)%SIDES,a=rings[row].vertices[i],b=rings[row].vertices[next],c=rings[row+1].vertices[next],d=rings[row+1].vertices[i];
     triangle(a,b,c);triangle(a,c,d);
   }
+  const pelvis=new Set([...PELVIS,...PELVIS.map(id=>id+MIRROR)]);
+  const bodice=dress?CITIZEN_GARMENT_FACES.camisa.filter(face=>!pelvis.has(face)):[];
+  const bodyPoint=(face,corner)=>{const p=Array.from(data.positions.subarray(face*9+corner*3,face*9+corner*3+3));return {p,d:morphVertex(p)};};
+  if(dress){
+    const edgeKey=(a,b)=>[a.p.join(','),b.p.join(',')].sort().join('|');
+    const waistEdges=new Map(waist.map((a,i)=>[edgeKey(a,waist[(i+1)%waist.length]),i]));
+    for(const face of bodice){
+      const points=[0,1,2].map(corner=>bodyPoint(face,corner));let split=false;
+      for(let corner=0;corner<3;corner++){
+        const a=points[corner],b=points[(corner+1)%3],edge=waistEdges.get(edgeKey(a,b));
+        if(edge===undefined)continue;
+        const bindings=waistInner.filter(point=>point.edge===edge&&point.t>1e-8&&point.t<1-1e-8).sort((a,b)=>a.t-b.t);
+        if(a.p.join(',')!==waist[edge].p.join(','))bindings.reverse();
+        const arc=[a,...bindings,b];
+        for(let i=0;i<arc.length-1;i++)triangle(points[(corner+2)%3],arc[i],arc[i+1]);
+        split=true;break;
+      }
+      if(!split)triangle(...points);
+    }
+    // Sew matching samples to the waist section before descending to the hip.
+    // The same samples split the bodice above, preserving every corner and
+    // closing the cloth clearance without cutting diagonally into the pelvis.
+    const outer=rings[0].vertices;
+    for(let i=0;i<SIDES;i++){
+      const next=(i+1)%SIDES,arc=[waistInner[i]];let edge=waistInner[i].edge;
+      while(edge!==waistInner[next].edge){
+        edge=(edge+1)%waist.length;arc.push(waist[edge]);
+      }
+      arc.push(waistInner[next]);
+      triangle(waistInner[i],outer[next],outer[i]);
+      for(let j=0;j<arc.length-1;j++)triangle(arc[j],arc[j+1],outer[next]);
+    }
+  }
   // A narrow inner lip closes the clearance at the waistband without capping
   // the garment or hiding any torso, head or hand faces.
-  for(let i=0;i<SIDES;i++){
+  for(let i=0;!dress&&i<SIDES;i++){
     const next=(i+1)%SIDES,arc=[waistInner[i]];let edge=waistInner[i].edge;
     // Keep every original waist corner in the inner boundary; connecting only
     // sampled points would cut across a non-planar waist in seated poses.
@@ -159,11 +199,22 @@ export function fittedSkirtSurface(data,piece,morphVertex=()=>[0,0,0]){
   // thigh skin leaves hollow leg openings through which the inside of the
   // blouse becomes visible when seated. No panel caps across the two legs.
   const covered=[...PELVIS,...THIGH,...(long?[...KNEE,...SHIN]:[])];
+  const shellTriangleCount=positions.length/9;
   for(const face of [...covered,...covered.map(id=>id+MIRROR)]){
-    const points=[0,1,2].map(corner=>{const p=Array.from(data.positions.subarray(face*9+corner*3,face*9+corner*3+3));return {p,d:morphVertex(p)};});
+    const points=[0,1,2].map(corner=>bodyPoint(face,corner));
     triangle(points[0],points[2],points[1]);
   }
   const bodyMask=new Uint8Array(CITIZEN_BODY_FACE_COUNT);
   for(const face of covered){bodyMask[face]=1;bodyMask[face+MIRROR]=1;}
-  return {positions:new Float32Array(positions),normals:new Float32Array(normals),morphDeltas:new Float32Array(morphDeltas),normalLinear:new Float32Array(normalLinear),normalQuadratic:new Float32Array(normalQuadratic),bodyMask,rings,waistInner};
+  for(const face of bodice)bodyMask[face]=1;
+  return {positions:new Float32Array(positions),normals:new Float32Array(normals),morphDeltas:new Float32Array(morphDeltas),normalLinear:new Float32Array(normalLinear),normalQuadratic:new Float32Array(normalQuadratic),bodyMask,rings,waistInner,waist,shellTriangleCount};
+}
+
+/** A single fitted skirt construction for standing, walking, seated and lying poses. */
+export function fittedSkirtSurface(data,piece,morphVertex=()=>[0,0,0]){
+  return garmentSurface(data,piece,morphVertex,false);
+}
+
+export function fittedDressSurface(data,piece='vestido',morphVertex=()=>[0,0,0]){
+  return garmentSurface(data,piece,morphVertex,true);
 }

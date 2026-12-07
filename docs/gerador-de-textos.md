@@ -21,6 +21,18 @@ com a mesma semente produzindo o mesmo texto.
   qualidades e complementos relacionados ao ramo do estabelecimento.
 - `js/gerador_falas_campanha.js`: compõe perguntas e enquadramentos de resposta,
   preservando a proposta real da candidatura.
+- `js/gerador_textos_jornal.js`: compõe notas informativas por gênero e
+  manchetes que identificam o relato fornecido.
+- `js/gerador_textos_boatos.js`: compõe versões condicionais e relatos de
+  circulação, preservando a descrição que foi compartilhada.
+- `js/gerador_assuntos_sociais.js`: escolhe assuntos e aspectos relacionados
+  aos interesses dos dois interlocutores e ao contexto compartilhado.
+- `js/gerador_nomes_modelos.js`: nomeia modelos de veículos a partir da
+  assinatura do projeto, preservando tipo e código.
+- `js/city_party_names.js`: compõe nomes e siglas partidárias com concordância,
+  qualificadores políticos e causas compatíveis com a orientação do partido.
+- `js/city_art_narratives.js`: compõe descrições visuais quando a narrativa
+  chega sem descrição; preserva fonte, participantes e conteúdo explícito.
 - `js/gerador_comercial.js`: anúncios com preço, chamadas de venda e slogans
   ligados à categoria e ao uso do produto.
 - `js/city_commercial_text.js`: seleciona ofertas reais dos estabelecimentos
@@ -58,14 +70,23 @@ O objeto guarda artigo e gênero para concordar com o particípio. Cenas sem
 objeto direto preservam sua regência no complemento, como `cuidar do jardim`.
 O metadado `falante` autoriza atribuição de fala a pessoas e instituições.
 
-O banco contém 6.066 cenas, 87 contextos em 16 temas, 177 sujeitos, 816 objetos
-e 165 verbos. São 1.185 palavras distintas nas cenas. O catálogo recebeu 496
+O banco contém 10.386 cenas, 135 contextos em 16 temas, 291 sujeitos, 1.345 objetos
+e 189 verbos. São 1.632 palavras distintas nas cenas. O catálogo recebeu 496
 entradas explícitas de uso cotidiano que faltavam na lista original,
 incluindo flexões. Os testes conferem essas palavras contra o catálogo.
 Outras 96 entradas cobrem as imagens, qualidades e flexões dos novos bancos
 de slogans e títulos de arte; elas não aumentam o número de cenas temáticas.
 Mais 84 entradas cobrem nomes de lugares, falas de campanha e anúncios de
 serviços, incluindo as flexões usadas nesses textos.
+
+A ampliação seguinte acrescentou 4.320 cenas em 48 contextos, três por tema.
+Os quadros incluem montagem de bicicletas, construção naval, cunhagem,
+comércio portuário, custódia, restituição de bens, barbearia, hospedagem,
+encadernação, cuidados familiares e serviços de água e higiene. Todos se
+relacionam a atividades e sistemas existentes no jogo. O catálogo recebeu
+mais 1.061 palavras e flexões usadas nessas cenas e nos geradores especializados.
+As novas formas incluem conjugação e particípios concordantes; conferir,
+repetir, polir e escrever têm suas irregularidades registradas explicitamente.
 
 Os contextos agrupam atividades relacionadas aos sistemas do jogo, como
 gestão municipal, construção, comércio, atendimento de saúde, navegação,
@@ -143,11 +164,12 @@ já guardados nos materiais de campanha. `tests/slogans_politicos.test.mjs`
 confere composição, variedade, coerência, concordância e as exportações públicas.
 
 `gerarTituloTematico('arte', {random})` e as obras espontâneas compartilham
-`gerarTituloArte({random})`. O banco reúne 167 imagens em nove famílias, como
+`gerarTituloArte({random})`. O banco reúne 347 imagens em 18 famílias, como
 rio, bairro, vegetação, ofícios, encontros, memória, luz natural, música e mesa.
 Cada família combina imagens, qualidades e complementos relacionados. As
-estruturas produzem nomes simples, nomes qualificados, complementos e pares
-de imagens distintas, preservando o gênero do núcleo. As narrativas informadas
+sete estruturas produzem nomes simples, nomes qualificados, complementos,
+qualidades com complemento e relações entre imagens distintas, preservando
+o gênero do núcleo. As narrativas informadas
 pelo jogador ou vindas de eventos mantêm seu caminho existente.
 
 ## Nomes de estabelecimentos e cidades
@@ -179,6 +201,60 @@ inteira, seus números e unidades; não corta a fala após 19 palavras. As opç�
 de prestação de contas, cobrança de adversários e os metadados do turno
 continuam disponíveis. `tests/campaign_dialogue.test.mjs` verifica esses
 contratos, variedade, determinismo e compatibilidade entre pergunta e resposta.
+
+## Jornais, boatos e conversas
+
+O jornal preserva o texto de cada evento selecionado e acrescenta uma manchete
+separada. Fonte, veracidade, autor, patrocínio e capacidade das páginas seguem
+os registros existentes. Na ausência de eventos, `gerarInformativoJornal`
+combina 48 pautas nos oito gêneros, com pergunta, orientação e dois aspectos
+relacionados. A nota fala de critérios de leitura e de escolhas cotidianas;
+não relata um acontecimento fictício. Fofocas inclui confiança, amizades,
+vida amorosa, reconciliação e circulação de versões.
+
+`gerarDescricaoBoato` combina ações e complementos para os dois tipos de
+boato já usados pelos relacionamentos: ofensa e quebra de compromisso amoroso.
+As alegações permanecem condicionais. `gerarRelatoCompartilhado` cita a
+descrição original e informa a reação do ouvinte. Identidades, crenças,
+evidências e probabilidades continuam nos sistemas responsáveis. As escolhas
+de redação derivam da edição ou dos eventos, sem consumir sorteios usados
+para decisões de campanha e credibilidade.
+
+`gerarAssuntoSocial` mantém os oito índices de interesse dos cidadãos e
+compõe assuntos com 96 núcleos e aspectos compatíveis. Os interesses de ambos
+os participantes e um contexto compartilhado, como trabalho ou família,
+podem orientar a seleção. O mesmo assunto aparece na conversa, nas ações e
+no evento. A conversa não inventa uma experiência pessoal dos interlocutores.
+
+## Modelos de veículos e nomes partidários
+
+`gerarNomeModeloVeiculo` atende dez tipos de veículos e equipamentos manuais,
+com vocabulário terrestre ou aquático. O nome deriva da assinatura do modelo,
+sem consumir a aleatoriedade da simulação. Tipo, código, revisão, fabricante
+e procedência dos componentes permanecem identificáveis; modelos armazenados
+mantêm seus nomes. As imagens nominais não atribuem desempenho ao produto.
+
+Os nomes partidários usam organizações com gênero explícito, qualificadores
+políticos e causas relacionadas à orientação do partido. A concordância também
+abrange expressões com várias palavras e nomes derivados de uma organização
+anterior. As siglas acompanham as palavras do nome. Colisões têm tentativas
+limitadas, busca lexical e identificação numérica final, inclusive com uma
+fonte aleatória constante. A geração não altera a numeração eleitoral.
+
+## Descrições de arte
+
+`gerarDescricaoNarrativaArte(narrativa, {random})` combina motivos visuais,
+qualidades concordantes e enquadramentos para as 12 cenas reconhecidas pelo
+renderizador: protesto, eleição, justiça, despedida, desastre, trabalho,
+reencontro, conflito, cuidado, espaços cívicos, celebração e encontro geral.
+A descrição fala da composição, sem acrescentar fatos, datas ou participantes
+ao relato de origem.
+
+`artworkNarrative` gera esse texto apenas quando a propriedade `description`
+é omitida. Texto explícito, inclusive uma descrição vazia, mantém seu caminho.
+A seleção automática deriva da fonte e do título, preservando os sorteios
+da simulação. Os títulos também ganharam famílias de construção, tecido,
+escrita, acolhimento, mobilidade, luto, vida cívica e lazer.
 
 ## Como ampliar
 
@@ -218,6 +294,21 @@ Há contextos para `alimentacao` (ingredientes), `refeicoes` (comida pronta),
 `cultura`, `agricultura`, `industria`, `saude` e `generico`. IDs conhecidos do
 jogo recebem categoria automaticamente. Nomes desconhecidos usam o contexto
 genérico. Categoria explícita inválida e preço ausente ou inválido geram erro.
+
+Dentro dessas categorias, 24 subperfis distinguem usos específicos, como
+frutas, pescado, calçados, bicicletas de carga, embarcações, componentes navais,
+peças de mobilidade, insumos agrícolas, combustível de forno, publicações e
+compostagem. Os 93 IDs e aliases abrangem 81 produtos do catálogo econômico;
+os demais são aliases de linguagem. Perguntas, usos, focos e ideias se combinam
+dentro do perfil. Há 16 estruturas de chamada, 14 de slogan e composição
+independente da oferta, argumento e convite no anúncio. Nome, preço e
+estabelecimento informados permanecem no texto. A seleção não inventa
+promoções, estoque, características ou resultados do produto.
+
+`tests/expanded_vocabulary.test.mjs` cruza o vocabulário efetivamente produzido
+pelas frentes especializadas com o catálogo, incluindo formas femininas dos
+nomes partidários. Os testes próprios de cada gerador verificam contexto,
+variedade, determinismo e preservação dos registros da simulação.
 
 Os textos combinam a oferta com perguntas, usos e convites compatíveis. Não
 inventam desconto, prazo, entrega, estoque limitado ou qualidade. As estruturas

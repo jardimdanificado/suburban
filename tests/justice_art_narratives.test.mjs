@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {artworkNarrative,artworkParticipants,narrativeReception,narrativeSceneType} from '../js/city_art_narratives.js';
+import {artworkNarrative,artworkParticipants,narrativeReception,narrativeSceneType,gerarDescricaoNarrativaArte} from '../js/city_art_narratives.js';
 import {setup} from './helpers/city.mjs';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
 
@@ -47,4 +47,50 @@ test('readers and gossip retain the artistic source without creating criminal ev
   speaker.traits={...speaker.traits,honesty:1};city.random=()=>0;city.justice.canObserve=()=>true;const cases=city.justice.cases.length;
   city.justice.reactToArt();const memory=speaker.social.memories.find(m=>m.artId===art.id);assert.equal(memory.narrative.title,'O resgate');assert.equal(memory.firsthand,false);assert.equal(art.truth,false);
   assert.equal(city.relationships.gossip(speaker,listener,null),true);const belief=listener.social.beliefs.find(b=>b.artId===art.id);assert.equal(belief.narrative.title,'O resgate');assert.equal(belief.sourceId,speaker.id);assert.equal(city.justice.cases.length,cases);
+});
+
+test('art descriptions compose visual motifs from the chosen subject without adding facts',()=>{
+ const cases=[
+  ['Uma manifestação na praça','protest',/cartaz|cortejo|gesto|estandarte|faixa|roda|palavra|presença/u],
+  ['A eleição municipal','election',/voto|debate|gesto|símbolo|urna|escolha|proposta|palavra/u],
+  ['A audiência no tribunal','justice',/testemunho|registro|silêncio|olhar|defesa|escuta|palavra|espera/u],
+  ['A despedida no funeral','funeral',/retrato|lenço|silêncio|vestígio|flor|ausência|despedida|lembrança/u],
+  ['As marcas da enchente','disaster',/abrigo|vestígio|chão|fragmento|marca|ruína|pausa|soleira/u],
+  ['O trabalho na oficina','work',/ofício|gesto|instrumento|material|mão|bancada|matéria|jornada/u],
+  ['Um reencontro de família','reunion',/abraço|gesto|laço|olhar|roda|presença|companhia|visita/u],
+  ['Um conflito na rua','conflict',/gesto|intervalo|limite|olhar|tensão|distância|ruptura|pausa/u],
+  ['O atendimento na clínica de saúde','care',/amparo|gesto|repouso|cuidado|mão|escuta|espera|presença/u],
+  ['Inauguração da ponte','civic',/espaço|marco|traçado|acesso|praça|passagem|soleira|fachada/u],
+  ['Uma festa na vila','celebration',/ritmo|gesto|passo|cortejo|roda|cor|dança|festa/u],
+  ['Figuras em um pátio','gathering',/gesto|olhar|intervalo|contorno|presença|roda|pausa|figura/u],
+ ];
+ for(const [title,type,expected] of cases){
+  let seed=431;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),values=new Set();
+  for(let i=0;i<300;i++){
+   const description=gerarDescricaoNarrativaArte({title},{random});
+   assert.match(description,expected,description);
+   assert.match(description,/\.$/u);
+   assert.doesNotMatch(description,/\d|R\$|culpado|culpada|salvou|roubou|inaugurou|elétric|eletric|undefined|\s{2}/iu,description);
+   assert.equal(narrativeSceneType({title,description}),type,description);
+   values.add(description);
+  }
+  assert(values.size>200,`${type}: ${values.size}`);
+ }
+});
+
+test('only omitted art descriptions are generated; authored and saved text survives normalization',()=>{
+ const event={id:51,message:'Inauguração da ponte',minute:123,citizenIds:[1,2],kind:'city'};
+ const city={history:{get:()=>event},random:()=>{throw Error('Description must use a private random stream');}};
+ const input={mode:'faithful',sourceEventId:51,title:'A nova passagem',participantRoles:[{citizenId:1,role:'witness'}]};
+ const first=artworkNarrative(city,input),second=artworkNarrative(city,input);
+ assert.equal(first.description,second.description);assert(first.description.length>40);
+ assert.deepEqual(first.source,{...event});assert.deepEqual(first.participantIds,[1,2]);
+ assert.deepEqual(first.participantRoles,input.participantRoles);assert.equal(first.claimedMinute,123);
+ assert.equal(first.title,input.title);assert.equal(first.sourceEventId,51);assert.equal(first.mode,'faithful');
+ assert.deepEqual(artworkNarrative(city,first),first);
+ for(const description of ['', 'Minha interpretação em palavras.']){
+  assert.equal(artworkNarrative(city,{...input,description}).description,description);
+ }
+ const invented=artworkNarrative({}, {mode:'invented',title:'Uma festa imaginada',sourceEventId:51});
+ assert.equal(invented.source,null);assert.equal(invented.sourceEventId,null);assert(invented.description.length>40);
 });

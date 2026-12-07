@@ -83,3 +83,36 @@ test('entrada incompleta e preços inválidos falham sem inventar oferta', () =>
     assert.throws(() => gerarAnuncioComercial({produto: 'Nome', preco}), /centavos/u);
   }
 });
+
+test('product-specific selections distinguish boats, cargo, parts and ingredients from finished uses', () => {
+  const profiles = [
+    ['canoe', /água|navega|travessia|embarcação/u, /pedal|ruas|salada|cozinhar|insumos/u],
+    ['bicicleta_carga', /carga|compras|materiais|transporte/u, /navega|embarcação|receita|forno/u],
+    ['file_peixe', /peixe|pescado|cozinha|refeição|mesa/u, /fruteira|navega|estaleiro|montagem/u],
+    ['grao_cafe', /processamento|insumos|matéria-prima|lote|beneficiamento/u, /tomar café|hora do café|café da mesa/u],
+    ['cafe', /café|conversa|encontro|mesa/u, /beneficiamento|matéria-prima|estaleiro/u],
+    ['casco_naval', /naval|navais|embarcaç|estaleiro|barco/u, /pedal|receita|cozinhar|sapateira/u],
+    ['rolamentos', /mobilidade|peças|componentes|montagem|projeto/u, /embarcação|receita|refeição/u],
+    ['fezes', /compostagem|adubo|resíduos|reaproveitamento/u, /horta|receita|mesa|almoço|cozinhar/u],
+    ['papel', /papel|escrita|publicação|textos|página|gráfica|encadernação|materiais/u, /refeição|vestir|sapateira/u],
+    ['jornais', /jornal|notícias|cidade|curiosidade|página|leitura|assuntos|ideias/u, /refeição|beneficiamento|produção/u],
+    ['calcados', /calç|visual|sapateira|estilo/u, /refeição|leitura|matéria-prima/u],
+    ['carvao', /forno|fornada|combustível|aquecimento/u, /elétric|eletric|café|cozinhar receitas/u],
+  ];
+  for (const [id, expected, forbidden] of profiles) {
+    for (const generate of [gerarAnuncioComercial, gerarChamadaComercial, gerarSloganComercial]) {
+      const random = semente(191), results = new Set();
+      for (let i=0;i<500;i++) {
+        const value = generate({produto:{id,nome:'Marca Íris'},preco:1400,random});
+        assert.match(value,expected,`${id}: ${value}`);
+        assert.doesNotMatch(value,forbidden,`${id}: ${value}`);
+        assert.doesNotMatch(value,/(?<![\p{L}])(?:de|em|a) (?:o|a|os|as)(?=\s)|undefined|\s{2}/u,value);
+        results.add(value);
+      }
+      assert(results.size>=80,`${id}/${generate.name}: ${results.size}`);
+    }
+  }
+  const explicit=gerarChamadaComercial({produto:{id:'canoe',nome:'Marca Íris'},categoria:'moda',random:()=>0});
+  assert.match(explicit,/visual|vestir|combinaç/u);
+  assert.doesNotMatch(explicit,/água|navega|travessia/u);
+});

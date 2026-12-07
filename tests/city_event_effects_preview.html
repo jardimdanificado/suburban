@@ -256,6 +256,7 @@
       let selectedGroup = 'work';
       let paused = false;
       let artVariant = 'painting';
+      const futureKinds = new Set(['pipe-burst','electrical-fault','machine-jam','burnt-food','sneeze','goal']);
       function setPaused(value) {
         paused = value;
         document.querySelector('#pause').textContent = value ? 'Continuar' : 'Pausar';
@@ -292,7 +293,7 @@
         field.emit({kind, ...spots[kind], color, amount: 7.5, crop: 'laranja', variant: artVariant, milestone, citizenId: 1, direction: {x: 1, y: .25}, wet: kind === 'pothole' && seed % 2 === 0, intensity: .8, seed: ++seed});
         if (kind === 'combat') field.emit({kind: 'damage', ...spots[kind], amount: 7.5, seed: seed + 1});
         demoKind = kind;demoAt = 0;
-        document.querySelector('#status').textContent = descriptions[kind];
+        document.querySelector('#status').textContent = descriptions[kind] + (futureKinds.has(kind) ? ' Efeito pronto; esse acontecimento ainda não é simulado.' : '');
         for (const button of document.querySelectorAll('[data-kind]')) button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
       }
       for (const button of document.querySelectorAll('[data-group]')) button.addEventListener('click', () => {
@@ -308,7 +309,8 @@
       document.querySelector('#show-all').addEventListener('click', () => {
         autoEnabled = false;field.clear();
         for (const [kind] of groups[selectedGroup]) show(kind, false);
-        document.querySelector('#status').textContent = 'Efeitos deste grupo juntos. No jogo, cada reação acompanha seu acontecimento.';
+        const futureCount = groups[selectedGroup].filter(([kind]) => futureKinds.has(kind)).length;
+        document.querySelector('#status').textContent = 'Efeitos deste grupo juntos. Cada reação acompanha seu acontecimento.' + (futureCount ? ` ${futureCount} deste grupo ainda aguardam seus acontecimentos na simulação.` : '');
         for (const button of document.querySelectorAll('[data-kind]')) button.setAttribute('aria-pressed', 'true');
       });
       let night = false;

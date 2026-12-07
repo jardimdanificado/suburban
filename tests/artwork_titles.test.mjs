@@ -37,10 +37,10 @@ test('art qualities agree with their image and pairs never repeat the same image
  for(const [values,expected] of [
   [[0,3/24,.3,0],'Canoa serena'],
   [[0,6/24,.3,0],'Rio sereno'],
-  [[1/9,0,.3,0],'Janela aberta'],
-  [[1/9,1/17,.3,0],'Muro aberto'],
-  [[5/9,0,.3,4/6],'Memória guardada'],
-  [[5/9,11/17,.3,4/6],'Segredo guardado'],
+  [[1/18,0,.3,0],'Janela aberta'],
+  [[1/18,1/17,.3,0],'Muro aberto'],
+  [[5/18,0,.3,4/6],'Memória guardada'],
+  [[5/18,11/17,.3,4/6],'Segredo guardado'],
  ])assert.equal(gerarTituloArte({random:sequence(values)}),expected);
  for(const value of [0,.3,.5,.85,.99,1]){
   const title=gerarTituloArte({random:()=>value});
@@ -50,6 +50,30 @@ test('art qualities agree with their image and pairs never repeat the same image
    assert.notEqual(first,second,title);
   }
  }
+});
+
+test('new art families cover work, reading, care, mobility, mourning, civic life and leisure',()=>{
+ const random=seeded(2149),titles=Array.from({length:12000},()=>gerarTituloArte({random}));
+ for(const motif of ['Canteiro','Andaime','Retalho','Manuscrito','Convalescença','Bicicleta','Luto','Assembleia','Brincadeira']){
+  assert(titles.some(title=>title.toLocaleLowerCase('pt-BR').includes(motif.toLocaleLowerCase('pt-BR'))),motif);
+ }
+ assert(new Set(titles).size>5500);
+ assert(titles.some(title=>title.startsWith('Entre ')));
+ assert(titles.some(title=>title.includes(': ')));
+ assert(titles.every(title=>title.length<=64&&!/undefined|\s{2}|elétric|eletric/iu.test(title)));
+ assert.equal(gerarTituloArte({random:sequence([12/18,0,.97,0])}),'Entre o caderno e o livro');
+});
+
+test('relational and subtitle pairs exclude the same nucleus in either direction',()=>{
+ for(const principal of [10/20,19/20]){
+  const expected=principal===10/20?'Vento':'Vento sul';
+  const between=gerarTituloArte({random:sequence([6/18,principal,.97,.999])});
+  const subtitle=gerarTituloArte({random:sequence([6/18,principal,.99,.999,0])});
+  assert.equal(between,`Entre o ${expected.toLocaleLowerCase('pt-BR')} e o pôr do sol`);
+  assert.equal(subtitle,`${expected}: pôr do sol tênue`);
+ }
+ assert.equal(gerarTituloArte({random:()=>.97}),'Entre a partida e a festa');
+ assert.equal(gerarTituloArte({random:()=>.99}),'Partida: festa inesperada');
 });
 
 test('spontaneous art uses the same expanded generator as the editor',()=>{

@@ -67,7 +67,7 @@ test('opening a city primes existing history without replaying celebrations',()=
 const triggers=[
   {name:'election result',kind:'fireworks',x:4,y:5,
     record:city=>city.log('Ana venceu a eleição.','government',[11],{kind:'election-completed',electionId:7,winnerId:11,votes:12,turnout:20})},
-  {name:'completed construction',kind:'confetti',x:20,y:30,
+  {name:'completed construction',kind:'confetti',extraKinds:['construction'],x:20,y:30,
     record:city=>city.log('Mercado concluído.','construction',[11],{kind:'project-completed',buildingId:2,plotId:8,projectId:'project:4'})},
   {name:'business opening',kind:'streamers',x:20,y:30,
     record:city=>city.log('Ana fundou um mercado.','business',[11],{kind:'business-founded',buildingId:2,type:'market',crop:null})},
@@ -80,7 +80,8 @@ for(const trigger of triggers)test(`real ${trigger.name} event produces its loca
   const city=fixture(),tracker=prime(city),event=trigger.record(city),before=snapshot(city);
   const {reset,cues}=tracker.collect(city,.05);
   assert.equal(reset,false);
-  assert.equal(cues.length,1);
+  assert.equal(cues.length,1+(trigger.extraKinds?.length??0));
+  assert.deepEqual(cues.map(effect=>effect.kind),[trigger.kind,...(trigger.extraKinds||[])]);
   assert.deepEqual({kind:cues[0].kind,x:cues[0].x,y:cues[0].y,seed:cues[0].seed},
     {kind:trigger.kind,x:trigger.x,y:trigger.y,seed:event.id});
   assert.equal(typeof cues[0].key,'string');
@@ -265,7 +266,7 @@ for(const trigger of [triggers[0],triggers[1]]){
     assert.equal(cues.length,8);
     assert(cues.some(cue=>cue.kind===trigger.kind&&cue.seed===celebration.id),
       'a major celebration must retain a slot despite newer routine sales');
-    assert.equal(cues.filter(cue=>cue.kind==='coins').length,7);
+    assert.equal(cues.filter(cue=>cue.kind==='coins').length,7-(trigger.extraKinds?.length??0));
     assert(cues.some(cue=>cue.seed===latestSale.id),'the newest sale at a shop should represent that location');
     assert(!cues.some(cue=>cue.seed===previousSale.id),'older sales at the same shop must not replay');
     assert.deepEqual(tracker.collect(city).cues,[]);
@@ -436,7 +437,7 @@ test('surrender, fleeing, invalid damage and hidden indoor combat never produce 
   const city=expandedFixture(),tracker=prime(city);
   city.log('Beto se rendeu.','justice',[11,12],{kind:'combat-surrender',caseId:1});
   city.log('Beto fugiu.','justice',[11,12],{kind:'combat-flee-started',caseId:1});
-  assert.deepEqual(tracker.collect(city).cues,[]);
+  assert.deepEqual(tracker.collect(city).cues.map(effect=>effect.kind),['fright']);
   city.justice.cases[0].scene.buildingId=2;hit(city);assert.deepEqual(tracker.collect(city).cues,[]);
 });
 
@@ -664,4 +665,52 @@ test('rooftop artwork retains its exposed terrace and exact support elevation',(
     return {...point,height:point.z};
   });
   assert.equal(cues.length,1);assert.deepEqual([cues[0].x,cues[0].y,cues[0].height],[21,29,3.6]);
+});
+
+test('renderer forwards observed mechanical failures once and clears observations on history reset',()=>{
+  const city=expandedFixture(),tracker=prime(city),emitted=[];
+  const world={width:128,height:128,getTile(){return 0;}};
+  const vehicle={id:19,x:8,y:9,active:true,condition:16,angle:Math.PI/2,entity:{destroyed:false}};
+  city.world=world;city.vehicles={units:new Map([[19,vehicle]])};
+  const field={emit(effect){emitted.push(effect);},update(){},clearSleepEffects(){},clear(){}};
+  const renderer={camera:{},cityEventEffects:{tracker,field,world}};
+  syncCityEventEffects(renderer,{},city,world,.05);
+  vehicle.condition=15;syncCityEventEffects(renderer,{},city,world,.05);
+  assert.equal(emitted.length,1);assert.equal(emitted[0].kind,'breakdown');assert.equal(emitted[0].motorized,false);
+  assert.equal(emitted[0].x,8);assert.equal(emitted[0].z,9);assert(Number.isFinite(emitted[0].y));
+  assert(Math.abs(emitted[0].direction.x-1)<1e-8);
+  syncCityEventEffects(renderer,{},city,world,.05);assert.equal(emitted.length,1);
+  city.history=new CityHistory(city);vehicle.condition=12;
+  syncCityEventEffects(renderer,{},city,world,.05);assert.equal(emitted.length,1,'loading cannot replay an old breakdown');
+});
+
+test('journal cues and observations share the eight-cue renderer budget without deferred replay',()=>{
+  const city=expandedFixture(),tracker=prime(city),emitted=[];
+  const world={width:128,height:128,getTile(){return 0;}};
+  const vehicle={id:19,x:8,y:9,active:true,condition:16,entity:{destroyed:false}};
+  city.world=world;city.vehicles={units:new Map([[19,vehicle]])};
+  const field={emit(effect){emitted.push(effect);},update(){},clearSleepEffects(){},clear(){}};
+  const renderer={camera:{},cityEventEffects:{tracker,field,world}};
+  syncCityEventEffects(renderer,{},city,world,.05);
+  city.log('Feiras abertas.','business',[],{kind:'street-markets-opened',markets:
+    Array.from({length:8},(_,id)=>({id,x:id*3,y:20,vendorIds:[2]}))});
+  vehicle.condition=15;syncCityEventEffects(renderer,{},city,world,.05);
+  assert.equal(emitted.length,8);assert(emitted.every(effect=>effect.kind==='feast'));
+  syncCityEventEffects(renderer,{},city,world,.05);assert.equal(emitted.length,8,'discarded transitions stay consumed');
+});
+
+test('a recorded blocked stop and its observed transition share one local cooldown',()=>{
+  const city=expandedFixture(),tracker=prime(city),emitted=[],driver=city.citizens[0];
+  const world={width:128,height:128,getTile(x,y){return x===5&&y===4?2:0;}};
+  const vehicle={id:19,x:4.5,y:4.5,active:true,condition:100,driverId:driver.id,entity:{destroyed:false}};
+  city.world=world;city.vehicles={units:new Map([[19,vehicle]])};city.walkable=(x,y)=>world.getTile(x,y)!==2;
+  driver.path=[{x:5.5,y:4.5}];driver.ridingVehicleId=19;
+  const field={emit(effect){emitted.push(effect);},update(){},clearSleepEffects(){},clear(){}};
+  const renderer={camera:{},cityEventEffects:{tracker,field,world}};
+  syncCityEventEffects(renderer,{},city,world,.05);
+  driver.path=[];driver.ridingVehicleId=null;vehicle.driverId=null;
+  city.log('Rota bloqueada.','city',[driver.id],{kind:'hard-braking',vehicleId:19,position:{x:4.5,y:4.5}});
+  syncCityEventEffects(renderer,{},city,world,.05);
+  assert.deepEqual(emitted.map(effect=>effect.kind),['braking']);
+  syncCityEventEffects(renderer,{},city,world,.05);assert.equal(emitted.length,1);
 });

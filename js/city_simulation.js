@@ -35,7 +35,7 @@ import {CityPaint} from './city_paint.js?v=interiors-completion-2';
 import {CIVIC_SERVICES,civicSpec,civicStatus,civicVisit} from './city_public_services.js';
 import {recordWork,discoverVacancies,searchEmployment,routeToInterview,advanceRecruitment,RECRUITMENT_RULES,occupiedPositions} from './city_employment.js?v=fast-speeds-1';
 import {CityFiscal} from './city_fiscal.js';
-import {CityVehicles} from './city_vehicles.js?v=shared-crossings-1';
+import {CityVehicles} from './city_vehicles.js?v=event-dynamics-1';
 import {clothingMood,moveGarments,clothingTradeStock,takeTradeGarments} from './city_clothing.js?v=party-apparel-1';
 import {initializeBodyMetrics} from './city_body_metrics.js?v=citizen-access-1';
 import {bodyMovementSpeedFactor} from './city_body_metrics.js?v=citizen-access-1';
@@ -1661,7 +1661,8 @@ export class CitySimulation {
       if(!liquidateShareCash(this,b))this.transfer(b.accountId, this.economy.citizen(b.ownerId)?.accountId || 'treasury', b.balance, 'Encerramento de prédio');
       const lot=this.development.plots.find(p=>p.id===b.plotId);if(lot?.ownerId===b.accountId){lot.ownerId=this.economy.citizen(b.ownerId)?.accountId||'treasury';lot.buildingId=null;lot.forSale=true;}
       const owner = this.economy.citizen(b.ownerId); if (owner) owner.businessIds = owner.businessIds.filter(id => id !== b.id);
-      this.log(`${b.entity.properties.name} foi demolido.`, 'city', [], { kind: 'demolition', buildingId: b.id });
+      this.log(`${b.entity.properties.name} foi demolido.`, 'city', [], { kind: 'demolition', buildingId: b.id,
+        position:{x:b.entity.x+b.width/2,y:b.entity.y+b.depth/2},width:b.width,depth:b.depth,roofHeight:Math.max(1,b.floors||1)*CITY_FLOOR_HEIGHT });
       this.buildings.splice(this.buildings.indexOf(b), 1);
       this.buildingsById.delete(b.id);
       this.structureRevision++;

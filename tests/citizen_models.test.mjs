@@ -5,6 +5,8 @@ import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,headwearSurface,citi
 import {createPoseWeightMorph,computeWeightMorphAttributes} from '../js/city_citizen_weight_morph.js';
 import {smoothCitizenNormals} from '../js/city_citizen_shading.js';
 import {citizenDrawIndex,citizenDrawGeometry} from '../js/city_citizen_index.js';
+import {HEADWEAR_TYPES} from '../js/city_clothing.js';
+import {setCitizenHair} from '../js/city_hair.js';
 class Vector3{constructor(x=0,y=0,z=0){this.set(x,y,z);}set(x,y,z){Object.assign(this,{x,y,z});return this;}applyMatrix4(m){const p=m.data?.position||{x:0,y:0,z:0};this.x+=p.x;this.y+=p.y;this.z+=p.z;return this;}}
 class Matrix4{constructor(){this.elements=new Float32Array(16);}compose(p,q,s){this.data={position:{...p},angle:q.angle,lying:!!q.lying,scale:{...s}};this.elements.fill(0);this.elements[0]=s.x;this.elements[5]=s.y;this.elements[10]=s.z;this.elements[12]=p.x;this.elements[13]=p.y;this.elements[14]=p.z;this.elements[15]=1;return this;}copy(m){this.data=structuredClone(m.data);this.elements.set(m.elements);return this;}setPosition(p){if(this.data)this.data.position={x:p.x,y:p.y,z:p.z};this.elements[12]=p.x;this.elements[13]=p.y;this.elements[14]=p.z;return this;}}
 class Quaternion{setFromAxisAngle(axis,angle){this.angle=angle;this.lying=false;return this;}multiply(){this.lying=true;return this;}}
@@ -122,39 +124,46 @@ test('clothes stay on the chest, thighs, hands and feet in every supplied pose',
   }
  }
 });
-test('dresses combine a blouse with the fitted skirt surface instead of trouser faces',async()=>{
- const {model}=await models();assert(model.ready);
+test('continuous dresses retain their fitted torso and hem instead of trouser faces',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;assert(model.ready);
  const containsFace=(geometry,face)=>{const data=geometry.attributes.position.array;for(let i=0;i<data.length;i+=9)if(face.every((n,j)=>data[i+j]===n))return true;return false;};
  const containsTriangle=(geometry,face)=>{const data=geometry.attributes.position.array,key=face.join(',');for(let i=0;i<data.length;i+=9)if([0,1,2].map(c=>Array.from(data.subarray(i+c*3,i+c*3+3)).join(',')).sort().join('|')===Array.from({length:3},(_,c)=>Array.from(face.subarray(c*3,c*3+3)).join(',')).sort().join('|'))return true;return false;};
- for(const [key,body]of model.frames){const p=body.attributes.position.array,dress=model.outfits.get(`${key}:vestido`),cloth=dress.clothes;
-  assert(containsFace(cloth,p.subarray(9*9,10*9)),`${key}: dress keeps its blouse at the torso`);
+ for(const [key,body]of model.frames)for(const piece of ['vestido','vestido estampado','vestido solto']){const p=body.attributes.position.array,dress=model.outfits.get(`${key}:${piece}`),cloth=dress.clothes;
+  assert(containsFace(cloth,p.subarray(9*9,10*9)),`${key}: dress follows the torso`);
   assert(containsTriangle(cloth,p.subarray(9,18)),`${key}: dress includes the skirt's fitted inner lining`);
   assert(!containsFace(cloth,p.subarray(54*9,55*9)),`${key}: dress does not continue down the shins like trousers`);
   assert(!containsFace(cloth,p.subarray(13*9,14*9)),`${key}: dress leaves the head uncovered`);
-  for(const name of ['weightMorph','weightNormalLinear','weightNormalQuadratic','skirtMorph','skirtNormalLinear','skirtNormalQuadratic'])assert.equal(cloth.attributes[name].array.length,cloth.attributes.position.array.length,`${key}: ${name} covers the combined blouse and skirt`);
+  for(const name of ['weightMorph','weightNormalLinear','weightNormalQuadratic','skirtMorph','skirtNormalLinear','skirtNormalQuadratic'])assert.equal(cloth.attributes[name].array.length,cloth.attributes.position.array.length,`${key}: ${name} covers the continuous dress`);
+  if(piece==='vestido solto')assert(cloth.attributes.uv,`${key}: loose dresses support applied prints`);
  }
+ const entity=person(0),c=entity.properties.citizen;
+ c.wardrobe=[{piece:'vestido solto',color:'#329ac1'}];c.wearingIndex=0;
+ model.begin(0,0);model.add(entity,0);model.end();
+ const batch=model.batches.get('idle:0:vestido solto:shared');
+ assert.equal(batch.clothingMesh.material,model.dressMaterial);
+ assert.equal(batch.clothingMesh.geometry,model.outfits.get('idle:0:vestido solto').clothes);
 });
 test('skirt instances retain their bound morph attributes and tops are tucked above the pelvis',async()=>{
- const {model}=await models();assert(model.ready);
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;assert(model.ready);
  const containsFace=(geometry,face)=>{
   const data=geometry.attributes.position.array;
   for(let i=0;i<data.length;i+=9)if(face.every((n,j)=>data[i+j]===n))return true;
   return false;
  };
- for(const [key,geometry] of model.frames)for(const piece of ['saia','saia longa']){
+ for(const [key,geometry] of model.frames)for(const piece of ['saia','saia longa','saia solta','saia longa solta']){
   const skirt=model.outfits.get(`${key}:${piece}`).clothes;
   assert.equal(model.headwear.get(`${key}:${piece}`),skirt);
   for(const name of ['skirtMorph','skirtNormalLinear','skirtNormalQuadratic'])assert.equal(skirt.attributes[name].array.length,skirt.attributes.position.array.length,`${key}: fitted skirt shader data`);
-  const top=model.outfits.get(`${key}:camiseta`),tucked=top[piece==='saia'?'clothesWithSaia':'clothesWithSaiaLonga'],p=geometry.attributes.position.array;
+  const top=model.outfits.get(`${key}:camiseta`),tucked=top[piece.includes('longa')?'clothesWithSaiaLonga':'clothesWithSaia'],p=geometry.attributes.position.array;
   assert(containsFace(tucked,p.subarray(9*9,10*9)),`${key}: torso must keep its top`);
   assert(!containsFace(tucked,p.subarray(48*9,49*9)),`${key}: top must not protrude through the skirt at the pelvis`);
  }
  const e=person(0),c=e.properties.citizen;
  c.wardrobe=[{piece:'camiseta',color:'#e6bd43'},{piece:'saia',color:'#3c9793'}];c.wearingIndex=0;c.lowerWearIndex=1;
- for(const piece of ['saia','saia longa']){
+ for(const piece of ['saia','saia longa','saia solta','saia longa solta']){
   c.wardrobe[1].piece=piece;model.begin(0,0);model.add(e,0);model.end();
   const top=model.outfits.get('idle:0:camiseta'),batch=model.batches.get(`idle:0:camiseta:shared+${piece}`);
-  assert.equal(batch.clothingMesh.geometry,top[piece==='saia'?'clothesWithSaia':'clothesWithSaiaLonga']);
+  assert.equal(batch.clothingMesh.geometry,top[piece.includes('longa')?'clothesWithSaiaLonga':'clothesWithSaia']);
   assert.equal(model.headwearBatches.get(`idle:0:${piece}`).mesh.material,model.skirtMaterial);
  }
 });
@@ -198,6 +207,31 @@ test('cap numbers and selection outlines share the fitted head transform through
  for(let i=0;i<snapshots.length;i+=2)assert.notDeepEqual(snapshots[i],snapshots[i+1],'weight invalidates the accessory transform cache');
  assert.notDeepEqual(snapshots[0],snapshots[2],'a raised arm pose follows the head');
  assert.equal([...model.headwear.keys()].filter(key=>key.endsWith('party-number-27')).length,1,'all poses share one printed number geometry');
+});
+test('every catalog hat renders with a shared fitted mesh and only the visor keeps the full hairstyle',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ const e=person(17),c=e.properties.citizen;setCitizenHair(c,{style:'social',color:'#35251c'});
+ c.bodyHeightCm=170;c.wearingIndex=0;c.headwearIndex=1;
+ for(const piece of HEADWEAR_TYPES){
+  c.wardrobe=[{piece:'camiseta',color:'#657b70'},{piece,color:'#bc7456'}];
+  const source=model.headwear.get(`static:${piece}`);assert(source,`${piece}: catalog has a rendered mesh`);
+  for(const clip of ['idle','run'])for(const weight of [61,160])for(let repeat=0;repeat<2;repeat++){
+   c.combatAnimation={clip,sequence:17};c.bodyWeightKg=weight;
+   const outlines=new Map();model.begin(0,0);model.clock=.15;
+   assert(model.add(e,2,{perspective:true,outline:{add(geometry,matrix){outlines.set(geometry,Array.from(matrix.elements));}}}));model.end();
+   const batch=model.headwearBatches.get(piece);assert.equal(batch.count,1,`${piece}: visible accessory`);
+   assert.equal(batch.mesh.geometry,source,`${piece}: all poses reuse the fitted mesh`);
+   assert.equal(batch.mesh.material,model.hair.material,`${piece}: rigid mesh avoids a second body-weight deformation`);
+   assert.equal(batch.mesh.colors[0],0xbc7456,`${piece}: garment color reaches its accessory`);
+   const actual=Array.from(batch.mesh.instanceMatrix.array.subarray(0,16));assert(actual.every(Number.isFinite));
+   outlines.get(source).forEach((value,i)=>assert(Math.abs(value-actual[i])<1e-6,`${piece}: selection follows the hat`));
+   const hairKey=`social:${piece==='viseira'?'open':'covered'}`;
+   assert.equal(model.hair.batches.get(hairKey)?.count,1,`${piece}: expected hairstyle coverage`);
+   assert.equal(model.hair.active.size,1,`${piece}: changing accessories does not leave stale hair visible`);
+   assert.equal(model.activeHeadwearBatches.size,1,`${piece}: changing accessories hides the previous hat`);
+  }
+ }
+ assert.equal([...model.headwear.keys()].filter(key=>key.startsWith('static:')&&!key.includes('tool:')&&!key.includes('carry-box')).length,HEADWEAR_TYPES.size+1,'one shared mesh per hat and the basket');
 });
 test('animation distinguishes actual movement, on-site work, idle and bicycle poses',()=>{
  assert.equal(citizenAnimation({task:null,path:[]}), 'idle');assert.equal(citizenAnimation({task:'work',path:[],workCell:{x:0,y:0}}), 'use');assert.equal(citizenAnimation({task:'work',path:[{}]},true),'run');

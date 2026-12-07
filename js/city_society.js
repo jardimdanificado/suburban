@@ -1,11 +1,12 @@
 import {initializePrejudices,prejudiceCandidateAffinity} from './city_prejudice.js?v=discrimination-laws-1';
 import {RELATIONSHIP_RULES} from './city_relationships.js?v=wardrobe-expansion-1';
 import {citizenHair,setCitizenHair} from './city_hair.js';
+import {INTERESSES_SOCIAIS,gerarAssuntoSocial} from './gerador_assuntos_sociais.js';
 export const EVENT_CATEGORIES = {activity:'Atividade', publication: 'Livros e panfletos', policy: 'Políticas públicas', nature: 'Vegetação', reputation: 'Reputação', finance: 'Finanças', credit: 'Crédito', death: 'Mortes', justice:'Justiça e segurança', sanitation: 'Saneamento', land: 'Terrenos', construction: 'Construção', transport: 'Transportes', city: 'Cidade', economy: 'Economia', housing: 'Moradia', work: 'Trabalho', social: 'Convívio', relationship: 'Relacionamentos', family: 'Famílias', government: 'Governo', business: 'Empresas', production: 'Produção' };
 export const SOCIAL_RULES = { friendAt: 30, closeFriendAt: 65, partnerAt: 68, conversationCooldown: 30, gestationMinutes: 3 * 1440, daysPerYear: 12, childDaysPerYear: 1, adultAge: 18, maxChildren: 2 };
 const pairKey = (a, b) => a < b ? `${a}:${b}` : `${b}:${a}`;
 const meaningfulRelationView=view=>view&&(view.kinship||view.affection>=30||view.trust>=35||view.respect>=45||view.resentment>=30||view.fear>=30||view.favorsOwed>0||['partner','widowed','ex'].includes(view.romance));
-const topics = ['o bairro', 'o trabalho', 'os planos para o futuro', 'a família', 'a cidade', 'música', 'comida', 'o dia a dia'];
+const topics = INTERESSES_SOCIAIS;
 const NO_NEIGHBORS=Object.freeze([]);
 const ageCache=new WeakMap();
 const contactTileCounts=new WeakMap();
@@ -116,7 +117,8 @@ export class CitySociety {
   }
   startConversation(a, b, witnessIds = []) {
     if (!this.canConverse(a, b)) return false;
-    const topic = topics[(a.personality.interest + Math.floor(this.city.random() * 3)) % topics.length];
+    const contexto=a.jobId!=null&&a.jobId===b.jobId?'trabalho':a.homeUnitId!=null&&a.homeUnitId===b.homeUnitId?'familia':null;
+    const topic = gerarAssuntoSocial({interesse:a.personality.interest,outroInteresse:b.personality.interest,contexto,random:()=>this.city.random()});
     const duration = 4 + Math.floor(this.city.random() * 5);
     const conversation = { a: a.id, b: b.id, topic, startedAt: this.city.minute, until: this.city.minute + duration, witnessIds };
     for(const c of [a,b])if(c.path.length){c.path=[];c.targetId=null;if(['walk','leisure','social'].includes(c.task))c.task=null;}
