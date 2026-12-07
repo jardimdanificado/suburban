@@ -1,5 +1,5 @@
 import {COLOR_PALETTE,colorAffinity,dislikesColor,favoriteColors} from './city_colors.js';
-import {companyUniform,manufactureCompanyUniform} from './city_company_uniforms.js';
+import {bindCompanyUniformCity,companyUniform,manufactureCompanyUniform} from './city_company_uniforms.js';
 import {symbolAffinity} from './city_symbols.js';
 import {makeClothingPattern} from './city_party_flags.js';
 /** Durable garments keep their manufacturer through wholesale transport. */
@@ -169,6 +169,7 @@ function municipalKitVariant(city,c){
   return {...base,hat};
 }
 export function initializeClothes(city,c){
+  bindCompanyUniformCity(city,c);
   const kit=municipalKitColors(city);
   const variant=municipalKitVariant(city,c);
   if(!c.wardrobe){

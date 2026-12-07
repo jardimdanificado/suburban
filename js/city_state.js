@@ -3,6 +3,7 @@ export {CITY_NEED_FIELDS};
 import {CitySubstances} from './city_substances.js?v=economic-flow-7';
 import {ensureExternalAccount} from './city_currency.js';
 import {ensureJusticeSkills} from './city_justice_skills.js';
+import {bindCompanyUniformCity} from './city_company_uniforms.js';
 import {CityFurniture} from './city_furniture.js?v=fast-speeds-1';
 import {CitySupplies} from './city_supplies.js?v=economic-flow-7';
 import {CityWater} from './city_water.js';
@@ -368,7 +369,7 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.society??=new CitySociety(city);
   if(Object.getPrototypeOf(city.society)!==CitySociety.prototype)Object.setPrototypeOf(city.society,CitySociety.prototype);
   city.society.city=city;city.society.citizensById??=new Map();
-  if(rebuildIndexes){city.society.citizensById.clear();for(const citizen of city.citizens||[])city.society.citizensById.set(citizen.id,citizen);}
+  if(rebuildIndexes){city.society.citizensById.clear();for(const citizen of city.citizens||[]){city.society.citizensById.set(citizen.id,citizen);bindCompanyUniformCity(city,citizen);}}
   city.education??=new CityEducation(city);if(Object.getPrototypeOf(city.education)!==CityEducation.prototype)Object.setPrototypeOf(city.education,CityEducation.prototype);city.education.city=city;
   if(rebuildIndexes)for(const citizen of city.citizens||[])ensureAgeClock(city,citizen);
   city.accounts??=new Map();ensureExternalAccount(city,'supplier','Economia externa');if(city.accounts.has('external-trade'))ensureExternalAccount(city,'external-trade','Comércio exterior');

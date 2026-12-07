@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup,ensureBusiness,finishShipment} from './helpers/city.mjs';
 import {companyLogo} from '../js/city_company_identity.js';
-import {updateCompanyUniforms,companyUniform} from '../js/city_company_uniforms.js';
-import {wornGarment,selectClothes,wearGarment} from '../js/city_clothing.js';
+import {bindCompanyUniformCity,updateCompanyUniforms,companyUniform} from '../js/city_company_uniforms.js';
+import {wornGarment,wornLowerGarment,selectClothes,wearGarment} from '../js/city_clothing.js';
 import {paperMillInputs} from '../js/city_paper_inputs.js';
 import {INDUSTRIES} from '../js/city_industries.js';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
@@ -17,23 +17,51 @@ test('company marks are distinct, stable and independent of simulation randomnes
  assert.deepEqual(companyLogo(city,{id:1,entity:a.entity}),logo);
 });
 
-test('uniforms replace personal garments only during service for their employer',()=>{
- const personal={piece:'vestido',color:'#abcdef',condition:100,quality:70,dirt:0},uniform={piece:'macacão',uniformCompanyId:7,condition:100,garmentId:'uniform-1'},c={id:1,jobId:7,task:'work',wardrobe:[personal,uniform],wearingIndex:0};
- assert.equal(wornGarment(c),uniform);
- for(const task of ['construction','transport','clean','research']){c.task=task;assert.equal(companyUniform(c),uniform);}
- c.task='food';assert.equal(wornGarment(c),personal);
- c.task='work';c.jobId=8;assert.equal(companyUniform(c),null);
- assert.equal(wearGarment(c,1),false);
+test('uniforms follow work hours regardless of the employee activity',()=>{
+ const city={minute:8*60,get hour(){return Math.floor(this.minute%1440/60);}};
+ const personal={piece:'camisa',color:'#abcdef',condition:100,quality:70,dirt:0},lower={piece:'calça',condition:100},uniform={piece:'macacão',uniformCompanyId:7,condition:100,garmentId:'uniform-1'},c={id:1,jobId:7,task:'work',wardrobe:[personal,lower,uniform],wearingIndex:0,lowerWearIndex:1};
+ bindCompanyUniformCity(city,c);
+ for(const minute of [7*60+59,8*60,16*60+59,17*60,24*60]){
+  city.minute=minute;
+  const working=minute>=8*60&&minute<17*60;
+  assert.equal(wornGarment(c),working?uniform:personal,`minute ${minute}`);
+  assert.equal(wornLowerGarment(c),working?null:lower,`lower garment at minute ${minute}`);
+ }
+ city.minute=8*60;
+ for(const task of ['work','construction','transport','clean','research','food','energy','walk','social','police-patrol','funeral','caregiving',null]){
+  c.task=task;assert.equal(companyUniform(c),uniform,`${task}`);
+ }
+ c.informalJobId=12;c.informalHaulId=13;assert.equal(companyUniform(c),uniform);
+ c.task='work';c.jobId=8;assert.equal(companyUniform(c),null);assert.equal(wornGarment(c),personal);
+ c.jobId=null;assert.equal(companyUniform(c),null);assert.equal(wornGarment(c),personal);
+ c.jobId=7;uniform.condition=0;assert.equal(wornGarment(c),personal);
+ uniform.condition=100;uniform.discarded=true;assert.equal(wornGarment(c),personal);delete uniform.discarded;
+ assert.equal(wearGarment(c,2),false);
  selectClothes(c);assert.equal(c.wearingIndex,0);
 });
 
-test('citizen rendering changes to the company print and back without changing the personal outfit',()=>{
+test('owners keep the first active company uniform throughout work hours and pauses',()=>{
+ const firms=[{id:7,active:false},{id:8,active:true},{id:9,active:true}],city={hour:9,building:id=>firms.find(b=>b.id===id)};
+ const personal={piece:'camisa'},first={piece:'macacão',uniformCompanyId:8,condition:100},second={piece:'macacão',uniformCompanyId:9,condition:100};
+ const c={businessIds:[7,8,9],jobId:null,task:'manage',targetId:9,wardrobe:[personal,first,second],wearingIndex:0};
+ bindCompanyUniformCity(city,c);
+ for(const task of ['manage','food','energy','walk',null]){c.task=task;c.targetId=9;assert.equal(wornGarment(c),first,`${task}`);}
+ city.hour=17;assert.equal(wornGarment(c),personal);
+});
+
+test('citizen rendering changes at shift boundaries without changing the personal outfit',()=>{
+ const city={hour:7};
  const personal={piece:'camisa',color:'#abcdef'},uniform={piece:'macacão',color:'#334455',uniformCompanyId:7,condition:100,artPrint:{companyLogo:{background:'#334455'}}};
- const c={jobId:7,task:'work',wardrobe:[personal,uniform],wearingIndex:0},model={appearanceCache:new WeakMap(),printedMaterial:(piece,color,print,art)=>art};
+ const c={jobId:7,task:'food',wardrobe:[personal,uniform],wearingIndex:0},model={appearanceCache:new WeakMap(),printedMaterial:(piece,color,print,art)=>art};
+ bindCompanyUniformCity(city,c);
+ const before=CityCitizenModels.prototype.appearanceFor.call(model,c,{id:1});assert.equal(before.garment,personal);
+ city.hour=8;
  const working=CityCitizenModels.prototype.appearanceFor.call(model,c,{id:1});
  assert.equal(working.garment,uniform);assert.equal(working.garmentMaterial,uniform.artPrint);
- c.task='energy';const resting=CityCitizenModels.prototype.appearanceFor.call(model,c,{id:1});
+ c.task='energy';assert.equal(CityCitizenModels.prototype.appearanceFor.call(model,c,{id:1}),working);
+ city.hour=17;const resting=CityCitizenModels.prototype.appearanceFor.call(model,c,{id:1});
  assert.equal(resting.garment,personal);assert.equal(c.wearingIndex,0);
+ city.hour=8;assert.equal(CityCitizenModels.prototype.appearanceFor.call(model,c,{id:1}).garment,uniform);
 });
 
 test('replacement uniforms require manufactured stock, payment and delivery without duplicate orders',()=>{
@@ -65,7 +93,12 @@ test('replacement uniforms require manufactured stock, payment and delivery with
  assert.equal(city.goodsStock('roupas'),stock);
  const graph=new CityStateGraph(),reader=new CityStateGraph(),restored=reader.apply(graph.encode({city})).city;bindCityState(restored);
  assert.deepEqual(restored.building(firm.id).logo,firm.logo);
- assert.equal(companyUniform(restored.society.citizen(worker.id)).garmentId,companyUniform(worker).garmentId);
+ const restoredWorker=restored.society.citizen(worker.id),uniformId=companyUniform(worker).garmentId;
+ assert.equal(companyUniform(restoredWorker).garmentId,uniformId);
+ restored.minute=17*60;assert.equal(companyUniform(restoredWorker),null);assert.equal(companyUniform(worker).garmentId,uniformId);
+ city.minute=7*60+59;reader.apply(graph.encode({city}));assert.equal(companyUniform(restoredWorker),null);
+ city.minute=8*60;worker.task='food';reader.apply(graph.encode({city}));assert.equal(companyUniform(restoredWorker).garmentId,uniformId);
+ city.minute=17*60;reader.apply(graph.encode({city}));assert.equal(companyUniform(restoredWorker),null);
 });
 
 test('business advertisements preserve their company mark through worker snapshots',()=>{

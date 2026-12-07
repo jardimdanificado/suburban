@@ -1,8 +1,10 @@
 import {companyLogo} from './city_company_identity.js';
 
-const SERVICE_TASKS=new Set(['work','manage','construction','clean','cleaning','transport','research','patrol','caregiving']);
+const uniformCities=new WeakMap();
 export const INITIAL_COMPANY_UNIFORMS=7;
 const usable=g=>g.condition>0&&!g.discarded;
+// Keep each citizen's local clock available without adding it to snapshots.
+export function bindCompanyUniformCity(city,c){uniformCities.set(c,city);}
 function markCompanyUniform(city,company,g){
  const logo=companyLogo(city,company);
  Object.assign(g,{piece:'macacão',style:'uniforme',color:logo.background,uniformCompanyId:company.id,artPrint:{artId:`company-${company.id}`,cacheKey:`company-${company.id}`,companyLogo:logo,message:company.entity.properties.name,color:logo.foreground}});
@@ -42,9 +44,10 @@ export function returnCompanyUniforms(city,c,companyId=null){
  return returned.size;
 }
 export function uniformCompanyId(c){
- if(!SERVICE_TASKS.has(c?.task)||c.informalJobId||c.informalHaulId)return null;
- if(c.task==='manage'&&c.businessIds?.includes(c.targetId))return c.targetId;
- return c.jobId??null;
+ const city=uniformCities.get(c),hour=city?.hour;
+ if(!(hour>=8&&hour<17))return null;
+ const ownedCompanyId=c.businessIds?.find(id=>city.building(id)?.active);
+ return ownedCompanyId??c.jobId??null;
 }
 export function companyUniform(c){
  const id=uniformCompanyId(c);
