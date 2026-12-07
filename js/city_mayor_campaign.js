@@ -3,7 +3,8 @@ import {partyMediaAction} from './city_party_media.js';
 import {partyActivity} from './city_party_player.js';
 import {syncMayorReviews,selectReviewPromises,confirmMayorReview,selectReviewCandidate} from './city_mayor_decisions.js';
 import {acceptMayorChallenge,updateMayorChallenges} from './city_mayor_challenges.js';
-import {OFFICE_ONLY_TYPES,officeFloors,createMunicipalOffice} from './city_offices.js?v=office-demand-rollout-1';
+import {OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,officeFloors,createMunicipalOffice} from './city_offices.js?v=office-demand-rollout-1';
+import {businessStartupCapital} from './city_business_startup.js';
 import {SECRETARIATS, secretarySkillScore} from './city_secretariats.js';
 import {canFarmVertically} from './city_farm_layout.js';
 import {equityShares,equityValue,initializeEquity,offerShares,buyShares,privatizationQuota} from './city_equity.js?v=daily-mayor-privatization-2';
@@ -112,11 +113,12 @@ export function municipalOfficeVacancies(city) {
     .flatMap(tower=>officeFloors(city,tower).filter(row=>!row.tenantId&&row.units.length&&row.units.every(unit=>unit.forRent)).map(row=>({tower,floor:row.floor,rent:row.rent})));
 }
 function openMunicipalOffice(city,type,towerId,floorNumber,budget) {
-  if(!OFFICE_ONLY_TYPES.has(type))return city.fail('Escolha uma atividade que ocupe andar empresarial.');
-  const tower=city.building(towerId),row=officeFloors(city,tower).find(item=>item.floor===floorNumber);
+  if(!OFFICE_BUSINESSES.has(type))return city.fail('Escolha uma atividade que ocupe andar empresarial.');
+  const tower=city.building(towerId);
   if(!tower||tower.entity.destroyed||!tower.active||tower.type!=='office_tower'||!tower.municipal)return city.fail('Escolha um empresarial municipal em atividade.');
+  const row=officeFloors(city,tower).find(item=>item.floor===floorNumber);
   if(!row||row.tenantId||!row.units.length||!row.units.every(unit=>unit.forRent))return city.fail('Este andar não está disponível para instalação municipal.');
-  const capital=Number.isSafeInteger(budget)&&budget>0?budget:city.currency.price(type==='bank'?2000000:100000);
+  const capital=Math.max(businessStartupCapital(city,type),Number.isSafeInteger(budget)&&budget>0?budget:city.currency.price(type==='bank'?2000000:100000));
   if(city.treasury-capital<city.fiscal.reserve())return city.fail('O capital de operação consumiria a reserva municipal.');
   const building=createMunicipalOffice(city,tower,floorNumber,type,capital);
   if(!building)return city.fail('Não foi possível instalar a atividade neste andar.');

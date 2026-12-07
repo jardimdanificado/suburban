@@ -6,7 +6,7 @@ import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
 import {renderMayorElection} from '../js/city_mayor_play.js';
 import {campaignPortraitPose,CAMPAIGN_PORTRAIT_POSES} from '../js/city_campaign_pose.js';
 
-function fixture(){
+function fixture({availableWorkers=1}={}){
   const city=setup({starter:true,funded:true,population:24});city.minute=8*60;
   assert(city.mayorAction('start'));assert(city.mayorAction('confirmReview',{kind:'government'}));
   const p=city.politics,party=p.party(city.mayorCampaign.partyId),candidate=city.society.citizen(city.economy.mayorId),owner=city.citizens.find(c=>c.fixtureInvestor&&c.id!==candidate.id),site=city.buildings.find(b=>b.type==='builder');
@@ -18,6 +18,8 @@ function fixture(){
   const n={citizenId:candidate.id,partyId:party.id,name:candidate.entity.properties.name,promises:[],slogan:'Trabalho e moradia',campaignFinance:{received:0,spent:0,donors:[]},campaignFinanceDay:city.day},e={id:990,status:'campaign',candidates:[n],voteAt:city.minute+1440,events:[],councilCandidates:[]};p.active=e;
   assert(city.transfer('treasury',p.partyAccount(party).accountId,100000,'Capital de campanha do teste'));
   for(const c of city.citizens){c.task=null;c.path=[];c.indoorLocation=null;c.conversation=null;c.deliveryId=null;c.cleaningJobId=null;c.workMeal=null;c.mobilityTrip=null;c.ridingVehicleId=null;for(const key of Object.keys(c.needs))c.needs[key]=100;}
+  const workers=city.citizens.filter(c=>c.id!==candidate.id&&c.id!==owner.id&&city.society.isAdult(c)).slice(0,availableWorkers);
+  for(const c of city.citizens)if(c.id!==candidate.id&&!workers.includes(c))c.task='work';
   city.random=()=>0;
   const materials=p.campaigns.getMaterials();materials.propertyFlagsHour=Math.floor(city.minute/60);
   return {city,party,candidate,owner,site,n,e,materials};
@@ -55,7 +57,7 @@ test('a poster can use a painted property while its own pending wall stays reser
   f.materials.decorations.push({id:701,kind:'banner',buildingId:f.site.id,entity:{destroyed:false}});
   const m=plan(f),key=m.destination.support.key;
   assert(!advertisementSurfaces(f.city,f.site,{surface:'wall',format:'poster',radius:6}).some(s=>s.key===key));
-  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.filter(m=>m.kind==='poster').length,1,'daily quota prevents duplicate contracts');
+  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.filter(m=>m.kind==='poster').length,1,'an assigned poster prevents duplicate contracts');
 });
 
 test('poster appearance and pose stay independent of later candidate changes and survive saving',()=>{
@@ -97,10 +99,203 @@ test('the campaign screen contracts the selected poster through the mayor comman
 
 for(const change of ['owner','surface','reservation','material'])test(`an invalid ${change} prevents poster installation and owner payment`,()=>{
   const f=fixture(),m=plan(f),c=pickUp(f,m),ownerBalance=f.owner.balance,consumed=f.city.economy.consumed.panfletos;
-  if(change==='owner')f.site.units[0].ownerId='treasury';
+  if(change==='owner'){const covered=f.site.units.find(u=>m.destination.support.unitIds?.includes(u.id))||f.site.units[0];covered.ownerId='treasury';}
   if(change==='surface')f.site.entity.destroyed=true;
   if(change==='reservation')f.city.gigs.jobs.push({id:800,status:'open',artworkFacadeSupport:m.destination.support});
   if(change==='material')c.campaignInventory.panfletos=0;
   arrive(c,m.destination);for(let i=0;i<12&&m.status==='active';i++){f.city.minute++;f.materials.work(c);}
   assert.equal(m.status,'interrupted');assert.equal(f.owner.balance,ownerBalance);assert.equal(f.city.economy.consumed.panfletos,consumed);assert(!f.materials.decorations.some(d=>d.id===m.id));
+});
+
+
+test('a campaign poster needs consent only from owners of its covered wall rooms',()=>{
+  const f=fixture(),destination=f.materials.property(f.n,'poster'),covered=new Set(destination.support.unitIds);
+  assert(covered.size>0,'wall ownership must identify its rooms, including string room IDs');
+  const elsewhere=f.site.units.find(u=>!covered.has(u.id));assert(elsewhere);
+  elsewhere.ownerId='treasury';
+  const m=plan(f);assert.deepEqual(m.destination.support.unitIds,destination.support.unitIds);
+  assert(m.destination.permissionOwners.every(owner=>owner.accountId===f.owner.accountId));
+  const c=pickUp(f,m),before=f.owner.balance;install(f,m,c);
+  assert.equal(f.owner.balance-before,m.destination.permissionFee);
+});
+
+test('a private company can authorize its wall and receives the installation permission payment',()=>{
+  const f=fixture();f.site.ownerId=f.owner.id;
+  for(const u of f.site.units)u.ownerId=f.site.accountId;
+  const m=plan(f),c=pickUp(f,m),before=f.site.balance,taxBefore=f.site.salesTaxPaid||0,money=totalMoney(f.city);
+  assert.deepEqual(m.destination.permissionOwners,[{accountId:f.site.accountId,share:1,controllerId:f.owner.id,amount:m.destination.permissionFee}]);
+  install(f,m,c);
+  assert.equal(f.site.balance-before+(f.site.salesTaxPaid||0)-taxBefore,m.destination.permissionFee);assert.equal(totalMoney(f.city),money);
+  f.materials.work(c);assert.equal(f.city.ledger.filter(entry=>entry.to===f.site.accountId&&entry.reason==='Serviço: Autorização de publicidade em fachada').length,1,'completion cannot pay the permission twice');
+});
+
+test('changing a covered wall owner before pickup cancels the poster without buying paper',()=>{
+  const f=fixture(),m=plan(f),c=f.city.society.citizen(m.workerId),stock=f.site.inventory.panfletos,money=totalMoney(f.city),balance=f.owner.balance;
+  const covered=f.site.units.find(u=>m.destination.support.unitIds.includes(u.id));covered.ownerId='treasury';
+  arrive(c,f.site.door);f.materials.work(c);
+  assert.equal(m.status,'interrupted');assert.equal(f.site.inventory.panfletos,stock);assert.equal(f.owner.balance,balance);assert.equal(totalMoney(f.city),money);
+});
+
+test('automatic campaign hiring gives its only available worker to a wall poster',()=>{
+  const f=fixture(),worker=f.city.citizens.find(c=>c.id!==f.candidate.id&&f.city.society.isAdult(c));
+  worker.task=null;for(const c of f.city.citizens)if(c!==worker&&c!==f.candidate)c.task='work';
+  f.materials.plan(f.e,{candidateId:f.candidate.id});
+  const missions=f.materials.missions;assert.equal(missions.length,1);assert.equal(missions[0].kind,'poster');assert.equal(missions[0].workerId,worker.id);
+});
+
+test('interrupted posters retry after fifteen minutes without a daily attempt cap',()=>{
+  const f=fixture(),retry=()=>f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});plan(f);
+  for(let count=1;count<=12;count++){
+    const latest=f.materials.missions.at(-1);f.materials.release(f.city.society.citizen(latest.workerId),'Interrupção do teste');
+    retry();assert.equal(f.materials.missions.length,count);
+    f.city.minute+=14;retry();assert.equal(f.materials.missions.length,count);
+    f.city.minute++;retry();assert.equal(f.materials.missions.length,count+1);
+  }
+});
+
+test('one planning pass fills population-scaled crews without assigning the same worker or sheet twice',()=>{
+  const f=fixture({availableWorkers:12}),capacity=f.materials.posterCrewLimit(f.e.candidates.length);f.site.inventory.panfletos=100;
+  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});
+  const active=f.materials.missions.filter(m=>['assigned','active'].includes(m.status));
+  assert(capacity>=2);assert.equal(active.length,capacity);assert.equal(new Set(active.map(m=>m.workerId)).size,capacity);
+  assert.equal(new Set(active.map(m=>m.destination.support.key)).size,capacity);
+  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.length,capacity);
+});
+
+test('paper and remaining party funds bound concurrent campaign contracts',()=>{
+  for(const scarce of ['paper','funds']){
+    const f=fixture({availableWorkers:12});
+    if(scarce==='paper')f.site.inventory.panfletos=1;
+    else{const payer=f.city.politics.partyAccount(f.party),permission=f.materials.property(f.n,'poster').permissionFee,cost=f.city.economy.goods.panfletos.price+f.city.currency.price(600)+permission;assert(f.city.transfer(payer.accountId,'treasury',payer.balance-cost,'Test committed campaign funds'));}
+    f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.length,1,scarce);
+  }
+});
+
+test('campaign hiring preserves other service workers and rejects unavailable or exhausted people',()=>{
+  for(const blocked of ['informalJobId','playerControlled','custody','dead','lowNeeds']){
+    const f=fixture(),worker=f.city.citizens.find(c=>c.task===null&&c.id!==f.candidate.id);assert(worker);
+    if(blocked==='lowNeeds')worker.needs.energy=24;else worker[blocked]=true;
+    f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.length,0,blocked);
+  }
+});
+
+test('saved poster contracts with one owner keep their original authorization and payment',()=>{
+  const f=fixture(),m=plan(f);delete m.destination.permissionOwners;
+  const c=pickUp(f,m),before=f.owner.balance;install(f,m,c);
+  assert.equal(f.owner.balance-before,m.destination.permissionFee);
+});
+
+test('a poster without the full remaining permission fee pays no owner and consumes no sheet',()=>{
+  const f=fixture(),m=plan(f),c=pickUp(f,m),account=f.city.politics.partyAccount(f.party),balance=f.owner.balance,consumed=f.city.economy.consumed.panfletos;
+  assert(f.city.transfer(account.accountId,'treasury',account.balance-m.destination.permissionFee+1,'Retirada de recursos do teste'));
+  arrive(c,m.destination);for(let i=0;i<12&&m.status==='active';i++){f.city.minute++;f.materials.work(c);}
+  assert.equal(m.status,'interrupted');assert.equal(f.owner.balance,balance);assert.equal(f.city.economy.consumed.panfletos,consumed);assert(!f.materials.decorations.length);
+});
+
+test('a shared wall pays each legal owner once and preserves the complete permission fee',()=>{
+  const f=fixture(),wall=advertisementSurfaces(f.city,f.site,{surface:'wall',format:'poster',radius:6}).find(s=>s.buildingId===f.site.id&&s.unitIds?.length===2);
+  assert(wall,'fixture must expose a real wall across two titled rooms');
+  f.site.door={x:wall.approach.x+Math.sin(wall.rotation)*2,y:wall.approach.y+Math.cos(wall.rotation)*2};
+  const second=f.city.citizens.find(c=>c.id!==f.owner.id&&c.id!==f.candidate.id&&f.city.society.isAdult(c));
+  f.site.units.find(u=>u.id===wall.unitIds[1]).ownerId=second.accountId;
+  const m=plan(f);assert.equal(m.destination.permissionOwners.length,2);
+  const c=pickUp(f,m),before=new Map([f.owner,second].map(owner=>[owner.accountId,owner.balance])),money=totalMoney(f.city);
+  install(f,m,c);
+  let paid=0;
+  for(const owner of m.destination.permissionOwners){
+    assert.equal(f.city.accounts.get(owner.accountId).balance-before.get(owner.accountId),owner.amount);paid+=owner.amount;
+    assert.equal(f.city.ledger.filter(entry=>entry.to===owner.accountId&&entry.reason==='Serviço: Autorização de publicidade em fachada').length,1);
+  }
+  assert.equal(paid,m.destination.permissionFee);assert.equal(totalMoney(f.city),money);
+});
+
+
+test('campaign posters pay the landed supplier price for an imported sheet',()=>{
+  const f=fixture(),base=f.city.economy.goods.panfletos.price,landed=base+375;
+  f.site.importedUnitPrice={panfletos:landed};
+  const m=plan(f),payer=f.city.politics.partyAccount(f.party),balance=payer.balance;
+  assert.equal(m.unitPrice,landed);pickUp(f,m);
+  assert.equal(balance-payer.balance,landed+m.fee);
+  const purchase=f.city.ledger.find(entry=>entry.from===payer.accountId&&entry.to===f.site.accountId&&entry.reason==='Serviço: Material de campanha');
+  assert(purchase);assert.equal(purchase.amount,landed);
+});
+
+
+test('campaign paper demand covers a full day of population-scaled crews and pamphlet outreach',()=>{
+  const f=fixture(),one=f.materials.posterCrewLimit(1);assert.equal(f.materials.demand('panfletos'),one*60+24);assert(f.materials.demand('panfletos')>=144);
+  f.e.candidates.push({...f.n});assert.equal(f.materials.demand('panfletos'),(f.materials.posterCrewLimit(2)*60+24)*2);
+  f.city.politics.active=null;f.city.politics.nextElectionAt=f.city.minute+5*1440;
+  const parties=f.city.politics.parties.filter(p=>p.active).length;
+  assert.equal(f.materials.demand('panfletos'),(f.materials.posterCrewLimit(parties)*60+24)*parties);assert.equal(f.materials.demand('tinta'),6*parties);
+  f.city.politics.nextElectionAt=f.city.minute+7*1440;assert.equal(f.materials.demand('panfletos'),0);
+});
+
+for(const status of ['completed','interrupted'])test(`saved ${status} poster contracts keep their available crew slots and legacy interruption timing`,()=>{
+  const f=fixture(),m=plan(f);
+  if(status==='completed'){
+    const c=pickUp(f,m);install(f,m,c);delete m.completedAt;
+  }else{
+    f.materials.release(f.city.society.citizen(m.workerId),'Interrupção do teste');delete m.interruptedAt;delete f.n.lastPosterInterruptedAt;
+  }
+  const restored=new CityStateGraph().apply(new CityStateGraph().encode({city:f.city})).city;
+  // The helper's terrain methods close over its tile array, outside the save graph.
+  restored.world=f.city.world;bindCityState(restored);restored.random=()=>0;
+  const materials=restored.politics.campaigns.materials,mission=materials.missions[0],retry=()=>materials.plan(restored.politics.active,{candidateId:f.candidate.id,kind:'poster'});
+  if(status==='interrupted'){restored.minute=mission.startedAt+14;retry();assert.equal(materials.missions.length,1);restored.minute++;}
+  retry();assert.equal(materials.missions.length,2);
+});
+
+test('automatic poster dispatch refills available crews every fifteen minutes and respects manual candidate control',()=>{
+  const f=fixture(),calls=[],original=f.materials.plan.bind(f.materials);f.city.mayorCampaign.campaignControl='manual';f.materials.plan=(e,options)=>{calls.push(f.city.minute);return original(e,options);};
+  f.city.minute=481;f.materials.minute();assert.equal(calls.length,0);
+  f.city.minute=495;f.materials.minute();f.materials.minute();assert.deepEqual(calls,[495]);
+  assert.equal(f.materials.missions.length,0,'the player candidate remains under manual campaign control');
+  f.city.mayorCampaign=null;f.city.minute=510;f.materials.minute();assert.deepEqual(calls,[495,510]);assert.equal(f.materials.missions.length,1);
+  const restored=new CityStateGraph().apply(new CityStateGraph().encode({city:f.city})).city;restored.world=f.city.world;bindCityState(restored);
+  const saved=restored.politics.campaigns.materials;let planned=0;saved.plan=()=>planned++;
+  saved.minute();assert.equal(planned,0,'loading the current quarter hour cannot dispatch twice');
+  restored.minute+=15;saved.minute();assert.equal(planned,1);
+});
+
+test('bounded poster history cannot erase active crews or a recent interrupted-candidate cooldown',()=>{
+  const f=fixture(),first=plan(f),worker=f.city.society.citizen(first.workerId);f.materials.release(worker,'Interrupção do teste');
+  const old={...first,workerId:null,status:'completed',startedAt:0,completedAt:1};
+  const dailyPamphlet={...old,id:900,kind:'pamphlet',requestDay:f.city.day};f.materials.missions.push(dailyPamphlet);
+  for(let i=0;i<160;i++)f.materials.missions.push({...old,id:1000+i});
+  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.length,128);assert(!f.materials.missions.some(m=>['assigned','active'].includes(m.status)));
+  f.city.minute+=15;f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});
+  const active=f.materials.missions.find(m=>['assigned','active'].includes(m.status));assert(active);assert.equal(f.materials.missions.length,128);
+  for(let i=0;i<160;i++)f.materials.missions.push({...old,id:2000+i});
+  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert(f.materials.missions.includes(active));assert.equal(f.materials.missions.length,128);
+  assert(f.materials.missions.includes(dailyPamphlet),'poster history cannot erase another material daily quota');
+  f.materials.release(f.city.society.citizen(active.workerId),'Interrupção do teste');
+  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'pamphlet'});assert.equal(f.materials.missions.filter(m=>m.kind==='pamphlet').length,1);
+});
+
+
+test('campaign crews can install at least twenty paid physical posters in one simulation day',()=>{
+  const f=fixture({availableWorkers:12}),start=f.city.minute,stock=100,money=totalMoney(f.city),consumed=f.city.economy.consumed.panfletos;f.site.inventory.panfletos=stock;
+  for(let i=0;i<6;i++){
+    let building;
+    for(const site of f.city.economy.locateBuilding('residential')){building=f.city.addBuilding('residential',site.x,site.y,{...site,floors:1,free:true});if(building)break;}
+    assert(building,'throughput fixture needs distinct real exterior walls');building.active=true;building.municipal=false;
+    for(const u of building.units)u.ownerId=f.owner.accountId;
+  }
+  for(let wave=0;wave<8&&f.materials.decorations.length<20;wave++){
+    f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});
+    const missions=f.materials.missions.filter(m=>m.status==='assigned');assert(missions.length,`a funded crew must find another authorized wall after ${f.materials.decorations.length} installations`);
+    const workers=missions.map(m=>pickUp(f,m));
+    for(let i=0;i<missions.length;i++)install(f,missions[i],workers[i]);
+    f.city.minute=Math.ceil(f.city.minute/15)*15;
+  }
+  const completed=f.materials.decorations.length;assert(completed>=20);assert(f.city.minute-start<1440);assert.equal(f.city.day,1);
+  assert.equal(f.site.inventory.panfletos,stock-completed);assert.equal(f.city.economy.consumed.panfletos,consumed+completed);
+  assert(f.materials.missions.every(m=>m.status==='completed'&&m.installationLabor===12&&m.paid===m.unitPrice+m.fee+m.destination.permissionFee));
+  assert.equal(totalMoney(f.city),money);
+});
+
+test('poster scheduling leaves paper already committed to commercial installers available to their jobs',()=>{
+  const f=fixture({availableWorkers:12});f.site.inventory.panfletos=2;
+  f.city.gigs.jobs.push({id:700,status:'open',artworkMaterial:{good:'panfletos',quantity:1}});
+  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.length,1);
 });

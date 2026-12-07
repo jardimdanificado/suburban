@@ -1,5 +1,6 @@
-import {rentAvailableFarmFloor,createPublicFarmFloor,investFarmTowerUpgrade} from './city_farm_towers.js';
+import {rentAvailableFarmFloor,farmStartupCost,createPublicFarmFloor,investFarmTowerUpgrade} from './city_farm_towers.js';
 import {automaticBuildingSize} from './city_building_geometry.js';
+import {businessStartupCapital} from './city_business_startup.js';
 import {canFarmVertically} from './city_farm_layout.js';
 import {fishSupplyInputs} from './city_fishing.js';
 import {businessFloors} from './city_business_heights.js';
@@ -11,6 +12,8 @@ import {chooseBuildingSite} from './city_terrain.js?v=entrance-retaining-clearan
 import {OFFICE_ONLY_TYPES,officeSpaceDemand,officeFloors,createMunicipalOffice,INDUSTRIAL_BUSINESSES,industrialSpaceDemand,industrialStartupCost,rentAvailableIndustry} from './city_offices.js?v=office-demand-rollout-1';
 const key=(type,crop)=>`${type}:${crop||''}`;
 const pending=p=>!p.cancelled&&p.status!=='completed';
+// Guarantee a small civic baseline; recipes discover only its required suppliers.
+const essentialEndpoints=['bakery','market','greengrocer','clothing_store','newsroom','publisher','research_institute','soapworks','pharmacy'];
 const inputs=(type,economy)=>{
   if(type==='fishmonger')return fishSupplyInputs(economy);
   if(type==='fishery')return {};
@@ -36,10 +39,8 @@ function saleableSupply(economy){
 }
 const processor=type=>Object.keys(INDUSTRIES[type]?.inputs||{}).length>0&&Object.keys(INDUSTRIES[type]?.outputs||{}).length>0;
 const productionPlanCache=new WeakMap();
-const startupCapital=(city,economy,type)=>type==='cycle_shop'
-  ? Math.ceil(['bicicleta','bicicleta_carga','patins','skate'].reduce((n,g)=>n+economy.goods[g].price,0)*3)+city.currency.price(100000)
-  : type==='boat_shop'?Math.ceil(['canoe','launch','ferry','cargo'].reduce((n,g)=>n+economy.goods[g].price,0))+city.currency.price(100000)
-  : type==='bicycle_rental'?Math.ceil(economy.goods.bicicleta.price*3)+city.currency.price(100000)
+const startupCapital=(city,economy,type)=>['cycle_shop','boat_shop','bicycle_rental'].includes(type)
+  ? businessStartupCapital(city,type)
   : city.currency.price(type==='bank'?2000000:type==='research_institute'?100000:['cycle_assembler','shipyard'].includes(type)?600000:vehicleFactories.has(type)?180000:({market:200000,greengrocer:75000,bakery:60000,restaurant:75000}[type]||60000));
 /** Demand follows recipes before factories exist, preventing empty chains from remaining invisible. */
 export function productionPlan(economy){
@@ -64,22 +65,24 @@ export function productionPlan(economy){
   const states=new Map();let acyclic=true;
   function inspect(type){if(states.get(type)===1){acyclic=false;return;}if(states.get(type)===2)return;states.set(type,1);for(const good of Object.keys(inputs(type,economy))){const provider=producers.get(good);if(provider)inspect(provider.type);}states.set(type,2);}
   for(const type of [...Object.keys(INDUSTRIES),'bakery','mill'])inspect(type);
-  const expandedScores=new Map();let officeMissing,industrialMissing;
-  function visit(type,crop,score,origin,trail=new Set()){
+  const expandedScores=new Map(),expandedEssentials=new Set();let officeMissing,industrialMissing;
+  function visit(type,crop,score,origin,trail=new Set(),essentialChain=false){
     if(type==='coca_laboratory'&&city.substances?.law('coca')?.regime==='prohibited'||type==='hemp_weaver'&&city.substances?.law('canhamo')?.regime==='prohibited')return;
     const substance=type==='farm'?economy.crops[crop]?.substance:['distillery','brewery','winery','tequila_distillery'].includes(type)?'alcool':type==='coffee_roaster'?'cafe':null;if(substance&&city.substances?.law(substance)?.regime==='prohibited'&&!(crop==='flor_cannabis'&&city.substances?.law('canhamo')?.regime!=='prohibited'))return;
     const id=key(type,crop);if(!acyclic&&trail.has(id))return;
     const current=exists(type,crop),building=planned(type,crop),demandRow=economy.demands?.find(d=>key(d.type,d.type==='farm'?d.crop:null)===id);
-    const scaleTarget=demandRow&&demandRow.score>=70&&current<3&&(demandRow.required||0)>(demandRow.supply||0)+(demandRow.stock||0)?current+1:1;
+    const scaleTarget=demandRow&&!demandRow.baselineOnly&&demandRow.score>=70&&current<3&&(demandRow.required||0)>(demandRow.supply||0)+(demandRow.stock||0)?current+1:1;
     const target=type==='research_institute'?city.politics.getResearch().demand().required:scaleTarget;
     const absent=type==='office_tower'?(officeMissing??=officeSpaceDemand(city).missing>0):type==='industrial_tower'?(industrialMissing??=industrialSpaceDemand(city).missing>0):current+building.length<target;
     const row=rows.get(id)||{type,crop,origins:[],missing:absent,current,planned:building.length,projectId:building[0]?.id,score:0};
+    row.essentialChain ||= essentialChain;
     if(!row.origins.includes(origin))row.origins.push(origin);row.score=Math.max(row.score,score);rows.set(id,row);
-    if(acyclic&&(expandedScores.get(id)??-Infinity)>=score)return;
+    if(acyclic&&(expandedScores.get(id)??-Infinity)>=score&&(!essentialChain||expandedEssentials.has(id)))return;
     expandedScores.set(id,score);
+    if(essentialChain)expandedEssentials.add(id);
     const path=acyclic?trail:new Set(trail);if(!acyclic)path.add(id);
     // Both established and planned consumers create demand for the earlier stages.
-    for(const good of Object.keys(inputs(type,economy))){const provider=producers.get(good);if(provider)visit(provider.type,provider.crop,score+12,`${city.buildingTypes[type]?.label||type} precisa de ${economy.goods[good]?.label||good}`,path);}
+    for(const good of Object.keys(inputs(type,economy))){const provider=producers.get(good);if(provider)visit(provider.type,provider.crop,score+12,`${city.buildingTypes[type]?.label||type} precisa de ${economy.goods[good]?.label||good}`,path,essentialChain);}
   }
   // Retail food distribution is a production-chain endpoint even though it
   // does not have an INDUSTRIES recipe. Keep its demand visible to the same
@@ -88,14 +91,26 @@ export function productionPlan(economy){
   // Seed production only where the measured demand above needs another firm.
   // Opening every industry and crop at once created unsupported companies,
   // stranded inventory, and a construction queue sized for a much larger city.
-  if(city.citizens.length>=64)visit('office_tower',null,Math.max(185,economy.demands.find(d=>d.type==='office_tower')?.score||0),'Andares para sedes partidárias e atividades que precisam de empresarial.');
-  if(city.citizens.length>=64){const industrial=industrialSpaceDemand(city);if(industrial.missing>0||industrial.planned>0)visit('industrial_tower',null,Math.max(185,economy.demands.find(d=>d.type==='industrial_tower')?.score||0),'Andares industriais compartilhados para empresas produtivas com fornecedores disponíveis.');}
+  // The municipal guarantee adds only the essential endpoints and their inputs.
+  if(city.citizens.length)for(const type of essentialEndpoints)visit(type,null,100,'Garantia municipal da cadeia essencial.',new Set(),true);
+  const essentialOffices=[...rows.values()].some(r=>r.essentialChain&&OFFICE_ONLY_TYPES.has(r.type)&&r.missing);
+  if(city.citizens.length>=64||essentialOffices)visit('office_tower',null,Math.max(185,economy.demands.find(d=>d.type==='office_tower')?.score||0),'Andares para sedes partidárias e atividades que precisam de empresarial.',new Set(),essentialOffices);
   // Expand suppliers only when a live firm is actually short on an input.
   // Looking at every recipe entry also opened factories for stocked or idle
   // businesses, creating debt and inventory with no near-term use.
   for(const b of firms)for(const [good,amount] of Object.entries(b.inputDemand||{}))if(amount>0){const provider=producers.get(good);if(provider)visit(provider.type,provider.crop,150,`Abastecer ${city.buildingTypes[b.type]?.label||b.type}`);}
+  // Shared-floor demand reads the same queue, including the guaranteed baseline.
+  for(const row of rows.values())if(row.essentialChain){
+    const demand=economy.demands.find(d=>key(d.type,d.crop)===key(row.type,row.crop));
+    if(!demand)economy.demands.push({type:row.type,crop:row.crop,score:row.missing?row.score:0,required:1,supply:row.current+row.planned,stock:0,reason:row.origins.join(' · '),baselineOnly:true});
+    else if(demand.baselineOnly){demand.score=row.missing?row.score:0;demand.supply=row.current+row.planned;}
+    else if(row.missing)demand.score=Math.max(demand.score,row.score);
+  }
+  const industrial=industrialSpaceDemand(city),essentialIndustry=[...rows.values()].some(r=>r.essentialChain&&INDUSTRIAL_BUSINESSES.has(r.type)&&r.missing);
+  if((city.citizens.length>=64||essentialIndustry)&&(industrial.missing>0||industrial.planned>0))visit('industrial_tower',null,Math.max(185,economy.demands.find(d=>d.type==='industrial_tower')?.score||0),'Andares industriais compartilhados para empresas produtivas com fornecedores disponíveis.',new Set(),essentialIndustry);
   const result=[];
   for(const [id,row]of rows){
+    if(row.essentialChain){for(const b of existingByType.get(id)||[])b.essentialChain=true;for(const p of planned(row.type,row.crop))p.essentialChain=true;}
     if(row.missing){since[id]??=city.minute;row.waitMinutes=city.minute-since[id];row.priority=row.score+Math.min(180,row.waitMinutes/60*3);}
     else{delete since[id];row.waitMinutes=0;row.priority=0;}
     row.blockedInputs=Object.keys(inputs(row.type,economy)).filter(g=>{const p=producers.get(g);return p&&!exists(p.type,p.crop);});
@@ -121,7 +136,7 @@ function recordResponse(economy,row,state,extra={}){economy.productionResponses[
 function fundProject(economy,project,capital,freight){
   const city=economy.city,id=`startup:${project.id}`,amount=Math.max(0,project.stone-(project.inventory.pedra||0)-(project.incoming.pedra||0))*economy.goods.pedra.price+capital+freight;
   city.accounts.set(id,{name:`Materiais e operação: ${city.buildingTypes[project.type].label}`,balance:0});
-  if(!city.transfer(project.accountId,id,amount,'Reserva da cadeia produtiva',{projectId:project.id})){city.accounts.delete(id);return false;}
+  if(!city.transfer(project.accountId,id,amount,'Reserva da cadeia produtiva',{projectId:project.id,essentialChain:!!project.essentialChain})){city.accounts.delete(id);return false;}
   project.materialAccountId=id;project.startupCapital=capital;project.productionChain=true;return true;
 }
 export function investProductionPlan(economy){
@@ -157,6 +172,8 @@ export function investProductionPlan(economy){
   // first processor beyond the shared queue, with its ordinary full budget.
   const processingSlotAvailable=availableWorkers>=2&&!active.some(p=>p.productionChain&&processor(p.type));
   const processingException=pipelineFull&&processingSlotAvailable&&plan.some(r=>r.missing&&!r.planned&&!r.current&&r.waitMinutes>=720&&readyBatches(r)>=3);
+  // One delayed essential stage may progress beside unrelated housing and works.
+  const essentialException=pipelineFull&&availableWorkers>=2&&!active.some(p=>p.essentialChain)&&plan.some(r=>r.essentialChain&&r.missing&&!r.planned&&r.waitMinutes>=1440);
   markStage('pendingProjects');
   // Existing unfunded sites must progress before commissioning replacement factories.
   for(const row of plan.filter(r=>r.planned)){
@@ -170,7 +187,7 @@ export function investProductionPlan(economy){
 
 
   markStage('chainPriority');
-  const rows=plan.filter(r=>r.missing&&!r.planned&&r.type!=='quarry'&&(!officeException||r.type==='office_tower'||r.type==='industrial_tower'||r.type==='farm'||INDUSTRIAL_BUSINESSES.has(r.type)||processingException&&readyBatches(r)>=3));
+  const rows=plan.filter(r=>r.missing&&!r.planned&&r.type!=='quarry'&&(!officeException||r.essentialChain||r.type==='office_tower'||r.type==='industrial_tower'||r.type==='farm'||INDUSTRIAL_BUSINESSES.has(r.type)||processingException&&readyBatches(r)>=3));
   const missingUpstreamGoods=new Set();
   for(const candidate of plan)if(candidate.missing&&candidate.planned===0){if(candidate.type==='farm'){missingUpstreamGoods.add(candidate.crop);if(candidate.crop==='flor_cannabis')missingUpstreamGoods.add('canhamo');}else if(candidate.type==='bakery')missingUpstreamGoods.add('pao');else if(candidate.type==='mill')missingUpstreamGoods.add('oleo');else for(const good of Object.keys(INDUSTRIES[candidate.type]?.outputs||{}))missingUpstreamGoods.add(good);}
   // Finish chains with crops already harvested before opening unrelated
@@ -195,7 +212,7 @@ export function investProductionPlan(economy){
   const batchLimit=2,assignedManagers=new Set(),planStart=performance.now(),siteChecks=new Map(),banks=city.bank.available(),treasuryChainCount=active.filter(p=>p.accountId==='treasury'&&p.productionChain).length;
   const managementSkills={farm:'agriculture'};
   for(const [type,spec]of Object.entries(INDUSTRIES))managementSkills[type]=spec.skill;
-  let opened=0,processingExceptionUsed=false;
+  let opened=0,processingExceptionUsed=false,essentialExceptionUsed=false;
   const lotPools=new Map(),lotsFor=(row,sharedFarm)=>{
     const kind=row.type==='farm'?(sharedFarm?'vertical-farm':'farm'):['iron_mine','bauxite_mine'].includes(row.type)?'quarry':'urban';
     let lots=lotPools.get(kind);if(lots)return lots;
@@ -221,29 +238,39 @@ export function investProductionPlan(economy){
           if(loan)city.bank.cancelBusinessLoan(loan);
         }
         if(!rented&&city.mayorCampaign?.mode!=='play'&&city.treasury>=needs.reserve+capital){
-          for(const tower of economy.businesses.filter(b=>b.type==='industrial_tower'&&b.municipal)){
+          for(const tower of economy.businesses.filter(b=>b.type==='industrial_tower'&&(b.municipal||row.essentialChain))){
             const floor=officeFloors(city,tower).find(f=>!f.tenantId&&f.units.length&&f.units.every(u=>u.forRent));
-            if(floor){rented=createMunicipalOffice(city,tower,floor.floor,row.type,capital);if(rented)break;}
+            if(floor){rented=createMunicipalOffice(city,tower,floor.floor,row.type,capital,null,{essentialChain:row.essentialChain});if(rented)break;}
           }
         }
-        if(rented){recordResponse(economy,row,'Indústria instalada em um andar compartilhado, com capital operacional reservado.',{buildingId:rented.id});opened++;continue;}
+        if(rented){rented.essentialChain ||= row.essentialChain;recordResponse(economy,row,'Indústria instalada em um andar compartilhado, com capital operacional reservado.',{buildingId:rented.id});opened++;continue;}
         if(city.development.projects.some(p=>p.type==='industrial_tower'&&pending(p)&&p.materialAccountId&&(city.accounts.get(p.materialAccountId)?.balance||0)+(p.inventory?.pedra||0)*economy.goods.pedra.price+(p.incoming?.pedra||0)*economy.goods.pedra.price>=(p.startupCapital||0)+p.stone*economy.goods.pedra.price)){recordResponse(economy,row,'Aguardando conclusão dos andares industriais financiados.');continue;}
       }
     }
     // Open-air fields finish immediately and use no masonry construction slot.
     const useProcessingSlot=processingException&&!processingExceptionUsed&&!row.current&&row.waitMinutes>=720&&readyBatches(row)>=3;
     const useIndustrialSlot=industrialException&&row.type==='industrial_tower';
-    if(row.type!=='farm'&&productionProjects.length>=pipelineLimit+(officeException&&row.type==='office_tower'?1:0)&&!useProcessingSlot&&!useIndustrialSlot){recordResponse(economy,row,`Aguardando execução das ${pipelineLimit} obras de cadeias já financiadas.`);continue;}
+    const useEssentialSlot=essentialException&&!essentialExceptionUsed&&row.essentialChain&&!row.current&&row.waitMinutes>=1440;
+    if(row.type!=='farm'&&!OFFICE_ONLY_TYPES.has(row.type)&&productionProjects.length>=pipelineLimit+(officeException&&row.type==='office_tower'?1:0)&&!useProcessingSlot&&!useIndustrialSlot&&!useEssentialSlot){recordResponse(economy,row,`Aguardando execução das ${pipelineLimit} obras de cadeias já financiadas.`);continue;}
     let sharedFarm=row.type==='farm'&&preferVerticalFarm(city,row.crop);
-    if(sharedFarm){
+    if(row.type==='farm'&&canFarmVertically(row.crop)){
       let rented=null;
-      for(const candidate of founderPool)if(!assignedManagers.has(candidate.citizen.id)){rented=rentAvailableFarmFloor(city,candidate.citizen,row.crop);if(rented){assignedManagers.add(candidate.citizen.id);break;}}
-      if(!rented&&city.mayorCampaign?.mode!=='play')rented=createPublicFarmFloor(city,row.crop);
-      if(rented){recordResponse(economy,row,'Produtor instalado em um andar agrícola alugado.',{buildingId:rented.id});opened++;continue;}
+      for(const candidate of founderPool)if(!assignedManagers.has(candidate.citizen.id)){
+        const founder=candidate.citizen,budget=farmStartupCost(city,founder,row.crop);if(!Number.isFinite(budget))break;
+        let loan=null;
+        if(founder.balance<budget&&founder.creditAllowed!==false)for(const bank of banks){loan=city.bank.lendForBusiness(bank,founder,budget-founder.balance,{type:'farm',crop:row.crop,initialChain:!row.current,score:Math.max(60,row.priority),budget});if(loan)break;}
+        rented=rentAvailableFarmFloor(city,founder,row.crop);
+        if(rented){if(loan)loan.buildingId=rented.id;assignedManagers.add(founder.id);break;}
+        if(loan)city.bank.cancelBusinessLoan(loan);
+      }
+      if(!rented&&city.mayorCampaign?.mode!=='play')rented=createPublicFarmFloor(city,row.crop,undefined,{essentialChain:row.essentialChain});
+      if(rented){rented.essentialChain ||= row.essentialChain;recordResponse(economy,row,'Produtor instalado em um andar agrícola alugado.',{buildingId:rented.id});opened++;continue;}
+    }
+    if(sharedFarm){
       // Reserve one agricultural slot so ordinary construction cannot force outdoor sprawl.
       if(agriculturalSlotAvailable){
         const upgrade=investFarmTowerUpgrade(city,DEVELOPMENT_RULES);
-        if(upgrade){upgrade.priority=Math.max(105,Math.min(250,row.priority));upgrade.chainReason=row.reason;productionProjects.push(upgrade);assignedManagers.add(upgrade.ownerId);recordResponse(economy,row,'Conversão de fazenda existente em empresarial agrícola financiada.',{projectId:upgrade.id});opened++;continue;}
+        if(upgrade){upgrade.essentialChain ||= row.essentialChain;upgrade.priority=Math.max(105,Math.min(250,row.priority));upgrade.chainReason=row.reason;productionProjects.push(upgrade);assignedManagers.add(upgrade.ownerId);recordResponse(economy,row,'Conversão de fazenda existente em empresarial agrícola financiada.',{projectId:upgrade.id});opened++;continue;}
       }
       // Existing floors remain preferred even while the masonry queue is full.
       // Emergency food growing must not wait for a free construction slot.
@@ -255,11 +282,11 @@ export function investProductionPlan(economy){
     const constructionType=sharedFarm?'farm_tower':row.type;
     if(OFFICE_ONLY_TYPES.has(row.type)){
       if(city.mayorCampaign?.mode==='play'){recordResponse(economy,row,'Aguardando decisão do prefeito para abrir atividade municipal.');continue;}
-      const towers=city.economy.businesses.filter(b=>b.type==='office_tower'&&b.municipal),vacant=towers.flatMap(tower=>officeFloors(city,tower).filter(f=>!f.tenantId&&f.units.length&&f.units.every(u=>u.forRent)).map(f=>({tower,floor:f})));
-      const partyReserve=city.politics.parties.filter(p=>p.active&&p.headquarters?.kind!=='office').length,slot=vacant.length>partyReserve?vacant[0]:null,budget=city.currency.price(row.type==='bank'?2000000:100000),reserve=city.welfare.conditions().reserve;
+      const towers=city.economy.businesses.filter(b=>b.type==='office_tower'&&(b.municipal||row.essentialChain)),vacant=towers.flatMap(tower=>officeFloors(city,tower).filter(f=>!f.tenantId&&f.units.length&&f.units.every(u=>u.forRent)).map(f=>({tower,floor:f})));
+      const partyReserve=city.politics.parties.filter(p=>p.active&&p.headquarters?.kind!=='office').length,slot=vacant.length>(row.essentialChain?0:partyReserve)?vacant[0]:null,budget=city.currency.price(row.type==='bank'?2000000:100000),reserve=city.welfare.conditions().reserve;
       if(slot&&city.treasury>=reserve+budget){
-        const office=createMunicipalOffice(city,slot.tower,slot.floor.floor,row.type,budget);
-        if(office){recordResponse(economy,row,'Prefeitura instalou a atividade em um andar público disponível, preservando espaço para sedes partidárias.',{buildingId:office.id});city.log(`A prefeitura abriu ${city.buildingTypes[row.type].label} em um andar do empresarial municipal.`,'business',[],{kind:'municipal-office-opened',buildingId:office.id,towerId:slot.tower.id,floor:slot.floor.floor,type:row.type});opened++;continue;}
+        const office=createMunicipalOffice(city,slot.tower,slot.floor.floor,row.type,budget,null,{essentialChain:row.essentialChain});
+        if(office){recordResponse(economy,row,row.essentialChain?'Prefeitura instalou atividade essencial em um andar público disponível.':'Prefeitura instalou a atividade em um andar público disponível, preservando espaço para sedes partidárias.',{buildingId:office.id});city.log(`A prefeitura abriu ${city.buildingTypes[row.type].label} em um andar do empresarial municipal.`,'business',[],{kind:'municipal-office-opened',buildingId:office.id,towerId:slot.tower.id,floor:slot.floor.floor,type:row.type});opened++;continue;}
       }
       recordResponse(economy,row,'Aguardando andar municipal disponível e verba para capital inicial.');continue;
     }
@@ -295,7 +322,7 @@ export function investProductionPlan(economy){
       let loan=null;const deficit=Math.max(0,privateBudget-founder.balance);
       if(deficit&&founder.creditAllowed!==false)for(const bank of banks){loan=city.bank.lendForBusiness(bank,founder,deficit,{type:row.type,crop:row.crop,initialChain:true,score:Math.max(60,row.priority),budget:privateBudget});if(loan)break;}
       if(founder.balance<privateBudget){if(loan)city.bank.cancelBusinessLoan(loan);continue;}
-      if(city.development.buyPlot(founder.accountId,lot.id))project=city.development.beginProject(founder.accountId,lot.id,constructionType,{width,depth,crop:sharedFarm?null:row.crop,floors,...(vertical?{kind:'building'}:{}),rotation:site.rotation,builderId:builder?.id,priority:Math.max(105,Math.min(250,row.priority))});
+      if(city.development.buyPlot(founder.accountId,lot.id))project=city.development.beginProject(founder.accountId,lot.id,constructionType,{width,depth,crop:sharedFarm?null:row.crop,floors,...(vertical?{kind:'building'}:{}),rotation:site.rotation,builderId:builder?.id,priority:Math.max(105,Math.min(250,row.priority)),essentialChain:row.essentialChain});
       if(project){if(project.status==='completed'){const b=city.buildings.find(b=>b.plotId===lot.id);if(b)city.transfer(founder.accountId,b.accountId,capital,'Capital da lavoura prioritária',{buildingId:b.id,projectId:project.id});}else{fundProject(economy,project,capital,freight);founder.startupProjectId=project.id;}if(loan){loan.projectId=project.id;project.loanId=loan.id;}break;}
       if(lot.ownerId===founder.accountId&&!lot.projectId&&city.transfer('treasury',founder.accountId,lot.price,'Estorno de terreno: cadeia não iniciada')){lot.ownerId='treasury';lot.forSale=true;}
       if(loan)city.bank.cancelBusinessLoan(loan);
@@ -306,11 +333,11 @@ export function investProductionPlan(economy){
       const foodSafe=row.type==='farm'||row.type==='bakery'||needs.foodDays>=2||needs.hungry<Math.max(3,needs.population*.15);
       if(!foodSafe){recordResponse(economy,row,city.bank.lastBusinessRefusal?.reason||'Sem crédito privado; município preservando alimentação emergencial.');continue;}
       if(city.treasury<needs.reserve+cost){recordResponse(economy,row,city.bank.lastBusinessRefusal?.reason||'Aguardando banco com atendimento ou caixa municipal após reserva social.',{requiredBudget:cost});continue;}
-      if(treasuryChainCount>=2){recordResponse(economy,row,'Aguardando conclusão das etapas públicas já financiadas.');continue;}
-      project=city.development.beginProject('treasury',lot.id,constructionType,{width,depth,crop:sharedFarm?null:row.crop,floors,...(vertical?{kind:'building'}:{}),rotation:site.rotation,builderId:builder?.id,priority:Math.max(105,Math.min(250,row.priority))});
+      if(treasuryChainCount>=2&&!useEssentialSlot){recordResponse(economy,row,'Aguardando conclusão das etapas públicas já financiadas.');continue;}
+      project=city.development.beginProject('treasury',lot.id,constructionType,{width,depth,crop:sharedFarm?null:row.crop,floors,...(vertical?{kind:'building'}:{}),rotation:site.rotation,builderId:builder?.id,priority:Math.max(105,Math.min(250,row.priority)),essentialChain:row.essentialChain});
       if(project&&project.status!=='completed')fundProject(economy,project,capital,freight);
     }
-    if(project){if(useProcessingSlot)processingExceptionUsed=true;if(project.service==='building'&&project.kind!=='open-air'&&project.status!=='completed')productionProjects.push(project);if(sharedFarm&&project.accountId!=='treasury')project.requestedFarmCrop=row.crop;project.productionChain=true;project.chainReason=row.reason;project.priority=Math.max(105,Math.min(250,row.priority));if(project.accountId!=='treasury')assignedManagers.add(project.ownerId);recordResponse(economy,row,'Governo destinou a abertura a um gestor com afinidade e capacidade: materiais, construção e capital financiados.',{projectId:project.id});city.log(`Demanda iniciou ${city.buildingTypes[row.type].label}${row.crop?' de '+economy.crops[row.crop].label:''}: ${row.reason}`,'business',[],{kind:'production-chain-funded',projectId:project.id,type:row.type,crop:row.crop,accounts:[project.accountId]});opened++;continue;}
+    if(project){if(useProcessingSlot)processingExceptionUsed=true;if(useEssentialSlot)essentialExceptionUsed=true;if(project.service==='building'&&project.kind!=='open-air'&&project.status!=='completed')productionProjects.push(project);if(sharedFarm&&project.accountId!=='treasury')project.requestedFarmCrop=row.crop;project.productionChain=true;project.chainReason=row.reason;project.priority=Math.max(105,Math.min(250,row.priority));if(project.accountId!=='treasury')assignedManagers.add(project.ownerId);recordResponse(economy,row,project.accountId==='treasury'?'Prefeitura financiou materiais, construção e capital operacional da cadeia.':'Governo destinou a abertura a um gestor com afinidade e capacidade: materiais, construção e capital financiados.',{projectId:project.id});city.log(`Demanda iniciou ${city.buildingTypes[row.type].label}${row.crop?' de '+economy.crops[row.crop].label:''}: ${row.reason}`,'business',[],{kind:'production-chain-funded',projectId:project.id,type:row.type,crop:row.crop,essentialChain:row.essentialChain,accounts:[project.accountId]});opened++;continue;}
     recordResponse(economy,row,'A contratação ainda não encontrou condições de execução.');
   }
   markStage('complete');

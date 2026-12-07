@@ -23,6 +23,20 @@ test('advertisements offer facade, solid wall, bench and standalone sign with se
   }
 });
 
+test('wall supports preserve string room IDs and rent only the covered rooms',()=>{
+  const {city,company,building}=fixture();
+  building.units=Array.from({length:16},(_,i)=>({id:`office:1:0:${i}`,x:i%4,y:Math.floor(i/4),z:0,ownerId:i<4?'citizen:10':'citizen:20'}));
+  const supports=advertisementSurfaces(city,company,{surface:'wall',format:'poster'}),
+    single=supports.find(s=>s.side===0&&s.tileWidth===1),wide=supports.find(s=>s.side===0&&s.tileWidth>1);
+  assert(single&&wide);
+  for(const support of [single,wide]){
+    assert.equal(support.unitIds.length,support.tileWidth);
+    assert(support.unitIds.every(id=>typeof id==='string'&&building.units.some(u=>u.id===id&&u.y===0)));
+    assert.deepEqual(advertisementOwners(city,support),[{accountId:'citizen:10',share:1}]);
+    assert(advertisementSurfaceExists(city,support));
+  }
+});
+
 test('bench poster follows real backrest instead of floating at wall height',()=>{
   const {city,company}=fixture(),support=advertisementSurfaces(city,company,{surface:'bench'})[0];
   assert.equal(support.benchId,3);assert.equal(support.position.x,5.5);assert.equal(support.position.y,6.329);assert(Math.abs(support.position.z-surfaceElevation(city.world,5.5,6.5)-.53)<1e-9);

@@ -19,6 +19,25 @@ function privatizationReaction(city,b,points,treasuryBefore){
   city.politics.remember(c,{kind:'policy-reaction',candidateId:mayor.id,partyId:mayor.political?.partyId??null,effect,truth:true,description:`Privatização de ${b.entity.properties.name}${urgent?' durante uma emergência fiscal':''}.`});
  }
 }
+function essentialPublicTarget(city){
+ const mayor=city.society.citizen(city.economy.mayorId);if(!mayor)return TOTAL;
+ const profile=ideologicalProfile(city.politics.partyOfId(mayor.id)||mayor);
+ return profile.ownership>=.45?TOTAL:profile.economy>=.65&&profile.ownership<0?2000:profile.ownership<-.2?4900:5100;
+}
+function essentialOperating(city,b){return b.active&&!b.entity.destroyed&&(b.workers?.length||living(city,`citizen:${b.ownerId}`));}
+function reconcileEssentialOffers(city,b,target=essentialPublicTarget(city)){
+ if(!b.essentialChain)return;
+ const publicPoints=equityShares(city,b).find(s=>s.accountId==='treasury')?.points||0,offers=(b.shareOffers||[]).filter(o=>o.status==='open'&&o.sellerId==='treasury');
+ const automatic=o=>o.dailyPrivatization&&!o.billId&&!o.capitalRaise;
+ const reserved=offers.filter(o=>!automatic(o)).reduce((n,o)=>n+o.remaining,0);
+ let available=essentialOperating(city,b)?Math.max(0,publicPoints-target-reserved):0;
+ for(const offer of offers.filter(automatic)){
+  const remaining=Math.min(offer.remaining,available);available-=remaining;
+  if(remaining===offer.remaining)continue;
+  offer.points-=offer.remaining-remaining;offer.remaining=remaining;
+  if(!remaining){offer.status='cancelled';offer.cancelledAt=city.minute;}
+ }
+}
 export function equityShares(city,b){
  if(b.equityShares?.length)return b.equityShares;
  const partners=(b.equityPartners||[]).filter(s=>s.amount>0&&city.accounts.has(`citizen:${s.citizenId}`));
@@ -63,6 +82,7 @@ export function offerShares(city,b,sellerId,points,{billId=null,capitalRaise=fal
 }
 export function buyShares(city,b,offerId,buyerId,points,{silent=false}={}){
  const fail=message=>silent?null:city.fail(message);
+ if(b?.essentialChain)reconcileEssentialOffers(city,b);
  const offer=b?.shareOffers?.find(o=>o.id===offerId&&o.status==='open'),buyer=city.accounts.get(buyerId);
  if(!offer||!b.active||b.entity.destroyed||!buyer||!living(city,buyerId)||buyerId===offer.sellerId)return fail('Oferta ou comprador indisponível.');
  if(!Number.isSafeInteger(points)||points<1||points>offer.remaining)return fail('Quantidade fora do saldo da oferta.');
@@ -74,15 +94,16 @@ export function buyShares(city,b,offerId,buyerId,points,{silent=false}={}){
  const event={minute:city.minute,from:offer.sellerId,to:buyerId,points,price,offerId,billId:offer.billId,capitalRaise:!!offer.capitalRaise};b.shareHistory.push(event);if(b.shareHistory.length>160)b.shareHistory.shift();city.history.ownership(b,offer.sellerId,buyerId,{action:offer.capitalRaise?'capital-raise':'share-purchase',amount:price,points,offerId,billId:offer.billId});if(publicPrivatization){const quota=privatizationQuota(city);city.politics.privatizationSoldTodayPoints=quota.sold+points;privatizationReaction(city,b,points,treasuryBefore);}control(city,b);return event;
 }
 export function listDailyPrivatization(city){
+ const target=essentialPublicTarget(city);for(const b of city.economy.businesses)if(b.essentialChain)reconcileEssentialOffers(city,b,target);
  const quota=privatizationQuota(city),p=city.politics;if(quota.remaining<1||p.lastDailyPrivatizationDay===quota.day)return null;
  const eligible=city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&!['townhall','mint'].includes(b.type)&&!b.officialJournal)
   .map(b=>({b,publicPoints:equityShares(city,b).find(s=>s.accountId==='treasury')?.points||0}))
-  .filter(row=>row.publicPoints>0)
+  .filter(row=>row.publicPoints>0&&(!row.b.essentialChain||essentialOperating(city,row.b)&&row.publicPoints>target))
   .sort((a,b)=>a.b.id-b.b.id);
  if(!eligible.length){p.lastDailyPrivatizationDay=quota.day;return null;}
  const after=eligible.findIndex(row=>row.b.id>(p.lastDailyPrivatizationBuildingId??-Infinity)),ordered=after<0?eligible:[...eligible.slice(after),...eligible.slice(0,after)];
  for(const {b,publicPoints} of ordered){
-  const reserved=(b.shareOffers||[]).filter(o=>o.status==='open'&&o.sellerId==='treasury').reduce((n,o)=>n+o.remaining,0),available=Math.max(0,publicPoints-reserved),points=Math.min(quota.remaining,available);
+  const reserved=(b.shareOffers||[]).filter(o=>o.status==='open'&&o.sellerId==='treasury').reduce((n,o)=>n+o.remaining,0),available=Math.max(0,publicPoints-reserved-(b.essentialChain?target:0)),points=Math.min(quota.remaining,available);
   if(points<1)continue;
   let offer=(b.shareOffers||[]).find(o=>o.status==='open'&&o.sellerId==='treasury'&&o.dailyPrivatization);
   if(offer){offer.points+=points;offer.remaining+=points;offer.valuation=equityValue(city,b);offer.lastListedAt=city.minute;p.privatizationListedTodayPoints=(p.privatizationListedTodayPoints||0)+points;}

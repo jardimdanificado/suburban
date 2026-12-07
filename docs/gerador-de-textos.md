@@ -174,19 +174,29 @@ pelo jogador ou vindas de eventos mantêm seu caminho existente.
 
 ## Nomes de estabelecimentos e cidades
 
-`js/city_names.js` usa `gerarNomeLugar({rotulo, municipio, random})` para nomes
-novos. O banco reúne 192 entradas em 12 famílias: encontro, mesa, cultivo,
-ofício, tecido, percurso, margem, leitura, cuidado, água, pedra e paisagem.
-Cada ramo seleciona palavras relacionadas antes de combinar núcleo e qualidade,
-complemento ou um segundo núcleo distinto. Exemplos de composição são
-`Confecção Tecido e Trama` e `Oficina de barcos Porto e Vento`.
+`js/city_names.js` usa `gerarNomeLugar({rotulo, random})` para nomes novos de
+empresas, prédios, cidades e fornecedores externos. A seleção percorre todo
+`vocabulario.palavras`, com mais de 250 mil núcleos distintos elegíveis, sem
+listas fechadas por ramo. O rótulo identifica a atividade; a marca é um nome
+próprio e pode usar palavras raras de qualquer parte do catálogo.
 
-Topônimos preservam o tipo de lugar e concordam suas qualidades, como
-`Vila Serena` e `Porto Sereno`. Imagens com artigo usam `da` ou `do` conforme
-o gênero do núcleo. Os registros de nomes usados mantêm unicidade, inclusive
-com fonte aleatória constante ou após esgotar combinações de uma família.
-O gerador também atende as marcas fictícias de fornecedores externos.
-Nomes existentes e o caminho de nomes pessoais mantêm suas APIs.
+Como no gerador original, 20% das tentativas combinam uma palavra com um dos
+82 prefixos ou 44 sufixos, usando `vocabulario.combinar` em modo `eufonia`.
+Os filtros mantêm palavras de 3 a 16 letras e marcas de até 24 letras,
+excluem termos explícitos de eletricidade e evitam repetir o próprio rótulo.
+Nomes próprios não recebem flexão de gênero baseada no ramo ou tipo de cidade.
+O sorteio tem tentativas limitadas; a varredura do catálogo fica reservada
+à recuperação de fontes aleatórias degeneradas. Não há filtro nem ordenação
+do dicionário inteiro a cada nome.
+
+Na simulação, `city_names.js` mantém por tentativa a quantidade de sorteios usada
+pelo caminho anterior e deriva deles uma fonte privada para selecionar as palavras. Rejeitar
+uma palavra longa ou incompatível não desloca os sorteios de política e economia.
+
+Os registros de nomes usados mantêm unicidade, inclusive com fonte aleatória
+constante. Nomes já registrados permanecem intactos. Os testes exigem mais de
+9.500 nomes distintos em 10 mil sorteios por rótulo, acesso a palavras distantes
+no catálogo, composição com afixos e mil registros sem cópias numeradas.
 
 ## Entrevistas e debates de campanha
 
@@ -237,9 +247,15 @@ mantêm seus nomes. As imagens nominais não atribuem desempenho ao produto.
 Os nomes partidários usam organizações com gênero explícito, qualificadores
 políticos e causas relacionadas à orientação do partido. A concordância também
 abrange expressões com várias palavras e nomes derivados de uma organização
-anterior. As siglas acompanham as palavras do nome. Colisões têm tentativas
-limitadas, busca lexical e identificação numérica final, inclusive com uma
-fonte aleatória constante. A geração não altera a numeração eleitoral.
+anterior. O complemento distintivo volta a acessar todo `vocabulario.palavras`
+quando usa a seleção genérica; a seleção por vertente aceita as palavras
+catalogadas daquela vertente, incluindo substantivos como `trotskismo`, sem
+interseção com uma lista fechada de adjetivos. Qualificadores políticos conhecidos
+concordam com a organização; palavras arbitrárias usadas como nome próprio
+mantêm sua forma. As chances de seleção permanecem as anteriores.
+As siglas acompanham as palavras do nome. Colisões tentam também o catálogo
+completo antes da busca lexical e da identificação numérica final, inclusive
+com uma fonte aleatória constante. A geração não altera a numeração eleitoral.
 
 ## Descrições de arte
 

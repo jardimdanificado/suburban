@@ -2,6 +2,7 @@ import {initializeInventory,inventoryFree} from './city_inventory.js';
 import {officeFloors} from './city_offices.js?v=office-demand-rollout-1';
 import {partyCapsHourly,seedPartyCaps,returnPartyCap} from './city_party_caps.js?v=party-apparel-1';
 import {moveGarments} from './city_clothing.js?v=party-apparel-1';
+import {availableAdvertisingPamphlets,campaignPamphletReservations} from './city_advertising.js';
 
 export function headquartersAccount(p,party){
  const city=p.city,account=p.partyAccount(party);if(!account.inventory)initializeInventory(account,city.economy.goods,160);
@@ -63,11 +64,20 @@ export function stockHeadquarters(p,election){
  const city=p.city;if(!election||election.status!=='campaign')return;
  for(const party of p.parties.filter(p=>p.active)){
   const h=ensureHeadquarters(p,party),holder=headquartersAccount(p,party);if(!h||!holder.door)continue;
-  for(const [good,target] of [['bandeiras',3],['panfletos',6],['faixas',2]]){
+  const materials=p.campaigns.getMaterials(),candidates=(election.candidates||[]).filter(n=>n.partyId===party.id).length,
+   pamphlets=candidates?candidates*(materials.posterCrewLimit(election.candidates.length)*4+3):6,
+   reserveBalance=materials.missions.filter(m=>m.partyId===party.id&&['assigned','active'].includes(m.status)).reduce((total,m)=>total+(m.stage==='pickup'?(m.unitPrice||0)*m.quantity+(m.fee||0):0)+(m.destination.permissionFee||0),0);
+  for(const [good,target] of [['bandeiras',3],['panfletos',pamphlets],['faixas',2]]){
    const missing=target-(holder.inventory[good]||0)-(holder.incoming[good]||0);if(missing<=0||inventoryFree(holder)<=0)continue;
-   const shop=city.economy.businesses.find(b=>b.active&&!b.entity.destroyed&&(b.inventory[good]||0)>0);if(!shop)continue;
-   const quantity=Math.min(missing,shop.inventory[good],inventoryFree(holder)),price=city.economy.goods[good].price;
-   city.logistics.order(shop,holder,good,quantity,price,{payerAccountId:holder.accountId,purpose:'campaign-headquarters'});
+   const available=shop=>(shop.inventory[good]||0)-(good==='panfletos'?campaignPamphletReservations(city,shop.id):0);
+   const shop=city.economy.businesses.find(b=>b.active&&!b.entity.destroyed&&available(b)>0);if(!shop)continue;
+   const price=Math.ceil(Math.max(city.economy.goods[good].price,shop.importedUnitPrice?.[good]||0,shop.importedUnitPrice?.[good]?shop.inventoryUnitCost?.[good]||0:0));
+   // Paper uses at most half the uncommitted cash, leaving funds for new
+   // installers and wall permissions as the physical supply arrives.
+   const paperReserve=good==='panfletos'?Math.max(0,(holder.inventory.panfletos||0)+(holder.incoming.panfletos||0)-campaignPamphletReservations(city,holder.id))*price:0,
+    affordable=price>0?Math.floor(Math.max(0,holder.balance-reserveBalance-paperReserve)/(price*(good==='panfletos'?2:1))):Infinity,
+    quantity=Math.min(missing,available(shop),inventoryFree(holder),city.logistics.transportLimit(shop,holder),affordable,good==='panfletos'?availableAdvertisingPamphlets(city):Infinity);if(quantity<=0)continue;
+   city.logistics.order(shop,holder,good,quantity,price,{payerAccountId:holder.accountId,purpose:'campaign-headquarters',reserveBalance});
   }
  }
 }

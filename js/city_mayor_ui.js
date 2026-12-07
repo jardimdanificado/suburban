@@ -1,7 +1,8 @@
 import {renderPartyNetwork} from './city_party_network.js';
 import {renderPartyActivities} from './city_party_player.js';
 import {mayorDecisions,mayorOrder,renderMayorChallenges,renderMayorElection,MAYOR_DESKS} from './city_mayor_play.js';
-import {OFFICE_ONLY_TYPES} from './city_offices.js?v=office-demand-rollout-1';
+import {OFFICE_BUSINESSES,OFFICE_ONLY_TYPES} from './city_offices.js?v=office-demand-rollout-1';
+import {businessStartupCapital} from './city_business_startup.js';
 import {publicProjects,municipalFirmType,municipalOfficeVacancies} from './city_mayor_campaign.js';
 import {describePromise} from './city_mandates.js';
 import {formatMoney as money} from './city_ui_format.js';
@@ -182,8 +183,9 @@ export function renderMayorCampaign(ui,p) {
     }
     if(section==='offices'){
     p.heading('EMPRESARIAL MUNICIPAL');
-    const officeType=ui.mayorOfficeType||'newsroom',vacancies=municipalOfficeVacancies(city).filter(v=>ui.matches(v.tower.entity.properties.name));
-    ui.selectControl(p,'mayor-office-type',[...OFFICE_ONLY_TYPES].map(type=>[type,city.buildingTypes[type]?.label||type]),officeType,value=>{ui.mayorOfficeType=value;});
+    const officeType=OFFICE_BUSINESSES.has(ui.mayorOfficeType)?ui.mayorOfficeType:'newsroom',vacancies=municipalOfficeVacancies(city).filter(v=>ui.matches(v.tower.entity.properties.name));
+    ui.selectControl(p,'mayor-office-type',[...OFFICE_BUSINESSES].map(type=>[type,city.buildingTypes[type]?.label||type]),officeType,value=>{ui.mayorOfficeType=value;});
+    p.kv('Capital de operação',money(Math.max(businessStartupCapital(city,officeType),city.currency.price(officeType==='bank'?2000000:100000))));
     for(const vacancy of pager(ui,p,vacancies,'mayorOfficePage',4)){
       p.record(`Andar ${vacancy.floor} · ${vacancy.tower.entity.properties.name}`,'Andar público disponível');
       p.button(`INSTALAR ${(city.buildingTypes[officeType]?.label||officeType).toUpperCase()} AQUI`,()=>act('office',{type:officeType,towerId:vacancy.tower.id,floor:vacancy.floor}));

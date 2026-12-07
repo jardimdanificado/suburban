@@ -14,6 +14,7 @@ import {BOAT_CLASSES} from './boat_types.js?v=local-sea-travel-2';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
 import {gerarNomeModeloVeiculo} from './gerador_nomes_modelos.js';
+import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
 
 const GROUND_VEHICLE_SPECS={
   bicicleta:{label:'Bicicleta',speed:8,seats:2,cargo:36},
@@ -275,12 +276,27 @@ export class CityVehicles {
     // by its vehicle record and the seller's stock ledger.
     if(v.entity)v.entity.destroyed=true;
     const siblings=slotOverride??[...this.units.values()].filter(other=>other!==v&&!other.active&&!other.scrapped&&other.holderAccountId===building.accountId).length;
-    const width=Math.max(1,building.width||1),depth=Math.max(1,building.depth||1),marginX=Math.min(.83,width/2),marginY=Math.min(.83,depth/2),spanX=Math.max(0,width-2*marginX),spanY=Math.max(0,depth-2*marginY),slotsX=Math.max(1,Math.floor(spanX/1.15)+1),slotsY=Math.max(1,Math.floor(spanY/1.15)+1),capacity=slotsX*slotsY,slot=siblings%capacity,tileX=slot%slotsX,tileY=Math.floor(slot/slotsX),x=building.entity.x+marginX+(slotsX>1?tileX*spanX/(slotsX-1):spanX/2),y=building.entity.y+marginY+(slotsY>1?tileY*spanY/(slotsY-1):spanY/2);
+    const width=Math.max(1,building.width||1),depth=Math.max(1,building.depth||1),marginX=Math.min(.83,width/2),marginY=Math.min(.83,depth/2),spanX=Math.max(0,width-2*marginX),spanY=Math.max(0,depth-2*marginY),slotsX=Math.max(1,Math.floor(spanX/1.15)+1),slotsY=Math.max(1,Math.floor(spanY/1.15)+1),capacity=slotsX*slotsY;
+    const slots=[];
+    for(let slot=0;slot<capacity;slot++){
+      const tileX=slot%slotsX,tileY=Math.floor(slot/slotsX),x=marginX+(slotsX>1?tileX*spanX/(slotsX-1):spanX/2),y=marginY+(slotsY>1?tileY*spanY/(slotsY-1):spanY/2);
+      if(building.officeTenantOf){
+        const stairX=Math.floor(width/2),stairY=Math.floor(depth/2);
+        if(x+marginX>stairX&&x-marginX<stairX+1&&y+marginY>stairY&&y-marginY<stairY+1)continue;
+        if(!building.units.some(u=>u.z===building.officeFloor&&u.x===Math.floor(x)&&u.y===Math.floor(y)&&!['bathroom','dining'].includes(u.roomType)))continue;
+      }
+      slots.push({x:building.entity.x+x,y:building.entity.y+y,tileX,tileY});
+    }
+    const placement=building.officeTenantOf?slots[siblings]:slots[siblings%slots.length];
+    v.displayBuildingId=building.officeTenantOf?building.id:null;v.displayFloor=building.officeTenantOf?building.officeFloor:null;
+    if(!placement){v.entity=null;return;}
+    const {x,y,tileX,tileY}=placement;
     // Keep the full vehicle footprint inside the factory/sales floor. The old
     // quarter-tile corner slots pushed bicycle wheels and handlebars through
     // the outer walls of the building.
     v.angle=((tileX+tileY+building.id)%2)*Math.PI/2;
-    v.entity=this.city.createEntity({x,y,altitude:surfaceElevation(this.city.world,x,y),properties:{name:`${this.model(v)?.brand} · ${this.model(v)?.name}`,cityVehicle:v,render:{color:0x52879a}}});
+    v.x=x;v.y=y;v.altitude=building.officeTenantOf?(building.terrain?.base??surfaceElevation(this.city.world,x,y))+building.officeFloor*CITY_FLOOR_HEIGHT:surfaceElevation(this.city.world,x,y);
+    v.entity=this.city.createEntity({x,y,altitude:v.altitude,properties:{name:`${this.model(v)?.brand} · ${this.model(v)?.name}`,cityVehicle:v,render:{color:0x52879a}}});
   }
   spec(v){return VEHICLE_SPECS[v.good];}
   provisionFuneralFleetBike(company){
@@ -307,6 +323,7 @@ export class CityVehicles {
   model(v){return [...this.models.values()].find(m=>m.id===v.modelId);}
   groundAccess(v){return {x:v.x,y:v.y};}
   activate(v,account,building){
+    delete v.displayBuildingId;delete v.displayFloor;
     v.active=true;if(!v.boatClass)this.activeCount++;v.ownerAccountId=account;v.holderAccountId=null;const berth=v.boatClass?(Number.isFinite(v.x)&&Number.isFinite(v.y)?{x:v.x-.5,y:v.y-.5}:building.waterfront?.berth||this.city.worldPort?.berth||this.city.worldPort?.door):building.door;v.x=berth.x+.5;v.y=berth.y+.5;v.altitude=surfaceElevation(this.city.world,v.x,v.y);v.status=v.boatClass?'Atracado no porto':'Estacionado';
     if(v.entity)v.entity.destroyed=true;
     v.entity=this.city.createEntity({x:v.x,y:v.y,altitude:v.altitude,properties:{name:`${this.model(v)?.brand} · ${this.model(v)?.name}`,cityVehicle:v,render:{color:0x52879a}}});if(!v.boatClass)this.parkNearby(v,building.door);else v.status=this.city.world.getTile(Math.floor(v.x),Math.floor(v.y))===TILE_WATER?'Atracado':'Embarcação em terra';return true;
@@ -468,7 +485,7 @@ export class CityVehicles {
   minute(){
     dispatchRegularCrossings(this.city);
     dispatchBoatRelocations(this.city,{maxSearches:1});
-    if(!this.saleDisplaysReconciled){for(const building of this.city.buildings.filter(b=>['cycle_assembler','cycle_shop','shipyard','boat_shop'].includes(b.type)&&!b.entity.destroyed)){const stock=[...this.units.values()].filter(v=>!v.active&&!v.scrapped&&v.holderAccountId===building.accountId).sort((a,b)=>a.id-b.id),mx=Math.min(.83,building.width/2),my=Math.min(.83,building.depth/2);stock.forEach((v,index)=>{if(v.boatClass){if(!v.entity||v.entity.destroyed)this.placeDisplay(v,building,index);return;}const e=v.entity,inside=e&&e.x>=building.entity.x+mx-1e-3&&e.x<=building.entity.x+building.width-mx+1e-3&&e.y>=building.entity.y+my-1e-3&&e.y<=building.entity.y+building.depth-my-1e-3;if(!inside)this.placeDisplay(v,building,index);});}this.saleDisplaysReconciled=true;}
+    if(!this.saleDisplaysReconciled){for(const building of this.city.buildings.filter(b=>['cycle_assembler','cycle_shop','shipyard','boat_shop'].includes(b.type)&&!b.entity.destroyed)){const stock=[...this.units.values()].filter(v=>!v.active&&!v.scrapped&&v.holderAccountId===building.accountId).sort((a,b)=>a.id-b.id),mx=Math.min(.83,building.width/2),my=Math.min(.83,building.depth/2);stock.forEach((v,index)=>{if(v.boatClass){if(!v.entity||v.entity.destroyed)this.placeDisplay(v,building,index);return;}const e=v.entity,inside=e&&!e.destroyed&&e.x>=building.entity.x+mx-1e-3&&e.x<=building.entity.x+building.width-mx+1e-3&&e.y>=building.entity.y+my-1e-3&&e.y<=building.entity.y+building.depth-my-1e-3&&(!building.officeTenantOf||v.displayBuildingId===building.id&&v.displayFloor===building.officeFloor&&e.altitude===(building.terrain?.base??surfaceElevation(this.city.world,e.x,e.y))+building.officeFloor*CITY_FLOOR_HEIGHT);if(!inside)this.placeDisplay(v,building,index);});}this.saleDisplaysReconciled=true;}
     this.hourly();
     for(const v of this.units.values()){if(v.parking&&v.parking.kind!=='roadside'&&!this.city.building(v.parking.rackId)){v.parking=null;v.status='Bicicletário removido';}if(v.reservedParking&&!v.driverId)this.freeParking(v,true);}
     for(const c of this.city.citizens){

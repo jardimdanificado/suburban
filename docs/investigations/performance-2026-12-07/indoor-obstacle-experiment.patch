@@ -1,0 +1,12 @@
+--- a/js/city_sim_bridge.js
++++ b/js/city_sim_bridge.js
+@@ -49,7 +49,8 @@
+     // The player must not inherit the 180 ms observation buffer used by NPCs.
+     sample.entity.x=sample.to.x;sample.entity.y=sample.to.y;if(sample.points)sample.points.length=0;return true;
+   }
+-  const obstacles=citizenMotionObstacles(sample);
++  const fullyIndoors=sample.points?.length&&sample.points.every(point=>point.indoor);
++  const obstacles=fullyIndoors?null:citizenMotionObstacles(sample);
+   if(smoothMovement&&sample.points?.length&&!sample.citizen?.boatClass){
+     const city=sample.city,occupied=obstacles;
+     if(sample.clearWorld!==world||sample.clearTerrain!==world.revision||sample.clearObstacles!==city?.obstacleRevision||sample.clearSize!==city?.occupied?.size){

@@ -60,12 +60,33 @@ export function makeIdentity(city, used, index, options = {}) {
 export function makeBuildingName(city, used, label) {
   return makePlaceName(city, used, label, false);
 }
+function placeNameRandom(city, municipio) {
+  // Keep the former naming draw cadence per attempt. Lexical retries use a
+  // private stream, so dictionary acceptance does not advance simulation RNG.
+  let state = 2166136261;
+  const draw = () => {
+    const value = city.random();
+    state = Math.imul(state ^ Math.floor(value * 4294967296), 16777619) >>> 0;
+    return value;
+  };
+  if (municipio) {
+    if (draw() < .35) draw();
+    else {
+      draw();draw();
+      if (draw() >= .5) draw();
+    }
+  } else {
+    draw();
+    if (draw() < .75) draw();
+  }
+  return () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
+}
 function makePlaceName(city, used, label, municipio) {
   for (let attempt = 0; attempt < 80; attempt++) {
-    const name = gerarNomeLugar({rotulo:label,municipio,random:()=>city.random()});
+    const name = gerarNomeLugar({rotulo:label,random:placeNameRandom(city,municipio)});
     if (!used.has(name)) {used.add(name);return name;}
   }
-  const stem = gerarNomeLugar({rotulo:label,municipio,random:()=>city.random()});
+  const stem = gerarNomeLugar({rotulo:label,random:placeNameRandom(city,municipio)});
   for (let serial = 1; ; serial++) {
     const name = `${stem} ${serial}`;
     if (!used.has(name)) {used.add(name);return name;}

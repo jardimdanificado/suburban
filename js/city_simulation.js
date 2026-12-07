@@ -1274,7 +1274,7 @@ export class CitySimulation {
     else if (this.education.route(c))return;
     else if (child && this.society.isAdult(c)) { task = 'caregiving'; type = 'child'; c.careChildId = child.id; }
     else if (c.role!=='councilor' && c.startupProjectId && this.hour >= 8 && this.hour < 17 && this.development.projects.some(p=>p.id===c.startupProjectId && !p.builderId && !p.cancelled && p.status!=='completed' && p.inventory.pedra>=p.stone)) { task='work';type='startup'; }
-    else if (company && this.hour >= 8 && this.hour < 17) { task = 'manage'; type = 'company'; }
+    else if (company && this.hour >= 8 && this.hour < 17) { task = company.type==='school'&&c.jobId===company.id?'work':'manage'; type = 'company'; }
     else if (job && c.role!=='councilor' && this.hour >= 8 && this.hour < 17) { task = 'work'; type = 'job'; }
     else if (this.substances?.routeBar(c))return;
     else if (n.social < 60) { task = 'social'; type = 'leisure'; }
@@ -1505,7 +1505,7 @@ export class CitySimulation {
     if (task === 'work' || task === 'manage') {
       if(c.role==='councilor'){c.task=null;return;}
       if (this.hour < 8 || this.hour >= 17 || !b.active) { c.task = null; return; }
-      const isOwner = task === 'manage' && b.ownerId === c.id;
+      const isOwner = b.ownerId === c.id && (task === 'manage' || b.type==='school'&&c.jobId===b.id);
       const wage = b.wage + this.currency.price(Math.floor((c.skills[JOB_SKILL[b.type]] || 0) / 30));
       if (!isOwner && b.balance < wage) { this.payWage(c,b,wage); c.action = 'Empregador sem caixa'; c.task = null; return; }
       if(b.constructionKind==='open-air'&&!['farm','quarry','iron_mine','bauxite_mine','forestry','fishery'].includes(b.type)){const cells=b.units.filter(u=>!['bathroom','dining'].includes(u.roomType)),cell=cells[c.id%Math.max(1,cells.length)];if(cell&&!outdoorCellReady(this,c,b,cell))return;}

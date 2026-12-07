@@ -1,0 +1,5177 @@
+{
+  "auditDate": "2026-12-07",
+  "head": "9eaa8b0fa4217d1f67805fa9c53f42776e97af78",
+  "base": "992ca639f98334956752bb53c2dbdfc28aa6e404",
+  "node": "v24.21.0",
+  "notes": [
+    "Node CPU probes; no browser FPS or GPU timing claims.",
+    "JSON byte counts are reference representations, not postMessage wire size.",
+    "Paired full simulations evolve different state; timing ratio is not causal regression evidence.",
+    "Motion before/after includes new indoor smoothing; compare counts and within-HEAD experiment separately.",
+    "Day2 profile retains original and reflected cities; heap samples are not per-city RAM.",
+    "Concurrent workspace edits were observed and preserved. Findings refer to pinned HEAD."
+  ],
+  "provenance": {
+    "campaignLoad": "/tmp/render-campaign-probe.json",
+    "campaignLoadUnique": "/tmp/render-campaign-probe-unique.json",
+    "campaignCache": "/tmp/render-campaign-cache-probe.json",
+    "educationRouting": "/tmp/suburban-education-route-perf.json",
+    "educationAttendance": "/tmp/suburban-education-perf-native.json",
+    "advertising": "/tmp/suburban-advertising-perf.json",
+    "snapshotRestoredHead": "/tmp/suburban-snapshot-restored-head512.json",
+    "snapshotRestoredBase": "/tmp/suburban-snapshot-restored-base512.json",
+    "retiredEntities": "/tmp/suburban-dead-entity-results.json",
+    "motionHead": "/tmp/suburban-motion-head.json",
+    "motionBase": "/tmp/suburban-motion-base.json",
+    "motionHeadRepeat": "/tmp/suburban-motion-head-rerun.json",
+    "motionBaseRepeat": "/tmp/suburban-motion-base-rerun.json",
+    "pairedSimulation": "/tmp/suburban-paired-sim-256-720.json",
+    "profileDay2": "/tmp/suburban-root-investigation/day2-profile.json"
+  },
+  "campaignLoad": {
+    "root": "/home/jardel/repos/suburban",
+    "three": "160",
+    "decorations": [
+      {
+        "clip": "dancar_hiphop",
+        "id": 1
+      },
+      {
+        "clip": "dancar_samba",
+        "id": 2
+      },
+      {
+        "clip": "conversar",
+        "id": 4
+      },
+      {
+        "clip": "comemorar",
+        "id": 6
+      },
+      {
+        "clip": "dancar_rumba",
+        "id": 7
+      },
+      {
+        "clip": "dancar_salsa",
+        "id": 8
+      },
+      {
+        "clip": "dancar_macarena",
+        "id": 9
+      },
+      {
+        "clip": "acenar",
+        "id": 18
+      },
+      {
+        "clip": "aplaudir",
+        "id": 55
+      }
+    ],
+    "before": {
+      "poses": 12,
+      "outfits": 312,
+      "geometries": 573,
+      "sourceAttributeBytes": 21777120
+    },
+    "after": {
+      "poses": 82,
+      "outfits": 2132,
+      "geometries": 3793,
+      "sourceAttributeBytes": 146008080
+    },
+    "fetchCount": 82,
+    "loadWallMs": 3245.7060490000003,
+    "loadThreadCpuMs": 3132.291,
+    "preparationTotalMs": 3017.4805950000023,
+    "longestSynchronousFrames": [
+      {
+        "key": "dancar_samba:0",
+        "ms": 106.87158399999998
+      },
+      {
+        "key": "dancar_salsa:6",
+        "ms": 64.91018800000029
+      },
+      {
+        "key": "dancar_macarena:9",
+        "ms": 56.179821000000175
+      },
+      {
+        "key": "dancar_rumba:3",
+        "ms": 55.73262700000032
+      },
+      {
+        "key": "dancar_hiphop:1",
+        "ms": 54.190532000000076
+      },
+      {
+        "key": "dancar_rumba:1",
+        "ms": 53.18153500000017
+      },
+      {
+        "key": "dancar_macarena:5",
+        "ms": 51.793161000000055
+      },
+      {
+        "key": "dancar_salsa:7",
+        "ms": 51.77975199999992
+      },
+      {
+        "key": "dancar_hiphop:0",
+        "ms": 50.51897599999984
+      },
+      {
+        "key": "conversar:1",
+        "ms": 47.99763800000028
+      }
+    ]
+  },
+  "campaignLoadUnique": {
+    "root": "/home/jardel/repos/suburban",
+    "three": "160",
+    "decorations": [
+      {
+        "clip": "dancar_hiphop",
+        "id": 1
+      },
+      {
+        "clip": "dancar_samba",
+        "id": 2
+      },
+      {
+        "clip": "conversar",
+        "id": 4
+      },
+      {
+        "clip": "comemorar",
+        "id": 6
+      },
+      {
+        "clip": "dancar_rumba",
+        "id": 7
+      },
+      {
+        "clip": "dancar_salsa",
+        "id": 8
+      },
+      {
+        "clip": "dancar_macarena",
+        "id": 9
+      },
+      {
+        "clip": "acenar",
+        "id": 18
+      },
+      {
+        "clip": "aplaudir",
+        "id": 55
+      }
+    ],
+    "before": {
+      "poses": 12,
+      "outfits": 312,
+      "geometries": 573,
+      "logicalAttributeBytes": 21777120,
+      "uniqueTypedArrays": 3567,
+      "uniqueTypedArrayBytes": 21777120,
+      "uniqueArrayBuffers": 3567,
+      "uniqueArrayBufferBytes": 21777120,
+      "uniqueAttributeByteRanges": 21777120
+    },
+    "after": {
+      "poses": 82,
+      "outfits": 2132,
+      "geometries": 3793,
+      "logicalAttributeBytes": 146008080,
+      "uniqueTypedArrays": 24007,
+      "uniqueTypedArrayBytes": 146008080,
+      "uniqueArrayBuffers": 24007,
+      "uniqueArrayBufferBytes": 146008080,
+      "uniqueAttributeByteRanges": 146008080
+    },
+    "fetchCount": 82,
+    "loadWallMs": 2842.472088,
+    "loadThreadCpuMs": 2757.009,
+    "preparationTotalMs": 2656.2122950000003,
+    "longestSynchronousFrames": [
+      {
+        "key": "aplaudir:3",
+        "ms": 85.61309299999994
+      },
+      {
+        "key": "dancar_rumba:7",
+        "ms": 82.97456000000011
+      },
+      {
+        "key": "dancar_samba:1",
+        "ms": 82.4347560000001
+      },
+      {
+        "key": "comemorar:2",
+        "ms": 45.73317399999996
+      },
+      {
+        "key": "dancar_salsa:6",
+        "ms": 44.04608899999994
+      },
+      {
+        "key": "dancar_salsa:7",
+        "ms": 43.88908599999968
+      },
+      {
+        "key": "comemorar:1",
+        "ms": 43.60168900000008
+      },
+      {
+        "key": "dancar_hiphop:6",
+        "ms": 43.36227300000019
+      },
+      {
+        "key": "dancar_rumba:1",
+        "ms": 43.35375299999987
+      },
+      {
+        "key": "dancar_salsa:4",
+        "ms": 43.30220999999983
+      }
+    ]
+  },
+  "campaignCache": {
+    "rows": [
+      {
+        "label": "first visible",
+        "readbacks": 1,
+        "cache": 1,
+        "existingMesh": 1
+      },
+      {
+        "label": "same view",
+        "readbacks": 1,
+        "cache": 1,
+        "existingMesh": 1
+      },
+      {
+        "label": "camera away",
+        "readbacks": 1,
+        "cache": 0,
+        "existingMesh": 1
+      },
+      {
+        "label": "camera returned",
+        "readbacks": 2,
+        "cache": 1,
+        "existingMesh": 1
+      },
+      {
+        "label": "away again",
+        "readbacks": 2,
+        "cache": 0,
+        "existingMesh": 1
+      },
+      {
+        "label": "returned again",
+        "readbacks": 3,
+        "cache": 1,
+        "existingMesh": 1
+      }
+    ],
+    "description": "Real renderer control flow and Three.js geometry, mocked GPU boundary; no GPU timing measured."
+  },
+  "educationRouting": [
+    {
+      "population": 256,
+      "pupils": 51,
+      "schools": 2,
+      "rounds": 20,
+      "ms": 91.94182799999999,
+      "msPerDispatchRound": 4.597091399999999,
+      "globalFilterScans": 1940,
+      "citizenPredicateVisits": 496640,
+      "scheduled": 51
+    },
+    {
+      "population": 512,
+      "pupils": 102,
+      "schools": 3,
+      "rounds": 20,
+      "ms": 453.1071159999999,
+      "msPerDispatchRound": 22.655355799999995,
+      "globalFilterScans": 3798,
+      "citizenPredicateVisits": 1944576,
+      "scheduled": 102
+    },
+    {
+      "population": 1024,
+      "pupils": 204,
+      "schools": 6,
+      "rounds": 20,
+      "ms": 1659.3686900000002,
+      "msPerDispatchRound": 82.96843450000001,
+      "globalFilterScans": 7502,
+      "citizenPredicateVisits": 7682048,
+      "scheduled": 204
+    },
+    {
+      "population": 2048,
+      "pupils": 409,
+      "schools": 12,
+      "rounds": 20,
+      "ms": 6708.527064000001,
+      "msPerDispatchRound": 335.42635320000005,
+      "globalFilterScans": 14808,
+      "citizenPredicateVisits": 30326784,
+      "scheduled": 409
+    },
+    {
+      "population": 4096,
+      "pupils": 819,
+      "schools": 23,
+      "rounds": 20,
+      "ms": 29053.357591000004,
+      "msPerDispatchRound": 1452.6678795500002,
+      "globalFilterScans": 29646,
+      "citizenPredicateVisits": 121430016,
+      "scheduled": 819
+    }
+  ],
+  "educationAttendance": [
+    {
+      "population": 256,
+      "pupils": 51,
+      "schools": 2,
+      "rounds": 100,
+      "ms": 39.38104199999998,
+      "msPerMinute": 0.3938104199999998,
+      "globalFilterScansPerMinute": 51,
+      "citizenPredicateVisitsPerMinute": 13056,
+      "attendance": 121
+    },
+    {
+      "population": 512,
+      "pupils": 102,
+      "schools": 3,
+      "rounds": 100,
+      "ms": 110.73247900000001,
+      "msPerMinute": 1.10732479,
+      "globalFilterScansPerMinute": 102,
+      "citizenPredicateVisitsPerMinute": 52224,
+      "attendance": 121
+    },
+    {
+      "population": 1024,
+      "pupils": 204,
+      "schools": 6,
+      "rounds": 100,
+      "ms": 288.6755079999999,
+      "msPerMinute": 2.886755079999999,
+      "globalFilterScansPerMinute": 204,
+      "citizenPredicateVisitsPerMinute": 208896,
+      "attendance": 121
+    },
+    {
+      "population": 2048,
+      "pupils": 409,
+      "schools": 12,
+      "rounds": 100,
+      "ms": 1067.5441900000003,
+      "msPerMinute": 10.675441900000003,
+      "globalFilterScansPerMinute": 409,
+      "citizenPredicateVisitsPerMinute": 837632,
+      "attendance": 121
+    },
+    {
+      "population": 4096,
+      "pupils": 819,
+      "schools": 23,
+      "rounds": 100,
+      "ms": 3646.742455,
+      "msPerMinute": 36.467424550000004,
+      "globalFilterScansPerMinute": 819,
+      "citizenPredicateVisitsPerMinute": 3354624,
+      "attendance": 121
+    }
+  ],
+  "advertising": [
+    {
+      "population": 0,
+      "history": 0,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 10.156895700000007,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 0
+    },
+    {
+      "population": 0,
+      "history": 1000,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 14.890896900000007,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 0
+    },
+    {
+      "population": 256,
+      "history": 0,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 11.0275578,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 259840
+    },
+    {
+      "population": 256,
+      "history": 1000,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 10.973053600000004,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 259840
+    },
+    {
+      "population": 1024,
+      "history": 0,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 14.496335699999985,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 1039360
+    },
+    {
+      "population": 1024,
+      "history": 1000,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 16.273376800000005,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 1039360
+    }
+  ],
+  "snapshotRestoredHead": {
+    "directory": "/home/jardel/repos/suburban",
+    "population": 512,
+    "warmup": 96,
+    "rounds": 20,
+    "mapSize": 128,
+    "restoredBeforeWarmup": true,
+    "minute": 576,
+    "firstEncodeMs": 124.71253400000023,
+    "firstEncodeCpuMs": 123.917,
+    "warmupMs": 3031.2985499999995,
+    "warmupCpuMs": 3028.557,
+    "afterWarmupNodes": 30165,
+    "afterWarmupJsonBytes": 4618279,
+    "graphObjects": 66404,
+    "samples": [
+      {
+        "encodeMs": 103.07913400000052,
+        "encodeCpuMs": 103,
+        "cloneMs": 0.08918799999992189,
+        "cloneCpuMs": 0.998,
+        "applyMs": 1.320278999999573,
+        "applyCpuMs": 1.001,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 111.53684099999919,
+        "encodeCpuMs": 111.685,
+        "cloneMs": 0.12019700000018929,
+        "cloneCpuMs": 0,
+        "applyMs": 1.5902160000005097,
+        "applyCpuMs": 1.986,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 117.27276400000028,
+        "encodeCpuMs": 117,
+        "cloneMs": 0.09610200000042823,
+        "cloneCpuMs": 0,
+        "applyMs": 1.295763999999508,
+        "applyCpuMs": 0.996,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 109.10182500000064,
+        "encodeCpuMs": 108.979,
+        "cloneMs": 0.08967699999993783,
+        "cloneCpuMs": 0,
+        "applyMs": 1.1674659999998767,
+        "applyCpuMs": 0.999,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 98.5247159999999,
+        "encodeCpuMs": 97.981,
+        "cloneMs": 0.07766300000002957,
+        "cloneCpuMs": 0,
+        "applyMs": 1.2272510000002512,
+        "applyCpuMs": 0.999,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 102.31611799999973,
+        "encodeCpuMs": 101.938,
+        "cloneMs": 0.13702899999952933,
+        "cloneCpuMs": 0,
+        "applyMs": 1.9112760000007256,
+        "applyCpuMs": 2.001,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 93.38851999999952,
+        "encodeCpuMs": 92.992,
+        "cloneMs": 0.10741600000073959,
+        "cloneCpuMs": 0,
+        "applyMs": 1.1900949999999284,
+        "applyCpuMs": 1.998,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 97.60323100000005,
+        "encodeCpuMs": 98.002,
+        "cloneMs": 0.07123799999953917,
+        "cloneCpuMs": 0,
+        "applyMs": 1.250647000000754,
+        "applyCpuMs": 1.006,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 98.82300799999939,
+        "encodeCpuMs": 97.992,
+        "cloneMs": 0.10203799999999319,
+        "cloneCpuMs": 0.996,
+        "applyMs": 1.3507300000001123,
+        "applyCpuMs": 0.999,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 103.68179400000008,
+        "encodeCpuMs": 103.97,
+        "cloneMs": 0.1072070000000167,
+        "cloneCpuMs": 0,
+        "applyMs": 1.613123000000087,
+        "applyCpuMs": 1.995,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 94.86384699999962,
+        "encodeCpuMs": 95,
+        "cloneMs": 0.07654600000023493,
+        "cloneCpuMs": 0,
+        "applyMs": 0.9944689999992988,
+        "applyCpuMs": 0.998,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 93.06787900000018,
+        "encodeCpuMs": 93.007,
+        "cloneMs": 0.08003800000005867,
+        "cloneCpuMs": 0,
+        "applyMs": 1.5053579999994326,
+        "applyCpuMs": 0.997,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 105.61891199999991,
+        "encodeCpuMs": 105.993,
+        "cloneMs": 0.07410200000049372,
+        "cloneCpuMs": 0,
+        "applyMs": 1.1739609999995082,
+        "applyCpuMs": 1.003,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 102.25228300000072,
+        "encodeCpuMs": 102.902,
+        "cloneMs": 0.11963899999955174,
+        "cloneCpuMs": 0,
+        "applyMs": 1.2456179999999222,
+        "applyCpuMs": 1.005,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 93.26895100000002,
+        "encodeCpuMs": 94.001,
+        "cloneMs": 0.07214599999952043,
+        "cloneCpuMs": 0,
+        "applyMs": 1.0094859999999244,
+        "applyCpuMs": 1.004,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 91.55015800000001,
+        "encodeCpuMs": 91.996,
+        "cloneMs": 0.07207600000037928,
+        "cloneCpuMs": 0,
+        "applyMs": 1.0640319999993153,
+        "applyCpuMs": 1,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 88.90303499999936,
+        "encodeCpuMs": 89.006,
+        "cloneMs": 0.06725700000060897,
+        "cloneCpuMs": 0,
+        "applyMs": 0.9902089999995951,
+        "applyCpuMs": 0.997,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 94.07100899999932,
+        "encodeCpuMs": 94.009,
+        "cloneMs": 0.14499100000102771,
+        "cloneCpuMs": 0,
+        "applyMs": 1.1573389999994106,
+        "applyCpuMs": 0.993,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 90.67455900000095,
+        "encodeCpuMs": 91.004,
+        "cloneMs": 0.060342999999193125,
+        "cloneCpuMs": 0,
+        "applyMs": 0.9048629999997502,
+        "applyCpuMs": 0.995,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 92.92749700000059,
+        "encodeCpuMs": 92.986,
+        "cloneMs": 0.06460300000071584,
+        "cloneCpuMs": 0,
+        "applyMs": 1.0200319999985368,
+        "applyCpuMs": 0.997,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      }
+    ],
+    "kinds": {
+      "Map": 33,
+      "WorldClock": 1,
+      "Uint8Array": 1,
+      "Set": 517,
+      "Object": 46083,
+      "Array": 12340,
+      "World": 1,
+      "FrozenArray": 1442,
+      "FrozenObject": 4927,
+      "CityHistory": 1,
+      "CityCurrency": 1,
+      "CitySociety": 1,
+      "CityEducation": 1,
+      "CityHousing": 1,
+      "CitySanitation": 1,
+      "CityLife": 1,
+      "CityJustice": 1,
+      "CityServiceInvestment": 1,
+      "CityEconomy": 1,
+      "CityDevelopment": 1,
+      "CityLogistics": 1,
+      "CityGigs": 1,
+      "CitySupplies": 1,
+      "CityWater": 1,
+      "CityFurniture": 1,
+      "CityWorkMeals": 1,
+      "CityLighting": 1,
+      "CityBank": 1,
+      "CityWelfare": 1,
+      "CityFiscal": 1,
+      "CityReputation": 1,
+      "CityRelationships": 1,
+      "CityNature": 1,
+      "CityFauna": 1,
+      "CityCouncil": 1,
+      "CityMandates": 1,
+      "CityCampaignMaterials": 1,
+      "CityCampaigns": 1,
+      "CityResearch": 1,
+      "CityPartyOrganization": 1,
+      "CityPoliticalStanding": 1,
+      "CityVoting": 1,
+      "CityGovernmentAgenda": 1,
+      "CityGovernment": 1,
+      "CityPublications": 1,
+      "CityOfficialJournal": 1,
+      "CityVehicles": 1,
+      "CityPaint": 1,
+      "CitySubstances": 1,
+      "CityLedger": 1,
+      "CitySimulation": 1,
+      "CityFeed": 1,
+      "SocialMemory": 730,
+      "SocialFact": 285,
+      "CityCouncilChamber": 1
+    },
+    "slots": {
+      "Map": 13448,
+      "WorldClock": 10,
+      "Uint8Array": 16384,
+      "Set": 3621,
+      "Object": 946892,
+      "Array": 16480,
+      "World": 34,
+      "FrozenArray": 3367,
+      "FrozenObject": 167694,
+      "CityHistory": 2,
+      "CityCurrency": 32,
+      "CitySociety": 14,
+      "CityEducation": 2,
+      "CityHousing": 8,
+      "CitySanitation": 38,
+      "CityLife": 12,
+      "CityJustice": 64,
+      "CityServiceInvestment": 4,
+      "CityEconomy": 56,
+      "CityDevelopment": 20,
+      "CityLogistics": 8,
+      "CityGigs": 24,
+      "CitySupplies": 8,
+      "CityWater": 8,
+      "CityFurniture": 8,
+      "CityWorkMeals": 2,
+      "CityLighting": 10,
+      "CityBank": 12,
+      "CityWelfare": 14,
+      "CityFiscal": 22,
+      "CityReputation": 4,
+      "CityRelationships": 12,
+      "CityNature": 22,
+      "CityFauna": 20,
+      "CityCouncil": 24,
+      "CityMandates": 12,
+      "CityCampaignMaterials": 12,
+      "CityCampaigns": 6,
+      "CityResearch": 14,
+      "CityPartyOrganization": 18,
+      "CityPoliticalStanding": 6,
+      "CityVoting": 4,
+      "CityGovernmentAgenda": 4,
+      "CityGovernment": 102,
+      "CityPublications": 14,
+      "CityOfficialJournal": 10,
+      "CityVehicles": 38,
+      "CityPaint": 8,
+      "CitySubstances": 12,
+      "CityLedger": 0,
+      "CitySimulation": 170,
+      "CityFeed": 188,
+      "SocialMemory": 8760,
+      "SocialFact": 3135,
+      "CityCouncilChamber": 22
+    }
+  },
+  "snapshotRestoredBase": {
+    "directory": "/tmp/suburban-perf-base-HEAD14",
+    "population": 512,
+    "warmup": 96,
+    "rounds": 20,
+    "mapSize": 128,
+    "restoredBeforeWarmup": true,
+    "minute": 576,
+    "firstEncodeMs": 155.18678999999975,
+    "firstEncodeCpuMs": 153.507,
+    "warmupMs": 3607.1197629999997,
+    "warmupCpuMs": 3603.743,
+    "afterWarmupNodes": 29882,
+    "afterWarmupJsonBytes": 4584569,
+    "graphObjects": 64560,
+    "samples": [
+      {
+        "encodeMs": 98.70337000000109,
+        "encodeCpuMs": 98.969,
+        "cloneMs": 0.10119999999915308,
+        "cloneCpuMs": 0,
+        "applyMs": 1.5005400000009104,
+        "applyCpuMs": 1.998,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 97.43582099999912,
+        "encodeCpuMs": 97.983,
+        "cloneMs": 0.12808900000163703,
+        "cloneCpuMs": 0,
+        "applyMs": 1.3211169999995036,
+        "applyCpuMs": 0.994,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 117.98528499999884,
+        "encodeCpuMs": 111.014,
+        "cloneMs": 0.10699600000043574,
+        "cloneCpuMs": 0.182,
+        "applyMs": 1.4013649999997142,
+        "applyCpuMs": 1.006,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 116.88738000000012,
+        "encodeCpuMs": 104.313,
+        "cloneMs": 0.11258400000042457,
+        "cloneCpuMs": 0,
+        "applyMs": 1.140787000000273,
+        "applyCpuMs": 1.003,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 106.79056900000069,
+        "encodeCpuMs": 100.261,
+        "cloneMs": 0.08003800000005867,
+        "cloneCpuMs": 0,
+        "applyMs": 0.9697460000006686,
+        "applyCpuMs": 1.002,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 96.52355399999942,
+        "encodeCpuMs": 96.978,
+        "cloneMs": 0.17949200000111887,
+        "cloneCpuMs": 0,
+        "applyMs": 1.2660130000003846,
+        "applyCpuMs": 0.992,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 93.63059000000067,
+        "encodeCpuMs": 92.971,
+        "cloneMs": 0.08108499999980268,
+        "cloneCpuMs": 0,
+        "applyMs": 1.1211619999994582,
+        "applyCpuMs": 2.008,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 101.47697599999992,
+        "encodeCpuMs": 101.002,
+        "cloneMs": 0.10161899999911839,
+        "cloneCpuMs": 0.999,
+        "applyMs": 1.0146540000005189,
+        "applyCpuMs": 1.003,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 100.91335699999945,
+        "encodeCpuMs": 100.937,
+        "cloneMs": 0.09672999999929743,
+        "cloneCpuMs": 0,
+        "applyMs": 1.2238280000001396,
+        "applyCpuMs": 1,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 101.84238499999992,
+        "encodeCpuMs": 102.008,
+        "cloneMs": 0.10972100000071805,
+        "cloneCpuMs": 0,
+        "applyMs": 1.1333840000006603,
+        "applyCpuMs": 0.996,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 104.19338199999947,
+        "encodeCpuMs": 105.001,
+        "cloneMs": 0.06243799999901967,
+        "cloneCpuMs": 0,
+        "applyMs": 1.0870090000007622,
+        "applyCpuMs": 1.002,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 99.86797300000035,
+        "encodeCpuMs": 99.889,
+        "cloneMs": 0.07417199999872537,
+        "cloneCpuMs": 0,
+        "applyMs": 1.0368630000011763,
+        "applyCpuMs": 0.999,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 97.6899029999986,
+        "encodeCpuMs": 96.824,
+        "cloneMs": 0.06837500000074215,
+        "cloneCpuMs": 0,
+        "applyMs": 0.9495609999994485,
+        "applyCpuMs": 0.997,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 109.51381899999978,
+        "encodeCpuMs": 108.915,
+        "cloneMs": 0.1192190000001574,
+        "cloneCpuMs": 0,
+        "applyMs": 1.225854000000254,
+        "applyCpuMs": 1.994,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 105.2639790000012,
+        "encodeCpuMs": 104.943,
+        "cloneMs": 0.10050099999898521,
+        "cloneCpuMs": 0,
+        "applyMs": 1.3689590000012686,
+        "applyCpuMs": 2.001,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 102.06175699999949,
+        "encodeCpuMs": 101.995,
+        "cloneMs": 0.07305300000007264,
+        "cloneCpuMs": 0,
+        "applyMs": 1.1256320000011328,
+        "applyCpuMs": 2.001,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 101.46517200000017,
+        "encodeCpuMs": 101.007,
+        "cloneMs": 0.1665020000000368,
+        "cloneCpuMs": 0,
+        "applyMs": 1.3224440000012692,
+        "applyCpuMs": 1.005,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 104.67535599999974,
+        "encodeCpuMs": 103.97,
+        "cloneMs": 0.1176130000003468,
+        "cloneCpuMs": 0,
+        "applyMs": 1.3224440000012692,
+        "applyCpuMs": 2.001,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 104.75288,
+        "encodeCpuMs": 105.005,
+        "cloneMs": 0.06991099999868311,
+        "cloneCpuMs": 0,
+        "applyMs": 0.8605840000000171,
+        "applyCpuMs": 0.998,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 96.09221500000058,
+        "encodeCpuMs": 95.953,
+        "cloneMs": 0.08855799999946612,
+        "cloneCpuMs": 0,
+        "applyMs": 1.2361909999999625,
+        "applyCpuMs": 2.006,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151210,
+        "packedNeedsByteLength": 49152
+      }
+    ],
+    "kinds": {
+      "Map": 33,
+      "WorldClock": 1,
+      "Uint8Array": 1,
+      "Set": 517,
+      "Object": 44212,
+      "Array": 12277,
+      "World": 1,
+      "FrozenArray": 1440,
+      "FrozenObject": 4965,
+      "CityHistory": 1,
+      "CityCurrency": 1,
+      "CitySociety": 1,
+      "CityHousing": 1,
+      "CitySanitation": 1,
+      "CityLife": 1,
+      "CityJustice": 1,
+      "CityServiceInvestment": 1,
+      "CityEconomy": 1,
+      "CityDevelopment": 1,
+      "CityLogistics": 1,
+      "CityGigs": 1,
+      "CitySupplies": 1,
+      "CityWater": 1,
+      "CityFurniture": 1,
+      "CityWorkMeals": 1,
+      "CityLighting": 1,
+      "CityBank": 1,
+      "CityWelfare": 1,
+      "CityFiscal": 1,
+      "CityReputation": 1,
+      "CityRelationships": 1,
+      "CityNature": 1,
+      "CityFauna": 1,
+      "CityCouncil": 1,
+      "CityMandates": 1,
+      "CityCampaignMaterials": 1,
+      "CityCampaigns": 1,
+      "CityResearch": 1,
+      "CityPartyOrganization": 1,
+      "CityPoliticalStanding": 1,
+      "CityVoting": 1,
+      "CityGovernmentAgenda": 1,
+      "CityGovernment": 1,
+      "CityPublications": 1,
+      "CityOfficialJournal": 1,
+      "CityVehicles": 1,
+      "CityPaint": 1,
+      "CitySubstances": 1,
+      "CityLedger": 1,
+      "CitySimulation": 1,
+      "CityFeed": 1,
+      "SocialMemory": 781,
+      "SocialFact": 289,
+      "CityCouncilChamber": 1
+    },
+    "slots": {
+      "Map": 13532,
+      "WorldClock": 10,
+      "Uint8Array": 16384,
+      "Set": 3661,
+      "Object": 930910,
+      "Array": 16328,
+      "World": 34,
+      "FrozenArray": 3345,
+      "FrozenObject": 168040,
+      "CityHistory": 2,
+      "CityCurrency": 32,
+      "CitySociety": 14,
+      "CityHousing": 8,
+      "CitySanitation": 38,
+      "CityLife": 12,
+      "CityJustice": 64,
+      "CityServiceInvestment": 4,
+      "CityEconomy": 56,
+      "CityDevelopment": 20,
+      "CityLogistics": 8,
+      "CityGigs": 20,
+      "CitySupplies": 8,
+      "CityWater": 8,
+      "CityFurniture": 8,
+      "CityWorkMeals": 2,
+      "CityLighting": 10,
+      "CityBank": 12,
+      "CityWelfare": 14,
+      "CityFiscal": 22,
+      "CityReputation": 4,
+      "CityRelationships": 12,
+      "CityNature": 22,
+      "CityFauna": 20,
+      "CityCouncil": 24,
+      "CityMandates": 12,
+      "CityCampaignMaterials": 12,
+      "CityCampaigns": 6,
+      "CityResearch": 14,
+      "CityPartyOrganization": 18,
+      "CityPoliticalStanding": 6,
+      "CityVoting": 4,
+      "CityGovernmentAgenda": 4,
+      "CityGovernment": 100,
+      "CityPublications": 14,
+      "CityOfficialJournal": 10,
+      "CityVehicles": 38,
+      "CityPaint": 8,
+      "CitySubstances": 12,
+      "CityLedger": 0,
+      "CitySimulation": 168,
+      "CityFeed": 154,
+      "SocialMemory": 9372,
+      "SocialFact": 3179,
+      "CityCouncilChamber": 22
+    }
+  },
+  "retiredEntities": {
+    "retired": 10000,
+    "livePlants": 432,
+    "totalEntities": 10774,
+    "destroyedEntities": 10001,
+    "variants": [
+      {
+        "name": "retained",
+        "entityCount": 10774,
+        "samples": [
+          {
+            "encodeMs": 54.911503000000266,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 47.98443700000007,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 51.45324399999981,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 44.86700299999984,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.357130000000325,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.21311799999967,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.78750599999967,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.495136999999886,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.49038699999983,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.72337800000014,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 43.548889000000145,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.78527000000031,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 42.398813000000246,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.43060400000013,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.58894700000019,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.989836000000196,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 44.008584000000155,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.11883200000011,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.53836900000033,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.48613999999998,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.94882499999994,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 47.13656499999979,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 42.783150000000205,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.972024999999576,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 41.08670499999971,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.71696599999996,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 42.01314999999977,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.36615299999994,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.9239749999997,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          },
+          {
+            "encodeMs": 40.13036899999997,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46926
+          }
+        ],
+        "initialNodes": 46926,
+        "initialWireBytes": 6926083,
+        "liveStateHash": "b1534168dd75d2c2510852bb716f2208139e291f8042bc926c241db7a464d266"
+      },
+      {
+        "name": "compacted",
+        "entityCount": 773,
+        "samples": [
+          {
+            "encodeMs": 8.55164300000024,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 7.392906999999923,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 8.14733299999989,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 17.051744000000326,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.461923000000297,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.4772179999999935,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.793249999999716,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.66495199999963,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.491326000000299,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.5153519999998935,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.397668999999951,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 5.93664600000011,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.603211000000101,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.141561000000365,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.556626999999935,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.019479000000047,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.367008000000169,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 5.950614999999743,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.905973999999787,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.259593000000223,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.645954000000074,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.400113000000147,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.70371299999988,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.382792999999765,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.496285000000171,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.19925000000012,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 7.066747999999734,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.280685000000176,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 7.154467999999724,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          },
+          {
+            "encodeMs": 6.178855999999996,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6922
+          }
+        ],
+        "initialNodes": 6922,
+        "initialWireBytes": 1341351,
+        "liveStateHash": "b1534168dd75d2c2510852bb716f2208139e291f8042bc926c241db7a464d266"
+      }
+    ]
+  },
+  "motionHead": {
+    "root": "/home/jardel/repos/suburban",
+    "population": 1024,
+    "framesPerPacket": 6,
+    "results": [
+      {
+        "scenario": "idle",
+        "moving": 0,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 99.05168399999923,
+        "frameMs": 0.85178199999973,
+        "totalMs": 99.90346599999896,
+        "p50": 0.31938400000001366,
+        "p95": 0.4170930000000226,
+        "max": 0.8589079999999285,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "e09c735662bd2e545ee807bdd3a7d523d8576d7a9e3e19767e9ec24af701b449"
+      },
+      {
+        "scenario": "mixed",
+        "moving": 0.25,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 142.8409509999999,
+        "frameMs": 110.72256200000152,
+        "totalMs": 253.56351300000142,
+        "p50": 0.7933970000000272,
+        "p95": 1.2042729999999437,
+        "max": 1.54377199999999,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 614400
+        },
+        "activeCitizens": 256,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "9ea93830ec662c4ed5f7dff0917e6a26b67f4d7431cb4457242035a3d6651ec6"
+      },
+      {
+        "scenario": "moving",
+        "moving": 1,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 368.9437149999974,
+        "frameMs": 613.6320770000032,
+        "totalMs": 982.5757920000005,
+        "p50": 2.5751170000003185,
+        "p95": 7.069541999999956,
+        "max": 13.430474000000004,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 2457600
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "bf86bd4c1de55f43a0c81213938b48c0510aedbcd1e0f0c48873c03d4b489fad"
+      },
+      {
+        "scenario": "indoors",
+        "moving": 1,
+        "indoors": true,
+        "packets": 300,
+        "receiveMs": 784.4420770000056,
+        "frameMs": 832.9858159999981,
+        "totalMs": 1617.4278930000037,
+        "p50": 5.0984809999999925,
+        "p95": 7.611091000000215,
+        "max": 11.54601700000012,
+        "counts": {
+          "passes": 900,
+          "lookups": 614400,
+          "collision": 2764800
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 2,
+        "checksum": "91364b3aecd2233ba9a4c6d73b4486057b508f8df87283815cd8e6f6177a11d2"
+      }
+    ]
+  },
+  "motionBase": {
+    "root": "/tmp/suburban-perf-base-HEAD14",
+    "population": 1024,
+    "framesPerPacket": 6,
+    "results": [
+      {
+        "scenario": "idle",
+        "moving": 0,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 83.04712899999925,
+        "frameMs": 0.8852439999993749,
+        "totalMs": 83.93237299999862,
+        "p50": 0.2633019999999533,
+        "p95": 0.3422920000000431,
+        "max": 1.0006859999999733,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "e09c735662bd2e545ee807bdd3a7d523d8576d7a9e3e19767e9ec24af701b449"
+      },
+      {
+        "scenario": "mixed",
+        "moving": 0.25,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 129.41649000000075,
+        "frameMs": 96.09053899999947,
+        "totalMs": 225.50702900000022,
+        "p50": 0.6892629999999826,
+        "p95": 1.2389839999999595,
+        "max": 1.6552370000000565,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 614400
+        },
+        "activeCitizens": 256,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "9ea93830ec662c4ed5f7dff0917e6a26b67f4d7431cb4457242035a3d6651ec6"
+      },
+      {
+        "scenario": "moving",
+        "moving": 1,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 292.9669710000003,
+        "frameMs": 524.506187,
+        "totalMs": 817.4731580000002,
+        "p50": 2.316983000000164,
+        "p95": 4.797466000000213,
+        "max": 9.787064999999984,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 2457600
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "bf86bd4c1de55f43a0c81213938b48c0510aedbcd1e0f0c48873c03d4b489fad"
+      },
+      {
+        "scenario": "indoors",
+        "moving": 1,
+        "indoors": true,
+        "packets": 300,
+        "receiveMs": 216.4528069999983,
+        "frameMs": 105.02805500000932,
+        "totalMs": 321.4808620000076,
+        "p50": 0.9994289999999637,
+        "p95": 1.533505000000332,
+        "max": 2.797631000000365,
+        "counts": {
+          "passes": 900,
+          "lookups": 614400,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "611f1bb342e5f66b08730ed569d3b66ef5117c20e9d1c4b5c18780a8ba65b0cc"
+      }
+    ]
+  },
+  "motionHeadRepeat": {
+    "root": "/home/jardel/repos/suburban",
+    "population": 1024,
+    "framesPerPacket": 6,
+    "results": [
+      {
+        "scenario": "idle",
+        "moving": 0,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 95.79587799999968,
+        "frameMs": 0.8809080000005451,
+        "totalMs": 96.67678600000022,
+        "p50": 0.3024130000000014,
+        "p95": 0.4235169999999471,
+        "max": 0.8656820000001062,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "e09c735662bd2e545ee807bdd3a7d523d8576d7a9e3e19767e9ec24af701b449"
+      },
+      {
+        "scenario": "mixed",
+        "moving": 0.25,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 148.8874570000014,
+        "frameMs": 103.82036699999912,
+        "totalMs": 252.70782400000053,
+        "p50": 0.7823620000000346,
+        "p95": 1.2400310000000445,
+        "max": 1.864272999999912,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 614400
+        },
+        "activeCitizens": 256,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "9ea93830ec662c4ed5f7dff0917e6a26b67f4d7431cb4457242035a3d6651ec6"
+      },
+      {
+        "scenario": "moving",
+        "moving": 1,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 307.0179810000018,
+        "frameMs": 524.7569809999995,
+        "totalMs": 831.7749620000013,
+        "p50": 2.6363679999999476,
+        "p95": 4.047790000000077,
+        "max": 6.1528749999999945,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 2457600
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "bf86bd4c1de55f43a0c81213938b48c0510aedbcd1e0f0c48873c03d4b489fad"
+      },
+      {
+        "scenario": "indoors",
+        "moving": 1,
+        "indoors": true,
+        "packets": 300,
+        "receiveMs": 845.2592999999938,
+        "frameMs": 791.7043230000136,
+        "totalMs": 1636.9636230000074,
+        "p50": 5.293828000000303,
+        "p95": 7.503185999999914,
+        "max": 9.73496299999988,
+        "counts": {
+          "passes": 900,
+          "lookups": 614400,
+          "collision": 2764800
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 2,
+        "checksum": "91364b3aecd2233ba9a4c6d73b4486057b508f8df87283815cd8e6f6177a11d2"
+      }
+    ]
+  },
+  "motionBaseRepeat": {
+    "root": "/tmp/suburban-perf-base-HEAD14",
+    "population": 1024,
+    "framesPerPacket": 6,
+    "results": [
+      {
+        "scenario": "idle",
+        "moving": 0,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 73.48690799999974,
+        "frameMs": 0.8200079999993477,
+        "totalMs": 74.30691599999909,
+        "p50": 0.23613399999999274,
+        "p95": 0.27775900000006004,
+        "max": 0.7936059999999543,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "e09c735662bd2e545ee807bdd3a7d523d8576d7a9e3e19767e9ec24af701b449"
+      },
+      {
+        "scenario": "mixed",
+        "moving": 0.25,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 112.06630400000029,
+        "frameMs": 87.56669200000033,
+        "totalMs": 199.63299600000062,
+        "p50": 0.6310160000000451,
+        "p95": 0.9573139999999967,
+        "max": 1.6628500000000486,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 614400
+        },
+        "activeCitizens": 256,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "9ea93830ec662c4ed5f7dff0917e6a26b67f4d7431cb4457242035a3d6651ec6"
+      },
+      {
+        "scenario": "moving",
+        "moving": 1,
+        "indoors": false,
+        "packets": 300,
+        "receiveMs": 304.48797500000296,
+        "frameMs": 572.8850959999972,
+        "totalMs": 877.3730710000002,
+        "p50": 2.6099679999999807,
+        "p95": 6.077236999999968,
+        "max": 10.339997999999923,
+        "counts": {
+          "passes": 900,
+          "lookups": 307200,
+          "collision": 2457600
+        },
+        "activeCitizens": 1024,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "bf86bd4c1de55f43a0c81213938b48c0510aedbcd1e0f0c48873c03d4b489fad"
+      },
+      {
+        "scenario": "indoors",
+        "moving": 1,
+        "indoors": true,
+        "packets": 300,
+        "receiveMs": 213.9711249999982,
+        "frameMs": 73.9860569999978,
+        "totalMs": 287.957181999996,
+        "p50": 0.8995549999999639,
+        "p95": 1.4714859999999135,
+        "max": 2.096354999999676,
+        "counts": {
+          "passes": 900,
+          "lookups": 614400,
+          "collision": 0
+        },
+        "activeCitizens": 0,
+        "maxOutdoorPoints": 2,
+        "maxIndoorPoints": 0,
+        "checksum": "611f1bb342e5f66b08730ed569d3b66ef5117c20e9d1c4b5c18780a8ba65b0cc"
+      }
+    ]
+  },
+  "pairedSimulation": [
+    {
+      "mode": "paired-alternating",
+      "seed": 1794658272,
+      "preset": 0,
+      "mapSize": 128,
+      "population": 256,
+      "cityMinutes": 720,
+      "root": "/tmp/suburban-perf-base-HEAD14",
+      "updates": 720,
+      "endMinute": 1200,
+      "ms": 12553.998335999997,
+      "p95": 37.06677999999738,
+      "max": 103.90849299999991,
+      "checksum": "f5b1eed21e389da937f0f459fc55b6615b3fb3a7aac43c1a5c071efa38c3d1bf",
+      "phaseTotals": {
+        "step.totalMs": 10649.974788000045,
+        "step.reconcileMs": 156.34791200003428,
+        "step.servicesMs": 506.9081780000306,
+        "step.civicMs": 1010.6890800000538,
+        "step.setupMs": 16.776496000028146,
+        "step.citizenMs": 6000.150501999968,
+        "step.interiorMs": 938.1912000000439,
+        "step.societyMs": 824.0303119999339,
+        "step.moverSetupMs": 65.02800800001887,
+        "step.civicDetail.votingMs": 2.7452050000169947,
+        "step.civicDetail.justiceParts.planFacilitiesMs": 8.449241999973765,
+        "step.civicDetail.justiceParts.protestsMs": 1.8936550000080388,
+        "step.civicDetail.justiceParts.policePatrolsMs": 5.133327999960329,
+        "step.civicDetail.justiceParts.bodiesMs": 1.3866389999607236,
+        "step.civicDetail.justiceParts.corpseExposureMs": 13.525866000066799,
+        "step.civicDetail.justiceParts.reportsMs": 7.394302000011976,
+        "step.civicDetail.justiceParts.investigationsMs": 5.836486000021978,
+        "step.civicDetail.justiceParts.externalPoliceReviewsMs": 4.618684000005032,
+        "step.civicDetail.justiceParts.courtCasesMs": 17.410185000055662,
+        "step.civicDetail.justiceParts.policeAuditsMs": 4.370312999993985,
+        "step.civicDetail.justiceParts.restitutionMs": 5.155671000009534,
+        "step.civicDetail.justiceParts.vehicleRecognitionMs": 1.9128079999650254,
+        "step.civicDetail.justiceParts.propertyFencingMs": 1.7133610000564659,
+        "step.civicDetail.justiceParts.skybridgeArtMs": 6.762245000058101,
+        "step.civicDetail.justiceParts.streetGraffitiSupportsMs": 11.404799000021285,
+        "step.civicDetail.justiceMs": 231.95154999998886,
+        "step.civicDetail.researchMs": 4.998886000013954,
+        "step.civicDetail.councilMs": 83.7418289999564,
+        "step.civicDetail.campaignMaterialsMs": 34.52127099999052,
+        "step.civicDetail.vehiclesMs": 246.97935299999972,
+        "step.civicDetail.faunaMs": 386.3167019999946,
+        "step.citizenDetail.blockedPositionRecoveryMs": 38.77122599987979,
+        "step.citizenDetail.lifeMinuteMs": 471.8984339999265,
+        "step.citizenDetail.vacancyDiscoveryMs": 112.63464499995189,
+        "step.citizenDetail.taskSuppliesRouteMs": 83.33828400004131,
+        "step.citizenDetail.taskMarketCheckMs": 8.870488999993995,
+        "step.citizenDetail.taskChoiceMs": 1132.779678999952,
+        "step.citizenDetail.taskExecutionMs": 1511.1445410000697,
+        "step.citizenDetail.taskPaintingRouteMs": 9.390239999987443,
+        "step.citizenDetail.taskFurnitureRouteMs": 22.528919000026235,
+        "step.citizenDetail.taskMealSearchMs": 83.57322700000486,
+        "step.societyDetail.conversationResolutionMs": 277.9822429999799,
+        "step.societyDetail.conversationParts.practiceMs": 6.619446000017888,
+        "step.societyDetail.conversationParts.greetMs": 85.38491700003988,
+        "step.societyDetail.conversationParts.interactMs": 113.16308899998285,
+        "step.societyDetail.conversationParts.campaignMs": 2.3615979999972296,
+        "step.societyDetail.conversationParts.updateBondMs": 5.133761000001414,
+        "step.societyDetail.conversationParts.prejudiceScanMs": 10.969320999976844,
+        "step.societyDetail.conversationParts.prejudiceActMs": 34.146158000005926,
+        "step.societyDetail.conversationParts.compatibilityMs": 40.19456799997806,
+        "step.societyDetail.conversationParts.otherGreetMs": 3.3895869999855677,
+        "step.societyDetail.contactSearchMs": 110.91259400000627,
+        "step.societyDetail.birthResolutionMs": 1.2007160000011936,
+        "step.societyParts.recruitmentMs": 227.78481299998884,
+        "step.societyParts.gigsMs": 78.95828200004053,
+        "step.societyParts.crowdDispersionMs": 114.666007000008,
+        "step.societyParts.socialUpdateMs": 396.87139300000035,
+        "step.pathSearchTotalMs": 627.8676550000237,
+        "step.pathSearchMaxMs": 387.60102499999266,
+        "step.citizenDetail.taskEmploymentSearchMs": 73.55731199997035,
+        "step.civicDetail.justiceParts.stolenInventoryMs": 4.896641999999247,
+        "step.citizenDetail.taskSocialSearchMs": 1.5659829999908652,
+        "step.citizenDetail.taskHygieneSearchMs": 31.515310000017053,
+        "step.societyDetail.conversationParts.prejudiceExteriorSightMs": 2.920190999978331,
+        "step.societyDetail.conversationParts.prejudiceCanObserveMs": 8.077812000033191,
+        "step.societyDetail.conversationParts.prejudiceWitnessResolveMs": 1.0760359999849243,
+        "step.civicDetail.justiceParts.streetGraffitiMs": 47.95761699999184,
+        "step.civicDetail.justiceParts.fecesGraffitiMs": 6.64288199999919,
+        "step.civicDetail.justiceParts.artReactionMs": 36.73161199999413,
+        "step.economyHourly.politicsMs": 203.77513500000168,
+        "step.economyHourly.hireMs": 62.10682599999927,
+        "step.economyHourly.hiring.marketReviewDetail.discoverMs": 6.340254999980061,
+        "step.economyHourly.hiring.marketReviewDetail.indexMs": 10.883613999936642,
+        "step.economyHourly.hiring.marketReviewDetail.listingsMs": 0,
+        "step.economyHourly.hiring.marketReviewDetail.considerMs": 12.487961999960135,
+        "step.economyHourly.developmentMs": 108.42023900000731,
+        "step.economyHourly.demandMs": 97.10462900000311,
+        "step.economyHourly.marketMs": 50.37063299999318,
+        "step.economyHourly.supplyPlanMs": 0.36345299999720737,
+        "step.economyHourly.shareTradingMs": 17.566261999993003,
+        "step.economyHourly.vehiclesMs": 0.04385999999794876,
+        "step.societyDetail.conversationParts.prejudiceWindowSightMs": 0.8780289999967863,
+        "step.societyDetail.conversationParts.prejudiceInteriorSightMs": 0.5822670000070502,
+        "step.economyHourly.housingInvestmentMs": 7.339687000003323,
+        "step.economyHourly.businessInvestmentMs": 207.49354899999707,
+        "step.economyHourly.businessSearch.demandMs": 36.700464000001375,
+        "step.economyHourly.businessSearch.officeSearchMs": 23.52602499999557,
+        "step.economyHourly.businessSearch.developmentBanksMs": 0.2539450000040233,
+        "step.economyHourly.businessSearch.extractionInvestmentMs": 0.8155370000022231,
+        "step.economyHourly.businessSearch.initialServicesMs": 0.08450699999229982,
+        "step.economyHourly.businessSearch.civicInvestmentMs": 3.225408000002062,
+        "step.economyHourly.businessSearch.oilInvestmentMs": 3.981092999998509,
+        "step.economyHourly.businessSearch.productionDetail.productionPlanMs": 5.8689699999958975,
+        "step.economyHourly.businessSearch.productionDetail.needsAndProjectsMs": 0.4560620000011113,
+        "step.economyHourly.businessSearch.productionInvestmentMs": 42.809894000001805,
+        "step.economyHourly.businessSearch.bootstrapMs": 0.042324999998527346,
+        "step.economyHourly.businessSearch.essentialServicesMs": 0.10965099999884842,
+        "step.economyHourly.businessSearch.refreshDemandMs": 36.835186000007525,
+        "step.economyHourly.businessSearch.privateFoundingMs": 196.76195399999415,
+        "step.economyHourly.businessSearch.municipalFoundingMs": 4.252634000004036,
+        "step.spontaneousArtwork.eligibleMs": 0.8574420000004466,
+        "step.spontaneousArtwork.rankMs": 0.1875240000008489,
+        "step.spontaneousArtwork.pointMs": 0.7660190000024159,
+        "step.spontaneousArtwork.filterMs": 0.00754400000005262,
+        "step.spontaneousArtwork.visitMs": 2.8203990000001795,
+        "step.citizenDetail.taskToiletSearchMs": 208.91782600001716,
+        "step.spontaneousArtwork.titleMs": 0.07445100000040838,
+        "step.spontaneousArtwork.createArtworkMs": 1.8257200000007288,
+        "step.spontaneousArtwork.logMs": 0.08136500000000524,
+        "step.spontaneousArtwork.totalMs": 3.2445449999995617,
+        "step.economyHourly.businessSearch.productionDetail.pendingProjectsMs": 0.03604000000632368,
+        "step.economyHourly.businessSearch.productionDetail.chainPriorityMs": 1.6548879999936617,
+        "step.economyHourly.businessSearch.productionDetail.founderPoolMs": 1.5802290000028734,
+        "step.economyHourly.businessSearch.productionDetail.siteAndFoundersMs": 29.01582899999994,
+        "step.citizenDetail.urgentNeedMs": 4.018319999868254
+      },
+      "phasePeaks": {
+        "step.totalMs": {
+          "ms": 100.07344000000012,
+          "minute": 542
+        },
+        "step.reconcileMs": {
+          "ms": 3.3016050000001087,
+          "minute": 481
+        },
+        "step.servicesMs": {
+          "ms": 14.093127000000095,
+          "minute": 1031
+        },
+        "step.civicMs": {
+          "ms": 34.35638000000017,
+          "minute": 481
+        },
+        "step.setupMs": {
+          "ms": 2.253219000001991,
+          "minute": 900
+        },
+        "step.citizenMs": {
+          "ms": 46.55653000000166,
+          "minute": 1019
+        },
+        "step.interiorMs": {
+          "ms": 4.393503999999666,
+          "minute": 729
+        },
+        "step.societyMs": {
+          "ms": 16.70016200000009,
+          "minute": 540
+        },
+        "step.moverSetupMs": {
+          "ms": 0.5526539999991655,
+          "minute": 948
+        },
+        "step.civicDetail.votingMs": {
+          "ms": 0.22146600000041872,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.planFacilitiesMs": {
+          "ms": 3.8581709999998566,
+          "minute": 540
+        },
+        "step.civicDetail.justiceParts.protestsMs": {
+          "ms": 0.08674199999995835,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.policePatrolsMs": {
+          "ms": 0.2745460000001003,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.bodiesMs": {
+          "ms": 0.02241899999717134,
+          "minute": 892
+        },
+        "step.civicDetail.justiceParts.corpseExposureMs": {
+          "ms": 2.92313600000125,
+          "minute": 750
+        },
+        "step.civicDetail.justiceParts.reportsMs": {
+          "ms": 0.19429899999977351,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.investigationsMs": {
+          "ms": 0.5169649999998001,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.externalPoliceReviewsMs": {
+          "ms": 0.21720700000014403,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.courtCasesMs": {
+          "ms": 0.8721779999996215,
+          "minute": 496
+        },
+        "step.civicDetail.justiceParts.policeAuditsMs": {
+          "ms": 0.1702730000001793,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.restitutionMs": {
+          "ms": 0.4418160000000171,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.vehicleRecognitionMs": {
+          "ms": 0.05538399999932153,
+          "minute": 491
+        },
+        "step.civicDetail.justiceParts.propertyFencingMs": {
+          "ms": 0.10790499999984604,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.skybridgeArtMs": {
+          "ms": 0.1280189999997674,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.streetGraffitiSupportsMs": {
+          "ms": 0.41646399999808636,
+          "minute": 1169
+        },
+        "step.civicDetail.justiceMs": {
+          "ms": 13.410150000000613,
+          "minute": 510
+        },
+        "step.civicDetail.researchMs": {
+          "ms": 0.3307679999998072,
+          "minute": 481
+        },
+        "step.civicDetail.councilMs": {
+          "ms": 16.36268899999959,
+          "minute": 660
+        },
+        "step.civicDetail.campaignMaterialsMs": {
+          "ms": 0.41394899999977497,
+          "minute": 481
+        },
+        "step.civicDetail.vehiclesMs": {
+          "ms": 18.733728999999585,
+          "minute": 490
+        },
+        "step.civicDetail.faunaMs": {
+          "ms": 8.636569999999665,
+          "minute": 481
+        },
+        "step.citizenDetail.blockedPositionRecoveryMs": {
+          "ms": 3.0805590000059055,
+          "minute": 481
+        },
+        "step.citizenDetail.lifeMinuteMs": {
+          "ms": 1.8639190000017152,
+          "minute": 481
+        },
+        "step.citizenDetail.vacancyDiscoveryMs": {
+          "ms": 3.2233849999938684,
+          "minute": 951
+        },
+        "step.citizenDetail.taskSuppliesRouteMs": {
+          "ms": 6.423720999988291,
+          "minute": 1027
+        },
+        "step.citizenDetail.taskMarketCheckMs": {
+          "ms": 0.17649300000084622,
+          "minute": 540
+        },
+        "step.citizenDetail.taskChoiceMs": {
+          "ms": 25.93415300000015,
+          "minute": 508
+        },
+        "step.citizenDetail.taskExecutionMs": {
+          "ms": 8.497300000020914,
+          "minute": 1144
+        },
+        "step.citizenDetail.taskPaintingRouteMs": {
+          "ms": 0.2732919999953083,
+          "minute": 540
+        },
+        "step.citizenDetail.taskFurnitureRouteMs": {
+          "ms": 3.160945999999967,
+          "minute": 481
+        },
+        "step.citizenDetail.taskMealSearchMs": {
+          "ms": 7.269776000001002,
+          "minute": 960
+        },
+        "step.societyDetail.conversationResolutionMs": {
+          "ms": 5.892716999998811,
+          "minute": 645
+        },
+        "step.societyDetail.conversationParts.practiceMs": {
+          "ms": 0.13227800000004208,
+          "minute": 489
+        },
+        "step.societyDetail.conversationParts.greetMs": {
+          "ms": 5.153377999999066,
+          "minute": 645
+        },
+        "step.societyDetail.conversationParts.interactMs": {
+          "ms": 3.1033960000013394,
+          "minute": 490
+        },
+        "step.societyDetail.conversationParts.campaignMs": {
+          "ms": 0.07794200000034834,
+          "minute": 489
+        },
+        "step.societyDetail.conversationParts.updateBondMs": {
+          "ms": 0.17474299999912546,
+          "minute": 489
+        },
+        "step.societyDetail.conversationParts.prejudiceScanMs": {
+          "ms": 0.20498399999996764,
+          "minute": 489
+        },
+        "step.societyDetail.conversationParts.prejudiceActMs": {
+          "ms": 4.925065999999788,
+          "minute": 645
+        },
+        "step.societyDetail.conversationParts.compatibilityMs": {
+          "ms": 4.961661999999706,
+          "minute": 645
+        },
+        "step.societyDetail.conversationParts.otherGreetMs": {
+          "ms": 0.03904200000306446,
+          "minute": 498
+        },
+        "step.societyDetail.contactSearchMs": {
+          "ms": 3.5077069999997548,
+          "minute": 490
+        },
+        "step.societyDetail.birthResolutionMs": {
+          "ms": 0.024932999999691674,
+          "minute": 570
+        },
+        "step.societyParts.recruitmentMs": {
+          "ms": 6.759516000000076,
+          "minute": 700
+        },
+        "step.societyParts.gigsMs": {
+          "ms": 14.949241000000256,
+          "minute": 540
+        },
+        "step.societyParts.crowdDispersionMs": {
+          "ms": 1.8673459999999977,
+          "minute": 519
+        },
+        "step.societyParts.socialUpdateMs": {
+          "ms": 8.259078000000045,
+          "minute": 490
+        },
+        "step.pathSearchTotalMs": {
+          "ms": 20.998751999999513,
+          "minute": 508
+        },
+        "step.pathSearchMaxMs": {
+          "ms": 19.973133000000416,
+          "minute": 508
+        },
+        "step.citizenDetail.taskEmploymentSearchMs": {
+          "ms": 3.1796659999927215,
+          "minute": 641
+        },
+        "step.civicDetail.justiceParts.stolenInventoryMs": {
+          "ms": 0.1684570000002168,
+          "minute": 485
+        },
+        "step.citizenDetail.taskSocialSearchMs": {
+          "ms": 0.5666219999998248,
+          "minute": 485
+        },
+        "step.citizenDetail.taskHygieneSearchMs": {
+          "ms": 6.120608000000175,
+          "minute": 540
+        },
+        "step.societyDetail.conversationParts.prejudiceExteriorSightMs": {
+          "ms": 0.5335859999922832,
+          "minute": 808
+        },
+        "step.societyDetail.conversationParts.prejudiceCanObserveMs": {
+          "ms": 0.9712050000016461,
+          "minute": 594
+        },
+        "step.societyDetail.conversationParts.prejudiceWitnessResolveMs": {
+          "ms": 0.3126769999998942,
+          "minute": 652
+        },
+        "step.civicDetail.justiceParts.streetGraffitiMs": {
+          "ms": 11.421280999999908,
+          "minute": 510
+        },
+        "step.civicDetail.justiceParts.fecesGraffitiMs": {
+          "ms": 0.835160999999971,
+          "minute": 510
+        },
+        "step.civicDetail.justiceParts.artReactionMs": {
+          "ms": 2.7856190000002243,
+          "minute": 690
+        },
+        "step.economyHourly.politicsMs": {
+          "ms": 69.4167610000004,
+          "minute": 542
+        },
+        "step.economyHourly.hireMs": {
+          "ms": 8.412239999999656,
+          "minute": 544
+        },
+        "step.economyHourly.hiring.marketReviewDetail.discoverMs": {
+          "ms": 0.7880859999995664,
+          "minute": 544
+        },
+        "step.economyHourly.hiring.marketReviewDetail.indexMs": {
+          "ms": 1.2271099999961734,
+          "minute": 664
+        },
+        "step.economyHourly.hiring.marketReviewDetail.listingsMs": {
+          "ms": 0,
+          "minute": 544
+        },
+        "step.economyHourly.hiring.marketReviewDetail.considerMs": {
+          "ms": 3.1047929999958797,
+          "minute": 544
+        },
+        "step.economyHourly.developmentMs": {
+          "ms": 29.701670000000377,
+          "minute": 725
+        },
+        "step.economyHourly.demandMs": {
+          "ms": 11.287045999999464,
+          "minute": 551
+        },
+        "step.economyHourly.marketMs": {
+          "ms": 11.29877900000065,
+          "minute": 551
+        },
+        "step.economyHourly.supplyPlanMs": {
+          "ms": 0.17173900000034337,
+          "minute": 551
+        },
+        "step.economyHourly.shareTradingMs": {
+          "ms": 2.602982999997039,
+          "minute": 1151
+        },
+        "step.economyHourly.vehiclesMs": {
+          "ms": 0.005237999999735621,
+          "minute": 672
+        },
+        "step.societyDetail.conversationParts.prejudiceWindowSightMs": {
+          "ms": 0.41722500000196305,
+          "minute": 594
+        },
+        "step.societyDetail.conversationParts.prejudiceInteriorSightMs": {
+          "ms": 0.19876800000020012,
+          "minute": 594
+        },
+        "step.economyHourly.housingInvestmentMs": {
+          "ms": 6.0064880000009,
+          "minute": 612
+        },
+        "step.economyHourly.businessInvestmentMs": {
+          "ms": 81.67969699999958,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.demandMs": {
+          "ms": 8.464899999999034,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.officeSearchMs": {
+          "ms": 6.316861999999674,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.developmentBanksMs": {
+          "ms": 0.05999399999927846,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.extractionInvestmentMs": {
+          "ms": 0.34857800000099814,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.initialServicesMs": {
+          "ms": 0.038272999998298474,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.civicInvestmentMs": {
+          "ms": 1.6068379999996978,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.oilInvestmentMs": {
+          "ms": 0.8572310000017751,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.productionDetail.productionPlanMs": {
+          "ms": 2.6761069999993197,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.productionDetail.needsAndProjectsMs": {
+          "ms": 0.1452000000008411,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.productionInvestmentMs": {
+          "ms": 14.128746000002138,
+          "minute": 853
+        },
+        "step.economyHourly.businessSearch.bootstrapMs": {
+          "ms": 0.010056999999505933,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.essentialServicesMs": {
+          "ms": 0.024863999999070074,
+          "minute": 853
+        },
+        "step.economyHourly.businessSearch.refreshDemandMs": {
+          "ms": 8.166468000003078,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.privateFoundingMs": {
+          "ms": 49.496078999998645,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.municipalFoundingMs": {
+          "ms": 1.1528699999998935,
+          "minute": 613
+        },
+        "step.spontaneousArtwork.eligibleMs": {
+          "ms": 0.4506860000001325,
+          "minute": 840
+        },
+        "step.spontaneousArtwork.rankMs": {
+          "ms": 0.10476200000084646,
+          "minute": 660
+        },
+        "step.spontaneousArtwork.pointMs": {
+          "ms": 0.6231930000012653,
+          "minute": 840
+        },
+        "step.spontaneousArtwork.filterMs": {
+          "ms": 0.004261000000042259,
+          "minute": 840
+        },
+        "step.spontaneousArtwork.visitMs": {
+          "ms": 2.6531990000003134,
+          "minute": 840
+        },
+        "step.citizenDetail.taskToiletSearchMs": {
+          "ms": 7.673529000010603,
+          "minute": 1200
+        },
+        "step.spontaneousArtwork.titleMs": {
+          "ms": 0.07445100000040838,
+          "minute": 840
+        },
+        "step.spontaneousArtwork.createArtworkMs": {
+          "ms": 1.8257200000007288,
+          "minute": 840
+        },
+        "step.spontaneousArtwork.logMs": {
+          "ms": 0.08136500000000524,
+          "minute": 840
+        },
+        "step.spontaneousArtwork.totalMs": {
+          "ms": 3.2445449999995617,
+          "minute": 840
+        },
+        "step.economyHourly.businessSearch.productionDetail.pendingProjectsMs": {
+          "ms": 0.016064000003098045,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.productionDetail.chainPriorityMs": {
+          "ms": 0.6432379999969271,
+          "minute": 853
+        },
+        "step.economyHourly.businessSearch.productionDetail.founderPoolMs": {
+          "ms": 0.6133460000019113,
+          "minute": 853
+        },
+        "step.economyHourly.businessSearch.productionDetail.siteAndFoundersMs": {
+          "ms": 12.609699000000546,
+          "minute": 853
+        },
+        "step.citizenDetail.urgentNeedMs": {
+          "ms": 0.11258299999462906,
+          "minute": 1144
+        }
+      }
+    },
+    {
+      "mode": "paired-alternating",
+      "seed": 1794658272,
+      "preset": 0,
+      "mapSize": 128,
+      "population": 256,
+      "cityMinutes": 720,
+      "root": "/home/jardel/repos/suburban",
+      "updates": 720,
+      "endMinute": 1200,
+      "ms": 13004.112991999995,
+      "p95": 33.539097999999285,
+      "max": 105.5783279999996,
+      "checksum": "5ceac0240738e10e460bd7305406e7c5a107297023ba10b1cd426644a18c5d85",
+      "phaseTotals": {
+        "step.totalMs": 10989.062604000019,
+        "step.reconcileMs": 194.70172499998534,
+        "step.servicesMs": 457.7037559999935,
+        "step.civicMs": 1436.2276840000281,
+        "step.setupMs": 18.602222000006805,
+        "step.citizenMs": 5909.2928629999715,
+        "step.interiorMs": 914.4779390000258,
+        "step.societyMs": 840.9928480000244,
+        "step.moverSetupMs": 68.66861599999856,
+        "step.civicDetail.votingMs": 2.7522169999629114,
+        "step.civicDetail.justiceParts.planFacilitiesMs": 6.237527000000227,
+        "step.civicDetail.justiceParts.protestsMs": 1.9854419999660422,
+        "step.civicDetail.justiceParts.policePatrolsMs": 5.825453999957972,
+        "step.civicDetail.justiceParts.bodiesMs": 1.3428189999849565,
+        "step.civicDetail.justiceParts.corpseExposureMs": 11.163494000033552,
+        "step.civicDetail.justiceParts.reportsMs": 6.520446000007723,
+        "step.civicDetail.justiceParts.investigationsMs": 6.182957999982136,
+        "step.civicDetail.justiceParts.externalPoliceReviewsMs": 4.343275999967318,
+        "step.civicDetail.justiceParts.courtCasesMs": 19.27856200001588,
+        "step.civicDetail.justiceParts.policeAuditsMs": 3.9881459999824074,
+        "step.civicDetail.justiceParts.restitutionMs": 4.84300699997857,
+        "step.civicDetail.justiceParts.vehicleRecognitionMs": 1.8299189999825103,
+        "step.civicDetail.justiceParts.propertyFencingMs": 1.6493150000369496,
+        "step.civicDetail.justiceParts.skybridgeArtMs": 4.196336000011797,
+        "step.civicDetail.justiceParts.streetGraffitiSupportsMs": 7.445550000022649,
+        "step.civicDetail.justiceMs": 179.44780999997192,
+        "step.civicDetail.researchMs": 5.03206599999703,
+        "step.civicDetail.councilMs": 81.79988800002366,
+        "step.civicDetail.campaignMaterialsMs": 34.87995800002045,
+        "step.civicDetail.vehiclesMs": 726.8359719999985,
+        "step.civicDetail.faunaMs": 385.18854999999394,
+        "step.citizenDetail.blockedPositionRecoveryMs": 42.91304500003207,
+        "step.citizenDetail.lifeMinuteMs": 494.45522200015694,
+        "step.citizenDetail.vacancyDiscoveryMs": 115.41522399987298,
+        "step.citizenDetail.taskSuppliesRouteMs": 54.12133999993512,
+        "step.citizenDetail.taskMarketCheckMs": 8.952085999911105,
+        "step.citizenDetail.taskPaintingRouteMs": 7.873698000071727,
+        "step.citizenDetail.taskMealSearchMs": 72.73367200002167,
+        "step.citizenDetail.taskChoiceMs": 1015.4156529999136,
+        "step.citizenDetail.taskExecutionMs": 1501.6585430004643,
+        "step.citizenDetail.taskFurnitureRouteMs": 17.93139500001689,
+        "step.societyDetail.conversationResolutionMs": 262.6542529999879,
+        "step.societyDetail.conversationParts.practiceMs": 6.41850499995644,
+        "step.societyDetail.conversationParts.greetMs": 71.4256869999831,
+        "step.societyDetail.conversationParts.interactMs": 109.18965999995999,
+        "step.societyDetail.conversationParts.campaignMs": 2.35760099998879,
+        "step.societyDetail.conversationParts.updateBondMs": 4.659784999974363,
+        "step.societyDetail.conversationParts.prejudiceScanMs": 11.144681000030232,
+        "step.societyDetail.conversationParts.prejudiceActMs": 20.48241500000495,
+        "step.societyDetail.conversationParts.compatibilityMs": 26.76829099993529,
+        "step.societyDetail.conversationParts.otherGreetMs": 3.2813569999439096,
+        "step.societyDetail.contactSearchMs": 114.15330399999448,
+        "step.societyDetail.birthResolutionMs": 1.160533999949621,
+        "step.societyParts.recruitmentMs": 229.28808399998388,
+        "step.societyParts.gigsMs": 106.62133399999857,
+        "step.societyParts.crowdDispersionMs": 114.26895299998205,
+        "step.societyParts.socialUpdateMs": 384.9696730000237,
+        "step.pathSearchTotalMs": 490.8992959998395,
+        "step.pathSearchMaxMs": 280.5734129999887,
+        "step.civicDetail.justiceParts.stolenInventoryMs": 5.114545000004,
+        "step.citizenDetail.taskEmploymentSearchMs": 76.54820799996423,
+        "step.citizenDetail.taskHygieneSearchMs": 25.985621000013452,
+        "step.societyDetail.conversationParts.prejudiceExteriorSightMs": 1.7817100000102073,
+        "step.societyDetail.conversationParts.prejudiceCanObserveMs": 4.22727599999962,
+        "step.societyDetail.conversationParts.prejudiceWitnessResolveMs": 0.5559450000082506,
+        "step.citizenDetail.taskSocialSearchMs": 1.6536329999989903,
+        "step.civicDetail.justiceParts.streetGraffitiMs": 33.5625659999987,
+        "step.civicDetail.justiceParts.fecesGraffitiMs": 6.230960000003506,
+        "step.civicDetail.justiceParts.artReactionMs": 14.028660999991189,
+        "step.economyHourly.politicsMs": 217.22432299999855,
+        "step.economyHourly.hireMs": 67.67331299999569,
+        "step.economyHourly.hiring.marketReviewDetail.discoverMs": 6.523284000031708,
+        "step.economyHourly.hiring.marketReviewDetail.indexMs": 11.223223999865695,
+        "step.economyHourly.hiring.marketReviewDetail.listingsMs": 0,
+        "step.economyHourly.hiring.marketReviewDetail.considerMs": 13.052340000012919,
+        "step.economyHourly.developmentMs": 82.28619799999797,
+        "step.economyHourly.demandMs": 107.60574800000632,
+        "step.economyHourly.marketMs": 44.71349099999861,
+        "step.economyHourly.supplyPlanMs": 0.3434800000040923,
+        "step.economyHourly.shareTradingMs": 17.552014999994753,
+        "step.economyHourly.vehiclesMs": 0.05000500000005559,
+        "step.societyDetail.conversationParts.prejudiceInteriorSightMs": 0.36952999999721214,
+        "step.societyDetail.conversationParts.prejudiceWindowSightMs": 0.5931600000012622,
+        "step.economyHourly.housingInvestmentMs": 9.076918000002479,
+        "step.economyHourly.businessInvestmentMs": 213.12289600000258,
+        "step.economyHourly.businessSearch.demandMs": 43.037788999998156,
+        "step.economyHourly.businessSearch.officeSearchMs": 25.085651000001235,
+        "step.economyHourly.businessSearch.developmentBanksMs": 0.23955399999613292,
+        "step.economyHourly.businessSearch.extractionInvestmentMs": 0.7717500000035216,
+        "step.economyHourly.businessSearch.initialServicesMs": 0.05754699999670265,
+        "step.economyHourly.businessSearch.civicInvestmentMs": 4.0092380000023695,
+        "step.economyHourly.businessSearch.oilInvestmentMs": 3.962094000002253,
+        "step.economyHourly.businessSearch.productionDetail.productionPlanMs": 6.387331000005361,
+        "step.economyHourly.businessSearch.productionDetail.needsAndProjectsMs": 2.9485569999960717,
+        "step.economyHourly.businessSearch.productionInvestmentMs": 39.37140200000067,
+        "step.economyHourly.businessSearch.bootstrapMs": 0.03638699999646633,
+        "step.economyHourly.businessSearch.essentialServicesMs": 0.0854170000020531,
+        "step.economyHourly.businessSearch.refreshDemandMs": 41.4525300000023,
+        "step.economyHourly.businessSearch.privateFoundingMs": 201.08596699999543,
+        "step.economyHourly.businessSearch.municipalFoundingMs": 3.9241689999980736,
+        "step.spontaneousArtwork.eligibleMs": 1.8510729999979958,
+        "step.spontaneousArtwork.rankMs": 0.3033900000027643,
+        "step.spontaneousArtwork.pointMs": 2.867405000000872,
+        "step.spontaneousArtwork.filterMs": 0.03847899999891524,
+        "step.spontaneousArtwork.visitMs": 5.5290510000013455,
+        "step.citizenDetail.taskToiletSearchMs": 204.23512899996786,
+        "step.economyHourly.businessSearch.productionDetail.pendingProjectsMs": 0.03995099999883678,
+        "step.economyHourly.businessSearch.productionDetail.chainPriorityMs": 5.690175000003364,
+        "step.economyHourly.businessSearch.productionDetail.founderPoolMs": 2.2424649999957182,
+        "step.economyHourly.businessSearch.productionDetail.siteAndFoundersMs": 18.853925999999774,
+        "step.spontaneousArtwork.titleMs": 0.28034199999819975,
+        "step.spontaneousArtwork.createArtworkMs": 2.0721899999989546,
+        "step.spontaneousArtwork.logMs": 0.06795599999895785,
+        "step.spontaneousArtwork.totalMs": 4.779167000000598,
+        "step.citizenDetail.urgentNeedMs": 5.3051579999155365
+      },
+      "phasePeaks": {
+        "step.totalMs": {
+          "ms": 97.50670499999978,
+          "minute": 542
+        },
+        "step.reconcileMs": {
+          "ms": 2.1968559999995705,
+          "minute": 543
+        },
+        "step.servicesMs": {
+          "ms": 6.854360999999699,
+          "minute": 481
+        },
+        "step.civicMs": {
+          "ms": 31.769181000000117,
+          "minute": 481
+        },
+        "step.setupMs": {
+          "ms": 3.9843739999996615,
+          "minute": 840
+        },
+        "step.citizenMs": {
+          "ms": 30.830234999999902,
+          "minute": 481
+        },
+        "step.interiorMs": {
+          "ms": 7.451713000002201,
+          "minute": 1080
+        },
+        "step.societyMs": {
+          "ms": 18.29275200000029,
+          "minute": 540
+        },
+        "step.moverSetupMs": {
+          "ms": 0.5138220000008005,
+          "minute": 886
+        },
+        "step.civicDetail.votingMs": {
+          "ms": 0.22558699999990495,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.planFacilitiesMs": {
+          "ms": 2.0603870000004463,
+          "minute": 540
+        },
+        "step.civicDetail.justiceParts.protestsMs": {
+          "ms": 0.13779699999986406,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.policePatrolsMs": {
+          "ms": 0.3148439999999937,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.bodiesMs": {
+          "ms": 0.026819000000159576,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.corpseExposureMs": {
+          "ms": 0.7979359999990265,
+          "minute": 1140
+        },
+        "step.civicDetail.justiceParts.reportsMs": {
+          "ms": 0.2788759999998547,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.investigationsMs": {
+          "ms": 0.7623870000002171,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.externalPoliceReviewsMs": {
+          "ms": 0.2554790000003777,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.courtCasesMs": {
+          "ms": 0.8234279999996943,
+          "minute": 494
+        },
+        "step.civicDetail.justiceParts.policeAuditsMs": {
+          "ms": 0.1840319999996609,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.restitutionMs": {
+          "ms": 0.47596800000019357,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.vehicleRecognitionMs": {
+          "ms": 0.044139999999970314,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.propertyFencingMs": {
+          "ms": 0.08345999999983178,
+          "minute": 481
+        },
+        "step.civicDetail.justiceParts.skybridgeArtMs": {
+          "ms": 0.08346100000017032,
+          "minute": 527
+        },
+        "step.civicDetail.justiceParts.streetGraffitiSupportsMs": {
+          "ms": 0.2642790000027162,
+          "minute": 1142
+        },
+        "step.civicDetail.justiceMs": {
+          "ms": 11.60167999999976,
+          "minute": 510
+        },
+        "step.civicDetail.researchMs": {
+          "ms": 0.3638730000002397,
+          "minute": 481
+        },
+        "step.civicDetail.councilMs": {
+          "ms": 17.385584000001472,
+          "minute": 660
+        },
+        "step.civicDetail.campaignMaterialsMs": {
+          "ms": 0.42847600000004604,
+          "minute": 481
+        },
+        "step.civicDetail.vehiclesMs": {
+          "ms": 22.928675000000112,
+          "minute": 490
+        },
+        "step.civicDetail.faunaMs": {
+          "ms": 8.343446000000313,
+          "minute": 481
+        },
+        "step.citizenDetail.blockedPositionRecoveryMs": {
+          "ms": 3.2368599999981598,
+          "minute": 481
+        },
+        "step.citizenDetail.lifeMinuteMs": {
+          "ms": 3.606755000000703,
+          "minute": 938
+        },
+        "step.citizenDetail.vacancyDiscoveryMs": {
+          "ms": 0.9432009999995898,
+          "minute": 481
+        },
+        "step.citizenDetail.taskSuppliesRouteMs": {
+          "ms": 2.5627559999993537,
+          "minute": 1075
+        },
+        "step.citizenDetail.taskMarketCheckMs": {
+          "ms": 0.23229300000002695,
+          "minute": 540
+        },
+        "step.citizenDetail.taskPaintingRouteMs": {
+          "ms": 0.26281100000051083,
+          "minute": 540
+        },
+        "step.citizenDetail.taskMealSearchMs": {
+          "ms": 3.9764820000000327,
+          "minute": 795
+        },
+        "step.citizenDetail.taskChoiceMs": {
+          "ms": 16.571306999997432,
+          "minute": 583
+        },
+        "step.citizenDetail.taskExecutionMs": {
+          "ms": 7.272086000004492,
+          "minute": 1192
+        },
+        "step.citizenDetail.taskFurnitureRouteMs": {
+          "ms": 2.940037000000302,
+          "minute": 481
+        },
+        "step.societyDetail.conversationResolutionMs": {
+          "ms": 6.142259000000195,
+          "minute": 493
+        },
+        "step.societyDetail.conversationParts.practiceMs": {
+          "ms": 0.1882919999989099,
+          "minute": 850
+        },
+        "step.societyDetail.conversationParts.greetMs": {
+          "ms": 3.8476930000015273,
+          "minute": 493
+        },
+        "step.societyDetail.conversationParts.interactMs": {
+          "ms": 2.792182999999568,
+          "minute": 489
+        },
+        "step.societyDetail.conversationParts.campaignMs": {
+          "ms": 0.08409000000028755,
+          "minute": 489
+        },
+        "step.societyDetail.conversationParts.updateBondMs": {
+          "ms": 0.13011400000323192,
+          "minute": 1010
+        },
+        "step.societyDetail.conversationParts.prejudiceScanMs": {
+          "ms": 0.24367899999970177,
+          "minute": 489
+        },
+        "step.societyDetail.conversationParts.prejudiceActMs": {
+          "ms": 3.264100999999755,
+          "minute": 493
+        },
+        "step.societyDetail.conversationParts.compatibilityMs": {
+          "ms": 3.3610439999993105,
+          "minute": 493
+        },
+        "step.societyDetail.conversationParts.otherGreetMs": {
+          "ms": 0.043651000001773355,
+          "minute": 610
+        },
+        "step.societyDetail.contactSearchMs": {
+          "ms": 2.954355000000305,
+          "minute": 485
+        },
+        "step.societyDetail.birthResolutionMs": {
+          "ms": 0.008240999999543419,
+          "minute": 1089
+        },
+        "step.societyParts.recruitmentMs": {
+          "ms": 5.905496999999741,
+          "minute": 1135
+        },
+        "step.societyParts.gigsMs": {
+          "ms": 16.006988000000092,
+          "minute": 540
+        },
+        "step.societyParts.crowdDispersionMs": {
+          "ms": 3.348468999999568,
+          "minute": 587
+        },
+        "step.societyParts.socialUpdateMs": {
+          "ms": 6.152945000000727,
+          "minute": 493
+        },
+        "step.pathSearchTotalMs": {
+          "ms": 15.32072700000117,
+          "minute": 542
+        },
+        "step.pathSearchMaxMs": {
+          "ms": 12.285006999999496,
+          "minute": 542
+        },
+        "step.civicDetail.justiceParts.stolenInventoryMs": {
+          "ms": 0.13234900000043126,
+          "minute": 485
+        },
+        "step.citizenDetail.taskEmploymentSearchMs": {
+          "ms": 5.4151440000023285,
+          "minute": 660
+        },
+        "step.citizenDetail.taskHygieneSearchMs": {
+          "ms": 3.248875000001135,
+          "minute": 660
+        },
+        "step.societyDetail.conversationParts.prejudiceExteriorSightMs": {
+          "ms": 0.3587040000011257,
+          "minute": 493
+        },
+        "step.societyDetail.conversationParts.prejudiceCanObserveMs": {
+          "ms": 0.7157299999989846,
+          "minute": 493
+        },
+        "step.societyDetail.conversationParts.prejudiceWitnessResolveMs": {
+          "ms": 0.18815600000016275,
+          "minute": 493
+        },
+        "step.citizenDetail.taskSocialSearchMs": {
+          "ms": 0.3751879999999801,
+          "minute": 498
+        },
+        "step.civicDetail.justiceParts.streetGraffitiMs": {
+          "ms": 9.830646000000343,
+          "minute": 510
+        },
+        "step.civicDetail.justiceParts.fecesGraffitiMs": {
+          "ms": 0.7125209999994695,
+          "minute": 510
+        },
+        "step.civicDetail.justiceParts.artReactionMs": {
+          "ms": 2.2024439999995593,
+          "minute": 540
+        },
+        "step.economyHourly.politicsMs": {
+          "ms": 66.23311699999977,
+          "minute": 542
+        },
+        "step.economyHourly.hireMs": {
+          "ms": 9.520270999999411,
+          "minute": 544
+        },
+        "step.economyHourly.hiring.marketReviewDetail.discoverMs": {
+          "ms": 0.7595169999913196,
+          "minute": 664
+        },
+        "step.economyHourly.hiring.marketReviewDetail.indexMs": {
+          "ms": 1.3014919999977792,
+          "minute": 544
+        },
+        "step.economyHourly.hiring.marketReviewDetail.listingsMs": {
+          "ms": 0,
+          "minute": 544
+        },
+        "step.economyHourly.hiring.marketReviewDetail.considerMs": {
+          "ms": 3.4092300000065734,
+          "minute": 544
+        },
+        "step.economyHourly.developmentMs": {
+          "ms": 15.795087999998941,
+          "minute": 1025
+        },
+        "step.economyHourly.demandMs": {
+          "ms": 13.329413000000386,
+          "minute": 551
+        },
+        "step.economyHourly.marketMs": {
+          "ms": 8.123515999999654,
+          "minute": 551
+        },
+        "step.economyHourly.supplyPlanMs": {
+          "ms": 0.11558699999932287,
+          "minute": 551
+        },
+        "step.economyHourly.shareTradingMs": {
+          "ms": 4.958449999998265,
+          "minute": 1031
+        },
+        "step.economyHourly.vehiclesMs": {
+          "ms": 0.00907900000038353,
+          "minute": 552
+        },
+        "step.societyDetail.conversationParts.prejudiceInteriorSightMs": {
+          "ms": 0.2816690000008748,
+          "minute": 568
+        },
+        "step.societyDetail.conversationParts.prejudiceWindowSightMs": {
+          "ms": 0.193252000000939,
+          "minute": 912
+        },
+        "step.economyHourly.housingInvestmentMs": {
+          "ms": 7.111585999999079,
+          "minute": 612
+        },
+        "step.economyHourly.businessInvestmentMs": {
+          "ms": 82.78332899999987,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.demandMs": {
+          "ms": 10.510759999999209,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.officeSearchMs": {
+          "ms": 8.133363000000827,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.developmentBanksMs": {
+          "ms": 0.05056499999955122,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.extractionInvestmentMs": {
+          "ms": 0.3308390000001964,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.initialServicesMs": {
+          "ms": 0.015224999999190914,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.civicInvestmentMs": {
+          "ms": 1.9988569999986794,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.oilInvestmentMs": {
+          "ms": 0.8991359999999986,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.productionDetail.productionPlanMs": {
+          "ms": 2.9851549999984854,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.productionDetail.needsAndProjectsMs": {
+          "ms": 0.782151999999769,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.productionInvestmentMs": {
+          "ms": 10.774760000000242,
+          "minute": 853
+        },
+        "step.economyHourly.businessSearch.bootstrapMs": {
+          "ms": 0.009847000001173,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.essentialServicesMs": {
+          "ms": 0.021022000000812113,
+          "minute": 853
+        },
+        "step.economyHourly.businessSearch.refreshDemandMs": {
+          "ms": 9.572511999998824,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.privateFoundingMs": {
+          "ms": 44.67060700000002,
+          "minute": 613
+        },
+        "step.economyHourly.businessSearch.municipalFoundingMs": {
+          "ms": 0.8465460000006715,
+          "minute": 613
+        },
+        "step.spontaneousArtwork.eligibleMs": {
+          "ms": 1.092317999999068,
+          "minute": 1020
+        },
+        "step.spontaneousArtwork.rankMs": {
+          "ms": 0.11970800000017334,
+          "minute": 660
+        },
+        "step.spontaneousArtwork.pointMs": {
+          "ms": 1.71711900000264,
+          "minute": 840
+        },
+        "step.spontaneousArtwork.filterMs": {
+          "ms": 0.026187999999820022,
+          "minute": 840
+        },
+        "step.spontaneousArtwork.visitMs": {
+          "ms": 3.4975110000013956,
+          "minute": 1020
+        },
+        "step.citizenDetail.taskToiletSearchMs": {
+          "ms": 7.622824000001856,
+          "minute": 1006
+        },
+        "step.economyHourly.businessSearch.productionDetail.pendingProjectsMs": {
+          "ms": 0.016482999999425374,
+          "minute": 1093
+        },
+        "step.economyHourly.businessSearch.productionDetail.chainPriorityMs": {
+          "ms": 2.0482340000016848,
+          "minute": 853
+        },
+        "step.economyHourly.businessSearch.productionDetail.founderPoolMs": {
+          "ms": 0.8173529999985476,
+          "minute": 853
+        },
+        "step.economyHourly.businessSearch.productionDetail.siteAndFoundersMs": {
+          "ms": 7.257972999999765,
+          "minute": 853
+        },
+        "step.spontaneousArtwork.titleMs": {
+          "ms": 0.28034199999819975,
+          "minute": 1020
+        },
+        "step.spontaneousArtwork.createArtworkMs": {
+          "ms": 2.0721899999989546,
+          "minute": 1020
+        },
+        "step.spontaneousArtwork.logMs": {
+          "ms": 0.06795599999895785,
+          "minute": 1020
+        },
+        "step.spontaneousArtwork.totalMs": {
+          "ms": 4.779167000000598,
+          "minute": 1020
+        },
+        "step.citizenDetail.urgentNeedMs": {
+          "ms": 0.09106699999392731,
+          "minute": 1195
+        }
+      }
+    }
+  ],
+  "profileDay2": {
+    "root": "/home/jardel/repos/suburban",
+    "seed": 1337,
+    "preset": 1,
+    "mapSize": 128,
+    "population": 256,
+    "warmupMinutes": 1440,
+    "measuredMinutes": 1440,
+    "warmupMs": 18460.837451,
+    "ms": 25442.598261,
+    "threadCpuMs": 25337.117,
+    "p50": 15.317654999998922,
+    "p95": 31.596604999998817,
+    "max": 110.54523499999777,
+    "milestones": [
+      {
+        "minute": 480,
+        "heap": 102413624,
+        "entities": 1032,
+        "destroyedEntities": 3,
+        "citizens": 256,
+        "buildings": 8,
+        "units": 248,
+        "shipments": 0,
+        "relations": 602,
+        "events": 188,
+        "ledger": 266
+      },
+      {
+        "minute": 1200,
+        "heap": 142103408,
+        "entities": 1280,
+        "destroyedEntities": 175,
+        "citizens": 256,
+        "buildings": 12,
+        "units": 572,
+        "shipments": 52,
+        "relations": 1691,
+        "events": 147,
+        "ledger": 1000
+      },
+      {
+        "minute": 1920,
+        "heap": 151927288,
+        "entities": 1487,
+        "destroyedEntities": 324,
+        "citizens": 256,
+        "buildings": 12,
+        "units": 572,
+        "shipments": 59,
+        "relations": 1913,
+        "events": 181,
+        "ledger": 1000
+      },
+      {
+        "minute": 2640,
+        "heap": 152347752,
+        "entities": 1644,
+        "destroyedEntities": 424,
+        "citizens": 256,
+        "buildings": 15,
+        "units": 876,
+        "shipments": 105,
+        "relations": 2325,
+        "events": 168,
+        "ledger": 1000
+      },
+      {
+        "minute": 3360,
+        "heap": 153913328,
+        "entities": 1870,
+        "destroyedEntities": 566,
+        "citizens": 256,
+        "buildings": 15,
+        "units": 876,
+        "shipments": 108,
+        "relations": 2413,
+        "events": 155,
+        "ledger": 1000
+      }
+    ],
+    "search": {
+      "calls": 24975,
+      "invalidations": 17,
+      "ms": 890.9561809996485,
+      "maxMs": 31.051423999997496
+    },
+    "phases": {
+      "step.totalMs": 21568.338625000084,
+      "step.reconcileMs": 460.07608300002903,
+      "step.servicesMs": 752.6711529999884,
+      "step.civicMs": 1776.0485179999014,
+      "step.setupMs": 90.15541799996572,
+      "step.citizenMs": 12746.27684899999,
+      "step.interiorMs": 1805.2869900001788,
+      "step.societyMs": 1696.5668949999745,
+      "step.moverSetupMs": 133.57203300006586,
+      "step.civicDetail.votingMs": 6.105325000135053,
+      "step.civicDetail.justiceParts.planFacilitiesMs": 23.7641309999417,
+      "step.civicDetail.justiceParts.protestsMs": 3.8865850000474893,
+      "step.civicDetail.justiceParts.policePatrolsMs": 11.024169999935111,
+      "step.civicDetail.justiceParts.bodiesMs": 3.197518999939348,
+      "step.civicDetail.justiceParts.corpseExposureMs": 23.110903999884613,
+      "step.civicDetail.justiceParts.reportsMs": 26.729417999980797,
+      "step.civicDetail.justiceParts.investigationsMs": 10.078994000228704,
+      "step.civicDetail.justiceParts.externalPoliceReviewsMs": 9.165963000119518,
+      "step.civicDetail.justiceParts.courtCasesMs": 99.1315370000193,
+      "step.civicDetail.justiceParts.policeAuditsMs": 11.143168000016885,
+      "step.civicDetail.justiceParts.restitutionMs": 8.870887999873958,
+      "step.civicDetail.justiceParts.vehicleRecognitionMs": 3.806190999883256,
+      "step.civicDetail.justiceParts.propertyFencingMs": 3.58079499993255,
+      "step.civicDetail.justiceParts.skybridgeArtMs": 20.9822680000143,
+      "step.civicDetail.justiceParts.streetGraffitiSupportsMs": 28.150719000172103,
+      "step.civicDetail.justiceMs": 467.10434599989094,
+      "step.civicDetail.researchMs": 9.281843000000663,
+      "step.civicDetail.councilMs": 128.56101299997317,
+      "step.civicDetail.campaignMaterialsMs": 42.15549299992199,
+      "step.civicDetail.vehiclesMs": 266.75790399988546,
+      "step.civicDetail.faunaMs": 820.6404380000386,
+      "step.citizenDetail.lifeMinuteMs": 1050.214998000185,
+      "step.citizenDetail.taskExecutionMs": 2860.5427889998973,
+      "step.citizenDetail.taskSuppliesRouteMs": 57.636042000260204,
+      "step.citizenDetail.taskMarketCheckMs": 14.007609999931447,
+      "step.citizenDetail.taskPaintingRouteMs": 14.811979999867617,
+      "step.citizenDetail.taskHygieneSearchMs": 1232.9511619999648,
+      "step.citizenDetail.taskChoiceMs": 2395.23830299986,
+      "step.citizenDetail.urgentNeedMs": 256.35069800002384,
+      "step.citizenDetail.vacancyDiscoveryMs": 191.5005950001032,
+      "step.citizenDetail.blockedPositionRecoveryMs": 47.88590399982422,
+      "step.societyDetail.conversationResolutionMs": 309.1549270000869,
+      "step.societyDetail.conversationParts.practiceMs": 5.575637000030838,
+      "step.societyDetail.conversationParts.greetMs": 84.47775799996816,
+      "step.societyDetail.conversationParts.interactMs": 123.32853699997213,
+      "step.societyDetail.conversationParts.campaignMs": 2.064490999910049,
+      "step.societyDetail.conversationParts.updateBondMs": 4.512314000028709,
+      "step.societyDetail.conversationParts.prejudiceScanMs": 10.429192999927182,
+      "step.societyDetail.conversationParts.prejudiceActMs": 35.9750930000082,
+      "step.societyDetail.conversationParts.compatibilityMs": 42.49456600011035,
+      "step.societyDetail.conversationParts.otherGreetMs": 3.012243000037415,
+      "step.societyDetail.contactSearchMs": 195.74605899999005,
+      "step.societyDetail.birthResolutionMs": 3.300732999887259,
+      "step.societyParts.recruitmentMs": 343.7947710000335,
+      "step.societyParts.gigsMs": 411.033119000007,
+      "step.societyParts.crowdDispersionMs": 409.7081820002131,
+      "step.societyParts.socialUpdateMs": 520.3046689999501,
+      "step.pathSearchTotalMs": 672.4662929998703,
+      "step.pathSearchMaxMs": 356.6341970002286,
+      "step.economyHourly.politicsMs": 415.63057300000946,
+      "step.economyHourly.hireMs": 139.46712999999,
+      "step.economyHourly.hiring.marketReviewDetail.discoverMs": 12.012166999837063,
+      "step.economyHourly.hiring.marketReviewDetail.indexMs": 23.189725000080216,
+      "step.economyHourly.hiring.marketReviewDetail.listingsMs": 0,
+      "step.economyHourly.hiring.marketReviewDetail.considerMs": 13.999607000077958,
+      "step.civicDetail.justiceParts.stolenInventoryMs": 14.242307999997138,
+      "step.economyHourly.developmentMs": 100.29931399998168,
+      "step.citizenDetail.taskEmploymentSearchMs": 11.880213000011281,
+      "step.citizenDetail.taskFurnitureRouteMs": 3.6632420000350976,
+      "step.economyHourly.demandMs": 243.89147700000103,
+      "step.economyHourly.marketMs": 115.68646200001967,
+      "step.economyHourly.supplyPlanMs": 0.6245879999805766,
+      "step.economyHourly.shareTradingMs": 10.112247999993997,
+      "step.economyHourly.vehiclesMs": 0.09931300000243937,
+      "step.economyHourly.housingInvestmentMs": 5.744301999995514,
+      "step.citizenDetail.taskToiletSearchMs": 194.57857700011664,
+      "step.economyHourly.businessInvestmentMs": 404.2388370000008,
+      "step.societyDetail.conversationParts.prejudiceExteriorSightMs": 3.4792989999732526,
+      "step.societyDetail.conversationParts.prejudiceCanObserveMs": 8.725176999949326,
+      "step.societyDetail.conversationParts.prejudiceWitnessResolveMs": 1.3082720000347763,
+      "step.societyDetail.conversationParts.prejudiceInteriorSightMs": 0.6255660000097123,
+      "step.civicDetail.justiceParts.streetGraffitiMs": 41.952880000011646,
+      "step.civicDetail.justiceParts.fecesGraffitiMs": 14.156546999987768,
+      "step.civicDetail.justiceParts.artReactionMs": 41.381508000016765,
+      "step.citizenDetail.taskMealSearchMs": 74.4335310000206,
+      "step.citizenDetail.taskMealScoringMs": 23.66040799998882,
+      "step.societyDetail.conversationParts.prejudiceWindowSightMs": 0.2935470000229543,
+      "step.economyHourly.businessSearch.demandMs": 110.65977600001497,
+      "step.economyHourly.businessSearch.officeSearchMs": 49.57779699998355,
+      "step.economyHourly.businessSearch.developmentBanksMs": 0.6346470000135014,
+      "step.economyHourly.businessSearch.extractionInvestmentMs": 0.4916799999846262,
+      "step.economyHourly.businessSearch.initialServicesMs": 0.14192000000184635,
+      "step.economyHourly.businessSearch.civicInvestmentMs": 4.70653200000379,
+      "step.economyHourly.businessSearch.oilInvestmentMs": 20.96655700001429,
+      "step.economyHourly.businessSearch.productionDetail.productionPlanMs": 9.0262189999994,
+      "step.economyHourly.businessSearch.productionDetail.needsAndProjectsMs": 10.968288000010944,
+      "step.economyHourly.businessSearch.productionDetail.pendingProjectsMs": 0.16594199998507975,
+      "step.economyHourly.businessSearch.productionDetail.chainPriorityMs": 9.721134000006714,
+      "step.economyHourly.businessSearch.productionDetail.founderPoolMs": 6.719428999997035,
+      "step.economyHourly.businessSearch.productionDetail.siteAndFoundersMs": 44.84486300000572,
+      "step.economyHourly.businessSearch.productionInvestmentMs": 83.3471619999982,
+      "step.economyHourly.businessSearch.bootstrapMs": 0.11454199998843251,
+      "step.economyHourly.businessSearch.essentialServicesMs": 0.25302999999257736,
+      "step.economyHourly.businessSearch.refreshDemandMs": 101.61987400001817,
+      "step.economyHourly.businessSearch.privateFoundingMs": 368.88707699998486,
+      "step.economyHourly.businessSearch.municipalFoundingMs": 8.059330000003683,
+      "step.citizenDetail.taskSocialSearchMs": 4.062173999984225
+    },
+    "peaks": {
+      "step.totalMs": {
+        "ms": 106.35685500000545,
+        "minute": 2880
+      },
+      "step.reconcileMs": {
+        "ms": 4.185865999999805,
+        "minute": 2047
+      },
+      "step.servicesMs": {
+        "ms": 7.816983000000619,
+        "minute": 2107
+      },
+      "step.civicMs": {
+        "ms": 15.031934999999066,
+        "minute": 2700
+      },
+      "step.setupMs": {
+        "ms": 48.22056999999768,
+        "minute": 2880
+      },
+      "step.citizenMs": {
+        "ms": 49.554260000000795,
+        "minute": 2454
+      },
+      "step.interiorMs": {
+        "ms": 6.108107000000018,
+        "minute": 2940
+      },
+      "step.societyMs": {
+        "ms": 25.862637000001996,
+        "minute": 1981
+      },
+      "step.moverSetupMs": {
+        "ms": 0.4199560000015481,
+        "minute": 1968
+      },
+      "step.civicDetail.votingMs": {
+        "ms": 0.04246399999829009,
+        "minute": 2070
+      },
+      "step.civicDetail.justiceParts.planFacilitiesMs": {
+        "ms": 1.7800439999991795,
+        "minute": 2700
+      },
+      "step.civicDetail.justiceParts.protestsMs": {
+        "ms": 0.030101999996986706,
+        "minute": 3033
+      },
+      "step.civicDetail.justiceParts.policePatrolsMs": {
+        "ms": 0.05894599999737693,
+        "minute": 2722
+      },
+      "step.civicDetail.justiceParts.bodiesMs": {
+        "ms": 0.02437400000053458,
+        "minute": 2022
+      },
+      "step.civicDetail.justiceParts.corpseExposureMs": {
+        "ms": 0.9237899999934598,
+        "minute": 2730
+      },
+      "step.civicDetail.justiceParts.reportsMs": {
+        "ms": 0.07668499999999767,
+        "minute": 3219
+      },
+      "step.civicDetail.justiceParts.investigationsMs": {
+        "ms": 0.12829899999633199,
+        "minute": 2650
+      },
+      "step.civicDetail.justiceParts.externalPoliceReviewsMs": {
+        "ms": 0.05091499999980442,
+        "minute": 2900
+      },
+      "step.civicDetail.justiceParts.courtCasesMs": {
+        "ms": 0.6693579999991925,
+        "minute": 2885
+      },
+      "step.civicDetail.justiceParts.policeAuditsMs": {
+        "ms": 0.03338499999517808,
+        "minute": 2814
+      },
+      "step.civicDetail.justiceParts.restitutionMs": {
+        "ms": 0.06341599999723257,
+        "minute": 3298
+      },
+      "step.civicDetail.justiceParts.vehicleRecognitionMs": {
+        "ms": 0.21336499999961234,
+        "minute": 2115
+      },
+      "step.civicDetail.justiceParts.propertyFencingMs": {
+        "ms": 0.026749000000563683,
+        "minute": 2227
+      },
+      "step.civicDetail.justiceParts.skybridgeArtMs": {
+        "ms": 0.18780300000071293,
+        "minute": 2850
+      },
+      "step.civicDetail.justiceParts.streetGraffitiSupportsMs": {
+        "ms": 0.9624820000026375,
+        "minute": 2827
+      },
+      "step.civicDetail.justiceMs": {
+        "ms": 13.421114999997371,
+        "minute": 2700
+      },
+      "step.civicDetail.researchMs": {
+        "ms": 0.08311099999991711,
+        "minute": 2730
+      },
+      "step.civicDetail.councilMs": {
+        "ms": 7.930684999999357,
+        "minute": 2105
+      },
+      "step.civicDetail.campaignMaterialsMs": {
+        "ms": 0.17704699999740114,
+        "minute": 2455
+      },
+      "step.civicDetail.vehiclesMs": {
+        "ms": 8.917891000000964,
+        "minute": 2180
+      },
+      "step.civicDetail.faunaMs": {
+        "ms": 2.377676000000065,
+        "minute": 2462
+      },
+      "step.citizenDetail.lifeMinuteMs": {
+        "ms": 1.8844610000378452,
+        "minute": 3020
+      },
+      "step.citizenDetail.taskExecutionMs": {
+        "ms": 25.350556000012148,
+        "minute": 2454
+      },
+      "step.citizenDetail.taskSuppliesRouteMs": {
+        "ms": 1.5372779999852355,
+        "minute": 2462
+      },
+      "step.citizenDetail.taskMarketCheckMs": {
+        "ms": 0.1660119999978633,
+        "minute": 1922
+      },
+      "step.citizenDetail.taskPaintingRouteMs": {
+        "ms": 0.14624499996716622,
+        "minute": 2700
+      },
+      "step.citizenDetail.taskHygieneSearchMs": {
+        "ms": 33.532044999999925,
+        "minute": 2473
+      },
+      "step.citizenDetail.taskChoiceMs": {
+        "ms": 37.44965100000263,
+        "minute": 2523
+      },
+      "step.citizenDetail.urgentNeedMs": {
+        "ms": 0.5479100000156905,
+        "minute": 1960
+      },
+      "step.citizenDetail.vacancyDiscoveryMs": {
+        "ms": 1.043708000011975,
+        "minute": 2865
+      },
+      "step.citizenDetail.blockedPositionRecoveryMs": {
+        "ms": 1.3719510000009905,
+        "minute": 2521
+      },
+      "step.societyDetail.conversationResolutionMs": {
+        "ms": 8.18078599999717,
+        "minute": 2476
+      },
+      "step.societyDetail.conversationParts.practiceMs": {
+        "ms": 0.048400000003312016,
+        "minute": 1981
+      },
+      "step.societyDetail.conversationParts.greetMs": {
+        "ms": 7.781363999998575,
+        "minute": 2476
+      },
+      "step.societyDetail.conversationParts.interactMs": {
+        "ms": 4.144239999997808,
+        "minute": 2427
+      },
+      "step.societyDetail.conversationParts.campaignMs": {
+        "ms": 0.0333840000021155,
+        "minute": 2203
+      },
+      "step.societyDetail.conversationParts.updateBondMs": {
+        "ms": 0.14561899999534944,
+        "minute": 2236
+      },
+      "step.societyDetail.conversationParts.prejudiceScanMs": {
+        "ms": 0.07619800000975374,
+        "minute": 2670
+      },
+      "step.societyDetail.conversationParts.prejudiceActMs": {
+        "ms": 7.604385999999067,
+        "minute": 2476
+      },
+      "step.societyDetail.conversationParts.compatibilityMs": {
+        "ms": 7.628552000001946,
+        "minute": 2476
+      },
+      "step.societyDetail.conversationParts.otherGreetMs": {
+        "ms": 0.03366100000857841,
+        "minute": 2728
+      },
+      "step.societyDetail.contactSearchMs": {
+        "ms": 4.39860299999782,
+        "minute": 2115
+      },
+      "step.societyDetail.birthResolutionMs": {
+        "ms": 0.030031999995117076,
+        "minute": 2701
+      },
+      "step.societyParts.recruitmentMs": {
+        "ms": 8.242175999999745,
+        "minute": 2967
+      },
+      "step.societyParts.gigsMs": {
+        "ms": 24.277100999999675,
+        "minute": 1981
+      },
+      "step.societyParts.crowdDispersionMs": {
+        "ms": 1.0645899999944959,
+        "minute": 2744
+      },
+      "step.societyParts.socialUpdateMs": {
+        "ms": 8.195522000001802,
+        "minute": 2476
+      },
+      "step.pathSearchTotalMs": {
+        "ms": 32.10121300000901,
+        "minute": 2523
+      },
+      "step.pathSearchMaxMs": {
+        "ms": 31.039480999999796,
+        "minute": 2523
+      },
+      "step.economyHourly.politicsMs": {
+        "ms": 51.09404899999936,
+        "minute": 2522
+      },
+      "step.economyHourly.hireMs": {
+        "ms": 8.059331999997084,
+        "minute": 2704
+      },
+      "step.economyHourly.hiring.marketReviewDetail.discoverMs": {
+        "ms": 0.6162719999992987,
+        "minute": 2704
+      },
+      "step.economyHourly.hiring.marketReviewDetail.indexMs": {
+        "ms": 1.816571000006661,
+        "minute": 2284
+      },
+      "step.economyHourly.hiring.marketReviewDetail.listingsMs": {
+        "ms": 0,
+        "minute": 1924
+      },
+      "step.economyHourly.hiring.marketReviewDetail.considerMs": {
+        "ms": 1.2336020000111603,
+        "minute": 2224
+      },
+      "step.civicDetail.justiceParts.stolenInventoryMs": {
+        "ms": 0.7072829999997339,
+        "minute": 2525
+      },
+      "step.economyHourly.developmentMs": {
+        "ms": 15.187471000001096,
+        "minute": 2165
+      },
+      "step.citizenDetail.taskEmploymentSearchMs": {
+        "ms": 1.656913999995595,
+        "minute": 2051
+      },
+      "step.citizenDetail.taskFurnitureRouteMs": {
+        "ms": 0.5853399999978137,
+        "minute": 2690
+      },
+      "step.economyHourly.demandMs": {
+        "ms": 19.861038000002736,
+        "minute": 2171
+      },
+      "step.economyHourly.marketMs": {
+        "ms": 14.147813999999926,
+        "minute": 2471
+      },
+      "step.economyHourly.supplyPlanMs": {
+        "ms": 0.05112300000109826,
+        "minute": 2351
+      },
+      "step.economyHourly.shareTradingMs": {
+        "ms": 3.135524000004807,
+        "minute": 2891
+      },
+      "step.economyHourly.vehiclesMs": {
+        "ms": 0.009847000001173,
+        "minute": 1932
+      },
+      "step.economyHourly.housingInvestmentMs": {
+        "ms": 0.8311109999995097,
+        "minute": 2172
+      },
+      "step.citizenDetail.taskToiletSearchMs": {
+        "ms": 6.161534999999276,
+        "minute": 2220
+      },
+      "step.economyHourly.businessInvestmentMs": {
+        "ms": 85.7936320000008,
+        "minute": 2293
+      },
+      "step.societyDetail.conversationParts.prejudiceExteriorSightMs": {
+        "ms": 1.0828239999973448,
+        "minute": 1940
+      },
+      "step.societyDetail.conversationParts.prejudiceCanObserveMs": {
+        "ms": 1.089308999999048,
+        "minute": 1940
+      },
+      "step.societyDetail.conversationParts.prejudiceWitnessResolveMs": {
+        "ms": 0.23054200001206482,
+        "minute": 1940
+      },
+      "step.societyDetail.conversationParts.prejudiceInteriorSightMs": {
+        "ms": 0.15323499999431078,
+        "minute": 2382
+      },
+      "step.civicDetail.justiceParts.streetGraffitiMs": {
+        "ms": 8.455192000001261,
+        "minute": 2700
+      },
+      "step.civicDetail.justiceParts.fecesGraffitiMs": {
+        "ms": 0.6714539999957196,
+        "minute": 2700
+      },
+      "step.civicDetail.justiceParts.artReactionMs": {
+        "ms": 2.801681999997527,
+        "minute": 2730
+      },
+      "step.citizenDetail.taskMealSearchMs": {
+        "ms": 3.5449330000010377,
+        "minute": 2220
+      },
+      "step.citizenDetail.taskMealScoringMs": {
+        "ms": 1.220473999997921,
+        "minute": 2462
+      },
+      "step.societyDetail.conversationParts.prejudiceWindowSightMs": {
+        "ms": 0.08318499999586493,
+        "minute": 2322
+      },
+      "step.economyHourly.businessSearch.demandMs": {
+        "ms": 11.245002000003296,
+        "minute": 3013
+      },
+      "step.economyHourly.businessSearch.officeSearchMs": {
+        "ms": 7.597121999999217,
+        "minute": 3013
+      },
+      "step.economyHourly.businessSearch.developmentBanksMs": {
+        "ms": 0.06753600000229198,
+        "minute": 2533
+      },
+      "step.economyHourly.businessSearch.extractionInvestmentMs": {
+        "ms": 0.05775800000265008,
+        "minute": 3013
+      },
+      "step.economyHourly.businessSearch.initialServicesMs": {
+        "ms": 0.04260400000202935,
+        "minute": 2533
+      },
+      "step.economyHourly.businessSearch.civicInvestmentMs": {
+        "ms": 2.3254349999988335,
+        "minute": 3013
+      },
+      "step.economyHourly.businessSearch.oilInvestmentMs": {
+        "ms": 3.1570339999998396,
+        "minute": 2533
+      },
+      "step.economyHourly.businessSearch.productionDetail.productionPlanMs": {
+        "ms": 3.3794790000029025,
+        "minute": 3013
+      },
+      "step.economyHourly.businessSearch.productionDetail.needsAndProjectsMs": {
+        "ms": 1.3629519999994955,
+        "minute": 2293
+      },
+      "step.economyHourly.businessSearch.productionDetail.pendingProjectsMs": {
+        "ms": 0.02297800000087591,
+        "minute": 2293
+      },
+      "step.economyHourly.businessSearch.productionDetail.chainPriorityMs": {
+        "ms": 1.5091990000000806,
+        "minute": 2293
+      },
+      "step.economyHourly.businessSearch.productionDetail.founderPoolMs": {
+        "ms": 0.8426350000008824,
+        "minute": 2533
+      },
+      "step.economyHourly.businessSearch.productionDetail.siteAndFoundersMs": {
+        "ms": 6.42078599999877,
+        "minute": 2533
+      },
+      "step.economyHourly.businessSearch.productionInvestmentMs": {
+        "ms": 10.081307000000379,
+        "minute": 2533
+      },
+      "step.economyHourly.businessSearch.bootstrapMs": {
+        "ms": 0.013409999999566935,
+        "minute": 3253
+      },
+      "step.economyHourly.businessSearch.essentialServicesMs": {
+        "ms": 0.031079000000318047,
+        "minute": 2293
+      },
+      "step.economyHourly.businessSearch.refreshDemandMs": {
+        "ms": 11.075986000003468,
+        "minute": 3013
+      },
+      "step.economyHourly.businessSearch.privateFoundingMs": {
+        "ms": 48.61838600000192,
+        "minute": 2293
+      },
+      "step.economyHourly.businessSearch.municipalFoundingMs": {
+        "ms": 1.3069389999982377,
+        "minute": 2533
+      },
+      "step.citizenDetail.taskSocialSearchMs": {
+        "ms": 0.5745830000014394,
+        "minute": 2700
+      }
+    },
+    "totalSamples": 23188,
+    "topSelf": [
+      {
+        "name": ":0 now",
+        "ms": 3191.663
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:1717 stepMinute",
+        "ms": 2850.934
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:1916 update",
+        "ms": 1250.361
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1:161 syncCitizenInterior",
+        "ms": 859.341
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1:212 clothingMood",
+        "ms": 460.44
+      },
+      {
+        "name": ":0 (garbage collector)",
+        "ms": 457.885
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2:705 decideBehavior",
+        "ms": 348.03
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2:951 update",
+        "ms": 322.942
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1:61 isAdult",
+        "ms": 317.481
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1:53 disperseCrowds",
+        "ms": 312.513
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:1390 performTask",
+        "ms": 307.905
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2:137 choose",
+        "ms": 296.982
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:179 cleanlinessMood",
+        "ms": 290.879
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2:664 findPrey",
+        "ms": 255.925
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2:46 visitorAccess",
+        "ms": 248.64
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2:519 nearbyThreat",
+        "ms": 232.105
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_life.js?v=shared-crossings-1:32 minute",
+        "ms": 227.124
+      },
+      {
+        "name": "node:inspector:115 post",
+        "ms": 197.755
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1:53 age",
+        "ms": 192.575
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2:130 pruneOrphanedNests",
+        "ms": 187.803
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1:93 queueService",
+        "ms": 182.662
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1:76 getRelation",
+        "ms": 168.822
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:1234 chooseTask",
+        "ms": 167.926
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:305 transfer",
+        "ms": 166.127
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_terrain.js?v=minimal-settlement-2:321 findTerrainPath",
+        "ms": 164.646
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1:96 residentAccessStatus",
+        "ms": 162.287
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_employment.js?v=fast-speeds-1:293 advanceRecruitment",
+        "ms": 154.296
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2:170 treePerchSpot",
+        "ms": 151.16
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2:42 getFaunaCitizenGrid",
+        "ms": 150
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2:1297 updateMinute",
+        "ms": 148.25
+      },
+      {
+        "name": "file:///tmp/suburban-root-investigation/profile-city.mjs:0 ",
+        "ms": 141.424
+      },
+      {
+        "name": "file:///tmp/suburban-root-investigation/profile-city.mjs:20 capture",
+        "ms": 138.779
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_history.js:55 record",
+        "ms": 136.489
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:1754 measureCitizen",
+        "ms": 131.833
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2:26 facilityChoices",
+        "ms": 122.038
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:1052 _findPath",
+        "ms": 120.317
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1:110 advanceCitizenInterior",
+        "ms": 117.142
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_substances.js?v=economic-flow-7:73 minute",
+        "ms": 116.879
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_history.js:84 appendEntry",
+        "ms": 115.767
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_logistics.js?v=ff2-speed-1:232 updateMinute",
+        "ms": 115.527
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1:1747 ",
+        "ms": 107.453
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2:118 allowed",
+        "ms": 104.919
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_furniture.js?v=fast-speeds-1:146 syncCitizen",
+        "ms": 104.581
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1:203 appearance",
+        "ms": 104.208
+      },
+      {
+        "name": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7:315 updateDemand",
+        "ms": 102.441
+      }
+    ]
+  },
+  "motionWithinHeadExperiment": [
+    {
+      "root": "/tmp/suburban-root-investigation/motion-control",
+      "population": 1024,
+      "framesPerPacket": 6,
+      "results": [
+        {
+          "scenario": "idle",
+          "moving": 0,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 99.45542799999976,
+          "frameMs": 0.8797089999983427,
+          "totalMs": 100.3351369999981,
+          "p50": 0.31603199999995013,
+          "p95": 0.4505459999999175,
+          "max": 0.8005909999999403,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 0
+          },
+          "activeCitizens": 0,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "e09c735662bd2e545ee807bdd3a7d523d8576d7a9e3e19767e9ec24af701b449"
+        },
+        {
+          "scenario": "mixed",
+          "moving": 0.25,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 142.97623300000225,
+          "frameMs": 106.0318869999985,
+          "totalMs": 249.00812000000076,
+          "p50": 0.7937460000000556,
+          "p95": 1.1115230000000338,
+          "max": 1.655238000000054,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 614400
+          },
+          "activeCitizens": 256,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "9ea93830ec662c4ed5f7dff0917e6a26b67f4d7431cb4457242035a3d6651ec6"
+        },
+        {
+          "scenario": "moving",
+          "moving": 1,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 233.80856900000003,
+          "frameMs": 439.4476950000044,
+          "totalMs": 673.2562640000044,
+          "p50": 2.1545330000001286,
+          "p95": 3.0095289999999295,
+          "max": 3.9149519999998574,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 2457600
+          },
+          "activeCitizens": 1024,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "bf86bd4c1de55f43a0c81213938b48c0510aedbcd1e0f0c48873c03d4b489fad"
+        },
+        {
+          "scenario": "indoors",
+          "moving": 1,
+          "indoors": true,
+          "packets": 300,
+          "receiveMs": 818.4321540000028,
+          "frameMs": 817.300081999997,
+          "totalMs": 1635.7322359999998,
+          "p50": 5.1127290000003995,
+          "p95": 8.212633000000096,
+          "max": 11.974772999999914,
+          "counts": {
+            "passes": 900,
+            "lookups": 614400,
+            "collision": 2764800
+          },
+          "activeCitizens": 1024,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 2,
+          "checksum": "91364b3aecd2233ba9a4c6d73b4486057b508f8df87283815cd8e6f6177a11d2"
+        }
+      ]
+    },
+    {
+      "root": "/tmp/suburban-root-investigation/motion-experiment",
+      "population": 1024,
+      "framesPerPacket": 6,
+      "results": [
+        {
+          "scenario": "idle",
+          "moving": 0,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 100.00954000000047,
+          "frameMs": 0.8790860000007115,
+          "totalMs": 100.88862600000118,
+          "p50": 0.32615899999996145,
+          "p95": 0.3767930000000206,
+          "max": 0.8251050000000077,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 0
+          },
+          "activeCitizens": 0,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "e09c735662bd2e545ee807bdd3a7d523d8576d7a9e3e19767e9ec24af701b449"
+        },
+        {
+          "scenario": "mixed",
+          "moving": 0.25,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 153.08973499999888,
+          "frameMs": 107.93379299999981,
+          "totalMs": 261.0235279999987,
+          "p50": 0.8245449999999437,
+          "p95": 1.180945999999949,
+          "max": 1.6413400000001275,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 614400
+          },
+          "activeCitizens": 256,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "9ea93830ec662c4ed5f7dff0917e6a26b67f4d7431cb4457242035a3d6651ec6"
+        },
+        {
+          "scenario": "moving",
+          "moving": 1,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 295.06632599999944,
+          "frameMs": 529.9728010000028,
+          "totalMs": 825.0391270000023,
+          "p50": 2.62246899999991,
+          "p95": 3.964539000000059,
+          "max": 6.338862000000063,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 2457600
+          },
+          "activeCitizens": 1024,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "bf86bd4c1de55f43a0c81213938b48c0510aedbcd1e0f0c48873c03d4b489fad"
+        },
+        {
+          "scenario": "indoors",
+          "moving": 1,
+          "indoors": true,
+          "packets": 300,
+          "receiveMs": 1009.8861189999975,
+          "frameMs": 971.9439980000066,
+          "totalMs": 1981.830117000004,
+          "p50": 6.053560999999718,
+          "p95": 10.054486999999881,
+          "max": 20.68279100000018,
+          "counts": {
+            "passes": 900,
+            "lookups": 614400,
+            "collision": 307200
+          },
+          "activeCitizens": 1024,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 2,
+          "checksum": "91364b3aecd2233ba9a4c6d73b4486057b508f8df87283815cd8e6f6177a11d2"
+        }
+      ]
+    },
+    {
+      "root": "/tmp/suburban-root-investigation/motion-experiment",
+      "population": 1024,
+      "framesPerPacket": 6,
+      "results": [
+        {
+          "scenario": "idle",
+          "moving": 0,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 139.67114000000072,
+          "frameMs": 1.2608379999992394,
+          "totalMs": 140.93197799999996,
+          "p50": 0.3898539999999002,
+          "p95": 0.997402999999963,
+          "max": 1.599154999999996,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 0
+          },
+          "activeCitizens": 0,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "e09c735662bd2e545ee807bdd3a7d523d8576d7a9e3e19767e9ec24af701b449"
+        },
+        {
+          "scenario": "mixed",
+          "moving": 0.25,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 255.07858300000134,
+          "frameMs": 178.21953000000008,
+          "totalMs": 433.2981130000014,
+          "p50": 1.2338159999999334,
+          "p95": 2.6703110000000834,
+          "max": 4.780076000000008,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 614400
+          },
+          "activeCitizens": 256,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "9ea93830ec662c4ed5f7dff0917e6a26b67f4d7431cb4457242035a3d6651ec6"
+        },
+        {
+          "scenario": "moving",
+          "moving": 1,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 316.23688299999776,
+          "frameMs": 544.7971760000057,
+          "totalMs": 861.0340590000035,
+          "p50": 2.4880950000001576,
+          "p95": 5.199053000000276,
+          "max": 8.293859999999768,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 2457600
+          },
+          "activeCitizens": 1024,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "bf86bd4c1de55f43a0c81213938b48c0510aedbcd1e0f0c48873c03d4b489fad"
+        },
+        {
+          "scenario": "indoors",
+          "moving": 1,
+          "indoors": true,
+          "packets": 300,
+          "receiveMs": 806.7162059999982,
+          "frameMs": 754.9279290000054,
+          "totalMs": 1561.6441350000036,
+          "p50": 4.976259000000027,
+          "p95": 7.200702999999976,
+          "max": 11.806314999999813,
+          "counts": {
+            "passes": 900,
+            "lookups": 614400,
+            "collision": 307200
+          },
+          "activeCitizens": 1024,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 2,
+          "checksum": "91364b3aecd2233ba9a4c6d73b4486057b508f8df87283815cd8e6f6177a11d2"
+        }
+      ]
+    },
+    {
+      "root": "/tmp/suburban-root-investigation/motion-control",
+      "population": 1024,
+      "framesPerPacket": 6,
+      "results": [
+        {
+          "scenario": "idle",
+          "moving": 0,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 113.18621700000074,
+          "frameMs": 1.0366499999985308,
+          "totalMs": 114.22286699999927,
+          "p50": 0.3633140000000594,
+          "p95": 0.4643750000000182,
+          "max": 0.9874160000000529,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 0
+          },
+          "activeCitizens": 0,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "e09c735662bd2e545ee807bdd3a7d523d8576d7a9e3e19767e9ec24af701b449"
+        },
+        {
+          "scenario": "mixed",
+          "moving": 0.25,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 189.72259499999882,
+          "frameMs": 126.8194970000003,
+          "totalMs": 316.5420919999991,
+          "p50": 0.9638790000001336,
+          "p95": 1.600552000000107,
+          "max": 2.2747300000000905,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 614400
+          },
+          "activeCitizens": 256,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "9ea93830ec662c4ed5f7dff0917e6a26b67f4d7431cb4457242035a3d6651ec6"
+        },
+        {
+          "scenario": "moving",
+          "moving": 1,
+          "indoors": false,
+          "packets": 300,
+          "receiveMs": 256.84773099999984,
+          "frameMs": 475.5098939999991,
+          "totalMs": 732.357624999999,
+          "p50": 2.309302000000116,
+          "p95": 3.3616699999997763,
+          "max": 6.228163999999879,
+          "counts": {
+            "passes": 900,
+            "lookups": 307200,
+            "collision": 2457600
+          },
+          "activeCitizens": 1024,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 0,
+          "checksum": "bf86bd4c1de55f43a0c81213938b48c0510aedbcd1e0f0c48873c03d4b489fad"
+        },
+        {
+          "scenario": "indoors",
+          "moving": 1,
+          "indoors": true,
+          "packets": 300,
+          "receiveMs": 724.2285199999938,
+          "frameMs": 700.6066650000021,
+          "totalMs": 1424.8351849999958,
+          "p50": 4.521522999999888,
+          "p95": 6.326571000000058,
+          "max": 8.897218000000066,
+          "counts": {
+            "passes": 900,
+            "lookups": 614400,
+            "collision": 2764800
+          },
+          "activeCitizens": 1024,
+          "maxOutdoorPoints": 2,
+          "maxIndoorPoints": 2,
+          "checksum": "91364b3aecd2233ba9a4c6d73b4486057b508f8df87283815cd8e6f6177a11d2"
+        }
+      ]
+    }
+  ],
+  "advertisingPinnedConfirmation": [
+    {
+      "population": 0,
+      "history": 0,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 7.844458600000001,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 0
+    },
+    {
+      "population": 0,
+      "history": 1000,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 14.7693172,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 0
+    },
+    {
+      "population": 256,
+      "history": 0,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 9.571353499999997,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 259840
+    },
+    {
+      "population": 256,
+      "history": 1000,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 11.124804800000003,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 259840
+    },
+    {
+      "population": 1024,
+      "history": 0,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 16.761224900000002,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 1039360
+    },
+    {
+      "population": 1024,
+      "history": 1000,
+      "surface": "wall",
+      "count": 0,
+      "rounds": 10,
+      "msPerSearch": 16.99087689999999,
+      "worldTileReadsPerSearch": 239839,
+      "citizenChecksPerSearch": 1039360
+    }
+  ],
+  "campaignCachePinnedConfirmation": {
+    "rows": [
+      {
+        "label": "first visible",
+        "readbacks": 1,
+        "cache": 1,
+        "existingMesh": 1
+      },
+      {
+        "label": "same view",
+        "readbacks": 1,
+        "cache": 1,
+        "existingMesh": 1
+      },
+      {
+        "label": "camera away",
+        "readbacks": 1,
+        "cache": 0,
+        "existingMesh": 1
+      },
+      {
+        "label": "camera returned",
+        "readbacks": 2,
+        "cache": 1,
+        "existingMesh": 1
+      },
+      {
+        "label": "away again",
+        "readbacks": 2,
+        "cache": 0,
+        "existingMesh": 1
+      },
+      {
+        "label": "returned again",
+        "readbacks": 3,
+        "cache": 1,
+        "existingMesh": 1
+      }
+    ],
+    "description": "Real renderer control flow and Three.js geometry, mocked GPU boundary; no GPU timing measured."
+  },
+  "retiredEntitiesPinnedConfirmation": {
+    "retired": 10000,
+    "livePlants": 420,
+    "totalEntities": 10762,
+    "destroyedEntities": 10001,
+    "variants": [
+      {
+        "name": "retained",
+        "entityCount": 10762,
+        "samples": [
+          {
+            "encodeMs": 67.69692400000031,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 67.5200149999996,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 82.97483899999997,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 83.608788,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 67.34646100000009,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 77.5768079999998,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 79.68259199999966,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 73.1820459999999,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 66.40129800000022,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 57.06177600000001,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 75.50028800000018,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 58.69019500000013,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 74.85341800000015,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 64.46145699999988,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 99.22508400000015,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 68.2625680000001,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 63.578524000000016,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 64.39978800000017,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 69.03717700000016,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 64.95048600000018,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 59.37596600000006,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 73.73714500000006,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 73.44409099999984,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 58.331420000000435,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 56.76355400000011,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 61.91050499999983,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 60.54636599999958,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 65.55405400000018,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 67.9583389999998,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          },
+          {
+            "encodeMs": 72.95464400000037,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 46882
+          }
+        ],
+        "initialNodes": 46882,
+        "initialWireBytes": 6920679,
+        "liveStateHash": "36a55c7df38d55385f3109e2dbc5f8037ba2695c281e39e0672e66a62161261d"
+      },
+      {
+        "name": "compacted",
+        "entityCount": 761,
+        "samples": [
+          {
+            "encodeMs": 12.588187999999718,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.648556999999983,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 15.71023299999979,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 12.926500000000033,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 9.859910000000127,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 11.602100000000064,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 11.416531000000305,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 14.25990899999988,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 9.110024000000067,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.184462000000167,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 12.668016999999963,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 11.099313000000166,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 11.461929000000055,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 9.072310000000016,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 12.285147000000052,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.211699999999837,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 9.742435999999998,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.33706600000005,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 8.668208999999933,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.774132000000009,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 12.93823300000031,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 11.950049000000035,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.322747999999592,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 9.082226999999875,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.189072000000124,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 8.162905999999566,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 9.533610999999837,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.120696999999382,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 9.39763099999982,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          },
+          {
+            "encodeMs": 10.430232999999134,
+            "nodes": 0,
+            "removed": 0,
+            "graphObjects": 6878
+          }
+        ],
+        "initialNodes": 6878,
+        "initialWireBytes": 1336094,
+        "liveStateHash": "36a55c7df38d55385f3109e2dbc5f8037ba2695c281e39e0672e66a62161261d"
+      }
+    ]
+  },
+  "snapshotRestoredPinnedConfirmation": {
+    "directory": "/tmp/suburban-root-investigation/motion-control",
+    "population": 512,
+    "warmup": 96,
+    "rounds": 20,
+    "mapSize": 128,
+    "restoredBeforeWarmup": true,
+    "minute": 576,
+    "firstEncodeMs": 124.63095999999996,
+    "firstEncodeCpuMs": 123.04,
+    "warmupMs": 2825.7235959999994,
+    "warmupCpuMs": 2821.931,
+    "afterWarmupNodes": 30164,
+    "afterWarmupJsonBytes": 4620838,
+    "graphObjects": 66402,
+    "samples": [
+      {
+        "encodeMs": 95.64655700000003,
+        "encodeCpuMs": 95.771,
+        "cloneMs": 0.08318099999996775,
+        "cloneCpuMs": 0,
+        "applyMs": 1.2086030000000392,
+        "applyCpuMs": 1.004,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 92.54385899999943,
+        "encodeCpuMs": 91.998,
+        "cloneMs": 0.17767600000024686,
+        "cloneCpuMs": 0.998,
+        "applyMs": 1.8841780000002473,
+        "applyCpuMs": 0.997,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 96.51824599999964,
+        "encodeCpuMs": 96.998,
+        "cloneMs": 0.08276200000000244,
+        "cloneCpuMs": 0,
+        "applyMs": 1.3584819999996398,
+        "applyCpuMs": 1,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 87.02870499999972,
+        "encodeCpuMs": 86.998,
+        "cloneMs": 0.08485700000073848,
+        "cloneCpuMs": 0,
+        "applyMs": 1.0358159999996133,
+        "applyCpuMs": 0.999,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 96.67971899999975,
+        "encodeCpuMs": 97.002,
+        "cloneMs": 0.08541599999989558,
+        "cloneCpuMs": 0,
+        "applyMs": 1.3563169999997626,
+        "applyCpuMs": 1,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 174.7017649999998,
+        "encodeCpuMs": 175.011,
+        "cloneMs": 0.16280000000006112,
+        "cloneCpuMs": 0,
+        "applyMs": 2.323269999999866,
+        "applyCpuMs": 1.995,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 122.96377999999913,
+        "encodeCpuMs": 122.978,
+        "cloneMs": 0.06439300000056392,
+        "cloneCpuMs": 0,
+        "applyMs": 0.9492129999998724,
+        "applyCpuMs": 1.001,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 122.08706200000051,
+        "encodeCpuMs": 121.991,
+        "cloneMs": 0.19848799999999756,
+        "cloneCpuMs": 0,
+        "applyMs": 2.413923999999497,
+        "applyCpuMs": 2,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 102.92108400000052,
+        "encodeCpuMs": 102.979,
+        "cloneMs": 0.14994899999965128,
+        "cloneCpuMs": 0,
+        "applyMs": 2.218228000000636,
+        "applyCpuMs": 1.997,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 130.6384250000001,
+        "encodeCpuMs": 130.972,
+        "cloneMs": 0.10448300000007293,
+        "cloneCpuMs": 0,
+        "applyMs": 1.150843999999779,
+        "applyCpuMs": 0.992,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 86.12391200000002,
+        "encodeCpuMs": 86,
+        "cloneMs": 0.1058789999997316,
+        "cloneCpuMs": 0,
+        "applyMs": 1.328520000000026,
+        "applyCpuMs": 1,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 86.34670499999993,
+        "encodeCpuMs": 87.004,
+        "cloneMs": 0.06816499999968073,
+        "cloneCpuMs": 0,
+        "applyMs": 1.02589799999987,
+        "applyCpuMs": 1,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 99.9226579999995,
+        "encodeCpuMs": 99.976,
+        "cloneMs": 0.0654420000000755,
+        "cloneCpuMs": 0,
+        "applyMs": 0.9015800000006493,
+        "applyCpuMs": 1,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 88.36441900000045,
+        "encodeCpuMs": 87.942,
+        "cloneMs": 0.11754300000029616,
+        "cloneCpuMs": 0,
+        "applyMs": 1.5201649999999063,
+        "applyCpuMs": 0.999,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 88.77927600000021,
+        "encodeCpuMs": 88.954,
+        "cloneMs": 0.057828999999401276,
+        "cloneCpuMs": 0,
+        "applyMs": 0.8938280000002123,
+        "applyCpuMs": 0.997,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 90.86850799999957,
+        "encodeCpuMs": 91.009,
+        "cloneMs": 0.1052510000008624,
+        "cloneCpuMs": 0,
+        "applyMs": 1.541465999999673,
+        "applyCpuMs": 1.999,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 88.72019099999943,
+        "encodeCpuMs": 88.985,
+        "cloneMs": 0.06006300000080955,
+        "cloneCpuMs": 0,
+        "applyMs": 0.8919429999996282,
+        "applyCpuMs": 0.998,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 95.12812599999961,
+        "encodeCpuMs": 94.977,
+        "cloneMs": 0.1078349999997954,
+        "cloneCpuMs": 0,
+        "applyMs": 1.2421260000000984,
+        "applyCpuMs": 1.994,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 90.45588599999974,
+        "encodeCpuMs": 89.98,
+        "cloneMs": 0.06662799999958224,
+        "cloneCpuMs": 0,
+        "applyMs": 1.3727300000000469,
+        "applyCpuMs": 2.006,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      },
+      {
+        "encodeMs": 90.2064819999996,
+        "encodeCpuMs": 89.999,
+        "cloneMs": 0.06781599999976606,
+        "cloneCpuMs": 0,
+        "applyMs": 0.9022090000007665,
+        "applyCpuMs": 1.004,
+        "nodes": 0,
+        "removed": 0,
+        "jsonBytes": 151582,
+        "packedNeedsByteLength": 49152
+      }
+    ],
+    "kinds": {
+      "Map": 33,
+      "WorldClock": 1,
+      "Uint8Array": 1,
+      "Set": 517,
+      "Object": 46083,
+      "Array": 12338,
+      "World": 1,
+      "FrozenArray": 1443,
+      "FrozenObject": 4926,
+      "CityHistory": 1,
+      "CityCurrency": 1,
+      "CitySociety": 1,
+      "CityEducation": 1,
+      "CityHousing": 1,
+      "CitySanitation": 1,
+      "CityLife": 1,
+      "CityJustice": 1,
+      "CityServiceInvestment": 1,
+      "CityEconomy": 1,
+      "CityDevelopment": 1,
+      "CityLogistics": 1,
+      "CityGigs": 1,
+      "CitySupplies": 1,
+      "CityWater": 1,
+      "CityFurniture": 1,
+      "CityWorkMeals": 1,
+      "CityLighting": 1,
+      "CityBank": 1,
+      "CityWelfare": 1,
+      "CityFiscal": 1,
+      "CityReputation": 1,
+      "CityRelationships": 1,
+      "CityNature": 1,
+      "CityFauna": 1,
+      "CityCouncil": 1,
+      "CityMandates": 1,
+      "CityCampaignMaterials": 1,
+      "CityCampaigns": 1,
+      "CityResearch": 1,
+      "CityPartyOrganization": 1,
+      "CityPoliticalStanding": 1,
+      "CityVoting": 1,
+      "CityGovernmentAgenda": 1,
+      "CityGovernment": 1,
+      "CityPublications": 1,
+      "CityOfficialJournal": 1,
+      "CityVehicles": 1,
+      "CityPaint": 1,
+      "CitySubstances": 1,
+      "CityLedger": 1,
+      "CitySimulation": 1,
+      "CityFeed": 1,
+      "SocialMemory": 730,
+      "SocialFact": 285,
+      "CityCouncilChamber": 1
+    },
+    "slots": {
+      "Map": 13448,
+      "WorldClock": 10,
+      "Uint8Array": 16384,
+      "Set": 3621,
+      "Object": 946890,
+      "Array": 16478,
+      "World": 34,
+      "FrozenArray": 3367,
+      "FrozenObject": 167676,
+      "CityHistory": 2,
+      "CityCurrency": 32,
+      "CitySociety": 14,
+      "CityEducation": 2,
+      "CityHousing": 8,
+      "CitySanitation": 38,
+      "CityLife": 12,
+      "CityJustice": 64,
+      "CityServiceInvestment": 4,
+      "CityEconomy": 56,
+      "CityDevelopment": 20,
+      "CityLogistics": 8,
+      "CityGigs": 24,
+      "CitySupplies": 8,
+      "CityWater": 8,
+      "CityFurniture": 8,
+      "CityWorkMeals": 2,
+      "CityLighting": 10,
+      "CityBank": 12,
+      "CityWelfare": 14,
+      "CityFiscal": 22,
+      "CityReputation": 4,
+      "CityRelationships": 12,
+      "CityNature": 22,
+      "CityFauna": 20,
+      "CityCouncil": 24,
+      "CityMandates": 12,
+      "CityCampaignMaterials": 12,
+      "CityCampaigns": 6,
+      "CityResearch": 14,
+      "CityPartyOrganization": 18,
+      "CityPoliticalStanding": 6,
+      "CityVoting": 4,
+      "CityGovernmentAgenda": 4,
+      "CityGovernment": 102,
+      "CityPublications": 14,
+      "CityOfficialJournal": 10,
+      "CityVehicles": 38,
+      "CityPaint": 8,
+      "CitySubstances": 12,
+      "CityLedger": 0,
+      "CitySimulation": 170,
+      "CityFeed": 188,
+      "SocialMemory": 8760,
+      "SocialFact": 3135,
+      "CityCouncilChamber": 22
+    }
+  }
+}

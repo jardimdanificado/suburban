@@ -1,0 +1,117 @@
+TAP version 13
+# Subtest: public school hires a free adult, pays real wages and teaches only after physically reaching a desk
+ok 1 - public school hires a free adult, pays real wages and teaches only after physically reaching a desk
+  ---
+  duration_ms: 799.155194
+  type: 'test'
+  ...
+# Subtest: teachers need current paid physical presence on the pupil floor
+ok 2 - teachers need current paid physical presence on the pupil floor
+  ---
+  duration_ms: 487.734273
+  type: 'test'
+  ...
+# Subtest: school learning counts each minute once, caps daily attendance and preserves advanced existing skills
+ok 3 - school learning counts each minute once, caps daily attendance and preserves advanced existing skills
+  ---
+  duration_ms: 382.414841
+  type: 'test'
+  ...
+# Subtest: 14h closes school tasks before interior routing and next day reopens attendance
+ok 4 - 14h closes school tasks before interior routing and next day reopens attendance
+  ---
+  duration_ms: 332.074378
+  type: 'test'
+  ...
+# Subtest: school state survives transport and graduation preserves learned skills
+ok 5 - school state survives transport and graduation preserves learned skills
+  ---
+  duration_ms: 548.29761
+  type: 'test'
+  ...
+# Subtest: minimum staffing excludes minors, office holders, busy or employed adults and respects real payroll cash
+ok 6 - minimum staffing excludes minors, office holders, busy or employed adults and respects real payroll cash
+  ---
+  duration_ms: 378.661291
+  type: 'test'
+  ...
+# Subtest: school planning uses a funded real construction contract once and respects player government mode
+ok 7 - school planning uses a funded real construction contract once and respects player government mode
+  ---
+  duration_ms: 310.218184
+  type: 'test'
+  ...
+# Subtest: exhausted executive works allocation requests one school bill and uses approved treasury funding
+not ok 8 - exhausted executive works allocation requests one school bill and uses approved treasury funding
+  ---
+  duration_ms: 394.187004
+  type: 'test'
+  location: '/tmp/suburban-root-investigation/motion-control/tests/education.test.mjs:146:1'
+  failureType: 'testCodeFailure'
+  error: 'Could not create fixture business popular_housing: Este espaço já pertence a um terreno cadastrado.'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    ensureBusiness (file:///tmp/suburban-root-investigation/motion-control/tests/helpers/city.mjs:76:24)
+    TestContext.<anonymous> (file:///tmp/suburban-root-investigation/motion-control/tests/education.test.mjs:148:3)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: school construction starts ahead of enrollment age and does not repeat rejected proposals every hour
+ok 9 - school construction starts ahead of enrollment age and does not repeat rejected proposals every hour
+  ---
+  duration_ms: 323.812786
+  type: 'test'
+  ...
+# Subtest: an approved school uses one fully paid extra public construction slot for children without places
+not ok 10 - an approved school uses one fully paid extra public construction slot for children without places
+  ---
+  duration_ms: 331.874911
+  type: 'test'
+  location: '/tmp/suburban-root-investigation/motion-control/tests/education.test.mjs:208:1'
+  failureType: 'testCodeFailure'
+  error: 'Could not create fixture business popular_housing: Este espaço já pertence a um terreno cadastrado.'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    ensureBusiness (file:///tmp/suburban-root-investigation/motion-control/tests/helpers/city.mjs:76:24)
+    fullPublicQueue (file:///tmp/suburban-root-investigation/motion-control/tests/education.test.mjs:198:3)
+    TestContext.<anonymous> (file:///tmp/suburban-root-investigation/motion-control/tests/education.test.mjs:209:29)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: the extra school slot does not bypass demand, available classrooms or fiscal reserve
+not ok 11 - the extra school slot does not bypass demand, available classrooms or fiscal reserve
+  ---
+  duration_ms: 323.405471
+  type: 'test'
+  location: '/tmp/suburban-root-investigation/motion-control/tests/education.test.mjs:223:1'
+  failureType: 'testCodeFailure'
+  error: 'Could not create fixture business popular_housing: Este espaço já pertence a um terreno cadastrado.'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    ensureBusiness (file:///tmp/suburban-root-investigation/motion-control/tests/helpers/city.mjs:76:24)
+    fullPublicQueue (file:///tmp/suburban-root-investigation/motion-control/tests/education.test.mjs:198:3)
+    TestContext.<anonymous> (file:///tmp/suburban-root-investigation/motion-control/tests/education.test.mjs:225:31)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 8
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5201.160265

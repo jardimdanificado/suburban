@@ -1,9 +1,11 @@
 import {rentFarmFloor,rentAvailableFarmFloor} from './city_farm_towers.js';
 import {fundDevelopmentStartup} from './city_development_incentives.js';
+import {businessStartupCapital as startupCash} from './city_business_startup.js';
 import {urbanBusinessFloors} from './city_urbanism.js';
 import {automaticBuildingSize} from './city_building_geometry.js';
 import {canFarmVertically,isVerticalFarm,farmCells,plannedFarmArea} from './city_farm_layout.js';
 import {companyLogo} from './city_company_identity.js';
+import {advertisingPamphletDemand} from './city_advertising.js';
 import {initializeCompanyUniforms,updateCompanyUniforms,returnCompanyUniforms,companyUniformDemand} from './city_company_uniforms.js';
 import {paperMillInputs} from './city_paper_inputs.js';
 import {fishingWork,fishSupplyInputs,fishingSiteNearby} from './city_fishing.js';
@@ -40,7 +42,7 @@ export const SKILLS = { teaching:'Ensino', fishing:'Pesca', agriculture: 'Agricu
 export {FARM_CROPS as CROPS} from './farm_crop_catalog.js';
 import {FARM_CROPS as CROPS} from './farm_crop_catalog.js';
 export const GOODS = { ...INDUSTRIAL_GOODS, ...CROPS, oleo: { label: 'Óleo de girassol', price: 10 }, pao: { label: 'Pão', price: 180 }, pedra: { label: 'Pedra', price: 10000 }, sementes: { label: 'Sementes', price: 10 }, lixo: { label: 'Lixo', price: 20 } };
-export const PRIVATE_TYPES = new Set([...Object.keys(INDUSTRIES), 'farm', 'bakery', 'greengrocer', 'market', 'restaurant', 'builder', 'quarry', 'carrier', 'lamp_service', 'office_tower', 'farm_tower', 'industrial_tower', 'cleaner', 'waste_collector', 'recycler', 'paid_toilet', 'mill','clinic','library']);
+export const PRIVATE_TYPES = new Set([...Object.keys(INDUSTRIES), 'farm', 'bakery', 'greengrocer', 'market', 'restaurant', 'school', 'builder', 'quarry', 'carrier', 'lamp_service', 'office_tower', 'farm_tower', 'industrial_tower', 'cleaner', 'waste_collector', 'recycler', 'paid_toilet', 'mill','clinic','library']);
 export const PUBLIC_TYPES = new Set(['school',...Object.keys(CIVIC_SERVICES),'iml','crematorium','police_station','council_oversight_office','jail','courthouse','townhall','council_chamber','bike_rack', 'clinic', 'utility', 'leisure', 'public_toilet', 'mint', 'super_popular_housing', 'popular_housing', 'popular_luxury_housing', 'luxury_housing', 'popular_refectory']);
 const retailTypes = new Set(['bakery', 'greengrocer', 'market', 'restaurant']);
 const edible = [...Object.keys(CROPS).filter(g => !['trigo', 'girassol'].includes(g)&&!CROPS[g].nonFood), ...INDUSTRIAL_FOODS];
@@ -48,11 +50,6 @@ export const JOB_SKILL = { school:'teaching', ...Object.fromEntries(Object.entri
 // Keep only two days of meals in the initial public reserve so replenishment
 // problems appear quickly and the city does not hide them behind a huge stock.
 export const ECONOMY_RULES = { workingCapital: 20000, mealUnits: 3, initialMealsPerCitizen: 6, farmBatch: 12, farmLabor: 120 };
-const RETAIL_STARTUP_CAPITAL=Object.freeze({market:200000,greengrocer:75000,bakery:60000,restaurant:75000});
-function startupCash(city,type){
-  const base=type==='bank'?200000:type==='research_institute'?100000:ECONOMY_RULES.workingCapital;
-  return city.currency.price(Math.max(base,RETAIL_STARTUP_CAPITAL[type]||0));
-}
 export const MEAL_RECIPES = {
   peixe_grelhado:{label:'Peixe grelhado',inputs:{file_peixe:1,oleo:1,coentro:1},quality:4},
   pao: { label: 'Pão simples', inputs: { pao: 3 }, quality: 1 },
@@ -123,7 +120,7 @@ export class CityEconomy {
   }
   setupBuilding(b) {
     const startingFood = Math.max(this.city.initialPopulation, this.city.citizens.length) * ECONOMY_RULES.mealUnits * ECONOMY_RULES.initialMealsPerCitizen;
-    initializeInventory(b, GOODS, ['townhall','popular_refectory'].includes(b.type) ? Math.max(6000, startingFood + 256) : Math.max(160, b.width * b.depth * b.floors * (b.type === 'quarry' ? 40 : 16)));
+    initializeInventory(b, GOODS, ['townhall','popular_refectory'].includes(b.type) ? Math.max(6000, startingFood + 256) : Math.max(160, b.width * b.depth * (b.officeTenantOf?1:b.floors) * (b.type === 'quarry' ? 40 : 16)));
     Object.defineProperty(b, 'seedStock', { get() { return this.inventory.sementes; }, set(value) { this.inventory.sementes = value; }, configurable: true });
     b.ownerId = null; b.active = PUBLIC_TYPES.has(b.type);
     b.crop = null; b.fields = []; b.seedStock = 0; b.bakingLabor = 0;
@@ -132,7 +129,7 @@ export class CityEconomy {
     b.totalRevenue = 0; b.totalExpenses = 0; b.dividends = 0;
     b.foundedAt = null; b.lastSaleAt = this.city.minute; b.stockouts = 0;
     b.jobs = ({ school:3, industrial_tower:0, mill: 2, mint: 1, residential: 0, super_popular_housing: 0, popular_housing: 0, popular_luxury_housing: 0, luxury_housing: 0, popular_refectory: 4, restaurant: 6, townhall: 2, iml:3, crematorium:2,police_station:6,council_oversight_office:3,jail:5,courthouse:5, clinic: 2, utility: 2, leisure: 1, farm: 1, bakery: 2, market: 2, greengrocer: 2, builder: 3, quarry: 2, carrier: 2, lamp_service: 2, cleaner: 3, waste_collector: 2, recycler: 2, paid_toilet: 1, public_toilet: 0 })[b.type] ?? CIVIC_SERVICES[b.type]?.jobs ?? INDUSTRIES[b.type]?.jobs ?? 0;
-    b.jobs=businessJobCapacity(b.type,b.jobs,b.floors);
+    b.jobs=businessJobCapacity(b.type,b.jobs,b.officeTenantOf?1:b.floors);
     b.baseWage = b.type === 'school' || b.type === 'farm' || b.type === 'quarry' || b.type === 'iml' || b.type === 'crematorium' ? 8 : b.type === 'bakery' || b.type === 'builder' || b.type === 'carrier' ? 6 : 5;
     if (b.type === 'townhall') b.baseWage = 7;
     b.baseWage *= 0.85 + ((Math.imul(b.id+71,2654435761)>>>0)%31)/100;
@@ -317,7 +314,8 @@ export class CityEconomy {
     const activeCitizens = this.city.citizens.filter(c => !c.entity.destroyed);
     const population = activeCitizens.length;
     const businesses = this.businesses;
-    for(const b of businesses)if(b.type==='cleaner')b.jobs=Math.max(b.jobs||0,businessJobCapacity('cleaner',3,b.floors));
+    const commercialPamphlets=advertisingPamphletDemand(this.city);
+    for(const b of businesses)if(b.type==='cleaner')b.jobs=Math.max(b.jobs||0,businessJobCapacity('cleaner',3,b.officeTenantOf?1:b.floors));
     const buyers = businesses.filter(b => retailTypes.has(b.type));
     const businessCounts=new Map(),businessesByType=new Map(),farmsByCrop=new Map(),buyersByCrop=new Map(),activeBuildingCounts=new Map();
     for(const b of businesses){businessCounts.set(b.type,(businessCounts.get(b.type)||0)+1);let group=businessesByType.get(b.type);if(!group)businessesByType.set(b.type,group=[]);group.push(b);if(b.type==='farm'){let cropGroup=farmsByCrop.get(b.crop);if(!cropGroup)farmsByCrop.set(b.crop,cropGroup=[]);cropGroup.push(b);}}
@@ -432,7 +430,7 @@ export class CityEconomy {
       const firms=businessesByType.get(type)||[];
       const alcoholShares={alcool:.36,cerveja:.36,vinho:.18,tequila:.10};
       const substanceNeed=Object.keys(spec.outputs).reduce((n,g)=>{const id=SUBSTANCE_CONTROLLED_GOODS[g]||g,substance=SUBSTANCES[id];return n+(substance&&this.city.substances?.law(id)?.regime!=='prohibited'?population*substance.popularity*.65*(id==='alcool'?(alcoholShares[g]||0):1):0);},0);
-      const needed=substanceNeed+(type==='clothing_store'?population*.15:0)+Object.keys(spec.outputs).reduce((n,g)=>n+(this.city.politics.campaigns.getMaterials().demand(g)||0)+(totalInputDemandByGood.get(g)||0)+(spec.use?(type==='publisher'?publisherNeed(g):population*.3):INDUSTRIAL_FOODS.includes(g)?population*.7+(foodPreferenceByGood.get(g)||0)*.8:0),0);
+      const needed=substanceNeed+(type==='clothing_store'?population*.15:0)+Object.keys(spec.outputs).reduce((n,g)=>n+(this.city.politics.campaigns.getMaterials().demand(g)||0)+(g==='panfletos'?commercialPamphlets:0)+(totalInputDemandByGood.get(g)||0)+(spec.use?(type==='publisher'?publisherNeed(g):population*.3):INDUSTRIAL_FOODS.includes(g)?population*.7+(foodPreferenceByGood.get(g)||0)*.8:0),0);
       const stock=Object.keys(spec.outputs).reduce((n,g)=>n+(stockByGood.get(g)||0),0);
       const supply=firms.reduce((n,b)=>n+Math.max(1,b.workers.length)*240/spec.labor*Object.values(spec.outputs).reduce((a,v)=>a+v,0),0);
       const inputAvailability=Object.entries(spec.inputs).length?Object.entries(spec.inputs).reduce((n,[g,q])=>n+Math.min(2,(stockByGood.get(g)||0)/Math.max(1,q*6)),0)/Object.keys(spec.inputs).length:1;
@@ -529,7 +527,7 @@ export class CityEconomy {
     if(b.type==='farm') this.setupFarm(b); else b.fields=[];
     if (b.type === 'quarry') b.stoneReserve ??= 12000;
     for (const u of b.units) { u.forSale = false; u.forRent = false; u.occupantId = b.accountId; }
-    this.city.transfer('treasury', b.accountId, Math.min(budget, this.city.treasury), 'Capital de empresa municipal');
+    this.city.transfer('treasury', b.accountId, Math.min(budget, this.city.treasury), 'Capital de empresa municipal', {buildingId:b.id});
     if(['office_tower','farm_tower','industrial_tower'].includes(b.type))setupOfficeTower(this.city,b);
     this.buySeeds(b);return b;
   }
@@ -612,21 +610,22 @@ export class CityEconomy {
     if(project.status!=='completed')founder.startupProjectId=project.id;
     this.hire(); this.updateDemand(); return project;
   }
-  investInOfficeBusiness() {
+  investInOfficeBusiness({types=null}={}) {
     const search=prepareOfficeSearch(this.city);if(!search.towers.length)return false;
     const available=search.vacant>search.reserved;
-    for(const demand of this.demands.filter(d=>OFFICE_BUSINESSES.has(d.type)&&d.score>=30).sort((a,b)=>b.score-a.score)){
+    const missingFood=type=>['market','greengrocer'].includes(type)&&!this.businesses.some(b=>b.type===type);
+    for(const demand of this.demands.filter(d=>(!types||types.includes(d.type))&&PRIVATE_TYPES.has(d.type)&&OFFICE_BUSINESSES.has(d.type)&&d.score>=30).sort((a,b)=>Number(missingFood(b.type))-Number(missingFood(a.type))||b.score-a.score)){
       if(!available&&OFFICE_ONLY_TYPES.has(demand.type))continue;
       const founders=this.city.citizens.filter(c=>!c.playerManaged&&!c.entity.destroyed&&this.city.politics.canOwnBusiness(c)&&c.businessIds.length<3&&!c.startupProjectId).sort((a,b)=>Number(b.businessIds.some(id=>this.city.building(id)?.type==='office_tower'))-Number(a.businessIds.some(id=>this.city.building(id)?.type==='office_tower'))||b.balance-a.balance).slice(0,24);
       for(const founder of founders){
-        if(available&&rentAvailableOffice(this.city,demand.type,founder,{ownOnly:true,search})){this.hire();return true;}
-        if(!OFFICE_ONLY_TYPES.has(demand.type)&&this.useOwnedPremises(founder,demand.type)){this.hire();return true;}
+        if(available&&rentAvailableOffice(this.city,demand.type,founder,{ownOnly:true,search})){this.hire();this.updateDemand();return true;}
+        if(!OFFICE_ONLY_TYPES.has(demand.type)&&this.useOwnedPremises(founder,demand.type)){this.hire();this.updateDemand();return true;}
         // Reserved or occupied floors cannot support a new firm. Avoid issuing
         // and canceling loans for a lease that cannot be made this round.
         if(!available)continue;
-        let loan=null;const budget=officeStartupCost(this.city,founder,search),deficit=budget-founder.balance;
+        let loan=null;const budget=officeStartupCost(this.city,founder,search,demand.type),deficit=budget-founder.balance;
         if(Number.isFinite(budget)&&deficit>0&&demand.score>=60&&founder.creditAllowed!==false)for(const bank of this.city.bank.available()){loan=this.city.bank.lendForBusiness(bank,founder,deficit,{type:demand.type,score:demand.score,budget});if(loan)break;}
-        const office=rentAvailableOffice(this.city,demand.type,founder,{search});if(office){if(loan)loan.buildingId=office.id;this.hire();return true;}if(loan)this.city.bank.cancelBusinessLoan(loan);
+        const office=rentAvailableOffice(this.city,demand.type,founder,{search});if(office){if(loan)loan.buildingId=office.id;this.hire();this.updateDemand();return true;}if(loan)this.city.bank.cancelBusinessLoan(loan);
       }
     }
     return false;
@@ -668,6 +667,7 @@ export class CityEconomy {
       this.updateDemand();nextStage('officeSearchMs');
       // Give the first viable food retailer access to private bank liquidity
       // before office and production projects compete for it.
+      if(this.demands.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30)&&this.investInOfficeBusiness({types:['market','greengrocer']}))anyStarted=true;
       if(this.demands.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30)&&bootstrapEnterprise(this))anyStarted=true;
       if(this.investInOfficeBusiness())anyStarted=true;
       // Construction and transport must be staffed before the first factories can receive their materials.
@@ -1108,7 +1108,7 @@ export class CityEconomy {
     }
     if(b.type==='newsroom'){if(b.officialJournal&&!this.city.officialJournal.pending)return false;const pages=b.officialJournal?4:3+(b.id+this.city.day)%3;spec={...spec,inputs:{papel:pages},outputs:{jornais:1}};if((b.newsPrintedDay===this.city.day?b.newsCopies||0:0)>=Math.max(2,Math.ceil(this.city.citizens.length*.08)))return false;}
     if(b.type==='publisher'){
-      const pamphlet=b.inventory.panfletos<Math.max(2,b.inventory.livros,this.city.politics.campaigns.getMaterials().demand('panfletos')),pages=pamphlet?1:b.bookPages||5;
+      const pamphlet=b.inventory.panfletos<Math.min(48,Math.max(2,b.inventory.livros,this.city.politics.campaigns.getMaterials().demand('panfletos')+advertisingPamphletDemand(this.city))),pages=pamphlet?1:b.bookPages||5;
       spec={...spec,inputs:{papel:pages},outputs:{[pamphlet?'panfletos':'livros']:1},labor:pamphlet?6:18+pages*2};
     }
     if(b.type==='flagmaker')spec=b.inventory.bandeiras<b.inventory.faixas*1.5?{...spec,inputs:{tecido:2,madeira:1},outputs:{bandeiras:2}}:{...spec,inputs:{tecido:2},outputs:{faixas:1}};

@@ -1,4 +1,5 @@
 import {economicPolicy,ensureEconomicReform} from './city_economic_policies.js';
+import {paperMillInputs} from './city_paper_inputs.js';
 const essentialTypes=new Set(['farm','bakery','kitchen','market','greengrocer','popular_refectory','clinic','hospital','utility','cleaner','waste_collector','recycler','carrier','mint','police_station','jail','courthouse','iml','crematorium']);
 const protectedPublicPayrollTypes=new Set(['police_station','jail','courthouse','legal_office','iml','crematorium']);
 export class CityFiscal {
@@ -35,8 +36,8 @@ export class CityFiscal {
       const election=this.city.politics.active,study=this.city.politics.getResearch().studies.find(s=>s.id===details.studyId),due=study?Math.max(0,Math.ceil(study.budget*1.5)-(study.funded||0)):0;
       if(study?.commission&&['mayor','council'].includes(study.commission.key)&&study.electionId===election?.id&&['campaign','scheduled'].includes(election?.status)&&study.instituteId===details.buildingId&&amount<=due)return true;
     }
-    const projectForBill=details.projectId&&this.city.development.projects.find(p=>p.id===details.projectId),approvedInvestment=this.city.politics.council.bills.some(b=>['approved','executing','executed'].includes(b.status)&&(b.id===details.billId||b.type==='build'&&b.payload.buildingType===(details.businessType||projectForBill?.type)));
-    if(category==='investment'&&this.city.day>3&&!approvedInvestment){
+    const projectForBill=details.projectId&&this.city.development.projects.find(p=>p.id===details.projectId),building=details.buildingId!=null&&this.city.building(details.buildingId),essentialChain=details.essentialChain===true||projectForBill?.essentialChain===true||building?.essentialChain===true,approvedInvestment=this.city.politics.council.bills.some(b=>['approved','executing','executed'].includes(b.status)&&(b.id===details.billId||b.type==='build'&&b.payload.buildingType===(details.businessType||projectForBill?.type)));
+    if(category==='investment'&&this.city.day>3&&!approvedInvestment&&!essentialChain){
       const report=this.report(),today=this.days.find(d=>d.day===this.city.day),spent=today?.payments?.investment||0,limit=Math.floor(Math.max(this.city.currency.price(100000),report.operatingIncome/Math.max(1,report.days)*.35+(this.city.day<=14?this.city.currency.issued*.02:0)));
       if(spent+amount>limit||this.city.treasury-amount<this.reserve()*1.25){this.lastDeferred={minute:this.city.minute,reason,amount,category,limit,spent};return false;}
     }
@@ -84,11 +85,18 @@ export class CityFiscal {
   }
   daily(){for(const b of this.city.buildings){const expenses=Math.max(0,b.totalExpenses-(b.fiscalLastExpenses||0));b.fiscalLastExpenses=b.totalExpenses;b.fiscalDailyExpenses=b.fiscalDailyExpenses==null?expenses:b.fiscalDailyExpenses*.7+expenses*.3;}}
   fundServices(){
-    const city=this.city;for(const b of city.buildings.filter(b=>this.municipal(b)).sort((a,b)=>Number(essentialTypes.has(b.type))-Number(essentialTypes.has(a.type)))){
+    const city=this.city;for(const b of city.buildings.filter(b=>this.municipal(b)).sort((a,b)=>Number(essentialTypes.has(b.type)||b.essentialChain===true)-Number(essentialTypes.has(a.type)||a.essentialChain===true))){
       // Keep two days of actual payroll and operating costs available. Vacant jobs
       // are not liabilities, and even a small per-building allowance trapped
       // public cash in idle services without workers or operating costs.
-      const payroll=b.workers.length*b.wage*480,target=Math.ceil(Math.max(payroll,Math.max(0,b.fiscalDailyExpenses||0))*economicPolicy(city,'serviceBufferDays')),missing=Math.max(0,target-b.balance),available=Math.max(0,city.treasury-this.reserve()),amount=Math.min(missing,available);if(amount>0)city.transfer('treasury',b.accountId,amount,'Orçamento autorizado pelo prefeito',{buildingId:b.id,essential:true});
+      const payroll=b.workers.length*b.wage*480,operating=Math.max(payroll,Math.max(0,b.fiscalDailyExpenses||0))*economicPolicy(city,'serviceBufferDays');
+      let target=operating;
+      if(b.essentialChain){
+        // Guaranteed chains need working capital before their first wage or input purchase.
+        const plan=city.vehicles?.recipeFor(b),inputs=plan?.inputs||(b.type==='paper_mill'?paperMillInputs(city,b):b.type==='bakery'?{trigo:2}:b.type==='mill'?{girassol:1}:city.buildingTypes[b.type]?.inputs)||{},materials=Object.entries(inputs).reduce((n,[good,quantity])=>n+quantity*(city.economy.goods[good]?.price||0),0)*(plan?.size||1);
+        target=Math.max(city.currency.price(20000),operating+materials*6);
+      }
+      const missing=Math.max(0,Math.ceil(target)-b.balance),available=Math.max(0,city.treasury-this.reserve()),amount=Math.min(missing,available);if(amount>0)city.transfer('treasury',b.accountId,amount,'Orçamento autorizado pelo prefeito',{buildingId:b.id,...(b.essentialChain?{essentialChain:true}:{essential:true})});
     }
   }
   coverMunicipalPayroll(b,amount){

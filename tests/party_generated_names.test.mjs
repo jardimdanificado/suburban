@@ -1,8 +1,53 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makePartyName,makeMergedPartyName,partyNameAgenda} from '../js/city_party_names.js';
+import {makePartyName,makeMergedPartyName,partyNameAgenda,PARTY_ORGANIZATIONS,POLITICAL_WORDS} from '../js/city_party_names.js';
+import {vocabulario,palavrasPorVertentePolitica} from '../js/vocabulario.js';
 const seeded=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 const vectors=[{economy:-.8,liberty:.9,green:.8},{economy:.8,liberty:-.8,green:.2},{economy:0,liberty:0,green:.5}];
+const scripted=values=>{let index=0;return ()=>{assert(index<values.length,'Unexpected extra random draw');return values[index++];};};
+const dictionaryDraw=word=>{
+  const index=vocabulario.palavras.indexOf(word);assert(index>=0,`${word} must exist in the full catalogue`);
+  return (index+.5)/vocabulario.palavras.length;
+};
+
+test('generic party flavors reach distant dictionary ranges without a curated whitelist',()=>{
+  const organization=(PARTY_ORGANIZATIONS.findIndex(([name])=>name==='Frente')+.5)/PARTY_ORGANIZATIONS.length;
+  for(const word of ['abacate','camafeu','girino','murmúrio','quartzo','zircão']){
+    const random=scripted([organization,.1,0,.95,dictionaryDraw(word)]);
+    const result=makePartyName({random},vectors[2],[],1);
+    const expected=word[0].toLocaleUpperCase('pt-BR')+word.slice(1);
+    assert.equal(result.nameFlavor,expected);
+    assert(result.name.startsWith('Frente '));assert(result.name.endsWith(` ${expected}`),result.name);
+  }
+});
+
+test('dictionary nouns keep their identity while known political qualifiers agree with feminine organizations',()=>{
+  const organization=(PARTY_ORGANIZATIONS.findIndex(([name])=>name==='Frente')+.5)/PARTY_ORGANIZATIONS.length;
+  const qualifier=makePartyName({random:scripted([organization,.1,0,.95,dictionaryDraw('renovador')])},vectors[2],[],1);
+  assert.equal(qualifier.nameFlavor,'Renovadora');
+  const position='Esquerda radical',words=palavrasPorVertentePolitica(position).filter(word=>/^[\p{L}]{4,20}$/u.test(word));
+  for(const [word,expected]of [['trotskismo','Trotskismo'],['revolucionário','Revolucionária']]){
+    const index=words.indexOf(word);assert(index>=0);
+    const result=makePartyName({random:scripted([organization,.1,0,0,(index+.5)/words.length])},vectors[0],[],1);
+    assert.equal(result.nameFlavor,expected);assert(result.name.endsWith(` ${expected}`),result.name);
+  }
+});
+
+test('full dictionary sampling excludes explicit electrical terms without reducing other vocabulary',()=>{
+  for(const word of ['eletricidade','eletromotor','dínamo','voltímetro','amperímetro','transístor','capacitor','galvanômetro','eletrão']){
+    const result=makePartyName({random:scripted([0,.1,0,.95,dictionaryDraw(word),dictionaryDraw('quartzo')])},vectors[2],[],1);
+    assert.equal(result.nameFlavor,'Quartzo');
+  }
+});
+
+test('exhausted acronym collisions can distinguish parties with a full dictionary word',()=>{
+  const core=`${PARTY_ORGANIZATIONS[0][0]} ${POLITICAL_WORDS.common[0]}`;
+  const repeatedAttempt=[0,0,.99,.99,.99];
+  const random=scripted([...Array.from({length:64},()=>repeatedAttempt).flat(),dictionaryDraw('quartzo')]);
+  const result=makePartyName({random},vectors[2],[{name:core,short:'PP'}],2);
+  assert.equal(result.name,`${core} Quartzo`);assert.equal(result.nameFlavor,'Quartzo');
+  assert.equal(result.short,'PPQ');
+});
 
 test('party names compose political language deterministically across the spectrum',()=>{
   for(const ideology of vectors){

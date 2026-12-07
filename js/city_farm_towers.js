@@ -11,22 +11,27 @@ export function farmFloorStartupCost(city,tower,row,founder){
 export function rentFarmFloor(city,towerId,floor,founderId,crop){
  return rentOffice(city,towerId,floor,'farm',founderId,crop);
 }
+function availableFarmFloors(city,founder){
+ return city.economy.businesses.filter(tower=>tower.type==='farm_tower').flatMap(tower=>officeFloors(city,tower).filter(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent)).map(row=>({tower,row,own:ownsOfficeTower(tower,founder),cost:farmFloorStartupCost(city,tower,row,founder)})));
+}
+export function farmStartupCost(city,founder,crop){
+ if(!canFarmVertically(crop))return Infinity;
+ return availableFarmFloors(city,founder).reduce((best,floor)=>Math.min(best,floor.cost),Infinity);
+}
 export function rentAvailableFarmFloor(city,founder,crop){
  if(!canFarmVertically(crop))return null;
- for(const tower of city.economy.businesses)if(tower.type==='farm_tower'){
-  for(const row of officeFloors(city,tower))if(!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent)){
-   const cost=farmFloorStartupCost(city,tower,row,founder);
-   if(founder.balance<cost)continue;
-   const farm=rentFarmFloor(city,tower.id,row.floor,founder.id,crop);if(farm)return farm;
-  }
+ const floors=availableFarmFloors(city,founder).sort((a,b)=>Number(b.own)-Number(a.own)||a.cost-b.cost);
+ for(const {tower,row,cost}of floors){
+  if(founder.balance<cost)continue;
+  const farm=rentFarmFloor(city,tower.id,row.floor,founder.id,crop);if(farm)return farm;
  }
  return null;
 }
-export function createPublicFarmFloor(city,crop,budget=city.currency.price(100000)){
+export function createPublicFarmFloor(city,crop,budget=city.currency.price(100000),options={}){
  if(!canFarmVertically(crop)||city.treasury<city.welfare.conditions().reserve+budget)return null;
  for(const tower of city.economy.businesses)if(tower.type==='farm_tower'&&tower.municipal){
   const row=officeFloors(city,tower).find(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent));
-  if(row)return createMunicipalOffice(city,tower,row.floor,'farm',budget,crop);
+  if(row)return createMunicipalOffice(city,tower,row.floor,'farm',budget,crop,options);
  }
  return null;
 }

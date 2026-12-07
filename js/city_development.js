@@ -466,7 +466,7 @@ export class CityDevelopment {
     if (!p || p.ownerId !== accountId || p.projectId || !Number.isSafeInteger(price) || price < 1 || !Number.isSafeInteger(rent) || rent < 0) return false;
     Object.assign(p, { price, rent, forSale: p.ownerId === 'treasury' || !!forSale, forRent: p.ownerId !== 'treasury' && !!forRent }); return true;
   }
-  beginProject(accountId, plotId, type, { kind = ['farm','quarry','iron_mine','bauxite_mine','park','bike_rack'].includes(type) ? 'open-air' : 'building', floors = null, crop = null, sell = false, width = null, depth = null, builderId = null, selfBuild = false, priority = 0, micro = false, rotation = null } = {}) {
+  beginProject(accountId, plotId, type, { kind = ['farm','quarry','iron_mine','bauxite_mine','park','bike_rack'].includes(type) ? 'open-air' : 'building', floors = null, crop = null, sell = false, width = null, depth = null, builderId = null, selfBuild = false, priority = 0, micro = false, rotation = null, essentialChain = false } = {}) {
     if(OFFICE_ONLY_TYPES.has(type))return this.city.fail('Esta atividade precisa ocupar um andar em um empresarial.');
     const city = this.city, p = this.plots.find(p => p.id === plotId), owner = this.clientCitizen(accountId);
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return city.fail('Árvores e palmeiras precisam de cultivo ao ar livre.');
@@ -487,12 +487,12 @@ export class CityDevelopment {
     const fee = builder && stone ? cells * this.city.currency.price(DEVELOPMENT_RULES.constructionFeePerCell) : 0;
     const publicFee = accountId === 'treasury' ? Math.ceil(fee * DEVELOPMENT_RULES.municipalMultiplier) : fee;
     if ((city.accounts.get(accountId)?.balance || 0) < stone * city.economy.goods.pedra.price + publicFee + city.currency.price(micro?2000:20000)) return null;
-    const project = { id: `project:${this.nextProjectId++}`, micro, accountId, ownerId: owner.id, name: `Obra no terreno ${p.id}`, priority, service: 'building', rotation:terrain.rotation, width, depth, plotId, type, crop, kind, floors, sell, stone, labor: 0, requiredLabor: stone ? cells * DEVELOPMENT_RULES.laborPerCell : 0, builderId: builder?.id || null, fee, active: true, door: terrain.door, status: stone ? 'materials' : 'ready', startedAt: city.minute, cancelled: false };
+    const project = { id: `project:${this.nextProjectId++}`, micro, essentialChain:essentialChain===true, accountId, ownerId: owner.id, name: `Obra no terreno ${p.id}`, priority, service: 'building', rotation:terrain.rotation, width, depth, plotId, type, crop, kind, floors, sell, stone, labor: 0, requiredLabor: stone ? cells * DEVELOPMENT_RULES.laborPerCell : 0, builderId: builder?.id || null, fee, active: true, door: terrain.door, status: stone ? 'materials' : 'ready', startedAt: city.minute, cancelled: false };
     initializeInventory(project, city.economy.goods, stone + 48);
     project.feeAccountId = `construction-fee:${project.id}`;
     city.accounts.set(project.feeAccountId, { name: `Caução da obra ${project.id}`, balance: 0 });
     if (accountId === 'treasury' && fee) project.fee = publicFee;
-    if (!city.transfer(accountId, project.feeAccountId, project.fee, 'Reserva do serviço de construção', {projectId:project.id})) { city.accounts.delete(project.feeAccountId); return null; }
+    if (!city.transfer(accountId, project.feeAccountId, project.fee, 'Reserva do serviço de construção', {projectId:project.id,essentialChain:project.essentialChain})) { city.accounts.delete(project.feeAccountId); return null; }
     this.projects.push(project); p.projectId = project.id;p.door={...terrain.door};
     city.clearCardboardSheltersForArea?.(p.x,p.y,width,depth);
     city.log(`${owner.entity.properties.name} iniciou ${city.buildingTypes[type].label} no terreno ${p.id}: ${stone} pedras.`, 'construction', [owner.id], { kind: 'project-started', projectId: project.id, plotId });
@@ -507,6 +507,7 @@ export class CityDevelopment {
     if(b&&project.micro)b.micro=true;
     if(b&&project.officialJournal){b.officialJournal=true;b.newsGenre='política';}
     if(b&&project.equityPartners)b.equityPartners=project.equityPartners;
+    if(b&&project.essentialChain)b.essentialChain=true;
     if (!b) { project.status = 'blocked'; project.error = city.lastError; return null; }
     city.reputation.completed(city.building(project.builderId), null, 'edifício concluído', {projectId:project.id});
     p.buildingId = b.id; p.projectId = null; project.status = 'completed'; project.error = null; project.completedAt = city.minute;

@@ -4,6 +4,14 @@ import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_anima
 import {surfaceElevation,flagNightFactor} from './city_terrain.js?v=entrance-retaining-clearance-1';
 const colors={bicicleta:0x386b78,bicicleta_carga:0x9b603f,carrinho:0x52645b,patinete:0x648d82,patins:0xa3774b,skate:0x414943};
 const inView=(r,x,y,margin=4)=>!Number.isFinite(r.renderedMinTx)||x-margin>=r.renderedMinTx&&x+margin<=r.renderedMaxTx+1&&y-margin>=r.renderedMinTy&&y+margin<=r.renderedMaxTy+1;
+const displayHeight=(e,world)=>Number.isInteger(e.properties.cityVehicle.displayFloor)?e.altitude??e.properties.cityVehicle.altitude??surfaceElevation(world,e.x,e.y):surfaceElevation(world,e.x,e.y);
+function displayFloorVisible(renderer,v){
+  if(!Number.isInteger(v.displayFloor))return true;
+  const building=renderer.cityDevelopment?.city?.building(v.displayBuildingId);
+  if(building?.entity.destroyed)return false;
+  const facade=renderer.cityMeshes?.get(building?.officeTenantOf||building?.id),floors=facade?.userData.floorGroups;
+  return facade?.visible!==false&&(!floors||floors[v.displayFloor]?.visible===true);
+}
 function batch(renderer,THREE,key,makeGeometry,makeMaterial,capacity){
   renderer.mobilityBatches??=new Map();let b=renderer.mobilityBatches.get(key);
   if(!b||b.capacity<capacity){const geometry=b?.geometry||makeGeometry(),material=b?.material||makeMaterial();if(b){renderer.scene.remove(b.mesh);b.mesh.dispose();}
@@ -16,7 +24,7 @@ export function syncCityMobility(renderer,THREE,entities,world){
   vehicles.length=0;
   for(let i=0;i<entities.length;i++){
     const e=entities[i],v=e?.properties?.cityVehicle;
-    if(!e.destroyed&&v&&!v.boatClass&&!v.ferrying&&inView(renderer,e.x,e.y,1))vehicles.push(e);
+    if(!e.destroyed&&v&&!v.boatClass&&!v.ferrying&&displayFloorVisible(renderer,v)&&inView(renderer,e.x,e.y,1))vehicles.push(e);
   }
   if(!vehicles.length){
     for(const b of renderer.mobilityBatches?.values()||[])b.mesh.count=0;
@@ -37,9 +45,9 @@ export function syncCityMobility(renderer,THREE,entities,world){
     const fixed=batch(renderer,THREE,`cycle-detail-${kind}`,()=>model.fixed,makeMaterial,list.length);
     const painted=batch(renderer,THREE,`cycle-paint-${kind}`,()=>model.paint,makeMaterial,list.length);
     for(let i=0;i<list.length;i++){
-      const e=list[i],v=e.properties.cityVehicle,angle=v.angle||0,h=surfaceElevation(world,e.x,e.y);
+      const e=list[i],v=e.properties.cityVehicle,angle=v.angle||0,h=displayHeight(e,world);
       const along=kind==='carrinho'?.3:.42,dx=Math.sin(angle)*along,dz=Math.cos(angle)*along;
-      const pitch=Math.atan2(surfaceElevation(world,e.x+dx,e.y+dz)-surfaceElevation(world,e.x-dx,e.y-dz),along*2);
+      const pitch=Number.isInteger(v.displayFloor)?0:Math.atan2(surfaceElevation(world,e.x+dx,e.y+dz)-surfaceElevation(world,e.x-dx,e.y-dz),along*2);
       position.set(e.x,h,e.y);scale.set(1,1,1);quaternion.setFromAxisAngle(axis,angle);pitchRotation.setFromAxisAngle(pitchAxis,-pitch);quaternion.multiply(pitchRotation);matrix.compose(position,quaternion,scale);
       fixed.mesh.setMatrixAt(i,matrix);painted.mesh.setMatrixAt(i,matrix);
       const tint=typeof v.color==='number'?v.color:typeof v.color==='string'&&/^#[0-9a-f]{6}$/i.test(v.color)?parseInt(v.color.slice(1),16):colors[kind]||0x52879a;
@@ -64,7 +72,7 @@ function syncCycleFlags(renderer,THREE,vehicles,world,entities){
   const flag=v.mountedFlag?.flag||campaign?.flag;if(!flag)continue;live.add(v.id);let key=flagKeys.get(flag);if(key===undefined){key=JSON.stringify(flag);flagKeys.set(flag,key);}let material=renderer.cycleFlagMaterials.get(key);
    if(!material){let texture;const canvas=partyFlagCanvas(flag,()=>{if(texture)texture.needsUpdate=true;});texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;material=new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide,emissive:0x000000});renderer.cycleFlagMaterials.set(key,material);}material.color.setScalar(flagNightFactor(world));
   let g=renderer.cycleFlags.get(v.id);if(!g){g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.015,.02,1.25,4),new THREE.MeshLambertMaterial({color:0xa5a59a}));pole.position.y=.625;g.add(pole);const cloth=new THREE.Mesh(clothFlagGeometry(THREE,.7,.44),material);cloth.position.set(.35,1.05,0);g.add(cloth);g.userData.cloth=cloth;renderer.scene.add(g);renderer.cycleFlags.set(v.id,g);}
-   g.userData.cloth.material=material;animateClothFlag(g.userData.cloth,flagWindTime(renderer),0);g.position.set(e.x,surfaceElevation(world,e.x,e.y)+.25,e.y);g.rotation.y=0;
+   g.userData.cloth.material=material;animateClothFlag(g.userData.cloth,flagWindTime(renderer),0);g.position.set(e.x,displayHeight(e,world)+.25,e.y);g.rotation.y=0;
  }
  for(const [id,g]of renderer.cycleFlags)if(!live.has(id)){renderer.scene.remove(g);g.traverse(o=>{o.geometry?.dispose();if(o.material&&!o.material.map)o.material.dispose();});renderer.cycleFlags.delete(id);}
 }

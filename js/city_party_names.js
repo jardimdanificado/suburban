@@ -1,4 +1,4 @@
-import {palavrasPorVertentePolitica} from './vocabulario.js';
+import {vocabulario,palavrasPorVertentePolitica} from './vocabulario.js';
 export const PARTY_ORGANIZATIONS=Object.freeze(
   [
     ["Partido", "m"], 
@@ -455,6 +455,13 @@ const feminine=phrase=>phrase.split(' ').map(word=>({Cidadão:'Cidadã',Camponê
 const capitalize=s=>s[0].toLocaleUpperCase('pt-BR')+s.slice(1).toLocaleLowerCase('pt-BR');
 const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const politicalQualifiers=new Map();
+for(const key of ['common','left','right','green','authority','liberty'])for(const word of POLITICAL_WORDS[key]){
+  const forms={m:word,f:feminine(word)};
+  politicalQualifiers.set(normalize(forms.m),forms);politicalQualifiers.set(normalize(forms.f),forms);
+}
+const agreeFlavor=(word,gender)=>word?(politicalQualifiers.get(normalize(word))?.[gender]||word):null;
+const electricalWord=word=>/eletric|electr|eletro|eletrao|voltag|voltaic|voltimet|amper|watt|ohm|transistor|capacitor|galvanomet|^dinamos?$/u.test(normalize(word));
 // Keep vocabulary words recognizable but occasional in ordinary party names.
 const VOCABULARY_NAME_CHANCE=.15;
 const POSITIONAL_VOCABULARY_NAME_CHANCE=.9;
@@ -498,14 +505,18 @@ export function partyNameAgenda(name=''){
 let vocabularyNamesByPosition=null;
 function politicalVocabularyNames(){
   if(vocabularyNamesByPosition)return vocabularyNamesByPosition;
-  const adjectives=new Set(['common','left','right','green','authority','liberty'].flatMap(key=>POLITICAL_WORDS[key]).map(normalize));
-  const positions=['Extrema esquerda','Esquerda radical','Esquerda','Centro-esquerda','Centro','Centro-direita','Direita','Direita radical','Extrema direita'],grouped=new Map(positions.map(position=>[position,palavrasPorVertentePolitica(position).filter(word=>/^[\p{L}]{4,20}$/u.test(word)&&adjectives.has(normalize(word)))]));
+  const positions=['Extrema esquerda','Esquerda radical','Esquerda','Centro-esquerda','Centro','Centro-direita','Direita','Direita radical','Extrema direita'],grouped=new Map(positions.map(position=>[position,palavrasPorVertentePolitica(position).filter(word=>/^[\p{L}]{4,20}$/u.test(word))]));
   vocabularyNamesByPosition=grouped;return grouped;
 }
 function ideologyPosition(economy){return economy<-.88?'Extrema esquerda':economy<-.65?'Esquerda radical':economy<-.4?'Esquerda':economy<-.2?'Centro-esquerda':economy<=.2?'Centro':economy<=.4?'Centro-direita':economy<=.65?'Direita':economy<=.88?'Direita radical':'Extrema direita';}
 function flavor(city,position=null){
-  const words=position?politicalVocabularyNames().get(position)||[]:[];
-  return capitalize(pick(city,words.length?words:POLITICAL_WORDS.common));
+  const positional=position?politicalVocabularyNames().get(position):null;
+  const words=positional?.length?positional:vocabulario.palavras,maxLength=positional?.length?20:14;
+  for(let attempt=0;attempt<48;attempt++){
+    const word=pick(city,words);
+    if(typeof word==='string'&&word.length<=maxLength&&/^[\p{L}]{4,}$/u.test(word)&&!electricalWord(word))return capitalize(word);
+  }
+  return null;
 }
 export function makePartyName(city,ideology,parties,id,{parentParty=null}={}){
   let pool=[...POLITICAL_WORDS.common,...(ideology.economy<-.3?POLITICAL_WORDS.left:ideology.economy>.3?POLITICAL_WORDS.right:[])];
@@ -531,7 +542,7 @@ export function makePartyName(city,ideology,parties,id,{parentParty=null}={}){
     const adjective=agree(pick(city,pool)),core=parentCore||`${organization} ${adjective}`;
     fallbackCore=core;fallbackGender=gender;
     const wantsVocabularyName=city.random()<VOCABULARY_NAME_CHANCE;
-    const unique=wantsVocabularyName?agree(flavor(city,city.random()<POSITIONAL_VOCABULARY_NAME_CHANCE?position:null)):null;
+    const unique=wantsVocabularyName?agreeFlavor(flavor(city,city.random()<POSITIONAL_VOCABULARY_NAME_CHANCE?position:null),gender):null;
     let extra=unique;
     if(!extra&&(parentCore||city.random()<.5))extra=pick(city,causes);
     if(!extra&&city.random()<.55)extra=agree(pick(city,pool));
@@ -540,6 +551,12 @@ export function makePartyName(city,ideology,parties,id,{parentParty=null}={}){
     if(result)return result;
   }
   // Acronym collisions must be visible in the registered name, not hidden by an ID suffix.
+  // Sample the full catalogue before fixed lexical and serial fallbacks.
+  for(let attempt=0;attempt<48;attempt++){
+    const extra=agreeFlavor(flavor(city),fallbackGender);
+    if(!extra||!compatible(extra)||wordMatch(normalize(fallbackCore),extra))continue;
+    const result=register([fallbackCore,extra],fallbackCore,extra);if(result)return result;
+  }
   // A deterministic lexical scan guarantees progress even with a constant random source.
   for(const word of [...POLITICAL_WORDS.common,...causes]){
     const extra=word.startsWith('d')?word:fallbackGender==='f'?feminine(word):word;

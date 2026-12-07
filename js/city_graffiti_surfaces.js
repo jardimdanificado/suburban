@@ -190,7 +190,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false}
         fitGraffitiToWall(city,probe);
         const segment={offset,position:probe.position,approach,key,height:probe.height,unitId:unit?.id??null};
         segments.push(segment);
-        const added=add('wall',key,segment.position,approach,{buildingId:b.id,side,rotation:edge.rotation,width:WALL_TILE_WIDTH,height:segment.height,tileWidth:1,tileHeight:1,...(Number.isInteger(segment.unitId)?{unitIds:[segment.unitId]}:{})});
+        const added=add('wall',key,segment.position,approach,{buildingId:b.id,side,rotation:edge.rotation,width:WALL_TILE_WIDTH,height:segment.height,tileWidth:1,tileHeight:1,...(segment.unitId!=null?{unitIds:[segment.unitId]}:{})});
         segment.added=added;
       }
       // Merge 2..MAX_WIDE_GRAFFITI_TILES neighbours whose wall band is identical, so multi-tile
@@ -205,7 +205,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false}
             if(Math.abs(slice[k].offset-slice[k-1].offset-1)>1e-6||Math.abs(slice[k].position.z-first.position.z)>.001||Math.abs(slice[k].height-first.height)>.001){contiguous=false;break;}
           }
           if(!contiguous)continue;
-          const unitIds=slice.map(s=>s.unitId).filter((id,index,list)=>Number.isInteger(id)&&list.indexOf(id)===index);
+          const unitIds=slice.map(s=>s.unitId).filter((id,index,list)=>id!=null&&list.indexOf(id)===index);
           const avg=fn=>slice.reduce((sum,s)=>sum+fn(s),0)/span;
           add('wall',`wall:${b.id}:${side}:${slice.map(s=>s.offset).join('+')}`,
             {x:avg(s=>s.position.x),y:avg(s=>s.position.y),z:first.position.z},

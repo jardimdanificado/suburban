@@ -16,3 +16,79 @@ test('campaign workers pick up flags stored at the headquarters without buying t
 });
 
 test('illegal financing goes to a separate headquarters cash account with a traceable case',()=>{const city=setup({starter:true,funded:true,population:64}),p=city.politics,mayor=city.society.citizen(city.economy.mayorId),party=p.partyOfId(mayor.id);mayor.traits={...mayor.traits,honesty:0};const before=totalMoney(city),random=city.random;city.random=()=>0;p.partyFundCrimeDay=null;illegalPartyFunding(p);city.random=random;const record=p.corruption.find(r=>r.type==='party-fund-diversion');assert(record);assert.equal(record.to,party.secretAccountId);assert(city.accounts.get(party.secretAccountId).balance>0);assert.equal(record.headquartersBuildingId,party.headquarters.buildingId);assert.equal(totalMoney(city),before);});
+
+test('headquarters reserve the full landed pamphlet price and receive paper only after delivery',()=>{
+ const city=setup({starter:true,funded:true,population:64}),p=city.politics,party=p.parties.find(p=>p.active),store=headquartersAccount(p,party),seller=city.economy.businesses.find(b=>b.type==='builder'),base=city.economy.goods.panfletos.price,landed=base+400.25;
+ seller.inventory.panfletos=4;seller.importedUnitPrice={panfletos:base+175};seller.inventoryUnitCost={panfletos:landed};
+ assert(city.transfer('treasury',store.accountId,100000,'Test imported campaign supply fund'));
+ const total=totalMoney(city),balance=store.balance,stock=city.goodsStock('panfletos');
+ stockHeadquarters(p,{status:'campaign'});
+ const shipment=city.logistics.shipments.find(s=>s.buyer===store&&s.good==='panfletos');assert(shipment);
+ assert.equal(shipment.cost,shipment.quantity*Math.ceil(landed));assert.equal(shipment.quantity,4);
+ const reserved=shipment.cost+shipment.fee+shipment.serviceFee;
+ assert.equal(balance-store.balance,reserved);assert.equal(shipment.balance,reserved);
+ assert.equal(store.inventory.panfletos,0);assert.equal(store.incoming.panfletos,shipment.quantity);assert.equal(shipment.inventory.panfletos,shipment.quantity);
+ assert.equal(city.goodsStock('panfletos'),stock);assert.equal(totalMoney(city),total);
+ finishShipment(city,shipment);
+ assert.equal(store.inventory.panfletos,shipment.quantity);assert.equal(store.incoming.panfletos,0);assert.equal(shipment.inventory.panfletos,0);
+ assert(city.ledger.some(entry=>entry.from===shipment.accountId&&entry.to===seller.accountId&&entry.amount===shipment.cost));
+ assert.equal(city.goodsStock('panfletos'),stock);assert.equal(totalMoney(city),total);
+});
+
+test('campaign headquarters buy a crew-sized supply and count pending deliveries before reordering',()=>{
+ const city=setup({starter:true,funded:true,population:64}),p=city.politics,party=p.parties.find(p=>p.active),store=headquartersAccount(p,party),seller=city.economy.businesses.find(b=>b.type==='builder');
+ seller.inventory.panfletos=80;
+ assert(city.transfer('treasury',store.accountId,200000,'Test campaign printing fund'));
+ const election={status:'campaign',candidates:[{partyId:party.id}]},money=totalMoney(city);
+ stockHeadquarters(p,election);
+ const shipments=()=>city.logistics.shipments.filter(s=>s.buyer===store&&s.good==='panfletos'),shipment=shipments()[0];assert(shipment);
+ assert(shipment.quantity>6,'campaign crews need more than the old six-sheet supply');
+ assert.equal(store.inventory.panfletos,0);assert.equal(store.incoming.panfletos,shipment.quantity);
+ stockHeadquarters(p,election);assert.equal(shipments().length,1,'an incoming crew supply is not ordered again');
+ finishShipment(city,shipment);assert.equal(store.inventory.panfletos,shipment.quantity);assert.equal(totalMoney(city),money);
+});
+
+test('headquarters procurement preserves unpaid campaign permission fees',()=>{
+ const city=setup({starter:true,funded:true,population:64}),p=city.politics,party=p.parties.find(p=>p.active),store=headquartersAccount(p,party),seller=city.economy.businesses.find(b=>b.type==='builder');
+ seller.inventory.panfletos=80;
+ assert(city.transfer('treasury',store.accountId,9000,'Test campaign permission fund'));
+ p.campaigns.getMaterials().missions.push({partyId:party.id,status:'active',stage:'outreach',destination:{permissionFee:8000}});
+ const money=totalMoney(city);stockHeadquarters(p,{status:'campaign',candidates:[{partyId:party.id}]});
+ assert(store.balance>=8000,'printing procurement cannot spend existing wall permissions');
+ assert.equal(city.logistics.shipments.filter(s=>s.buyer===store&&s.good==='panfletos').length,0);assert.equal(totalMoney(city),money);
+});
+
+test('headquarters purchases leave a contracted installer its promised sheet',()=>{
+ const city=setup({starter:true,funded:true,population:64}),p=city.politics,party=p.parties.find(p=>p.active),store=headquartersAccount(p,party),seller=city.economy.businesses.find(b=>b.type==='builder');
+ seller.inventory.panfletos=2;assert(city.transfer('treasury',store.accountId,100000,'Test campaign supply fund'));
+ city.gigs.jobs.push({status:'working',advertisement:{companyId:seller.id},artworkMaterial:{good:'panfletos',quantity:1}});
+ stockHeadquarters(p,{status:'campaign',candidates:[{partyId:party.id}]});
+ const shipment=city.logistics.shipments.find(s=>s.buyer===store&&s.good==='panfletos');assert(shipment);
+ assert.equal(shipment.quantity,1);assert.equal(seller.inventory.panfletos,1,'the paid installer retains a physical sheet at the supplier');
+});
+
+test('large campaign supplies split into transportable loads instead of rejecting the whole purchase',()=>{
+ const city=setup({starter:true,funded:true,population:256}),p=city.politics,party=p.parties.find(p=>p.active),store=headquartersAccount(p,party),seller=city.economy.businesses.find(b=>b.type==='builder');
+ seller.inventoryCapacity=500;seller.inventory.panfletos=250;
+ assert(city.transfer('treasury',store.accountId,300000,'Test large campaign supply fund'));
+ const election={status:'campaign',candidates:[{partyId:party.id}]},limit=city.logistics.transportLimit(seller,store),money=totalMoney(city);
+ assert(p.campaigns.getMaterials().posterCrewLimit(1)*4+3>limit);
+ stockHeadquarters(p,election);
+ const shipments=()=>city.logistics.shipments.filter(s=>s.buyer===store&&s.good==='panfletos');
+ assert.equal(shipments().length,1);assert.equal(shipments()[0].quantity,limit);assert.equal(store.inventory.panfletos,0);
+ stockHeadquarters(p,election);assert.equal(shipments().length,2);assert(shipments().every(s=>s.quantity<=limit));
+ assert.equal(store.incoming.panfletos,shipments().reduce((total,s)=>total+s.quantity,0));assert.equal(totalMoney(city),money);
+});
+
+test('a campaign with a small fund purchases an affordable partial paper load and retains installer money',()=>{
+ const city=setup({starter:true,funded:true,population:64}),p=city.politics,party=p.parties.find(p=>p.active),store=headquartersAccount(p,party),seller=city.economy.businesses.find(b=>b.type==='builder');
+ seller.inventory.panfletos=48;assert(city.transfer('treasury',store.accountId,20000,'Test limited campaign printing fund'));
+ const money=totalMoney(city);stockHeadquarters(p,{status:'campaign',candidates:[{partyId:party.id}]});
+ const shipment=city.logistics.shipments.find(s=>s.buyer===store&&s.good==='panfletos');assert(shipment);
+ assert(shipment.quantity>0&&shipment.quantity<48,'a smaller affordable shipment must proceed');
+ assert(store.balance>=city.currency.price(600),'printing cannot exhaust the installer fund');
+ assert.equal(store.inventory.panfletos,0);assert.equal(store.incoming.panfletos,shipment.quantity);assert.equal(totalMoney(city),money);
+ const remaining=store.balance;stockHeadquarters(p,{status:'campaign',candidates:[{partyId:party.id}]});
+ assert.equal(store.balance,remaining,'paper already in transit retains its future installation budget');
+ assert.equal(city.logistics.shipments.filter(s=>s.buyer===store&&s.good==='panfletos').length,1);
+});

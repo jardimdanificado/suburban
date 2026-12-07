@@ -1,0 +1,19 @@
+✔ tests/campaign_portraits.test.mjs (617.788058ms)
+✔ tests/city_advertising_surfaces.test.mjs (535.931098ms)
+✔ tests/city_bridge_indoor.test.mjs (1481.589648ms)
+✖ tests/education.test.mjs (5487.792287ms)
+✔ tests/motion_idle_work.test.mjs (786.597805ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6114.988521
+
+✖ failing tests:
+
+test at tests/education.test.mjs:1:1
+✖ tests/education.test.mjs (5487.792287ms)
+  'test failed'
