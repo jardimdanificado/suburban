@@ -531,7 +531,7 @@ export class CityEconomy {
     if(['office_tower','farm_tower','industrial_tower'].includes(b.type))setupOfficeTower(this.city,b);
     this.buySeeds(b);return b;
   }
-  activateBusiness(b, founder, crop = null, capitalize = true) {
+  activateBusiness(b, founder, crop = null, capitalize = true, {capital} = {}) {
     if (!founder) return null;
     if(isVerticalFarm(b)&&!canFarmVertically(crop))return this.city.fail('Esta cultura precisa de uma fazenda ao ar livre.');
     b.politicalTaxRevenue=b.totalRevenue;b.politicalTaxExpenses=Math.max(0,b.totalExpenses-(b.businessTaxPaid||0));
@@ -542,10 +542,11 @@ export class CityEconomy {
     if (b.type === 'quarry') b.stoneReserve ??= 12000;
     for (const u of b.units) { u.forSale = u.forRent = false; u.occupantId = b.accountId; }
     if (!founder.businessIds.includes(b.id)) founder.businessIds.push(b.id);
-    const amount = Math.min(startupCash(this.city,b.type), founder.balance);
+    const requestedCapital=Number.isSafeInteger(capital)&&capital>=0?capital:startupCash(this.city,b.type);
+    const amount = Math.min(requestedCapital, founder.balance);
     let invested=capitalize?0:b.balance;
     if (capitalize && amount && this.city.transfer(founder.accountId, b.accountId, amount, 'Capital de empresa')) invested=amount;
-    if (!capitalize && b.balance === 0){const contribution=Math.min(startupCash(this.city,b.type),founder.balance);if(this.city.transfer(founder.accountId,b.accountId,contribution,'Capital de empresa'))invested=contribution;}
+    if (!capitalize && b.balance === 0){const contribution=Math.min(requestedCapital,founder.balance);if(this.city.transfer(founder.accountId,b.accountId,contribution,'Capital de empresa'))invested=contribution;}
     if (founder.jobId) this.leaveJob(founder,'Passou a trabalhar na própria empresa');
     // A small firm starts with its founder doing one real job. This preserves
     // production and household income instead of leaving the founder outside

@@ -1,0 +1,352 @@
+{
+  "focusedVerification": {
+    "testsPassed": 73,
+    "testsFailed": 0,
+    "command": "node --test --test-isolation=none tests/child_aging.test.mjs tests/child_migration.test.mjs tests/education.test.mjs tests/industrial_towers.test.mjs tests/advanced_industry_rollout.test.mjs tests/offices.test.mjs tests/farm_towers.test.mjs tests/development_incentives.test.mjs tests/business_heights.test.mjs",
+    "uiReadOnlySmoke": true
+  },
+  "controlledSchoolScenario": {
+    "scenario": {
+      "population": 64,
+      "seed": 1337,
+      "initialAge": 13,
+      "durationDays": 6,
+      "prepared": [
+        "starter funded fixture",
+        "operating school with real capital",
+        "one child with guardian"
+      ],
+      "progression": "city.update(.25) only; no manual paths, teleports, need resets or paid stamps"
+    },
+    "daily": [
+      {
+        "day": 2,
+        "age": 13,
+        "alive": true,
+        "attendanceMinutes": 113,
+        "learned": {
+          "social": 0.8351171979011252,
+          "management": 1.3146318785899016,
+          "maintenance": 3.0937321707527907
+        }
+      },
+      {
+        "day": 3,
+        "age": 14,
+        "alive": true,
+        "attendanceMinutes": 254,
+        "learned": {
+          "social": 1.823069194369781,
+          "management": 2.8900083137856587,
+          "maintenance": 6.669324404543691
+        }
+      },
+      {
+        "day": 4,
+        "age": 15,
+        "alive": true,
+        "attendanceMinutes": 373,
+        "learned": {
+          "social": 2.630028494508876,
+          "management": 4.197603905578431,
+          "maintenance": 9.550337416140973
+        }
+      },
+      {
+        "day": 5,
+        "age": 16,
+        "alive": true,
+        "attendanceMinutes": 379,
+        "learned": {
+          "social": 2.6720720049375544,
+          "management": 4.266737516355745,
+          "maintenance": 9.700774900359772
+        }
+      },
+      {
+        "day": 6,
+        "age": 17,
+        "alive": true,
+        "attendanceMinutes": 418,
+        "learned": {
+          "social": 2.9455708155932943,
+          "management": 4.727966987472538,
+          "maintenance": 10.699993755786792
+        }
+      },
+      {
+        "day": 7,
+        "age": 18,
+        "alive": true,
+        "attendanceMinutes": 418,
+        "learned": {
+          "social": 2.9455708155932943,
+          "management": 4.727966987472538,
+          "maintenance": 10.699993755786792
+        }
+      }
+    ],
+    "result": {
+      "minute": 9120,
+      "age": 18,
+      "alive": true,
+      "attendanceMinutes": 418,
+      "graduatedAt": 7680,
+      "learned": {
+        "social": 2.9455708155932943,
+        "management": 4.727966987472538,
+        "maintenance": 10.699993755786792
+      },
+      "skills": {
+        "social": {
+          "before": 4.0684614181518555,
+          "after": 12.719971660339857
+        },
+        "management": {
+          "before": 4.693341299891472,
+          "after": 9.421308287363996
+        },
+        "maintenance": {
+          "before": 12.150488752871752,
+          "after": 22.85048250865853
+        }
+      },
+      "moneyConserved": true,
+      "school": {
+        "id": 616,
+        "balance": 516565,
+        "workers": [
+          61
+        ]
+      }
+    }
+  },
+  "industrialIntegration": {
+    "compatibleTypes": 55,
+    "tenantProduction": {
+      "cloth": 3,
+      "furniture": 1
+    },
+    "requiresPaidInputsAndRealWork": true,
+    "moneyConserved": true
+  },
+  "limits": [
+    "O cenário escolar começa com escola operacional e não mede tempo de construção espontânea.",
+    "Os testes industriais demonstram cadeias específicas, não equilíbrio de todas as atividades."
+  ],
+  "freshCityAudit": {
+    "settings": {
+      "population": 64,
+      "days": 23,
+      "seed": 1337,
+      "preset": 1
+    },
+    "completed": true,
+    "finalDay": 24,
+    "population": 60,
+    "businesses": 36,
+    "deaths": 4,
+    "education": {
+      "schools": 1,
+      "plannedSchools": 0,
+      "schoolAge": 0,
+      "enrolled": 0,
+      "attendanceMinutes": 0,
+      "trainedAdults": 0,
+      "learned": 0
+    },
+    "firstSchool": {
+      "day": 13,
+      "minute": 18360
+    },
+    "development": {
+      "incentives": {
+        "totalSpent": 364413,
+        "spentToday": 3727,
+        "dailyBudget": 4052131,
+        "startups": 21,
+        "beneficiaries": 21,
+        "bySector": {
+          "agriculture": 56204,
+          "services": 128339,
+          "industry": 179870
+        }
+      },
+      "urbanPlan": {
+        "partyId": 6,
+        "style": "compact",
+        "spacing": 3,
+        "floors": 4,
+        "adaptation": "infill",
+        "inherited": {
+          "population": 60,
+          "developableArea": 12656,
+          "developedArea": 884,
+          "vacantUrban": 18,
+          "spread": 30.7,
+          "landPressure": false
+        }
+      },
+      "remappedPlots": 0,
+      "verticalFarms": 2,
+      "industrialTowers": 3,
+      "industrialTenants": [
+        {
+          "id": 4186,
+          "type": "flour_mill",
+          "floor": 0,
+          "workers": 0
+        },
+        {
+          "id": 4187,
+          "type": "bakery",
+          "floor": 1,
+          "workers": 0
+        },
+        {
+          "id": 6324,
+          "type": "composting",
+          "floor": 0,
+          "workers": 0
+        },
+        {
+          "id": 6325,
+          "type": "foundry",
+          "floor": 1,
+          "workers": 0
+        },
+        {
+          "id": 8959,
+          "type": "paper_mill",
+          "floor": 0,
+          "workers": 1
+        },
+        {
+          "id": 8960,
+          "type": "hemp_weaver",
+          "floor": 1,
+          "workers": 0
+        },
+        {
+          "id": 9009,
+          "type": "sawmill",
+          "floor": 2,
+          "workers": 1
+        },
+        {
+          "id": 9010,
+          "type": "tobacco_workshop",
+          "floor": 3,
+          "workers": 1
+        }
+      ],
+      "operatingIndustryTypes": [
+        "charcoal",
+        "flour_mill",
+        "composting",
+        "foundry"
+      ]
+    },
+    "produced": {
+      "folha_coca": 3,
+      "cubensis": 6,
+      "amanita": 12,
+      "canhamo": 36,
+      "barra_ferro": 1,
+      "madeira": 40,
+      "carvao": 112,
+      "ferro": 2,
+      "farinha": 316,
+      "adubo": 30,
+      "fezes": 1926,
+      "coco": 222,
+      "muda_royal_palm": 210,
+      "manga": 12,
+      "goiaba": 45,
+      "mamao": 6,
+      "abacate": 18,
+      "graviola": 18,
+      "limao": 3,
+      "muda_flamboyant": 39,
+      "uva_praia": 6,
+      "muda_hibiscus": 86,
+      "muda_bougainvillea": 2,
+      "muda_oak": 3,
+      "muda_willow": 3,
+      "muda_maple": 7,
+      "muda_cherry_blossom": 38,
+      "muda_red_ginger": 33,
+      "muda_bird_of_paradise": 3,
+      "muda_areca_palm": 4,
+      "muda_torch_ginger": 1,
+      "muda_anthurium": 2,
+      "muda_caladium": 138,
+      "muda_heliconia_bihai": 11,
+      "muda_heliconia_psittacorum": 17,
+      "muda_pau_brasil": 15,
+      "muda_yellow_ipe": 9,
+      "muda_quaresmeira": 3,
+      "muda_sibipiruna": 1,
+      "muda_pau_ferro": 3,
+      "coquinho": 27,
+      "buriti": 1554,
+      "jabuticaba": 6,
+      "muda_frangipani": 5,
+      "muda_jade_vine": 3,
+      "maracuja": 3,
+      "muda_allamanda": 3,
+      "muda_clusia": 33,
+      "cana": 3,
+      "folha_tabaco": 3,
+      "flor_cannabis": 21,
+      "alface": 15,
+      "tomate": 9,
+      "girassol": 341,
+      "trigo": 396,
+      "milho": 15,
+      "feijao": 3,
+      "lupulo": 6,
+      "uva": 21,
+      "agave": 33,
+      "pedra": 9563,
+      "lixo": 1985
+    },
+    "moneyConserved": true,
+    "violations": [
+      {
+        "type": "goods-conservation",
+        "count": 646,
+        "examples": [
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          }
+        ]
+      }
+    ],
+    "elapsedMs": 210311,
+    "scope": "Cidade fundada normalmente, sem escola ou indústria adicionada manualmente; todos os sistemas e deslocamentos ativos.",
+    "schoolLimitation": "A escola ficou pronta após o envelhecimento da primeira turma. Este ensaio não demonstrou frequência escolar espontânea; o cenário separado com escola operacional demonstrou aulas e graduação."
+  }
+}

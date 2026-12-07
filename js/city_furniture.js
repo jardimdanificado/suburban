@@ -144,6 +144,7 @@ export class CityFurniture{
   if(c.seatId||c.indoorLocation?.buildingId===b.id&&!c.indoorLocation.path?.length){c.action=c.workWait.reason+(c.seatId?' · sentado no banco':' · dentro da empresa');if(c.jobId===b.id)city.payWage(c,b);}
  }
  syncCitizen(c){
+  if(c.emergencyRelief){c.seated=true;c.furnitureUse=null;return;}
   if(c.task!=='beach_leisure'&&c.beachLeisure)c.beachLeisure=null;
   if(c.workWait&&c.task!=='work-wait')c.workWait=null;
   if(c.task==='beach_leisure'&&c.beachLeisure){const beach=c.beachLeisure,arrived=!c.path.length&&Math.hypot(c.entity.x-beach.x,c.entity.y-beach.y)<.2,chair=beach.kind==='beach_chair';c.seated=arrived&&chair;c.furnitureUse=arrived?{id:`beach:${c.id}`,type:beach.kind,label:chair?'Cadeira de praia pessoal':'Descanso na areia',seated:c.seated,pose:chair?'seated':'ground_sit'}:null;c.action=arrived?'Descansando na praia':'Indo montar as coisas na praia';c.facingTarget={x:c.entity.x+Math.sin(beach.angle),y:c.entity.y+Math.cos(beach.angle)};if(arrived&&!chair)this.city.sanitation?.soilCitizen?.(c,'terra',.25,null,'seat');return;}

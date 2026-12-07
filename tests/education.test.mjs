@@ -142,3 +142,94 @@ test('school planning uses a funded real construction contract once and respects
   city.education.hourly();assert.equal(city.development.projects.filter(p=>p.type==='school'&&!p.cancelled).length,1);
   assert.equal(totalMoney(city),cash);
 });
+
+test('exhausted executive works allocation requests one school bill and uses approved treasury funding',()=>{
+  const city=setup({starter:true,funded:true,population:64}),government=city.politics,council=government.council;
+  ensureBusiness(city,'popular_housing',{worker:false,budget:0,buildingOptions:{width:6,depth:6,floors:4}});
+  city.housing.assignSocialHomes();city.welfare._conditionsMinute=null;assert.equal(city.welfare.conditions().crisis,false);
+  government.fundInitialWorksBudget();const works=government.worksAccount();
+  assert(city.transfer('works-budget','treasury',works.balance,'Fixture: executive allocation already committed'));
+  assert.equal(works.balance,0);const money=totalMoney(city),treasury=city.treasury;
+  assert(city.education.hourly());
+  const bills=()=>council.bills.filter(b=>b.type==='build'&&b.payload.buildingType==='school'),bill=bills()[0];
+  assert.equal(bills().length,1);assert.equal(bill.status,'awaiting-session');
+  const governmentParty=city.society.citizen(city.economy.mayorId).political.partyId;
+  const governmentMember=council.people().find(c=>c.political.partyId===governmentParty);
+  if(governmentMember)assert.equal(bill.authorId,governmentMember.id);
+  assert.equal(city.development.projects.filter(p=>p.type==='school').length,0);
+  for(let i=0;i<24;i++){city.minute+=60;city.education.hourly();}
+  assert.equal(bills().length,1);assert.equal(city.treasury,treasury);assert.equal(totalMoney(city),money);
+  // Arrange a consenting legislature physically in its existing chamber.
+  city.minute=Math.floor(city.minute/1440)*1440+10*60;
+  const chamber=council.getChamber(),hall=chamber.hall(),rooms=hall.units.filter(u=>u.roomType==='plenary');
+  for(const [i,c]of council.people().entries()){
+    const room=rooms[Math.floor(i/4)];c.task='council-session';c.targetId=hall.id;c.path=[];c.deliveryId=null;c.councilSession={buildingId:hall.id};
+    c.indoorLocation={buildingId:hall.id,targetUnitId:room.id,unitId:room.id,roomType:'plenary',targetRoomType:'plenary',path:[],exiting:false};
+    c.entity.x=hall.entity.x+room.x+.5;c.entity.y=hall.entity.y+room.y+.5;
+  }
+  council.preference=()=>({yes:true,reason:'Fixture: school funding supported by elected members'});
+  council.vote(bill);assert.equal(bill.status,'awaiting-sanction');assert(bill.votes.length>0);
+  city.minute=bill.sanctionAt;council.execute(bill);
+  assert.equal(bill.status,'executing');const project=city.development.projects.find(p=>p.id===bill.projectId);
+  assert(project);assert.equal(project.type,'school');assert.equal(project.priority,90);assert(project.stone>0&&project.requiredLabor>0);
+  assert(project.fee>0);assert.equal(city.accounts.get(project.feeAccountId).balance,project.fee);
+  assert.equal(works.balance,0);assert.equal(treasury-city.treasury,project.fee);
+  assert(city.treasury>=city.welfare.conditions().reserve);assert.equal(totalMoney(city),money);
+  city.education.hourly();assert.equal(bills().length,1);
+});
+
+test('school construction starts ahead of enrollment age and does not repeat rejected proposals every hour',()=>{
+  const city=setup({starter:true,funded:true,population:64}),government=city.politics,council=government.council;
+  for(const c of city.citizens.filter(c=>!city.society.isAdult(c))){c.initialAge=2;c.bornAt=city.minute;}
+  government.fundInitialWorksBudget();const works=government.worksAccount();
+  assert(city.transfer('works-budget','treasury',works.balance,'Fixture: depleted allocation'));
+  city.mayorCampaign={mode:'play'};assert.equal(city.education.hourly(),false);assert.equal(council.bills.length,0);
+  city.mayorCampaign=null;assert(city.education.hourly());
+  const first=council.bills.find(b=>b.type==='build'&&b.payload.buildingType==='school');assert(first);
+  assert(city.citizens.filter(c=>!city.society.isAdult(c)).every(c=>city.society.age(c)<6));
+  first.status='rejected';city.minute+=60;city.education.hourly();
+  assert.equal(council.bills.filter(b=>b.type==='build'&&b.payload.buildingType==='school').length,1);
+  city.minute=first.proposedAt+1440;city.education.hourly();
+  assert.equal(council.bills.filter(b=>b.type==='build'&&b.payload.buildingType==='school').length,2);
+});
+
+function fullPublicQueue({schoolProject=false}={}){
+  const city=setup({starter:true,funded:true,population:64});
+  ensureBusiness(city,'popular_housing',{worker:false,budget:0,buildingOptions:{width:6,depth:6,floors:4}});
+  city.housing.assignSocialHomes();city.welfare._conditionsMinute=null;assert.equal(city.welfare.conditions().crisis,false);
+  for(const type of [schoolProject?'school':'clinic','utility','leisure']){
+    const site=city.development.publicBuildingSite(type);assert(site);assert(city.development.acquirePublicSite(site));
+    assert(city.development.beginProject('treasury',site.lot.id,type,{width:site.width,depth:site.depth,floors:1,rotation:site.rotation}));
+  }
+  const council=city.politics.council,bill=council.propose(council.people()[0],'build',{buildingType:'school'});assert(bill);
+  bill.status='approved';return {city,council,bill};
+}
+
+test('an approved school uses one fully paid extra public construction slot for children without places',()=>{
+  const {city,council,bill}=fullPublicQueue(),money=totalMoney(city),treasury=city.treasury;
+  council.execute(bill);
+  const project=city.development.projects.find(p=>p.id===bill.projectId);assert(project);
+  assert.equal(project.type,'school');assert.equal(project.priority,90);
+  assert(project.builderId);assert(project.stone>0&&project.requiredLabor>0);
+  assert.equal(city.accounts.get(project.feeAccountId).balance,project.fee);
+  assert.equal(treasury-city.treasury,project.fee);assert(city.treasury>=city.welfare.conditions().reserve);
+  assert.equal(city.development.projects.length,4);assert.equal(totalMoney(city),money);
+  const second={...bill,id:999,projectId:null,status:'approved',attempts:0};
+  council.execute(second);assert.equal(second.projectId,null);
+  assert.match(second.result,/capacidade de execução/);assert.equal(city.development.projects.length,4);
+  assert.equal(totalMoney(city),money);
+});
+
+test('the extra school slot does not bypass demand, available classrooms or fiscal reserve',()=>{
+  for(const reason of ['no-children','spare-classrooms','school-project','no-cash','social-crisis']){
+    const {city,council,bill}=fullPublicQueue({schoolProject:reason==='school-project'});
+    if(reason==='no-children')for(const c of city.citizens)if(!city.society.isAdult(c)){c.initialAge=20;c.bornAt=city.minute;}
+    if(reason==='spare-classrooms')ensureBusiness(city,'school',{worker:false,budget:0,buildingOptions:{width:4,depth:4,floors:2}});
+    if(reason==='no-cash')assert(city.transfer('treasury',city.citizens[0].accountId,city.treasury-city.welfare.conditions().reserve,'Fixture: treasury cash committed'));
+    if(reason==='social-crisis'){for(const c of city.citizens.slice(0,10))c.needs.food=0;city.welfare._conditionsMinute=null;}
+    const money=totalMoney(city),count=city.development.projects.length;
+    council.execute(bill);assert.equal(bill.projectId,undefined,reason);assert.equal(city.development.projects.length,count,reason);
+    assert.match(bill.result,reason==='no-cash'?/Aguardando caixa/:reason==='social-crisis'?/necessidades de alimentação e moradia/:/capacidade de execução/);
+    assert.equal(totalMoney(city),money);
+  }
+});

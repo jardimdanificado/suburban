@@ -359,7 +359,7 @@ export function characterMinute(city,c){
 export function characterMovement(city,dt=1/60){
   if(!playing(city))return;
   const c=controlledCitizen(city),s=city.characterGame;
-  if(!live(c)||c.custody||(c.unconsciousUntil||0)>city.minute||(c.surrenderedUntil||0)>city.minute||c.combatFlee?.status==='running')return;
+  if(!live(c)||c.custody||c.emergencyRelief||(c.unconsciousUntil||0)>city.minute||(c.surrenderedUntil||0)>city.minute||c.combatFlee?.status==='running')return;
   if(s.autonomous||s.intent?.kind!=='manual')return;
   const {x,y}=s.input,len=Math.hypot(x,y);if(!len)return;
   const dx=x/len,dy=y/len;

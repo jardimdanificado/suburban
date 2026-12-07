@@ -1,5 +1,5 @@
 // Short, local celebrations. Geometry and animation live outside simulation state.
-import {createCityEventPolishGeometries,cityEventTextLayout} from './city_event_effect_geometry.js?v=transport-label-font-1';
+import {createCityEventPolishGeometries,cityEventTextLayout} from './city_event_effect_geometry.js?v=event-sans-ofl-1';
 
 const CAPACITY=512,MAX_EFFECTS=24,TAU=Math.PI*2,ANIMATION_FPS=12,GRID=32,TURN=Math.PI/6;
 const PALETTE=[0xe2b34f,0xc7665b,0x649f84,0x668eaf,0xab7898,0xd68a4c];

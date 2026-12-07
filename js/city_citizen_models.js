@@ -56,6 +56,7 @@ export function citizenAnimation(c,moving=false,inWater=undefined){
   }
   const substance=activeSubstanceEffect(c);
   if(inWater!==undefined?inWater:c.swimming)return moving?'nadar':'boiar';
+  if(c.emergencyRelief)return 'sentado_no_banco';
   if(moving){
     if(c.deliveryId||c.forestryJob?.stage==='return'||c.carryLoad)return 'carregar';
     if(substance&&CITIZEN_MODEL_FRAMES[`droga_${substance}_andar`])return `droga_${substance}_andar`;

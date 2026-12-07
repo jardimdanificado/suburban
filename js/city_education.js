@@ -8,6 +8,7 @@ export const EDUCATION_RULES=Object.freeze({minimumAge:6,adultAge:18,startHour:8
 const VOCATIONAL_SKILLS=['agriculture','construction','maintenance','baking','commerce','logistics','medicine','artistic'];
 const rooms=b=>(b?.units||[]).filter(u=>u.roomType==='service'||u.roomType==='workspace');
 const school=b=>b?.type==='school'&&b.active&&!b.entity.destroyed;
+const pendingBill=b=>['awaiting-session','proposed','approved','executing','awaiting-sanction','awaiting-secretary-review','vetoed'].includes(b.status);
 export const isSchoolAge=(city,c)=>!!c&&!c.entity.destroyed&&city.society.age(c)>=EDUCATION_RULES.minimumAge&&!city.society.isAdult(c);
 
 /** Public schooling uses the existing paid staff, paths and room reservations. */
@@ -82,9 +83,21 @@ export class CityEducation{
       for(const b of candidates){if(city.findPath(c.entity,b.door)===null)continue;e.schoolId=b.id;counts.set(b.id,counts.get(b.id)+1);break;}
     }
     for(const b of schools)this.staffTeachers(b,counts.get(b.id)||0);
-    const missing=children.filter(c=>c.education.schoolId==null).length;
+    // A year takes one day for children, while real construction takes several.
+    // Reserve future school places before younger children reach enrollment age.
+    const younger=city.citizens.filter(c=>!c.entity.destroyed&&city.society.age(c)<EDUCATION_RULES.minimumAge).length;
+    const spare=schools.reduce((total,b)=>total+Math.max(0,this.nominalCapacity(b)-(counts.get(b.id)||0)),0);
+    const missing=children.filter(c=>c.education.schoolId==null).length+Math.max(0,younger-spare);
     if(!missing||city.mayorCampaign?.mode==='play'||city.development.projects.some(p=>p.type==='school'&&!p.cancelled&&p.status!=='completed'))return false;
-    city.politics.fundInitialWorksBudget();return !!city.politics.startPublicWork('school');
+    const council=city.politics.council,schoolBills=council.bills.filter(b=>b.type==='build'&&b.payload.buildingType==='school');
+    if(schoolBills.some(pendingBill))return false;
+    city.politics.fundInitialWorksBudget();if(city.politics.startPublicWork('school'))return true;
+    // Exhausting the executive allocation does not end the legislative route.
+    // The existing council process still decides and funds any school contract.
+    if(schoolBills.some(b=>city.minute-b.proposedAt<1440))return false;
+    const people=council.people(),partyId=city.society.citizen(city.economy.mayorId)?.political.partyId;
+    const author=people.find(c=>c.political.partyId===partyId)||people[0];
+    return !!(author&&council.propose(author,'build',{buildingType:'school'},`Escola pública: vagas para ${missing} crianças`));
   }
   teacherPaid(c,b){
     if(b?.type!=='school'||c.jobId!==b.id||c.task!=='work')return false;

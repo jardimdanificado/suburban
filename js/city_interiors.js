@@ -107,6 +107,7 @@ export function restoreInteriorJourney(city,location){
  location.path=route;delete location.travelRemaining;
 }
 export function advanceCitizenInterior(city,c,minutes=1){
+ if(c.emergencyRelief)return;
  const s=c.indoorLocation;if(!s?.path?.length)return;
  if(s.travelRemaining!=null){restoreInteriorJourney(city,s);if(s.travelRemaining!=null)return;}
  s.trail??=[Object.freeze({...s.position})];
@@ -157,6 +158,7 @@ export function outdoorCellReady(city,c,b,u,adjacent=false){
  c.action='Deslocando-se até a célula de atividade';return false;
 }
 export function syncCitizenInterior(city,c){
+ if(c.emergencyRelief)return true;
  if(c.task==='party-meeting'&&c.partyMeeting){
   const target=city.society.citizen(c.partyMeeting.targetId);
   if(!target||target.entity.destroyed||target.custody||city.minute>=c.partyMeeting.until||city.urgentNeed(c)){c.task=null;c.targetId=null;c.path=[];c.partyMeeting=null;return exit(city,c);}

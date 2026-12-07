@@ -2,7 +2,7 @@ import {activityRoomReady} from './city_interiors.js?v=citizen-access-1';
 import { inventoryFree } from './city_inventory.js';
 import { HOUSING_TYPES } from './city_housing.js?v=housing-reconcile-1';
 import {reducedCadence} from './city_fast_forward.js';
-export const SANITATION_RULES = { dirtPerUse: 6, freeCleaningInterval: 0, paidCleaningInterval: 180, privateCleaningInterval: 1440, bathroomCleaningLabor:12, fecesCleaningBaseLabor:8, fecesCleaningExtraLabor:4, cleaningPrice: 400, usePrice: 300, wastePerUse: 1, wasteToStone: 2 };
+export const SANITATION_RULES = { emergencyReliefMinutes:5, dirtPerUse: 6, freeCleaningInterval: 0, paidCleaningInterval: 180, privateCleaningInterval: 1440, bathroomCleaningLabor:12, fecesCleaningBaseLabor:8, fecesCleaningExtraLabor:4, cleaningPrice: 400, usePrice: 300, wastePerUse: 1, wasteToStone: 2 };
 const clamp = n => Math.max(0, Math.min(100, n));
 const facilityChoiceIndexes=new WeakMap();
 const sanitationStepCache=new WeakMap();
@@ -196,11 +196,25 @@ export class CitySanitation {
     this.city.economy.recordGoods('waste', 'lixo', amount, null, b.id);
   }
   emergencyRelief(c) {
+    if(c.emergencyRelief)return;
+    this.city.furniture?.release(c);
+    c.emergencyRelief={startedAt:this.city.minute,endsAt:this.city.minute+SANITATION_RULES.emergencyReliefMinutes};
+    c.toiletWaitingSince=null;c.toiletTargetId=null;c.trespassToiletFacilityId=null;c.servicePaid=null;c.targetId=null;c.path=[];
+    if(c.indoorLocation)c.indoorLocation.path=[];
+    c.task='emergency-relief';c.seated=true;c.action='Aliviando-se por falta de banheiro';
+  }
+  advanceEmergencyRelief(c) {
+    if(!c.emergencyRelief)return false;
+    if(this.city.minute<c.emergencyRelief.endsAt){
+      c.task='emergency-relief';c.path=[];c.seated=true;c.action='Aliviando-se por falta de banheiro';return true;
+    }
+    c.emergencyRelief=null;c.seated=false;c.furnitureUse=null;
     c.needs.toilet=clamp(c.needs.toilet+65);c.needs.hygiene=clamp(c.needs.hygiene-12);c.mood=Math.max(-25,(c.mood||0)-8);
     c.toiletWaitingSince=null;c.toiletTargetId=null;c.task=null;c.targetId=null;c.path=[];c.action='Aliviou-se por falta de banheiro';
     const place=this.depositFeces(c),inside=place.scope==='building';this.outdoorIncidents=(this.outdoorIncidents||0)+(!inside?1:0);
     this.disgustNearby(place,c);
     this.city.log(`${c.entity.properties.name} não conseguiu chegar ao banheiro e deixou fezes ${inside?'dentro de um prédio':'na via pública'}.`, 'sanitation', [c.id], {kind:'feces-incident',scope:place.scope,buildingId:place.buildingId??null,x:place.x,y:place.y});
+    return true;
   }
   depositFeces(c){
     const location=c.indoorLocation,b=location&&this.city.building(location.buildingId);

@@ -1,43 +1,26 @@
 // Small reusable props and pixel glyphs for world-space event reactions.
+import {CITY_EVENT_FONT_PIXEL as FONT_PIXEL,CITY_EVENT_FONT_GLYPHS as GLYPHS} from './city_event_effect_font.js?v=event-sans-ofl-1';
 function extrude(THREE,points,depth=.035){
   const shape=new THREE.Shape();shape.moveTo(...points[0]);for(const point of points.slice(1))shape.lineTo(...point);shape.closePath();
   const geometry=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:1});geometry.translate(0,0,-depth/2);return geometry;
 }
 
-// Original narrow 5x7 lettering, inspired by classic transport-game labels.
-// All glyphs share a baseline; punctuation keeps its own compact advance.
-const FONT_PIXEL=.032,GLYPHS={
-  '0':['01110','10001','10001','10001','10001','10001','01110'],
-  '1':['010','110','010','010','010','010','111'],
-  '2':['01110','10001','00001','00010','00100','01000','11111'],
-  '3':['11110','00001','00001','01110','00001','00001','11110'],
-  '4':['00010','00110','01010','10010','11111','00010','00010'],
-  '5':['11111','10000','10000','11110','00001','00001','11110'],
-  '6':['00110','01000','10000','11110','10001','10001','01110'],
-  '7':['11111','00001','00010','00100','01000','01000','01000'],
-  '8':['01110','10001','10001','01110','10001','10001','01110'],
-  '9':['01110','10001','10001','01111','00001','00010','01100'],
-  '-':['000','000','000','111','000','000','000'],
-  '.':['0','0','0','0','0','0','1'],
-  'Z':['11111','00001','00010','00100','01000','10000','11111'],
-  'z':['00000','00000','11111','00010','00100','01000','11111'],
-};
-
 export function cityEventTextLayout(text,size=1){
-  const chars=[...String(text)],width=char=>(GLYPHS[char]?.[0].length??0)*FONT_PIXEL;
-  const total=chars.reduce((sum,char)=>sum+width(char)+FONT_PIXEL,0)-FONT_PIXEL;
+  const chars=[...String(text)],width=char=>(GLYPHS[char]?.rows[0].length??0)*FONT_PIXEL;
+  // Reserve one pixel for the crisp drop shadow between glyphs.
+  const total=chars.reduce((sum,char)=>sum+width(char)+FONT_PIXEL,0);
   let cursor=-total/2;
   return chars.map(char=>{const offset=(cursor+width(char)/2)*size;cursor+=width(char)+FONT_PIXEL;return {char,offset};});
 }
 
-function glyphGeometry(THREE,rows){
+function glyphGeometry(THREE,{rows,shadow}){
   const positions=[],normals=[],colors=[],width=rows[0].length,height=rows.length;
   const quad=(x,y,z,tint)=>{
     const x0=(x-width/2)*FONT_PIXEL,x1=x0+FONT_PIXEL,y1=(height/2-y)*FONT_PIXEL,y0=y1-FONT_PIXEL;
     positions.push(x0,y0,z,x1,y0,z,x1,y1,z,x0,y0,z,x1,y1,z,x0,y1,z);
     for(let i=0;i<6;i++){normals.push(0,0,1);colors.push(tint,tint,tint);}
   };
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(rows[y][x]==='1')quad(x+1,y+1,-.008,.08);
+  for(let y=0;y<shadow.length;y++)for(let x=0;x<shadow[y].length;x++)if(shadow[y][x]==='1')quad(x,y,-.008,0);
   for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(rows[y][x]==='1')quad(x,y,0,1);
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));return geometry;

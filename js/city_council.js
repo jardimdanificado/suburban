@@ -271,7 +271,12 @@ export class CityCouncil {
       case'build':{if(bill.projectId){const project=city.development.projects.find(pr=>pr.id===bill.projectId);if(project?.status==='completed')break;wait=project?.cancelled?'Projeto cancelado; nova deliberação necessária':'Construção em andamento';break;}
         const type=bill.payload.buildingType;if(!city.buildingTypes[type]){wait='Tipo de obra indisponível';break;}
         if(type==='council_oversight_office'){const office=openPublicOffice(city,type);if(office)bill.officeBuildingId=office.id;else wait='Aguardando andar público disponível em um empresarial';break;}
-        if(type!=='farm'&&city.development.projects.filter(pr=>pr.accountId==='treasury'&&pr.service==='building'&&pr.type!=='farm'&&!pr.cancelled&&pr.status!=='completed').length>=3){wait='Aguardando capacidade de execução das obras públicas já contratadas';break;}
+        const publicProjects=city.development.projects.filter(pr=>pr.accountId==='treasury'&&pr.service==='building'&&pr.type!=='farm'&&!pr.cancelled&&pr.status!=='completed');
+        // Reserve one funded school slot before daily childhood growth leaves
+        // the waiting cohort without any years of classroom attendance.
+        const schoolSlot=type==='school'&&publicProjects.length===3&&!city.development.projects.some(pr=>pr.type==='school'&&!pr.cancelled&&pr.status!=='completed')&&
+          city.citizens.filter(c=>!c.entity.destroyed&&!city.society.isAdult(c)).length>city.buildings.filter(b=>b.type==='school'&&b.active&&!b.entity.destroyed).reduce((total,b)=>total+city.education.nominalCapacity(b),0);
+        if(type!=='farm'&&publicProjects.length>=3&&!schoolSlot){wait='Aguardando capacidade de execução das obras públicas já contratadas';break;}
         const crop=type==='farm'?(bill.payload.crop||'milho'):null,vertical=type==='farm'&&(bill.payload.vertical??preferVerticalFarm(city,crop))&&canFarmVertically(crop);
         const site=city.development.publicBuildingSite(type,vertical?{kind:'building'}:{});bill.landSearch={...city.development.publicLandReport};
         if(!site){
@@ -283,7 +288,7 @@ export class CityCouncil {
         const cost=!vertical&&['farm','quarry'].includes(type)?0:width*depth*floors*(2*city.economy.goods.pedra.price+city.currency.price(12000)*1.5);
         if(city.treasury<cost+site.purchasePrice+city.currency.price(20000)+needs.reserve){wait='Aguardando caixa para terreno e obra sem comprometer alimentação e operação dos serviços';break;}
         if(!city.development.acquirePublicSite(site)){wait='Aguardando compra negociada do terreno anunciado';break;}
-        const project=city.development.beginProject('treasury',lot.id,type,{floors,...(vertical?{kind:'building'}:{}),builderId:builder?.id??null,priority:basic.has(type)?95:10,crop,width,depth,rotation:site.rotation});if(!project){wait='Aguardando orçamento e condições de implantação';break;}bill.projectId=project.id;if(bill.agendaTermId){project.agendaTermId=bill.agendaTermId;project.promiseMetric=bill.promiseMetric;project.priority=Math.max(project.priority||0,95);}wait=project.status==='completed'?null:'Construção em andamento';break;}
+        const project=city.development.beginProject('treasury',lot.id,type,{floors,...(vertical?{kind:'building'}:{}),builderId:builder?.id??null,priority:basic.has(type)?95:type==='school'?90:10,crop,width,depth,rotation:site.rotation});if(!project){wait='Aguardando orçamento e condições de implantação';break;}bill.projectId=project.id;if(bill.agendaTermId){project.agendaTermId=bill.agendaTermId;project.promiseMetric=bill.promiseMetric;project.priority=Math.max(project.priority||0,95);}wait=project.status==='completed'?null:'Construção em andamento';break;}
       case'convict':{const crime=p.scandals.find(s=>s.id===bill.payload.caseId);if(!crime||!city.justice.referCorruption(crime)){bill.status='dismissed';bill.result='Denúncia indisponível para encaminhamento policial';return;}bill.result='Provas encaminhadas à polícia; o tribunal decidirá eventual condenação';break;}
       case'impeach':if(!p.impeach(bill.payload.targetId,bill.payload.caseId,bill.id)){bill.status='dismissed';bill.result='Provas, repercussão ou mandato não são mais válidos';return;}break;
     }

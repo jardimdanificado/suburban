@@ -1,5 +1,5 @@
 // Short, local visual reactions to completed simulation events. Never changes city state.
-import {createCityEventEffectField} from './city_event_effect_field.js?v=transport-label-font-1';
+import {createCityEventEffectField} from './city_event_effect_field.js?v=event-sans-ofl-1';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 
 const MAX_EVENTS_PER_FRAME=128,MAX_CUES_PER_FRAME=8,MAX_EVENT_AGE=60;

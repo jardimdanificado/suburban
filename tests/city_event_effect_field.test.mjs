@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCityEventEffectField} from '../js/city_event_effect_field.js';
+import {cityEventTextLayout} from '../js/city_event_effect_geometry.js';
 
 // Record the public Three.js transform/material boundary. Geometry tessellation
 // belongs to Three.js; these tests exercise event lifetime, poses and ownership.
@@ -101,6 +102,38 @@ function assertFinitePoses(group,label){
     }
   }
 }
+
+test('floating labels keep bold eight-pixel bitmaps, a generated shadow and tabular digit spacing',()=>{
+  const {field,group}=fixture(),pixel=.032;
+  function bitmap(char,width,shadow=false){
+    const geometry=group.children.find(mesh=>mesh.name===`event-glyph-${char}`).geometry;
+    const position=geometry.getAttribute('position'),color=geometry.getAttribute('color');
+    const rows=Array.from({length:shadow?9:8},()=>Array(width+(shadow?1:0)).fill('0'));
+    for(let i=0;i<position.count;i+=6)if(color.getX(i)===(shadow?0:1)){
+      const x=Math.round(position.getX(i)/pixel+width/2),y=Math.round(4-position.getY(i+2)/pixel);
+      assert(x>=0&&x<rows[0].length&&y>=0&&y<rows.length,'pixel must keep its source grid position');
+      rows[y][x]='1';
+    }
+    return rows.map(row=>row.join(''));
+  }
+  const zero=bitmap('0',6);
+  assert.equal(zero[0],zero[1],'the rounded top retains its bold two-pixel weight');
+  assert(zero.slice(2,6).every(row=>row.startsWith('11')&&row.endsWith('11')),'both vertical strokes stay two pixels wide');
+  assert(bitmap('z',6).slice(0,2).every(row=>!row.includes('1')),'lowercase z shares the baseline below the uppercase cap');
+  assert(bitmap('Z',7)[0].includes('1'),'uppercase Z reaches the cap height');
+  for(const char of '0123456789-.Zz'){
+    const width=char==='Z'?7:char==='-'?4:char==='.'?3:6,ink=bitmap(char,width);
+    const expected=Array.from({length:9},()=>Array(width+1).fill('0'));
+    for(let y=0;y<8;y++)for(let x=0;x<width;x++)if(ink[y][x]==='1'&&ink[y+1]?.[x+1]!=='1')expected[y+1][x+1]='1';
+    assert.deepEqual(bitmap(char,width,true),expected.map(row=>row.join('')),`${char} shadow is generated one pixel down and right`);
+  }
+  const digits=cityEventTextLayout('0123456789');
+  for(let i=1;i<digits.length;i++)assert(Math.abs(digits[i].offset-digits[i-1].offset-7*pixel)<1e-10,'normal digits advance seven source pixels');
+  const punctuation=cityEventTextLayout('-0.');
+  assert(Math.abs(punctuation[1].offset-punctuation[0].offset-6*pixel)<1e-10);
+  assert(Math.abs(punctuation[2].offset-punctuation[1].offset-5.5*pixel)<1e-10);
+  field.dispose();
+});
 
 test('every local effect renders finite poses and releases all particles after its full lifetime',()=>{
   const {field,group}=fixture();

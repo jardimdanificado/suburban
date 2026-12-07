@@ -8,7 +8,8 @@ test('a resident can resume life after waiting for an unavailable toilet, at a r
  city.sanitation.choose=()=>false;const hygiene=c.needs.hygiene,mood=c.mood||0;
  city.chooseTask(c);assert.equal(c.action,'Aguardando banheiro acessível');assert.equal(c.needs.toilet,2);
  city.minute+=29;city.chooseTask(c);assert.equal(c.needs.toilet,2);
- city.minute++;city.chooseTask(c);assert.equal(c.needs.toilet,67);assert.equal(c.needs.hygiene,hygiene-12);assert.equal(c.mood,mood-8);assert.equal(city.sanitation.outdoorIncidents,1);assert.equal(city.urgentNeed(c),undefined);
+ city.minute++;city.chooseTask(c);assert.equal(c.task,'emergency-relief');assert.equal(c.seated,true);assert.equal(c.needs.toilet,2);assert.equal(city.sanitation.outdoorIncidents||0,0);
+ city.minute+=5;city.performTask(c);assert.equal(c.needs.toilet,67);assert.equal(c.needs.hygiene,hygiene-12);assert.equal(c.mood,mood-8);assert.equal(city.sanitation.outdoorIncidents,1);assert.equal(city.urgentNeed(c),undefined);
  city.chooseTask(c);assert.notEqual(c.action,'Aguardando banheiro acessível');
 });
 

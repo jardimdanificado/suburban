@@ -1231,6 +1231,7 @@ export class CitySimulation {
   }
 
   chooseTask(c, urgent=this.urgentNeed(c)) {
+    if(this.sanitation.advanceEmergencyRelief(c))return;
     if(c.worldBoatCrew||c.fishingJob?.cancelled&&c.boatClass)return;
     const n = c.needs,profile=this._citizenLoopProfile,measure=profile&&((name,work)=>{const started=performance.now(),result=work();profile[`${name}Ms`]=(profile[`${name}Ms`]||0)+performance.now()-started;return result;});
     const home = this.building(this.units.get(c.homeUnitId)?.buildingId);
@@ -1386,6 +1387,7 @@ export class CitySimulation {
     if (task === 'energy'&&home) n.energy = clamp(n.energy + 0.1);
   }
   performTask(c) {
+    if(this.sanitation.advanceEmergencyRelief(c))return;
     if(c.task==='forage'||c.task==='forage-sale'){this.nature.perform(c);return;}
     if(c.task==='work-wait'){if(!c.seatId&&!syncCitizenInterior(this,c))return;this.furniture.advanceWait(c);return;}
     if(c.task==='market-vending'){
@@ -1797,6 +1799,7 @@ export class CitySimulation {
       if(c.custody){const jail=this.building(c.custody.jailId);if(jail?.active&&!jail.entity.destroyed){this.justice.servePrisoner(c,jail);this.supplies.useCarried(c);}}
       let died=false;if(citizenDetail)measureCitizen('lifeMinute',()=>{died=this.life.minute(c,elapsed);});else died=this.life.minute(c,elapsed);if(died){invalidateActivitySearch(this);continue;}
       this.justice.updateInjuries(c);
+      if(this.sanitation.advanceEmergencyRelief(c))continue;
       if(c.custodyWaterDelivery){if(c.indoorLocation&&!syncCitizenInterior(this,c))continue;this.justice.updateCustodyWaterDelivery(c);continue;}
       if(c.funeralBodyId){if(c.skybridgeTransit)this.finishSkybridgeTransit(c);if(c.skybridgeTransit){this.justice.updateFuneralWorker(c);continue;}if(c.indoorLocation&&!c.funeralInterior&&!syncCitizenInterior(this,c))continue;this.justice.updateFuneralWorker(c);continue;}
       if(c.custodyEscort){if(c.indoorLocation&&!syncCitizenInterior(this,c))continue;this.justice.updateCustodyEscort(c);continue;}

@@ -6,6 +6,8 @@ import {INDUSTRIAL_BUSINESSES,officeFloors,rentOffice,rentAvailableIndustry,indu
 import {productionPlan,investProductionPlan} from '../js/city_production_planner.js';
 import {advanceCitizenInterior} from '../js/city_interiors.js';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
+import {setEconomicPolicy} from '../js/city_economic_policies.js';
+import {fundDevelopmentStartup} from '../js/city_development_incentives.js';
 
 function fixture({tower=true}={}){
  const city=setup({starter:true,funded:true,population:64});
@@ -45,6 +47,32 @@ test('industrial tenants pay actual daily rent, preserve leases in state transfe
  for(let i=0;i<3;i++){city.minute+=1440;collectOfficeRents(city);}
  assert.equal(firm.officeLease.status,'ended');assert(!firm.active);assert.equal(officeFloors(city,tower)[firm.officeFloor].tenantId,null);
  assert.equal(totalMoney(city),total);
+});
+
+test('startup incentives match the full industrial contribution before paying the grant once',()=>{
+ const {city,tower,a}=fixture(),capital=city.currency.price(600000),money=totalMoney(city),before=a.balance;
+ setEconomicPolicy(city,'industryIncentive',.05);setEconomicPolicy(city,'startupCapitalMatch',.25);setEconomicPolicy(city,'developmentSpendingShare',.6);
+ const firm=rentOffice(city,tower.id,0,'cycle_assembler',a.id);assert(firm);
+ const grant=firm.developmentStartupGrant,expected=Math.floor(capital*.05*.25*2);
+ assert.equal(firm.developmentInitialCapital,capital);assert.equal(before-a.balance,capital+firm.officeLease.rent);
+ assert.equal(grant?.amount,expected);assert.equal(firm.balance,capital+expected);
+ const balance=firm.balance,spent=city.politics.developmentPrograms.totalSpent;
+ assert.equal(fundDevelopmentStartup(city,firm,{invested:capital}),0);assert.equal(firm.balance,balance);
+ assert.equal(city.politics.developmentPrograms.totalSpent,spent);assert.equal(city.politics.developmentPrograms.startups,1);
+ assert.equal(totalMoney(city),money);assert.equal(totalMoney(city),city.currency.netIssued());
+});
+
+test('invalid requested capital falls back safely and explicit zero never creates an investment or grant',()=>{
+ const {city,a}=fixture(),total=totalMoney(city);
+ for(const [type,capital]of [['weaving',NaN],['furniture',Infinity],['ropeworks',-1],['paper_mill',12.5],['mast_factory',Number.MAX_SAFE_INTEGER+1]]){
+  const firm=ensureBusiness(city,type,{budget:0,worker:false}),before=a.balance;firm.municipal=false;
+  city.economy.activateBusiness(firm,a,null,true,{capital});
+  assert.equal(firm.developmentInitialCapital,city.currency.price(20000));assert.equal(before-a.balance,city.currency.price(20000));
+ }
+ const firm=ensureBusiness(city,'tailor',{budget:0,worker:false}),before=a.balance;firm.municipal=false;
+ city.economy.activateBusiness(firm,a,null,true,{capital:0});
+ assert.equal(firm.developmentInitialCapital,0);assert.equal(firm.balance,0);assert.equal(a.balance,before);assert.equal(firm.developmentStartupGrant,undefined);
+ assert.equal(totalMoney(city),total);assert.equal(totalMoney(city),city.currency.netIssued());
 });
 
 test('two upstairs factories receive paid inputs and turn fibers into cloth and furniture',()=>{
