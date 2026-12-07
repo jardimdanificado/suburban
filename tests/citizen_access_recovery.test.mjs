@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advanceCitizenInterior,timeInteriorJourney} from '../js/city_interiors.js';
+import {advanceCitizenInterior,syncCitizenInterior,timeInteriorJourney} from '../js/city_interiors.js';
+import {interiorRoute,interiorUsePoint} from '../js/city_interior_layout.js';
+import {CityStateGraph} from '../js/city_state.js';
 import {bodyMovementSpeedFactor} from '../js/city_body_metrics.js?v=body-morph-4';
 import {injuryMovementFactor} from '../js/city_injury_effects.js';
 import {CityVoting} from '../js/city_voting.js';
@@ -58,6 +60,61 @@ test('a legacy timed interior save rebuilds a real route without jumping to the 
  advanceCitizenInterior({minute:1,building:id=>id==='b'?b:undefined},c,.01);
  assert.equal(c.indoorLocation.travelRemaining,undefined);assert.ok(c.indoorLocation.path.length>1);
  assert.ok(Math.hypot(c.entity.x-position.x,c.entity.y-position.y,c.indoorLocation.position.z)<.02);assert.equal(c.indoorLocation.unitId,undefined);
+});
+
+function disconnectedLegacyJourney(){
+ const city=setup({starter:true,population:8}),building=city.townhall(),room=building.units.find(u=>u.x===1&&u.y===0&&u.z===1);
+ const door={...building.door,z:0},target=interiorUsePoint(building,room,'workspace'),itinerary=interiorRoute(building,door,target);
+ assert(itinerary?.length,'the saved destination has a validated entrance itinerary');
+ const position={x:building.entity.x+.16601957715883,y:building.entity.y+2.44466014094705,z:0};
+ assert.equal(interiorRoute(building,position,target),null,'the saved point selects a disconnected walk component');
+ assert.equal(interiorRoute(building,target,door),null,'the furniture use point also needs its walked entrance itinerary to exit');
+ let previous=door,onItinerary=false;
+ for(const next of itinerary){
+  const dx=next.x-previous.x,dy=next.y-previous.y,dz=next.z-previous.z,length=dx*dx+dy*dy+dz*dz;
+  const t=length?Math.max(0,Math.min(1,((position.x-previous.x)*dx+(position.y-previous.y)*dy+(position.z-previous.z)*dz)/length)):0;
+  if(Math.hypot(position.x-previous.x-dx*t,position.y-previous.y-dy*t,position.z-previous.z-dz*t)<1e-8)onItinerary=true;
+  previous=next;
+ }
+ assert(onItinerary,'the saved position lies on the validated original route');
+ const c={id:9999,entity:{x:position.x,y:position.y},task:'work',targetId:building.id,path:[],indoorLocation:{buildingId:building.id,position:{...position},path:[target],travelRemaining:1,targetUnitId:room.id,targetRoomType:'workspace',roomType:'circulation',phase:'walking'}};
+ return {city,building,room,door,target,position,c};
+}
+function walkLegacyJourney(city,c,finished){
+ const minutes=.05/(bodyMovementSpeedFactor(c)*injuryMovementFactor(c));let steps=0;
+ while(!finished()&&steps++<2000){
+  const before={...c.indoorLocation.position};advanceCitizenInterior(city,c,minutes);
+  const after=c.indoorLocation?.position||{x:c.entity.x,y:c.entity.y,z:0};
+  assert(Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z)<=.050001,'restored movement stays within walking speed');
+ }
+ assert(finished(),'the restored itinerary finishes without remaining stuck');
+}
+test('a legacy arrival resumes from its validated segment and retains a usable exit itinerary',()=>{
+ const {city,building,room,door,target,position,c:saved}=disconnectedLegacyJourney();
+ const {c}=new CityStateGraph().apply(new CityStateGraph().encode({city,c:saved}));
+ assert.equal(c.indoorLocation.travelRemaining,1,'the graph snapshot preserves the legacy timer before recovery');
+ assert.notEqual(c.indoorLocation,saved.indoorLocation);
+ advanceCitizenInterior(city,c,.01);
+ assert.equal(c.indoorLocation.travelRemaining,undefined,'a disconnected nearest node must not retain the old timer forever');
+ assert(Math.hypot(c.entity.x-position.x,c.entity.y-position.y,c.indoorLocation.position.z)<=.02,'restoring does not jump to a graph node');
+ assert.notEqual(c.indoorLocation.unitId,room.id);
+ walkLegacyJourney(city,c,()=>c.indoorLocation?.unitId===room.id);
+ assert.deepEqual(c.indoorLocation.position,target);
+ c.task='walk';c.targetId=null;c.path=[{x:door.x+1,y:door.y}];
+ assert.equal(syncCitizenInterior(city,c),false);assert(c.indoorLocation.exiting);
+ walkLegacyJourney(city,c,()=>!c.indoorLocation);
+ assert(Math.hypot(c.entity.x-building.door.x,c.entity.y-building.door.y)<1e-8,'the resident reaches the real exterior door');
+});
+test('a legacy exit without a saved trail retraces the validated entrance itinerary',()=>{
+ const {city,building,door,target,c}=disconnectedLegacyJourney();
+ Object.assign(c.entity,{x:target.x,y:target.y});
+ Object.assign(c.indoorLocation,{position:{...target},path:[door],exiting:true,phase:'leaving',targetUnitId:null,targetRoomType:null});
+ assert.equal(c.indoorLocation.trail,undefined);
+ advanceCitizenInterior(city,c,.01);
+ assert.equal(c.indoorLocation.travelRemaining,undefined,'an old exit recovers even when direct route reconstruction fails');
+ assert(Math.hypot(c.entity.x-target.x,c.entity.y-target.y,c.indoorLocation.position.z-target.z)<=.02,'exit recovery does not teleport');
+ walkLegacyJourney(city,c,()=>!c.indoorLocation);
+ assert(Math.hypot(c.entity.x-building.door.x,c.entity.y-building.door.y)<1e-8,'the old exit ends at the physical doorway');
 });
 
 test('unfinished sleep does not cancel an awake, rested voter on the next simulation minute',()=>{

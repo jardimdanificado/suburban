@@ -150,7 +150,7 @@ test('seeded party and municipal generation produces new families and valid symb
  const seenArrangements=new Set();
  for(const kind of ['party','municipal']){
   const city=cityRng(301),families=new Set();
-  for(let index=0;index<240;index++){
+  for(let index=0;index<480;index++){
    const flag=kind==='party'?makePartyFlag(city,index,[],{name:'União',short:'UNI',number:17,slogan:'Cidade para todos'}):makeMunicipalFlag(city,{name:'Nova Aurora',slogan:'Cidade para todos'});
    const family=FLAG_PATTERN_COLLECTIONS.find(collection=>collection.patterns.some(pattern=>pattern.id===flag.backgroundStyle));
    if(family)families.add(family.id);

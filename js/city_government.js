@@ -25,7 +25,7 @@ import {seedPartyCaps,issuePartyCap,returnPartyCap} from './city_party_caps.js?v
 import { seatBounds, scandalEligible, criticalApproval, organizeScheme, investigateCases } from './city_political_institutions.js';
 import { CityPolitics, POLITICAL_PLATFORMS, POLITICS_RULES } from './city_politics.js?v=needs-recovery-1';
 import { TAX_CATEGORIES, MINIMUM_WAGE_TAX_RATE, MINIMUM_BUSINESS_TAX_RATE } from './city_sales_tax.js';
-import { makePartyFlag, makeMergedPartyFlag, upgradePartyFlagPalette, makeMunicipalFlag, mutateMunicipalFlag, compactPartySlogan, COUNCIL_INSTITUTIONAL_FLAG } from './city_party_flags.js';
+import { makePartyFlag, makeMergedPartyFlag, upgradePartyFlagPalette, makeMunicipalFlag, mutateMunicipalFlag, compactPartySlogan, fitFlagTextLayout, COUNCIL_INSTITUTIONAL_FLAG } from './city_party_flags.js';
 import { CityCouncil } from './city_council.js?v=council-mandate-snapshot-2';
 import { CityCampaigns } from './city_campaigns.js?v=planted-rally-flags-1';
 import {gerarSloganPartidario} from './gerador_frases.js?v=economic-flow-7';
@@ -43,6 +43,24 @@ export const PARTY_FAMILIES=[[-1,.2,.35],[-.65,.3,.2],[-.4,.65,1],[-.2,.3,.45],[
 const PARTY_FAMILY_ORDER=[2,20,4,21,19,0,7,8,14,9,3,11,17,1,18,12,16,6,15,10,5,13];
 const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
 const partyRelationIndexes=new WeakMap();
+const authoredFlagText=text=>text.kind==='custom'||text.source===null;
+function municipalFlagTexts(flag,identity){
+  return Object.freeze((flag.texts||[]).map(text=>{
+    if(authoredFlagText(text))return Object.freeze({...text});
+    const source=text.source??(text.kind==='phrase'?'slogan':['name','word','number','name-number'].includes(text.kind)?'name':null);
+    const value=source==='slogan'?compactPartySlogan(identity.slogan):['name','number'].includes(source)?identity.name:String(text.value||'');
+    return Object.freeze({...text,value});
+  }));
+}
+function partyFlagTexts(flag,party){
+  const seen=new Set();
+  return Object.freeze(flag.texts.flatMap(text=>{
+    if(authoredFlagText(text))return [Object.freeze({...text})];
+    const value=text.source==='number'||text.kind==='number'?String(party.number??''):text.kind==='name-number'?`${party.short||party.name} ${party.number??''}`.trim():text.source==='name'||['name','word'].includes(text.kind)?party.short||party.name:text.source==='slogan'||text.kind==='phrase'?compactPartySlogan(party.slogan)||String(party.short||party.name):String(text.value||'');
+    const key=value.trim().toLocaleLowerCase('pt-BR');if(!key||seen.has(key))return [];seen.add(key);
+    return [Object.freeze({...text,value})];
+  }));
+}
 export class CityGovernment extends CityPolitics {
   constructor(city){super(city);this.termNumber=0;this.parties=[];this.nextPartyId=1;this.partyRelations=[];this.partyRelationInteractions=[];this.policy={entrepreneurCandidates:true,dailyPrivatizationLimit:7,termDays:12,campaignDays:3,partyLimit:8,mayorCandidateLimit:3,reelectionLimit:1,minimumWage:5,pollMinRate:5,pollMaxRate:20,businessTax:MINIMUM_BUSINESS_TAX_RATE,salesTaxes:Object.fromEntries(Object.entries(TAX_CATEGORIES).map(([category,spec])=>[category,spec.rate])),importTaxes:{},exportTaxes:{},policeStaffing:6,infrastructurePriority:'traffic',councilBudget:9600,mayorBudget:3000,councilRate:5,partyFund:80000,worksBudget:0,worksBudgetTarget:city.currency.price(5000000),mayorElectionSystem:'direct',transportPolicy:'balanced',secretaryElectionModes:Object.fromEntries(SECRETARIATS.map(o=>[o.id,'appointed']))};this.secretaries=[];city.taxRate=Math.max(MINIMUM_WAGE_TAX_RATE,city.taxRate||0);city.accounts.set('works-budget',{name:'Orçamento municipal de obras',balance:0,totalRevenue:0,totalExpenses:0});this.termRules=Object.freeze({termMinutes:POLITICS_RULES.termMinutes,campaignMinutes:POLITICS_RULES.campaignMinutes});this.council=new CityCouncil(city);this.mandates=new CityMandates(city);this.campaigns=new CityCampaigns(city);this.research=new CityResearch(city);this.organization=new CityPartyOrganization(city);this.standing=new CityPoliticalStanding(city);this.voting=new CityVoting(city);this.agenda=new CityGovernmentAgenda(city);this.corruption=[];this.scandals=[];this.nextCaseId=1;this.lastDaily=null;this.viceMayorId=null;this.vetoes=[];this.lowApprovalSince=null;this.suspendedExecutive=null;this.ensureMunicipalIdentity();}
   partyAccount(party){return partyAccount(this,party);}
@@ -51,7 +69,7 @@ export class CityGovernment extends CityPolitics {
   executePlayerAction(kind,targetId=null,options={}){if(this.city.mayorCampaign?.mode==='play')return this.city.fail('Use as ordens do modo prefeito. Intervenções do observador estão desativadas.');return (this.interventions??=new CityInterventions(this.city)).dispatch(kind,targetId,options);}
   intervene(kind,targetId=null,options={}){return this.executePlayerAction(kind,targetId,options);}
   getResearch(){return this.research??=new CityResearch(this.city);}
-  ensureMunicipalIdentity(){const city=this.city;city.municipalIdentity??={name:city.life.cityName(),slogan:'',flag:null,history:[],foundedAt:city.minute};const identity=city.municipalIdentity;identity.name=String(identity.name||city.life.cityName());identity.slogan=String(identity.slogan||'');identity.history??=[];identity.foundedAt??=city.minute;if(!identity.flag)identity.flag=makeMunicipalFlag(city,identity);else{const hasApprovedFlagChange=identity.history.some(row=>row.type==='cityFlag'),weak=!identity.flag.layoutId||!(identity.flag.emblems||[]).length||!identity.flag.backgroundStyle||identity.flag.backgroundStyle==='solid';identity.flag=weak&&!hasApprovedFlagChange?makeMunicipalFlag(city,identity):upgradePartyFlagPalette(city,identity.flag);identity.flag=Object.freeze({...identity.flag,texts:Object.freeze((identity.flag.texts||[]).map(text=>Object.freeze({...text,value:text.kind==='phrase'?compactPartySlogan(identity.slogan):['name','number','name-number'].includes(text.kind)?identity.name:text.value})))});}return identity;}
+  ensureMunicipalIdentity(){const city=this.city;city.municipalIdentity??={name:city.life.cityName(),slogan:'',flag:null,history:[],foundedAt:city.minute};const identity=city.municipalIdentity;identity.name=String(identity.name||city.life.cityName());identity.slogan=String(identity.slogan||'');identity.history??=[];identity.foundedAt??=city.minute;if(!identity.flag)identity.flag=makeMunicipalFlag(city,identity);else{const hasApprovedFlagChange=identity.history.some(row=>row.type==='cityFlag'),weak=!identity.flag.layoutId||!(identity.flag.emblems||[]).length||!identity.flag.backgroundStyle||identity.flag.backgroundStyle==='solid';identity.flag=weak&&!hasApprovedFlagChange?makeMunicipalFlag(city,identity):upgradePartyFlagPalette(city,identity.flag);}identity.flag=fitFlagTextLayout(Object.freeze({...identity.flag,texts:municipalFlagTexts(identity.flag,identity)}));return identity;}
   ensureSecretariatState(){ensureExecutiveRules(this);this.policy??={};this.policy.mayorElectionSystem=['direct','indirect'].includes(this.policy.mayorElectionSystem)?this.policy.mayorElectionSystem:'direct';this.policy.secretaryElectionModes??={};if(!Object.hasOwn(TRANSPORT_POLICIES,this.policy.transportPolicy))this.policy.transportPolicy='balanced';for(const office of SECRETARIATS)if(!['appointed','council','direct'].includes(this.policy.secretaryElectionModes[office.id]))this.policy.secretaryElectionModes[office.id]='appointed';this.secretaries??=[];}
   secretaryCandidates(office,excludeIds=new Set(),candidatePool=null){const city=this.city,exclude=new Set([city.economy.mayorId,this.viceMayorId,...this.council.members.map(m=>m.citizenId),...excludeIds]),eligible=candidatePool||city.citizens.filter(c=>!c.entity.destroyed&&this.eligible(c)&&!c.secretaryOffice);return eligible.filter(c=>!exclude.has(c.id)&&!(c.political?.blockedUntilTerm>this.termNumber)).map(c=>({citizenId:c.id,name:c.entity.properties.name,partyId:c.political.partyId,skill:secretarySkillScore(c,office)})).sort((a,b)=>b.skill-a.skill||a.citizenId-b.citizenId).slice(0,12);}
   secretaryChoiceScore(voter,candidateId,office){const candidate=this.city.society.citizen(candidateId);if(!candidate)return -Infinity;const voterProfile=ideologicalProfile(voter),candidateProfile=ideologicalProfile(candidate),relation=this.city.relationships.view(voter,candidate),officeSkill=secretarySkillScore(candidate,office);return officeSkill*.22-(Math.abs(voterProfile.liberty-candidateProfile.liberty)+Math.abs(voterProfile.economy-candidateProfile.economy))*.8+(relation?.trust||0)*.08+(candidate.political.partyId===voter.political.partyId?3:0)+(candidate.traits?.honesty??.5)*3;}
@@ -80,7 +98,7 @@ export class CityGovernment extends CityPolitics {
       if(party.number!=null)used.add(party.number);
       party.ballotLabel=`${party.number??'—'} · ${party.short}`;
       if(previous!==party.number&&party.flag?.texts?.length){
-        const texts=party.flag.texts.map(text=>Object.freeze({...text,value:text.kind==='number'?String(party.number??''):text.kind==='name-number'?`${party.short||party.name} ${party.number??''}`.trim():text.value}));
+        const texts=party.flag.texts.map(text=>Object.freeze({...text,value:authoredFlagText(text)?text.value:text.source==='number'||text.kind==='number'?String(party.number??''):text.kind==='name-number'?`${party.short||party.name} ${party.number??''}`.trim():text.value}));
         party.flag=Object.freeze({...party.flag,texts:Object.freeze(texts)});
       }
     }
@@ -215,7 +233,7 @@ export class CityGovernment extends CityPolitics {
     for(const party of this.parties){
       delete party.slogan;delete party.sloganVersion;
       if(!party.flag?.layoutId)party.flag=makePartyFlag(this.city,party.id-1,party.founderIds?.map(id=>this.city.society.citizen(id))||[],party);else party.flag=upgradePartyFlagPalette(this.city,party.flag);
-      if(party.flag?.texts?.length){const texts=party.flag.texts.map(text=>Object.freeze({...text,value:text.kind==='number'?String(party.number??''):text.kind==='name-number'?`${party.short||party.name} ${party.number??''}`.trim():text.kind==='name'?party.short||party.name:text.kind==='phrase'?String(party.short||party.name):text.value}));party.flag=Object.freeze({...party.flag,texts:Object.freeze(texts)});}
+      if(party.flag?.texts?.length)party.flag=fitFlagTextLayout(Object.freeze({...party.flag,texts:partyFlagTexts(party.flag,party)}));
     }
     for(const citizen of this.city.citizens){const campaign=citizen.campaign,party=campaign&&this.party(campaign.partyId);if(!party)continue;campaign.partyFlag=party.flag;campaign.speechColor=party.flag.background;if(campaign.flag)campaign.flag=party.flag;}
     for(const citizen of this.city.citizens){const presence=citizen.campaignPresence,party=presence&&this.party(presence.partyId);if(party)presence.partyFlag=party.flag;}

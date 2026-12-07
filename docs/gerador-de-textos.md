@@ -50,15 +50,22 @@ O objeto guarda artigo e gênero para concordar com o particípio. Cenas sem
 objeto direto preservam sua regência no complemento, como `cuidar do jardim`.
 O metadado `falante` autoriza atribuição de fala a pessoas e instituições.
 
-O banco contém 3.792 cenas, 80 contextos em 16 temas, 166 sujeitos, 550 objetos
-e 125 verbos. São 876 palavras distintas nas cenas. O catálogo recebeu 298
+O banco contém 6.060 cenas, 112 contextos em 16 temas, 256 sujeitos, 823 objetos
+e 171 verbos. São 1.304 palavras distintas nas cenas. O catálogo recebeu 489
 entradas explícitas de uso cotidiano que faltavam na lista original,
 incluindo flexões. Os testes conferem essas palavras contra o catálogo.
 
 Os contextos incluem eleições, transparência, drenagem, acessibilidade,
 contratação, finanças, construção, apoio familiar, padaria, reabilitação,
 navegação, música, perícia, fauna, tecelagem, natação e correspondência.
-Cada tema reúne cinco contextos com participantes e ações compatíveis.
+Também abrangem ouvidoria, planejamento territorial, iluminação, poda,
+marcenaria, segurança do trabalho, crédito comunitário, mudança,
+impermeabilização, primeira infância, memória familiar, culinária regional,
+beneficiamento de frutas, odontologia, farmácia, terminais, ferrovia, cinema,
+preservação de acervos, bombeiros, defesa civil, compostagem, meteorologia,
+prevenção do tabagismo, descarte seguro, sapataria, estamparia, jogos de mesa,
+atletismo, lavanderia e cuidados com animais domésticos.
+Cada tema reúne sete contextos com participantes e ações compatíveis.
 
 ## Continuidade e naturalidade
 

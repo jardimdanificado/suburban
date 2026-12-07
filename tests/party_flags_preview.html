@@ -13,9 +13,10 @@
 </style>
 <main>
  <h1>Galeria de bandeiras</h1>
- <p>32 novos fundos e novas composições de símbolos, com o mesmo desenho usado pela cidade e pelos partidos.</p>
+ <p>Fundos, símbolos e textos com o mesmo desenho usado pela cidade e pelos partidos.</p>
  <div class="controls">
   <label>Paleta <select id="palette"><option value="0">Marinho e dourado</option><option value="1">Verde e creme</option><option value="2">Vermelho e branco</option></select></label>
+  <label>Resolução <select id="resolution"><option value="240">240 × 152</option><option value="120">120 × 76</option><option value="60">60 × 38</option></select></label>
   <label>Semente <input id="seed" type="number" value="1337" style="width:90px"></label>
   <button id="generate">Gerar outra série</button>
   <label><input id="symbols" type="checkbox"> Símbolos sobre os fundos</label>
@@ -33,8 +34,8 @@ function render(){
   gallery.replaceChildren();const seed=Number(document.querySelector('#seed').value)||0,city=rng(seed),colors=palettes[Number(document.querySelector('#palette').value)];let checked=0;
   const section=title=>{const h=document.createElement('h2'),grid=document.createElement('div');h.textContent=title;grid.className='grid';gallery.append(h,grid);return grid;};
   const card=(grid,flag,label)=>{
-   const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');canvas.width=240;canvas.height=152;caption.textContent=label;
-   const paint=()=>drawPartyFlag(canvas.getContext('2d',{willReadFrequently:true}),flag,0,0,240,152,paint);paint();figure.append(canvas,caption);grid.append(figure);
+   const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');canvas.width=Number(document.querySelector('#resolution').value);canvas.height=Math.round(canvas.width*76/120);caption.textContent=label;
+   const paint=()=>drawPartyFlag(canvas.getContext('2d',{willReadFrequently:true}),flag,0,0,canvas.width,canvas.height,paint);paint();figure.append(canvas,caption);grid.append(figure);
   };
   for(const collection of FLAG_PATTERN_COLLECTIONS){
    const grid=section(collection.label);
@@ -49,10 +50,26 @@ function render(){
   }
   const grid=section('Composições geradas: partidos e municípios');
   for(let i=0;i<16;i++){const flag=i%2?makeMunicipalFlag(city,{name:'Nova Aurora',slogan:'Cidade para todos'}):makePartyFlag(city,i,[],{name:'União Popular',short:'UP',number:17,slogan:'Cidade para todos'});card(grid,flag,`${i%2?'Município':'Partido'} · ${flag.layoutName}`);}
+  const reading=section('Leitura: contraste, frases completas e áreas reservadas');
+  const samples=[
+   {label:'Cor escolhida igual ao fundo',style:'solid',palette:['#153052','#f2d580','#153052','#4d946c'],value:'NOVA AURORA'},
+   {label:'Fundo claro',style:'solid',palette:['#f5e9bf','#164b43','#ffffdd','#164b43'],value:'CIDADE PARA TODOS'},
+   {label:'Xadrez com faixa de leitura',style:'checkerboard-6',palette:['#ffffff','#000000','#aabbcc','#4d946c'],value:'SAÚDE E EDUCAÇÃO'},
+   {label:'Frase completa em duas linhas',style:'tricolor-diagonal',palette:colors,value:'Por uma cidade com saúde e educação para todos'},
+   {label:'Nome municipal comprido',style:'stripes-vertical-3',palette:colors,value:'São Francisco das Águas Claras'},
+   {label:'Texto lateral com espaço próprio',style:'tricolor-vertical',palette:colors,value:'UNIÃO POPULAR',vertical:true},
+   {label:'Faixa sobre ondas',style:'wave-band-double',palette:colors,value:'CUIDAR DA NOSSA CIDADE'},
+   {label:'Número reconhecível',style:'stars-circle',palette:colors,value:'17'}
+  ];
+  for(const sample of samples){
+   const palette=sample.palette,box=sample.vertical?{x:.06,y:.12,w:.15,h:.76,rotation:-Math.PI/2}:{x:.06,y:.65,w:.88,h:.29};
+   const flag={background:palette[0],foreground:palette[1],colors:palette,backgroundStyle:sample.style,texts:[{...box,kind:'custom',source:null,value:sample.value,color:palette[2]}],emblems:[{skin:'favorite-glyph:42',x:sample.vertical?.36:.36,y:.12,w:.28,h:.42,color:palette[3]}]};
+   card(reading,flag,sample.label);
+  }
   status.textContent=`${checked} fundos verificados: três cores visíveis e desenho contido nos limites. Semente ${seed}.`;document.body.dataset.ready='true';
  }catch(error){status.textContent=error.stack;document.body.dataset.error=error.message;throw error;}
 }
-for(const id of ['palette','symbols','seed'])document.querySelector('#'+id).onchange=render;
+for(const id of ['palette','resolution','symbols','seed'])document.querySelector('#'+id).onchange=render;
 document.querySelector('#generate').onclick=()=>{document.querySelector('#seed').value=Number(document.querySelector('#seed').value)+1;render();};
 render();
 </script>

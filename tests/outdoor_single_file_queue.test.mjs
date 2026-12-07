@@ -35,3 +35,31 @@ test('outdoor queue forms a single-file line instead of piling everyone on the d
   assert.equal(queueService(city, people[1], b, 'supplies', 'dining', false), false);
   assert.equal(b.serviceQueue.find((q) => q.citizenId === people[1].id).slot, 0);
 });
+
+test('a farm employee reaches the outdoor bathroom without returning to the service entrance', () => {
+  const city = setup({ population: 24 });
+  const farm = city.economy.businesses.find((building) => building.type === 'farm');
+  const person = city.citizens.find((citizen) => city.society.isAdult(citizen) && !city.politics.officeHolder(citizen) && !citizen.businessIds.length);
+  assert(farm && person);
+  const facility = [...city.sanitation.facilities.values()].find((entry) => entry.buildingId === farm.id);
+  const room = city.units.get(facility?.unitId);
+  assert(room);
+  const destination = { x: farm.entity.x + room.x + .5, y: farm.entity.y + room.y + .5 };
+  assert(Math.hypot(destination.x - farm.door.x, destination.y - farm.door.y) > 3);
+
+  city.economy.leaveJob(person);
+  person.jobId = farm.id;
+  farm.workers.push(person.id);
+  Object.assign(person, { task: 'toilet', targetId: farm.id, toiletTargetId: facility.id, path: [], indoorLocation: null, conversation: null, deliveryId: null, cleaningJobId: null, informalJobId: null, workMeal: null, mobilityTrip: null, ridingVehicleId: null });
+  for (const key in person.needs) person.needs[key] = 95;
+  person.needs.toilet = 5;
+  person.entity.x = farm.door.x;
+  person.entity.y = farm.door.y;
+  const start = city.minute, uses = facility.uses;
+
+  while (city.minute < start + 120 && facility.uses === uses) city.update(.125);
+
+  assert.equal(facility.uses, uses + 1, 'admission must survive the walk from the entrance to the bathroom');
+  assert(Math.hypot(person.entity.x - destination.x, person.entity.y - destination.y) < .15, 'service begins at the bathroom cell');
+  assert(person.needs.toilet > 5);
+});

@@ -672,7 +672,14 @@ export class CityUI {
           p.space(46);
         }
       }
-      if(b.garments?.length){p.heading('PEÇAS INDIVIDUAIS E PROCEDÊNCIA');for(const g of b.garments.slice(-24).reverse()){const owners=(g.ownerHistory||[]).map(h=>`${h.ownerName} · ${stamp(h.minute)}`).join(' → ')||g.brandName;p.record(`${g.piece} · ${g.style} · ${g.dirt<8?'limpa':'aguarda lavagem'}`,`${g.brandName}${g.editionSize?` · tiragem ${g.editionNumber}/${g.editionSize}`:''} · ${colorName(g.color)}${g.patternFlag?` · ${g.patternFlag.emblems?.length||0} símbolos`:''} · condição ${g.condition.toFixed(0)}% · sujeira ${(g.dirt||0).toFixed(0)}% · donos: ${owners} · lavagens: ${washes}`,g.brandId?()=>this.openBuilding(g.brandId):()=>{});}}
+      if(b.garments?.length){
+        p.heading('PEÇAS INDIVIDUAIS E PROCEDÊNCIA');
+        for(const g of b.garments.slice(-24).reverse()){
+          const owners=(g.ownerHistory||[]).map(h=>`${h.ownerName} · ${stamp(h.minute)}`).join(' → ')||g.brandName,
+            washes=(g.washingHistory||[]).map(w=>`${stamp(w.minute)} · ${w.method}`).join(' → ')||'nenhuma';
+          p.record(`${g.piece} · ${g.style} · ${g.dirt<8?'limpa':'aguarda lavagem'}`,`${g.brandName}${g.editionSize?` · tiragem ${g.editionNumber}/${g.editionSize}`:''} · ${colorName(g.color)}${g.patternFlag?` · ${g.patternFlag.emblems?.length||0} símbolos`:''} · condição ${g.condition.toFixed(0)}% · sujeira ${(g.dirt||0).toFixed(0)}% · donos: ${owners} · lavagens: ${washes}`,g.brandId?()=>this.openBuilding(g.brandId):()=>{});
+        }
+      }
       if (b.type === 'quarry') p.kv('Reserva mineral restante', 'Infinito');
       if(b.type==='farm'){const farm=city.economy.farmCapacity(b);p.heading('ÁREA E CAPACIDADE AGRÍCOLA');p.kv('Solo ocupado / área de cultivo',`${b.width*b.depth} / ${farm.area} células`);if(isVerticalFarm(b))p.kv('Cultivo vertical',`${b.floors} andares · corredores e escadas fora dos canteiros`);p.kv('Talhões',farm.fields);p.kv('Funcionários / postos totais',`${occupiedPositions(city,b)} / ${farm.jobs}`);p.kv('Colheita com todos os talhões',`${farm.harvest} unidades`);p.kv('Potencial estimado/dia',`${farm.daily} unidades`);p.note('Estimativa para 480 minutos de trabalho. Sementes, crescimento, equipe, refeições, transporte e capacidade do armazém limitam a produção real.');}
       if(b.type==='forestry'){const license=city.nature.fellingLicense(b),pending=city.nature.fellingLicenses?.find(r=>r.holderId===b.id&&r.status==='pending');p.heading('LICENÇA DE CORTE SILVESTRE');p.kv('Situação',license?`${license.remaining} cortes · vence ${stamp(license.expiresAt)}`:pending?'Em análise municipal':'Sem licença vigente');p.note('Oito cortes por sete dias. Taxa municipal de 80. Árvores de manejo próprio e limpeza autorizada para obras são isentas.');p.buttons([{label:'REQUERER LICENÇA',click:()=>city.nature.requestFellingLicense(b)}]);}

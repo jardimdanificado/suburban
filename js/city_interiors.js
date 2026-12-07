@@ -80,9 +80,28 @@ export function timeInteriorJourney(location){
  // Keep the validated polyline: ordinary access must move just like missions.
  return location;
 }
+function remainingInteriorRoute(path,position){
+ let nearest=null,segment=0,distance=Infinity;
+ for(let i=1;i<path.length;i++){
+  const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,dz=(b.z||0)-(a.z||0),length=dx*dx+dy*dy+dz*dz;
+  const t=length?Math.max(0,Math.min(1,((position.x-a.x)*dx+(position.y-a.y)*dy+((position.z||0)-(a.z||0))*dz)/length)):0;
+  const point={x:a.x+dx*t,y:a.y+dy*t,z:(a.z||0)+dz*t},d=Math.hypot(point.x-position.x,point.y-position.y,point.z-(position.z||0));
+  if(d<distance){nearest=point;segment=i;distance=d;}
+ }
+ // Rejoin only a nearby validated segment; never cross a room to recover a save.
+ return nearest&&distance<=.25?[Object.freeze(nearest),...path.slice(segment)]:null;
+}
 export function restoreInteriorJourney(city,location){
  if(location.travelRemaining==null||!location.path.length)return;
- const b=city.building(location.buildingId),route=b&&interiorRoute(city.building(b.officeTenantOf)||b,location.position,location.path.at(-1));
+ const b=city.building(location.buildingId),shell=b&&(city.building(b.officeTenantOf)||b),target=location.path.at(-1);
+ let route=shell&&interiorRoute(shell,location.position,target);
+ if(route===null){
+  // A saved point between walk nodes can select an isolated furniture pocket.
+  // Recover its itinerary from the entrance, preserving the saved position.
+  const door={...shell.door,z:0};
+  if(location.exiting){const entry=interiorRoute(shell,door,location.position);if(entry)route=[...entry.slice(0,-1).reverse(),door];}
+  else{const entry=interiorRoute(shell,door,target);if(entry)route=remainingInteriorRoute([door,...entry],location.position);}
+ }
  if(!route)return;
  // Old saves retained only a destination. Resume physically from their saved position.
  location.path=route;delete location.travelRemaining;

@@ -3,7 +3,7 @@ import {CITY_SYMBOLS,legacyGlyphIndex} from './city_symbols.js';
 import {drawGlyph8x8} from './legacy_ui.js';
 import {SPRITE_CLASSIFICATIONS} from './sprite_classification.js';
 import {ideologicalProfile,politicalPosition} from './city_ideology.js';
-import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
+import {drawFlagText} from './city_flag_text.js';
 import {gerarPaletaDeBandeira} from './paletas_bandeiras.js';
 import {ADDITIONAL_FLAG_BACKGROUNDS,drawAdditionalFlagBackground} from './city_flag_patterns.js';
 
@@ -62,33 +62,33 @@ const ICON_LAYOUTS=Object.freeze({
   ]
 });
 const TEXT_LAYOUTS=Object.freeze([
-  {id:'sem-texto',boxes:[],area:{x:.035,y:.035,w:.93,h:.93}},
-  {id:'frase-em-cima',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'phrase'}],area:{x:.035,y:.15,w:.93,h:.78}},
-  {id:'frase-embaixo',boxes:[{x:.04,y:.895,w:.92,h:.09,kind:'phrase'}],area:{x:.035,y:.04,w:.93,h:.8}},
-  {id:'frase-na-lateral-esquerda',boxes:[{x:.015,y:.08,w:.16,h:.84,rotation:-Math.PI/2,kind:'word'}],area:{x:.22,y:.035,w:.74,h:.93}},
-  {id:'frase-na-lateral-direita',boxes:[{x:.825,y:.08,w:.16,h:.84,rotation:Math.PI/2,kind:'word'}],area:{x:.04,y:.035,w:.74,h:.93}},
-  {id:'frase-em-cima-numero-embaixo',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'phrase'},{x:.04,y:.895,w:.92,h:.09,kind:'number'}],area:{x:.04,y:.15,w:.92,h:.7}},
-  {id:'texto-nas-duas-laterais',boxes:[{x:.01,y:.12,w:.15,h:.76,rotation:-Math.PI/2,kind:'word'},{x:.84,y:.12,w:.15,h:.76,rotation:Math.PI/2,kind:'number'}],area:{x:.2,y:.04,w:.6,h:.92}},
-  {id:'nome-e-numero-em-faixas',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'name'},{x:.04,y:.895,w:.92,h:.09,kind:'number'}],area:{x:.04,y:.15,w:.92,h:.7}},
-  {id:'somente-numero',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'number'}],area:{x:.04,y:.15,w:.92,h:.78}},
-  {id:'somente-nome',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'name'}],area:{x:.04,y:.15,w:.92,h:.78}},
-  {id:'nome-e-numero',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'name'},{x:.04,y:.895,w:.92,h:.09,kind:'number'}],area:{x:.04,y:.15,w:.92,h:.7}},
-  {id:'nome-com-fundo',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'name'}],area:{x:.04,y:.15,w:.92,h:.78}},
-  {id:'numero-com-fundo',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'number'}],area:{x:.04,y:.15,w:.92,h:.78}},
-  {id:'nome-numero-com-fundo',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'name'},{x:.04,y:.895,w:.92,h:.09,kind:'number'}],area:{x:.04,y:.15,w:.92,h:.7}},
-  {id:'slogan-em-faixa-central',boxes:[{x:.08,y:.43,w:.84,h:.14,kind:'phrase'}],area:{x:.05,y:.04,w:.9,h:.34}},
-  {id:'nome-em-faixa-central',boxes:[{x:.08,y:.43,w:.84,h:.14,kind:'name'}],area:{x:.05,y:.04,w:.9,h:.34}},
-  {id:'numero-em-faixa-central',boxes:[{x:.2,y:.42,w:.6,h:.16,kind:'number'}],area:{x:.05,y:.04,w:.9,h:.34}},
-  {id:'nome-a-direita-do-simbolo',boxes:[{x:.68,y:.28,w:.29,h:.44,kind:'name'}],area:{x:.03,y:.12,w:.59,h:.76}},
-  {id:'nome-a-esquerda-do-simbolo',boxes:[{x:.03,y:.28,w:.29,h:.44,kind:'name'}],area:{x:.38,y:.12,w:.59,h:.76}},
-  {id:'nome-numero-lado-a-lado-acima',boxes:[{x:.03,y:.015,w:.58,h:.09,kind:'name'},{x:.65,y:.015,w:.32,h:.09,kind:'number'}],area:{x:.04,y:.15,w:.92,h:.76}},
-  {id:'nome-numero-lado-a-lado-abaixo',boxes:[{x:.03,y:.895,w:.58,h:.09,kind:'name'},{x:.65,y:.895,w:.32,h:.09,kind:'number'}],area:{x:.04,y:.04,w:.92,h:.76}},
-  {id:'nome-superior-numero-inferior-cantos',boxes:[{x:.04,y:.015,w:.42,h:.09,kind:'name'},{x:.54,y:.895,w:.42,h:.09,kind:'number'}],area:{x:.08,y:.15,w:.84,h:.7}},
-  {id:'slogan-superior-nome-inferior',boxes:[{x:.04,y:.015,w:.92,h:.09,kind:'phrase'},{x:.04,y:.895,w:.92,h:.09,kind:'name'}],area:{x:.04,y:.15,w:.92,h:.7}},
-  {id:'nome-e-numero-em-faixa-central',boxes:[{x:.04,y:.43,w:.61,h:.14,kind:'name'},{x:.68,y:.43,w:.28,h:.14,kind:'number'}],area:{x:.04,y:.04,w:.92,h:.34}},
-  {id:'palavra-em-canto-superior',boxes:[{x:.62,y:.025,w:.34,h:.1,kind:'word'}],area:{x:.04,y:.15,w:.92,h:.78}}
+  {id:'sem-texto',boxes:[],area:{x:.04,y:.04,w:.92,h:.92}},
+  {id:'frase-em-cima',boxes:[{x:.06,y:.04,w:.88,h:.16,kind:'phrase'}],area:{x:.04,y:.25,w:.92,h:.7}},
+  {id:'frase-embaixo',boxes:[{x:.06,y:.8,w:.88,h:.16,kind:'phrase'}],area:{x:.04,y:.04,w:.92,h:.7}},
+  {id:'frase-na-lateral-esquerda',boxes:[{x:.04,y:.08,w:.14,h:.84,rotation:-Math.PI/2,kind:'word'}],area:{x:.23,y:.04,w:.73,h:.92}},
+  {id:'frase-na-lateral-direita',boxes:[{x:.82,y:.08,w:.14,h:.84,rotation:Math.PI/2,kind:'word'}],area:{x:.04,y:.04,w:.73,h:.92}},
+  {id:'frase-em-cima-numero-embaixo',boxes:[{x:.06,y:.04,w:.88,h:.16,kind:'phrase'},{x:.3,y:.81,w:.4,h:.15,kind:'number'}],area:{x:.04,y:.25,w:.92,h:.51}},
+  {id:'texto-nas-duas-laterais',boxes:[{x:.04,y:.08,w:.14,h:.84,rotation:-Math.PI/2,kind:'word'},{x:.82,y:.08,w:.14,h:.84,rotation:Math.PI/2,kind:'number'}],area:{x:.23,y:.04,w:.54,h:.92}},
+  {id:'nome-e-numero-em-faixas',boxes:[{x:.06,y:.04,w:.88,h:.16,kind:'name'},{x:.3,y:.81,w:.4,h:.15,kind:'number'}],area:{x:.04,y:.25,w:.92,h:.51}},
+  {id:'somente-numero',boxes:[{x:.3,y:.04,w:.4,h:.16,kind:'number'}],area:{x:.04,y:.25,w:.92,h:.7}},
+  {id:'somente-nome',boxes:[{x:.06,y:.04,w:.88,h:.16,kind:'name'}],area:{x:.04,y:.25,w:.92,h:.7}},
+  {id:'nome-e-numero',boxes:[{x:.06,y:.04,w:.88,h:.16,kind:'name'},{x:.3,y:.81,w:.4,h:.15,kind:'number'}],area:{x:.04,y:.25,w:.92,h:.51}},
+  {id:'nome-com-fundo',boxes:[{x:.06,y:.04,w:.88,h:.16,kind:'name'}],area:{x:.04,y:.25,w:.92,h:.7}},
+  {id:'numero-com-fundo',boxes:[{x:.3,y:.04,w:.4,h:.16,kind:'number'}],area:{x:.04,y:.25,w:.92,h:.7}},
+  {id:'nome-numero-com-fundo',boxes:[{x:.06,y:.04,w:.88,h:.16,kind:'name'},{x:.3,y:.81,w:.4,h:.15,kind:'number'}],area:{x:.04,y:.25,w:.92,h:.51}},
+  {id:'slogan-em-faixa-central',boxes:[{x:.06,y:.66,w:.88,h:.28,kind:'phrase'}],area:{x:.04,y:.04,w:.92,h:.56}},
+  {id:'nome-em-faixa-central',boxes:[{x:.06,y:.66,w:.88,h:.28,kind:'name'}],area:{x:.04,y:.04,w:.92,h:.56}},
+  {id:'numero-em-faixa-central',boxes:[{x:.3,y:.68,w:.4,h:.24,kind:'number'}],area:{x:.04,y:.04,w:.92,h:.58}},
+  {id:'nome-a-direita-do-simbolo',boxes:[{x:.64,y:.12,w:.32,h:.76,kind:'name'}],area:{x:.04,y:.08,w:.54,h:.84}},
+  {id:'nome-a-esquerda-do-simbolo',boxes:[{x:.04,y:.12,w:.32,h:.76,kind:'name'}],area:{x:.42,y:.08,w:.54,h:.84}},
+  {id:'nome-numero-lado-a-lado-acima',boxes:[{x:.04,y:.04,w:.62,h:.16,kind:'name'},{x:.73,y:.04,w:.23,h:.16,kind:'number'}],area:{x:.04,y:.25,w:.92,h:.7}},
+  {id:'nome-numero-lado-a-lado-abaixo',boxes:[{x:.04,y:.8,w:.62,h:.16,kind:'name'},{x:.73,y:.8,w:.23,h:.16,kind:'number'}],area:{x:.04,y:.04,w:.92,h:.7}},
+  {id:'nome-superior-numero-inferior-cantos',boxes:[{x:.04,y:.04,w:.62,h:.16,kind:'name'},{x:.73,y:.81,w:.23,h:.15,kind:'number'}],area:{x:.08,y:.25,w:.84,h:.51}},
+  {id:'slogan-superior-nome-inferior',boxes:[{x:.06,y:.04,w:.88,h:.16,kind:'phrase'},{x:.06,y:.8,w:.88,h:.16,kind:'name'}],area:{x:.04,y:.25,w:.92,h:.49}},
+  {id:'nome-e-numero-em-faixa-central',boxes:[{x:.04,y:.7,w:.62,h:.24,kind:'name'},{x:.73,y:.7,w:.23,h:.24,kind:'number'}],area:{x:.04,y:.04,w:.92,h:.6}},
+  {id:'palavra-em-canto-superior',boxes:[{x:.6,y:.04,w:.36,h:.16,kind:'word'}],area:{x:.04,y:.25,w:.92,h:.7}}
 ]);
-const TEXT_ONLY_LAYOUT_IDS=new Set(['somente-numero','somente-nome','nome-e-numero','nome-com-fundo','numero-com-fundo','nome-numero-com-fundo','slogan-em-faixa-central','nome-em-faixa-central','numero-em-faixa-central','nome-a-direita-do-simbolo','nome-a-esquerda-do-simbolo','nome-numero-lado-a-lado-acima','nome-numero-lado-a-lado-abaixo','nome-superior-numero-inferior-cantos','slogan-superior-nome-inferior','nome-e-numero-em-faixa-central','palavra-em-canto-superior']);
+
 export const PARTY_FLAG_BACKGROUNDS=Object.freeze([
  'solid','stripes-horizontal','stripes-horizontal-2','stripes-horizontal-3','stripes-horizontal-4','stripes-horizontal-6',
  'stripes-vertical','stripes-vertical-2','stripes-vertical-3','stripes-vertical-4','stripes-vertical-6',
@@ -138,14 +138,29 @@ function patternContainsRect(style,rect,aspect){
  }
  return true;
 }
-function textLayoutCompatible(layout,style,aspect){
- if(!layout.boxes.length)return true;
- return layout.boxes.every(box=>{
-  const width=box.rotation?box.h:box.w,height=box.rotation?box.w:box.h;
-  return box.x>=0&&box.y>=0&&box.x+box.w<=1&&box.y+box.h<=1&&width>.04&&height<=.2;
- });
+function textOnlyBoxes(boxes){
+ return boxes.map((box,index)=>({...box,rotation:0,...(boxes.length===1?{x:.08,y:.22,w:.84,h:.56}:index===0?{x:.08,y:.14,w:.84,h:.3}:{x:.08,y:.57,w:.84,h:.25})}));
 }
-export const PARTY_FLAG_LAYOUTS=Object.freeze(Object.entries(ICON_LAYOUTS).flatMap(([count,arrangements])=>arrangements.flatMap(arrangement=>TEXT_LAYOUTS.map(textLayout=>Object.freeze({id:`${count}-${arrangement.name}-${textLayout.id}`,count:Number(count),arrangement:arrangement.name,textLayout:textLayout.id,slots:Object.freeze(arrangement.slots.map(slot=>Object.freeze({...slot}))),iconArea:Object.freeze({...textLayout.area}),textBoxes:Object.freeze(textLayout.boxes.map(box=>Object.freeze({...box})))})))));
+function textFitsBox(value,box,aspect=120/76){
+ const width=(box.rotation?box.h:box.w*aspect)*76*.9,height=(box.rotation?box.w*aspect:box.h)*76*.86;
+ let lines=1,used=0;for(const word of compactPartySlogan(value).split(' ')){const length=word.length*3;if(length>width)return false;if(used&&used+3+length>width){lines++;used=length;}else used+=(used?3:0)+length;}
+ return box.x>=.02&&box.y>=.02&&box.x+box.w<=.98&&box.y+box.h<=.98&&lines<=3&&lines*6<=height;
+}
+function textLayoutCompatible(layout,aspect,party,count=1){
+ if(!layout.boxes.length)return count>0;
+ const boxes=count===0?textOnlyBoxes(layout.boxes):layout.boxes,values=boxes.map(box=>chooseText(null,party,box.kind));
+ return values.every(Boolean)&&new Set(values.map(value=>value.toLocaleUpperCase('pt-BR'))).size===values.length&&boxes.every((box,index)=>textFitsBox(values[index],box,aspect));
+}
+function chooseTextLayout(city,party,count,style,preferred=[]){
+ const compatible=TEXT_LAYOUTS.filter(layout=>textLayoutCompatible(layout,120/76,party,count));
+ const withText=compatible.filter(layout=>layout.boxes.length),pool=count===0?withText:compatible;
+ if(!pool.length)return TEXT_LAYOUTS[0];
+ const vertical=/vertical|pale|hoist-stripe|fly-stripe/.test(style),horizontal=/horizontal|fess|chief|base-stripe/.test(style);
+ const favored=pool.filter(layout=>preferred.includes(layout.id)||(vertical?layout.boxes.length===1&&!!layout.boxes[0].rotation:horizontal?layout.boxes.length===1&&!layout.boxes[0].rotation&&layout.boxes[0].w>.8:false));
+ const choices=favored.length&&city.random()<.75?favored:pool;
+ return choices[Math.floor(city.random()*choices.length)];
+}
+export const PARTY_FLAG_LAYOUTS=Object.freeze(Object.entries(ICON_LAYOUTS).flatMap(([count,arrangements])=>arrangements.flatMap(arrangement=>TEXT_LAYOUTS.map(textLayout=>Object.freeze({id:`${count}-${arrangement.name}-${textLayout.id}`,count:Number(count),arrangement:arrangement.name,textLayout:textLayout.id,slots:Object.freeze(arrangement.slots.map(slot=>Object.freeze({...slot}))),iconArea:Object.freeze({...textLayout.area}),textBoxes:Object.freeze((Number(count)===0?textOnlyBoxes(textLayout.boxes):textLayout.boxes).map(box=>Object.freeze({...box})))})))));
 
 export function flagContrast(a,b){
  const luminance=hex=>{const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;},x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
@@ -165,22 +180,21 @@ function weightedSprite(city,party,used){
  });
  let pick=city.random()*total;for(let i=0;i<candidates.length;i++){pick-=weights[i];if(pick<=0)return candidates[i];}return candidates.at(-1)||'Feature_Flower.png';
 }
-const SLOGAN_STOP_WORDS=new Set(['a','as','o','os','um','uma','uns','umas','de','da','do','das','dos','em','no','na','nos','nas','por','para','com','sem','e','ou','mas','que','se','ao','aos','à','às','como','mais','menos','todo','toda','todos','todas','seu','sua','seus','suas','nosso','nossa','nossos','nossas']);
-export function compactPartySlogan(slogan){
- const words=String(slogan||'').match(/[A-Za-zÀ-ÿ0-9]+(?:['’-][A-Za-zÀ-ÿ0-9]+)*/g)||[];if(words.length<=6)return String(slogan||'');
- const keywords=words.filter(word=>word.length>=4&&!SLOGAN_STOP_WORDS.has(word.toLocaleLowerCase('pt-BR'))),selected=keywords.slice(0,3);for(const word of words)if(selected.length<3&&!selected.includes(word))selected.push(word);
- return selected.slice(0,3).join(' ');
-}
+export function compactPartySlogan(slogan){return String(slogan||'').replace(/\s+/g,' ').trim();}
 function chooseText(city,party,kind){
- const source=String(party?.slogan||party?.short||party?.name||'');
- if(kind==='number')return party?.number==null?String(party?.short||''):String(party.number);
- if(kind==='name')return String(party?.short||party?.name||'');
- if(kind==='word'){const words=source.split(/\s+/).filter(word=>word.length>2);return words.length?words[Math.floor(city.random()*words.length)]:String(party?.short||party?.name||'');}
- if(kind==='name-number')return `${party?.short||party?.name||''} ${party?.number??''}`.trim();
- if(kind==='phrase')return party?.id!=null||party?.municipal?compactPartySlogan(source):source;
- const kinds=['word','phrase','name','number','name-number'];return chooseText(city,party,kinds[Math.floor(city.random()*kinds.length)]);
+ const name=compactPartySlogan(party?.short||party?.name),slogan=compactPartySlogan(party?.slogan),number=party?.number==null?'':String(party.number);
+ if(kind==='number')return number;
+ if(kind==='name'||kind==='word')return name;
+ if(kind==='name-number')return [name,number].filter(Boolean).join(' ');
+ if(kind==='phrase')return slogan;
+ return '';
 }
-function buildTexts(city,party,boxes,palette){return Object.freeze(boxes.map(box=>Object.freeze({...box,value:chooseText(city,party,box.kind),color:palette[2]||palette[1]})).filter(text=>text.value));}
+function buildTexts(city,party,boxes,palette){
+ const seen=new Set();return Object.freeze(boxes.map(box=>{
+  const value=chooseText(city,party,box.kind),key=value.toLocaleUpperCase('pt-BR');if(!value||seen.has(key))return null;seen.add(key);
+  return Object.freeze({...box,value,color:palette[2]||palette[1],source:box.kind==='phrase'?'slogan':box.kind==='number'?'number':'name'});
+ }).filter(Boolean));
+}
 function layoutEmblems(city,party,layout,palette){
  const used=new Set(),detailModes=new Map(),repeatSkins=new Map();return Object.freeze(layout.slots.map((slot,index)=>{
   let skin;if(slot.repeatGroup&&repeatSkins.has(slot.repeatGroup))skin=repeatSkins.get(slot.repeatGroup);else{skin=weightedSprite(city,party,used);used.add(skin);if(slot.repeatGroup)repeatSkins.set(slot.repeatGroup,skin);}const area=layout.iconArea;
@@ -231,10 +245,11 @@ function chooseFlagArrangement(city,arrangements,style,count){
  return pool[Math.floor(city.random()*pool.length)];
 }
 export function makePartyFlag(city,index,founders=[],party=null){
- const palette=choosePartyPalette(city,()=>{const hue=city.random()*360,background=randomColor(hue,.19,.78);let foreground=randomColor((hue+180)%360,.88,.58);if(flagContrast(foreground,background)<4.5)foreground=flagContrast('#ffffff',background)>=flagContrast('#111111',background)?'#ffffff':'#111111';return {background,foreground,colors:flagPalette(city,hue,background,foreground),colorSource:'legacy'};}),{background,foreground,colors}=palette,count=city.random()<.15?0:1+Math.floor(city.random()*4),arrangements=ICON_LAYOUTS[count],aspect=120/76;let backgroundStyle=PARTY_FLAG_BACKGROUND_CHOICES[Math.floor(city.random()*PARTY_FLAG_BACKGROUND_CHOICES.length)];const arrangement=chooseFlagArrangement(city,arrangements,backgroundStyle,count);
- const textChoices=count===0?TEXT_LAYOUTS.filter(item=>TEXT_ONLY_LAYOUT_IDS.has(item.id)):TEXT_LAYOUTS.filter(item=>!TEXT_ONLY_LAYOUT_IDS.has(item.id)),compatibleLayouts=textChoices.filter(item=>textLayoutCompatible(item,backgroundStyle,aspect)),textLayout=compatibleLayouts[Math.floor(city.random()*compatibleLayouts.length)]||textChoices[0];
+ const palette=choosePartyPalette(city,()=>{const hue=city.random()*360,background=randomColor(hue,.19,.78);let foreground=randomColor((hue+180)%360,.88,.58);if(flagContrast(foreground,background)<4.5)foreground=flagContrast('#ffffff',background)>=flagContrast('#111111',background)?'#ffffff':'#111111';return {background,foreground,colors:flagPalette(city,hue,background,foreground),colorSource:'legacy'};}),{background,foreground,colors}=palette;
+ let count=city.random()<.15&&chooseText(null,party,'name')?0:1+Math.floor(city.random()*4),backgroundStyle=PARTY_FLAG_BACKGROUND_CHOICES[Math.floor(city.random()*PARTY_FLAG_BACKGROUND_CHOICES.length)],textLayout=chooseTextLayout(city,party,count,backgroundStyle);
+ if(count===0&&!textLayout.boxes.length){count=1;textLayout=chooseTextLayout(city,party,count,backgroundStyle);}
  if(count===0&&textLayout.id.endsWith('-com-fundo')&&backgroundStyle==='solid')backgroundStyle=PARTY_FLAG_BACKGROUNDS.filter(style=>style!=='solid')[Math.floor(city.random()*(PARTY_FLAG_BACKGROUNDS.length-1))];
- const layout=PARTY_FLAG_LAYOUTS.find(item=>item.id===`${count}-${arrangement.name}-${textLayout.id}`),emblems=layoutEmblems(city,party,layout,colors),texts=buildTexts(city,party,layout.textBoxes,colors);
+ const arrangement=chooseFlagArrangement(city,ICON_LAYOUTS[count],backgroundStyle,count),layout=PARTY_FLAG_LAYOUTS.find(item=>item.id===`${count}-${arrangement.name}-${textLayout.id}`),emblems=layoutEmblems(city,party,layout,colors),texts=buildTexts(city,party,layout.textBoxes,colors);
  return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:Math.floor(city.random()*3),backgroundStyle,layoutId:layout.id,layoutName:arrangement.name,textLayout:layout.textLayout,colorSource:palette.colorSource,emblems,texts,politicalPosition:party?.ideology?politicalPosition(ideologicalProfile(party).economy):null});
 }
 export function makeMunicipalFlag(city,identity={}){
@@ -283,10 +298,15 @@ export function makeClothingPattern(city,options={}){
  return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:Math.floor(rng.random()*3),backgroundStyle,layoutId:layout.id||`repeated-${arrangementName}`,layoutName:arrangementName,textLayout:'sem-texto',tileRepeat,colorSource:palette.colorSource,emblems,texts:Object.freeze([])});
 }
 function remapMunicipalFlag(city,flag,emblems,texts,identity){
- const count=emblems.length,textCount=texts.length,oldTextLayout=flag.textLayout,layouts=PARTY_FLAG_LAYOUTS.filter(layout=>layout.count===count),matching=layouts.filter(layout=>layout.textLayout===oldTextLayout&&layout.textBoxes.length===textCount),pool=matching.length?matching:layouts.filter(layout=>layout.textBoxes.length===textCount),chosen=pool.length?pool[Math.floor(city.random()*pool.length)]:layouts[Math.floor(city.random()*layouts.length)];
+ const count=emblems.length,textCount=texts.length,layouts=PARTY_FLAG_LAYOUTS.filter(layout=>layout.slots.length===count&&layout.textBoxes.length===textCount),fitting=layouts.filter(layout=>layout.textBoxes.every((box,index)=>textFitsBox(texts[index].value,box))),matching=fitting.filter(layout=>layout.textLayout===flag.textLayout),area=layout=>layout.textBoxes.reduce((sum,box)=>sum+box.w*box.h,0),largest=Math.max(0,...layouts.map(area)),roomiest=layouts.filter(layout=>area(layout)>=largest-1e-6),pool=matching.length?matching:fitting.length?fitting:roomiest,arrangementMatches=pool.filter(layout=>layout.arrangement===flag.layoutName),choices=arrangementMatches.length?arrangementMatches:pool,chosen=choices[Math.floor(city.random()*choices.length)];
  if(!chosen)return flag;
- const area=chosen.iconArea,placed=Object.freeze(chosen.slots.map((slot,index)=>Object.freeze({...emblems[index],x:area.x+slot.x*area.w,y:area.y+slot.y*area.h,w:slot.w*area.w,h:slot.h*area.h,...(slot.clip?{clip:Object.freeze({x:area.x+slot.clip.x*area.w,y:area.y+slot.clip.y*area.h,w:slot.clip.w*area.w,h:slot.clip.h*area.h})}:{clip:undefined})}))),placedTexts=Object.freeze(chosen.textBoxes.map((box,index)=>Object.freeze({...texts[index],...box,color:texts[index]?.color||flag.colors?.[2]||flag.foreground})));
- return Object.freeze({...flag,layoutId:chosen.id,layoutName:chosen.arrangement,textLayout:chosen.textLayout,emblems:placed,texts:placedTexts,municipalName:identity.name,municipalSlogan:identity.slogan});
+ const iconArea=chosen.iconArea,placed=Object.freeze(chosen.slots.map((slot,index)=>Object.freeze({...emblems[index],x:iconArea.x+slot.x*iconArea.w,y:iconArea.y+slot.y*iconArea.h,w:slot.w*iconArea.w,h:slot.h*iconArea.h,...(slot.clip?{clip:Object.freeze({x:iconArea.x+slot.clip.x*iconArea.w,y:iconArea.y+slot.clip.y*iconArea.h,w:slot.clip.w*iconArea.w,h:slot.clip.h*iconArea.h})}:{clip:undefined})}))),placedTexts=Object.freeze(chosen.textBoxes.map((box,index)=>Object.freeze({...box,...texts[index],x:box.x,y:box.y,w:box.w,h:box.h,rotation:box.rotation||0,color:texts[index]?.color||flag.colors?.[2]||flag.foreground})));
+ return Object.freeze({...flag,layoutId:chosen.id,layoutName:chosen.arrangement,textLayout:chosen.textLayout,emblems:placed,texts:placedTexts,...(identity.name!=null?{municipalName:identity.name}:{}),...(identity.slogan!=null?{municipalSlogan:identity.slogan}:{})});
+}
+// Refit linked wording from old saves or identity changes without changing its content.
+export function fitFlagTextLayout(flag){
+ const texts=flag?.texts||[];if(!texts.length||texts.every(text=>textFitsBox(text.value,text)))return flag;
+ return remapMunicipalFlag({random:()=>0},flag,flag.emblems||[],texts,{});
 }
 export function mutateMunicipalFlag(city,flag,operation,identity={}){
  if(!flag)return makeMunicipalFlag(city,identity);
@@ -303,11 +323,11 @@ export function mutateMunicipalFlag(city,flag,operation,identity={}){
  if(operation.type==='remove-symbol'&&emblems.length){emblems.splice(Number.isInteger(operation.index)?Math.max(0,Math.min(emblems.length-1,operation.index)):emblems.length-1,1);return remapMunicipalFlag(city,flag,emblems,texts,identity);}
  if(operation.type==='replace-symbol'&&emblems.length){const index=Math.max(0,Math.min(emblems.length-1,Number(operation.index)||0)),skin=weightedSprite(city,null,new Set(emblems.filter((_,i)=>i!==index).map(emblem=>emblem.skin)));emblems[index]={...emblems[index],skin};return Object.freeze({...flag,emblems:Object.freeze(emblems.map(Object.freeze))});}
  if(operation.type==='add-text'&&texts.length<2&&String(operation.value||'').trim()){
-  const candidates=PARTY_FLAG_LAYOUTS.filter(layout=>layout.count===emblems.length&&layout.textBoxes.length===texts.length+1),layout=candidates[Math.floor(city.random()*candidates.length)];if(!layout)return flag;
-  const value=String(operation.value).trim(),next=[...texts,{value,kind:'phrase',color:flag.colors?.[2]||flag.foreground}];return remapMunicipalFlag(city,flag,layout.slots.map((_,index)=>emblems[index]),next,identity);
+  const candidates=PARTY_FLAG_LAYOUTS.filter(layout=>layout.slots.length===emblems.length&&layout.textBoxes.length===texts.length+1),layout=candidates[Math.floor(city.random()*candidates.length)];if(!layout)return flag;
+  const value=compactPartySlogan(operation.value),next=[...texts,{value,kind:'custom',source:null,color:flag.colors?.[2]||flag.foreground}];return remapMunicipalFlag(city,flag,layout.slots.map((_,index)=>emblems[index]),next,identity);
  }
  if(operation.type==='remove-text'&&texts.length){texts.pop();return remapMunicipalFlag(city,flag,emblems,texts,identity);}
- if(operation.type==='edit-text'&&texts.length&&String(operation.value||'').trim()){const index=Math.max(0,Math.min(texts.length-1,Number(operation.index)||0));texts[index].value=String(operation.value).trim();return Object.freeze({...flag,texts:Object.freeze(texts.map(Object.freeze))});}
+ if(operation.type==='edit-text'&&texts.length&&String(operation.value||'').trim()){const index=Math.max(0,Math.min(texts.length-1,Number(operation.index)||0));texts[index]={...texts[index],value:compactPartySlogan(operation.value),kind:'custom',source:null};return remapMunicipalFlag(city,flag,emblems,texts,identity);}
  if(operation.type==='regenerate')return makeMunicipalFlag(city,identity);
  return flag;
 }
@@ -323,7 +343,7 @@ export function makeMergedPartyFlag(city,index,party,sourceFlag,destinationFlag)
  const fallbackForeground=flagContrast(inheritedBackground,'#f5e9bf')>=flagContrast(inheritedBackground,'#17244b')?'#f5e9bf':'#17244b',legacyForeground=strongestFlagColor(parentSwatches,[inheritedBackground],[inheritedBackground],fallbackForeground);
  const inheritedPatterns=parents.map(flag=>flag.colors?.[1]).filter(color=>/^#[\da-f]{6}$/i.test(color||'')&&color!==inheritedBackground&&flagContrast(inheritedBackground,color)>=2.4),legacyPattern=inheritedPatterns.length?inheritedPatterns[Math.floor(city.random()*inheritedPatterns.length)]:strongestFlagColor(parentSwatches,[inheritedBackground],[inheritedBackground],legacyForeground);
  const legacyTextColor=strongestFlagColor(parents.map(flag=>flag.colors?.[2]).concat(parentSwatches,[legacyForeground]),[inheritedBackground,legacyPattern],[inheritedBackground,legacyPattern],legacyForeground),legacyIconColor=strongestFlagColor(parents.map(flag=>flag.colors?.[3]).concat(parentSwatches,[legacyForeground]),[inheritedBackground,legacyPattern,legacyTextColor],[inheritedBackground,legacyPattern,legacyTextColor],legacyForeground),legacyColors=Object.freeze([inheritedBackground,legacyPattern,legacyTextColor,legacyIconColor]),palette=choosePartyPalette(city,()=>({background:inheritedBackground,foreground:legacyForeground,colors:legacyColors,colorSource:'merged'})),{background,foreground,colors}=palette,pattern=colors[1],textColor=colors[2],iconColor=colors[3];
- const backgroundStyle=backgroundOwner?.backgroundStyle||parents.find(flag=>flag.backgroundStyle)?.backgroundStyle||'solid',preferredLayouts=parents.map(flag=>flag.textLayout).filter(id=>id&&!TEXT_ONLY_LAYOUT_IDS.has(id)),allTextLayouts=TEXT_LAYOUTS.filter(layout=>!TEXT_ONLY_LAYOUT_IDS.has(layout.id)),compatible=allTextLayouts.filter(layout=>textLayoutCompatible(layout,backgroundStyle,120/76)),layoutPool=compatible.length?compatible:allTextLayouts,preferred=layoutPool.filter(layout=>preferredLayouts.includes(layout.id)),textLayout=(preferred.length?preferred:layoutPool)[Math.floor(city.random()*(preferred.length?preferred:layoutPool).length)];
+ const backgroundStyle=backgroundOwner?.backgroundStyle||parents.find(flag=>flag.backgroundStyle)?.backgroundStyle||'solid',preferredLayouts=parents.map(flag=>flag.textLayout).filter(Boolean),textLayout=chooseTextLayout(city,party,1,backgroundStyle,preferredLayouts);
  const sourceSymbols=flagSymbols(sourceFlag),destinationSymbols=flagSymbols(destinationFlag),used=new Set(),chosen=[];
  const takeFrom=pool=>{const available=pool.filter(emblem=>emblem?.skin&&!used.has(emblem.skin));if(!available.length)return;const emblem=available[Math.floor(city.random()*available.length)];chosen.push(emblem);used.add(emblem.skin);};
  takeFrom(sourceSymbols);takeFrom(destinationSymbols);
@@ -381,20 +401,6 @@ function tintedSprite(filename,foreground,background,transparent,detailed,onRead
  // and mouths. Alpha reveals the actual pattern beneath, not a palette color.
  for(let i=0;i<data.length;i+=4){if(!data[i+3])continue;const light=data[i]+data[i+1]+data[i+2]>380;if(!light&&transparent&&detailed){data[i+3]=0;continue;}const color=light||transparent?fg:bg;data[i]=color[0];data[i+1]=color[1];data[i+2]=color[2];}
  context.putImageData(pixels,0,0);tintedCache.set(key,canvas);return canvas;
-}
-function drawText(ctx,text,flag,x,y,w,h){
- const rotation=text.rotation||0,axisLength=rotation? h:w,boxHeight=rotation?w:h,centerX=x+w/2,centerY=y+h/2;ctx.save();ctx.translate(centerX,centerY);if(rotation)ctx.rotate(rotation);ctx.textAlign='center';ctx.textBaseline='middle';ctx.imageSmoothingEnabled=false;
- let size=Math.max(5,boxHeight*.74);ctx.font=`bold ${size}px monospace`;while(ctx.measureText(text.value).width>axisLength*.96&&size>4){size--;ctx.font=`bold ${size}px monospace`;}
- ctx.fillStyle=text.color||flag.colors?.[2]||flag.foreground;
- // Read the existing field, including stripes and emblems, without painting a text panel.
- const transform=ctx.getTransform(),extent= Math.ceil(size*1.8+6),corners=[[-axisLength/2,-extent/2],[axisLength/2,-extent/2],[-axisLength/2,extent/2],[axisLength/2,extent/2]].map(([px,py])=>transform.transformPoint({x:px,y:py})),left=Math.max(0,Math.floor(Math.min(...corners.map(p=>p.x)))),top=Math.max(0,Math.floor(Math.min(...corners.map(p=>p.y)))),right=Math.min(ctx.canvas.width,Math.ceil(Math.max(...corners.map(p=>p.x)))),bottom=Math.min(ctx.canvas.height,Math.ceil(Math.max(...corners.map(p=>p.y))));
- const field=right>left&&bottom>top?ctx.getImageData(left,top,right-left,bottom-top):null,candidates=[ctx.fillStyle,...(flag.colors||[]),flag.foreground,'#ffffff','#111111'].filter((color,index,all)=>/^#[a-f\d]{6}$/i.test(color)&&all.indexOf(color)===index),cache=new Map();
- drawPixelText(ctx,text.value,0,0,axisLength*.96,(px,py)=>{
-  const point=transform.transformPoint({x:px,y:py}),sx=Math.floor(point.x)-left,sy=Math.floor(point.y)-top,index=(sy*(right-left)+sx)*4;
-  const rgb=field&&sx>=0&&sy>=0&&sx<right-left&&sy<bottom-top?Array.from(field.data.slice(index,index+3)):flag.background.match(/\w\w/g).map(v=>parseInt(v,16)),background='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
-  if(!cache.has(background)){const preferred=candidates[0],ink=flagContrast(preferred,background)>=4.5?preferred:candidates.reduce((best,color)=>flagContrast(color,background)>flagContrast(best,background)?color:best,preferred);cache.set(background,ink.match(/\w\w/g).map(v=>parseInt(v,16)));}
-  return cache.get(background);
- });ctx.restore();
 }
 function starPath(ctx,cx,cy,outer,inner,points=5){ctx.beginPath();for(let i=0;i<points*2;i++){const angle=-Math.PI/2+i*Math.PI/points,r=i%2?inner:outer,x=cx+Math.cos(angle)*r,y=cy+Math.sin(angle)*r;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();}
 function fillStripes(ctx,x,y,w,h,orientation,count,reverse=false){
@@ -507,13 +513,6 @@ function drawFlagBackground(ctx,flag,x,y,w,h){
  }
  if(style==='dots-small'||style==='dots-large'){const columns=style==='dots-small'?9:5,rows=style==='dots-small'?5:3,r=Math.min(w,h)*(style==='dots-small'?.025:.06);for(let row=0;row<rows;row++)for(let col=0;col<columns;col++)if((row+col)%2===0)circlePath(ctx,x+(col+.5)*w/columns,y+(row+.5)*h/rows,r);return;}
 }
-function currentTextBox(flag,text){
- const top=flag.textLayout;
- if(top==='frase-em-cima'&&text.kind==='phrase')return{x:.04,y:.015,w:.92,h:.09};
- if(top==='frase-embaixo'&&text.kind==='phrase')return{x:.04,y:.895,w:.92,h:.09};
- if(top==='frase-em-cima-numero-embaixo'||top==='nome-e-numero-em-faixas')return text.kind==='number'?{x:.04,y:.895,w:.92,h:.09}:{x:.04,y:.015,w:.92,h:.09};
- return text;
-}
 export function drawPartyFlag(ctx,flag,x,y,w=60,h=38,onReady=null,options=null){
  if(!flag)return;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();drawFlagBackground(ctx,flag,x,y,w,h);
  const emblems=flag.emblems?.length?flag.emblems:flag.skin?[{skin:flag.skin,x:.3,y:.12,w:.4,h:.76}]:[];
@@ -527,9 +526,13 @@ export function drawPartyFlag(ctx,flag,x,y,w=60,h=38,onReady=null,options=null){
   if(!image)continue;
   ctx.save();ctx.imageSmoothingEnabled=false;const dx=x+emblem.x*w,dy=y+emblem.y*h,dw=emblem.w*w,dh=emblem.h*h,crop=emblem.crop,sx=crop?crop.x*image.width:0,sy=crop?crop.y*image.height:0,sw=crop?crop.w*image.width:image.width,sh=crop?crop.h*image.height:image.height,scale=Math.min(dw/sw,dh/sh),drawW=sw*scale,drawH=sh*scale,drawX=dx+(dw-drawW)/2,drawY=dy+(dh-drawH)/2;if(emblem.clip){ctx.beginPath();ctx.rect(x+emblem.clip.x*w,y+emblem.clip.y*h,emblem.clip.w*w,emblem.clip.h*h);ctx.clip();}ctx.drawImage(image,sx,sy,sw,sh,drawX,drawY,drawW,drawH);ctx.restore();
  }
+ const seenTexts=new Set();
  for(const original of flag.texts||[]){
-  const box=currentTextBox(flag,original),text=original;
-  drawText(ctx,text,flag,x+box.x*w,y+box.y*h,box.w*w,box.h*h);
+  const value=compactPartySlogan(original.value),key=value.toLocaleUpperCase('pt-BR'),authored=original.kind==='custom'||original.source===null;
+  if(!value||!authored&&seenTexts.has(key))continue;
+  if(!authored)seenTexts.add(key);
+  const box=original;
+  drawFlagText(ctx,original,flag,x+box.x*w,y+box.y*h,box.w*w,box.h*h);
  }
  if(options?.border!==false){ctx.strokeStyle=flag.foreground;ctx.strokeRect(x,y,w,h);}ctx.restore();
 }
