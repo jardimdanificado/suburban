@@ -63,7 +63,8 @@ test('composition remaps preserve authored text and drop obsolete alignment, mou
  changed=mutateMunicipalFlag(city,changed,{type:'add-symbol'},identity);
  const layout=PARTY_FLAG_LAYOUTS.find(layout=>layout.id===changed.layoutId);assertLayout(layout);
  for(const [index,text]of changed.texts.entries()){
-  const box=layout.textBoxes[index];for(const key of ['x','y','w','h','panel','align'])assert.equal(text[key],box[key],`${key} follows the new geometry`);
+  const box=layout.textBoxes[index];for(const key of ['x','y','w','h','align'])assert.equal(text[key],box[key],`${key} follows the new geometry`);
+  assert.equal(text.panel,original.texts[index].panel==='none'?'none':box.panel,'direct lettering stays direct; bands follow the new geometry');
  }
  for(const [index,emblem]of changed.emblems.entries())assert.equal(emblem.mount,layout.slots[index].mount);
  assert.equal(changed.texts[0].value,value);

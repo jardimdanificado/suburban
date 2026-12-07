@@ -5,7 +5,7 @@ import {terrainWalkable,ROAD_TILES,tileAt} from './city_terrain.js?v=entrance-re
 export const URBAN_PLANS=Object.freeze({
  compact:Object.freeze({label:'Cidade compacta e vertical',spacing:3,floors:4,verticalFarms:true,reuseVacant:true}),
  balanced:Object.freeze({label:'Bairros de uso equilibrado',spacing:3,floors:3,verticalFarms:true,reuseVacant:true}),
- dispersed:Object.freeze({label:'Bairros amplos e cultivo horizontal',spacing:6,floors:2,verticalFarms:false,reuseVacant:false}),
+ dispersed:Object.freeze({label:'Bairros amplos com agricultura vertical',spacing:6,floors:2,verticalFarms:true,reuseVacant:false}),
 });
 const groundOnly=new Set(['farm','quarry','iron_mine','bauxite_mine','clay_pit','sand_pit','forestry','fiber_farm','herb_farm','rubber_grove','charcoal','park','bike_rack']);
 const available=plot=>plot.ownerId==='treasury'&&!plot.buildingId&&!plot.projectId&&!plot.landingReserved;

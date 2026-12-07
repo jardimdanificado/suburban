@@ -13,6 +13,8 @@ const sequence = values => {
  let index=0;
  return ()=>values[index++]??0;
 };
+// Separa o sorteio do formato autoral do ramo que consulta o catálogo.
+const authorialSequence = values => sequence(values.map((value,index)=>index===2?.68+value*.32:value));
 
 test('art titles are compact vocabulary words rather than generated sentence frames',()=>{
  let seed=71;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},titles=Array.from({length:40},()=>gerarTituloTematico('arte',{random}));
@@ -33,6 +35,18 @@ test('expanded art imagery stays compact, varied and deterministic through the p
  assert.throws(()=>gerarTituloArte({random:4}),TypeError);
 });
 
+test('art titles recover lexical reach beyond the closed image families',()=>{
+ const random=seeded(71),titles=Array.from({length:20000},()=>gerarTituloArte({random}));
+ const nuclei=new Set(titles.filter(title=>/^[\p{L}]+(?:[-'][\p{L}]+)*$/u.test(title)));
+ assert(nuclei.size>1000,`${nuclei.size} independent vocabulary nuclei`);
+ assert(titles.every(title=>title.length<=64&&!/eletric|elétric|eletro|voltagem|semáforo/iu.test(title)));
+ for(const [tema,palavra] of [['arte','Xilogravura'],['moradia','Habitáculo'],['saude','Farmacologia']]){
+  const thematicRandom=seeded(219);
+  const themed=Array.from({length:7000},()=>gerarTituloTematico(tema,{random:thematicRandom}));
+  assert(themed.some(title=>title.toLocaleLowerCase('pt-BR').includes(palavra.toLocaleLowerCase('pt-BR'))),`${tema}: ${palavra}`);
+ }
+});
+
 test('art qualities agree with their image and pairs never repeat the same image',()=>{
  for(const [values,expected] of [
   [[0,3/24,.3,0],'Canoa serena'],
@@ -41,7 +55,7 @@ test('art qualities agree with their image and pairs never repeat the same image
   [[1/18,1/17,.3,0],'Muro aberto'],
   [[5/18,0,.3,4/6],'Memória guardada'],
   [[5/18,11/17,.3,4/6],'Segredo guardado'],
- ])assert.equal(gerarTituloArte({random:sequence(values)}),expected);
+ ])assert.equal(gerarTituloArte({random:authorialSequence(values)}),expected);
  for(const value of [0,.3,.5,.85,.99,1]){
   const title=gerarTituloArte({random:()=>value});
   assert(title.length>0&&!title.includes('undefined'),title);
@@ -61,19 +75,19 @@ test('new art families cover work, reading, care, mobility, mourning, civic life
  assert(titles.some(title=>title.startsWith('Entre ')));
  assert(titles.some(title=>title.includes(': ')));
  assert(titles.every(title=>title.length<=64&&!/undefined|\s{2}|elétric|eletric/iu.test(title)));
- assert.equal(gerarTituloArte({random:sequence([12/18,0,.97,0])}),'Entre o caderno e o livro');
+ assert.equal(gerarTituloArte({random:authorialSequence([12/18,0,.97,0])}),'Entre o caderno e o livro');
 });
 
 test('relational and subtitle pairs exclude the same nucleus in either direction',()=>{
  for(const principal of [10/20,19/20]){
   const expected=principal===10/20?'Vento':'Vento sul';
-  const between=gerarTituloArte({random:sequence([6/18,principal,.97,.999])});
-  const subtitle=gerarTituloArte({random:sequence([6/18,principal,.99,.999,0])});
+  const between=gerarTituloArte({random:authorialSequence([6/18,principal,.97,.999])});
+  const subtitle=gerarTituloArte({random:authorialSequence([6/18,principal,.99,.999,0])});
   assert.equal(between,`Entre o ${expected.toLocaleLowerCase('pt-BR')} e o pôr do sol`);
   assert.equal(subtitle,`${expected}: pôr do sol tênue`);
  }
- assert.equal(gerarTituloArte({random:()=>.97}),'Entre a partida e a festa');
- assert.equal(gerarTituloArte({random:()=>.99}),'Partida: festa inesperada');
+ assert.equal(gerarTituloArte({random:authorialSequence([.97,.97,.97,.97])}),'Entre a partida e a festa');
+ assert.equal(gerarTituloArte({random:authorialSequence([.99,.99,.99,.99,.99])}),'Partida: festa inesperada');
 });
 
 test('spontaneous art uses the same expanded generator as the editor',()=>{

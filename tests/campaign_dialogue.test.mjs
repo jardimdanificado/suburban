@@ -4,6 +4,7 @@ import {gerarFalaCampanha} from '../js/gerador_falas_campanha.js';
 import {CityCampaigns} from '../js/city_campaigns.js';
 import {describePromise} from '../js/city_mandates.js';
 import {substanceStance} from '../js/city_substances.js';
+import {assuntosDoVocabulario} from '../js/assuntos_do_vocabulario.js';
 
 const seeded = seed => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 const PROPOSTA = 'Ampliar o atendimento das clínicas de bairro com equipes capacitadas para acolher os moradores e acompanhar as necessidades de saúde das famílias';
@@ -60,6 +61,23 @@ test('priority, execution, measurement and funding each offer varied, compatible
     assert(questions.size >= 50, `${index}: ${questions.size} questions`);
     assert(answers.size >= 160, `${index}: ${answers.size} answers`);
   });
+});
+
+test('campaign framing reaches shared topical vocabulary and preserves its random budget', () => {
+  for (const [tema, chaves] of [['emprego e renda', ['trabalho']], ['moradia e aluguel', ['moradia']],
+    ['saúde e alimentação', ['saude', 'alimentacao']], ['segurança e liberdade', ['seguranca_justica']]]) {
+    const lexical = assuntosDoVocabulario(chaves), reached = new Set();
+    assert(lexical.length > 40, tema);
+    for (let seed = 0; seed < 1200; seed++) {
+      const next = seeded(seed * 977), initial = next();
+      let draws = 0;
+      const dialogue = gerarFalaCampanha({tema, proposta: PROPOSTA, random: () => {draws++; return draws === 1 ? initial : next();}});
+      assert.equal(draws, 9, 'lexical variety must not consume extra simulation draws');
+      assert(dialogue.answer.includes(PROPOSTA));
+      for (const item of lexical) if (dialogue.question.includes(item.assunto)) reached.add(item.assunto);
+    }
+    assert(reached.size > 40, `${tema}: ${reached.size} subjects`);
+  }
 });
 
 test('NPC media speech retains the topical promise, figures, units and existing tone', () => {

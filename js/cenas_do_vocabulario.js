@@ -34,6 +34,7 @@ import {PALAVRAS_FREQUENTES, VERBOS_FREQUENTES} from './vocabulario_frequente.js
 import {ADJETIVOS_FREQUENTES} from './adjetivos_frequentes.js';
 import {GENEROS_FREQUENTES} from './generos_frequentes.js';
 import {PADROES} from './cenas_padroes.js';
+import {construirCenasQualidades} from './cenas_qualidades.js';
 
 const TEMAS = [
   'politica', 'cidade', 'trabalho', 'economia', 'moradia', 'familia',
@@ -62,6 +63,8 @@ const ART_INFO = {
 
 const ehPlural = palavra => {
   const chave = String(palavra).toLocaleLowerCase('pt-BR');
+  if (chave === 'sem-teto') return true;
+  if (['ônibus', 'lápis', 'vírus', 'tênis', 'pires', 'atlas', 'cais'].includes(chave)) return false;
   if (/(?:ões|ães|ãos)$/u.test(chave)) return true;
   if (/(?:r|z)es$/u.test(chave)) return true;
   if (/[aeiou]s$/u.test(chave)) return true;
@@ -735,3 +738,106 @@ export function construirBancoDeCenas() {
 }
 
 export {TEMAS as TEMAS_DAS_CENAS, comArtigo, contrair, ehPlural, pluralizar};
+
+// O catálogo aberto volta a alimentar o motor sem atribuir ações aleatórias
+// a seus substantivos (uma praça pode ser assunto, mas não contratar alguém).
+// Cada palavra mantém um contexto próprio para as continuações da frase.
+const foraDoMundo = texto => /eletr|electr|voltag|voltaic|voltimet|amperimet|amperagem|watt|ohm|\bdinamos?\b|transistor|capacitor|galvanomet|computador|televisor|televisao|telefon|geladeir|freezer|micro-?ondas|\bradios?\b/u.test(
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/gu, '').toLocaleLowerCase('pt-BR'),
+);
+
+export function construirCenasAbertas(semanticas) {
+  const banco = Object.fromEntries(TEMAS.map(tema => [tema, [...semanticas[tema]]]));
+  // Correções pontuais do mapa automático: o mural e a creche.
+  const generos = new Map([['mural', 'm'], ['creche', 'f']]);
+  for (const cenas of Object.values(semanticas)) for (const cena of cenas) {
+    const sujeito = /^(A|O|As|Os) (\S+)/u.exec(cena.s);
+    if (sujeito) generos.set(sujeito[2], sujeito[1].startsWith('A') ? 'f' : 'm');
+    if (cena.o) generos.set(cena.o.n.split(' ')[0], cena.o.g);
+  }
+  const nomes = new Map();
+  const generoDosNomes = new Map();
+  const incluirNome = (nome, genero) => {
+    nomes.set(`${genero}:${nome}`, {nome, genero});
+    if (!generoDosNomes.has(nome)) generoDosNomes.set(nome, genero);
+  };
+  for (const [chave, variantes] of Object.entries(SUBSTANTIVOS)) {
+    const genero = generos.get(chave) || generoDosNomes.get(chave)
+      || variantes.map(forma => generos.get(forma.split(' ')[0])).find(Boolean)
+      || generoDoLema(chave);
+    incluirNome(chave, genero);
+    for (const variante of variantes) incluirNome(variante, generos.get(variante) || genero);
+  }
+  for (const [nome, genero] of catalogo().substantivos) if (!generoDosNomes.has(nome)) incluirNome(nome, genero);
+
+  const temasDe = nome => {
+    const temas = classificarTemas(nome).filter(tema => TEMAS.includes(tema));
+    return temas.length ? temas : ['cotidiano'];
+  };
+  const adicionar = (tema, contexto, s, v, o, c = '') => banco[tema].push({
+    s, v, o, c, contexto: `${tema}:lexico:${contexto}`, lexical: true,
+    falante: s === 'Os moradores' || s === 'A comunidade',
+  });
+  for (const {nome, genero: generoBruto} of nomes.values()) {
+    if (foraDoMundo(nome)) continue;
+    const genero = generos.get(nome) || generoBruto;
+    const plural = ehPlural(nome.split(' ')[0]);
+    const substantivo = {nome, genero, plural};
+    const sujeito = comArtigo(substantivo, true);
+    for (const tema of temasDe(nome)) {
+      const contexto = `assunto:${genero}:${nome}`;
+      const interlocutor = sujeito === 'Os moradores' ? 'A comunidade' : 'Os moradores';
+      adicionar(tema, contexto, sujeito, 'despertar', {d: 'o', n: 'interesse', g: 'm'});
+      adicionar(tema, contexto, sujeito, 'receber', {d: 'a', n: 'atenção dos moradores', g: 'f'});
+      adicionar(tema, contexto, interlocutor, 'discutir', objetoDe(substantivo));
+      adicionar(tema, contexto, interlocutor, 'estudar', objetoDe(substantivo));
+    }
+  }
+  // Verbos sem quadro de argumentos conhecido continuam acessíveis como
+  // infinitivos nominais. Não se inventam preposições, pacientes ou agentes.
+  const verbos = new Set([...catalogo().verbos, ...TRANSITIVOS,
+    ...Object.values(VERBOS_TRANSITIVOS).flat()]);
+  for (const verbo of verbos) {
+    if (foraDoMundo(verbo)) continue;
+    for (const tema of temasDe(verbo)) {
+      const contexto = `acao:${verbo}`;
+      const possibilidade = {d: 'a', n: `possibilidade de ${verbo}`, g: 'f'};
+      adicionar(tema, contexto, 'Os moradores', 'avaliar', possibilidade);
+      adicionar(tema, contexto, 'A comunidade', 'discutir', possibilidade);
+      adicionar(tema, contexto, 'Os moradores', 'examinar', {d: 'as', n: `formas de ${verbo}`, g: 'f'});
+      adicionar(tema, contexto, 'A comunidade', 'analisar', {d: 'as', n: `dificuldades de ${verbo}`, g: 'f'});
+    }
+  }
+  for (const [tema, cenas] of Object.entries(construirCenasQualidades())) banco[tema].push(...cenas);
+  return banco;
+}
+
+// A troca usa o sintagma inteiro: não transforma "as peças de madeira" em
+// "as partes de madeira" nem desloca modificadores de um núcleo para outro.
+// As relações polissêmicas do léxico não são sinônimos nesse uso concreto.
+const VERBOS_POLISSEMICOS = new Set([
+  'aquecer', 'afinar', 'ampliar', 'atender', 'celebrar', 'colher', 'compartilhar',
+  'costurar', 'criar', 'descascar', 'discutir', 'escolher', 'limpar', 'medir',
+  'negociar', 'oferecer', 'ouvir', 'pintar', 'plantar', 'praticar', 'procurar',
+  'recuperar', 'reduzir', 'reforçar', 'repor', 'servir', 'treinar', 'vender',
+]);
+const VARIANTES_CACHE = new Map();
+function variantesNominais(nome) {
+  if (!VARIANTES_CACHE.has(nome)) {
+    VARIANTES_CACHE.set(nome, (SUBSTANTIVOS[nome] || []).filter(forma => !foraDoMundo(forma)));
+  }
+  return VARIANTES_CACHE.get(nome);
+}
+
+export function variarCena(cena, random) {
+  let {s, v, o} = cena;
+  const sujeito = /^(A|O|As|Os|Um|Uma|Uns|Umas) (.+)$/u.exec(s);
+  const variantes = sujeito && variantesNominais(sujeito[2]);
+  if (variantes?.length && random() < 0.5) s = `${sujeito[1]} ${escolhe(variantes, random)}`;
+  const objetos = o && variantesNominais(o.n);
+  if (objetos?.length && random() < 0.4) o = {...o, n: escolhe(objetos, random)};
+  // Regência direta e sentido estável são necessários além da conjugação.
+  const verbos = o && !VERBOS_POLISSEMICOS.has(v) && VERBOS_TRANSITIVOS[v];
+  if (verbos?.length && random() < 0.45) v = escolhe(verbos, random);
+  return {...cena, s, v, o};
+}

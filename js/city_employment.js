@@ -189,7 +189,9 @@ export function reviewMarket(city,offers){
     let write=0;for(const entry of listings)knownRows[write++]=entry;for(const vacancy of retained)if(write<boardLimit)knownRows[write++]=vacancy;knownRows.length=write;
     if(profile){profile.indexMs+=performance.now()-started;started=performance.now();}
     const reviewInterval=city.fastForward?(city.fastForward2?(c.jobId?720+(c.id%241):30+(c.id%31)):(c.jobId?360+(c.id%121):15+(c.id%16))):c.jobId?240+(c.id%60):30+(c.id%60);
-    if(cv.nextSearchAt==null)cv.nextSearchAt=city.minute+reviewInterval;
+    // A first public listing is already a search opportunity. An unemployed
+    // resident should not wait another hourly review before applying to it.
+    if(cv.nextSearchAt==null)cv.nextSearchAt=city.minute+(c.jobId?reviewInterval:0);
     if(city.minute<cv.nextSearchAt)continue;cv.nextSearchAt=city.minute+reviewInterval;
     considerKnownVacancies(city,c,offers,indexes);
     if(profile)profile.considerMs+=performance.now()-started;

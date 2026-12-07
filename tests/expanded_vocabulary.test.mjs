@@ -15,7 +15,7 @@ const seeded = seed => () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>
 test('expanded generators share catalogued words, including feminine political qualifiers and visual descriptions', () => {
   const missing = new Set();
   const check = text => {
-    for (const word of text.toLocaleLowerCase('pt-BR').normalize('NFC').match(/\p{L}+(?:-\p{L}+)*/gu) || []) {
+    for (const word of text.toLocaleLowerCase('pt-BR').normalize('NFC').match(/\p{L}+(?:[-']\p{L}+)*/gu) || []) {
       if (!palavraNormalizadaNoCatalogo(word)) missing.add(word);
     }
   };

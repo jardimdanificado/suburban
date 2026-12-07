@@ -73,6 +73,19 @@ test('named targets keep their spelling through introductions and continuations'
   });
 });
 
+test('synonyms do not make different scene actions repeat the same realized predicate', () => {
+  comCenas(['organizar', 'preparar'].map(v => ({
+    s: 'Os técnicos', v, o: {d: 'os', n: 'acessos provisórios', g: 'm'},
+    c: '', contexto: 'cidade:reparos', falante: true,
+  })), () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const frase = gerarFrase({tema: 'cidade', complexidade: 'complexa', estilo: 'popular', random: seeded(seed)});
+      const predicados = [...frase.matchAll(/(\p{L}+) os acessos provisórios/gu)].map(match => match[1]);
+      assert.equal(predicados.length, new Set(predicados).size, frase);
+    }
+  });
+});
+
 test('named targets survive passive constructions in every style and complexity', () => {
   for (const estilo of ['auto', 'popular', 'jornal', 'oficial']) {
     for (const complexidade of ['simples', 'variada', 'complexa']) {

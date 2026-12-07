@@ -1,3 +1,5 @@
+import {assuntosDoVocabulario} from './assuntos_do_vocabulario.js';
+
 // Editorial notes ask questions and offer reading criteria. They do not report
 // simulated events; event headlines always retain the supplied account.
 const pauta = (artigo, assunto, acoes, aspectos) => ({artigo, assunto, acoes, aspectos});
@@ -164,9 +166,11 @@ const PAUTAS = {
   ],
 };
 const ROTULOS = {politica:'Política local', cotidiano:'Vida cotidiana', fofocas:'Conversa e convivência', alimentacao:'Alimentação', moda:'Vestuário e aparência', economia:'Economia local', cultura:'Cultura e memória', esportes:'Esportes e lazer'};
+const TEMAS = {politica:'politica', cotidiano:'cotidiano', fofocas:'familia', alimentacao:'alimentacao', moda:'moda', economia:['economia','trabalho'], cultura:'educacao_cultura', esportes:'esportes_lazer'};
 const normalizar = valor => String(valor ?? '').trim().toLocaleLowerCase('pt-BR')
   .normalize('NFD').replace(/[\u0300-\u036f]/gu, '');
-const escolher = (lista, random) => lista[Math.floor(Math.max(0, Math.min(.999999999, random())) * lista.length)];
+const indiceAleatorio = (quantidade, random) => Math.floor(Math.max(0, Math.min(.999999999, random())) * quantidade);
+const escolher = (lista, random) => lista[indiceAleatorio(lista.length, random)];
 const capitalizar = valor => valor.charAt(0).toLocaleUpperCase('pt-BR') + valor.slice(1);
 const semArtigo = valor => valor.replace(/^(?:o|a|os|as) /u, '');
 function preparar(genero, random) {
@@ -178,7 +182,10 @@ function preparar(genero, random) {
 
 /** A general reading note; it never creates a person, event or allegation. */
 export function gerarInformativoJornal({genero = 'cotidiano', random = Math.random} = {}) {
-  const chave = preparar(genero, random), quadro = escolher(PAUTAS[chave], random);
+  const chave = preparar(genero, random);
+  const assuntos = assuntosDoVocabulario(TEMAS[chave]);
+  if (assuntos.length && random() < .7) return informativoDoVocabulario(chave, assuntos, random);
+  const quadro = escolher(PAUTAS[chave], random);
   const assunto = `${quadro.artigo} ${quadro.assunto}`, acao = escolher(quadro.acoes, random);
   const aspecto = escolher(quadro.aspectos, random);
   const outro = escolher(quadro.aspectos.filter(item => item !== aspecto), random);
@@ -204,6 +211,37 @@ export function gerarInformativoJornal({genero = 'cotidiano', random = Math.rand
     () => `${capitalizar(quadro.assunto)} em pauta: perguntas para o dia a dia`,
     () => `Um olhar sobre ${assunto}: ${semArtigo(aspecto)}`,
     () => `Para conversar sobre ${assunto}`,
+  ], random)();
+  return {headline, text: `${pergunta} ${orientacao} ${complemento}`};
+}
+
+function informativoDoVocabulario(chave, assuntos, random) {
+  const indice = indiceAleatorio(assuntos.length, random), item = assuntos[indice], assunto = item.assunto;
+  const outroIndice = assuntos.length > 1 ? indiceAleatorio(assuntos.length - 1, random) : 0;
+  const outro = assuntos.length > 1 ? assuntos[outroIndice >= indice ? outroIndice + 1 : outroIndice].assunto : assunto;
+  const acao = item.acoes.length ? escolher(item.acoes, random) : null;
+  const pergunta = escolher([
+    () => `Como conversar sobre ${assunto}?`,
+    () => `O que observar ao discutir ${assunto}?`,
+    () => `Por onde começar uma leitura sobre ${assunto}?`,
+    () => acao ? `Que informações ajudam a ${acao}?` : `Que informações ajudam a compreender ${assunto}?`,
+  ], random)();
+  const orientacao = escolher([
+    () => `Para discutir ${assunto}, vale comparar as fontes e os pontos de vista.`,
+    () => `Uma reflexão sobre ${assunto} pode considerar as necessidades e as experiências de cada pessoa.`,
+    () => `Ao conversar sobre ${assunto}, vale distinguir observação, opinião e suposição.`,
+    () => `Antes de tirar conclusões sobre ${assunto}, vale procurar informações e esclarecer as dúvidas.`,
+  ], random)();
+  const complemento = escolher([
+    () => `Que relações vale discutir entre ${assunto} e ${outro}?`,
+    () => `A conversa pode incluir ${outro}, sem perder de vista as diferenças entre os assuntos.`,
+    () => `Outra pergunta para a leitura: onde buscar informações sobre ${outro}?`,
+  ], random)();
+  const headline = escolher([
+    () => `${capitalizar(semArtigo(assunto))} em pauta: perguntas para o dia a dia`,
+    () => `${ROTULOS[chave]}: um olhar sobre ${assunto}`,
+    () => `Para conversar sobre ${assunto}`,
+    () => `${capitalizar(semArtigo(assunto))}: leituras e interpretações`,
   ], random)();
   return {headline, text: `${pergunta} ${orientacao} ${complemento}`};
 }

@@ -3,6 +3,7 @@ import {officeFloors,rentOffice,createMunicipalOffice,setupOfficeTower,ownsOffic
 import {economicPolicy} from './city_economic_policies.js';
 import {buildingInteriorEntrance} from './city_building_geometry.js';
 import {finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
+const ownsFarm=(city,farm,accountId)=>farm.units.length&&farm.units.every(u=>u.ownerId===accountId||accountId==='treasury'&&city.fiscal.municipal(farm)&&!farm.equityShares?.some(s=>s.accountId!=='treasury')&&u.ownerId===farm.accountId);
 
 export function farmFloorStartupCost(city,tower,row,founder){
  const own=ownsOfficeTower(tower,founder),rent=own?0:Math.max(city.currency.price(100),Math.round(row.rent*(tower.municipal?1-economicPolicy(city,'municipalRentDiscount'):1)));
@@ -29,36 +30,36 @@ export function rentAvailableFarmFloor(city,founder,crop){
 }
 export function createPublicFarmFloor(city,crop,budget=city.currency.price(100000),options={}){
  if(!canFarmVertically(crop)||city.treasury<city.welfare.conditions().reserve+budget)return null;
- for(const tower of city.economy.businesses)if(tower.type==='farm_tower'&&tower.municipal){
+ for(const tower of city.economy.businesses.filter(t=>t.type==='farm_tower').sort((a,b)=>Number(!!b.municipal)-Number(!!a.municipal)||a.id-b.id)){
   const row=officeFloors(city,tower).find(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent));
-  if(row)return createMunicipalOffice(city,tower,row.floor,'farm',budget,crop,options);
+  if(row){const farm=createMunicipalOffice(city,tower,row.floor,'farm',budget,crop,options);if(farm)return farm;}
  }
  return null;
 }
 /** Reuse a funded outdoor farm before consuming another parcel for agricultural floors. */
-export function investFarmTowerUpgrade(city,rules){
+export function investFarmTowerUpgrade(city,rules,{essentialChain=false}={}){
  const development=city.development;
  if(development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed'))return null;
  if(city.economy.businesses.some(tower=>tower.type==='farm_tower'&&officeFloors(city,tower).some(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent))))return null;
  for(const farm of city.economy.businesses){
   if(farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||!canFarmVertically(farm.crop)||!farmFootprintAllowed(farm.width,farm.depth)||!farm.units.length||development.projects.some(p=>p.buildingId===farm.id&&!p.cancelled&&p.status!=='completed'))continue;
-  const owner=city.society.citizen(farm.ownerId),accountId=farm.units[0].ownerId;
+  const owner=city.society.citizen(farm.ownerId),accountId=city.fiscal.municipal(farm)?'treasury':farm.units[0].ownerId;
   if(farm.municipal?city.mayorCampaign?.mode==='play':!owner||owner.playerManaged||!city.politics.canOwnBusiness(owner))continue;
-  if(!farm.units.every(u=>u.ownerId===accountId)||!(farm.municipal?['treasury',farm.accountId].includes(accountId):[owner.accountId,farm.accountId].includes(accountId)))continue;
+  if(!ownsFarm(city,farm,accountId)||!(farm.municipal?['treasury',farm.accountId].includes(accountId):[owner.accountId,farm.accountId].includes(accountId)))continue;
   const cells=farm.width*farm.depth*3,fee=cells*city.currency.price(rules.constructionFeePerCell),materials=cells*rules.stonePerCell*city.economy.goods.pedra.price;
   const reserve=accountId==='treasury'?city.welfare.conditions().reserve:city.currency.price(20000),budget=materials+Math.ceil(fee*(accountId==='treasury'?rules.municipalMultiplier:1))+city.currency.price(24000);
   if((city.accounts.get(accountId)?.balance||0)<budget+reserve)continue;
-  const project=development.beginFarmTowerUpgrade(accountId,farm.id);
+  const project=development.beginFarmTowerUpgrade(accountId,farm.id,{essentialChain});
   if(project){project.productionChain=true;development.ensureMaterialBudget(project);return project;}
  }
  return null;
 }
 
-export function beginFarmTowerUpgrade(city,accountId,buildingId,{floors=3}={},rules){
+export function beginFarmTowerUpgrade(city,accountId,buildingId,{floors=3,essentialChain=false}={},rules){
  const farm=city.building(buildingId),development=city.development;
- if(!farm||farm.entity.destroyed||farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||!canFarmVertically(farm.crop)||!farmFootprintAllowed(farm.width,farm.depth)||!Number.isInteger(floors)||floors<2||floors>8||!farm.units.every(u=>u.ownerId===accountId)||development.projects.some(p=>p.buildingId===farm.id&&!p.cancelled&&p.status!=='completed'))return city.fail('Escolha uma fazenda própria ao ar livre, sem árvores e sem obra em andamento.');
+ if(!farm||farm.entity.destroyed||farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||!canFarmVertically(farm.crop)||!farmFootprintAllowed(farm.width,farm.depth)||!Number.isInteger(floors)||floors<2||floors>8||!ownsFarm(city,farm,accountId)||development.projects.some(p=>p.buildingId===farm.id&&!p.cancelled&&p.status!=='completed'))return city.fail('Escolha uma fazenda própria ao ar livre, sem árvores e sem obra em andamento.');
  const builder=development.selectBuilder(accountId,farm.door),cells=farm.width*farm.depth*floors;
- const project=development.registerService(accountId,builder,{service:'expansion',type:'farm_tower',farmTowerUpgrade:true,name:`Empresarial agrícola em ${farm.entity.properties.name}`,buildingId:farm.id,plotId:farm.plotId,baseFloors:farm.floors,targetFloors:floors,floors,width:farm.width,depth:farm.depth,door:{...farm.door},stone:cells*rules.stonePerCell,requiredLabor:cells*rules.laborPerCell,fee:cells*city.currency.price(rules.constructionFeePerCell)});
+ const project=development.registerService(accountId,builder,{service:'expansion',type:'farm_tower',farmTowerUpgrade:true,essentialChain:essentialChain||!!farm.essentialChain,name:`Empresarial agrícola em ${farm.entity.properties.name}`,buildingId:farm.id,plotId:farm.plotId,baseFloors:farm.floors,targetFloors:floors,floors,width:farm.width,depth:farm.depth,door:{...farm.door},stone:cells*rules.stonePerCell,requiredLabor:cells*rules.laborPerCell,fee:cells*city.currency.price(rules.constructionFeePerCell)});
  if(project){const lot=development.plots.find(p=>p.id===farm.plotId);if(lot)lot.projectId=project.id;}
  return project;
 }
@@ -66,9 +67,9 @@ export function beginFarmTowerUpgrade(city,accountId,buildingId,{floors=3}={},ru
 /** Retain the farmer's identity, stocks and crop progress while adding a landlord shell. */
 export function completeFarmTowerUpgrade(city,project){
  const farm=city.building(project.buildingId);
- if(!farm||farm.entity.destroyed||farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||farm.floors!==project.baseFloors||!canFarmVertically(farm.crop)||!farm.units.every(u=>u.ownerId===project.accountId))return null;
+ if(!farm||farm.entity.destroyed||farm.type!=='farm'||farm.officeTenantOf||farm.constructionKind!=='open-air'||farm.floors!==project.baseFloors||!canFarmVertically(farm.crop)||!ownsFarm(city,farm,project.accountId))return null;
  const spec=city.buildingTypes.farm_tower,entity=city.createEntity({x:farm.entity.x,y:farm.entity.y,properties:{name:city.life.buildingName(spec.label),species:'city-building',render:{color:spec.color,style:'farm_tower'}}});
- const tower={id:entity.id,entity,type:'farm_tower',constructionKind:'building',rotation:farm.rotation,width:farm.width,depth:farm.depth,floors:project.targetFloors,color:spec.color,condition:100,units:[],balance:0,workers:[],terrain:{...farm.terrain},door:{...farm.door},accessPath:farm.accessPath,architecture:farm.architecture,plotId:farm.plotId};
+ const tower={id:entity.id,entity,type:'farm_tower',essentialChain:!!(project.essentialChain||farm.essentialChain),constructionKind:'building',rotation:farm.rotation,width:farm.width,depth:farm.depth,floors:project.targetFloors,color:spec.color,condition:100,units:[],balance:0,workers:[],terrain:{...farm.terrain},door:{...farm.door},accessPath:farm.accessPath,architecture:farm.architecture,plotId:farm.plotId};
  city.reputation.setup(tower);city.economy.setupBuilding(tower);tower.accountId=`business:${tower.id}`;entity.properties.cityBuilding=tower;
  tower.active=true;tower.municipal=!!farm.municipal;tower.ownerId=farm.ownerId;tower.foundedAt=city.minute;
  city.accounts.set(tower.accountId,tower);city.buildings.push(tower);city.buildingsById.set(tower.id,tower);

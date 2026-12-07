@@ -83,3 +83,19 @@ test('campaign goals keep gender, contractions and action agreement', () => {
   assert([...usados].some(texto => /cuidar d[ao] /u.test(texto)));
   assert([...usados].some(texto => /trabalhar pel[ao] /u.test(texto)));
 });
+
+test('campaign slogans draw discussion topics from the full thematic vocabulary', () => {
+  const random = seeded(2819);
+  const slogans = Array.from({length: 7000}, () => gerarPelaApi({tema: 'arte', random}));
+  const topics = new Set(slogans.flatMap(texto => {
+    const match = texto.match(/sobre (.+)\.$/u) || texto.match(/: (.+) em debate\.$/u);
+    return match ? [match[1]] : [];
+  }));
+  assert(topics.size > 250, `${topics.size} lexical campaign topics`);
+  assert(slogans.some(texto => /xilogravura|bibliografia|dramaturgia/iu.test(texto)));
+  for (const texto of slogans) {
+    assert.match(texto, /arte|leitura|cultura/iu);
+    assert(texto.length <= 90, texto);
+    assert.doesNotMatch(texto, /eletric|elétric|eletro|voltagem|semáforo|ônibus/iu);
+  }
+});

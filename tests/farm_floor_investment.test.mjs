@@ -44,7 +44,7 @@ test('farm leases prefer the founder’s own tower before other available landlo
 test('a dispersed government still leases existing agricultural floors with a full construction queue',()=>{
  const {city,founder}=fixture(),tower=buildTower(city);
  for(const party of city.politics.parties)party.urbanPlan={version:1,style:'dispersed'};
- city.politics.urbanPlan=null;assert.equal(preferVerticalFarm(city,'trigo'),false);
+ city.politics.urbanPlan=null;assert.equal(preferVerticalFarm(city,'trigo'),true);
  prepareInvestment(city,founder);
  city.development.projects.push(...[1,2,3,4].map(id=>({id:`queued:${id}`,type:'charcoal',kind:'building',service:'building',status:'materials',inventory:{},incoming:{},materialAccountId:`funded:${id}`})));
  assert(investProductionPlan(city.economy));

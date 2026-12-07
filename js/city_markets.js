@@ -2,10 +2,28 @@ import {injuredCarryCapacity,injuryWorkFactor} from './city_injury_effects.js';
 import { INDUSTRIES, MEAL_COMPONENTS, KITCHEN_RECIPES } from './city_industries.js';
 import { inventoryFree } from './city_inventory.js';
 import {isRoadAt} from './city_terrain.js?v=entrance-retaining-clearance-1';
+import {officeStartupCost,rentAvailableOffice} from './city_offices.js?v=office-demand-rollout-1';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function carryCapacity(c){return injuredCarryCapacity(c,c?.equipment?.carrinho?72:c?.equipment?.cesta?36:24);}
 const STREET_MERCHANT_TYPES=new Set(['market','greengrocer','bakery','restaurant','cycle_shop','clothing_store','sports_shop','thrift_store','pharmacy','artisan','publisher','farm','furniture','tailor','pottery','soapworks','toolmaker','juice_bar','brewery','shoemaker','jeweler','bar']);
 const live=c=>!!c?.entity&&!c.entity.destroyed;
+const RETAIL_CONSIGNMENT_TYPES=new Set(['market','greengrocer','clothing_store','thrift_store','pharmacy','publisher']);
+const VENDING_INTERRUPTIBLE=new Set(['leisure','walk','social','sit','outdoor_leisure']);
+function independentSeller(city,c){return live(c)&&!c.dead&&!c.playerManaged&&!c.playerControlled&&city.society.isAdult(c)&&!city.politics.officeHolder(c)&&!c.custody&&!c.jobId&&!c.businessIds?.length&&!c.startupProjectId&&!c.deliveryId&&!c.informalJobId&&!c.cleaningJobId&&!c.workMeal&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.conversation&&!c.path?.length&&(!c.task||VENDING_INTERRUPTIBLE.has(c.task))&&!city.urgentNeed(c);}
+/** Consignment only earns money while the independent seller attends the stall. */
+export function streetVendorReady(economy,vendor){
+ if(!vendor?.consignment)return true;
+ const city=economy.city,c=city.society.citizen(vendor.ownerId);
+ return live(c)&&!c.dead&&!c.custody&&!c.jobId&&!c.businessIds?.length&&!c.informalJobId&&c.task==='market-vending'&&c.marketStall?.businessId===vendor.businessId&&!c.indoorLocation&&!c.path?.length&&!city.urgentNeed(c)&&Math.hypot(c.entity.x-vendor.position.x,c.entity.y-vendor.position.y)<=.6;
+}
+export function settleStreetVendorSale(economy,vendor,amount){
+ if(!vendor?.consignment||!Number.isSafeInteger(amount)||amount<1||!streetVendorReady(economy,vendor))return 0;
+ const city=economy.city,b=city.building(vendor.businessId),c=city.society.citizen(vendor.ownerId),commission=Math.floor(amount*.2);
+ if(!commission||!b||!city.transfer(b.accountId,c.accountId,commission,'Comissão de revenda ambulante',{buildingId:b.id,citizenId:c.id,marketId:vendor.marketId,kind:'street-consignment-income'}))return 0;
+ b.totalExpenses=(b.totalExpenses||0)+commission;
+ vendor.commissionPaid=(vendor.commissionPaid||0)+commission;c.streetSalesIncome=(c.streetSalesIncome||0)+commission;
+ return commission;
+}
 function hasStreetProducts(b){return STREET_MERCHANT_TYPES.has(b.type)||['services','food'].includes(INDUSTRIES[b.type]?.category);}
 function nearRoad(city,x,y){return [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>isRoadAt(city.world,x+dx,y+dy));}
 function stallFootprintClear(city,site,position){
@@ -16,7 +34,7 @@ function stallFootprintClear(city,site,position){
 function fairStock(economy,business){
  const stock={},available=Object.keys(business.inventory||{}).filter(good=>(business.inventory[good]||0)>0);
  let offered=available;
- if(['market','greengrocer'].includes(business.type))offered=economy.retailAssortment(business).filter(good=>available.includes(good));
+ if(['market','greengrocer'].includes(business.type))offered=[...new Set([...economy.retailAssortment(business),...available.filter(good=>economy.accepts(business,good))])].filter(good=>available.includes(good));
  else if(business.type==='farm'&&business.crop)offered=available.filter(good=>good===business.crop);
  else if(business.type==='bakery')offered=available.filter(good=>good==='pao');
  else if(business.type==='restaurant'){
@@ -36,11 +54,19 @@ function hasSaleableStreetStock(economy,business,stock){
 }
 function prepareStreetMarkets(economy){
   const city=economy.city,owners=new Set(),vendors=[];
-  for(const business of economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&hasStreetProducts(b))){const owner=city.society.citizen(business.ownerId)||business.workers.map(id=>city.society.citizen(id)).find(live),stock=fairStock(economy,business);if(!live(owner)||owners.has(owner.id)||!hasSaleableStreetStock(economy,business,stock))continue;owners.add(owner.id);vendors.push({business,owner,stock});}
-  economy.streetMarkets=[];economy.streetMarketsDay=city.day;
+  const freelancers=city.citizens.filter(c=>independentSeller(city,c)).sort((a,b)=>a.balance-b.balance||a.id-b.id);
+  for(const business of economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&hasStreetProducts(b))){
+    let owner=city.society.citizen(business.ownerId)||business.workers.map(id=>city.society.citizen(id)).find(live),consignment=false;const stock=fairStock(economy,business);
+    if(!hasSaleableStreetStock(economy,business,stock))continue;
+    if(!live(owner)||RETAIL_CONSIGNMENT_TYPES.has(business.type)){
+      const seller=freelancers.find(c=>!owners.has(c.id));if(seller){owner=seller;consignment=true;}
+    }
+    if(!live(owner)||owners.has(owner.id))continue;owners.add(owner.id);vendors.push({business,owner,stock,consignment});
+  }
+  economy.streetMarkets=[];economy.streetMarketsDay=city.day;economy.streetMarketsUpdatedAt=city.minute;
   for(const c of city.citizens)if(c.marketStall){c.marketStall=null;if(c.task==='market-vending'){c.task=null;c.targetId=null;c.path=[];}}
-  if(vendors.length<2)return;
-  const siteCount=Math.min(4,Math.floor(vendors.length/2),Math.max(1,Math.ceil(city.citizens.length/70)));
+  if(!vendors.length)return;
+  const siteCount=Math.min(4,Math.max(1,Math.floor(vendors.length/2)),Math.max(1,Math.ceil(city.citizens.length/70)));
   const candidates=[...city.traffic.entries()].sort((a,b)=>b[1]-a[1]).map(([key,flow])=>{const [x,y]=key.split(',').map(Number);return{x:x+.5,y:y+.5,flow};});
   candidates.push({x:city.spawn.x,y:city.spawn.y,flow:0});
   const sites=[];for(const point of candidates){if(sites.length>=siteCount)break;if(!city.walkable(Math.floor(point.x),Math.floor(point.y))||sites.some(s=>Math.hypot(s.x-point.x,s.y-point.y)<8))continue;sites.push({...point,id:`${city.day}:${sites.length+1}`,vendors:[]});}
@@ -48,13 +74,13 @@ function prepareStreetMarkets(economy){
   const entrances=city.buildings.filter(b=>b.active&&!b.entity.destroyed&&b.door).map(b=>b.door),nearEntrance=(x,y)=>entrances.some(door=>Math.hypot(x-door.x,y-door.y)<2.25);
   vendors.sort((a,b)=>Number(a.business.type!=='market')-Number(b.business.type!=='market')||a.business.id-b.business.id);
   const occupied=new Set();
-  for(const {business,owner,stock} of vendors){const site=sites.slice().sort((a,b)=>a.vendors.length-b.vendors.length||b.flow-a.flow)[0],slot=site.vendors.length,candidates=[];
+  for(const {business,owner,stock,consignment} of vendors){const site=sites.slice().sort((a,b)=>a.vendors.length-b.vendors.length||b.flow-a.flow)[0],slot=site.vendors.length,candidates=[];
     for(let radius=2;radius<=6;radius++)for(let step=0;step<24;step++){const angle=(slot*2.399963229728653+step*Math.PI/12),x=site.x+Math.cos(angle)*radius,y=site.y+Math.sin(angle)*radius,cx=Math.floor(x)+.5,cy=Math.floor(y)+.5,key=`${Math.floor(x)},${Math.floor(y)}`,position={x:cx,y:cy},road=isRoadAt(city.world,Math.floor(x),Math.floor(y));if(occupied.has(key)||[...occupied].some(other=>{const [ox,oy]=other.split(',').map(Number);return Math.hypot(cx-(ox+.5),cy-(oy+.5))<1.35;})||nearEntrance(cx,cy)||road||!city.walkable(Math.floor(x),Math.floor(y))||city.buildings.some(b=>!b.entity.destroyed&&x>=b.entity.x&&x<b.entity.x+b.width&&y>=b.entity.y&&y<b.entity.y+b.depth))continue;
       const roadside=nearRoad(city,Math.floor(x),Math.floor(y)),hasStall=STREET_MERCHANT_TYPES.has(business.type);if(hasStall&&!stallFootprintClear(city,site,position))continue;candidates.push({position,roadside,radius,step});}
     candidates.sort((a,b)=>Number(!a.roadside)-Number(!b.roadside)||a.radius-b.radius||a.step-b.step);const position=candidates[0]?.position||null;
-    if(!position)continue;
+    if(!position||consignment&&city.findPath(owner.entity,position)===null)continue;
     occupied.add(`${Math.floor(position.x)},${Math.floor(position.y)}`);
-    const vendor={marketId:site.id,businessId:business.id,ownerId:owner.id,name:business.entity.properties.name,position,stock,stockRevision:0};
+    const vendor={marketId:site.id,businessId:business.id,ownerId:owner.id,name:business.entity.properties.name,position,stock,stockRevision:0,consignment};
     site.vendors.push(vendor);owner.marketStall={marketId:site.id,businessId:business.id,position,until:city.minute+(17-city.hour)*60};if(['work','manage','work-wait'].includes(owner.task)){city.furniture.release(owner);owner.workWait=null;owner.task=null;owner.targetId=null;owner.path=[];owner.serviceQueue=null;}}
   economy.streetMarkets=sites;
   const vendorCount=sites.reduce((n,s)=>n+s.vendors.length,0);
@@ -64,6 +90,7 @@ export function streetMarketFor(economy,c){
   const stall=c?.marketStall;if(!stall||economy.city.minute>=stall.until||economy.city.hour<8||economy.city.hour>=17)return null;
   const site=economy.streetMarkets?.find(site=>site.id===stall.marketId),vendor=site?.vendors.find(vendor=>vendor.businessId===stall.businessId),business=economy.city.building(stall.businessId);
   if(!vendor||!hasSaleableStreetStock(economy,business,vendor.stock))return null;
+  if(vendor.consignment&&(c.jobId||c.businessIds?.length||c.informalJobId||c.custody||c.dead))return null;
   return stall;
 }
 export function discoverStreetMarket(economy,c,point){
@@ -102,7 +129,8 @@ export function updateMarket(economy){
     economy.market[good]={multiplier,demand,stock,likes,updatedAt:city.minute};
   }
   const doors=city.buildings.filter(b=>b.active&&!b.entity.destroyed&&b.door).map(b=>b.door),blocksEntrance=(economy.streetMarkets||[]).some(site=>(site.vendors||[]).some(vendor=>doors.some(door=>Math.hypot(vendor.position.x-door.x,vendor.position.y-door.y)<2.25))),blocksRoad=(economy.streetMarkets||[]).some(site=>(site.vendors||[]).some(vendor=>isRoadAt(city.world,Math.floor(vendor.position.x),Math.floor(vendor.position.y))||(STREET_MERCHANT_TYPES.has(city.building(vendor.businessId)?.type)&&!stallFootprintClear(city,site,vendor.position))));
-  if(city.hour>=8&&(economy.streetMarketsDay!==city.day||blocksEntrance||blocksRoad))prepareStreetMarkets(economy);
+  const emptyMarket=!(economy.streetMarkets||[]).some(site=>site.vendors?.length);
+  if(city.hour>=8&&city.hour<17&&(economy.streetMarketsDay!==city.day||blocksEntrance||blocksRoad||emptyMarket&&city.minute-(economy.streetMarketsUpdatedAt??-Infinity)>=60))prepareStreetMarkets(economy);
 }
 export function planSupplyChains(economy){
   const city=economy.city,firms=economy.businesses;
@@ -132,30 +160,41 @@ export function preparedOffer(economy,b,c=null,affordable=false){
   if(!good)return null;return {good,quantity:1,inputs:{[good]:1},ingredients:MEAL_COMPONENTS[good].ingredients,quality:MEAL_COMPONENTS[good].quality,price:price(good)};
 }
 export function bootstrapEnterprise(economy){
-  const city=economy.city;if(economy.lastBootstrapDay===city.day)return false;
+  const city=economy.city;if(city.minute<(economy.nextBootstrapAt??-Infinity))return false;
+  if(economy.bootstrapCountDay!==city.day){economy.bootstrapCountDay=city.day;economy.bootstrapCount=0;}
+  const unemployed=city.citizens.filter(c=>live(c)&&!c.dead&&city.society.isAdult(c)&&!city.politics.officeHolder(c)&&!c.jobId&&!c.businessIds?.length&&!c.startupProjectId).length;
+  if((economy.bootstrapCount||0)>=Math.min(4,Math.max(1,Math.ceil(unemployed/6))))return false;
   // Business ownership is a capital decision, not a requirement to quit a
   // resident's day job. Restricting founders to unemployed residents meant
   // the first shop became impossible exactly as hiring improved.
-  const people=city.citizens.filter(c=>!c.playerManaged&&!c.entity.destroyed&&city.society.isAdult(c)&&!city.politics.officeHolder(c)&&!c.businessIds.length&&!c.startupProjectId&&c.balance>=city.currency.price(500)).sort((a,b)=>b.balance-a.balance);
+  const people=city.citizens.filter(c=>!c.playerManaged&&!c.playerControlled&&live(c)&&!c.dead&&!c.custody&&city.society.isAdult(c)&&!city.politics.officeHolder(c)&&!c.businessIds.length&&!c.startupProjectId&&c.balance>=city.currency.price(500)).sort((a,b)=>Number(!!a.jobId)-Number(!!b.jobId)||b.balance-a.balance);
   if(!people.length)return false;
   const options=economy.demands.filter(d=>d.score>=30&&['market','greengrocer','restaurant','artisan','kitchen','carrier','cleaner','waste_collector'].includes(d.type)).sort((a,b)=>Number(!['market','greengrocer'].includes(a.type))-Number(!['market','greengrocer'].includes(b.type))||b.score-a.score);
   if(!people.length||!options.length)return false;
-  // Do not consume the daily attempt before any resident can fund a business;
-  // early in a new city, household balances start at zero and grow through work.
-  economy.lastBootstrapDay=city.day;
+  // A failed attempt waits two hours, rather than wasting the rest of the day.
+  // Keep each household's food and shelter money outside the pooled capital.
+  economy.nextBootstrapAt=city.minute+120;
+  const reserve=c=>Math.max(city.currency.price(500),city.welfare?.subsistenceFloor?.(c)||0);
+  const success=()=>{economy.lastBootstrapDay=city.day;economy.bootstrapCount=(economy.bootstrapCount||0)+1;economy.nextBootstrapAt=city.minute+240;economy.streetMarketsDay=null;return true;};
   for(const option of options){
+    // Vacant shared space creates a job immediately, without another masonry queue.
+    for(const person of people.slice(0,6)){
+      const price=officeStartupCost(city,person,null,option.type);
+      if(Number.isFinite(price)&&person.balance>=price+reserve(person)&&rentAvailableOffice(city,option.type,person))return success();
+    }
     const founder=people[0],partners=people.slice(0,6),capital=city.currency.price(({market:200000,greengrocer:75000,restaurant:75000,bakery:60000})[option.type]||2000),cost=capital+city.currency.price(4*4000)+8*economy.goods.pedra.price+city.currency.price(4*12000);
-    const pooled=partners.reduce((n,c)=>n+Math.max(0,c.balance-city.currency.price(500)),0);let loan=null;if(pooled<cost){const bank=city.bank.available()[0],need=cost-pooled,bankReserve=bank&&Math.max(city.currency.price(20000),bank.workers.length*bank.wage*480);if(bank&&(bank.balance-bankReserve)>=need)loan=city.bank.lendForBusiness(bank,founder,need,{type:option.type,score:option.score,budget:cost,initialChain:false,allowPublicRefinance:false});if(!loan)continue;}
+    const pooled=partners.reduce((n,c)=>n+Math.max(0,c.balance-reserve(c)),0);let loan=null;if(pooled<cost){const bank=city.bank.available()[0],need=cost-pooled+Math.max(0,reserve(founder)-founder.balance),bankReserve=bank&&Math.max(city.currency.price(20000),bank.workers.length*bank.wage*480);if(bank&&(bank.balance-bankReserve)>=need)loan=city.bank.lendForBusiness(bank,founder,need,{type:option.type,score:option.score,budget:cost+reserve(founder),initialChain:false,allowPublicRefinance:false});if(!loan)continue;}
     let lot=city.development.plots.find(p=>p.ownerId===founder.accountId&&!p.projectId&&!p.buildingId&&p.width*p.depth===4);
     if(!lot){for(let radius=6;radius<=26&&!lot;radius+=4)for(let i=0;i<12&&!lot;i++){const angle=i*Math.PI/6,x=Math.floor(city.spawn.x+Math.cos(angle)*radius),y=Math.floor(city.spawn.y+Math.sin(angle)*radius);const shapes=[[2,2]],first=Math.floor(city.random()*shapes.length);for(let shape=0;shape<shapes.length&&!lot;shape++){const [width,depth]=shapes[(first+shape)%shapes.length];const candidate=city.development.createPlot(x,y,width,depth);if(candidate)lot=candidate;}}}
     if(!lot){if(loan)city.bank.cancelBusinessLoan(loan);continue;}
-    const contributions=[];let missing=Math.max(0,cost-founder.balance);
-    for(const donor of partners.slice(1)){const amount=Math.min(missing,Math.max(0,donor.balance-city.currency.price(500)));if(amount&&city.transfer(donor.accountId,founder.accountId,amount,'Quota de capital de empreendimento conjunto')){contributions.push({citizenId:donor.id,amount});missing-=amount;}}
+    const contributions=[];let missing=Math.max(0,cost-Math.max(0,founder.balance-reserve(founder)));
+    for(const donor of partners.slice(1)){const amount=Math.min(missing,Math.max(0,donor.balance-reserve(donor)));if(amount&&city.transfer(donor.accountId,founder.accountId,amount,'Quota de capital de empreendimento conjunto')){contributions.push({citizenId:donor.id,amount});missing-=amount;}}
+    if(missing>0){for(const item of contributions)city.transfer(founder.accountId,`citizen:${item.citizenId}`,item.amount,'Devolução de capital: empreendimento não financiado');if(loan)city.bank.cancelBusinessLoan(loan);continue;}
     if(lot.ownerId==='treasury')lot=city.development.buyPlot(founder.accountId,lot.id);
     const project=lot&&city.development.beginProject(founder.accountId,lot.id,option.type,{width:lot.width,depth:lot.depth,floors:1,kind:'building',micro:true});
     if(!project){for(const item of contributions)city.transfer(founder.accountId,`citizen:${item.citizenId}`,item.amount,'Devolução de capital: empreendimento não iniciado');if(loan)city.bank.cancelBusinessLoan(loan);continue;}
     const shares=[{citizenId:founder.id,amount:Math.max(1,cost-contributions.reduce((n,a)=>n+a.amount,0))},...contributions];project.equityPartners=shares;const building=city.building(project.buildingId)||city.buildings.find(b=>b.plotId===project.plotId);if(building)building.equityPartners=shares;else founder.startupProjectId=project.id;
-    city.log('Moradores sem ocupação reuniram poupança para iniciar um pequeno empreendimento.','business',partners.map(c=>c.id),{kind:'cooperative-startup',projectId:project.id,type:option.type});return true;
+    city.log('Moradores reuniram poupança para iniciar um pequeno empreendimento.','business',partners.map(c=>c.id),{kind:'cooperative-startup',projectId:project.id,type:option.type});return success();
   }
   return false;
 }

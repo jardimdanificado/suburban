@@ -11,7 +11,6 @@ import {
 } from '../js/vocabulario.js';
 import { SUBSTANTIVOS, VERBOS_TRANSITIVOS } from '../js/lexico_sinonimos.js';
 import { CENAS } from '../js/gerador_textos.js';
-import {gerarNomeLugar} from '../js/gerador_nomes_lugares.js';
 import {gerarFalaCampanha} from '../js/gerador_falas_campanha.js';
 import {anuncioDoEstabelecimento} from '../js/city_commercial_text.js';
 
@@ -23,20 +22,16 @@ function seeded(seed) {
   };
 }
 
-test('place names, campaign speech and service invitations use catalogued vocabulary', () => {
+test('campaign speech and service invitations use catalogued vocabulary', () => {
+  // Marcas e topônimos também admitem neologismos; sua diversidade e formato
+  // são verificados em city_names.test.mjs e party_generated_names.test.mjs.
   const missing = new Set(), random = seeded(19383);
   const check = text => {
-    for (const [word] of text.toLocaleLowerCase('pt-BR').matchAll(/\p{L}+(?:-\p{L}+)*/gu)) {
+    for (const [word] of text.toLocaleLowerCase('pt-BR').matchAll(/\p{L}+(?:[-']\p{L}+)*/gu)) {
       if (!palavraNormalizadaNoCatalogo(word)) missing.add(word);
     }
   };
-  for (const rotulo of ['Banco', 'Padaria', 'Fazenda', 'Marcenaria', 'Confecção',
-    'Oficina de mobilidade', 'Oficina de barcos', 'Papelaria e encadernação',
-    'Clínica', 'Água e saneamento', 'Pedreira', 'Residencial']) {
-    for (let i = 0; i < 600; i++) check(gerarNomeLugar({rotulo, random}));
-  }
   for (let i = 0; i < 1000; i++) {
-    check(gerarNomeLugar({rotulo: i % 2 ? 'Vila' : 'Porto', municipio: true, random}));
     const dialogue = gerarFalaCampanha({tema: 'moradia e aluguel', proposta: 'ampliar as moradias populares', random});
     check(`${dialogue.question} ${dialogue.answer}`);
   }

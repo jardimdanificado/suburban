@@ -1,5 +1,36 @@
 import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
 
+// The same faces used by the game's interface and street lettering.
+export const FLAG_TEXT_FONTS=Object.freeze([
+ {id:'monospace',label:'Monoespaçada',family:'monospace',weight:700},
+ {id:'jetbrains-mono',label:'JetBrains Mono',family:'"JetBrains Mono", monospace',weight:700,web:true},
+ {id:'black-ops-one',label:'Black Ops One',family:'"Black Ops One", Impact, fantasy',weight:400,web:true},
+ {id:'permanent-marker',label:'Permanent Marker',family:'"Permanent Marker", cursive',weight:400,web:true},
+ {id:'press-start-2p',label:'Press Start 2P',family:'"Press Start 2P", monospace',weight:400,web:true},
+ {id:'rubik-bubbles',label:'Rubik Bubbles',family:'"Rubik Bubbles", fantasy',weight:400,web:true},
+ {id:'sedgwick-ave-display',label:'Sedgwick Ave Display',family:'"Sedgwick Ave Display", cursive',weight:400,web:true},
+ {id:'vt323',label:'VT323',family:'"VT323", monospace',weight:400,web:true},
+ {id:'georgia',label:'Georgia',family:'Georgia, serif',weight:700},
+ {id:'tahoma',label:'Tahoma',family:'Tahoma, Verdana, sans-serif',weight:700},
+ {id:'impact',label:'Impact',family:'Impact, sans-serif',weight:400}
+].map(Object.freeze));
+const fontFace=id=>FLAG_TEXT_FONTS.find(font=>font.id===id)||FLAG_TEXT_FONTS[0];
+const fontSpec=(size,id)=>{const font=fontFace(id);return `${font.weight} ${size}px ${font.family}`;};
+const pendingFonts=new Map();
+function requestFlagFont(id,value,onReady){
+ const font=fontFace(id),fonts=globalThis.document?.fonts;
+ if(!font.web||!fonts?.check||!fonts?.load)return;
+ const spec=fontSpec(16,id);if(fonts.check(spec,value))return;
+ const key=`${id}:${value}`;let request=pendingFonts.get(key);
+ if(!request){
+  request={callbacks:new Set()};pendingFonts.set(key,request);
+  Promise.resolve(fonts.load(spec,value)).then(loaded=>{
+   pendingFonts.delete(key);if(loaded.length)for(const callback of request.callbacks)callback();
+  },()=>pendingFonts.delete(key));
+ }
+ if(typeof onReady==='function')request.callbacks.add(onReady);
+}
+
 const normalize=value=>String(value??'').replace(/\s+/g,' ').trim();
 const emptyLayout=()=>({lines:[],fontSize:0,lineHeight:0});
 const validColor=color=>typeof color==='string'&&/^#[\da-f]{6}$/i.test(color);
@@ -28,14 +59,14 @@ function balancedLines(ctx,words,width,count){
 }
 
 /** Fit the complete wording with word breaks, at most three lines, and no horizontal scaling. */
-export function layoutFlagText(ctx,value,width,height){
+export function layoutFlagText(ctx,value,width,height,font){
  const normalized=normalize(value);
  if(!normalized||![width,height].every(Number.isFinite)||width<=0||height<3.6)return emptyLayout();
  const words=normalized.split(' ');
  const fit=size=>{
   const lineHeight=size*1.2;
   if(lineHeight>height)return null;
-  ctx.font=`bold ${size}px monospace`;
+  ctx.font=fontSpec(size,font);
   const lines=[];let current='';
   for(const word of words){
    if(ctx.measureText(word).width>width)return null;
@@ -51,7 +82,7 @@ export function layoutFlagText(ctx,value,width,height){
   let low=3,high=Math.floor(height/1.2),best=null;
   while(low<=high){const size=Math.floor((low+high)/2),layout=fit(size);if(layout){best=layout;low=size+1;}else high=size-1;}
   if(!best)return emptyLayout();
-  ctx.font=`bold ${best.fontSize}px monospace`;
+  ctx.font=fontSpec(best.fontSize,font);
   return {...best,lines:balancedLines(ctx,words,width,best.lines.length)||best.lines};
  }finally{ctx.restore();}
 }
@@ -79,32 +110,37 @@ function sampleField(ctx,lines,lineWidths,lineLefts,lineHeight,field){
 }
 
 /** Draw one consistent ink, with a compact backing only when the field requires it. */
-export function drawFlagText(ctx,text,flag,x,y,w,h){
+export function drawFlagText(ctx,text,flag,x,y,w,h,onReady=null){
  const value=normalize(text?.value);
  if(!value||![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return;
+ requestFlagFont(text.font,value,onReady);
  const rotation=Number.isFinite(text.rotation)?text.rotation:0,vertical=Math.abs(Math.sin(rotation))>.5;
- let width=vertical?h:w,height=vertical?w:h,scale=1,paddingX=Math.min(1,width*.025),paddingY=Math.min(.6,height*.025),contentWidth=width-paddingX*2,contentHeight=height-paddingY*2,layout=layoutFlagText(ctx,value,contentWidth,contentHeight);
+ let width=vertical?h:w,height=vertical?w:h,scale=1,paddingX=Math.min(1,width*.025),paddingY=Math.min(.6,height*.025),contentWidth=width-paddingX*2,contentHeight=height-paddingY*2,layout=layoutFlagText(ctx,value,contentWidth,contentHeight,text.font);
  if(!layout.lines.length){
   if(![text.w,text.h].every(value=>Number.isFinite(value)&&value>0&&value<=1))return;
   scale=Math.max(1,120*text.w/w,76*text.h/h);if(!Number.isFinite(scale)||scale<=1)return;
   // Small flag previews retain the complete label using the canonical design scale.
   width*=scale;height*=scale;paddingX=Math.min(1,width*.025);paddingY=Math.min(.6,height*.025);contentWidth=width-paddingX*2;contentHeight=height-paddingY*2;
-  layout=layoutFlagText(ctx,value,contentWidth,contentHeight);if(!layout.lines.length)return;
+  layout=layoutFlagText(ctx,value,contentWidth,contentHeight,text.font);if(!layout.lines.length)return;
  }
  ctx.save();
  try{
   ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   ctx.translate(x+w/2,y+h/2);if(rotation)ctx.rotate(rotation);if(scale>1)ctx.scale(1/scale,1/scale);
   const align=['left','right'].includes(text.align)?text.align:'center',anchor=align==='left'?-contentWidth/2:align==='right'?contentWidth/2:0;
-  ctx.font=`bold ${layout.fontSize}px monospace`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.imageSmoothingEnabled=false;
+  ctx.font=fontSpec(layout.fontSize,text.font);ctx.textAlign=align;ctx.textBaseline='middle';ctx.imageSmoothingEnabled=false;
   const palette=uniqueColors([flag?.background,...(flag?.colors||[])]),field=validColor(flag?.background)?flag.background.toLowerCase():palette[0]||'#000000',candidates=uniqueColors([text.color,...(flag?.colors||[]),flag?.foreground,'#ffffff','#000000']),lineWidths=layout.lines.map(line=>ctx.measureText(line).width),lineLefts=lineWidths.map(width=>align==='left'?anchor:align==='right'?anchor-width:-width/2),band=text.panel==='band',sampled=band?[field]:sampleField(ctx,layout.lines,lineWidths,lineLefts,layout.lineHeight,field);
-  let ink=band?null:candidates.find(color=>sampled.every(background=>contrast(color,background)>=4.5));
+  let ink=band?null:candidates.find(color=>sampled.every(background=>contrast(color,background)>=4.5)),outline;
   if(!ink){
    let best={score:0,background:field,ink:'#ffffff'};
    for(const background of palette.length?palette:[field])for(const color of candidates){const score=contrast(color,background);if(score>best.score)best={score,background,ink:color};}
-   ink=best.ink;ctx.fillStyle=best.background;
-   const backingWidth=band?width:Math.min(width,Math.max(...lineWidths)+paddingX*2),backingHeight=band?height:Math.min(height,layout.lines.length*layout.lineHeight+paddingY*2),backingLeft=align==='left'?-width/2:align==='right'?width/2-backingWidth:-backingWidth/2;
-   ctx.fillRect(backingLeft,-backingHeight/2,backingWidth,backingHeight);
+   ink=best.ink;
+   if(text.panel==='none')outline={color:best.background,width:Math.max(1,Math.min(3,Math.round(layout.fontSize*.07)))};
+   else{
+    ctx.fillStyle=best.background;
+    const backingWidth=band?width:Math.min(width,Math.max(...lineWidths)+paddingX*2),backingHeight=band?height:Math.min(height,layout.lines.length*layout.lineHeight+paddingY*2),backingLeft=align==='left'?-width/2:align==='right'?width/2-backingWidth:-backingWidth/2;
+    ctx.fillRect(backingLeft,-backingHeight/2,backingWidth,backingHeight);
+   }
   }
   ctx.fillStyle=ink;
   const totalHeight=layout.lines.length*layout.lineHeight;
@@ -115,9 +151,9 @@ export function drawFlagText(ctx,text,flag,x,y,w,h){
    if(contentWidth>ctx.canvas.width){
     const canvas=document.createElement('canvas');canvas.width=Math.ceil(contentWidth);canvas.height=Math.ceil(layout.lineHeight);
     const target=canvas.getContext('2d');target.font=ctx.font;target.textAlign=align;target.textBaseline='middle';target.fillStyle=ink;
-    drawPixelText(target,layout.lines[index],align==='left'?0:align==='right'?canvas.width:canvas.width/2,canvas.height/2,contentWidth);
+    drawPixelText(target,layout.lines[index],align==='left'?0:align==='right'?canvas.width:canvas.width/2,canvas.height/2,contentWidth,null,outline);
     ctx.drawImage(canvas,align==='left'?anchor:align==='right'?anchor-canvas.width:-canvas.width/2,lineY-canvas.height/2);
-   }else drawPixelText(ctx,layout.lines[index],anchor,lineY,contentWidth);
+   }else drawPixelText(ctx,layout.lines[index],anchor,lineY,contentWidth,null,outline);
   }
  }finally{ctx.restore();}
 }

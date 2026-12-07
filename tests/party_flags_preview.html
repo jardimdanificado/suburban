@@ -3,6 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Galeria de bandeiras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=JetBrains+Mono:wght@400;600;700&family=Permanent+Marker&family=Press+Start+2P&family=Rubik+Bubbles&family=Sedgwick+Ave+Display&family=VT323&display=swap" rel="stylesheet">
 <style>
  body{margin:0;background:#ede9dc;color:#20313c;font:14px system-ui}main{max-width:1220px;margin:auto;padding:28px}
  h1{margin:0 0 8px;font-size:28px}h2{margin:28px 0 12px;font-size:18px}p{color:#53616a}
@@ -29,6 +32,7 @@
 import {FLAG_PATTERN_COLLECTIONS} from '../js/city_flag_patterns.js';
 import {FLAG_COMPOSITIONS,FLAG_COMPOSITION_LAYOUTS} from '../js/city_flag_compositions.js';
 import {drawPartyFlag,makePartyFlag,makeMunicipalFlag} from '../js/city_party_flags.js';
+import {FLAG_TEXT_FONTS} from '../js/city_flag_text.js';
 const palettes=[['#153052','#f2d580','#bf5037','#4d946c'],['#164b43','#f5e9bf','#d08338','#202e4c'],['#af2639','#fff4db','#183f74','#e4b347']];
 const rng=seed=>({random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}});
 const gallery=document.querySelector('#gallery'),status=document.querySelector('#status');
@@ -43,11 +47,16 @@ function render(){
   const compositions=section('Composições: formas, hierarquia e leitura');
   const fields={seal:'shield-field',formal:'double-border',horizontal:'triband-horizontal',radial:'compass-rose',diagonal:'tricolor-diagonal',hoist:'hoist-chevron-panel',fly:'fly-chevron-panel',chief:'chief-fimbriated',base:'base-fimbriated',landscape:'bridge-river',typographic:'tricolor-horizontal'};
   const name=document.querySelector('#identity-name').value,motto=document.querySelector('#identity-motto').value;
-  for(const composition of FLAG_COMPOSITIONS){
+  for(const [index,composition]of FLAG_COMPOSITIONS.entries()){
    const layouts=FLAG_COMPOSITION_LAYOUTS.filter(layout=>layout.compositionId===composition.id),layout=layouts.find(layout=>layout.textBoxes.length===2)||layouts.find(layout=>layout.textBoxes.length===1),words={name,phrase:motto,number:'17'},groups=new Map();
    const emblems=layout.slots.map((slot,index)=>{const group=slot.repeatGroup||String(index);if(!groups.has(group))groups.set(group,index%2?'Feature_Flower.png':'favorite-glyph:42');return{...slot,skin:groups.get(group),color:colors[3]};});
-   const texts=layout.textBoxes.map(box=>({...box,value:words[box.kind],color:colors[2]}));
+   const texts=layout.textBoxes.map(box=>({...box,value:words[box.kind],color:colors[2],font:FLAG_TEXT_FONTS[index%FLAG_TEXT_FONTS.length].id,...(index%4?{panel:'none'}:{})}));
    card(compositions,{background:colors[0],foreground:colors[1],colors,backgroundStyle:fields[composition.families[0]],compositionId:composition.id,texts,emblems},composition.label);
+  }
+  const lettering=section('Fontes do jogo: texto sem placa de fundo');
+  for(const [index,font]of FLAG_TEXT_FONTS.entries()){
+   const backgroundStyle=index%2?'stripes-vertical-3':'solid',texts=[{x:.06,y:.12,w:.88,h:.3,value:name,color:colors[2],font:font.id,panel:'none'},{x:.06,y:.57,w:.88,h:.31,value:motto,color:colors[2],font:font.id,panel:'none'}];
+   card(lettering,{background:colors[0],foreground:colors[1],colors,backgroundStyle,texts,emblems:[]},font.label);
   }
   for(const collection of FLAG_PATTERN_COLLECTIONS){
    const grid=section(collection.label);

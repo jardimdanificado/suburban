@@ -46,7 +46,7 @@ test('compact and dispersed governments produce distinct parcel gaps, sizes and 
  assert.equal(urbanBusinessFloors(dispersed.city,'market',1,3),2);
  assert.equal(urbanBusinessFloors(compact.city,'quarry',1,1),1);
  assert(urbanPlotSizes(compact.city,[])[0][0]<urbanPlotSizes(dispersed.city,[])[0][0]);
- assert(preferVerticalFarm(compact.city,'trigo'));assert.equal(preferVerticalFarm(dispersed.city,'trigo'),false);
+ assert(preferVerticalFarm(compact.city,'trigo'));assert(preferVerticalFarm(dispersed.city,'trigo'));
  assert.equal(preferVerticalFarm(compact.city,'maca'),false);
 });
 

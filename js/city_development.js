@@ -68,7 +68,7 @@ export class CityDevelopment {
     project.requiredBudget = project.fee + materialCost;
     const ordinaryMaterialCost = materialCost;
     if ((city.accounts.get(accountId)?.balance || 0) < project.fee + ordinaryMaterialCost) { city.accounts.delete(project.feeAccountId); return null; }
-    if (!city.transfer(accountId, project.feeAccountId, project.fee, 'Reserva do serviço de construção', {projectId:project.id})) { city.accounts.delete(project.feeAccountId); return null; }
+    if (!city.transfer(accountId, project.feeAccountId, project.fee, 'Reserva do serviço de construção', {projectId:project.id,buildingId:project.buildingId,essentialChain:project.essentialChain===true})) { city.accounts.delete(project.feeAccountId); return null; }
     this.projects.push(project);
     city.log(`${city.accountName(accountId)} contratou ${builder.entity.properties.name}: ${project.name}.`, 'construction', [owner.id, builder.ownerId].filter(Boolean), { kind: 'service-contracted', projectId: project.id, service: project.service, fee: project.fee, buildingIds:[builder.id], accounts:[accountId,builder.accountId] });
     return project;

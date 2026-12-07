@@ -23,12 +23,20 @@ export class CitySupplies{
  }
  routeLake(c){const shore=this.city.water.nearestShore(c);if(!shore)return false;c.lakeCollection={bodyId:shore.bodyId,point:shore.point};c.task='lake-water';c.targetId=null;c.path=shore.path;c.action='Buscando água de lago como último recurso';return true;}
  arrive(c){const city=this.city,b=city.building(c.targetId),p=pocket(c);if(!b?.active){c.task=null;return;}
+  // A small budget can still buy one safe drink. Requiring a full bottle
+  // sent thirsty residents back to the same supplier without receiving any.
+  let water=0;const refillWater=()=>{if(!['townhall','utility','popular_refectory'].includes(b.type))return;const price=b.type==='utility'?city.currency.price(35):0,cash=city.accounts.get(city.payerFor(c))?.balance||0,quantity=Math.max(0,Math.min(POCKET_RULES.waterCapacity-p.water,price?Math.floor(cash/price):POCKET_RULES.waterCapacity));if(quantity>0&&city.transfer(city.payerFor(c),b.accountId,price*quantity,'Enchimento de garrafas de água')){p.water+=quantity;p.waterContamination=0;p.waterSource=b.entity.properties.name;p.receivedWater=(p.receivedWater||0)+quantity;water+=quantity;}};
+  // Attend the immediate need before optional takeaway purchases spend the
+  // entire household budget. Critical hunger gets its meal first.
+  const waterFirst=city.urgentNeed(c)!=='food'&&c.needs.water<POCKET_RULES.drinkAt;
+  if(waterFirst)refillWater();
   let meals=0;while(p.food.length+(c.provisions||0)<POCKET_RULES.foodCapacity){const offer=city.economy.mealOffer(b,c);if(!offer||!city.transfer(city.payerFor(c),b.accountId,offer.price,'Serviço: Alimentação para levar',{good:offer.good,quantity:offer.quantity||1}))break;
    for(const [g,q]of Object.entries(offer.inputs))b.inventory[g]-=q;
    p.food.push({good:offer.good,inputs:{...offer.inputs},quality:offer.quality||1,ingredients:offer.ingredients?{...offer.ingredients}:null,sourceId:b.id,packedAt:city.minute});meals++;b.lastSaleAt=city.minute;
+   if(!waterFirst&&meals===1)refillWater();
    city.history.record('sale',`${c.entity.properties.name} comprou ou retirou comida para levar.`,[c.accountId,b.accountId],{amount:offer.price,good:offer.good,quantity:offer.quantity||1,packedMeal:true});
   }
-  let water=0;if(['townhall','utility','popular_refectory'].includes(b.type)){water=POCKET_RULES.waterCapacity-p.water;const fee=b.type==='utility'?city.currency.price(35)*water:0;if(water>0&&city.transfer(city.payerFor(c),b.accountId,fee,'Enchimento de garrafas de água')){p.water=POCKET_RULES.waterCapacity;p.waterContamination=0;p.waterSource=b.entity.properties.name;p.receivedWater+=water;}else water=0;}
+  if(!waterFirst)refillWater();
   if(b.type==='popular_refectory'&&(meals||water)){this.basketsDistributed++;this.mealsDistributed+=meals;this.waterDistributed+=water;p.receivedMeals+=meals;p.lastBasketAt=city.minute;city.history.record('service',`Cesta básica retirada por ${c.entity.properties.name}: ${meals} refeições e ${water} porções de água.`,[c.accountId,b.accountId,'treasury'],{citizenIds:[c.id],buildingId:b.id,meals,water,kind:'basic-basket'});}
   c.task=null;c.targetId=null;c.path=[];p.retryAt=city.minute+(meals||water?30:10);c.action=meals||water?'Reservas de comida e água repostas':'Estoque indisponível; buscando outro fornecedor';this.useCarried(c);
  }

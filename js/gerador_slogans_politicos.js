@@ -1,5 +1,6 @@
 // Slogans são realizados a partir de objetivos, ações e meios compatíveis.
 // Os dados guardam sintagmas e flexões; nenhuma entrada é um slogan completo.
+import {imagensDoCatalogo} from './lexico_titulos.js';
 const objetivo = (nome, genero, qualidades) => ({nome, genero, qualidades});
 const acao = (verbo, preposicao = '') => ({verbo, preposicao});
 const qualidade = (masculino, feminino = masculino) => ({m: masculino, f: feminino});
@@ -138,7 +139,8 @@ function objetoDaAcao(acaoEscolhida, alvo, qualificacao) {
 export function gerarSloganPartidario({random = Math.random, tema = null} = {}) {
   if (typeof random !== 'function') throw new TypeError('random precisa ser uma função');
   const chave = tema == null ? escolher(TEMAS, random) : normalizar(tema);
-  const grupo = CONTEXTOS[ALIASES[chave] || chave];
+  const temaResolvido = ALIASES[chave] || chave;
+  const grupo = CONTEXTOS[temaResolvido];
   if (!grupo) throw new RangeError(`Tema desconhecido: ${tema}`);
   const alvo = escolher(grupo.objetivos, random);
   const qualificacao = escolher(alvo.qualidades, random)[alvo.genero];
@@ -150,7 +152,23 @@ export function gerarSloganPartidario({random = Math.random, tema = null} = {}) 
   const meios = grupo.meios.filter(meio => !normalizar(meio).split(/\s+/u).some(palavra => palavrasDoObjetivo.has(palavra)));
   const meio = escolher(meios, random);
   const destinatario = escolher(grupo.destinatarios, random);
-  const estrutura = escolher([0, 1, 2, 3, 4, 5, 6], random);
+  const estrutura = escolher([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], random);
+  if (estrutura >= 7) {
+    // Um assunto do dicionário participa como pauta de discussão. Não recebe
+    // uma qualidade ou ação de outro núcleo ("doença digna", por exemplo),
+    // nem é apresentado como promessa cumprida ou acontecimento da cidade.
+    const topicos = imagensDoCatalogo(temaResolvido).filter(item => !palavrasDoObjetivo.has(normalizar(item.texto)));
+    const topico = escolher(topicos, random)?.texto.toLocaleLowerCase('pt-BR');
+    if (topico) {
+      const abertos = [
+        `${objetivoQualificado}: mais diálogo sobre ${topico}`,
+        `${objetivoQualificado}: ${topico} em debate`,
+        `por ${objetivoQualificado}, vamos falar sobre ${topico}`,
+        `${objetivoQualificado} exige escuta sobre ${topico}`,
+      ];
+      return `${capitalizar(abertos[estrutura - 7])}.`;
+    }
+  }
   let texto;
   switch (estrutura) {
     case 0: texto = `${acaoRealizada} para ${destinatario}`; break;

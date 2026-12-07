@@ -10,6 +10,16 @@ com a mesma semente produzindo o mesmo texto.
   conectores, elipse, advérbios e adjuntos.
 - `js/cenas_semanticas.js`: quadros de participantes, ações, objetos e
   complementos compatíveis, separados por tema e contexto.
+- `js/cenas_do_vocabulario.js`: acrescenta os substantivos frequentes e o
+  léxico de sinônimos às cenas, com contextos próprios e variação lexical.
+- `js/cenas_qualidades.js`: aplica todas as formas elegíveis de
+  `ADJETIVOS_FREQUENTES` a núcleos compatíveis, com gênero e número explícitos.
+- `js/vocabulario_restaurado.js`: integra ao catálogo as palavras dos recursos
+  revisados, sem transformar conjugações inferidas em entradas de dicionário.
+- `js/lexico_titulos.js`: índice temático de substantivos do catálogo completo,
+  compartilhado entre títulos de arte e slogans.
+- `js/assuntos_do_vocabulario.js`: compartilha os assuntos das cenas com
+  jornais e falas de campanha, sem converter cenas em fatos ocorridos.
 - `js/vocabulario.js`: catálogo, complemento explícito de palavras cotidianas,
   conjugação e reexportação da API pública.
 - `js/gerador_frases.js`: mantém os imports usados pelos sistemas do jogo.
@@ -44,9 +54,10 @@ com a mesma semente produzindo o mesmo texto.
 - `tests/gerador_coerencia.test.mjs`: verifica continuidade de assunto,
   alinhamento dos tempos, ausência de predicados repetidos e nomes dos alvos.
 
-Os recursos `cenas_do_vocabulario.js`, `cenas_padroes.js`, os léxicos de
-sinônimos e os scripts de extração permanecem disponíveis para pesquisa e
-manutenção do vocabulário. A geração de frases usa os quadros semânticos.
+Os quadros semânticos e o catálogo aberto alimentam a geração de frases.
+`cenas_padroes.js` e o construtor estrutural antigo permanecem disponíveis
+para comparação; pares aleatórios de sujeito, verbo e objeto não voltaram ao
+caminho de produção.
 
 ## Quadros e cenas
 
@@ -70,8 +81,9 @@ O objeto guarda artigo e gênero para concordar com o particípio. Cenas sem
 objeto direto preservam sua regência no complemento, como `cuidar do jardim`.
 O metadado `falante` autoriza atribuição de fala a pessoas e instituições.
 
-O banco contém 10.386 cenas, 135 contextos em 16 temas, 291 sujeitos, 1.345 objetos
-e 189 verbos. São 1.632 palavras distintas nas cenas. O catálogo recebeu 496
+O banco restaurado ultrapassa 32 mil cenas, quatro mil sujeitos e seis mil
+palavras distintas em 16 temas. Os totais atualizados estão disponíveis em
+`scripts/contar_vocabulario.mjs`. O catálogo recebeu anteriormente 496
 entradas explícitas de uso cotidiano que faltavam na lista original,
 incluindo flexões. Os testes conferem essas palavras contra o catálogo.
 Outras 96 entradas cobrem as imagens, qualidades e flexões dos novos bancos
@@ -122,8 +134,29 @@ outro verbo e outro objeto.
 
 Um assunto compartilhado não comprova causa, oposição ou condição. Por isso o
 motor usa adição e simultaneidade, sem inventar essas relações entre cenas.
-Os quadros também substituem a troca indiscriminada por sinônimos, que podia
-mudar o sentido de uma ação ou de um objeto.
+A troca lexical voltou a usar os léxicos de sinônimos. Ela preserva o
+sintagma completo, gênero e número; verbos polissêmicos mantêm seu uso do
+quadro original. O motor verifica o predicado depois da substituição para
+não repetir uma ação que chegou ao mesmo sinônimo.
+
+Os substantivos comuns da lista de frequência e as variantes nominais ficam
+acessíveis como sujeitos e assuntos de discussão. Cada núcleo tem seu próprio
+contexto, sem atribuir uma profissão ou ação humana a qualquer objeto. Verbos
+sem quadro de argumentos conhecido entram como infinitivos nominais, como
+`a possibilidade de caminhar`; não recebem objetos ou preposições aleatórios.
+Termos explícitos de eletricidade e aparelhos elétricos são excluídos. Palavras
+ambíguas, como `volta` e `amparo`, continuam disponíveis.
+
+As qualidades também voltaram ao caminho de produção: as 112 formas não
+elétricas de `ADJETIVOS_FREQUENTES` aparecem com núcleos apropriados, como
+`alimentos frescos`, `produção têxtil` e `atendimento integral`. Ordinais
+mantêm a posição anterior ao substantivo; `avós`, classificado incorretamente
+como adjetivo no recurso original, participa como substantivo.
+
+Os grupos de cenas são indexados por contexto durante o aquecimento. As
+continuações consultam o grupo da primeira ação, sem varrer o banco inteiro
+a cada oração. O aquecimento também prepara o índice compartilhado de títulos
+e slogans, evitando sua montagem na primeira obra ou composição política.
 
 ## Complexidade e estilo
 
@@ -153,10 +186,12 @@ semânticas. A mesma semente, opções e versão do gerador produzem o mesmo tex
 `gerarSloganPartidario({random, tema})` compõe slogans em vez de sortear frases
 prontas. O tema é opcional; sem ele, o gerador escolhe um dos 16 temas. Os dados
 reúnem 48 objetivos com gênero, qualidades, ações com regência, meios e
-destinatários do mesmo assunto. Sete estruturas montam o lema e aplicam as
+destinatários do mesmo assunto. Onze estruturas montam o lema e aplicam as
 contrações necessárias, como `cuidar da` e `trabalhar pelo`. Um meio não repete
 palavras centrais do objetivo. Os textos expressam propostas, sem apresentar
-uma realização de campanha como fato comprovado.
+uma realização de campanha como fato comprovado. As quatro estruturas abertas
+buscam substantivos temáticos no catálogo completo para compor pautas de
+diálogo; não aplicam uma ação ou qualidade arbitrária ao novo núcleo.
 
 As chamadas das candidaturas continuam usando a mesma API e sua fonte de
 aleatoriedade. O novo repertório não consulta ideologia nem altera os slogans
@@ -166,6 +201,10 @@ confere composição, variedade, coerência, concordância e as exportações p�
 `gerarTituloTematico('arte', {random})` e as obras espontâneas compartilham
 `gerarTituloArte({random})`. O banco reúne 347 imagens em 18 famílias, como
 rio, bairro, vegetação, ofícios, encontros, memória, luz natural, música e mesa.
+Em 68% das escolhas, o núcleo vem do catálogo completo por tema, com mais de
+três mil imagens elegíveis. O restante preserva as famílias autorais e seus
+formatos. Uma chamada genérica de arte pode retratar qualquer tema; temas
+explícitos, como moradia ou saúde, delimitam a seleção lexical.
 Cada família combina imagens, qualidades e complementos relacionados. As
 sete estruturas produzem nomes simples, nomes qualificados, complementos,
 qualidades com complemento e relações entre imagens distintas, preservando
@@ -204,6 +243,9 @@ no catálogo, composição com afixos e mil registros sem cópias numeradas.
 quatro frentes: prioridade, execução, avaliação e financiamento. A pergunta e
 o enquadramento da resposta pertencem à mesma frente. O texto normativo fala
 do que deve ser considerado, sem inventar valores, prazos ou realizações.
+Os recortes também acessam os assuntos do léxico restaurado. Uma fonte privada
+derivada de um sorteio já existente mantém o orçamento de nove sorteios por
+fala, sem deslocar as decisões da campanha.
 
 `CityCampaigns.mediaDialog` fornece a promessa do assunto, a posição política
 existente ou a promessa escolhida pelo jogador. A resposta preserva a proposta
@@ -217,10 +259,18 @@ contratos, variedade, determinismo e compatibilidade entre pergunta e resposta.
 O jornal preserva o texto de cada evento selecionado e acrescenta uma manchete
 separada. Fonte, veracidade, autor, patrocínio e capacidade das páginas seguem
 os registros existentes. Na ausência de eventos, `gerarInformativoJornal`
-combina 48 pautas nos oito gêneros, com pergunta, orientação e dois aspectos
+acessa o léxico temático em 70% das escolhas e preserva as 48 pautas nos oito
+gêneros nas demais. As notas combinam perguntas, orientações e assuntos
 relacionados. A nota fala de critérios de leitura e de escolhas cotidianas;
 não relata um acontecimento fictício. Fofocas inclui confiança, amizades,
 vida amorosa, reconciliação e circulação de versões.
+
+O pixo volta a acessar todas as 162 ofensas do catálogo geral. O registro
+prefere certas palavras por peso, sem usar essa preferência como veto. Os 15
+modelos e os intensificadores nominais compatíveis permanecem alcançáveis.
+Motivos políticos delimitados por memória preservam o sentido factual:
+corrupção usa 28 ofensas compatíveis e hostilidade política usa 101, sem
+inventar crimes ou posições políticas para justificar o ataque.
 
 `gerarDescricaoBoato` combina ações e complementos para os dois tipos de
 boato já usados pelos relacionamentos: ofensa e quebra de compromisso amoroso.

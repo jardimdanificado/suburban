@@ -290,35 +290,72 @@ const randomDePixo = seed => () => {
   return seed / 2 ** 32;
 };
 
-test('graffiti register curates wording independently of uppercase', () => {
+test('graffiti register keeps grammatical wording independently of uppercase', () => {
   const opcoes = {alvo: 'Ana Silva', genero: 'f', registro: 'pixo', intensidade: 1};
+  const modelos = new Set();
   for (let seed = 1; seed <= 240; seed++) {
     const inicial = Math.imul(seed, 0x9e3779b1) >>> 0;
-    const texto = gerarXingamento({...opcoes, random: randomDePixo(inicial)});
+    const resultado = gerarXingamentoDetalhado({...opcoes, random: randomDePixo(inicial)});
+    const texto = resultado.texto;
+    modelos.add(resultado.modelo);
     assert.equal(gerarXingamento({...opcoes, pixacao: true, random: randomDePixo(inicial)}), texto.toLocaleUpperCase('pt-BR'));
     assert.equal(gerarXingamento({...opcoes, random: randomDePixo(inicial)}), texto);
     assert(texto.includes('Ana Silva'), texto);
-    assert(!/do caralho|do cacete|pra caralho|no cu|que pariu|meia-tigela|quinta categoria/u.test(texto), texto);
-    assert(!/comunista|fascista|neoliberal|reacionári|burocrata|tecnocrata|corno|broxa|punheteir/u.test(texto), texto);
+    assert(!/ (?:pra caralho|no cu|do cu|de cu|que pariu)(?:$|[.!?;])/u.test(texto), texto);
+    assert(!/(?:bosta|merda) de (?:bosta|merda)/u.test(texto), texto);
     assert(!/undefined|null|\s{2}|[;,]\s*$/u.test(texto), texto);
     assert(texto.length <= 180, texto);
   }
+  assert.deepEqual(modelos, new Set(MODELOS));
+});
+
+test('every general insult is reachable in graffiti with both genders and explicit types', () => {
+  const vistos = new Set();
+  for (const item of XINGAMENTOS) {
+    for (const genero of ['m', 'f']) {
+      for (const tipo of [null, ...item.tipos]) {
+        const resultado = comEntradaEscolhida(item.id, {registro: 'pixo', genero, tipo});
+        const insulto = genero === 'f' ? item.f : item.m;
+        const artigo = (item.generoFixo || genero) === 'f' ? 'uma' : 'um';
+        assert.equal(resultado.insulto, insulto, `${item.id} / ${tipo}`);
+        assert.equal(resultado.texto, `Fulano é ${artigo} ${insulto}`, item.id);
+        vistos.add(item.id);
+      }
+    }
+  }
+  assert.equal(vistos.size, XINGAMENTOS.length);
+});
+
+test('restored graffiti words work in all models without fabricated explanations', () => {
+  for (const item of XINGAMENTOS) {
+    for (const modelo of MODELOS) {
+      const resultado = comEntradaEscolhida(item.id, {registro: 'pixo', modelo, detalhe: 3, intensidade: 1});
+      assert(resultado.texto.includes('Fulano'), `${item.id}: ${resultado.texto}`);
+      assert(!/undefined|null/u.test(resultado.texto), `${item.id}: ${resultado.texto}`);
+      assert(resultado.texto.length <= 180, resultado.texto);
+    }
+  }
+  for (const id of ['comunista', 'fascista', 'neoliberal', 'reacionario', 'burocrata', 'tecnocrata', 'corno', 'broxa', 'punheteiro']) {
+    const resultado = comEntradaEscolhida(id, {registro: 'pixo', modelo: 'predicado', detalhe: 3});
+    assert.equal(resultado.texto, `Fulano: ${resultado.insulto}`);
+  }
+  assert.equal(comEntradaEscolhida('ladrao', {registro: 'pixo', intensidade: 1}).texto, 'Fulano é um ladrão do caralho');
 });
 
 test('graffiti corruption vocabulary and follow-ups describe the same accusation', () => {
-  const permitidos = new Set(['ladrão', 'corrupto', 'desonesto', 'trambiqueiro']);
   const vistos = new Set(), modelos = new Set(), textos = new Set();
   for (let seed = 1; seed <= 800; seed++) {
     const resultado = gerarXingamentoDetalhado({
       alvo: 'Fulano', registro: 'pixo', contexto: 'corrupcao', detalhe: 1,
       random: randomDePixo(Math.imul(seed, 0x9e3779b1) >>> 0),
     });
-    assert(permitidos.has(resultado.insulto), resultado.texto);
-    assert(/dinheiro do povo|enche o bolso|dinheiro público/u.test(resultado.texto), resultado.texto);
-    assert(!/eleição|confusão|sujeira|covarde|preguiçoso|comunista|fascista/u.test(resultado.texto), resultado.texto);
+    if (resultado.modelo === 'interrogacao') assert(!/[;!]/u.test(resultado.texto), resultado.texto);
+    else assert(/dinheiro do povo|enche o bolso|dinheiro público/u.test(resultado.texto), resultado.texto);
+    assert(!/eleição|confusão|sujeira|covarde|preguiçoso|comunista|fascista|assassino|pistoleiro|contrabandista|chantagista/u.test(resultado.texto), resultado.texto);
     vistos.add(resultado.insulto); modelos.add(resultado.modelo); textos.add(resultado.texto);
   }
-  assert.equal(vistos.size, permitidos.size);
+  assert(vistos.size >= 24, [...vistos].join(', '));
+  for (const insulto of ['vigarista', 'fantoche', 'oportunista', 'embusteiro', 'explorador']) assert(vistos.has(insulto), insulto);
   assert(modelos.size >= 5, [...modelos].join(', '));
   assert(textos.size >= 120, textos.size);
 });
@@ -355,7 +392,7 @@ test('graffiti hostility does not invent crimes or political positions', () => {
       assert(!/lixo e|verme e|escória e/u.test(resultado.texto), resultado.texto);
     }
   }
-  assert(palavras.size >= 20, [...palavras].join(', '));
+  assert(palavras.size >= 85, [...palavras].join(', '));
 });
 
 test('graffiti explicit models preserve gender and interrogative uncertainty', () => {

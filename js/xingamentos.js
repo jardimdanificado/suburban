@@ -343,9 +343,8 @@ const CONTEXTO_PADRAO = Object.freeze({predicados: Object.freeze([
 const CONTEXTO_POR_ID = new Map(CONTEXTOS.flatMap(item => item.ids.map(id => [id, item])));
 const contextoDaEntrada = item => CONTEXTO_POR_ID.get(item.id) || CONTEXTO_PADRAO;
 
-// No muro, o nome da conduta precisa funcionar sozinho e a continuação deve
-// explicar exatamente essa acusação. Termos ideológicos, profissões e ofensas
-// vagas do catálogo continuam disponíveis para conversa, sem entrar no pixo.
+// No muro, a continuação precisa explicar a conduta escolhida. Estes grupos
+// refinam os encadeamentos curtos, sem limitar o catálogo disponível no pixo.
 const CONTEXTOS_PIXO = Object.freeze([
   contexto('ladrao corrupto desonesto trambiqueiro', [
     'passa os outros para trás', 'engana quem confia', 'só pensa em levar vantagem',
@@ -409,21 +408,36 @@ const CONTEXTOS_PIXO = Object.freeze([
   ]),
 ]);
 const CONTEXTO_PIXO_POR_ID = new Map(CONTEXTOS_PIXO.flatMap(item => item.ids.map(id => [id, item])));
+const CONTEXTO_SEM_CONTINUACAO = Object.freeze({predicados: Object.freeze([])});
+const contextoDePixo = item => CONTEXTO_PIXO_POR_ID.get(item.id)
+  || CONTEXTO_POR_ID.get(item.id) || CONTEXTO_SEM_CONTINUACAO;
 // Apropriação de recursos públicos só entra quando o chamador identifica
 // corrupção; a mesma ofensa pode mirar uma pessoa sem vínculo com a prefeitura.
 const PREDICADOS_CORRUPCAO_PIXO = Object.freeze([
   'mete a mão no dinheiro do povo', 'enche o bolso e abandona o bairro', 'trata o dinheiro público como se fosse seu',
 ]);
+// Memórias políticas delimitam o que o autor conhece. Fora desses motivos,
+// todo o catálogo é elegível. Antipatia não comprova crimes, posição política
+// ou conduta sexual; corrupção admite as famílias de desonestidade e vantagem.
+const ACUSACOES_ESPECIFICAS = new Set([
+  'traidor', 'estelionatario', 'chantagista', 'contrabandista',
+  'corno', 'tarado', 'pervertido', 'depravado', 'devasso', 'punheteiro', 'broxa',
+]);
+const IDS_HOSTILIDADE = new Set(XINGAMENTOS.filter(item =>
+  item.tipos.some(tipo => ['carater', 'covardia', 'estupidez', 'desprezo', 'profano'].includes(tipo))
+  && !ACUSACOES_ESPECIFICAS.has(item.id)).map(item => item.id));
+const IDS_CORRUPCAO = new Set(['ladrao', 'safado', 'vendido', 'aproveitador'].flatMap(id =>
+  CONTEXTO_POR_ID.get(id).ids).filter(id => !ACUSACOES_ESPECIFICAS.has(id)));
 const MOTIVOS_PIXO = Object.freeze({
-  corrupcao: new Set(CONTEXTOS_PIXO[0].ids),
-  hostilidade: new Set('safado canalha pilantra sem-vergonha sem-carater cinico cara-de-pau idiota babaca imbecil palhaco arrogante prepotente folgado abusado sem-nocao grosseiro escroto cuzao sacana filho-da-puta lixo verme'.split(' ')),
+  corrupcao: Object.freeze({ids: IDS_CORRUPCAO, preferidos: new Set(CONTEXTOS_PIXO[0].ids)}),
+  hostilidade: Object.freeze({ids: IDS_HOSTILIDADE, preferidos: new Set('safado canalha pilantra sem-vergonha sem-carater cinico cara-de-pau idiota babaca imbecil palhaco arrogante prepotente folgado abusado sem-nocao grosseiro escroto cuzao sacana filho-da-puta lixo verme'.split(' '))}),
 });
-// A repetição dá mais peso às inscrições curtas. Listas longas de sinônimos e
-// reações de conversa permanecem acessíveis quando o modelo é pedido.
+// A repetição dá mais peso às inscrições curtas; todos os modelos continuam
+// no sorteio, incluindo encadeamentos e reações de conversa.
 const MODELOS_PIXO = Object.freeze([
   'manchete', 'manchete', 'fora', 'fora', 'possessivo', 'seco', 'predicado', 'duplo',
+  ...MODELOS.filter(modelo => !['manchete', 'fora', 'possessivo', 'seco', 'predicado', 'duplo'].includes(modelo)),
 ]);
-const SUFIXOS_PIXO = Object.freeze(['de merda', 'dos infernos', 'da desgraça']);
 const SEM_SUFIXO_PIXO = new Set(['lixo', 'verme', 'escoria', 'filho-da-puta']);
 
 // Fragmentos como “no cu” e “que pariu” precisam de outra construção verbal.
@@ -439,6 +453,16 @@ const modificadoresDaEntrada = item => SUFIXOS_NOMINAIS.filter(modificador => {
 export const CATEGORIAS_DE_ODIO = Object.freeze(Object.keys(PREJUDICE_CRIME_TYPES));
 
 const escolhe = (lista, random) => lista[Math.min(lista.length - 1, Math.floor(random() * lista.length))];
+const escolheEntrada = (entradas, random, preferidos) => {
+  if (!preferidos) return escolhe(entradas, random);
+  const peso = item => preferidos.has(item.id) ? 3 : 1;
+  let restante = random() * entradas.reduce((total, item) => total + peso(item), 0);
+  for (const item of entradas) {
+    restante -= peso(item);
+    if (restante < 0) return item;
+  }
+  return entradas.at(-1);
+};
 const normalizarRandom = random => typeof random === 'function' ? random : Math.random;
 const normalizarGenero = genero => genero === 'f' || genero === 'feminino' || genero === 'mulher';
 
@@ -455,25 +479,29 @@ export function limitarXingamento(texto, limite = 180) {
 // Monta o texto a partir de uma lista já filtrada. Ofensas de categoria
 // preconceituosa preservam os modelos e a ordem de sorteio do cadastro manual.
 function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio, limite, pixacao, detalhe = 0, categoriaTipo = null, registroPixo = false, contextoPixo = null}) {
-  const entradaEscolhida = escolhe(entradas, sorteio);
+  const entradaEscolhida = escolheEntrada(entradas, sorteio, contextoPixo && MOTIVOS_PIXO[contextoPixo].preferidos);
   const insulto = feminino ? entradaEscolhida.f : entradaEscolhida.m;
   const generoArtigo = entradaEscolhida.generoFixo || (feminino ? 'f' : 'm');
   const artigo = generoArtigo === 'f' ? 'uma' : 'um';
   const possessivo = generoArtigo === 'f' ? 'sua' : 'seu';
 
+  const contextoEscolhido = registroPixo ? contextoDePixo(entradaEscolhida) : contextoDaEntrada(entradaEscolhida);
+  const predicados = categoriaTipo ? PREDICADOS
+    : contextoPixo === 'corrupcao' ? PREDICADOS_CORRUPCAO_PIXO : contextoEscolhido.predicados;
+  // Uma ofensa sem explicação específica continua disponível como inscrição;
+  // não recebe uma acusação arbitrária só para preencher um modelo verbal.
+  if (escolhido === 'predicado' && !predicados.length) escolhido = 'manchete';
   const podeIntensificar = escolhido !== 'predicado' && sorteio() < chance;
   const intensificadorPreconceito = categoriaTipo && podeIntensificar ? escolhe(INTENSIFICADORES, sorteio) : '';
   let entradaIntensificada = entradaEscolhida;
-  const contextoEscolhido = registroPixo ? CONTEXTO_PIXO_POR_ID.get(entradaEscolhida.id) : contextoDaEntrada(entradaEscolhida);
-  const predicados = categoriaTipo ? PREDICADOS
-    : contextoPixo === 'corrupcao' ? PREDICADOS_CORRUPCAO_PIXO : contextoEscolhido.predicados;
 
   let adicionais = [];
   if (escolhido === 'duplo' || escolhido === 'triplo') {
     const outras = entradas.filter(item => item.id !== entradaEscolhida.id
       && (!registroPixo || !SEM_SUFIXO_PIXO.has(entradaEscolhida.id))
       && (categoriaTipo || (contextoEscolhido !== CONTEXTO_PADRAO
-        && (registroPixo ? CONTEXTO_PIXO_POR_ID.get(item.id) : contextoDaEntrada(item)) === contextoEscolhido)));
+        && contextoEscolhido !== CONTEXTO_SEM_CONTINUACAO
+        && (registroPixo ? contextoDePixo(item) : contextoDaEntrada(item)) === contextoEscolhido)));
     const quantos = escolhido === 'triplo' ? 2 : 1;
     while (adicionais.length < quantos && outras.length) {
       const [escolhida] = outras.splice(Math.min(outras.length - 1, Math.floor(sorteio() * outras.length)), 1);
@@ -486,7 +514,7 @@ function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio,
   }
 
   const modificadores = registroPixo
-    ? (SEM_SUFIXO_PIXO.has(entradaIntensificada.id) ? [] : SUFIXOS_PIXO)
+    ? (SEM_SUFIXO_PIXO.has(entradaIntensificada.id) ? [] : modificadoresDaEntrada(entradaIntensificada))
     : modificadoresDaEntrada(entradaIntensificada);
   const intensificador = categoriaTipo ? intensificadorPreconceito
     : podeIntensificar && modificadores.length ? escolhe(modificadores, sorteio) : '';
@@ -609,9 +637,8 @@ export function gerarXingamentoDetalhado({
     throw new RangeError(`contexto de xingamento desconhecido: ${contexto}`);
   }
   const registroPixo = registro === 'pixo' || (registro == null && pixacao) || contexto != null;
-  if (registroPixo) {
-    entradas = entradas.filter(item => CONTEXTO_PIXO_POR_ID.has(item.id)
-      && (contexto == null || MOTIVOS_PIXO[contexto].has(item.id)));
+  if (registroPixo && contexto != null) {
+    entradas = entradas.filter(item => MOTIVOS_PIXO[contexto].ids.has(item.id));
     if (!entradas.length) throw new RangeError(`tipo de xingamento sem entradas no contexto: ${tipo} / ${contexto ?? 'pixo'}`);
   }
 

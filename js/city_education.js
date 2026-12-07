@@ -11,6 +11,17 @@ const school=b=>b?.type==='school'&&b.active&&!b.entity.destroyed;
 const pendingBill=b=>['awaiting-session','proposed','approved','executing','awaiting-sanction','awaiting-secretary-review','vetoed'].includes(b.status);
 export const isSchoolAge=(city,c)=>!!c&&!c.entity.destroyed&&city.society.age(c)>=EDUCATION_RULES.minimumAge&&!city.society.isAdult(c);
 
+// Group contracts once per minute; validate assignments and cancellations at lookup.
+const teachingContractIndexes=new WeakMap();
+function teachingContracts(city,buildingId){
+ const jobs=city.gigs?.jobs;let index=teachingContractIndexes.get(city);
+ if(!index||index.minute!==city.minute||index.jobs!==jobs||index.length!==(jobs?.length||0)){
+  const schools=new Map();for(const job of jobs||[]){if(job.serviceEffect!=='teaching')continue;let list=schools.get(job.buildingId);if(!list)schools.set(job.buildingId,list=[]);list.push(job);}
+  index={minute:city.minute,jobs,length:jobs?.length||0,schools};teachingContractIndexes.set(city,index);
+ }
+ return index.schools.get(buildingId)||[];
+}
+
 // Derived membership is never transported or saved. Rebuild once each minute;
 // within the minute, reconcile only the school's enrolled pupils so interrupts,
 // interior arrivals and destruction are visible to the next pupil immediately.
@@ -82,12 +93,14 @@ export class CityEducation{
   teachers(b){
     if(!school(b))return [];
     const city=this.city;
-    return civicStaff(city,b).filter(c=>{
+    const contracted=teachingContracts(city,b.id).filter(job=>job.status==='working'&&job.lastProgressAt>=city.minute-1).filter(job=>{const c=city.society.citizen(job.workerId);return c&&!c.dead&&!c.entity.destroyed&&!c.custody&&c.informalJobId===job.id&&c.task==='informal-service'&&!city.urgentNeed(c)&&!c.indoorLocation?.path?.length&&!c.indoorLocation?.exiting&&city.units.get(c.indoorLocation?.unitId)?.buildingId===b.id;}).map(job=>city.society.citizen(job.workerId));
+    const permanent=civicStaff(city,b).filter(c=>{
       const unit=city.units.get(c.indoorLocation?.unitId),paid=c.schoolPaidAt;
       const wage=b.wage+city.currency.price(Math.floor((c.skills.teaching||0)/30));
       return unit?.buildingId===b.id&&['workspace','service'].includes(unit.roomType)&&c.schoolPaidSchoolId===b.id&&
         (paid===city.minute||paid===city.minute-1&&b.balance>=wage);
     });
+    return [...new Set([...permanent,...contracted])];
   }
   status(b){
     const city=this.city,team=this.teachers(b),classrooms=rooms(b),floors=new Map();

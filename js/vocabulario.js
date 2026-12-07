@@ -7,6 +7,7 @@ import {
     aquecerCatalogos,
 } from './gerador_textos.js';
 import { gerarAnuncioComercial, gerarChamadaComercial, gerarSloganComercial } from './gerador_comercial.js';
+import { integrarLexicoRestaurado } from './vocabulario_restaurado.js';
 
 // --- 1) Sanitização ------------------------------------
 function sanitizar(str) {
@@ -385449,6 +385450,7 @@ export function criarSubstantivoCombinado(palavra1,palavra2,{genero,tags}={}){
   if(!['masculino','feminino'].includes(genero))throw new TypeError('Informe gênero como masculino ou feminino');if(!Array.isArray(tags)||!tags.length)throw new TypeError('Informe etiquetas semânticas');
   const lema=vocabulario.combinar(palavra1,palavra2,'eufonia',genero,'singular'),plural=vocabulario.combinar(palavra1,palavra2,'eufonia',genero,'plural');if(classificarPalavra(lema)!==genero||converterParaSingular(plural)!==lema)throw new RangeError('A combinação não produziu formas coerentes de gênero e número');return {lema,plural,genero,classes:['substantivo'],temas:[...new Set(tags)]};
 }
+integrarLexicoRestaurado(vocabulario.palavras);
 Object.assign(vocabulario,{classificarPalavraCompleta,classificarTemas,classificarVertentePolitica,iterarPalavrasClassificadas,conjugarVerbo,gerarFrase,gerarFraseTematica,gerarSloganPartidario,gerarDialogoTematico,criarSubstantivoCombinado});
 Object.assign(vocabulario,{gerarAnuncioComercial,gerarChamadaComercial,gerarSloganComercial});
 

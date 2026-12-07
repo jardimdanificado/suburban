@@ -3,7 +3,7 @@ import {CITY_SYMBOLS,legacyGlyphIndex} from './city_symbols.js';
 import {drawGlyph8x8} from './legacy_ui.js';
 import {SPRITE_CLASSIFICATIONS} from './sprite_classification.js';
 import {ideologicalProfile,politicalPosition} from './city_ideology.js';
-import {drawFlagText} from './city_flag_text.js';
+import {drawFlagText,FLAG_TEXT_FONTS} from './city_flag_text.js';
 import {gerarPaletaDeBandeira} from './paletas_bandeiras.js';
 import {ADDITIONAL_FLAG_BACKGROUNDS,drawAdditionalFlagBackground} from './city_flag_patterns.js';
 import {FLAG_COMPOSITION_LAYOUTS,flagCompositionFamilies} from './city_flag_compositions.js';
@@ -207,10 +207,18 @@ function chooseText(city,party,kind){
  return '';
 }
 function buildTexts(city,party,boxes,palette){
+ const style=flagTextStyle(city,boxes);
  const seen=new Set();return Object.freeze(boxes.map(box=>{
   const value=chooseText(city,party,box.kind),key=value.toLocaleUpperCase('pt-BR');if(!value||seen.has(key))return null;seen.add(key);
-  return Object.freeze({...box,value,color:palette[2]||palette[1],source:box.kind==='phrase'?'slogan':box.kind==='number'?'number':'name'});
+  return Object.freeze({...box,...style,value,color:palette[2]||palette[1],source:box.kind==='phrase'?'slogan':box.kind==='number'?'number':'name'});
  }).filter(Boolean));
+}
+function flagTextStyle(city,boxes){
+ if(!boxes.length)return {};
+ const font=FLAG_TEXT_FONTS[Math.floor(city.random()*FLAG_TEXT_FONTS.length)].id;
+ // Most flags paint lettering directly; a fine outline handles busy fields.
+ // Other flags retain automatic backing or their composition's intentional band.
+ return {font,...(city.random()<.72?{panel:'none'}:{})};
 }
 function layoutEmblems(city,party,layout,palette){
  const used=new Set(),detailModes=new Map(),repeatSkins=new Map();return Object.freeze(layout.slots.map((slot,index)=>{
@@ -320,7 +328,7 @@ function remapMunicipalFlag(city,flag,emblems,texts,identity){
  if(!chosen)return flag;
  const iconArea=chosen.iconArea,placed=Object.freeze(chosen.slots.map((slot,index)=>Object.freeze({...emblems[index],x:iconArea.x+slot.x*iconArea.w,y:iconArea.y+slot.y*iconArea.h,w:slot.w*iconArea.w,h:slot.h*iconArea.h,mount:slot.mount,fieldIndex:slot.fieldIndex,...(slot.clip?{clip:Object.freeze({x:iconArea.x+slot.clip.x*iconArea.w,y:iconArea.y+slot.clip.y*iconArea.h,w:slot.clip.w*iconArea.w,h:slot.clip.h*iconArea.h})}:{clip:undefined})}))),placedTexts=Object.freeze(chosen.textBoxes.map((box,index)=>{
   const {x,y,w,h,rotation,align,panel,...content}=texts[index];
-  return Object.freeze({...box,...content,rotation:box.rotation||0,color:content.color||flag.colors?.[2]||flag.foreground});
+  return Object.freeze({...box,...content,...(panel==='none'?{panel:'none'}:{}),rotation:box.rotation||0,color:content.color||flag.colors?.[2]||flag.foreground});
  }));
  return Object.freeze({...flag,layoutId:chosen.id,layoutName:chosen.arrangement,textLayout:chosen.textLayout,compositionId:chosen.compositionId,emblems:placed,texts:placedTexts,...(identity.name!=null?{municipalName:identity.name}:{}),...(identity.slogan!=null?{municipalSlogan:identity.slogan}:{})});
 }
@@ -345,7 +353,7 @@ export function mutateMunicipalFlag(city,flag,operation,identity={}){
  if(operation.type==='replace-symbol'&&emblems.length){const index=Math.max(0,Math.min(emblems.length-1,Number(operation.index)||0)),skin=weightedSprite(city,null,new Set(emblems.filter((_,i)=>i!==index).map(emblem=>emblem.skin)));emblems[index]={...emblems[index],skin};return Object.freeze({...flag,emblems:Object.freeze(emblems.map(Object.freeze))});}
  if(operation.type==='add-text'&&texts.length<2&&String(operation.value||'').trim()){
   const candidates=PARTY_FLAG_LAYOUTS.filter(layout=>layout.slots.length===emblems.length&&layout.textBoxes.length===texts.length+1),layout=candidates[Math.floor(city.random()*candidates.length)];if(!layout)return flag;
-  const value=compactPartySlogan(operation.value),next=[...texts,{value,kind:'custom',source:null,color:flag.colors?.[2]||flag.foreground}];return remapMunicipalFlag(city,flag,layout.slots.map((_,index)=>emblems[index]),next,identity);
+  const value=compactPartySlogan(operation.value),style=texts.length?{font:texts[0].font,...(texts[0].panel==='none'?{panel:'none'}:{})}:flagTextStyle(city,[{}]),next=[...texts,{...style,value,kind:'custom',source:null,color:flag.colors?.[2]||flag.foreground}];return remapMunicipalFlag(city,flag,layout.slots.map((_,index)=>emblems[index]),next,identity);
  }
  if(operation.type==='remove-text'&&texts.length){texts.pop();return remapMunicipalFlag(city,flag,emblems,texts,identity);}
  if(operation.type==='edit-text'&&texts.length&&String(operation.value||'').trim()){const index=Math.max(0,Math.min(texts.length-1,Number(operation.index)||0));texts[index]={...texts[index],value:compactPartySlogan(operation.value),kind:'custom',source:null};return remapMunicipalFlag(city,flag,emblems,texts,identity);}
@@ -583,7 +591,7 @@ export function drawPartyFlag(ctx,flag,x,y,w=60,h=38,onReady=null,options=null){
   if(!value||!authored&&seenTexts.has(key))continue;
   if(!authored)seenTexts.add(key);
   const box=original;
-  drawFlagText(ctx,original,flag,x+box.x*w,y+box.y*h,box.w*w,box.h*h);
+  drawFlagText(ctx,original,flag,x+box.x*w,y+box.y*h,box.w*w,box.h*h,onReady);
  }
  if(options?.border!==false){ctx.strokeStyle=flag.foreground;ctx.strokeRect(x,y,w,h);}ctx.restore();
 }

@@ -3,7 +3,9 @@
 // arquivo guarda só a estrutura gramatical (tempo, voz, conectores, adjuntos).
 import { conjugarVerbo } from './vocabulario.js';
 import { construirCenasSemanticas } from './cenas_semanticas.js';
+import { construirCenasAbertas, variarCena } from './cenas_do_vocabulario.js';
 import { gerarTituloArte } from './gerador_titulos_arte.js';
+import { imagensDoCatalogo } from './lexico_titulos.js';
 export { gerarSloganPartidario } from './gerador_slogans_politicos.js';
 
 const ALIASES = new Map(Object.entries({
@@ -82,7 +84,20 @@ const minusculaInicialSegura = text =>
 // A montagem é preguiçosa porque js/vocabulario.js importa este módulo: com o
 // catálogo ainda em inicialização, ler `vocabulario` agora falharia.
 let bancoDeCenas = null;
-const bancoAtual = () => (bancoDeCenas ||= construirCenasSemanticas());
+const gruposDasCenas = new WeakMap();
+function bancoAtual() {
+  if (bancoDeCenas) return bancoDeCenas;
+  bancoDeCenas = construirCenasAbertas(construirCenasSemanticas());
+  for (const cenas of Object.values(bancoDeCenas)) {
+    const grupos = new Map();
+    for (const cena of cenas) {
+      if (!grupos.has(cena.contexto)) grupos.set(cena.contexto, []);
+      grupos.get(cena.contexto).push(cena);
+    }
+    for (const cena of cenas) gruposDasCenas.set(cena, grupos.get(cena.contexto));
+  }
+  return bancoDeCenas;
+}
 export const CENAS = new Proxy({}, {
   get: (_, chave) => bancoAtual()[chave],
   has: (_, chave) => chave in bancoAtual(),
@@ -403,6 +418,7 @@ function realizarOracao(cena, random, opts = {}) {
 }
 
 function cenasDosTemas(temas) {
+  if (temas.length === 1) return CENAS[temas[0]];
   return temas.flatMap(tema => CENAS[tema]);
 }
 
@@ -411,7 +427,8 @@ const mesmoPredicado = (a, b) => a.v === b.v && a.o?.n === b.o?.n;
 // A continuação fica no mesmo contexto. Repetir o assunto cria coesão;
 // repetir a mesma ação com outro artigo ou adjunto só enche a frase.
 function escolherContinuacao(cenas, usadas, base, random) {
-  let opcoes = cenas.filter(cena => cena.contexto === base.contexto
+  const grupo = gruposDasCenas.get(base) || cenas;
+  let opcoes = grupo.filter(cena => cena.contexto === base.contexto
     && ![...usadas].some(usada => mesmoPredicado(cena, usada)));
   if (!opcoes.length) return null;
   const mesmoAtor = opcoes.filter(cena => cena.s === base.s);
@@ -446,9 +463,18 @@ export function gerarFrase({ tema = null, random = Math.random, complexidade = '
   // O alvo entra como sujeito da primeira oração, sem artigo: nome de pessoa,
   // partido ou apelido. O resto da cena (verbo, objeto, complemento) continua
   // vindo do vocabulário.
-  const comAlvo = cena => alvoLimpo ? {...cena, s: alvoLimpo, falante: true} : cena;
+  const realizacoes = new Map();
+  const comAlvo = cena => {
+    const variada = variarCena(cena, random);
+    // A mesma pessoa ou instituição mantém sua denominação na continuação.
+    if (realizacoes.has(cena.s)) variada.s = realizacoes.get(cena.s);
+    else realizacoes.set(cena.s, variada.s);
+    return alvoLimpo ? {...variada, s: alvoLimpo, falante: true} : variada;
+  };
   usadas.add(primeiraBase);
   const primeira = comAlvo(primeiraBase);
+  const chavePredicado = cena => `${cena.v}|${cena.o?.n || ''}`;
+  const predicadosRealizados = new Set([chavePredicado(primeira)]);
   const meta = {};
   let frase = realizarOracao(primeira, random, {
     level, estilo, meta,
@@ -467,6 +493,11 @@ export function gerarFrase({ tema = null, random = Math.random, complexidade = '
     if (!base) break;
     usadas.add(base);
     let cena = comAlvo(base);
+    // Duas ações diferentes podem chegar ao mesmo sinônimo. Nesse caso,
+    // conserva o predicado de origem; se ele também já apareceu, não repete.
+    if (predicadosRealizados.has(chavePredicado(cena))) cena = {...cena, v: base.v, o: base.o};
+    if (predicadosRealizados.has(chavePredicado(cena))) continue;
+    predicadosRealizados.add(chavePredicado(cena));
     // O complemento de uma cena transitiva é adjunto, enquanto o de uma
     // intransitiva pode completar a regência e precisa permanecer.
     if (cena.o && complementosUsados.has(cena.c)) cena = {...cena, c: ''};
@@ -513,8 +544,11 @@ export function gerarFraseTematica(tema, { random = Math.random, complexidade = 
 }
 
 export function gerarTituloTematico(tema = 'arte', { random = Math.random } = {}) {
-  temasResolvidos(tema);
-  return gerarTituloArte({random});
+  const temas = temasResolvidos(tema);
+  // Uma obra de arte pode retratar qualquer assunto. Um tema explícito,
+  // como moradia, continua delimitando a escolha lexical.
+  const aberto = !Array.isArray(tema) && normalizar(tema) === 'arte';
+  return gerarTituloArte({random, tema: aberto ? null : temas});
 }
 
 export function gerarDialogoTematico(tema, {
@@ -560,6 +594,9 @@ export function gerarDialogoTematico(tema, {
   };
 }
 
-// Aquece o banco de cenas no startup (após a carga circular de vocabulario.js)
-// para evitar o engasgo de ~1s na primeira frase ou pichação durante o jogo.
-export function aquecerCatalogos() { bancoAtual(); }
+// Aquece os índices após a carga circular de vocabulario.js para que a primeira
+// frase, pichação, obra ou composição política não precise construí-los.
+export function aquecerCatalogos() {
+  bancoAtual();
+  imagensDoCatalogo();
+}

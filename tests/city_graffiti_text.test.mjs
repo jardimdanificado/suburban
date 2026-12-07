@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {graffitiContent, graffitiMessage} from '../js/city_graffiti_text.js';
 import {gerarFraseTematica} from '../js/gerador_frases.js';
+import {XINGAMENTOS} from '../js/xingamentos.js';
 
 function seeded(seed){let state=seed>>>0;return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};}
 const supportDe=(tilesX,tilesY)=>({kind:'street-graffiti',surface:'ground',width:.86*tilesX,height:.86*tilesY,tileX:0,tileY:0,tileWidth:tilesX,tileHeight:tilesY});
@@ -16,6 +17,17 @@ test('graffiti varies across seeds and stays deterministic when a city seed is r
   const citizen={homeUnitId:1},messages=Array.from({length:24},(_,seed)=>graffitiMessage({random:seeded(seed)},citizen));
   assert(new Set(messages).size>12);assert(messages.every(message=>message.trim().length>0&&message.length<=180));
   assert.deepEqual(messages,Array.from({length:24},(_,seed)=>graffitiMessage({random:seeded(seed)},citizen)));
+});
+
+test('the live graffiti path reaches the complete general insult catalogue',()=>{
+ const citizen={entity:{properties:{name:'Ana'}}};
+ for(const [index,item] of XINGAMENTOS.entries()){
+  let first=true;
+  const city={random:()=>{if(!first)return 0;first=false;return(index+.5)/XINGAMENTOS.length;}};
+  const content=graffitiContent(city,citizen,{xingamento:true,genero:'f',modelo:'e',intensidade:0});
+  const article=(item.generoFixo||'f')==='f'?'uma':'um';
+  assert.equal(content.message,`Ana é ${article} ${item.f}`,item.id);
+ }
 });
 
 test('large pieces receive longer text with more themes and remain deterministic',()=>{

@@ -30,7 +30,7 @@ import {productionPlan,investProductionPlan} from './city_production_planner.js?
 import {manufactureClothes,clothingOffer,buyClothes,updateClothes,initializeClothes,washWardrobe,washGarment} from './city_clothing.js?v=party-apparel-1';
 import {newspaperOffer,printNewspaper} from './city_newspapers.js';
 import {oilSupply,investOilChain} from './city_oil_supply.js';
-import { updateMarket, planSupplyChains, bootstrapEnterprise, carryCapacity, kitchenWork, preparedOffer } from './city_markets.js?v=market-one-pass-1';
+import { updateMarket, planSupplyChains, bootstrapEnterprise, carryCapacity, kitchenWork, preparedOffer, streetVendorReady, settleStreetVendorSale } from './city_markets.js?v=market-one-pass-1';
 import { CityServiceInvestment, ESSENTIAL_SERVICES } from './city_service_investment.js?v=econ-fix-7';
 import { INDUSTRIES, INDUSTRIAL_GOODS, INDUSTRIAL_FOODS, MEAL_COMPONENTS, KITCHEN_RECIPES } from './city_industries.js';
 import { beginBuildingSiteSearch, quarryDeposits } from './city_terrain.js?v=entrance-retaining-clearance-1';
@@ -157,8 +157,8 @@ export class CityEconomy {
     fundInitialCycleChain(this.city);
     this.city.vehicles?.initializeStarterStock();
     this.city.development.ensurePlots();
-    this.hire();
     this.staffInitialPublicOperations();
+    this.hire();
     this.updateDemand();
     if(this.city.startFoundingWorks)this.city.development.startFoundingEssentialWorks();
   }
@@ -881,9 +881,10 @@ export class CityEconomy {
         if(sellers.length>1&&activeAgreements){
           sellers.sort((a,b)=>Number(activeAgreements.has(`${b.id}:${buyer.id}:${good}`))-Number(activeAgreements.has(`${a.id}:${buyer.id}:${good}`)));
         }
-        const reserve = isRetail
-          ? Math.max(this.city.currency.price(5000),this.city.fiscal.businessReserve(buyer))
-          : buyer.workers.length * buyer.wage * 90;
+        // The long-term reserve protects dividends, not purchases of the very
+        // stock that earns the next payroll. Keep an immediate wage buffer
+        // while allowing a small firm to put its working capital to work.
+        const reserve = buyer.workers.length * buyer.wage * 90;
         for (const seller of sellers) {
           const agreement=activeAgreements?.get(`${seller.id}:${buyer.id}:${good}`),unitPrice=seller===importDepot?0:agreement?.unitPrice??(seller.type==='import_exporter'?Math.ceil((seller.importedUnitPrice?.[good]||this.goods[good].price)*1.12):this.goods[good].price);
           const quotedPrice=seller.playerPrices?.[good]>0?seller.playerPrices[good]:unitPrice;
@@ -897,10 +898,10 @@ export class CityEconomy {
         const assemblerHasStarterStock=buyer.type==='cycle_assembler'&&finishedVehicleStock>=Math.max(12,Math.ceil((this.city.initialPopulation||this.city.citizens.length)/12));
         const canImport=!worldIncoming&&!importIncoming&&(batch||!hasLocalMakers||isRetail)&&remaining>0&&!assemblerHasStarterStock&&!['lixo','sementes','pedra'].includes(good);
         if(canImport&&inventoryFree(buyer)>0){
-          const target=buyer,retailBuyer=isRetail,importReserve=retailBuyer?Math.max(this.city.currency.price(5000),this.city.fiscal.businessReserve(target)):target.workers.length*target.wage*90;
+          const target=buyer,retailBuyer=isRetail,importReserve=reserve;
           const freightHeadroom=this.city.currency.price((this.city.world.width+this.city.world.height+24*4)*12),unitCost=Math.ceil(this.goods[good].price*EXTERNAL_TRADE_RULES.importPriceFactor)+Math.ceil(this.goods[good].price*(this.city.politics?.policy?.importTaxes?.[good]||0))+Math.ceil(this.goods[good].price*.03),affordable=retailBuyer?Math.floor(Math.max(0,target.balance-importReserve-freightHeadroom)/Math.max(1,unitCost)):24;
           const limit=Math.min(remaining,inventoryFree(target),this.city.logistics.transportLimit(null,target),24,affordable);
-          if(limit>0&&target.balance>importReserve){const shipment=orderImport(this.city,target,good,limit,{reserveBalance:retailBuyer?importReserve:0});if(shipment)remaining-=limit;}
+          if(limit>0&&target.balance>importReserve){const shipment=orderImport(this.city,target,good,limit,{reserveBalance:importReserve});if(shipment)remaining-=limit;}
         }
       }
     }
@@ -1181,7 +1182,7 @@ export class CityEconomy {
     return (city.economy.streetMarkets||[]).flatMap(site=>(site.vendors||[]).map(vendor=>({site,vendor,business:city.building(vendor.businessId)}))).filter(row=>row.business?.active&&!row.business.entity.destroyed&&Object.values(row.vendor.stock||{}).some(quantity=>quantity>0));
   }
   streetMarketMealOffer(c,vendor){
-    const b=this.city.building(vendor?.businessId);if(!b?.active||b.entity.destroyed)return null;
+    const b=this.city.building(vendor?.businessId);if(!b?.active||b.entity.destroyed||!streetVendorReady(this,vendor))return null;
     const fairBusiness={...b,inventory:Object.fromEntries(Object.keys(b.inventory||{}).map(good=>[good,Math.min(b.inventory[good]||0,vendor.stock?.[good]||0)]))},offer=this.mealOffer(fairBusiness,c);if(!offer||offer.price>(this.city.accounts.get(this.city.payerFor(c))?.balance||0))return null;
     return offer;
   }
@@ -1196,12 +1197,12 @@ export class CityEconomy {
     if(!offer||!b||!position||Math.hypot(position.x-c.entity.x,position.y-c.entity.y)>2)return false;
     if(!this.city.transfer(this.city.payerFor(c),b.accountId,offer.price,`Serviço: Refeição na feira de rua (${offer.label||offer.good})`,{good:offer.good,quantity:offer.quantity||1,marketId:site.id,buildingId:b.id}))return false;
     for(const [good,amount]of Object.entries(offer.inputs)){b.inventory[good]-=amount;vendor.stock[good]-=amount;this.consumed[good]+=amount;this.recordGoods('street-market-sale',good,amount,b.id,c.id,{marketId:site.id,vendorBusinessId:b.id});}
-    vendor.stockRevision=(vendor.stockRevision||0)+1;
+    vendor.stockRevision=(vendor.stockRevision||0)+1;settleStreetVendorSale(this,vendor,offer.price);
     this.city.history.record('sale',`Refeição: ${c.entity.properties.name} comprou ${offer.label||offer.good} na banca de ${b.entity.properties.name}.`,[c.accountId,b.accountId],{amount:offer.price,meal:offer.label||offer.good,ingredients:{...(offer.ingredients||offer.inputs)},consumedProducts:{...offer.inputs},quality:offer.quality,marketId:site.id,buildingId:b.id});
     this.enjoyMeal(c,offer);c.lastMealQuality=offer.quality;c.needs.food=Math.min(100,c.needs.food+26+offer.quality*4);c.lastMealAt=this.city.minute;b.lastSaleAt=this.city.minute;return true;
   }
   streetMarketConsumerOffer(c,vendor){
-    const b=this.city.building(vendor?.businessId);if(!b?.active||b.entity.destroyed)return null;
+    const b=this.city.building(vendor?.businessId);if(!b?.active||b.entity.destroyed||!streetVendorReady(this,vendor))return null;
     const fairBusiness={...b,inventory:Object.fromEntries(Object.keys(b.inventory||{}).map(good=>[good,Math.min(b.inventory[good]||0,vendor.stock?.[good]||0)]))},offer=this.consumerOffer(c,fairBusiness);if(!offer||offer.service||!offer.good||(vendor.stock?.[offer.good]||0)<1||(b.inventory[offer.good]||0)<1)return null;
     return offer;
   }
@@ -1218,7 +1219,7 @@ export class CityEconomy {
       return washed>0;
     }
     if(!this.city.transfer(c.accountId,b.accountId,price,`Serviço: Venda de ${this.goods[good].label}`,{good,quantity:1}))return false;
-    b.inventory[good]--;if(streetVendor){streetVendor.stock[good]--;streetVendor.stockRevision=(streetVendor.stockRevision||0)+1;}const publication=['livros','panfletos','jornais'].includes(good),durable=publication||good==='roupas'||good==='oleo'||['porrete','barra_ferro','faca','garrucha','cesta','carrinho'].includes(good);if(!durable)this.consumed[good]++;this.recordGoods(streetVendor?'street-market-sale':durable?'durable-purchase':'household-consumption',good,1,b.id,c.id,streetVendor?{marketId:streetVendor.marketId,vendorBusinessId:b.id}:{});
+    b.inventory[good]--;if(streetVendor){streetVendor.stock[good]--;streetVendor.stockRevision=(streetVendor.stockRevision||0)+1;settleStreetVendorSale(this,streetVendor,price);}const publication=['livros','panfletos','jornais'].includes(good),durable=publication||good==='roupas'||good==='oleo'||['porrete','barra_ferro','faca','garrucha','cesta','carrinho'].includes(good);if(!durable)this.consumed[good]++;this.recordGoods(streetVendor?'street-market-sale':durable?'durable-purchase':'household-consumption',good,1,b.id,c.id,streetVendor?{marketId:streetVendor.marketId,vendorBusinessId:b.id}:{});
     if(good==='oleo'){c.inventory??={};c.inventory.oleo=(c.inventory.oleo||0)+1;return true;}
     if(good==='roupas'){buyClothes(this.city,c,b,offer.garmentIndex);return true;}
     if(['porrete','barra_ferro','faca','garrucha'].includes(good)){c.inventory??={};c.inventory[good]=(c.inventory[good]||0)+1;equipCarriedWeapon(c,good,{boughtAt:this.city.minute,buildingId:b.id});return true;}
@@ -1238,7 +1239,8 @@ export class CityEconomy {
     }
   }
   productionWork(b, c) {
-    if(!c||!['work','manage'].includes(c.task)||c.jobId!==b.id&&c.id!==b.ownerId&&!c.businessIds?.includes(b.id))return false;
+    const gig=c&&this.city.gigs?.get(c.informalJobId),contractor=!!(gig&&gig.serviceEffect==='production'&&gig.workerId===c.id&&gig.buildingId===b.id&&gig.status==='working'&&(c.task==='informal-service'||b.constructionKind==='open-air'&&c.task==='informal-frontage'));
+    if(!c||!contractor&&(!['work','manage'].includes(c.task)||c.jobId!==b.id&&c.id!==b.ownerId&&!c.businessIds?.includes(b.id)))return false;
     if(['builder','cycle_workshop'].includes(b.type)&&this.city.paint.work(b,c))return true;
     if(b.type==='fishery')return fishingWork(this.city,b,c);
     if(!['farm','quarry','iron_mine','bauxite_mine','forestry'].includes(b.type)&&!c.mechanicJob&&!workCellReady(this.city,c,b))return false;

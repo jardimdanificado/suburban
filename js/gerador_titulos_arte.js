@@ -1,5 +1,6 @@
 // Títulos curtos combinam imagens de uma mesma família. Gênero explícito evita
 // que a escolha de uma qualidade altere a concordância do núcleo.
+import {imagensDoCatalogo} from './lexico_titulos.js';
 const imagem = (texto, genero) => ({texto, genero});
 const qualidade = (m, f = m) => ({m, f});
 
@@ -179,11 +180,29 @@ const escolher = (lista, random) => lista[Math.floor(Math.max(0, Math.min(0.9999
 const minuscula = valor => valor.charAt(0).toLocaleLowerCase('pt-BR') + valor.slice(1);
 
 /** Gera uma imagem poética, compartilhada pelo editor e pelas obras espontâneas. */
-export function gerarTituloArte({random = Math.random} = {}) {
+export function gerarTituloArte({random = Math.random, tema = null} = {}) {
   if (typeof random !== 'function') throw new TypeError('random precisa ser uma função');
   const familia = escolher(FAMILIAS, random);
   const principal = escolher(familia.imagens, random);
-  const formato = random();
+  let formato = random();
+  // O dicionário inteiro volta a fornecer os núcleos. As famílias autorais
+  // continuam nas construções com atributos e cenas, sem fechar o repertório.
+  if (formato < .68) {
+    const imagens = tema == null ? imagensDoCatalogo() : imagensDoCatalogo(tema);
+    const imagem = escolher(imagens, random);
+    if (imagem) {
+      if (formato < .272) return imagem.texto;
+      const assunto = escolher(imagem.temas, random);
+      const outras = imagensDoCatalogo(assunto).filter(item => item.texto !== imagem.texto
+        && !item.texto.startsWith(`${imagem.texto} `) && !imagem.texto.startsWith(`${item.texto} `)
+        && item.texto.length + imagem.texto.length <= 61);
+      const outra = escolher(outras, random);
+      return outra ? `${imagem.texto} · ${minuscula(outra.texto)}` : imagem.texto;
+    }
+    return principal.texto;
+  }
+  // O ramo autoral conserva todos os formatos, com suas proporções internas.
+  formato = (formato - .68) / .32;
   if (formato < .18) return principal.texto;
   if (formato < .48) {
     const atributo = escolher(familia.qualidades, random)[principal.genero];

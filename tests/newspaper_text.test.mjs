@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {gerarInformativoJornal,gerarMancheteJornal} from '../js/gerador_textos_jornal.js';
 import {NEWS_GENRES,printNewspaper} from '../js/city_newspapers.js';
 import {renderPublications} from '../js/city_publications_ui.js';
+import {assuntosDoVocabulario} from '../js/assuntos_do_vocabulario.js';
 
 const seeded = initial => {
   let state = initial >>> 0;
@@ -18,15 +19,17 @@ const domains = {
   cultura: /publicações da cidade|arte urbana|memória da cidade|música e o teatro|leitura na biblioteca|ofícios manuais/u,
   esportes: /atividade física|passeios de bicicleta|prática de patins|passeios de skate|convivência nos esportes|manutenção dos equipamentos esportivos/u,
 };
+const themes = {política:'politica', cotidiano:'cotidiano', fofocas:'familia', alimentação:'alimentacao', moda:'moda', economia:['economia','trabalho'], cultura:'educacao_cultura', esportes:'esportes_lazer'};
 
 test('every newspaper genre composes diverse practical notes without reporting invented events', () => {
   for (const genero of NEWS_GENRES) {
     const random = seeded(1984), texts = new Set(), headlines = new Set();
+    const assuntos = assuntosDoVocabulario(themes[genero]);
     for (let i = 0; i < 1000; i++) {
       const {text,headline} = gerarInformativoJornal({genero,random});
-      assert.match(text, domains[genero]);
+      assert(domains[genero].test(text) || assuntos.some(item => text.includes(item.assunto)), text);
       assert.match(text, /^(?:Como|O que|Por onde|Que informações).+\?/u);
-      assert.match(text, /\.$/u);
+      assert.match(text, /[.?]$/u);
       assert.match(headline, /^[\p{Lu}]/u);
       assert.doesNotMatch(text + headline, /undefined|null|\s{2}|elétric|eletric/iu);
       assert.doesNotMatch(text, /inaugurou|roubou|foi eleito|comprovad[oa]|testemunhou|aconteceu|denunciou/iu);
@@ -41,6 +44,22 @@ test('every newspaper genre composes diverse practical notes without reporting i
     gerarInformativoJornal({genero:'política',random:seeded(9)}));
   assert.throws(() => gerarInformativoJornal({genero:'inexistente'}), RangeError);
   assert.throws(() => gerarInformativoJornal({random:false}), TypeError);
+});
+
+test('editorial subjects reach the shared thematic lexicon beyond the six curated agendas', () => {
+  for (const genero of NEWS_GENRES) {
+    const assuntos = assuntosDoVocabulario(themes[genero]);
+    assert(assuntos.length > 40, `${genero}: ${assuntos.length} subjects`);
+    const headlines = new Set();
+    for (let index = 0; index < assuntos.length; index++) {
+      let draws = 0;
+      const random = () => ++draws === 2 ? (index + .5) / assuntos.length : 0;
+      const note = gerarInformativoJornal({genero, random});
+      assert(note.text.includes(assuntos[index].assunto), `${genero}: ${assuntos[index].assunto}`);
+      headlines.add(note.headline);
+    }
+    assert(headlines.size > assuntos.length * .95, `${genero}: ${headlines.size} headlines`);
+  }
 });
 
 test('headlines preserve the supplied account and shorten only at word boundaries', () => {

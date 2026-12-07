@@ -38,7 +38,10 @@ export class CityFiscal {
     }
     const projectForBill=details.projectId&&this.city.development.projects.find(p=>p.id===details.projectId),building=details.buildingId!=null&&this.city.building(details.buildingId),essentialChain=details.essentialChain===true||projectForBill?.essentialChain===true||building?.essentialChain===true,approvedInvestment=this.city.politics.council.bills.some(b=>['approved','executing','executed'].includes(b.status)&&(b.id===details.billId||b.type==='build'&&b.payload.buildingType===(details.businessType||projectForBill?.type)));
     if(category==='investment'&&this.city.day>3&&!approvedInvestment&&!essentialChain){
-      const report=this.report(),today=this.days.find(d=>d.day===this.city.day),spent=today?.payments?.investment||0,limit=Math.floor(Math.max(this.city.currency.price(100000),report.operatingIncome/Math.max(1,report.days)*.35+(this.city.day<=14?this.city.currency.issued*.02:0)));
+      // A town with accumulated cash can invest even when its young businesses
+      // do not yet generate much tax. Preserve the social reserve and two weeks
+      // of the observed operating deficit, then release surplus over a month.
+      const report=this.report(),today=this.days.find(d=>d.day===this.city.day),spent=today?.payments?.investment||0,dailyDeficit=Math.max(0,-report.operatingBalance/Math.max(1,report.days)),surplus=Math.max(0,this.city.treasury-this.reserve()*1.25-dailyDeficit*14),limit=Math.floor(Math.max(this.city.currency.price(100000),surplus/30,report.operatingIncome/Math.max(1,report.days)*.35+(this.city.day<=14?this.city.currency.issued*.02:0)));
       if(spent+amount>limit||this.city.treasury-amount<this.reserve()*1.25){this.lastDeferred={minute:this.city.minute,reason,amount,category,limit,spent};return false;}
     }
     if(this.city.treasury-amount>=this.reserve())return true;
