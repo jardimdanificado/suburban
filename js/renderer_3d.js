@@ -78,12 +78,18 @@ const currentZoneSize = 8;
 const compareCrowdCitizenIds=(a,b)=>a.entity.id-b.entity.id;
 const PAVED_ROAD_TILES=new Set([TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE]);
 const ROAD_SURFACE_TILES=new Set([TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL,...PAVED_ROAD_TILES]);
-function indoorCitizenVisibleFromOutside(renderer,location){
-  if(!location||location.exiting||location.path?.length)return false;
+function indoorCitizenVisibleFromOutside(renderer,location,position=location?.position){
+  if(!location)return false;
   const city=renderer.cityDevelopment?.city,building=city?.building(location.buildingId),unit=location.unitId?city?.units?.get(location.unitId):null;
   if(!building||building.entity?.destroyed)return false;
   const shellId=building.officeTenantOf||building.id,facade=renderer.cityMeshes?.get(shellId);
   if(!facade?.visible)return false;
+  // Agricultural galleries are open; their cutaway floors also govern walkers.
+  if(building.type==='farm_tower'||building.type==='farm'&&building.constructionKind==='building'){
+    const floor=position?.z==null?(location.floor??unit?.z??0):Math.max(0,Math.floor(position.z/CITY_FLOOR_HEIGHT+.001));
+    return facade.userData.floorGroups?.[floor]?.visible===true;
+  }
+  if(location.exiting||location.path?.length)return false;
   if(location.roomType==='balcony'||location.roomType==='roof_terrace')return true;
   if(!unit)return false;
   const cellKey=`${unit.x},${unit.y},${unit.z}`;
@@ -6211,8 +6217,8 @@ export class RCT3DRenderer {
       const citizen=e.properties.citizen;
       if(citizen){
         const location=citizenRenderIndoorLocation(citizen),building=location&&this.cityDevelopment?.city?.building(location.buildingId);
-        if(location&&!indoorCitizenVisibleFromOutside(this,location))continue;
         const point=citizenRenderIndoorPosition(citizen);
+        if(location&&!indoorCitizenVisibleFromOutside(this,location,point))continue;
         const crowdOffset=this._citizenRenderOffsets?.get(e.id),x=(point?.x??e.x)+(crowdOffset?.x||0),y=(point?.y??e.y)+(crowdOffset?.y||0),z=(point?.z||0)+(citizen.ridingVehicleId ? .18 : 0);
         const surface=location&&building?(building.terrain?.base??(map?this.getSurfaceElevation(map,x,y):0)):(map?this.getSurfaceElevation(map,x,y):0);
         const size=Math.max(.65,Math.min(1.2,e.properties.render.size||1)),radius=.19*size;
@@ -8390,7 +8396,7 @@ export class RCT3DRenderer {
       const profileCitizenStart = this.profileFrame && e.properties.citizen ? performance.now() : 0;
       const cityCitizen=e.properties.citizen,indoorLocation=citizenRenderIndoorLocation(cityCitizen);
       const interiorPosition=citizenRenderIndoorPosition(cityCitizen);
-      if(indoorLocation&&!indoorCitizenVisibleFromOutside(this,indoorLocation))continue;
+      if(indoorLocation&&!indoorCitizenVisibleFromOutside(this,indoorLocation,interiorPosition))continue;
       const renderElevated=!!(cityCitizen&&!indoorLocation&&(interiorPosition?.z>0||cityCitizen.skybridgeZ>0)),renderAtInterior=!!(cityCitizen&&indoorLocation&&interiorPosition),renderX=renderElevated||renderAtInterior?(interiorPosition?.x??e.x):e.x,renderY=renderElevated||renderAtInterior?(interiorPosition?.y??e.y):e.y;
 
       if (renderX < this.renderedMinTx-entityCullMargin || renderX > this.renderedMaxTx + 0.99+entityCullMargin ||

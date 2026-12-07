@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {CITY_FLOOR_HEIGHT} from '../js/city_building_geometry.js';
 const source=readFileSync(new URL('../js/renderer_3d.js',import.meta.url),'utf8');
 const start=source.indexOf('function indoorCitizenVisibleFromOutside('),end=source.indexOf('\nconst roadRailingLayouts=',start);
 assert(start>=0&&end>start);
-const visible=new Function(`${source.slice(start,end)};return indoorCitizenVisibleFromOutside;`)();
+const visible=new Function('CITY_FLOOR_HEIGHT',`${source.slice(start,end)};return indoorCitizenVisibleFromOutside;`)(CITY_FLOOR_HEIGHT);
 const renderInterior=new Function(`${source.slice(start,end)};return {location:citizenRenderIndoorLocation,position:citizenRenderIndoorPosition};`)();
 function fixture(){
  const building={id:1,entity:{destroyed:false}},unit={x:0,y:0,z:1},mesh={visible:true,userData:{windowCellKeys:new Set(['0,0,1']),balconyCellKeys:new Set()}},location={buildingId:1,unitId:2,floor:1,roomType:'bedroom'};
@@ -12,6 +13,40 @@ function fixture(){
  const renderer={cityDevelopment:{city},cityMeshes:new Map([[1,mesh]]),sleepingFloorsByBuilding:new Map()};
  return {renderer,building,unit,mesh,location};
 }
+function farmFixture(){
+ const f=fixture();Object.assign(f.building,{type:'farm',constructionKind:'building'});
+ f.mesh.userData={floorGroups:Array.from({length:3},()=>({visible:true}))};
+ Object.assign(f.location,{roomType:'workspace',position:{x:10,y:11,z:CITY_FLOOR_HEIGHT}});
+ return f;
+}
+test('vertical farm occupants remain visible while working, walking and exiting open galleries',()=>{
+ const {renderer,location}=farmFixture();
+ assert.equal(visible(renderer,location),true,'working beside the beds without window metadata');
+ Object.assign(location,{unitId:null,roomType:'circulation',path:[{x:12,y:11,z:CITY_FLOOR_HEIGHT}]});
+ assert.equal(visible(renderer,location),true,'walking between beds and through the staircase');
+ location.exiting=true;assert.equal(visible(renderer,location),true,'walking back to the door');
+});
+test('farm tenants follow the visible landlord shell and the floor of their live render pose',()=>{
+ const {renderer,building,mesh,location}=farmFixture();
+ building.officeTenantOf=10;renderer.cityMeshes=new Map([[10,mesh]]);
+ mesh.userData.floorGroups[2].visible=false;
+ location.floor=2;location.position.z=2*CITY_FLOOR_HEIGHT;
+ assert.equal(visible(renderer,location),false,'upper floor removed by the cutaway');
+ assert.equal(visible(renderer,location,{z:CITY_FLOOR_HEIGHT}),true,'live position is on a visible lower floor');
+ location.floor=0;location.position.z=0;
+ assert.equal(visible(renderer,location,{z:2*CITY_FLOOR_HEIGHT}),false,'live position is above the cutaway');
+ mesh.visible=false;assert.equal(visible(renderer,location),false,'hidden landlord shell');
+ renderer.cityMeshes.clear();assert.equal(visible(renderer,location),false,'missing landlord shell');
+});
+test('farm tower circulation follows the current stair elevation and hides destroyed buildings',()=>{
+ const {renderer,building,mesh,location}=farmFixture();building.type='farm_tower';
+ Object.assign(location,{unitId:null,roomType:'circulation',floor:2,path:[{z:2*CITY_FLOOR_HEIGHT}]});
+ mesh.userData.floorGroups[2].visible=false;location.position.z=CITY_FLOOR_HEIGHT*1.5;
+ assert.equal(visible(renderer,location),true,'still on the lower stair flight');
+ location.position.z=2*CITY_FLOOR_HEIGHT;assert.equal(visible(renderer,location),false,'reached the hidden upper floor');
+ location.position.z=0;assert.equal(visible(renderer,location),true,'ground-floor circulation needs no unit');
+ building.entity.destroyed=true;assert.equal(visible(renderer,location),false);
+});
 test('hiding a building hides window, balcony and rooftop occupants; showing it restores them',()=>{
  const {renderer,mesh,location}=fixture();
  for(const roomType of ['bedroom','balcony','roof_terrace']){
