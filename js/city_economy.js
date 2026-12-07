@@ -14,7 +14,7 @@ import {SUBSTANCE_CROPS,SUBSTANCES,SUBSTANCE_CONTROLLED_GOODS,ALCOHOL_DRINKS} fr
 import {justiceServiceSpec} from './city_justice_services.js';
 import {JUSTICE_SKILLS,ensureJusticeSkills} from './city_justice_skills.js';
 import {businessFloors,businessJobCapacity} from './city_business_heights.js';
-import {rentOffice,rentAvailableOffice,officeStartupCost,prepareOfficeSearch,officeSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,createMunicipalOffice} from './city_offices.js?v=office-demand-rollout-1';
+import {rentOffice,rentAvailableOffice,rentAvailableIndustry,officeStartupCost,prepareOfficeSearch,officeSpaceDemand,industrialSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,createMunicipalOffice} from './city_offices.js?v=office-demand-rollout-1';
 import {taxCategory,taxRate} from './city_sales_tax.js';
 import {equityShares,offerShares,buyShares,cancelShareOffer,tradeSharesHourly,distributeShareDividends,distributeWorkerProfitShare} from './city_equity.js?v=daily-mayor-privatization-2';
 import {TILE_FLOOR,TILE_SAND,TILE_HILL} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
@@ -35,15 +35,15 @@ import { inventoryFree, inventoryUsed, initializeInventory } from './city_invent
 import { ensureExternalAccount } from './city_currency.js';
 import { inspectBuildingSite, tileAt, tileHeight, settlementConnected } from './city_terrain.js?v=entrance-retaining-clearance-1';
 
-export const SKILLS = { fishing:'Pesca', agriculture: 'Agricultura', baking: 'Panificação', commerce: 'Comércio', management: 'Gestão', governance: 'Administração pública', medicine: 'Saúde', maintenance: 'Manutenção', social: 'Comunicação', care: 'Cuidados',artistic:'Arte',combat:'Combate',investigation:'Investigação',forensics:'Perícia',law:'Direito',construction: 'Construção', mining: 'Mineração', logistics: 'Logística', cleaning: 'Faxina', recycling: 'Reciclagem', minting: 'Cunhagem' };
+export const SKILLS = { teaching:'Ensino', fishing:'Pesca', agriculture: 'Agricultura', baking: 'Panificação', commerce: 'Comércio', management: 'Gestão', governance: 'Administração pública', medicine: 'Saúde', maintenance: 'Manutenção', social: 'Comunicação', care: 'Cuidados',artistic:'Arte',combat:'Combate',investigation:'Investigação',forensics:'Perícia',law:'Direito',construction: 'Construção', mining: 'Mineração', logistics: 'Logística', cleaning: 'Faxina', recycling: 'Reciclagem', minting: 'Cunhagem' };
 export {FARM_CROPS as CROPS} from './farm_crop_catalog.js';
 import {FARM_CROPS as CROPS} from './farm_crop_catalog.js';
 export const GOODS = { ...INDUSTRIAL_GOODS, ...CROPS, oleo: { label: 'Óleo de girassol', price: 10 }, pao: { label: 'Pão', price: 180 }, pedra: { label: 'Pedra', price: 10000 }, sementes: { label: 'Sementes', price: 10 }, lixo: { label: 'Lixo', price: 20 } };
-export const PRIVATE_TYPES = new Set([...Object.keys(INDUSTRIES), 'farm', 'bakery', 'greengrocer', 'market', 'restaurant', 'builder', 'quarry', 'carrier', 'lamp_service', 'office_tower', 'farm_tower', 'cleaner', 'waste_collector', 'recycler', 'paid_toilet', 'mill','clinic','library']);
-export const PUBLIC_TYPES = new Set([...Object.keys(CIVIC_SERVICES),'iml','crematorium','police_station','council_oversight_office','jail','courthouse','townhall','council_chamber','bike_rack', 'clinic', 'utility', 'leisure', 'public_toilet', 'mint', 'super_popular_housing', 'popular_housing', 'popular_luxury_housing', 'luxury_housing', 'popular_refectory']);
+export const PRIVATE_TYPES = new Set([...Object.keys(INDUSTRIES), 'farm', 'bakery', 'greengrocer', 'market', 'restaurant', 'builder', 'quarry', 'carrier', 'lamp_service', 'office_tower', 'farm_tower', 'industrial_tower', 'cleaner', 'waste_collector', 'recycler', 'paid_toilet', 'mill','clinic','library']);
+export const PUBLIC_TYPES = new Set(['school',...Object.keys(CIVIC_SERVICES),'iml','crematorium','police_station','council_oversight_office','jail','courthouse','townhall','council_chamber','bike_rack', 'clinic', 'utility', 'leisure', 'public_toilet', 'mint', 'super_popular_housing', 'popular_housing', 'popular_luxury_housing', 'luxury_housing', 'popular_refectory']);
 const retailTypes = new Set(['bakery', 'greengrocer', 'market', 'restaurant']);
 const edible = [...Object.keys(CROPS).filter(g => !['trigo', 'girassol'].includes(g)&&!CROPS[g].nonFood), ...INDUSTRIAL_FOODS];
-export const JOB_SKILL = { ...Object.fromEntries(Object.entries(CIVIC_SERVICES).map(([type,s])=>[type,s.skill])), ...Object.fromEntries(Object.entries(INDUSTRIES).map(([id,s])=>[id,s.skill])), mill: 'maintenance', farm: 'agriculture', bakery: 'baking', restaurant:'baking', market: 'commerce', greengrocer: 'commerce', popular_refectory: 'care', townhall: 'governance', council_chamber:'governance', iml:'forensics', crematorium:'care',police_station:'investigation',council_oversight_office:'law',jail:'care',courthouse:'law',legal_office:'law', clinic: 'medicine', utility: 'maintenance', leisure: 'social', builder: 'construction', quarry: 'mining', carrier: 'logistics', lamp_service: 'logistics', office_tower:'management', cleaner: 'cleaning', waste_collector: 'logistics', recycler: 'recycling', paid_toilet: 'cleaning', public_toilet: 'maintenance', mint: 'minting' };
+export const JOB_SKILL = { school:'teaching', ...Object.fromEntries(Object.entries(CIVIC_SERVICES).map(([type,s])=>[type,s.skill])), ...Object.fromEntries(Object.entries(INDUSTRIES).map(([id,s])=>[id,s.skill])), mill: 'maintenance', farm: 'agriculture', bakery: 'baking', restaurant:'baking', market: 'commerce', greengrocer: 'commerce', popular_refectory: 'care', townhall: 'governance', council_chamber:'governance', iml:'forensics', crematorium:'care',police_station:'investigation',council_oversight_office:'law',jail:'care',courthouse:'law',legal_office:'law', clinic: 'medicine', utility: 'maintenance', leisure: 'social', builder: 'construction', quarry: 'mining', carrier: 'logistics', lamp_service: 'logistics', office_tower:'management', cleaner: 'cleaning', waste_collector: 'logistics', recycler: 'recycling', paid_toilet: 'cleaning', public_toilet: 'maintenance', mint: 'minting' };
 // Keep only two days of meals in the initial public reserve so replenishment
 // problems appear quickly and the city does not hide them behind a huge stock.
 export const ECONOMY_RULES = { workingCapital: 20000, mealUnits: 3, initialMealsPerCitizen: 6, farmBatch: 12, farmLabor: 120 };
@@ -103,10 +103,11 @@ export class CityEconomy {
   citizen(id) { return this.city.society.citizen(id); }
   initializeCitizen(c, index, options) {
     // Keep established seeded identities stable when adding new skill domains.
-    const coreSkills=Object.keys(SKILLS).filter(skill=>skill!=='fishing'&&!JUSTICE_SKILLS.includes(skill));
+    const coreSkills=Object.keys(SKILLS).filter(skill=>skill!=='fishing'&&skill!=='teaching'&&!JUSTICE_SKILLS.includes(skill));
     c.skills = Object.fromEntries(coreSkills.map(skill => [skill, options.age === 0 ? 0 : 2 + this.city.random() * 16]));
     if (options.age !== 0) c.skills[coreSkills[index % coreSkills.length]] += 15;
     ensureJusticeSkills(c,index,this.city.initialSeed,{newborn:options.age===0});
+    c.skills.teaching=options.age===0?0:2+((Math.imul(c.id+23,2654435761)>>>0)%1600)/100;
     c.skills.fishing=options.age===0?0:2+((Math.imul(c.id+9,2654435761)>>>0)%1600)/100;
     c.foodPreferences = Object.freeze(Object.fromEntries([...edible, ...Object.keys(CROPS), 'pao', 'oleo', ...Object.keys(MEAL_RECIPES)].map(g => [g, (((Math.imul(c.id + 17, 2654435761) ^ Math.imul(g.split('').reduce((n, ch) => n * 31 + ch.charCodeAt(0), 0), 1597334677)) >>> 0) % 201 - 100) / 100])));
     initializeClothes(this.city,c);
@@ -129,9 +130,9 @@ export class CityEconomy {
     b.mealQuality = b.type === 'popular_refectory' ? 2 : b.type === 'restaurant' ? 3 : 1;
     b.totalRevenue = 0; b.totalExpenses = 0; b.dividends = 0;
     b.foundedAt = null; b.lastSaleAt = this.city.minute; b.stockouts = 0;
-    b.jobs = ({ mill: 2, mint: 1, residential: 0, super_popular_housing: 0, popular_housing: 0, popular_luxury_housing: 0, luxury_housing: 0, popular_refectory: 4, restaurant: 6, townhall: 2, iml:3, crematorium:2,police_station:6,council_oversight_office:3,jail:5,courthouse:5, clinic: 2, utility: 2, leisure: 1, farm: 1, bakery: 2, market: 2, greengrocer: 2, builder: 3, quarry: 2, carrier: 2, lamp_service: 2, cleaner: 3, waste_collector: 2, recycler: 2, paid_toilet: 1, public_toilet: 0 })[b.type] ?? CIVIC_SERVICES[b.type]?.jobs ?? INDUSTRIES[b.type]?.jobs ?? 0;
+    b.jobs = ({ school:3, industrial_tower:0, mill: 2, mint: 1, residential: 0, super_popular_housing: 0, popular_housing: 0, popular_luxury_housing: 0, luxury_housing: 0, popular_refectory: 4, restaurant: 6, townhall: 2, iml:3, crematorium:2,police_station:6,council_oversight_office:3,jail:5,courthouse:5, clinic: 2, utility: 2, leisure: 1, farm: 1, bakery: 2, market: 2, greengrocer: 2, builder: 3, quarry: 2, carrier: 2, lamp_service: 2, cleaner: 3, waste_collector: 2, recycler: 2, paid_toilet: 1, public_toilet: 0 })[b.type] ?? CIVIC_SERVICES[b.type]?.jobs ?? INDUSTRIES[b.type]?.jobs ?? 0;
     b.jobs=businessJobCapacity(b.type,b.jobs,b.floors);
-    b.baseWage = b.type === 'farm' || b.type === 'quarry' || b.type === 'iml' || b.type === 'crematorium' ? 8 : b.type === 'bakery' || b.type === 'builder' || b.type === 'carrier' ? 6 : 5;
+    b.baseWage = b.type === 'school' || b.type === 'farm' || b.type === 'quarry' || b.type === 'iml' || b.type === 'crematorium' ? 8 : b.type === 'bakery' || b.type === 'builder' || b.type === 'carrier' ? 6 : 5;
     if (b.type === 'townhall') b.baseWage = 7;
     b.baseWage *= 0.85 + ((Math.imul(b.id+71,2654435761)>>>0)%31)/100;
     requirements(this.city,b);
@@ -176,7 +177,7 @@ export class CityEconomy {
     c.jobId = null; c.task = null; c.path = [];
   }
   municipalPolicy() {
-    for (const u of this.city.units.values()) if (u.ownerId === 'treasury' && !['residential', 'super_popular_housing', 'popular_housing', 'popular_luxury_housing', 'luxury_housing','office_tower','farm_tower'].includes(this.city.building(u.buildingId)?.type)) {
+    for (const u of this.city.units.values()) if (u.ownerId === 'treasury' && !['residential', 'super_popular_housing', 'popular_housing', 'popular_luxury_housing', 'luxury_housing','office_tower','farm_tower','industrial_tower'].includes(this.city.building(u.buildingId)?.type)) {
       const occupant = this.city.accounts.get(u.tenantId);
       if (occupant?.homeUnitId === u.id) this.city.releaseHome(occupant);
       u.tenantId = null; u.forSale = !this.city.building(u.buildingId)?.municipal; u.forRent = false; u.arrears = 0; u.missedDays = 0;
@@ -371,6 +372,7 @@ export class CityEconomy {
     for (const [type, needed, reason] of [ ['paid_toilet', facilities.length >= 3, 'Demanda por banheiros limpos e acessíveis']]) items.push({ type, crop: null, score: !needed ? 0 : !(businessCounts.get(type)||0)?95:Math.max(0,(type==='cleaner'?facilities.filter(f=>f.cleanliness<65).length:type==='paid_toilet'?facilities.length:waste/4)*18-(businessesByType.get(type)||[]).reduce((n,b)=>n+Math.max(1,b.workers.length)*40,0)), reason });
     const lampDemand=this.serviceInvestment.demand('lamp_service');items.push({type:'lamp_service',crop:null,score:lampDemand.score,required:lampDemand.work,supply:lampDemand.capacity,stock:0,reason:`${lampDemand.count} postes aguardam óleo; ${lampDemand.staff} abastecedores`});
     const offices=officeSpaceDemand(this.city),officeDemand=this.city.citizens.length>=64&&offices.missing>0;items.push({type:'office_tower',crop:null,score:officeDemand?Math.min(300,100+offices.missing*35):0,required:offices.needed,supply:offices.vacant,stock:offices.planned,reason:`${offices.needed} andares necessários (${offices.missingFirms} empresas e ${offices.headquarters} sedes), ${offices.vacant} livres e ${offices.planned} em obras.`});
+    const industrial=industrialSpaceDemand(this.city);items.push({type:'industrial_tower',crop:null,score:industrial.missing>0?Math.min(300,130+industrial.missing*30):0,required:industrial.needed,supply:industrial.vacant,stock:industrial.planned,reason:`${industrial.needed} atividades produtivas precisam de andares; ${industrial.vacant} livres e ${industrial.planned} em obras.`});
     const transport = this.city.logistics.demandMetrics();
     items.push({ type:'carrier',crop:null,score:transport.score,required:transport.work,supply:transport.capacity,stock:0,reason:`${transport.waiting} cargas aguardando; ${transport.ownHauls} transportes próprios; ${transport.drivers} transportadores; espera máxima ${Math.round(transport.oldest)} min; ${transport.lampRequests} lamparinas pendentes` });
     const extraction=this.serviceInvestment.demand('quarry');items.push({type:'quarry',crop:null,...extraction,required:extraction.work,supply:extraction.capacity,reason:`Obras: ${extraction.work} pedras pendentes; ${extraction.remaining} em depósitos ainda disponíveis; ${extraction.staff} trabalhadores na extração.`});
@@ -526,7 +528,7 @@ export class CityEconomy {
     if (b.type === 'quarry') b.stoneReserve ??= 12000;
     for (const u of b.units) { u.forSale = false; u.forRent = false; u.occupantId = b.accountId; }
     this.city.transfer('treasury', b.accountId, Math.min(budget, this.city.treasury), 'Capital de empresa municipal');
-    if(['office_tower','farm_tower'].includes(b.type))setupOfficeTower(this.city,b);
+    if(['office_tower','farm_tower','industrial_tower'].includes(b.type))setupOfficeTower(this.city,b);
     this.buySeeds(b);return b;
   }
   activateBusiness(b, founder, crop = null, capitalize = true) {
@@ -552,7 +554,7 @@ export class CityEconomy {
     b.developmentInitialCapital??=invested;b.developmentLastExpenses??=b.totalExpenses||0;
     fundDevelopmentStartup(this.city,b,{invested:b.developmentInitialCapital});
     this.city.log(`${founder.entity.properties.name} fundou ${b.entity.properties.name}${crop ? ` para cultivar ${CROPS[crop].label.toLowerCase()}` : ''}.`, 'business', [founder.id], { kind: 'business-founded', buildingId: b.id, type: b.type, crop });
-    if(['office_tower','farm_tower'].includes(b.type))setupOfficeTower(this.city,b);
+    if(['office_tower','farm_tower','industrial_tower'].includes(b.type))setupOfficeTower(this.city,b);
     this.buySeeds(b); return b;
   }
   purchasePremises(b, founder, crop, authorization = null) {
@@ -569,7 +571,7 @@ export class CityEconomy {
   }
   useOwnedPremises(founder,type,crop=null){
     if(!OFFICE_BUSINESSES.has(type))return null;const city=this.city;
-    const b=city.buildings.find(b=>!['office_tower','farm_tower','residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','townhall','council_chamber','mint'].includes(b.type)&&!b.municipal&&!b.active&&!b.entity.destroyed&&!b.officeTenantOf&&b.constructionKind==='building'&&b.units.length&&b.units.every(u=>u.ownerId===founder.accountId&&!u.tenantId&&!u.occupantId)&&!b.workers.length&&!Object.values(b.inventory||{}).some(n=>n>0)&&!Object.values(b.incoming||{}).some(n=>n>0));
+    const b=city.buildings.find(b=>!['office_tower','farm_tower','industrial_tower','residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','townhall','council_chamber','mint'].includes(b.type)&&!b.municipal&&!b.active&&!b.entity.destroyed&&!b.officeTenantOf&&b.constructionKind==='building'&&b.units.length&&b.units.every(u=>u.ownerId===founder.accountId&&!u.tenantId&&!u.occupantId)&&!b.workers.length&&!Object.values(b.inventory||{}).some(n=>n>0)&&!Object.values(b.incoming||{}).some(n=>n>0));
     if(!b)return null;
     if(b.type!==type){const oldType=b.type,totals={totalRevenue:b.totalRevenue,totalExpenses:b.totalExpenses,dividends:b.dividends};b.type=type;b.entity.properties.name=city.life.buildingName(city.buildingTypes[type].label);b.entity.properties.render.style=type;b.entity.properties.render.color=city.buildingTypes[type].color;b.color=city.buildingTypes[type].color;this.setupBuilding(b);Object.assign(b,totals);b.layoutRevision=(b.layoutRevision||0)+1;city.history.record('business',`Imóvel próprio adaptado de ${city.buildingTypes[oldType].label} para ${city.buildingTypes[type].label}.`,[founder.accountId,b.accountId],{buildingId:b.id,oldType,type});}
     this.activateBusiness(b,founder,crop);city.sanitation.setupBuilding(b);return b;
@@ -582,6 +584,7 @@ export class CityEconomy {
     if(requestedFarmCrop){const rented=rentAvailableFarmFloor(city,founder,crop);if(rented){this.hire();this.updateDemand();return rented;}if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed'))return city.fail('Aguardando conclusão de andares agrícolas para aluguel.');type='farm_tower';crop=null;}
     const ownOffice=rentAvailableOffice(city,type,founder,{ownOnly:true});if(ownOffice){this.hire();this.updateDemand();return ownOffice;}
     if(OFFICE_ONLY_TYPES.has(type)){const office=rentAvailableOffice(city,type,founder);if(office){this.hire();this.updateDemand();return office;}return city.fail('Esta atividade precisa de um andar disponível em um empresarial.');}
+    const industrial=rentAvailableIndustry(city,type,founder);if(industrial){this.hire();this.updateDemand();return industrial;}
     const owned=this.useOwnedPremises(founder,type,crop);if(owned){this.hire();this.updateDemand();return owned;}
     const rented=rentAvailableOffice(city,type,founder);if(rented){this.hire();this.updateDemand();return rented;}
     const existing = city.buildings.find(b => b.type === type && (!isVerticalFarm(b)||canFarmVertically(crop)) && (!b.active || b.municipal) && !b.entity.destroyed && b.units.every(u => u.ownerId === 'treasury' && u.forSale));
@@ -597,7 +600,7 @@ export class CityEconomy {
     }
     if (!lot) return null;
     const stacked=type==='farm'&&(vertical??!city.development.isFarmPlot(lot)),options={crop,...(stacked?{kind:'building'}:{}),...automaticBuildingSize(type,lot)},floors=urbanBusinessFloors(city,type,lot.id,stacked||type==='farm_tower'?3:businessFloors(type,lot.id));
-    let project=null;for(let f=floors;f>=(type==='farm_tower'?2:1)&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
+    let project=null;for(let f=floors;f>=(['farm_tower','industrial_tower'].includes(type)?2:1)&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
     if(project&&requestedFarmCrop)project.requestedFarmCrop=requestedFarmCrop;
     if(!project){
       if(boughtLot&&!lot.projectId&&city.transfer('treasury',founder.accountId,lot.price,'Estorno de terreno: empresa não iniciada')){lot.ownerId='treasury';lot.forSale=true;}

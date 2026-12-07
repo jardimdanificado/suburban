@@ -13,6 +13,10 @@ com a mesma semente produzindo o mesmo texto.
 - `js/vocabulario.js`: catálogo, complemento explícito de palavras cotidianas,
   conjugação e reexportação da API pública.
 - `js/gerador_frases.js`: mantém os imports usados pelos sistemas do jogo.
+- `js/gerador_slogans_politicos.js`: compõe lemas de campanha com objetivos,
+  qualidades, ações, meios e destinatários compatíveis.
+- `js/gerador_titulos_arte.js`: combina imagens poéticas para o editor e para
+  as obras espontâneas, com concordância explícita.
 - `js/gerador_comercial.js`: anúncios com preço, chamadas de venda e slogans
   ligados à categoria e ao uso do produto.
 - `js/city_commercial_text.js`: seleciona ofertas reais dos estabelecimentos
@@ -54,6 +58,8 @@ O banco contém 6.066 cenas, 87 contextos em 16 temas, 177 sujeitos, 816 objetos
 e 165 verbos. São 1.185 palavras distintas nas cenas. O catálogo recebeu 496
 entradas explícitas de uso cotidiano que faltavam na lista original,
 incluindo flexões. Os testes conferem essas palavras contra o catálogo.
+Outras 96 entradas cobrem as imagens, qualidades e flexões dos novos bancos
+de slogans e títulos de arte; elas não aumentam o número de cenas temáticas.
 
 Os contextos agrupam atividades relacionadas aos sistemas do jogo, como
 gestão municipal, construção, comércio, atendimento de saúde, navegação,
@@ -114,6 +120,29 @@ A opção `estilo` controla as probabilidades dessas construções:
 
 O estilo altera as probabilidades, mantendo as restrições gramaticais e
 semânticas. A mesma semente, opções e versão do gerador produzem o mesmo texto.
+
+## Slogans políticos e títulos de arte
+
+`gerarSloganPartidario({random, tema})` compõe slogans em vez de sortear frases
+prontas. O tema é opcional; sem ele, o gerador escolhe um dos 16 temas. Os dados
+reúnem 48 objetivos com gênero, qualidades, ações com regência, meios e
+destinatários do mesmo assunto. Sete estruturas montam o lema e aplicam as
+contrações necessárias, como `cuidar da` e `trabalhar pelo`. Um meio não repete
+palavras centrais do objetivo. Os textos expressam propostas, sem apresentar
+uma realização de campanha como fato comprovado.
+
+As chamadas das candidaturas continuam usando a mesma API e sua fonte de
+aleatoriedade. O novo repertório não consulta ideologia nem altera os slogans
+já guardados nos materiais de campanha. `tests/slogans_politicos.test.mjs`
+confere composição, variedade, coerência, concordância e as exportações públicas.
+
+`gerarTituloTematico('arte', {random})` e as obras espontâneas compartilham
+`gerarTituloArte({random})`. O banco reúne 167 imagens em nove famílias, como
+rio, bairro, vegetação, ofícios, encontros, memória, luz natural, música e mesa.
+Cada família combina imagens, qualidades e complementos relacionados. As
+estruturas produzem nomes simples, nomes qualificados, complementos e pares
+de imagens distintas, preservando o gênero do núcleo. As narrativas informadas
+pelo jogador ou vindas de eventos mantêm seu caminho existente.
 
 ## Como ampliar
 
@@ -216,12 +245,29 @@ entradas do mesmo contexto; se faltarem opções compatíveis, usam menos
 insultos. Posições políticas incompatíveis não entram juntas.
 
 Conversas favorecem formas declarativas, vocativos e reações. Pichações
-mantêm todo o conjunto de modelos. Detalhes usam orações distintas do mesmo
+favorecem inscrições curtas e diretas. Detalhes usam orações distintas do mesmo
 contexto, com vírgulas e coordenação; quando falta espaço, o motor retira
 orações inteiras antes de aplicar o limite final. A API pública, as opções
 de intensidade e o determinismo permanecem; os textos das sementes mudam
 com esta versão. O cadastro manual de preconceito preserva o repertório e os
 modelos anteriores, incluindo o banco legado de 24 predicados.
+
+`registro: 'pixo'` seleciona palavras e construções próprias de muro,
+independentemente da caixa do texto. `pixacao: true` também usa esse registro
+por padrão e converte para maiúsculas. A opção explícita `registro: 'conversa'`
+preserva a seleção de conversa. O pixo usa 69 palavras em 20 famílias, sem
+misturar rótulos ideológicos aleatórios com acusações de conduta. Os modelos
+curtos têm mais peso; os modelos pedidos explicitamente continuam disponíveis.
+Intensificadores depreciativos evitam leituras de elogio e não se acumulam
+em metáforas como `lixo` ou em `filho da puta`.
+
+O pixo político automático chama esse gerador diretamente. Memórias de
+corrupção usam `contexto: 'corrupcao'`; hostilidade usa `contexto: 'hostilidade'`,
+sem inventar roubo ou posição ideológica. Predicados de dinheiro público
+exigem o contexto de corrupção. Boatos usam interrogação e não recebem
+continuações afirmativas, mesmo em muros grandes. Alvo, gênero, partido,
+número e identificação do caso permanecem ligados à mensagem. Inscrições
+de apoio usam o gerador de slogans, sem acrescentar uma frase temática aleatória.
 
 O projeto não traz slurs prontos. `js/xingamentos_preconceito.js` define uma
 lista vazia para cada categoria de `PREJUDICE_TYPES`. O conteúdo entra por

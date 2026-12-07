@@ -42,7 +42,7 @@ import * as THREE from "https://esm.sh/three@0.160.0";
 import {NightLighting,hasOutdoorTorch} from "./night_lighting.js?v=building-occlusion-2";
 import { CITY_FLOOR_HEIGHT,cityBuildingPickVerticalBounds,citizenBuildingSurfaceHeight,citizenStairSurfaceHeight } from "./city_building_geometry.js";
 import { syncCityBuildings } from "./city_renderer_3d.js?v=stairs-height-1";
-import {syncCityEventEffects,clearCityEventEffects} from './city_event_effects.js?v=retro-event-polish-2';
+import {syncCityEventEffects,clearCityEventEffects} from './city_event_effects.js?v=transport-label-font-1';
 import { CityCitizenBatches } from './city_citizen_batches.js';
 import {crowdDirection,crowdGroupKey} from './citizen_crowd.js?v=citizen-group-key-1';
 import { CityCitizenModels, citizenIsSleeping } from './city_citizen_models.js?v=head-flag-crown-1';
@@ -9844,6 +9844,20 @@ export class RCT3DRenderer {
       y: sy,
       visible: v.z < 1.0 && sx >= -100 && sx <= sw + 100 && sy >= -100 && sy <= sh + 100
     };
+  }
+
+  cityEventEffectScenePoint(location,point){
+    if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y))return null;
+    const city=this.cityDevelopment?.city,building=city?.building(location?.buildingId);
+    if(!building||building.entity?.destroyed)return null;
+    const unit=location.unitId?city.units?.get(location.unitId):null;
+    const floor=location.floor??unit?.z??0,z=point.z??floor*CITY_FLOOR_HEIGHT;
+    const at={x:point.x,y:point.y,z},room={...location,floor,roomType:location.roomType??unit?.roomType};
+    if(!indoorCitizenVisibleFromOutside(this,room,at))return null;
+    const ground=this.currentMap?this.getSurfaceElevation(this.currentMap,at.x,at.y):0;
+    const shell=this.cityMeshes?.get(building.officeTenantOf??building.entity.id);
+    const base=citizenBuildingSurfaceHeight(building,room,at,ground,shell?.position.y??building.terrain?.base);
+    return {x:at.x,y:at.y,height:base-ground+z};
   }
 
   citizenVisibleInView(worldX,worldY,elevation=0){

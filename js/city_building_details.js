@@ -12,7 +12,7 @@ const THEMES={
  rubber_grove:'rubber',rubberworks:'rubber',bearing_factory:'bearing',frame_factory:'frame',deck_factory:'deck',tire_factory:'wheel',chain_factory:'chain',safety_equipment:'helmet',saddle_factory:'saddle',cycle_parts:'tools',sports_shoes:'boot',skate_workshop:'deck',cycle_assembler:'frame',cycle_shop:'wheel',cycle_workshop:'wheel',bicycle_rental:'wheel',sports_shop:'ball',
  ropeworks:'fabric',sailmaker:'fabric',marine_fittings:'furnace',marine_lumberyard:'logs',mast_factory:'logs',shipyard:'frame',boat_shop:'logs',boat_workshop:'logs',
  utility:'water',mint:'coins',bank:'bank',townhall:'civic',council_chamber:'civic',research_institute:'research',clinic:'medical',hospital:'medical',library:'books',theater:'theater',sports_center:'ball',leisure:'ball',public_toilet:'water',paid_toilet:'water',
- office_tower:'office',residential:'home',super_popular_housing:'housing',popular_housing:'housing',popular_luxury_housing:'luxury',luxury_housing:'luxury',market:'market',greengrocer:'greengrocer',mill:'mill',farm:'farm',quarry:'quarry',park:'plant'
+ school:'books',industrial_tower:'tools',office_tower:'office',residential:'home',super_popular_housing:'housing',popular_housing:'housing',popular_luxury_housing:'luxury',luxury_housing:'luxury',market:'market',greengrocer:'greengrocer',mill:'mill',farm:'farm',quarry:'quarry',park:'plant'
 };
 export function addBuildingDetails(THREE,parent,b,{ground=0,outdoor=false}={}){
  const kind=THEMES[b.type];if(!kind&&!isRetailSignType(b.type))return;

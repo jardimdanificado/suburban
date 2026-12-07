@@ -7,6 +7,7 @@ const heavyIndustry=new Set(['steel_mill','aluminum_smelter','foundry','glasswor
 
 /** Stable local variation keeps replanning the same plot from changing its budget. */
 export function businessFloors(type, seed=0){
+ if(type==='industrial_tower')return 3;
  if(groundOnly.has(type)||(!INDUSTRIES[type]&&!commercial.has(type)))return 1;
  let hash=2166136261;for(const ch of `${type}:${seed}`)hash=Math.imul(hash^ch.charCodeAt(0),16777619);
  const roll=(hash>>>0)%100;

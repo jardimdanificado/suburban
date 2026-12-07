@@ -1,5 +1,6 @@
 import {bodyFatAmount} from './city_body_metrics.js?v=citizen-access-1';
 import {partyFlagCanvas} from './city_party_flags.js';
+import {campaignPortraitPose} from './city_campaign_pose.js';
 
 const WIDTH=132,HEIGHT=174;
 function appearance(d,candidate){
@@ -14,11 +15,23 @@ function fittedGeometry(source,fat){
   if(morph)for(let i=0;i<position.array.length;i++)position.array[i]+=fat*morph.array[i];
   position.needsUpdate=true;geometry.computeBoundingSphere();return geometry;
 }
+function fitPortraitCap(THREE,models,mesh,key,fat){
+  const head=models.headAttachments?.get(key),idleHead=models.headAttachments?.get('idle:0'),idleAnchor=models.headwearAnchors.get('idle:0:boné');
+  if(head&&idleHead&&idleAnchor){
+    const normal=p=>new THREE.Vector3(p.x,p.y,p.z).normalize(),rotation=new THREE.Quaternion().setFromUnitVectors(normal(idleHead.normal),normal(head.normal)),
+      offset=new THREE.Vector3(idleAnchor.x-idleHead.position.x,idleAnchor.y-idleHead.position.y,idleAnchor.z-idleHead.position.z).applyQuaternion(rotation),delta=head.morphDelta||[0,0,0];
+    mesh.quaternion.copy(rotation);
+    mesh.position.set(head.position.x+delta[0]*fat+offset.x,head.position.y+delta[1]*fat+offset.y,head.position.z+delta[2]*fat+offset.z);
+  }else{
+    const anchor=models.headwearAnchors.get(`${key}:boné`);if(anchor)mesh.position.set(anchor.x,anchor.y,anchor.z);
+  }
+}
 
 // Use the same standing body, fitted shirt and cap as citizens in the city.
 // Only copied geometry and photographic materials belong to this group.
 export function createCampaignPortraitModel(THREE,models,d,candidate){
-  const outfit=models.outfits.get('idle:0:camisa estampada');if(!outfit)return null;
+  const pose=campaignPortraitPose(d),key=`${pose.clip}:${pose.frame}`,outfit=models.outfits.get(`${key}:camisa estampada`);
+  if(!outfit){models.ensureClipLoaded?.(pose.clip);return null;}
   const physical=appearance(d,candidate),fat=bodyFatAmount(physical),group=new THREE.Group();
   const print=models.artworkPrintMaterial({cacheKey:`campaign-photo:${d.partyId}:${d.partyNumber}:${JSON.stringify(d.flag)}`,
     partyFlag:d.flag,partyNumber:d.partyNumber,message:d.partyName||'',color:d.flag.foreground});
@@ -28,7 +41,7 @@ export function createCampaignPortraitModel(THREE,models,d,candidate){
   };
   add(outfit.body,physical.skinColor);add(outfit.clothes,d.flag.background,print.map);
   const cap=models.headwear.get('static:boné');
-  if(cap){const mesh=add(cap,d.flag.background),anchor=models.headwearAnchors.get('idle:0:boné');if(anchor)mesh.position.set(anchor.x,anchor.y,anchor.z);}
+  if(cap)fitPortraitCap(THREE,models,add(cap,d.flag.background),key,fat);
   group.scale.set(physical.size,physical.size*physical.bodyHeightCm/170,physical.size);
   return group;
 }
@@ -69,7 +82,7 @@ function photograph(renderer,THREE,d,candidate){
 
 export function campaignPortrait(renderer,THREE,d,candidate){
   if(!renderer.cityCitizenModels?.ready||!renderer.renderer?.readRenderTargetPixels)return null;
-  const key=JSON.stringify([appearance(d,candidate),d.partyId,d.partyNumber,d.flag]);
+  const key=JSON.stringify([appearance(d,candidate),d.partyId,d.partyNumber,d.flag,campaignPortraitPose(d)]);
   renderer.campaignPortraits??=new Map();renderer.activeCampaignPortraits?.add(key);
   let entry=renderer.campaignPortraits.get(key);
   if(!entry){entry={dirty:true,canvas:null};renderer.campaignPortraits.set(key,entry);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CityHistory} from '../js/city_history.js';
-import {CityEventEffectTracker} from '../js/city_event_effects.js';
+import {CityEventEffectTracker,syncCityEventEffects} from '../js/city_event_effects.js';
 
 function fixture(){
   const buildings=[
@@ -88,6 +88,40 @@ for(const trigger of triggers)test(`real ${trigger.name} event produces its loca
   if(trigger.kind!=='coins'&&trigger.kind!=='music')assert.notEqual(event.kind,event.data.action,
     'CityHistory stores the city.log subtype inside data.action');
   assert.deepEqual(tracker.collect(city,.05).cues,[],'one event must play only once');
+});
+
+test('election fireworks use the winning party rather than other parties referenced by the result',()=>{
+  const city=fixture(),parties=[{id:1,flag:{background:'#c7665b'}},{id:2,flag:{background:'#668eaf'}}];
+  city.politics={party(id){return parties.find(party=>party.id===id);}};
+  city.citizens[0].political={partyId:1};
+  const tracker=prime(city);
+  city.log('Ana venceu a eleição.','government',[11],
+    {kind:'election-completed',electionId:7,winnerId:11,partyId:2,partyIds:[1,2]});
+  const before=snapshot(city),{cues}=tracker.collect(city,.05);
+  assert.equal(cues.length,1);
+  assert.equal(cues[0].kind,'fireworks');
+  assert.equal(cues[0].color,0x668eaf);
+  assert.equal(snapshot(city),before,'resolving party colors must not change simulation or history');
+});
+
+test('election fireworks follow different official flag colors, including black',()=>{
+  for(const background of ['#c7665b','#649f84','#668EAF','#000000']){
+    const city=fixture(),tracker=prime(city);
+    city.politics={party(id){return id===2?{flag:{background}}:null;}};
+    city.log('Ana venceu a eleição.','government',[11],{kind:'election-completed',winnerId:11,partyId:2});
+    assert.equal(tracker.collect(city).cues[0].color,parseInt(background.slice(1),16));
+  }
+});
+
+test('election fireworks keep the default palette when the winning party or its color is unavailable',()=>{
+  for(const party of [null,{}, {flag:{}}, {flag:{background:'#invalid'}}, {flag:{background:''}}]){
+    const city=fixture(),tracker=prime(city);
+    city.politics={party(){return party;}};
+    city.log('Ana venceu a eleição.','government',[11],{kind:'election-completed',winnerId:11,partyId:2});
+    const {cues}=tracker.collect(city);
+    assert.equal(cues.length,1);
+    assert.equal(cues[0].color,undefined);
+  }
 });
 
 test('free sales and unrelated payments never produce coins',()=>{
@@ -272,4 +306,362 @@ test('journal pruning preserves monotonic event tracking without replaying the r
   assert.deepEqual(tracker.collect(city),{reset:false,cues:[]});
   advance(tracker,city,2.6);
   sale(city);assert.equal(tracker.collect(city).cues.length,1);
+});
+
+function expandedFixture(){
+  const city=fixture();
+  city.citizens[0].entity={x:30,y:31,destroyed:false};
+  city.citizens.push({id:12,entity:{x:32,y:31,destroyed:false},path:[],task:'social'});
+  city.accounts.set('citizen:12',{name:'Beto',balance:1000});
+  city.society={citizen(id){return city.citizens.find(person=>person.id===id);}};
+  city.gigs={jobs:[{id:7,buildingId:2,point:{x:22,y:33},status:'completed'}]};
+  city.sanitation={facilities:new Map([[3,{id:3,buildingId:2,access:'public'}]]),
+    jobs:[{id:8,scope:'street',door:{x:5.5,y:9.5},status:'completed'},
+      {id:9,facilityId:3,status:'completed'}]};
+  city.logistics={shipments:[{id:9,buyer:{id:4,door:{x:24,y:25},entity:{destroyed:false}},
+    carrierId:44,status:'delivered',position:{x:90,y:91}}]};
+  city.justice={art:[{id:15,creatorId:11,kind:'painting',entity:{x:13,y:14,destroyed:false},scene:{height:1.8}}],
+    cases:[{id:1,victimId:12,scene:{buildingId:null},details:{position:{x:31.25,y:31.5}}}]};
+  return city;
+}
+
+const expandedTriggers=[
+  {name:'finished harvest',kind:'harvest',point:[20,30],
+    record:city=>city.log('Colheita pronta.','production',[11],{kind:'harvest',buildingId:2,crop:'milho',quantity:12})},
+  {name:'finished baking batch',kind:'baking',point:[20,30],
+    record:city=>city.history.record('production','Fornada pronta.',['business:2'],{action:'baking',good:'pao',quantity:4,toBuildingId:2})},
+  {name:'completed shipment',kind:'delivery',point:[24,25],
+    record:city=>city.log('Frete entregue.','transport',[11],{kind:'shipment-delivered',shipmentId:9,good:'pedra',quantity:5})},
+  {name:'completed repair',kind:'repair',point:[22,33],
+    record:city=>city.log('Reparo concluído.','work',[11],{kind:'gig-completed',gigId:7,buildingId:2,service:'repair'})},
+  {name:'completed gardening',kind:'gardening',point:[22,33],
+    record:city=>city.log('Jardinagem concluída.','work',[11],{kind:'gig-completed',gigId:7,buildingId:2,service:'gardening'})},
+  {name:'washed clothes',kind:'laundry',point:[20,30],
+    record:city=>city.log('Roupas lavadas.','economy',[11],{kind:'clothes-laundered',buildingId:2,quantity:3})},
+  {name:'completed street cleaning',kind:'cleaning',point:[5.5,9.5],
+    record:city=>city.log('Via pública limpa.','sanitation',[11],{kind:'feces-cleaned',jobId:8,scope:'street',buildingId:null})},
+  {name:'completed recycling batch',kind:'recycling',point:[20,30],
+    record:city=>city.history.record('production','Lixo transformado em pedra.',['business:2'],{good:'pedra',quantity:1,waste:8})},
+  {name:'installed artwork',kind:'art',point:[13,14],
+    record:city=>city.log('Pintura instalada.','justice',[11],{kind:'art-installed',artId:15,buildingId:2})},
+  {name:'published research report',kind:'research',point:[20,30],
+    record:city=>city.log('Relatório publicado.','economy',[],{kind:'research-service-completed',studyId:4,buildingId:2})},
+];
+for(const trigger of expandedTriggers)test(`real ${trigger.name} produces a local effect without changing simulation`,()=>{
+  const city=expandedFixture(),tracker=prime(city),event=trigger.record(city),before=snapshot(city);
+  const {cues}=tracker.collect(city,.05);
+  assert.equal(cues.length,1);
+  assert.equal(cues[0].kind,trigger.kind);
+  assert.deepEqual([cues[0].x,cues[0].y],trigger.point);
+  assert.equal(cues[0].seed,event.id);
+  assert.equal(snapshot(city),before);
+  assert.deepEqual(tracker.collect(city,.05).cues,[]);
+});
+
+test('equipment repairs, thrift washing and bathroom cleaning use their native completion events',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  city.log('Equipamento consertado.','work',[11],{kind:'gig-completed',gigId:7,buildingId:2,service:'equipment-repair'});
+  city.log('Peça higienizada.','economy',[11],{kind:'thrift-garment-cleaned',buildingId:2,quantity:1});
+  city.log('Banheiro limpo.','sanitation',[11],{kind:'cleaning-completed',facilityId:3,jobId:9});
+  assert.deepEqual(new Set(tracker.collect(city).cues.map(effect=>effect.kind)),new Set(['repair','laundry','cleaning']));
+});
+
+test('paired service records and completion logs produce one effect per job or study',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  for(const [service,kind]of [['gardening','gardening'],['repair','repair']]){
+    city.history.record('service','Bico concluído.',['business:2','citizen:11'],
+      {kind:'gig-completed',gigId:7,buildingId:2,service});
+    city.log('Bico concluído.','work',[11],{kind:'gig-completed',gigId:7,buildingId:2,service});
+    assert.equal(tracker.collect(city).cues.filter(effect=>effect.kind===kind).length,1);
+  }
+  city.history.record('service','Pesquisa publicada.',['business:2'],{kind:'research-service-completed',studyId:4,buildingId:2});
+  city.log('Pesquisa publicada.','economy',[],{kind:'research-service-completed',studyId:4,buildingId:2});
+  assert.equal(tracker.collect(city).cues.length,1);
+  city.log('Pesquisa publicada.','economy',[],{kind:'research-service-completed',studyId:4,buildingId:2});
+  assert.deepEqual(tracker.collect(city).cues,[],'a later duplicate must remain inside the local cooldown');
+});
+
+test('deliveries use the destination and share its cooldown across different shipments',()=>{
+  const city=expandedFixture(),tracker=prime(city),first=city.logistics.shipments[0];
+  city.logistics.shipments.push({...first,id:10});
+  city.log('Entrega.','transport',[],{kind:'shipment-delivered',shipmentId:9});
+  city.log('Outra entrega.','transport',[],{kind:'import-delivered',shipmentId:10});
+  const {cues}=tracker.collect(city);
+  assert.equal(cues.length,1);
+  assert.deepEqual([cues[0].x,cues[0].y],[24,25]);
+  city.log('Outra entrega.','transport',[],{kind:'import-delivered',shipmentId:10});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+});
+
+test('incomplete shipments, demolished artwork and unrelated stone production do not fabricate completion effects',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  city.logistics.shipments[0].status='in-transit';city.justice.art[0].entity.destroyed=true;
+  city.log('Entrega ainda pendente.','transport',[],{kind:'shipment-delivered',shipmentId:9});
+  city.log('Arte removida.','justice',[11],{kind:'art-installed',artId:15});
+  city.history.record('production','Pedra extraída.',['business:2'],{good:'pedra',quantity:1});
+  city.history.record('production','Fornada vazia.',['business:2'],{action:'baking',good:'pao',quantity:0,toBuildingId:2});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+});
+
+test('art effects distinguish paint and sculpture and retain a raised outdoor support height',()=>{
+  for(const [kind,variant]of [['painting','painting'],['statue','sculpture'],['monument','sculpture'],['vase','sculpture']]){
+    const city=expandedFixture(),tracker=prime(city);city.justice.art[0].kind=kind;
+    city.log('Arte instalada.','justice',[11],{kind:'art-installed',artId:15});
+    const [effect]=tracker.collect(city).cues;
+    assert.equal(effect.variant,variant);assert.equal(effect.height,1.8);
+  }
+  const city=expandedFixture(),tracker=prime(city);city.justice.art[0].scene.buildingId=2;
+  city.log('Arte interna instalada.','justice',[11],{kind:'art-installed',artId:15});
+  assert.deepEqual(tracker.collect(city).cues,[],'hidden interior art must not splash paint onto the outside ground');
+});
+
+function hit(city,details={}){
+  return city.log('Golpe atingiu Beto.','justice',[11,12],{kind:'combat-injury',caseId:1,damage:3.75,region:'braço',weapon:'desarmado',...details});
+}
+
+test('combat shows actual hit damage at the recorded impact location and preserves successive hits',()=>{
+  const city=expandedFixture(),tracker=prime(city);hit(city);hit(city,{damage:2.25});
+  city.citizens[1].entity.x=60;
+  const before=snapshot(city),{cues}=tracker.collect(city);
+  assert.equal(cues.length,4);
+  assert.deepEqual(cues.filter(effect=>effect.kind==='damage').map(effect=>effect.amount),[2.25,3.75]);
+  assert(cues.every(effect=>effect.x===31.25&&effect.y===31.5));
+  assert.equal(snapshot(city),before);assert.deepEqual(tracker.collect(city).cues,[]);
+});
+
+test('surrender, fleeing, invalid damage and hidden indoor combat never produce damage numbers',()=>{
+  for(const damage of [0,-1,NaN,Infinity,'3']){
+    const city=expandedFixture(),tracker=prime(city);hit(city,{damage});assert.deepEqual(tracker.collect(city).cues,[]);
+  }
+  const city=expandedFixture(),tracker=prime(city);
+  city.log('Beto se rendeu.','justice',[11,12],{kind:'combat-surrender',caseId:1});
+  city.log('Beto fugiu.','justice',[11,12],{kind:'combat-flee-started',caseId:1});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+  city.justice.cases[0].scene.buildingId=2;hit(city);assert.deepEqual(tracker.collect(city).cues,[]);
+});
+
+test('combat damage has priority over newer commerce without exceeding the frame budget',()=>{
+  const city=expandedFixture(),tracker=prime(city);hit(city);
+  city.log('Várias feiras.','business',[],{kind:'street-markets-opened',markets:
+    Array.from({length:12},(_,id)=>({id,x:id*3,y:20,vendorIds:[2]}))});
+  const {cues}=tracker.collect(city);
+  assert.equal(cues.length,8);assert.deepEqual(cues.slice(0,2).map(effect=>effect.kind),['damage','combat']);
+});
+
+test('friendship upgrades deduplicate both directions and ignore weaker or hostile bonds',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  for(const [observerId,targetId]of [[11,12],[12,11]])city.log('Nova amizade.','relationship',[observerId,targetId],
+    {kind:'personal-bond-changed',observerId,targetId,previous:'known',status:'friend'});
+  const {cues}=tracker.collect(city);
+  assert.equal(cues.length,1);assert.equal(cues[0].kind,'friendship');assert.deepEqual([cues[0].x,cues[0].y],[31,31]);
+  advance(tracker,city,6.1);
+  for(const status of ['known','enemy','estranged'])city.log('Vínculo mudou.','relationship',[11,12],
+    {kind:'personal-bond-changed',observerId:11,targetId:12,previous:'friend',status});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+});
+
+test('love follows reciprocal flirting or acceptance while rejection and breakup remain quiet',()=>{
+  for(const kind of ['flirt','partnership','proposal']){
+    const city=expandedFixture(),tracker=prime(city);
+    city.log('Interesse recíproco.','relationship',[11,12],{kind,actorId:11,targetId:12,accepted:true});
+    assert.deepEqual(tracker.collect(city).cues.map(effect=>effect.kind),['love']);
+  }
+  const city=expandedFixture(),tracker=prime(city);
+  for(const kind of ['proposal','rejection','breakup'])city.log('Sem aproximação.','relationship',[11,12],{kind,actorId:11,targetId:12,accepted:false});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+  city.log('Pedido aceito.','relationship',[11,12],{kind:'proposal',actorId:11,targetId:12,accepted:true});
+  city.log('Relacionamento iniciado.','relationship',[11,12],{kind:'partnership',actorId:11,targetId:12});
+  assert.equal(tracker.collect(city).cues.length,1,'accepted proposal and resulting partnership share one local reaction');
+});
+
+test('social reactions require two nearby people outside instead of inventing a remote meeting',()=>{
+  for(const change of [city=>{city.citizens[1].entity.x=90;},city=>{city.citizens[1].indoorLocation={buildingId:2};},city=>{city.citizens[1].entity.destroyed=true;}]){
+    const city=expandedFixture(),tracker=prime(city);change(city);
+    city.log('Elogio.','social',[11,12],{kind:'praise',actorId:11,targetId:12});
+    city.log('Paquera.','relationship',[11,12],{kind:'flirt',actorId:11,targetId:12});
+    assert.deepEqual(tracker.collect(city).cues,[]);
+  }
+});
+
+test('outdoor feces incidents use their tile and normal toilet use emits at the actual facility building',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  city.citizens[0].indoorLocation={buildingId:2};
+  city.log('Usou banheiro.','sanitation',[11],{kind:'toilet-use',facilityId:3});
+  const toilet=tracker.collect(city).cues;
+  assert.equal(toilet.length,1);assert.equal(toilet[0].kind,'poop');assert.deepEqual([toilet[0].x,toilet[0].y],[20,30]);
+  city.log('Mesmo banheiro.','sanitation',[12],{kind:'toilet-use',facilityId:3});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+  city.log('Incidente interno.','sanitation',[11],{kind:'feces-incident',scope:'building',buildingId:2,x:8.5,y:9.5});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+  city.log('Incidente na rua.','sanitation',[11],{kind:'feces-incident',scope:'street',buildingId:null,x:8.5,y:9.5});
+  const {cues}=tracker.collect(city);
+  assert.equal(cues.length,1);assert.equal(cues[0].kind,'poop');assert.deepEqual([cues[0].x,cues[0].y],[8.5,9.5]);
+});
+
+test('first harvest has one bonus even if the first event happens offscreen',()=>{
+  const city=expandedFixture(),tracker=prime(city),harvest=expandedTriggers[0].record;
+  harvest(city);assert.equal(tracker.collect(city).cues[0].milestone,true);
+  advance(tracker,city,5.1);harvest(city);assert.equal(tracker.collect(city).cues[0].milestone,undefined);
+  const other=expandedFixture(),otherTracker=prime(other);harvest(other);
+  assert.deepEqual(otherTracker.collect(other,.05,()=>false).cues,[]);
+  harvest(other);assert.equal(otherTracker.collect(other).cues[0].milestone,undefined);
+});
+
+test('first delivery belongs to the transport company and first artwork belongs to its creator',()=>{
+  const city=expandedFixture(),tracker=prime(city),delivery=expandedTriggers[2].record,art=expandedTriggers[8].record;
+  delivery(city);art(city);assert(tracker.collect(city).cues.every(effect=>effect.milestone===true));
+  advance(tracker,city,5.1);delivery(city);art(city);assert(tracker.collect(city).cues.every(effect=>effect.milestone===undefined));
+  advance(tracker,city,5.1);city.logistics.shipments[0].carrierId=55;city.justice.art[0].creatorId=12;
+  delivery(city);art(city);assert(tracker.collect(city).cues.every(effect=>effect.milestone===true));
+});
+
+test('loading existing achievements primes their firsts without celebrating again',()=>{
+  const city=expandedFixture();expandedTriggers[0].record(city);expandedTriggers[2].record(city);expandedTriggers[8].record(city);
+  const tracker=prime(city);expandedTriggers[0].record(city);expandedTriggers[2].record(city);expandedTriggers[8].record(city);
+  const {cues}=tracker.collect(city);assert.equal(cues.length,3);assert(cues.every(effect=>!effect.milestone));
+});
+
+test('pruned, missing or skipped journal entries cannot turn later achievements into false firsts',()=>{
+  const harvest=expandedTriggers[0].record;
+  for(const prepare of [
+    city=>{harvest(city);city.history.pruneBefore(2);},city=>{city.history.nextId=8;},
+    city=>{city.log('Arte antiga sem objeto retido.','justice',[11],{kind:'art-installed',artId:999});},
+  ]){
+    const city=expandedFixture();prepare(city);const tracker=prime(city);harvest(city);
+    assert.equal(tracker.collect(city).cues[0].milestone,undefined);
+  }
+  const city=expandedFixture(),tracker=prime(city);harvest(city);city.history.pruneBefore(2);harvest(city);
+  assert.equal(tracker.collect(city).cues[0].milestone,undefined,'a gap introduced after priming also invalidates first-achievement proof');
+  const busy=expandedFixture(),busyTracker=prime(busy);
+  for(let i=0;i<129;i++)busy.history.record('social','Conversa.',[]);
+  harvest(busy);assert.equal(busyTracker.collect(busy).cues[0].milestone,undefined);
+});
+
+function streetSleeper(person){
+  Object.assign(person,{task:'energy',targetId:null,homeUnitId:null,path:[],indoorLocation:null,
+    sleep:{active:true},homelessSleepSpot:{x:person.entity.x,y:person.entity.y}});
+  return person;
+}
+
+test('street sleepers emit sparse Zs at their body and wake immediately without changing sleep state',()=>{
+  const city=expandedFixture(),tracker=prime(city),person=streetSleeper(city.citizens[0]),before=snapshot(city);
+  const first=tracker.collectSleep(city,.05);
+  assert.equal(first.cues.length,1);assert.equal(first.cues[0].kind,'sleep');assert.equal(first.cues[0].citizenId,11);
+  assert.deepEqual([first.cues[0].x,first.cues[0].y],[30,31]);assert.equal(snapshot(city),before);
+  assert.equal(tracker.collectSleep(city,.05).cues.length,0);
+  person.sleep.active=false;assert.deepEqual([...tracker.collectSleep(city,0).activeIds],[],'waking clears existing Zs even on a paused frame');
+});
+
+test('walking, indoor and housed people never receive street-sleep Zs',()=>{
+  for(const change of [person=>{person.path=[{x:40,y:31}];},person=>{person.indoorLocation={buildingId:2};},person=>{person.homeUnitId=7;},person=>{person.targetId=2;},person=>{person.sleep.active=false;},person=>{person.entity.destroyed=true;}]){
+    const city=expandedFixture(),tracker=prime(city),person=streetSleeper(city.citizens[0]);change(person);
+    assert.deepEqual(tracker.collectSleep(city,.05).cues,[]);
+  }
+});
+
+test('sleep scan is bounded and live slots rotate instead of starving every other sleeper',()=>{
+  const city=expandedFixture();let visited=0;
+  city.citizens=Array.from({length:1000},(_,index)=>streetSleeper({id:index+100,
+    entity:{x:index,y:20,destroyed:false},get sleep(){visited++;return {active:true};},set sleep(value){}}));
+  delete city.society;
+  const tracker=prime(city),first=tracker.collectSleep(city,.1);
+  assert.equal(first.cues.length,2);assert(visited<=128);
+  const ids=new Set(first.cues.map(effect=>effect.citizenId));
+  for(let i=0;i<45;i++)for(const effect of tracker.collectSleep(city,.1).cues)ids.add(effect.citizenId);
+  assert(ids.size>4,'sleepers beyond the first four must eventually receive a sparse cue');assert(tracker.sleepers.size<=4);
+});
+
+test('paused sync consumes new events without spawning or replaying them on resume',()=>{
+  const city=expandedFixture(),tracker=prime(city),emitted=[],updates=[],camera={};
+  const field={emit(effect){emitted.push(effect);},update(dt,actualCamera){updates.push([dt,actualCamera]);},clearSleepEffects(){},clear(){}};
+  const world={width:128,height:128,getTile(){return 0;}},renderer={camera,cityEventEffects:{tracker,field,world}};
+  expandedTriggers[0].record(city);streetSleeper(city.citizens[0]);
+  syncCityEventEffects(renderer,{},city,world,0);
+  assert.equal(emitted.length,0);assert.deepEqual(updates.at(-1),[0,camera]);
+  city.citizens[0].sleep.active=false;syncCityEventEffects(renderer,{},city,world,.05);
+  assert.equal(emitted.length,0,'events seen during pause must not replay later');
+  expandedTriggers[1].record(city);syncCityEventEffects(renderer,{},city,world,.05);
+  assert.equal(emitted.length,1);assert.equal(emitted[0].kind,'baking');assert(Number.isFinite(emitted[0].y));assert.equal(emitted[0].z,30);
+});
+
+test('raised combat and social reactions retain their outdoor bridge elevation',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  city.citizens[0].skybridgeZ=3.6;city.citizens[1].skybridgeZ=3.6;
+  city.justice.cases[0].scene.height=3.6;
+  hit(city);city.log('Elogio na passarela.','social',[11,12],{kind:'praise',actorId:11,targetId:12});
+  const {cues}=tracker.collect(city);
+  assert.equal(cues.length,3);assert(cues.every(effect=>effect.height===3.6));
+  advance(tracker,city,6.1);city.citizens[1].skybridgeZ=0;
+  city.log('Pessoas em andares distintos.','social',[11,12],{kind:'praise',actorId:11,targetId:12});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+});
+
+test('private toilet visits do not project stink onto the building frontage',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  city.citizens[0].indoorLocation={buildingId:2};city.sanitation.facilities.get(3).access='private';
+  city.log('Banheiro residencial.','sanitation',[11],{kind:'toilet-use',facilityId:3});
+  assert.deepEqual(tracker.collect(city).cues,[]);
+});
+
+test('visual lookup never calls simulation cache-building accessors',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  city.society.citizen=()=>{throw new Error('visual lookup must not mutate citizen cache');};
+  city.justice.caseRecord=()=>{throw new Error('visual lookup must not mutate case cache');};
+  hit(city);city.log('Elogio.','social',[11,12],{kind:'praise',actorId:11,targetId:12});
+  assert.equal(tracker.collect(city).cues.length,3);
+});
+
+test('a first achievement keeps its bonus when another completion at the same location follows in one frame',()=>{
+  const city=expandedFixture(),tracker=prime(city),first=expandedTriggers[0].record(city);
+  expandedTriggers[0].record(city);
+  const {cues}=tracker.collect(city);
+  assert.equal(cues.length,1);assert.equal(cues[0].milestone,true);assert.equal(cues[0].seed,first.id);
+});
+
+test('exposed indoor combat and social reactions use the visible floor while concealed rooms stay quiet',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  for(const [index,person]of city.citizens.entries())person.indoorLocation={buildingId:2,unitId:50,floor:2,position:{x:30+index,y:32,z:3.6}};
+  city.justice.cases[0].scene={buildingId:2,unitId:50,floor:2};
+  city.justice.cases[0].position={x:31,y:32};
+  const resolve=(scene,point)=>scene.unitId===50&&point?{x:point.x,y:point.y,height:3.8}:null;
+  hit(city);city.log('Paquera na varanda.','relationship',[11,12],{kind:'flirt',actorId:11,targetId:12});
+  const before=snapshot(city),{cues}=tracker.collect(city,.05,()=>true,resolve);
+  assert.equal(cues.length,3);assert(cues.every(effect=>effect.height===3.8));
+  assert.deepEqual(cues.filter(effect=>effect.kind==='damage').map(effect=>[effect.x,effect.y]),[[31,32]]);
+  assert.equal(snapshot(city),before);
+  advance(tracker,city,6.1);hit(city);city.log('Paquera interna.','relationship',[11,12],{kind:'flirt',actorId:11,targetId:12});
+  assert.deepEqual(tracker.collect(city,.05,()=>true,()=>null).cues,[]);
+});
+
+test('visible private toilet and indoor artwork effects stay at their actual exposed position and height',()=>{
+  const city=expandedFixture(),tracker=prime(city);
+  city.citizens[0].indoorLocation={buildingId:2,unitId:50,position:{x:25,y:26,z:1.8}};
+  city.sanitation.facilities.get(3).access='private';
+  city.justice.art[0].scene={buildingId:2,unitId:50,floor:1};
+  city.log('Banheiro visível.','sanitation',[11],{kind:'toilet-use',facilityId:3});
+  expandedTriggers[8].record(city);
+  const {cues}=tracker.collect(city,.05,()=>true,(scene,point)=>({...point,height:2}));
+  assert.equal(cues.length,2);assert(cues.every(effect=>effect.height===2));
+  const poop=cues.find(effect=>effect.kind==='poop');assert.deepEqual([poop.x,poop.y],[25,26]);
+});
+
+test('first-person damage lettering receives the active perspective camera',()=>{
+  const city=expandedFixture(),tracker=prime(city),camera={},fpCamera={},updates=[];
+  const world={width:128,height:128,getTile(){return 0;}};
+  const field={emit(){},update(dt,activeCamera){updates.push(activeCamera);},clearSleepEffects(){},clear(){}};
+  const renderer={camera,fpCamera,isPerspectiveActive(){return true;},cityEventEffects:{tracker,field,world}};
+  hit(city);syncCityEventEffects(renderer,{},city,world,.05);
+  assert.equal(updates.at(-1),fpCamera);
+});
+
+test('rooftop artwork retains its exposed terrace and exact support elevation',()=>{
+  const city=expandedFixture(),tracker=prime(city),piece=city.justice.art[0];
+  piece.scene={buildingId:2,unitId:null,floor:2,height:0};
+  piece.support={kind:'roof-terrace',position:{x:21,y:29,z:3.6}};
+  expandedTriggers[8].record(city);
+  const {cues}=tracker.collect(city,.05,()=>true,(location,point)=>{
+    assert.equal(location.roomType,'roof_terrace');assert.equal(point.z,3.6);
+    return {...point,height:point.z};
+  });
+  assert.equal(cues.length,1);assert.deepEqual([cues[0].x,cues[0].y,cues[0].height],[21,29,3.6]);
 });

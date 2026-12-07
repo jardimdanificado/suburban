@@ -1,0 +1,479 @@
+{
+  "settings": {
+    "population": 128,
+    "days": 23,
+    "seed": 1337,
+    "baselineCommit": "e9e2970",
+    "currencyUnit": "centavo"
+  },
+  "baseline": {
+    "day": 24,
+    "minute": 33600,
+    "population": 130,
+    "businesses": 33,
+    "sectors": [
+      "bauxite_mine",
+      "kitchen",
+      "iron_mine",
+      "clay_pit",
+      "bank"
+    ],
+    "treasury": 98170271,
+    "projects": {
+      "active": 18,
+      "completed": 70
+    },
+    "produced": {
+      "pedra": 9610
+    },
+    "economicFlow": {
+      "fromMinute": 480,
+      "toMinute": 33600,
+      "consumer": {
+        "transactions": 7986,
+        "amount": 6196664,
+        "buyers": 116,
+        "sellers": 8,
+        "units": {
+          "single_pao": 154,
+          "single_alface": 5025,
+          "pao": 686,
+          "single_buriti": 6,
+          "single_goiaba": 767,
+          "oleo": 265,
+          "single_uva_praia": 674,
+          "single_feijao": 84,
+          "single_coco": 13,
+          "single_cebola": 2,
+          "single_mamao": 1,
+          "single_tomate": 16,
+          "single_milho": 102,
+          "single_mandioca": 186,
+          "single_pimenta_jamaica": 1,
+          "single_coquinho": 1,
+          "marmita": 3
+        }
+      },
+      "wholesale": {
+        "transactions": 753,
+        "amount": 19435480,
+        "buyers": 15,
+        "sellers": 13,
+        "units": {
+          "pedra": 1239,
+          "goiaba": 1383,
+          "alface": 132,
+          "pao": 2,
+          "coco": 32,
+          "cebola": 3,
+          "amora": 2,
+          "coquinho": 3,
+          "buriti": 19,
+          "oleo": 200,
+          "uva_praia": 1188,
+          "girassol": 31,
+          "mamao": 2,
+          "pimenta_jamaica": 3,
+          "maca": 2,
+          "milho": 9,
+          "mandioca": 18,
+          "marmita": 3,
+          "lixo": 12
+        }
+      },
+      "wages": {
+        "payments": 184341,
+        "amount": 2073515,
+        "recipients": 91
+      },
+      "produced": {
+        "folha_coca": 9,
+        "cubensis": 6,
+        "canhamo": 138,
+        "marmita": 3,
+        "minerio": 24,
+        "argila": 415,
+        "fezes": 2827,
+        "coco": 231,
+        "muda_royal_palm": 140,
+        "goiaba": 1548,
+        "jaca": 6,
+        "mamao": 24,
+        "abacate": 18,
+        "muda_ackee": 6,
+        "pimenta_jamaica": 12,
+        "muda_flamboyant": 1,
+        "uva_praia": 1383,
+        "amendoa": 3,
+        "muda_hibiscus": 2,
+        "muda_bougainvillea": 79,
+        "muda_pine": 3,
+        "muda_birch": 11,
+        "muda_maple": 73,
+        "amora": 3,
+        "muda_monstera": 24,
+        "muda_guaimbe": 2,
+        "muda_traveller_palm": 6,
+        "muda_watermelon_calathea": 2,
+        "muda_heliconia_rostrata": 13,
+        "muda_areca_palm": 5,
+        "muda_torch_ginger": 9,
+        "muda_imperial_bromeliad": 11,
+        "muda_silver_vase_bromeliad": 3,
+        "muda_caladium": 2,
+        "muda_prayer_plant": 3,
+        "muda_sibipiruna": 7,
+        "coquinho": 24,
+        "buriti": 102,
+        "muda_ixora": 1,
+        "muda_clusia": 17,
+        "grao_cafe": 9,
+        "cana": 57,
+        "flor_cannabis": 69,
+        "arroz": 9,
+        "alface": 3,
+        "girassol": 289,
+        "maca": 6,
+        "trigo": 66,
+        "cebola": 21,
+        "cevada": 9,
+        "lupulo": 3,
+        "uva": 3,
+        "agave": 12,
+        "oleo": 13,
+        "pedra": 9610,
+        "lixo": 3393
+      },
+      "consumed": {
+        "folha_coca": 6,
+        "cubensis": 6,
+        "marmita": 3,
+        "argila": 391,
+        "coco": 226,
+        "muda_royal_palm": 73,
+        "goiaba": 1880,
+        "jaca": 6,
+        "mamao": 22,
+        "abacate": 18,
+        "muda_ackee": 2,
+        "pimenta_jamaica": 12,
+        "muda_flamboyant": 1,
+        "uva_praia": 1735,
+        "amendoa": 3,
+        "muda_hibiscus": 1,
+        "muda_bougainvillea": 36,
+        "muda_pine": 1,
+        "muda_birch": 3,
+        "muda_maple": 32,
+        "amora": 1,
+        "muda_monstera": 9,
+        "muda_traveller_palm": 2,
+        "muda_watermelon_calathea": 1,
+        "muda_heliconia_rostrata": 9,
+        "muda_areca_palm": 3,
+        "muda_torch_ginger": 1,
+        "muda_imperial_bromeliad": 5,
+        "muda_silver_vase_bromeliad": 2,
+        "muda_prayer_plant": 1,
+        "muda_sibipiruna": 3,
+        "coquinho": 21,
+        "buriti": 97,
+        "muda_clusia": 4,
+        "arroz": 11,
+        "alface": 12316,
+        "tomate": 40,
+        "girassol": 13,
+        "maca": 4,
+        "trigo": 61,
+        "milho": 249,
+        "mandioca": 462,
+        "cebola": 21,
+        "feijao": 242,
+        "oleo": 389,
+        "pao": 2254,
+        "pedra": 8794,
+        "sementes": 1094
+      },
+      "deliveries": 2608
+    },
+    "violations": [
+      {
+        "type": "goods-conservation",
+        "count": 1148,
+        "examples": [
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          }
+        ]
+      }
+    ]
+  },
+  "verifiedBeforeSchoolAndIndustrialTowers": {
+    "day": 24,
+    "minute": 33600,
+    "population": 126,
+    "businesses": 30,
+    "sectors": [
+      "hemp_weaver",
+      "bauxite_mine",
+      "ropeworks",
+      "sawmill",
+      "iron_mine",
+      "clay_pit",
+      "weaving",
+      "bank"
+    ],
+    "treasury": 83041197,
+    "projects": {
+      "active": 17,
+      "completed": 77
+    },
+    "development": {
+      "incentives": {
+        "totalSpent": 280061,
+        "spentToday": 0,
+        "dailyBudget": 3049897,
+        "startups": 15,
+        "beneficiaries": 15,
+        "bySector": {
+          "agriculture": 40696,
+          "industry": 37626,
+          "commerce": 157012,
+          "services": 44727
+        }
+      },
+      "urbanPlan": {
+        "partyId": 3,
+        "style": "balanced",
+        "spacing": 3,
+        "floors": 3,
+        "adaptation": "doctrine",
+        "inherited": {
+          "population": 127,
+          "developableArea": 12464,
+          "developedArea": 1024,
+          "vacantUrban": 18,
+          "spread": 31.3,
+          "landPressure": false
+        }
+      },
+      "remappedPlots": 1,
+      "verticalFarms": 2,
+      "operatingIndustryTypes": [
+        "hemp_weaver",
+        "weaving"
+      ]
+    },
+    "produced": {
+      "fibras": 68,
+      "tecido": 17,
+      "pedra": 6589
+    },
+    "economicFlow": {
+      "fromMinute": 480,
+      "toMinute": 33600,
+      "consumer": {
+        "transactions": 7591,
+        "amount": 5034884,
+        "buyers": 116,
+        "sellers": 9,
+        "units": {
+          "single_pao": 159,
+          "pao": 740,
+          "single_alface": 5154,
+          "single_goiaba": 751,
+          "oleo": 202,
+          "single_uva_praia": 418,
+          "single_buriti": 5,
+          "single_feijao": 38,
+          "single_coco": 4,
+          "single_tomate": 120
+        }
+      },
+      "wholesale": {
+        "transactions": 639,
+        "amount": 37620712,
+        "buyers": 17,
+        "sellers": 12,
+        "units": {
+          "pedra": 1723,
+          "goiaba": 1625,
+          "alface": 67,
+          "pao": 31,
+          "buriti": 13,
+          "oleo": 221,
+          "coco": 11,
+          "manga": 2,
+          "mandioca": 1,
+          "uva_praia": 568,
+          "feijao": 9,
+          "girassol": 542,
+          "fibras": 42,
+          "tomate": 18
+        }
+      },
+      "wages": {
+        "payments": 118500,
+        "amount": 1122770,
+        "recipients": 95
+      },
+      "produced": {
+        "amanita": 3,
+        "canhamo": 286,
+        "minerio": 240,
+        "fibras": 68,
+        "tecido": 17,
+        "fezes": 2917,
+        "coco": 147,
+        "muda_royal_palm": 162,
+        "manga": 12,
+        "goiaba": 1828,
+        "graviola": 3,
+        "muda_ackee": 20,
+        "limao": 9,
+        "muda_flamboyant": 70,
+        "uva_praia": 574,
+        "muda_hibiscus": 7,
+        "muda_oak": 6,
+        "muda_pine": 2,
+        "muda_traveller_palm": 13,
+        "muda_watermelon_calathea": 1,
+        "muda_licuala_palm": 16,
+        "muda_areca_palm": 11,
+        "muda_torch_ginger": 15,
+        "muda_imperial_bromeliad": 3,
+        "muda_anthurium": 4,
+        "muda_heliconia_bihai": 1,
+        "muda_pau_brasil": 7,
+        "muda_manaca_serra": 35,
+        "coquinho": 6,
+        "buriti": 93,
+        "pitanga": 12,
+        "muda_frangipani": 1,
+        "muda_indian_shot": 1,
+        "muda_jade_vine": 2,
+        "muda_allamanda": 18,
+        "muda_clusia": 13,
+        "grao_cafe": 3,
+        "cana": 3,
+        "flor_cannabis": 143,
+        "alface": 66,
+        "girassol": 807,
+        "maca": 15,
+        "trigo": 3,
+        "mandioca": 9,
+        "feijao": 24,
+        "lupulo": 3,
+        "uva": 23,
+        "agave": 15,
+        "oleo": 524,
+        "pedra": 6589,
+        "lixo": 3288
+      },
+      "consumed": {
+        "amanita": 3,
+        "canhamo": 68,
+        "minerio": 216,
+        "fibras": 22,
+        "coco": 138,
+        "muda_royal_palm": 83,
+        "manga": 8,
+        "goiaba": 1971,
+        "graviola": 2,
+        "muda_ackee": 9,
+        "limao": 6,
+        "muda_flamboyant": 29,
+        "uva_praia": 1134,
+        "muda_hibiscus": 4,
+        "muda_oak": 1,
+        "muda_pine": 1,
+        "muda_traveller_palm": 10,
+        "muda_licuala_palm": 8,
+        "muda_areca_palm": 6,
+        "muda_torch_ginger": 9,
+        "muda_imperial_bromeliad": 2,
+        "muda_anthurium": 4,
+        "muda_pau_brasil": 3,
+        "muda_manaca_serra": 12,
+        "coquinho": 6,
+        "buriti": 91,
+        "pitanga": 12,
+        "muda_frangipani": 1,
+        "muda_allamanda": 8,
+        "muda_clusia": 9,
+        "alface": 13230,
+        "tomate": 339,
+        "girassol": 524,
+        "maca": 13,
+        "trigo": 3,
+        "mandioca": 6,
+        "feijao": 130,
+        "oleo": 610,
+        "pao": 2349,
+        "pedra": 6402,
+        "sementes": 934
+      },
+      "deliveries": 2016
+    },
+    "violations": [
+      {
+        "type": "goods-conservation",
+        "count": 646,
+        "examples": [
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          },
+          {
+            "good": "ferry",
+            "expected": 2,
+            "actual": 3
+          }
+        ]
+      }
+    ]
+  },
+  "limits": [
+    "Uma seed; não comprova equilíbrio de todas as cadeias.",
+    "O total de empresas caiu de 33 para 30; diversificação produtiva avançou.",
+    "Diferença de ferry preexistente; oferta monetária conservada."
+  ]
+}

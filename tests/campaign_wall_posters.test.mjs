@@ -4,6 +4,7 @@ import {setup,totalMoney} from './helpers/city.mjs';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
 import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
 import {renderMayorElection} from '../js/city_mayor_play.js';
+import {campaignPortraitPose,CAMPAIGN_PORTRAIT_POSES} from '../js/city_campaign_pose.js';
 
 function fixture(){
   const city=setup({starter:true,funded:true,population:24});city.minute=8*60;
@@ -57,24 +58,32 @@ test('a poster can use a painted property while its own pending wall stays reser
   f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.filter(m=>m.kind==='poster').length,1,'daily quota prevents duplicate contracts');
 });
 
-test('poster appearance keeps the candidate physical model independent of later changes and survives saving',()=>{
+test('poster appearance and pose stay independent of later candidate changes and survive saving',()=>{
   const f=fixture(),candidate=f.candidate;
   delete candidate.skinColor;
   Object.assign(candidate,{bodyHeightCm:187.5,bodyWeightKg:104.25,bodyMetricsSeed:481});
   Object.assign(candidate.entity.properties.render,{color:0x76513b,size:1.15});
   const m=plan(f),c=pickUp(f,m),d=install(f,m,c),expected={id:candidate.id,skinColor:0x76513b,bodyHeightCm:187.5,bodyWeightKg:104.25,bodyMetricsSeed:481,render:{color:0x76513b,size:1.15}};
+  const expectedPose={...campaignPortraitPose(d)};
+  assert.deepEqual(d.candidatePose,expectedPose);
+  assert(CAMPAIGN_PORTRAIT_POSES.some(pose=>pose.clip===d.candidatePose.clip&&pose.frame===d.candidatePose.frame));
+  assert.notEqual(d.candidatePose,campaignPortraitPose(d),'the printed pose is a snapshot, not the shared animation definition');
   assert.deepEqual(d.candidateAppearance,expected);
   assert.notEqual(d.candidateAppearance.render,candidate.entity.properties.render);
   assert.equal(d.candidateClothingColor,'#3570ad','the legacy portrait field remains available');
   Object.assign(candidate,{skinColor:0x112233,bodyHeightCm:155,bodyWeightKg:60,bodyMetricsSeed:999});
   Object.assign(candidate.entity.properties.render,{color:0x334455,size:.75});candidate.wardrobe[0].color='#ffffff';
   assert.deepEqual(d.candidateAppearance,expected);
+  assert.deepEqual(d.candidatePose,expectedPose);
   assert.deepEqual(JSON.parse(JSON.stringify(d.candidateAppearance)),expected,'the snapshot contains only physical JSON data');
   const restored=new CityStateGraph().apply(new CityStateGraph().encode({city:f.city})).city;bindCityState(restored);
   const saved=restored.politics.campaigns.materials.decorations.find(a=>a.id===d.id);
   assert.deepEqual(saved.candidateAppearance,expected);
+  assert.deepEqual(saved.candidatePose,expectedPose);
+  assert.deepEqual(campaignPortraitPose({...saved,candidateId:-1,partyId:-1,electionId:-1,id:-1}),expectedPose,'the saved photograph keeps its pose when live identity changes');
   const savedCandidate=restored.society.citizen(candidate.id);savedCandidate.entity.properties.render.color=0;savedCandidate.bodyWeightKg=200;
   assert.deepEqual(saved.candidateAppearance,expected);
+  assert.deepEqual(saved.candidatePose,expectedPose);
 });
 
 test('the campaign screen contracts the selected poster through the mayor command',()=>{

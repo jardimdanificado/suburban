@@ -196,7 +196,9 @@ test('political graffiti carries its named target, party and known scandal throu
  city.politics={parties:[{id:2,active:true,short:'PCC',number:45}]};
  citizen.political={memories:[{kind:'proven-scandal',candidateId:9,partyId:2,caseId:17}]};
  assert.equal(justice.considerAutonomousGraffiti(citizen),true);
- assert.match(citizen.graffitiMission.message,/Fulano: ladrão · PCC 45/);
+ assert.match(citizen.graffitiMission.message,/Prefeito Fulano/);
+ assert.match(citizen.graffitiMission.message,/ladrão|corrupto|desonesto|trambiqueiro/);
+ assert.match(citizen.graffitiMission.message,/ · PCC 45$/);
  const support=citizen.graffitiMission.surface;citizen.entity.x=support.approach.x;citizen.entity.y=support.approach.y;citizen.path=[];
  justice.updateGraffitiMission(citizen);city.minute=citizen.graffitiMission.completeAt;
  justice.updateGraffitiMission(citizen);const art=justice.art[0];

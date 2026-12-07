@@ -7,6 +7,10 @@ import {advanceCitizenInterior} from '../js/city_interiors.js';
 
 function fixture({stock=true,workers=true,processingProject=false}={}){
  const city=setup({starter:true,funded:true,population:64}),supplier=ensureBusiness(city,'import_exporter',{worker:false});
+ // Keep one ready missing processor. Multiple viable firms now share a
+ // financed industrial tower, which has its own complete rollout test.
+ ensureBusiness(city,'tailor',{worker:false});
+ ensureBusiness(city,'mast_factory',{worker:false});
  city.minute=22*1440+9*60;
  for(const c of city.citizens){for(const need of Object.keys(c.needs))c.needs[need]=95;c.task=null;c.path=[];c.indoorLocation=null;c.conversation=null;}
  if(stock){for(const [good,quantity] of Object.entries({tabuas:40,tecido:10})){supplier.inventory[good]=quantity;city.economy.initialStock[good]+=quantity;}}

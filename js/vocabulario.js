@@ -385023,6 +385023,25 @@ vocabulario.palavras.push(
     'suportes', 'terrenos',
 );
 
+// Imagens, qualidades e flexões usadas pelos slogans e títulos de arte.
+vocabulario.palavras.push(
+    'acolhedor', 'acolhedora', 'antiga', 'argila', 'aromas', 'azulejo', 'bancada', 'batuque',
+    'bibliotecas', 'boiúna', 'broto', 'bruma', 'cada', 'caminha', 'cantoria', 'cerâmica',
+    'circula', 'coletiva', 'colheita', 'colorido', 'compartilhada', 'compartilhado',
+    'conhecimentos', 'conservada', 'conservado', 'constante', 'cooperação', 'cotidiana',
+    'delicada', 'despedida', 'diferenças', 'digna', 'distante', 'empreende', 'endereço',
+    'entalhe', 'equipes', 'esquecida', 'esquecido', 'esquina', 'gerações', 'guardada',
+    'guardado', 'humana', 'inacabada', 'incentivo', 'inesperada', 'inesquecível', 'instante',
+    'justo', 'lenta', 'noturna', 'outros', 'participativa', 'partilha', 'partilhada',
+    'partilhado', 'passageira', 'perdido', 'precisa', 'preparadas', 'preservada',
+    'preservado', 'produz', 'protegida', 'protegido', 'próximas', 'quieta', 'quieto',
+    'relato', 'repetida', 'repetido', 'respeito', 'responsabilidade', 'ritmo', 'ruído',
+    'segredo', 'segura', 'silenciosa', 'sinalizada', 'sinalizado', 'solidária', 'sonho',
+    'sussurro', 'tempero', 'todas', 'trabalha', 'trama', 'travessia', 'valorizada',
+    'valorizado', 'vazia', 'vazio', 'vive',
+    'como', 'prioridade',
+);
+
 // Tags are computed from the existing lexicon instead of being duplicated on
 // every entry. This keeps the source compact while exposing the full catalog.
 const semAcento = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');

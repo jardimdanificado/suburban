@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>A cidade comemora — Suburban</title>
+  <title>A cidade reage — Suburban</title>
   <style>
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; }
@@ -17,48 +17,58 @@
     button { cursor: pointer; font: inherit; color: inherit; }
     button:focus-visible { outline: 3px solid #da6045; outline-offset: 4px; }
     .pill { flex-shrink: 0; border: 1px solid #25483d; border-radius: 40px; padding: 10px 17px; background: #fff7e5; font-size: 12px; font-weight: 750; pointer-events: auto; }
+    .preview-tools { display: flex; max-width: 365px; flex-wrap: wrap; justify-content: end; gap: 8px; }
+    .party-color { display: inline-flex; align-items: center; gap: 8px; }
+    .party-color input { width: 28px; height: 20px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    .categories { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    .category { border: 1px solid #25483d50; border-radius: 20px; padding: 7px 14px; background: #fff7e5; font-weight: 750; font-size: 12px; }
+    .category[aria-pressed="true"] { color: #fff7e5; background: #25483d; }
     .controls { position: absolute; inset: auto 26px 23px; }
     .controls-top { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin: 0 4px 10px; }
     #status { max-width: 680px; font-size: 12px; }
     #show-all { border: 0; border-bottom: 1px solid currentColor; padding: 3px 0; background: none; white-space: nowrap; font-size: 12px; font-weight: 750; }
     .effects { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-    .effect { position: relative; min-height: 91px; padding: 13px 14px 12px; text-align: left; border: 1px solid #25483d30; border-radius: 12px; background: #fff7e5ee; box-shadow: 0 3px 0 #25483d12; transition: transform .14s, background .14s; }
+    .effect { position: relative; min-height: 68px; padding: 10px 12px; text-align: left; border: 1px solid #25483d30; border-radius: 8px; background: #fff7e5ee; box-shadow: 0 3px 0 #25483d12; }
     .effect:hover { transform: translateY(-3px); background: #fffdf4; }
     .effect[aria-pressed="true"] { border-color: #25483d; background: #ffebbd; }
-    .number { display: block; margin-bottom: 6px; color: #b1573e; font: 750 10px/1 monospace; letter-spacing: .12em; }
+    .number { float: right; margin: 3px 0 0 5px; color: #b1573e; font: 750 10px/1 monospace; letter-spacing: .12em; }
     .effect strong { display: block; margin-bottom: 2px; font-size: 14px; letter-spacing: -.02em; }
     .effect small { display: block; opacity: .76; font-size: 10px; }
     body.night { color: #fff1d4; }
-    body.night .pill { color: #25483d; }
+    body.night .pill, body.night .category { color: #25483d; }
+    body.night .category[aria-pressed="true"] { color: #fff7e5; background: #36544a; border-color: #fff1d4; }
     body.night .effect { color: #fff1d4; border-color: #fff1d435; background: #183c3eee; box-shadow: 0 3px 0 #0002; }
     body.night .effect[aria-pressed="true"] { border-color: #f0c46a; background: #36544a; }
     body.night .number { color: #f0c46a; }
-    @media (max-width: 900px) { .effects { grid-template-columns: repeat(3, minmax(0, 1fr)); } .effect { min-height: 73px; padding: 10px 12px; } .number { float: right; margin: 3px 0 0 5px; } }
-    @media (max-width: 530px) { header { inset: 18px 18px auto; gap: 12px; } header p { max-width: 240px; font-size: 11px; } .eyebrow { font-size: 9px; } h1 { font-size: 27px; } .pill { padding: 9px 11px; font-size: 10px; } .controls { inset: auto 13px 13px; } .effects { gap: 5px; } .effect { min-height: 67px; padding: 9px; border-radius: 9px; } .effect strong { font-size: 12px; } .effect small { font-size: 9px; } #status { font-size: 10px; } #show-all { font-size: 10px; } }
+    @media (max-width: 900px) { .effects { grid-template-columns: repeat(4, minmax(0, 1fr)); } .effect { min-height: 62px; padding: 8px 10px; } .preview-tools { max-width: 270px; } }
+    @media (max-width: 530px) { header { inset: 15px 15px auto; gap: 10px; } header p { max-width: 230px; font-size: 10px; } .eyebrow { font-size: 9px; } h1 { font-size: 25px; } .pill { padding: 6px 9px; font-size: 9px; } .preview-tools { max-width: 145px; gap: 5px; } .controls { inset: auto 13px 13px; } .effects { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .effect { min-height: 53px; padding: 7px; } .effect strong { font-size: 11px; } .effect small { font-size: 8px; } .category { padding: 5px 10px; font-size: 10px; } #status { font-size: 10px; } #show-all { font-size: 10px; } }
   </style>
 </head>
 <body>
   <header>
     <div>
       <div class="eyebrow">Suburban · prévia de polimento</div>
-      <h1>A cidade comemora.</h1>
-      <p>Seis reações diferentes, no lugar onde a coisa acontece. Escolha um acontecimento para ver de perto.</p>
+      <h1>A cidade reage.</h1>
+      <p>Trabalho, encontros e pequenos desastres. Escolha um acontecimento para ver sua reação de perto.</p>
     </div>
-    <button class="pill" id="lighting" type="button" aria-pressed="false">Ver à noite</button>
+    <div class="preview-tools">
+      <button class="pill" id="lighting" type="button" aria-pressed="false">Ver à noite</button>
+      <button class="pill" id="pause" type="button" aria-pressed="false">Pausar</button>
+      <label class="pill party-color" for="party-color">Cor do partido <input id="party-color" type="color" value="#c7665b" title="Cor de exemplo para os fogos eleitorais"></label>
+      <label class="pill" for="milestone"><input id="milestone" type="checkbox"> Primeiro feito</label>
+    </div>
   </header>
   <section class="controls" aria-label="Demonstração dos efeitos">
-    <div class="controls-top"><div id="status" role="status">Preparando a pracinha…</div><button id="show-all" type="button">Mostrar todos</button></div>
-    <div class="effects">
-      <button class="effect" type="button" data-kind="fireworks" aria-pressed="false"><span class="number">01</span><strong>Fogos</strong><small>Vitória eleitoral</small></button>
-      <button class="effect" type="button" data-kind="coins" aria-pressed="false"><span class="number">02</span><strong>Moedas</strong><small>Venda no comércio</small></button>
-      <button class="effect" type="button" data-kind="confetti" aria-pressed="false"><span class="number">03</span><strong>Confete</strong><small>Obra concluída</small></button>
-      <button class="effect" type="button" data-kind="streamers" aria-pressed="false"><span class="number">04</span><strong>Serpentinas</strong><small>Empresa inaugurada</small></button>
-      <button class="effect" type="button" data-kind="feast" aria-pressed="false"><span class="number">05</span><strong>Festim</strong><small>Feira aberta</small></button>
-      <button class="effect" type="button" data-kind="music" aria-pressed="false"><span class="number">06</span><strong>Notas musicais</strong><small>Lazer na cidade</small></button>
+    <div class="categories" aria-label="Grupos de efeitos">
+      <button class="category" type="button" data-group="work" aria-pressed="true">Trabalho e feitos</button>
+      <button class="category" type="button" data-group="people" aria-pressed="false">Pessoas</button>
+      <button class="category" type="button" data-group="city" aria-pressed="false">Comemorações</button>
     </div>
+    <div class="controls-top"><div id="status" role="status">Preparando a pracinha…</div><button id="show-all" type="button">Mostrar grupo</button></div>
+    <div class="effects"></div>
   </section>
   <script type="module">
-    import {createCityEventEffectField} from '../js/city_event_effect_field.js?v=retro-event-polish-2';
+    import {createCityEventEffectField} from '../js/city_event_effect_field.js?v=transport-label-font-1';
     const options = new URLSearchParams(location.search);
     try {
       const THREE = await import(options.get('three') || 'https://esm.sh/three@0.160.0');
@@ -142,19 +152,64 @@
         cylinder(.25, .18, .33, x, .18, z, 0xc3744d);
         mesh(new THREE.IcosahedronGeometry(.35, 0), 0x719a5d, x, .55, z);
       }
+      const people = new THREE.Group();scene.add(people);
+      function person(x, z, shirt) {
+        const actor = new THREE.Group();actor.position.set(x, 0, z);people.add(actor);
+        box(.24, .35, .17, 0, .53, 0, shirt, actor);
+        box(.2, .2, .19, 0, .82, 0, 0xc79b74, actor);
+        for (const side of [-1, 1]) {
+          box(.08, .34, .1, side * .075, .18, 0, 0x566c66, actor);
+          box(.07, .29, .09, side * .17, .5, 0, 0xc79b74, actor);
+        }
+        return actor;
+      }
+      const standing = [person(-1.2, 4.5, 0xc7665b), person(-.2, 4.5, 0x668eaf)];
+      const sleeper = person(2, 4.5, 0x668eaf);
+      sleeper.rotation.z = Math.PI / 2;sleeper.position.y = .2;
+      const cardboard = box(1.3, .035, .65, 1.5, .055, 4.5, 0x9c8159, people);
+      people.visible = false;
       const field = createCityEventEffectField(THREE, scene);
       const spots = {
         fireworks: {x: -4.35, y: .16, z: -1.15}, coins: {x: -.2, y: .4, z: -1.15},
         confetti: {x: 4.1, y: .22, z: -1.1}, streamers: {x: -4.5, y: .4, z: 1.8},
         feast: {x: .25, y: 1.03, z: 2.7}, music: {x: 4.35, y: .73, z: 2.4},
+        harvest: {x: -3.2, y: .1, z: .1}, baking: {x: -.2, y: .2, z: -1.1},
+        delivery: {x: 3.2, y: .1, z: .3}, repair: {x: -5.1, y: .1, z: 1.5},
+        gardening: {x: 5.7, y: .45, z: 1.7}, laundry: {x: -4.5, y: .4, z: 1.8},
+        cleaning: {x: -2.6, y: .08, z: 2.7}, recycling: {x: .2, y: .15, z: 1},
+        art: {x: 4.1, y: .7, z: -1.1}, research: {x: 2.7, y: .25, z: 2.6},
+        combat: {x: -.2, y: .12, z: 4.5}, damage: {x: -.2, y: .12, z: 4.5},
+        friendship: {x: -.7, y: .12, z: 4.5}, love: {x: -.7, y: .12, z: 4.5},
+        poop: {x: -1.2, y: .1, z: 4.5}, sleep: {x: 1.7, y: .12, z: 4.5},
       };
       const descriptions = {
-        fireworks: 'Vitória eleitoral: o foguete sobe e abre estrelas sobre a prefeitura.',
+        fireworks: 'Vitória eleitoral: foguete e explosão seguem a cor principal do partido vencedor.',
         coins: 'Venda: moedas douradas pulam e giram na porta do comércio.',
         confetti: 'Obra pronta: confete lançado para cima, depois caindo ao redor do prédio.',
         streamers: 'Inauguração: serpentinas se desenrolam em arcos coloridos.',
         feast: 'Feira aberta: um pequeno festim salta sobre a banca.',
         music: 'Lazer: notas musicais dançam perto do encontro.',
+        harvest: 'Colheita: frutos caem na cesta; o último quica na borda.',
+        baking: 'Fornada pronta: vapor em soluços e uma última baforada exagerada.',
+        delivery: 'Entrega: caixas assentam em sequência, entortam e se aprumam.',
+        repair: 'Conserto: a porca passa do ponto, volta e encaixa.',
+        gardening: 'Jardinagem: folhas rodopiam; uma folha teimosa demora a pousar.',
+        laundry: 'Lavanderia: espuma em cubos, com uma última bolha que murcha.',
+        cleaning: 'Limpeza: sujeira enrola como tapete e desaparece num bolinho.',
+        recycling: 'Reciclagem: três trancos de compressão e uma pedra acompanhada de poeira.',
+        art: 'Arte instalada: respingos de tinta ou lascas de argila, com uma atrasadinha.',
+        research: 'Relatório publicado: folhas em leque; a última pousa torta.',
+        combat: 'Combate: risco do golpe e pequenas estrelas no ponto do impacto.',
+        damage: 'Dano: o valor do golpe sobe em números de pixels. Exemplo: 7,5.',
+        friendship: 'Amizade: duas formas se encontram com pequenas estrelas calorosas.',
+        love: 'Amor correspondido: corações facetados se esbarram e sobem.',
+        poop: 'Acidente na rua: uma poeirinha e fiapos angulares de mau cheiro.',
+        sleep: 'Sono na rua: Zs sobem devagar e param quando a pessoa acorda.',
+      };
+      const groups = {
+        work: [['harvest','Colheita','Lavoura concluída'],['baking','Fornada','Pães prontos'],['delivery','Frete','Entrega concluída'],['repair','Conserto','Pequeno reparo'],['gardening','Jardinagem','Canteiro pronto'],['laundry','Lavanderia','Roupa lavada'],['cleaning','Limpeza','Sujeira removida'],['recycling','Reciclagem','Pedra produzida'],['art','Arte','Obra instalada'],['research','Pesquisa','Relatório publicado']],
+        people: [['combat','Combate','Impacto do golpe'],['damage','Dano','Valor recebido'],['friendship','Amizade','Vínculo fortalecido'],['love','Amor','Interesse recíproco'],['poop','Cocô','Acidente na rua'],['sleep','Sono na rua','Zs sobre o abrigo']],
+        city: [['fireworks','Fogos','Vitória eleitoral'],['coins','Moedas','Venda no comércio'],['confetti','Confete','Obra concluída'],['streamers','Serpentinas','Empresa inaugurada'],['feast','Festim','Feira aberta'],['music','Notas musicais','Lazer na cidade']],
       };
       let seed = 40;
       let demoKind = null;
@@ -163,20 +218,62 @@
       let autoRemaining = 2;
       let autoEnabled = !options.has('manual');
       const kinds = Object.keys(spots);
+      let selectedGroup = 'work';
+      let paused = false;
+      let artVariant = 'painting';
+      function setPaused(value) {
+        paused = value;
+        document.querySelector('#pause').textContent = value ? 'Continuar' : 'Pausar';
+        document.querySelector('#pause').setAttribute('aria-pressed', String(value));
+      }
+      function setPeople(kind, all = false) {
+        people.visible = selectedGroup === 'people';
+        for (const actor of standing) actor.visible = all || kind !== 'sleep';
+        sleeper.visible = cardboard.visible = all || kind === 'sleep';
+      }
+      function selectGroup(group) {
+        selectedGroup = group;
+        const controls = document.querySelector('.effects');controls.replaceChildren();
+        for (const [index, [kind, title, subtitle]] of groups[group].entries()) {
+          const button = document.createElement('button');button.className = 'effect';button.type = 'button';button.dataset.kind = kind;
+          button.setAttribute('aria-pressed', 'false');
+          const number = document.createElement('span');number.className = 'number';number.textContent = String(index + 1).padStart(2, '0');
+          const name = document.createElement('strong');name.textContent = title;
+          const detail = document.createElement('small');detail.textContent = subtitle;
+          button.append(number, name, detail);
+          button.addEventListener('click', () => {autoEnabled = false;show(kind);});controls.append(button);
+        }
+        for (const button of document.querySelectorAll('[data-group]')) button.setAttribute('aria-pressed', String(button.dataset.group === group));
+        field.clear();setPeople(null);resize();
+      }
       function show(kind, clear = true) {
         if (clear) field.clear();
-        field.emit({kind, ...spots[kind], seed: ++seed});
+        const group = Object.keys(groups).find(key => groups[key].some(row => row[0] === kind));
+        if (group !== selectedGroup) selectGroup(group);
+        setPaused(false);setPeople(kind, !clear);
+        const color = kind === 'fireworks' ? parseInt(document.querySelector('#party-color').value.slice(1), 16) : undefined;
+        const milestone = document.querySelector('#milestone').checked && ['harvest','delivery','art'].includes(kind);
+        if (kind === 'art') artVariant = artVariant === 'painting' ? 'sculpture' : 'painting';
+        field.emit({kind, ...spots[kind], color, amount: 7.5, crop: 'laranja', variant: artVariant, milestone, citizenId: 1, seed: ++seed});
+        if (kind === 'combat') field.emit({kind: 'damage', ...spots[kind], amount: 7.5, seed: seed + 1});
         demoKind = kind;demoAt = 0;
         document.querySelector('#status').textContent = descriptions[kind];
         for (const button of document.querySelectorAll('[data-kind]')) button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
       }
-      for (const button of document.querySelectorAll('[data-kind]')) button.addEventListener('click', () => {
-        autoEnabled = false;show(button.dataset.kind);
+      for (const button of document.querySelectorAll('[data-group]')) button.addEventListener('click', () => {
+        autoEnabled = false;selectGroup(button.dataset.group);show(groups[selectedGroup][0][0]);
+      });
+      document.querySelector('#party-color').addEventListener('input', () => {
+        autoEnabled = false;show('fireworks');
+      });
+      document.querySelector('#pause').addEventListener('click', () => setPaused(!paused));
+      document.querySelector('#milestone').addEventListener('change', () => {
+        autoEnabled = false;show(['harvest','delivery','art'].includes(demoKind) ? demoKind : 'harvest');
       });
       document.querySelector('#show-all').addEventListener('click', () => {
         autoEnabled = false;field.clear();
-        for (const kind of kinds) show(kind, false);
-        document.querySelector('#status').textContent = 'Seis acontecimentos demonstrados juntos. No jogo, cada efeito acompanha seu evento.';
+        for (const [kind] of groups[selectedGroup]) show(kind, false);
+        document.querySelector('#status').textContent = 'Efeitos deste grupo juntos. No jogo, cada reação acompanha seu acontecimento.';
         for (const button of document.querySelectorAll('[data-kind]')) button.setAttribute('aria-pressed', 'true');
       });
       let night = false;
@@ -204,9 +301,10 @@
         camera.updateProjectionMatrix();
       }
       addEventListener('resize', resize);resize();
+      selectGroup(options.get('group') in groups ? options.get('group') : 'work');
       let previousTime;
       renderer.setAnimationLoop(time => {
-        const dt = previousTime == null ? 0 : Math.min(.05, Math.max(0, (time - previousTime) / 1000));previousTime = time;
+        const dt = previousTime == null || paused ? 0 : Math.min(.05, Math.max(0, (time - previousTime) / 1000));previousTime = time;
         if (autoEnabled) {
           autoRemaining -= dt;
           if (autoRemaining <= 0) {
@@ -216,7 +314,7 @@
           }
         }
         if (demoAt >= 0) demoAt += dt;
-        field.update(dt);renderer.render(scene, camera);
+        field.update(dt, camera);renderer.render(scene, camera);
       });
       document.querySelector('#status').textContent = 'Escolha um acontecimento. A demonstração começa em instantes.';
       document.body.dataset.ready = 'true';

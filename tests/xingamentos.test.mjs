@@ -284,3 +284,106 @@ test('metaphorical nouns retain their grammatical gender in every address model'
   assert.equal(comEntradaEscolhida('fantoche', {alvo: 'Fulana', genero: 'f'}).texto, 'Fulana é um fantoche');
   assert.equal(comEntradaEscolhida('chupim', {alvo: 'Fulana', genero: 'f', modelo: 'possessivo'}).texto, 'Fulana, seu chupim');
 });
+
+const randomDePixo = seed => () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+  return seed / 2 ** 32;
+};
+
+test('graffiti register curates wording independently of uppercase', () => {
+  const opcoes = {alvo: 'Ana Silva', genero: 'f', registro: 'pixo', intensidade: 1};
+  for (let seed = 1; seed <= 240; seed++) {
+    const inicial = Math.imul(seed, 0x9e3779b1) >>> 0;
+    const texto = gerarXingamento({...opcoes, random: randomDePixo(inicial)});
+    assert.equal(gerarXingamento({...opcoes, pixacao: true, random: randomDePixo(inicial)}), texto.toLocaleUpperCase('pt-BR'));
+    assert.equal(gerarXingamento({...opcoes, random: randomDePixo(inicial)}), texto);
+    assert(texto.includes('Ana Silva'), texto);
+    assert(!/do caralho|do cacete|pra caralho|no cu|que pariu|meia-tigela|quinta categoria/u.test(texto), texto);
+    assert(!/comunista|fascista|neoliberal|reacionári|burocrata|tecnocrata|corno|broxa|punheteir/u.test(texto), texto);
+    assert(!/undefined|null|\s{2}|[;,]\s*$/u.test(texto), texto);
+    assert(texto.length <= 180, texto);
+  }
+});
+
+test('graffiti corruption vocabulary and follow-ups describe the same accusation', () => {
+  const permitidos = new Set(['ladrão', 'corrupto', 'desonesto', 'trambiqueiro']);
+  const vistos = new Set(), modelos = new Set(), textos = new Set();
+  for (let seed = 1; seed <= 800; seed++) {
+    const resultado = gerarXingamentoDetalhado({
+      alvo: 'Fulano', registro: 'pixo', contexto: 'corrupcao', detalhe: 1,
+      random: randomDePixo(Math.imul(seed, 0x9e3779b1) >>> 0),
+    });
+    assert(permitidos.has(resultado.insulto), resultado.texto);
+    assert(/dinheiro do povo|enche o bolso|dinheiro público/u.test(resultado.texto), resultado.texto);
+    assert(!/eleição|confusão|sujeira|covarde|preguiçoso|comunista|fascista/u.test(resultado.texto), resultado.texto);
+    vistos.add(resultado.insulto); modelos.add(resultado.modelo); textos.add(resultado.texto);
+  }
+  assert.equal(vistos.size, permitidos.size);
+  assert(modelos.size >= 5, [...modelos].join(', '));
+  assert(textos.size >= 120, textos.size);
+});
+
+test('generic graffiti dishonesty never implies misuse of public money', () => {
+  const esperados = new Set(['ladrão', 'corrupto', 'desonesto', 'trambiqueiro']);
+  const vistos = new Set();
+  for (let indice = 0; indice < 400; indice++) {
+    let primeiro = true;
+    const resultado = gerarXingamentoDetalhado({
+      alvo: 'Dono do prédio', registro: 'pixo', modelo: 'e', detalhe: 3, intensidade: 0,
+      random: () => { if (!primeiro) return 0; primeiro = false; return (indice + .5) / 400; },
+    });
+    if (!esperados.has(resultado.insulto)) continue;
+    vistos.add(resultado.insulto);
+    assert(resultado.texto.includes('; '), resultado.texto);
+    assert(!/dinheiro público|dinheiro do povo|enche o bolso|abandona o bairro/u.test(resultado.texto), resultado.texto);
+    assert(/passa os outros para trás|engana quem confia|levar vantagem/u.test(resultado.texto), resultado.texto);
+  }
+  assert.deepEqual(vistos, esperados);
+});
+
+test('graffiti hostility does not invent crimes or political positions', () => {
+  const palavras = new Set();
+  for (let seed = 1; seed <= 800; seed++) {
+    const resultado = gerarXingamentoDetalhado({
+      alvo: 'Ana', genero: 'f', registro: 'pixo', contexto: 'hostilidade', detalhe: 1,
+      random: randomDePixo(Math.imul(seed, 0x85ebca6b) >>> 0),
+    });
+    assert(!/ladr|corrupt|dinheiro público|dinheiro do povo|milician|assassin|criminos|vigarist|eleição|comunista|fascista/u.test(resultado.texto), resultado.texto);
+    palavras.add(resultado.insulto);
+    if (['lixo', 'verme', 'filha da puta'].includes(resultado.insulto)) {
+      assert.equal(resultado.intensificador, null, resultado.texto);
+      assert(!/lixo e|verme e|escória e/u.test(resultado.texto), resultado.texto);
+    }
+  }
+  assert(palavras.size >= 20, [...palavras].join(', '));
+});
+
+test('graffiti explicit models preserve gender and interrogative uncertainty', () => {
+  assert.equal(gerarXingamento({
+    alvo: 'Ana', genero: 'f', registro: 'pixo', contexto: 'corrupcao', modelo: 'e', intensidade: 0, random: zero,
+  }), 'Ana é uma ladra');
+  const rumor = gerarXingamento({
+    alvo: 'Ana', genero: 'f', registro: 'pixo', contexto: 'corrupcao', modelo: 'interrogacao', detalhe: 3, intensidade: 0, random: zero,
+  });
+  assert.equal(rumor, 'Ana, ladra?');
+  for (const modelo of MODELOS) {
+    const resultado = gerarXingamentoDetalhado({
+      alvo: 'Ana', genero: 'f', registro: 'pixo', contexto: 'corrupcao', modelo, intensidade: 0, random: zero,
+    });
+    assert.equal(resultado.modelo, modelo);
+    assert(resultado.texto.includes('Ana'), resultado.texto);
+    assert(!/ladrão|corrupto|desonesto|trambiqueiro/u.test(resultado.texto), resultado.texto);
+  }
+});
+
+test('graffiti register rejects unknown context and honors explicit repertoire filters', () => {
+  assert.throws(() => gerarXingamento({registro: 'outro'}), /registro de xingamento desconhecido/u);
+  assert.throws(() => gerarXingamento({registro: 'pixo', contexto: 'outro'}), /contexto de xingamento desconhecido/u);
+  assert.throws(() => gerarXingamento({registro: 'pixo', contexto: 'corrupcao', tipo: 'covardia'}), /sem entradas no contexto/u);
+  for (const tipo of new Set(XINGAMENTOS.flatMap(item => item.tipos))) {
+    const resultado = gerarXingamentoDetalhado({registro: 'pixo', tipo, modelo: 'e', intensidade: 0, random: zero});
+    assert(XINGAMENTOS.some(item => item.tipos.includes(tipo) && item.m === resultado.insulto), `${tipo}: ${resultado.texto}`);
+  }
+  const legado = gerarXingamento({alvo: 'Fulano', registro: 'conversa', pixacao: true, tipo: 'conduta', modelo: 'e', intensidade: 1, random: zero});
+  assert.equal(legado, 'FULANO É UM LADRÃO DO CARALHO');
+});

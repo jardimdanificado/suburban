@@ -121,6 +121,7 @@ export class CitySanitation {
     // Enforce its staff-only rule here as well as migrating its facility data.
     if(b.type==='jail'&&c.custody?.jailId===b.id)return b.active;
     if(b.type==='townhall')return b.active&&c.jobId===b.id;
+    if(b.type==='school'&&b.active&&c.education?.schoolId===b.id&&this.city.society.age(c)>=6&&!this.city.society.isAdult(c))return true;
     if (f.access === 'public' || f.access === 'paid') return f.price <= (this.city.accounts.get(this.city.payerFor(c))?.balance || 0);
     if (f.access === 'employees') return b.active && (c.jobId === b.id || c.id === b.ownerId);
     if(c.homeId&&(f.homeId===c.homeId||f.homeIds?.includes(c.homeId)))return true;

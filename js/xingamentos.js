@@ -343,6 +343,89 @@ const CONTEXTO_PADRAO = Object.freeze({predicados: Object.freeze([
 const CONTEXTO_POR_ID = new Map(CONTEXTOS.flatMap(item => item.ids.map(id => [id, item])));
 const contextoDaEntrada = item => CONTEXTO_POR_ID.get(item.id) || CONTEXTO_PADRAO;
 
+// No muro, o nome da conduta precisa funcionar sozinho e a continuação deve
+// explicar exatamente essa acusação. Termos ideológicos, profissões e ofensas
+// vagas do catálogo continuam disponíveis para conversa, sem entrar no pixo.
+const CONTEXTOS_PIXO = Object.freeze([
+  contexto('ladrao corrupto desonesto trambiqueiro', [
+    'passa os outros para trás', 'engana quem confia', 'só pensa em levar vantagem',
+  ]),
+  contexto('bandido criminoso miliciano pistoleiro', [
+    'espalha medo por onde passa', 'ameaça quem discorda', 'só sabe intimidar',
+  ]),
+  contexto('mentiroso falso hipocrita cinico cara-de-pau', [
+    'mente até quando não precisa', 'fala uma coisa e faz outra', 'nega até o que acabou de dizer',
+  ]),
+  contexto('safado canalha pilantra sem-vergonha sem-carater', [
+    'não respeita ninguém', 'passa por cima dos outros', 'não tem vergonha do que faz',
+  ]),
+  contexto('vigarista trapaceiro embusteiro enganador charlatao', [
+    'engana quem confia', 'vive de trambique', 'passa os outros para trás',
+  ]),
+  contexto('vendido lacaio fantoche marionete', [
+    'só defende quem paga', 'faz tudo que mandam', 'troca de lado por conveniência',
+  ]),
+  contexto('traidor oportunista', [
+    'abandona os outros quando mais precisam', 'troca os aliados pela própria vantagem', 'só aparece quando precisa',
+  ]),
+  contexto('parasita sanguessuga explorador', [
+    'vive às custas dos outros', 'tira de quem já tem pouco', 'só pensa em ganhar em cima dos outros',
+  ]),
+  contexto('encostado preguicoso', [
+    'deixa o trabalho para os outros', 'some na hora de ajudar', 'só aparece quando está tudo pronto',
+  ]),
+  contexto('incompetente irresponsavel trapalhao', [
+    'promete e não entrega', 'deixa tudo pela metade', 'faz besteira e joga a culpa nos outros',
+  ]),
+  contexto('ditador tirano autoritario opressor', [
+    'tenta calar quem discorda', 'não aceita ser contrariado', 'acha que manda em todo mundo',
+  ]),
+  contexto('demagogo', [
+    'só aparece na eleição', 'fala bonito e foge da cobrança', 'promete o que não vai cumprir',
+  ]),
+  contexto('covarde frouxo bundao', [
+    'se esconde na hora de assumir', 'foge quando a coisa aperta', 'joga a culpa nos outros',
+  ]),
+  contexto('idiota babaca imbecil palhaco', [
+    'fala sem pensar', 'faz confusão com tudo', 'não entende nem o que diz',
+  ]),
+  contexto('burro tapado ignorante', [
+    'fala do que não entende', 'não sabe nem do que está falando', 'faz confusão com tudo',
+  ]),
+  contexto('arrogante prepotente', [
+    'se acha dono da razão', 'não deixa ninguém falar', 'se acha melhor que todo mundo',
+  ]),
+  contexto('folgado abusado sem-nocao grosseiro', [
+    'não respeita o espaço dos outros', 'arruma confusão por nada', 'não sabe a hora de parar',
+  ]),
+  contexto('porco porcalhao imundo nojento', [
+    'deixa sujeira por onde passa', 'não limpa nem o que suja', 'não cuida nem do próprio canto',
+  ]),
+  contexto('lixo verme escoria', [
+    'trata os outros como se não fossem nada', 'não tem consideração por ninguém', 'só trata os outros com desprezo',
+  ]),
+  contexto('escroto cuzao sacana filho-da-puta', [
+    'não respeita ninguém', 'só abre a boca para provocar', 'passa por cima dos outros',
+  ]),
+]);
+const CONTEXTO_PIXO_POR_ID = new Map(CONTEXTOS_PIXO.flatMap(item => item.ids.map(id => [id, item])));
+// Apropriação de recursos públicos só entra quando o chamador identifica
+// corrupção; a mesma ofensa pode mirar uma pessoa sem vínculo com a prefeitura.
+const PREDICADOS_CORRUPCAO_PIXO = Object.freeze([
+  'mete a mão no dinheiro do povo', 'enche o bolso e abandona o bairro', 'trata o dinheiro público como se fosse seu',
+]);
+const MOTIVOS_PIXO = Object.freeze({
+  corrupcao: new Set(CONTEXTOS_PIXO[0].ids),
+  hostilidade: new Set('safado canalha pilantra sem-vergonha sem-carater cinico cara-de-pau idiota babaca imbecil palhaco arrogante prepotente folgado abusado sem-nocao grosseiro escroto cuzao sacana filho-da-puta lixo verme'.split(' ')),
+});
+// A repetição dá mais peso às inscrições curtas. Listas longas de sinônimos e
+// reações de conversa permanecem acessíveis quando o modelo é pedido.
+const MODELOS_PIXO = Object.freeze([
+  'manchete', 'manchete', 'fora', 'fora', 'possessivo', 'seco', 'predicado', 'duplo',
+]);
+const SUFIXOS_PIXO = Object.freeze(['de merda', 'dos infernos', 'da desgraça']);
+const SEM_SUFIXO_PIXO = new Set(['lixo', 'verme', 'escoria', 'filho-da-puta']);
+
 // Fragmentos como “no cu” e “que pariu” precisam de outra construção verbal.
 // O catálogo público fica disponível, mas não entra como sufixo automático.
 const SUFIXOS_NOMINAIS = Object.freeze(INTENSIFICADORES.filter(item =>
@@ -371,7 +454,7 @@ export function limitarXingamento(texto, limite = 180) {
 
 // Monta o texto a partir de uma lista já filtrada. Ofensas de categoria
 // preconceituosa preservam os modelos e a ordem de sorteio do cadastro manual.
-function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio, limite, pixacao, detalhe = 0, categoriaTipo = null}) {
+function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio, limite, pixacao, detalhe = 0, categoriaTipo = null, registroPixo = false, contextoPixo = null}) {
   const entradaEscolhida = escolhe(entradas, sorteio);
   const insulto = feminino ? entradaEscolhida.f : entradaEscolhida.m;
   const generoArtigo = entradaEscolhida.generoFixo || (feminino ? 'f' : 'm');
@@ -381,13 +464,16 @@ function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio,
   const podeIntensificar = escolhido !== 'predicado' && sorteio() < chance;
   const intensificadorPreconceito = categoriaTipo && podeIntensificar ? escolhe(INTENSIFICADORES, sorteio) : '';
   let entradaIntensificada = entradaEscolhida;
-  const contextoEscolhido = contextoDaEntrada(entradaEscolhida);
-  const predicados = categoriaTipo ? PREDICADOS : contextoEscolhido.predicados;
+  const contextoEscolhido = registroPixo ? CONTEXTO_PIXO_POR_ID.get(entradaEscolhida.id) : contextoDaEntrada(entradaEscolhida);
+  const predicados = categoriaTipo ? PREDICADOS
+    : contextoPixo === 'corrupcao' ? PREDICADOS_CORRUPCAO_PIXO : contextoEscolhido.predicados;
 
   let adicionais = [];
   if (escolhido === 'duplo' || escolhido === 'triplo') {
     const outras = entradas.filter(item => item.id !== entradaEscolhida.id
-      && (categoriaTipo || (contextoEscolhido !== CONTEXTO_PADRAO && contextoDaEntrada(item) === contextoEscolhido)));
+      && (!registroPixo || !SEM_SUFIXO_PIXO.has(entradaEscolhida.id))
+      && (categoriaTipo || (contextoEscolhido !== CONTEXTO_PADRAO
+        && (registroPixo ? CONTEXTO_PIXO_POR_ID.get(item.id) : contextoDaEntrada(item)) === contextoEscolhido)));
     const quantos = escolhido === 'triplo' ? 2 : 1;
     while (adicionais.length < quantos && outras.length) {
       const [escolhida] = outras.splice(Math.min(outras.length - 1, Math.floor(sorteio() * outras.length)), 1);
@@ -399,9 +485,11 @@ function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio,
     }
   }
 
-  const modificadores = modificadoresDaEntrada(entradaIntensificada);
+  const modificadores = registroPixo
+    ? (SEM_SUFIXO_PIXO.has(entradaIntensificada.id) ? [] : SUFIXOS_PIXO)
+    : modificadoresDaEntrada(entradaIntensificada);
   const intensificador = categoriaTipo ? intensificadorPreconceito
-    : podeIntensificar ? escolhe(modificadores, sorteio) : '';
+    : podeIntensificar && modificadores.length ? escolhe(modificadores, sorteio) : '';
   const sufixo = intensificador ? ` ${intensificador}` : '';
 
   let texto;
@@ -410,13 +498,13 @@ function montarXingamento({nome, feminino, entradas, escolhido, chance, sorteio,
       texto = `${nome} é ${artigo} ${insulto}${sufixo}`;
       break;
     case 'possessivo':
-      texto = `${nome}, ${possessivo} ${insulto}${sufixo}`;
+      texto = `${nome}, ${possessivo} ${insulto}${sufixo}${registroPixo ? '!' : ''}`;
       break;
     case 'seco':
-      texto = `${nome} ${insulto}${sufixo}`;
+      texto = registroPixo ? `${nome}, ${insulto}${sufixo}!` : `${nome} ${insulto}${sufixo}`;
       break;
     case 'fora':
-      texto = `FORA, ${nome} ${insulto}${sufixo}`;
+      texto = registroPixo ? `FORA, ${nome}, ${insulto}${sufixo}!` : `FORA, ${nome} ${insulto}${sufixo}`;
       break;
     case 'abaixo':
       texto = `ABAIXO ${nome}, ${insulto}${sufixo}`;
@@ -504,14 +592,28 @@ export function gerarXingamentoDetalhado({
   intensidade = 0.35,
   random = Math.random,
   pixacao = false,
+  registro = null,
+  contexto = null,
   modelo = null,
   limite = 180,
   detalhe = 0,
 } = {}) {
-  const entradas = tipo
+  let entradas = tipo
     ? XINGAMENTOS.filter(item => item.tipos.includes(tipo))
     : XINGAMENTOS;
   if (!entradas.length) throw new RangeError(`tipo de xingamento desconhecido: ${tipo}`);
+  if (registro != null && !['conversa', 'pixo'].includes(registro)) {
+    throw new RangeError(`registro de xingamento desconhecido: ${registro}`);
+  }
+  if (contexto != null && !Object.hasOwn(MOTIVOS_PIXO, contexto)) {
+    throw new RangeError(`contexto de xingamento desconhecido: ${contexto}`);
+  }
+  const registroPixo = registro === 'pixo' || (registro == null && pixacao) || contexto != null;
+  if (registroPixo) {
+    entradas = entradas.filter(item => CONTEXTO_PIXO_POR_ID.has(item.id)
+      && (contexto == null || MOTIVOS_PIXO[contexto].has(item.id)));
+    if (!entradas.length) throw new RangeError(`tipo de xingamento sem entradas no contexto: ${tipo} / ${contexto ?? 'pixo'}`);
+  }
 
   const modeloPedido = modelo == null ? null : String(modelo);
   if (modeloPedido && !MODELOS.includes(modeloPedido)) {
@@ -526,12 +628,14 @@ export function gerarXingamentoDetalhado({
     nome,
     feminino,
     entradas,
-    escolhido: modeloPedido || escolhe(pixacao ? MODELOS : MODELOS_CONVERSA, sorteio),
+    escolhido: modeloPedido || escolhe(registroPixo ? MODELOS_PIXO : MODELOS_CONVERSA, sorteio),
     chance,
     sorteio,
     limite,
     pixacao,
     detalhe,
+    registroPixo,
+    contextoPixo: contexto,
   });
 }
 

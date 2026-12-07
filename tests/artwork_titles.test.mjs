@@ -1,12 +1,69 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gerarTituloTematico} from '../js/vocabulario.js';
+import {gerarTituloArte} from '../js/gerador_titulos_arte.js';
+import {CityGigs} from '../js/city_gigs.js';
 import {setup} from './helpers/city.mjs';
+
+const seeded = initial => {
+ let seed=initial;
+ return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+};
+const sequence = values => {
+ let index=0;
+ return ()=>values[index++]??0;
+};
 
 test('art titles are compact vocabulary words rather than generated sentence frames',()=>{
  let seed=71;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},titles=Array.from({length:40},()=>gerarTituloTematico('arte',{random}));
  assert(titles.every(title=>title.length>0&&!/[.!?;,]/u.test(title)));
  assert(new Set(titles).size>20);
+});
+
+test('expanded art imagery stays compact, varied and deterministic through the public API',()=>{
+ const random=seeded(71),titles=Array.from({length:5000},()=>gerarTituloTematico('arte',{random}));
+ assert(new Set(titles).size>2000);
+ assert(titles.every(title=>title.length>0&&title.length<=64&&!/[.!?;,]|undefined|\s{2}/u.test(title)));
+ assert(titles.some(title=>title.includes(' · ')));
+ assert(titles.some(title=>title.includes('à beira do rio')));
+ assert(titles.some(title=>title.includes('entre as mãos')));
+ assert(titles.some(title=>title.includes('entre vizinhos')));
+ const publicRandom=seeded(98),sharedRandom=seeded(98);
+ for(let i=0;i<100;i++)assert.equal(gerarTituloTematico('arte',{random:publicRandom}),gerarTituloArte({random:sharedRandom}));
+ assert.throws(()=>gerarTituloArte({random:4}),TypeError);
+});
+
+test('art qualities agree with their image and pairs never repeat the same image',()=>{
+ for(const [values,expected] of [
+  [[0,3/24,.3,0],'Canoa serena'],
+  [[0,6/24,.3,0],'Rio sereno'],
+  [[1/9,0,.3,0],'Janela aberta'],
+  [[1/9,1/17,.3,0],'Muro aberto'],
+  [[5/9,0,.3,4/6],'Memória guardada'],
+  [[5/9,11/17,.3,4/6],'Segredo guardado'],
+ ])assert.equal(gerarTituloArte({random:sequence(values)}),expected);
+ for(const value of [0,.3,.5,.85,.99,1]){
+  const title=gerarTituloArte({random:()=>value});
+  assert(title.length>0&&!title.includes('undefined'),title);
+  if(title.includes(' · ')){
+   const [first,second]=title.split(' · ');
+   assert.notEqual(first,second,title);
+  }
+ }
+});
+
+test('spontaneous art uses the same expanded generator as the editor',()=>{
+ const artist={id:1,entity:{properties:{name:'Artista'}},skills:{artistic:100},needs:{energy:100,health:100}};
+ const titleRandom=seeded(214);let ranking=true,created=null;
+ const city={minute:120,hour:10,citizens:[artist],random:()=>ranking?(ranking=false,.01):titleRandom(),
+  history:{entries:[]},society:{isAdult:()=>true},urgentNeed:()=>false,log:()=>{},
+  justice:{art:[],labelArt:()=> 'Obra',createArtwork:options=>(created={...options,entity:{destroyed:false}})},
+ };
+ const gigs=new CityGigs(city);gigs.sidewalkArtworkPoint=()=>({x:8,y:8});
+ const piece=gigs.postSpontaneousArtwork();
+ assert(piece&&created);
+ assert.equal(piece.message,gerarTituloTematico('arte',{random:seeded(214)}));
+ assert.equal(piece.creatorId,artist.id);
 });
 
 test('legacy spontaneous flag slogans are replaced while authored artwork stays intact',()=>{

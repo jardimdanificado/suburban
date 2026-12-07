@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {graffitiMessage} from '../js/city_graffiti_text.js';
+import {graffitiContent, graffitiMessage} from '../js/city_graffiti_text.js';
 import {gerarFraseTematica} from '../js/gerador_frases.js';
 
 function seeded(seed){let state=seed>>>0;return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};}
@@ -58,16 +58,47 @@ test('political graffiti includes the author party and its actual number',()=>{
 
 test('known proven corruption produces named accusations with the target party number',()=>{
  const {city,c}=politicalFixture({kind:'proven-scandal',candidateId:9,partyId:2,caseId:7});
- const message=graffitiMessage(city,c);assert.match(message,/Prefeito Fulano: ladrão · PCC 45$/);
+ const message=graffitiMessage(city,c);assert.match(message,/Prefeito Fulano/);assert.match(message,/ladrão|corrupto|desonesto|trambiqueiro/);assert.match(message,/ · PCC 45$/);
  assert(message.length<=180);
 });
 
 test('heard corruption rumors stay accusations rather than magically becoming known proof',()=>{
  const {city,c}=politicalFixture({kind:'corruption-rumor',candidateId:9,partyId:2,caseId:7});
- assert.match(graffitiMessage(city,c),/Fulano: ladrão\?/);
+ const message=graffitiMessage(city,c);assert.match(message,/Prefeito Fulano, (?:ladrão|corrupto|desonesto|trambiqueiro)\? · PCC 45$/);
 });
 
 test('negative political memories can produce directed insults without alleging theft',()=>{
  const {city,c}=politicalFixture({kind:'policy-reaction',candidateId:9,effect:-10});
- const message=graffitiMessage(city,c);assert.match(message,/Fulano: safado/);assert.doesNotMatch(message,/ladrão|corrupto/);
+ const message=graffitiMessage(city,c);assert.match(message,/Prefeito Fulano/);assert.doesNotMatch(message,/ladrão|corrupto|roub|verba/);
+});
+
+test('political wall text stays on its target and preserves the scandal metadata',()=>{
+ for(let seed=0;seed<120;seed++){
+  const {city,c}=politicalFixture({kind:'proven-scandal',candidateId:9,partyId:2,caseId:7});
+  const random=seeded(seed);city.random=()=>random()*.64;
+  const content=graffitiContent(city,c,{support:supportDe(7,9)});
+  assert.equal(content.subjectId,9);assert.equal(content.partyId,2);assert.equal(content.corruptionCaseId,7);
+  assert.equal(content.politicalKind,'corruption');assert.match(content.message,/Prefeito Fulano/);
+  assert.match(content.message,/ · PCC 45$/);assert(content.message.length<=486);
+  assert.doesNotMatch(content.message,/prefeitura|cozinheir|agricultor|assembleia|calçada|plantio/iu,'no unrelated thematic sentence before the accusation');
+ }
+});
+
+test('rumors stay questions on large walls and never acquire asserted continuations',()=>{
+ for(let seed=0;seed<80;seed++){
+  const {city,c}=politicalFixture({kind:'corruption-rumor',candidateId:9,partyId:2,caseId:7});
+  const random=seeded(seed);city.random=()=>random()*.64;
+  const content=graffitiContent(city,c,{support:supportDe(7,9)});
+  assert.equal(content.politicalKind,'corruption-rumor');assert.equal(content.corruptionCaseId,7);
+  assert.match(content.message,/^Prefeito Fulano, [^?;!.]+\? · PCC 45$/);
+ }
+});
+
+test('political graffiti respects the target gender and keeps party identification within its limit',()=>{
+ const {city,c}=politicalFixture({kind:'proven-scandal',candidateId:9,partyId:2,caseId:7});
+ const target=city.society.citizen(9);target.gender='f';target.entity.properties.name='Prefeita '+ 'Ana'.repeat(24);
+ const content=graffitiContent(city,c,{pixacao:true});
+ assert.equal(content.message,content.message.toLocaleUpperCase('pt-BR'));
+ assert.match(content.message,/PREFEITA ANA/);assert.match(content.message,/LADRA|CORRUPTA|DESONESTA|TRAMBIQUEIRA/);
+ assert.match(content.message,/ · PCC 45$/);assert(content.message.length<=180);
 });

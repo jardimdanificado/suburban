@@ -3,13 +3,8 @@
 // arquivo guarda só a estrutura gramatical (tempo, voz, conectores, adjuntos).
 import { conjugarVerbo } from './vocabulario.js';
 import { construirCenasSemanticas } from './cenas_semanticas.js';
-
-const TEMAS = [
-  'politica', 'cidade', 'trabalho', 'economia', 'moradia', 'familia',
-  'alimentacao', 'saude', 'mobilidade', 'educacao_cultura',
-  'seguranca_justica', 'meio_ambiente', 'substancias', 'moda',
-  'esportes_lazer', 'cotidiano',
-];
+import { gerarTituloArte } from './gerador_titulos_arte.js';
+export { gerarSloganPartidario } from './gerador_slogans_politicos.js';
 
 const ALIASES = new Map(Object.entries({
   arte: 'educacao_cultura',
@@ -161,88 +156,6 @@ const DIZER = {
 const ADJUNTO_FRONTAVEL = /^(?:em|no|na|nos|nas|ao|aos|à|às|pelo|pela|pelos|pelas|com|sem|sob|entre|durante|desde|após|antes|até)\b/iu;
 const ADJUNTO_INVERSIVEL = /^(?:em|no|na|nos|nas)\b/iu;
 
-
-const SLOGANS = {
-  politica: [
-    'Mais voz para o bairro.', 'Orçamento claro, cidade justa.',
-    'Participação popular de verdade.', 'Promessa cumprida se constrói com trabalho.',
-  ],
-  cidade: [
-    'Cidade boa é cidade cuidada.', 'Praça viva, bairro forte.',
-    'Iluminação e calçada para todos.', 'Obras que chegam a quem precisa.',
-  ],
-  trabalho: [
-    'Emprego digno muda a vida.', 'Salário justo, trabalho seguro.',
-    'Qualificação para o futuro.', 'Nenhum trabalhador fica para trás.',
-  ],
-  economia: [
-    'Contas claras, futuro possível.', 'Crédito para quem produz.',
-    'Preço justo no mercado do bairro.', 'Renda que circula na comunidade.',
-  ],
-  moradia: [
-    'Moradia digna é direito.', 'Casa popular com saneamento.',
-    'Aluguel justo, família segura.', 'Regularização para quem mora.',
-  ],
-  familia: [
-    'Família forte, bairro melhor.', 'Cuidado que começa em casa.',
-    'Criança protegida, futuro garantido.', 'Tempo junto faz diferença.',
-  ],
-  alimentacao: [
-    'Comida boa na mesa de todos.', 'Feira local, alimento fresco.',
-    'Ninguém deve passar fome.', 'Da horta para o prato.',
-  ],
-  saude: [
-    'Saúde perto de casa.', 'Posto aberto, atendimento humano.',
-    'Vacinar é cuidar.', 'Mais médicos, menos fila.',
-  ],
-  mobilidade: [
-    'Ônibus que respeita o passageiro.', 'Calçada segura para todos.',
-    'Bicicleta com espaço na cidade.', 'Trânsito que funciona.',
-  ],
-  educacao_cultura: [
-    'Escola pública de qualidade.', 'Cultura no bairro, livro na mão.',
-    'Professor valorizado, aluno presente.', 'Arte que abre caminhos.',
-  ],
-  seguranca_justica: [
-    'Segurança com respeito.', 'Justiça que chega ao bairro.',
-    'Prevenção antes da violência.', 'Direito para quem mais precisa.',
-  ],
-  meio_ambiente: [
-    'Cidade limpa, água viva.', 'Árvore plantada, sombra garantida.',
-    'Reciclar começa em casa.', 'Rio limpo é compromisso.',
-  ],
-  substancias: [
-    'Cuidado em vez de julgamento.', 'Prevenção salva vidas.',
-    'Acolhimento para quem precisa.', 'Bebida com responsabilidade.',
-  ],
-  moda: [
-    'Moda local, talento daqui.', 'Roupa boa dura mais.',
-    'Costura que gera renda.', 'Estilo com consciência.',
-  ],
-  esportes_lazer: [
-    'Esporte para todas as idades.', 'Praça cheia, cidade viva.',
-    'Lazer perto de casa.', 'Jogo limpo, time unido.',
-  ],
-  cotidiano: [
-    'O bairro funciona quando todos participam.', 'Vizinhança que se ajuda.',
-    'Pequenos gestos mudam a rua.', 'Cidade boa é feita no dia a dia.',
-  ],
-};
-
-const TITULOS = [
-  'Praça', 'Janela', 'Muro', 'Céu', 'Mar', 'Sombra', 'Luz', 'Silêncio',
-  'Tempo', 'Cidade', 'Bairro', 'Noite', 'Manhã', 'Cor', 'Linha', 'Pedra',
-  'Água', 'Terra', 'Vento', 'Flor', 'Rosto', 'Gesto', 'Memória', 'Desejo',
-  'Horizonte', 'Caminho', 'Encontro', 'Ruído', 'Espelho', 'Raiz', 'Ponte',
-  'Quintal', 'Telhado', 'Esquina', 'Feira', 'Rua', 'Voz', 'Sinal', 'Passagem',
-  'Árvore', 'Areia', 'Chuva', 'Fogo', 'Sombra', 'Poeira', 'Fresta', 'Varanda',
-];
-
-const MODIFICADORES = [
-  'sem nome', 'de concreto', 'ao amanhecer', 'sob a chuva', 'em movimento',
-  'da periferia', 'azul', 'possível', 'interior', 'na janela', 'depois da feira',
-  'antes da noite', 'entre muros', 'sobre telhas', 'de terra e vento',
-];
 
 function temasResolvidos(tema) {
   const brutos = Array.isArray(tema) ? tema : [tema || 'cotidiano'];
@@ -600,24 +513,8 @@ export function gerarFraseTematica(tema, { random = Math.random, complexidade = 
 }
 
 export function gerarTituloTematico(tema = 'arte', { random = Math.random } = {}) {
-  if (typeof random !== 'function') throw new TypeError('random precisa ser uma função');
   temasResolvidos(tema);
-  const primeiro = escolhe(TITULOS, random);
-  const rolagem = random();
-  if (rolagem < 0.24) return primeiro;
-  if (rolagem < 0.58) return `${primeiro} ${escolhe(MODIFICADORES, random)}`;
-  if (rolagem < 0.82) {
-    let segundo = escolhe(TITULOS, random);
-    if (segundo === primeiro) segundo = escolhe(TITULOS, random);
-    return `${primeiro} · ${segundo}`;
-  }
-  return `${primeiro} ${escolhe(MODIFICADORES, random)}`;
-}
-
-export function gerarSloganPartidario({ random = Math.random } = {}) {
-  if (typeof random !== 'function') throw new TypeError('random precisa ser uma função');
-  const tema = escolhe(TEMAS, random);
-  return escolhe(SLOGANS[tema], random);
+  return gerarTituloArte({random});
 }
 
 export function gerarDialogoTematico(tema, {

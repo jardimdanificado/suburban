@@ -5,6 +5,7 @@ import {planPropertyFlags,maintainPropertyFlags} from './city_campaign_property.
 import {advertisementSurfaces,advertisementSurfaceExists,advertisementSurfaceAvailable} from './city_advertising_surfaces.js';
 import {wallPosterSupport} from './city_wall_posters.js';
 import {initializeBodyMetrics} from './city_body_metrics.js';
+import {campaignPortraitPose} from './city_campaign_pose.js';
 const blocked=new Set(['vote','research','interview','council-session','care','caregiving','food','provisions','water','health','energy','toilet','workmeal','construction','work','manage']);
 const live=c=>!!c?.entity&&!c.entity.destroyed;
 function candidateAppearanceSnapshot(candidate,seed){
@@ -115,6 +116,7 @@ export class CityCampaignMaterials {
     if((c.campaignInventory[m.good]||0)<m.quantity){this.release(c,'Material não está com o instalador');return;}c.campaignInventory[m.good]-=m.quantity;this.consumeMaterial(m);
     const d={id:m.id,kind:m.kind,rotation:['banner','poster'].includes(m.kind)?(m.destination.rotation??0):(building?.rotation??0),height:['banner','poster'].includes(m.kind)?undefined:null,support:m.destination.support||null,buildingId:building?.id??null,partyId:party.id,partyNumber:party.number,candidateId:n.citizenId,candidateName:n.name,candidateSkinColor:candidate.skinColor,candidateClothingColor:candidate.wardrobe?.[candidate.wearingIndex]?.color,slogan:n.slogan||null,partyName:party.name,flag:party.flag,color:party.flag.background,electionId:e.id,until:e.voteAt+1440,installedAt:city.minute,missionId:m.id};
     d.candidateAppearance=candidateAppearanceSnapshot(candidate,city.initialSeed??0);
+    d.candidatePose={...campaignPortraitPose(d)};
     const point=m.kind==='poster'?d.support.position:m.destination;
     d.entity=city.createEntity({x:point.x,y:point.y,properties:{name:`${n.name} · ${party.number}`,campaignDecoration:d,render:{size:1,color:parseInt(d.color.slice(1),16)}}});this.decorations.push(d);city.justice?.registerCampaignDecoration(d,c.id);if(m.kind==='paint'){building.campaignPaint=d;building.geometryRevision=(building.geometryRevision||0)+1;}
     city.politics.campaigns.event(e,`${c.entity.properties.name} concluiu propaganda de ${n.name}, número ${party.number}.`,'campaign-installation',[n.citizenId,c.id],{missionId:m.id,buildingId:building?.id,x:d.entity.x,y:d.entity.y,good:m.good,quantity:m.quantity});m.status='completed';c.campaign=null;c.task=null;c.action='Serviço de campanha concluído';

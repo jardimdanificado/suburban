@@ -1,14 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 import {bodyFatAmount} from '../js/city_body_metrics.js';
 import {createCampaignPortraitModel,campaignPortrait} from '../js/city_campaign_portraits.js';
+import {CAMPAIGN_PORTRAIT_POSES,campaignPortraitPose} from '../js/city_campaign_pose.js';
+import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,splitGarmentSurface} from '../js/city_citizen_models.js';
 
 class Vector {
   constructor(...values){this.set(...values);}
   set(x=0,y=0,z=0,w=0){Object.assign(this,{x,y,z,w});return this;}
+  normalize(){const length=Math.hypot(this.x,this.y,this.z)||1;this.x/=length;this.y/=length;this.z/=length;return this;}
+  applyQuaternion(q){
+    const {x,y,z}=this,ix=q.w*x+q.y*z-q.z*y,iy=q.w*y+q.z*x-q.x*z,iz=q.w*z+q.x*y-q.y*x,iw=-q.x*x-q.y*y-q.z*z;
+    return this.set(ix*q.w-iw*q.x-iy*q.z+iz*q.y,iy*q.w-iw*q.y-iz*q.x+ix*q.z,iz*q.w-iw*q.z-ix*q.y+iy*q.x);
+  }
+}
+class Quaternion {
+  constructor(){Object.assign(this,{x:0,y:0,z:0,w:1});}
+  setFromUnitVectors(a,b){
+    this.x=a.y*b.z-a.z*b.y;this.y=a.z*b.x-a.x*b.z;this.z=a.x*b.y-a.y*b.x;this.w=1+a.x*b.x+a.y*b.y+a.z*b.z;
+    const length=Math.hypot(this.x,this.y,this.z,this.w)||1;
+    this.x/=length;this.y/=length;this.z/=length;this.w/=length;return this;
+  }
+  copy(q){Object.assign(this,q);return this;}
 }
 class Group {
-  constructor(){this.children=[];this.position=new Vector();this.scale=new Vector(1,1,1);this.userData={};}
+  constructor(){this.children=[];this.position=new Vector();this.scale=new Vector(1,1,1);this.quaternion=new Quaternion();this.userData={};}
   add(child){this.children.push(child);return this;}
   traverse(callback){callback(this);for(const child of this.children)child.traverse?child.traverse(callback):callback(child);}
 }
@@ -23,7 +40,7 @@ class Material {constructor(options){Object.assign(this,options);}dispose(){this
 class Light extends Group {}
 class RenderTarget {constructor(width,height){Object.assign(this,{width,height,texture:{}});}dispose(){this.disposed=true;}}
 const THREE={Group,Mesh,MeshLambertMaterial:Material,DoubleSide:2,Scene:Group,Color:class{constructor(value){this.value=value;}},
-  HemisphereLight:Light,DirectionalLight:Light,Vector3:Vector,Vector4:Vector,NoToneMapping:0,SRGBColorSpace:'srgb',
+  HemisphereLight:Light,DirectionalLight:Light,Vector3:Vector,Vector4:Vector,Quaternion,NoToneMapping:0,SRGBColorSpace:'srgb',
   Box3:class{setFromObject(model){this.min=new Vector(-.3,0,-.1);this.max=new Vector(.3,1.1*model.scale.y,.1);return this;}},
   OrthographicCamera:class extends Group{lookAt(value){this.target=value;}},WebGLRenderTarget:RenderTarget};
 
@@ -35,7 +52,7 @@ function fixture(){
       headwearAnchors:new Map([['idle:0:boné',{x:.01,y:1.02,z:.03}]]),artworkPrintMaterial(print){prints.push(print);return {map};}},
     candidate={id:12,skinColor:0xaa7744,bodyHeightCm:150,bodyWeightKg:43,political:{partyId:9},
       wardrobe:[{piece:'terno',color:'#e43f96'}],wearingIndex:0,entity:{properties:{render:{color:0x987654,size:.7}}}},
-    d={candidateId:12,partyId:2,partyNumber:27,partyName:'Partido da Cidade',flag:{background:'#23564a',foreground:'#f2e5c6'},
+    d={candidateId:12,candidatePose:{clip:'idle',frame:0},partyId:2,partyNumber:27,partyName:'Partido da Cidade',flag:{background:'#23564a',foreground:'#f2e5c6'},
       candidateAppearance:{id:12,skinColor:0xbe8f6c,bodyHeightCm:182,bodyWeightKg:118,bodyMetricsSeed:50,render:{color:0x765432,size:1.25}}};
   return {body,clothes,cap,map,prints,models,candidate,d};
 }
@@ -71,6 +88,86 @@ test('legacy decoration uses the real candidate without initializing or mutating
   assert(Number.isFinite(group.scale.y));assert(group.scale.y>0);assert.deepEqual(candidate,before);
 });
 
+test('printed poses vary deterministically and survive save loading independently of live identity',()=>{
+  assert(CAMPAIGN_PORTRAIT_POSES.length>=40,'printed photographs offer dozens of existing animation frames');
+  const poseKeys=new Set(CAMPAIGN_PORTRAIT_POSES.map(pose=>`${pose.clip}:${pose.frame}`));
+  assert.equal(poseKeys.size,CAMPAIGN_PORTRAIT_POSES.length,'each available photograph has a distinct animation frame');
+  for(const pose of CAMPAIGN_PORTRAIT_POSES)assert(CITIZEN_MODEL_FRAMES[pose.clip]?.includes(pose.frame),`${pose.clip}:${pose.frame}`);
+  for(let id=0;id<CAMPAIGN_PORTRAIT_POSES.length*2;id++){
+    const decoration={id,candidateId:12,partyId:2,electionId:5},before=structuredClone(decoration),pose=campaignPortraitPose(decoration);
+    assert(poseKeys.has(`${pose.clip}:${pose.frame}`));
+    assert.deepEqual(campaignPortraitPose(JSON.parse(JSON.stringify(decoration))),pose);
+    assert.deepEqual(decoration,before);
+    const saved=JSON.parse(JSON.stringify({...decoration,candidatePose:{...pose}}));
+    assert.deepEqual(campaignPortraitPose({...saved,id:999,candidateId:888,partyId:777,electionId:666}),pose);
+    assert.deepEqual(campaignPortraitPose({...decoration,candidatePose:{clip:'morto',frame:0}}),pose);
+    assert.deepEqual(campaignPortraitPose({...decoration,candidatePose:{clip:pose.clip,frame:-1}}),pose);
+  }
+  assert(CAMPAIGN_PORTRAIT_POSES.some(pose=>pose.clip==='acenar'));
+  assert(CAMPAIGN_PORTRAIT_POSES.some(pose=>pose.clip==='conversar'));
+  assert(CAMPAIGN_PORTRAIT_POSES.some(pose=>pose.clip==='comemorar'));
+});
+
+test('portrait selection covers the expanded catalog without gross bias at a proportional sample size',()=>{
+  const counts=new Map(CAMPAIGN_PORTRAIT_POSES.map(pose=>[`${pose.clip}:${pose.frame}`,0])),samples=CAMPAIGN_PORTRAIT_POSES.length*128,expected=samples/counts.size;
+  for(let id=0;id<samples;id++){
+    const pose=campaignPortraitPose({id,candidateId:12+id%17,partyId:2+Math.floor(id/17)%7,electionId:5+Math.floor(id/119)%3}),key=`${pose.clip}:${pose.frame}`;
+    assert(counts.has(key));counts.set(key,counts.get(key)+1);
+  }
+  for(const [key,count]of counts){
+    assert(count>=expected*.5,`${key} appeared only ${count} times; expected approximately ${expected}`);
+    assert(count<=expected*1.5,`${key} appeared ${count} times; expected approximately ${expected}`);
+  }
+});
+
+test('the eight published saved portrait poses remain unchanged after expanding the catalog',()=>{
+  const published=[{clip:'idle',frame:0},{clip:'conversar',frame:2},{clip:'acenar',frame:2},{clip:'acenar',frame:5},
+    {clip:'conversar',frame:1},{clip:'aplaudir',frame:2},{clip:'comemorar',frame:1},{clip:'comemorar',frame:3}];
+  for(const pose of published){
+    const saved=JSON.parse(JSON.stringify({id:999,candidateId:888,partyId:777,electionId:666,candidatePose:pose}));
+    assert.deepEqual(campaignPortraitPose(saved),pose);
+    assert.deepEqual(campaignPortraitPose({...saved,id:1,candidateId:2,partyId:3,electionId:4}),pose);
+  }
+});
+
+test('each selected photograph uses the matching real OBJ body and printed-shirt faces',async()=>{
+  const {models,candidate,d}=fixture(),mask=garmentSurface(246,'camisa estampada'),sources=new Map();
+  models.headwear.clear();
+  for(const pose of CAMPAIGN_PORTRAIT_POSES){
+    const data=parseCitizenOBJ(await fs.readFile(new URL(`../data/animals/humano/${pose.clip}/${pose.frame}.obj`,import.meta.url),'utf8')),
+      cut=splitGarmentSurface(data,mask),key=`${pose.clip}:${pose.frame}`,body=new Geometry(cut.body,new Float32Array(cut.body.length)),
+      clothes=new Geometry(cut.clothes,new Float32Array(cut.clothes.length));
+    assert.equal(data.triangles,246);assert(cut.body.length>0);assert(cut.clothes.length>0);
+    models.outfits.set(`${key}:camisa estampada`,{body,clothes});sources.set(key,{body,clothes});
+  }
+  for(const pose of CAMPAIGN_PORTRAIT_POSES){
+    const key=`${pose.clip}:${pose.frame}`,source=sources.get(key),group=createCampaignPortraitModel(THREE,models,{...d,candidatePose:{...pose}},candidate);
+    for(const [index,part]of [[0,'body'],[1,'clothes']]){
+      const actual=group.children[index].geometry.attributes.position.array,expected=source[part].attributes.position.array;
+      assert.equal(actual.length,expected.length,key);assert(actual.every((value,i)=>value===expected[i]),`${key}: ${part}`);
+    }
+    assert.notEqual(group.children[0].geometry,source.body);assert.notEqual(group.children[1].geometry,source.clothes);
+    if(key!=='idle:0')assert.notDeepEqual(group.children[0].geometry.attributes.position.array,sources.get('idle:0').body.attributes.position.array,key);
+  }
+});
+
+test('raised hands cannot move the cap away from the anatomical crown, head rotation or body morph',()=>{
+  const {models,candidate,d,body,clothes}=fixture();d.candidatePose={clip:'acenar',frame:2};
+  models.outfits.set('acenar:2:camisa estampada',{body,clothes});
+  models.headwearAnchors.set('idle:0:boné',{x:.01,y:1.02,z:.03});
+  models.headwearAnchors.set('acenar:2:boné',{x:-.7,y:1.5,z:.8});
+  models.headAttachments=new Map([
+    ['idle:0',{position:{x:0,y:1.05,z:0},normal:{x:0,y:1,z:0},morphDelta:[0,0,0]}],
+    ['acenar:2',{position:{x:.2,y:.95,z:-.1},normal:{x:0,y:0,z:1},morphDelta:[.04,.02,-.03]}]
+  ]);
+  const before=structuredClone(models.headAttachments),group=createCampaignPortraitModel(THREE,models,d,candidate),cap=group.children[2],
+    fat=bodyFatAmount({...d.candidateAppearance}),near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-9,`${actual} != ${expected}`);
+  // Rotating the idle crown offset from Y to Z produces (.01,-.03,-.03).
+  near(cap.position.x,.21+fat*.04);near(cap.position.y,.92+fat*.02);near(cap.position.z,-.13-fat*.03);
+  near(cap.quaternion.x,Math.SQRT1_2);near(cap.quaternion.y,0);near(cap.quaternion.z,0);near(cap.quaternion.w,Math.SQRT1_2);
+  assert.notEqual(cap.position.y,1.5);assert.notEqual(cap.position.z,.8);assert.deepEqual(models.headAttachments,before);
+});
+
 function gpuFixture(){
   const gpu={target:{id:'city-render-target'},viewport:new Vector(5,7,800,600),scissor:new Vector(10,11,500,400),scissorTest:true,
     autoClear:false,toneMapping:4,toneMappingExposure:1.7,shadowMap:{autoUpdate:true,needsUpdate:true},renders:0,
@@ -83,10 +180,14 @@ function gpuFixture(){
   return gpu;
 }
 
+function canvasDocument(images=[]){
+  return {createElement:()=>({getContext:()=>({save(){},restore(){},beginPath(){},rect(){},clip(){},fillRect(){},strokeRect(){},
+    createImageData:(width,height)=>({data:new Uint8ClampedArray(width*height*4)}),putImageData:image=>images.push(image)})})};
+}
+
 test('photography caches repeated posters, flips GPU pixels and restores the city renderer',()=>{
   const prior=globalThis.document,images=[];
-  globalThis.document={createElement:()=>({getContext:()=>({save(){},restore(){},beginPath(){},rect(){},clip(){},fillRect(){},strokeRect(){},
-    createImageData:(width,height)=>({data:new Uint8ClampedArray(width*height*4)}),putImageData:image=>images.push(image)})})};
+  globalThis.document=canvasDocument(images);
   try{
     const {models,candidate,d}=fixture(),gpu=gpuFixture(),original={target:gpu.target,viewport:{...gpu.viewport},scissor:{...gpu.scissor}},
       renderer={cityCitizenModels:models,renderer:gpu,campaignPortraits:new Map(),activeCampaignPortraits:new Set()};
@@ -98,6 +199,34 @@ test('photography caches repeated posters, flips GPU pixels and restores the cit
     assert.equal(gpu.toneMapping,4);assert.equal(gpu.toneMappingExposure,1.7);assert.equal(gpu.shadowMap.autoUpdate,true);assert.equal(gpu.shadowMap.needsUpdate,true);
     assert.equal(gpu.photoTarget.disposed,true);assert.equal(renderer.activeCampaignPortraits.size,1);
     for(const mesh of gpu.photoScene.children[0].children){assert.equal(mesh.geometry.disposed,true);assert.equal(mesh.material.disposed,true);}
+  }finally{globalThis.document=prior;}
+});
+
+test('unloaded photographic poses request their existing clip and allocate no model or GPU photograph until ready',()=>{
+  const prior=globalThis.document;globalThis.document=canvasDocument();
+  try{
+    const {models,candidate,d,body,clothes,prints}=fixture(),requests=[],gpu=gpuFixture(),renderer={cityCitizenModels:models,renderer:gpu};
+    models.ensureClipLoaded=clip=>requests.push(clip);d.candidatePose={clip:'comemorar',frame:3};
+    assert.equal(campaignPortrait(renderer,THREE,d,candidate),null);
+    assert.deepEqual(requests,['comemorar']);assert.equal(prints.length,0);assert.equal(gpu.renders,0);
+    assert.equal(body.attributes.position.needsUpdate,undefined);assert.equal(clothes.attributes.position.needsUpdate,undefined);
+    models.outfits.set('comemorar:3:camisa estampada',{body,clothes});
+    const portrait=campaignPortrait(renderer,THREE,d,candidate);
+    assert(portrait);assert.equal(gpu.renders,1);assert.equal(prints.length,1);
+    assert.equal(campaignPortrait(renderer,THREE,d,candidate),portrait);assert.equal(gpu.renders,1);
+  }finally{globalThis.document=prior;}
+});
+
+test('different poses receive distinct cached photographs while identical saved poses share the photo',()=>{
+  const prior=globalThis.document;globalThis.document=canvasDocument();
+  try{
+    const {models,candidate,d,body,clothes}=fixture(),gpu=gpuFixture(),renderer={cityCitizenModels:models,renderer:gpu};
+    models.outfits.set('conversar:1:camisa estampada',{body,clothes});
+    const idle=campaignPortrait(renderer,THREE,d,candidate),talkingDecoration={...d,candidatePose:{clip:'conversar',frame:1}},
+      talking=campaignPortrait(renderer,THREE,talkingDecoration,candidate);
+    assert.notEqual(idle,talking);assert.equal(gpu.renders,2);assert.equal(renderer.campaignPortraits.size,2);
+    assert.equal(campaignPortrait(renderer,THREE,{...talkingDecoration,id:999,candidatePose:{clip:'conversar',frame:1}},candidate),talking);
+    assert.equal(campaignPortrait(renderer,THREE,d,candidate),idle);assert.equal(gpu.renders,2);
   }finally{globalThis.document=prior;}
 });
 

@@ -52,7 +52,7 @@ function architectureSurfaceTextures(THREE,kind){
 // These additions are architectural meshes, not extra simulated rooms. They
 // sit on the roof or above head height and never reserve street tiles.
 export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails=[],entryDoorDetails=null){
- const residential=['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'].includes(b.type),civic=['townhall','council_chamber'].includes(b.type),industrial=['builder','mill','sawmill','foundry','steel_mill','brickworks','glassworks','paper_mill','weaving','cycle_assembler','rubberworks'].includes(b.type)||INDUSTRIES[b.type]?.category==='industry';
+ const residential=['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'].includes(b.type),civic=['townhall','council_chamber'].includes(b.type),industrial=['industrial_tower','builder','mill','sawmill','foundry','steel_mill','brickworks','glassworks','paper_mill','weaving','cycle_assembler','rubberworks'].includes(b.type)||INDUSTRIES[b.type]?.category==='industry';
  const seed=(Math.imul(b.id+37,2654435761)>>>0),variant=seed%15,mats=new Map(),root=new THREE.Group(),windowControls=new THREE.Group(),windowShutters=[];parent.add(root,windowControls);
  const inferKind=color=>{
   if(color===0x543b2e||color===0x76533b||color===0x80583d)return 'wood';

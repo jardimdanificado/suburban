@@ -6,6 +6,8 @@ import {INDUSTRIES} from './city_industries.js';
 const exact=new Map();
 const assign=(profile,types)=>types.forEach(type=>exact.set(type,Object.freeze({...profile,type})));
 assign({group:'habitação',roomTypes:['bedroom','bathroom','dining'],station:'cama, banheiro e mesa',fallback:'cômodo residencial compatível'},['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing']);
+assign({group:'educação',roomTypes:['workspace','service'],station:'sala de aula e mesa do professor',fallback:'sala compartilhada para ensino presencial'},['school']);
+assign({group:'produção compartilhada',roomTypes:['workspace','service'],station:'andar alugado com bancada e estoque',fallback:'bancada da indústria locatária'},['industrial_tower']);
 assign({group:'saúde pública',roomTypes:['treatment','waiting','office'],station:'atendimento clínico e espera',fallback:'sala de tratamento'},['hospital','clinic']);
 assign({group:'serviço cívico',roomTypes:['service','waiting','office'],station:'atendimento e espera',fallback:'balcão cívico'},['park','sports_center','library','theater','leisure','utility','public_toilet','paid_toilet']);
 assign({group:'governo',roomTypes:['workspace','office','plenary'],station:'gabinete, plenário ou guichê',fallback:'mesa de trabalho administrativa'},['townhall','council_chamber','mint','popular_refectory']);

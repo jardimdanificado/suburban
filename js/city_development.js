@@ -150,7 +150,7 @@ export class CityDevelopment {
       city.sanitation.setupBuilding(b);
       city.sanitation.setupBusinessRooms(b);
       if (project.service === 'expansion') {
-      b.floors = project.targetFloors;if(isVerticalFarm(b))city.economy.setupFarm(b,{preserve:true});if(['office_tower','farm_tower'].includes(b.type))setupOfficeTower(city,b); b.inventoryCapacity += b.width * b.depth * project.floors * 16;
+      b.floors = project.targetFloors;if(isVerticalFarm(b))city.economy.setupFarm(b,{preserve:true});if(['office_tower','farm_tower','industrial_tower'].includes(b.type))setupOfficeTower(city,b); b.inventoryCapacity += b.width * b.depth * project.floors * 16;
       if(b.type==='townhall')b.jobs+=project.floors;else b.jobs=Math.min(32,b.jobs+businessJobCapacity(b.type,2,project.targetFloors)-businessJobCapacity(b.type,2,project.baseFloors)); b.geometryRevision = (b.geometryRevision || 0) + 1;
       if(['super_popular_housing','popular_housing','popular_luxury_housing'].includes(b.type)&&project.accountId==='treasury')city.housing.assign();
       }
@@ -471,7 +471,7 @@ export class CityDevelopment {
     const city = this.city, p = this.plots.find(p => p.id === plotId), owner = this.clientCitizen(accountId);
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return city.fail('Árvores e palmeiras precisam de cultivo ao ar livre.');
     const autoFloors=floors===null;
-    floors ??= urbanBusinessFloors(city,type,plotId,['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','office_tower','farm_tower'].includes(type)?3:businessFloors(type,plotId));
+    floors ??= urbanBusinessFloors(city,type,plotId,['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','office_tower','farm_tower','industrial_tower'].includes(type)?3:businessFloors(type,plotId));
     if ((kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure'].includes(type)) || !p || p.ownerId !== accountId || p.buildingId || p.projectId || !owner || !city.buildingTypes[type] || !['open-air', 'building'].includes(kind) || !Number.isInteger(floors) || floors < 1 || floors > 8 || (type === 'farm' && (!city.economy.crops[crop] || kind==='building'&&!canFarmVertically(crop)))) return null;
     width ??= p.width; depth ??= p.depth;
     if(width*depth<MIN_PLOT_CELLS||p.width*p.depth<MIN_PLOT_CELLS)return city.fail('Terrenos e prédios precisam de pelo menos 4 células de área.');

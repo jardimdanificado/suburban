@@ -6,6 +6,7 @@ const HOUSING_FURNITURE_TYPES=new Set(['residential','super_popular_housing','po
 // renderer can agree about what a person is trying to use. `none` is an
 // intentional spatial task (travel/escort), never an unclassified activity.
 export const TASK_FURNITURE_PROFILES=Object.freeze({
+ school:{item:['chair'],pose:'seated',room:['workspace','service']},
  forage:{item:[],pose:'collect',room:[]},'forage-sale':{item:[],pose:'work',room:[]},'plant-infusion':{item:['cabinet','workbench'],pose:'work',room:['bedroom','workspace']},
  energy:{item:['bed','cot'],pose:'lying',room:['bedroom','cell']},toilet:{item:['toilet'],pose:'seated',room:['bathroom','cell']},hygiene:{item:['shower','sink'],pose:'use',room:['bathroom']},
  water:{item:['water_cooler','pump','counter'],pose:'use',room:['service','workspace','bathroom']},food:{item:['chair','counter'],pose:'use',room:['dining','service']},workmeal:{item:['chair'],pose:'seated',room:['dining']},provisions:{item:['chair','fridge','pantry'],pose:'use',room:['dining','bedroom']},supplies:{item:['shelf','counter'],pose:'use',room:['service','workspace']},
@@ -27,6 +28,7 @@ export const TASK_FURNITURE_PROFILES=Object.freeze({
 // Every task also declares where its physical activity happens. Empty furniture
 // lists are valid only for these moving or outdoor destinations.
 export const TASK_DESTINATION_KINDS=Object.freeze({
+ school:'school-classroom',
  forage:'wild-plant','forage-sale':'shop-entrance','plant-infusion':'home-preparation',
  energy:'home',toilet:'bathroom-service',hygiene:'home-or-service',water:'utility',food:'meal-service',workmeal:'employer-refectory',provisions:'carried-meal-or-home',supplies:'supply-service',care:'home',caregiving:'child-or-home',health:'clinic',work:'workplace-or-field',manage:'business',
  'work-wait':'workplace-or-queue',construction:'construction-site', 'job-interview':'labor-secretariat',interview:'interview-partner',research:'research-site', 'council-session':'council-chamber',vote:'townhall',clean:'cleaning-assignment','informal-service':'gig-site',shopping:'shop-or-laundromat',leisure:'leisure-site',social:'social-partner-or-venue',visit:'host-home',sit:'public-seat',outdoor_leisure:'balcony-or-roof',
@@ -54,7 +56,8 @@ export function roomFurniture(b,u){
  }
  const items=[],add=(type,x,y,label,extra={})=>{const size=FURNITURE_FOOTPRINTS[type]||[.42,.32],f={id:`furniture:${u.id}:${type}:${items.length}`,unitId:u.id,roomType:u.roomType,type,x:u.x+x,y:u.y+y,z:u.z,label,footprint:{width:size[0],depth:size[1]},visualScale:.8,...extra};items.push(f);return f;},chair=(x,y,fx,fy,label='Cadeira')=>add('chair',x,y,label,{seated:true,visualScale:.62,facing:{x:u.x+fx,y:u.y+fy}});
  if(['farm','farm_tower'].includes(b.type)&&b.constructionKind==='building'&&u.roomType==='workspace'){add('planter',.35,.5,'Canteiro de cultivo',{workstation:true,requiresSeat:false,footprint:{width:.4,depth:.72}});roomCaches.set(u,{key,items});return items;}
- if(u.roomType==='bedroom'){add('bed',.25,.18,'Beliche familiar · dois leitos',{sleeping:true,bunk:true,capacity:2,visualScale:.55});add('bed',.75,.18,'Beliche familiar · dois leitos',{sleeping:true,bunk:true,capacity:2,visualScale:.55});add('chest',.16,.68,'Baú de roupas e itens',{storage:'clothes'});add('fridge',.84,.68,'Geladeira doméstica',{storage:'food'});if(HOUSING_FURNITURE_TYPES.has(b.type)){add('crib',.5,.82,'Berço',{childOnly:true,visualScale:.62,footprint:{width:.36,depth:.28}});chair(.5,.5,.6,.75,'Cadeira de cuidado e visita');}}
+ if(b.type==='school'&&['workspace','service'].includes(u.roomType)){add('table',.5,.5,'Mesa de estudos',{workstation:true});chair(.14,.5,.5,.5,'Carteira escolar');chair(.86,.5,.5,.5,'Carteira escolar');chair(.5,.14,.5,.5,'Carteira escolar');chair(.5,.86,.5,.5,'Carteira escolar');}
+ else if(u.roomType==='bedroom'){add('bed',.25,.18,'Beliche familiar · dois leitos',{sleeping:true,bunk:true,capacity:2,visualScale:.55});add('bed',.75,.18,'Beliche familiar · dois leitos',{sleeping:true,bunk:true,capacity:2,visualScale:.55});add('chest',.16,.68,'Baú de roupas e itens',{storage:'clothes'});add('fridge',.84,.68,'Geladeira doméstica',{storage:'food'});if(HOUSING_FURNITURE_TYPES.has(b.type)){add('crib',.5,.82,'Berço',{childOnly:true,visualScale:.62,footprint:{width:.36,depth:.28}});chair(.5,.5,.6,.75,'Cadeira de cuidado e visita');}}
  else if(u.roomType==='cell'){add('cot',.28,.55,'Catre da cela',{sleeping:true});add('toilet',.76,.72,'Sanitário da cela',{seated:true});add('tray_table',.75,.22,'Mesa rebatível da cela');add('chest',.2,.84,'Armário da cela');}
  else if(u.roomType==='bathroom'){add('toilet',.68,.16,'Vaso sanitário',{seated:true,facing:{x:u.x+.68,y:u.y+.41}});add('sink',.24,.25,'Lavatório');add('shower',.5,.5,'Área de banho');add('cleaning_kit',.2,.55,'Armário de limpeza');}
  else if(u.roomType==='dining'){add('table',.5,.5,'Mesa de refeições');chair(.14,.5,.5,.5);chair(.86,.5,.5,.5);chair(.5,.14,.5,.5);chair(.5,.86,.5,.5);if((u.x+u.y)%4===0)add('fridge',.87,.87,'Geladeira do refeitório',{storage:'food'});}
@@ -147,7 +150,7 @@ function buildFurnitureInteraction(b,u,kind,slot,task,items){
 }
 
 export function roomFurnitureForCity(city,b,u){
- const tenant=['office_tower','farm_tower'].includes(b.type)&&city?.accounts.get(u.occupantId);
+ const tenant=['office_tower','farm_tower','industrial_tower'].includes(b.type)&&city?.accounts.get(u.occupantId);
  if(tenant?.officeTenantOf===b.id){const actual=tenant.units.find(room=>room.x===u.x&&room.y===u.y&&room.z===u.z);if(actual)return roomFurniture(tenant,actual);}
  return roomFurniture(b,u);
 }

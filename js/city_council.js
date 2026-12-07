@@ -279,7 +279,7 @@ export class CityCouncil {
           wait??=city.development.publicLandReport?.reason||'Procurando terreno público acessível';break;
         }const lot=site.lot;
         const builder=city.development.selectBuilder('treasury',site.door);if(!builder&&(type!=='farm'||vertical)){wait='Aguardando construtora disponível';break;}
-        const {width,depth}=site,fallback=type==='farm_tower'||vertical?3:['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type)?4:1,floors=urbanBusinessFloors(city,vertical?'farm_tower':type,lot.id,fallback);
+        const {width,depth}=site,fallback=['farm_tower','industrial_tower'].includes(type)||vertical?3:['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type)?4:1,floors=urbanBusinessFloors(city,vertical?'farm_tower':type,lot.id,fallback);
         const cost=!vertical&&['farm','quarry'].includes(type)?0:width*depth*floors*(2*city.economy.goods.pedra.price+city.currency.price(12000)*1.5);
         if(city.treasury<cost+site.purchasePrice+city.currency.price(20000)+needs.reserve){wait='Aguardando caixa para terreno e obra sem comprometer alimentação e operação dos serviços';break;}
         if(!city.development.acquirePublicSite(site)){wait='Aguardando compra negociada do terreno anunciado';break;}

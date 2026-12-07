@@ -52,9 +52,10 @@ export function planCivicServices(city){
  }
  return false;
 }
-export function renderCivicServices(ui,p){
+export function renderCivicServices(ui,p,{education}={}){
  const city=ui.city,sites=city.buildings.filter(b=>!b.entity.destroyed&&civicSpec(b)),rows=sites.map(b=>({b,status:civicStatus(city,b)}));
- const view=ui.civicView||'services';p.links([['services','ATENDIMENTO'],['construction','NOVOS ESPAÇOS']].map(([id,label])=>({label,selected:view===id,click:()=>{ui.civicView=id;ui.resetScroll();}})));
+ const view=ui.civicView||'services';p.links([['services','ATENDIMENTO'],['education','EDUCAÇÃO'],['construction','NOVOS ESPAÇOS']].map(([id,label])=>({label,selected:view===id,click:()=>{ui.civicView=id;ui.resetScroll();}})));
+ if(view==='education')return education?.(ui,p);
  if(view==='services'){p.heading('SAÚDE, LAZER E CULTURA');p.metrics([['INSTALAÇÕES',sites.length],['VAGAS EM ATENDIMENTO',rows.reduce((n,r)=>n+r.status.capacity,0)],['VISITAS CONCLUÍDAS',sites.reduce((n,b)=>n+(b.completedVisits||0),0)]]);
  p.note('Atendimento depende de equipe presente e capacidade disponível. Clínicas e hospitais consomem remédios; bibliotecas precisam de livros reais no acervo. Serviços públicos são gratuitos.');
  p.table([{label:'Instalação',weight:2},{label:'Equipe'},{label:'Ocupação'},{label:'Condição',weight:3}],rows.filter(({b})=>ui.matches(b.entity.properties.name+' '+civicSpec(b).label)).map(({b,status:s})=>({cells:[b.entity.properties.name,s.team,`${s.visitors}/${s.capacity}`,s.reason],click:()=>ui.openBuilding(b.id)})));

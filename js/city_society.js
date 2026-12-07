@@ -1,13 +1,32 @@
 import {initializePrejudices,prejudiceCandidateAffinity} from './city_prejudice.js?v=discrimination-laws-1';
 import {RELATIONSHIP_RULES} from './city_relationships.js?v=wardrobe-expansion-1';
 export const EVENT_CATEGORIES = {activity:'Atividade', publication: 'Livros e panfletos', policy: 'Políticas públicas', nature: 'Vegetação', reputation: 'Reputação', finance: 'Finanças', credit: 'Crédito', death: 'Mortes', justice:'Justiça e segurança', sanitation: 'Saneamento', land: 'Terrenos', construction: 'Construção', transport: 'Transportes', city: 'Cidade', economy: 'Economia', housing: 'Moradia', work: 'Trabalho', social: 'Convívio', relationship: 'Relacionamentos', family: 'Famílias', government: 'Governo', business: 'Empresas', production: 'Produção' };
-export const SOCIAL_RULES = { friendAt: 30, closeFriendAt: 65, partnerAt: 68, conversationCooldown: 30, gestationMinutes: 3 * 1440, daysPerYear: 12, maxChildren: 2 };
+export const SOCIAL_RULES = { friendAt: 30, closeFriendAt: 65, partnerAt: 68, conversationCooldown: 30, gestationMinutes: 3 * 1440, daysPerYear: 12, childDaysPerYear: 1, adultAge: 18, maxChildren: 2 };
 const pairKey = (a, b) => a < b ? `${a}:${b}` : `${b}:${a}`;
 const meaningfulRelationView=view=>view&&(view.kinship||view.affection>=30||view.trust>=35||view.respect>=45||view.resentment>=30||view.fear>=30||view.favorsOwed>0||['partner','widowed','ex'].includes(view.romance));
 const topics = ['o bairro', 'o trabalho', 'os planos para o futuro', 'a família', 'a cidade', 'música', 'comida', 'o dia a dia'];
 const NO_NEIGHBORS=Object.freeze([]);
 const ageCache=new WeakMap();
 const contactTileCounts=new WeakMap();
+
+/** Anchor legacy residents at their existing biological age before changing the childhood clock. */
+export function ensureAgeClock(city,c){
+  const clock=c.ageClock;
+  if(clock?.version===1&&clock.initialAge===c.initialAge&&clock.bornAt===c.bornAt)return clock;
+  const legacy=!clock,at=legacy?city.minute:c.bornAt;
+  const age=legacy?c.initialAge+Math.max(0,city.minute-c.bornAt)/(1440*SOCIAL_RULES.daysPerYear):c.initialAge;
+  c.ageClock={version:1,at,age,initialAge:c.initialAge,bornAt:c.bornAt};
+  return c.ageClock;
+}
+
+function ageAt(clock,minute){
+  const childYear=1440*SOCIAL_RULES.childDaysPerYear,adultYear=1440*SOCIAL_RULES.daysPerYear;
+  const childhood=Math.max(0,SOCIAL_RULES.adultAge-clock.age)*childYear,elapsed=Math.max(0,minute-clock.at);
+  const growing=elapsed<childhood,base=growing?clock.age:Math.max(SOCIAL_RULES.adultAge,clock.age);
+  const anchor=growing?clock.at:clock.at+childhood,year=growing?childYear:adultYear;
+  const age=Math.floor(base+Math.max(0,minute-anchor)/year+1e-10);
+  return {value:age,nextBirthdayAt:anchor+(age-base+1)*year};
+}
 
 export class CitySociety {
   constructor(city) {
@@ -30,23 +49,23 @@ export class CitySociety {
     return c && c.id === id && c.entity && !c.entity.destroyed ? c : undefined;
   }
   age(c) {
-    const minute=this.city.minute,cached=ageCache.get(c);if(cached?.minute===minute)return cached.value;
-    if(c._ageValue==null||minute>=c._nextBirthdayAt||minute<c.bornAt){
-      c._ageValue=c.initialAge+Math.floor((this.city.minute-c.bornAt)/(1440*SOCIAL_RULES.daysPerYear));
-      c._nextBirthdayAt=c.bornAt+(c._ageValue-c.initialAge+1)*1440*SOCIAL_RULES.daysPerYear;
-    }
-    if(cached){cached.minute=minute;cached.value=c._ageValue;}else ageCache.set(c,{minute,value:c._ageValue});
-    return c._ageValue;
+    const minute=this.city.minute,clock=ensureAgeClock(this.city,c),cached=ageCache.get(c);
+    if(cached?.clock===clock&&minute>=cached.computedAt&&minute<cached.nextBirthdayAt)return cached.value;
+    const current=ageAt(clock,minute);
+    c._ageValue=current.value;c._nextBirthdayAt=current.nextBirthdayAt;
+    ageCache.set(c,{...current,clock,computedAt:minute});
+    return current.value;
   }
   isAdult(c) {
     // Most adulthood checks occur many times between birthdays. Evaluate the
     // already-computed age directly; age() refreshes it on birthday boundaries.
-    const minute=this.city.minute;
-    return c._ageValue!=null&&minute>=c.bornAt&&minute<c._nextBirthdayAt?c._ageValue>=18:this.age(c)>=18;
+    const minute=this.city.minute,cached=ageCache.get(c),clock=c.ageClock;
+    return cached?.clock===clock&&clock?.initialAge===c.initialAge&&clock.bornAt===c.bornAt&&minute>=cached.computedAt&&minute<cached.nextBirthdayAt?cached.value>=SOCIAL_RULES.adultAge:this.age(c)>=SOCIAL_RULES.adultAge;
   }
   initializeCitizen(c, options = {}) {
     const { age = 20 + Math.floor(this.city.random() * 24), parentIds = [] } = options;
     Object.assign(c, { initialAge: age, bornAt: this.city.minute, parentIds: [...parentIds], childIds: [], partnerId: null, expectingId: null, lastBirthAt: null, guardianId: parentIds[0] ?? null, personality: { sociability: 0.3 + this.city.random() * 0.7, kindness: 0.4 + this.city.random() * 0.6, interest: Math.floor(this.city.random() * topics.length), wantsRomance: options.wantsRomance ?? this.city.random() < 0.9, wantsChildren: this.city.random() < 0.8 }, conversation: null, lastConversationAt: -Infinity });
+    c.ageClock={version:1,at:this.city.minute,age,initialAge:age,bornAt:c.bornAt};
     Object.freeze(c.personality);
     this.citizensById?.set(c.id,c);
     this.city.relationships.initialize(c, options);initializePrejudices(c,this.city.initialSeed);
@@ -221,8 +240,10 @@ export class CitySociety {
     }
     this.pruneDormantRelations(this.city.minute);
     for (const c of this.city.citizens) {
-      if (this.isAdult(c) && c.guardianId !== null) {
+      if (!c.entity.destroyed && this.isAdult(c) && (c.guardianId !== null || c.initialAge<SOCIAL_RULES.adultAge && c.adulthoodAt==null)) {
         c.guardianId = null;
+        c.adulthoodAt??=this.city.minute;
+        if(c.task==='care'){c.task=null;c.targetId=null;c.path=[];c._nextTaskAt=0;}
         this.city.familyIndexDirty = true;
         const home = this.city.units.get(c.homeUnitId); if (home) home.rentPayerId = null;
         this.city.log(`${c.entity.properties.name} chegou à idade adulta e passa a procurar trabalho.`, 'family', [c.id], { kind: 'adulthood' });

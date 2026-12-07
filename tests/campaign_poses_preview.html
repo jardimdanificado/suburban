@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Poses dos santinhos — Suburban</title>
+<style>
+  body{margin:24px;background:#d9e2d4;color:#25392f;font:16px system-ui}
+  h1{font-size:26px;margin:0 0 8px}#gallery{display:grid;grid-template-columns:repeat(6,148px);gap:10px;margin-top:16px}
+  figure{margin:0;background:#f1ebd9;border:1px solid #78917a;padding:7px}canvas{width:132px;height:174px;image-rendering:pixelated}
+  figcaption{padding-top:5px;font-size:13px;font-weight:bold}#status{margin-top:14px}button{padding:7px 14px;margin-right:10px}
+</style>
+<h1>Poses dos santinhos</h1>
+<p>Mesma pessoa e uniforme partidário; poses fixas das animações existentes.</p>
+<nav><button id="previous" disabled>Anterior</button><button id="next" disabled>Próxima</button><span id="page"></span></nav>
+<div id="gallery"></div><p id="status">Carregando modelos e poses…</p>
+<script type="module">
+import {CityCitizenModels} from '../js/city_citizen_models.js';
+import {CAMPAIGN_PORTRAIT_POSES} from '../js/city_campaign_pose.js';
+import {campaignPortrait} from '../js/city_campaign_portraits.js';
+const THREE=await import('https://esm.sh/three@0.160.0');
+try{
+  const gpu=new THREE.WebGLRenderer(),models=new CityCitizenModels(THREE,new THREE.Group(),{lazySecondaryClips:true}),
+    renderer={renderer:gpu,cityCitizenModels:models},names={idle:'Em pé',acenar:'Acenando',conversar:'Conversando',aplaudir:'Aplaudindo',comemorar:'Comemorando',use:'Gesticulando',use_alt:'Gesto alternativo',dancar_samba:'Samba',dancar_salsa:'Salsa',dancar_rumba:'Rumba',dancar_hiphop:'Hip-hop',dancar_boba:'Boba',dancar_macarena:'Macarena'};
+  await models.loading;if(!models.ready)throw Error(models.error);
+  for(const pose of CAMPAIGN_PORTRAIT_POSES)models.ensureClipLoaded(pose.clip);
+  await models._clipChain;
+  const pages=Math.ceil(CAMPAIGN_PORTRAIT_POSES.length/18);let page=0;
+  function renderPage(){
+    document.querySelector('#gallery').replaceChildren();
+    document.querySelector('#previous').disabled=page===0;document.querySelector('#next').disabled=page===pages-1;
+    document.querySelector('#page').textContent=`Página ${page+1} de ${pages} · ${CAMPAIGN_PORTRAIT_POSES.length} poses`;
+    for(let i=page*18;i<Math.min((page+1)*18,CAMPAIGN_PORTRAIT_POSES.length);i++){
+    const pose=CAMPAIGN_PORTRAIT_POSES[i];
+    const d={candidateId:12,partyId:1,partyNumber:23,partyName:'Partido da Cidade',candidatePose:pose,
+      candidateAppearance:{id:12,bodyHeightCm:170,bodyWeightKg:66,render:{color:0xb48361,size:1}},
+      flag:{background:'#3b6f58',foreground:'#fff2d2',skin:'Feature_Flower.png'}},
+      figure=document.createElement('figure'),caption=document.createElement('figcaption');
+    caption.textContent=`${i+1}. ${names[pose.clip]} · ${pose.frame}`;
+    const update=()=>{const canvas=campaignPortrait(renderer,THREE,d,null);if(canvas){figure.querySelector('canvas')?.remove();figure.prepend(canvas);}else throw Error(`Pose indisponível: ${pose.clip}:${pose.frame}`);};
+    figure.append(caption);document.querySelector('#gallery').append(figure);update();setTimeout(update,1500);
+    }
+  }
+  document.querySelector('#previous').onclick=()=>{page--;renderPage();};document.querySelector('#next').onclick=()=>{page++;renderPage();};renderPage();
+  document.querySelector('#status').textContent=`${CAMPAIGN_PORTRAIT_POSES.length} poses carregadas. Boné acompanha a cabeça em todos os gestos.`;
+}catch(error){document.querySelector('#status').textContent=error.stack||String(error);}
+</script>
+</html>

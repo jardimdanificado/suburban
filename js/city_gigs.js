@@ -7,18 +7,14 @@ import {CITY_FLOOR_HEIGHT,buildingFacadeBannerSupport,buildingEntranceDoor} from
 import {isRoadAt} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {buildingLeisureSpaces} from './city_balconies.js?v=sertanejo-house-styles-1';
 import {createAdvertisementOrder,advertisementOrderValid,advertisementFundsReady,finishAdvertisement,updateAdvertising} from './city_advertising.js';
+import {gerarTituloArte} from './gerador_titulos_arte.js';
 
 const ACTIVE=new Set(['open','working']);
 const INTERRUPTIBLE=new Set(['leisure','walk','social','sit','outdoor_leisure']);
 const SPONTANEOUS_ART_INTERVAL=2*1440,MAX_SPONTANEOUS_ARTWORKS=24,ARTWORK_SPACING=5.5;
 const frontagePoints=new WeakMap();
-const SPONTANEOUS_ART_TITLES=Object.freeze(['Maré','Mangue','Girassol','Cajueiro','Caribe','Caju','Aroeira','Dendê','Jangada','Canoa','Azulejo','Coqueiral','Pitanga','Bromélia','Coroa-de-frade','Mandacaru','Calango','Sereia','Boiúna','Farol','Aratu','Cocada','Renda','Fandango','Batuque','Chuva-de-verão','Pôr-do-sol','Mormaço','Cais','Vento sul','Palmeiral','Caminho das águas']);
 function spontaneousArtworkTitle(city){
- const first=SPONTANEOUS_ART_TITLES[Math.floor(city.random()*SPONTANEOUS_ART_TITLES.length)];
- if(city.random()>=.35)return first;
- let second=SPONTANEOUS_ART_TITLES[Math.floor(city.random()*SPONTANEOUS_ART_TITLES.length)];
- if(second===first)second=SPONTANEOUS_ART_TITLES[(SPONTANEOUS_ART_TITLES.indexOf(first)+1)%SPONTANEOUS_ART_TITLES.length];
- return `${first} · ${second}`;
+ return gerarTituloArte({random:()=>city.random()});
 }
 const cleanFee=(city,building,scope,payerId=null)=>{
  const feces=[...(building.feces?.values()||[])].reduce((n,p)=>n+(p.amount||0),0),base=city.currency.price(900+Math.min(30,feces)*100+(building.litter||0)*120),factor=scope==='frontage'?1:.8;

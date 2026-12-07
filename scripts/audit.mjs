@@ -63,11 +63,22 @@ function services(){
     politics:{elections:politics.elections.map(e=>({id:e.id,round:e.round,status:e.status,votes:e.ballots.length,uniqueVoters:new Set(e.ballots.map(b=>b.citizenId)).size})),approval:politics.approval,parties:politics.parties.filter(p=>p.active).length,council:politics.council.members.length,bills:politics.council.bills?.length,activeElection:politics.active?.status,votes:politics.active?.ballots.length||0,studies:research.studies.map(s=>({id:s.id,status:s.status,minimum:s.minimum,target:s.target,responses:s.responses.length,unique:new Set(s.responses.map(r=>r.citizenId)).size})),polls:[...politics.elections,politics.active].filter(Boolean).reduce((sum,e)=>sum+e.polls.length,0),corruptionCases:politics.corruption.length,scandals:politics.scandals.length},
     publications:{documents:city.publications.documents.size,newspapers:city.economy.produced.jornais,books:city.economy.produced.livros,pamphlets:city.economy.produced.panfletos},
     birthCount:city.society.birthCount??city.stats().births,
+    education:{
+      schools:city.buildings.filter(b=>b.type==='school'&&b.active&&!b.entity.destroyed).length,
+      plannedSchools:projects.filter(p=>p.type==='school'&&!p.cancelled&&p.status!=='completed').length,
+      schoolAge:city.citizens.filter(c=>!c.entity.destroyed&&city.society.age(c)>=6&&!city.society.isAdult(c)).length,
+      enrolled:city.citizens.filter(c=>!c.entity.destroyed&&!city.society.isAdult(c)&&c.education?.schoolId!=null).length,
+      attendanceMinutes:city.citizens.reduce((sum,c)=>sum+(c.education?.attendanceMinutes||0),0),
+      trainedAdults:city.citizens.filter(c=>!c.entity.destroyed&&city.society.isAdult(c)&&(c.education?.attendanceMinutes||0)>0).length,
+      learned:city.citizens.reduce((sum,c)=>sum+Object.values(c.education?.learned||{}).reduce((n,value)=>n+value,0),0),
+    },
     development:{
       incentives:politics.developmentPrograms?{totalSpent:politics.developmentPrograms.totalSpent,spentToday:politics.developmentPrograms.spentToday,dailyBudget:politics.developmentPrograms.dailyBudget,startups:politics.developmentPrograms.startups,beneficiaries:politics.developmentPrograms.beneficiaries?.length||0,bySector:{...politics.developmentPrograms.bySector}}:null,
       urbanPlan:politics.urbanPlan?{partyId:politics.urbanPlan.partyId,style:politics.urbanPlan.style,spacing:politics.urbanPlan.spacing,floors:politics.urbanPlan.floors,adaptation:politics.urbanPlan.adaptation,inherited:politics.urbanPlan.inherited}:null,
       remappedPlots:city.development.urbanReplans?.length||0,
       verticalFarms:city.economy.businesses.filter(b=>b.type==='farm'&&b.officeTenantOf).length,
+      industrialTowers:city.economy.businesses.filter(b=>b.type==='industrial_tower').length,
+      industrialTenants:city.economy.businesses.filter(b=>city.building(b.officeTenantOf)?.type==='industrial_tower').map(b=>({id:b.id,type:b.type,floor:b.officeFloor,workers:b.workers.length})),
       operatingIndustryTypes:[...new Set(city.economy.businesses.filter(b=>INDUSTRIES[b.type]&&Object.keys(INDUSTRIES[b.type].inputs||{}).length&&Object.keys(INDUSTRIES[b.type].outputs||{}).some(good=>(city.economy.produced[good]||0)>0)).map(b=>b.type))]
     }
   };
