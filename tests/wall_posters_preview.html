@@ -15,7 +15,8 @@
   import {syncUrbanArt} from '../js/city_renderer_3d.js';
   import {syncCampaignDecorations} from '../js/city_campaign_renderer.js';
   import {wallPosterSupport} from '../js/city_wall_posters.js';
-  const THREE=await import('https://esm.sh/three@0.160.0');
+  import {CityCitizenModels} from '../js/city_citizen_models.js';
+  const THREE=await import(new URLSearchParams(location.search).get('three')||'https://esm.sh/three@0.160.0');
   try{
     const scene=new THREE.Scene(),gpu=new THREE.WebGLRenderer({antialias:true});gpu.setPixelRatio(Math.min(devicePixelRatio,2));document.body.append(gpu.domElement);
     const camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(2.5,3.3,11);camera.lookAt(0,1,0);
@@ -24,17 +25,19 @@
     box(10,.12,5,0,-.08,1,0xd4b991);box(8,2.25,2,0,1.125,-1,0xe1b78b);box(8.25,.12,2.2,0,2.3,-1,0x926c4c);
     const building={id:1,entity:{x:-4,y:-2},width:8,depth:2,floors:1,units:[],terrain:{base:0}},
       world={width:32,height:32,getTile:()=>0},city={initialSeed:17,minute:480,structureRevision:0,buildings:[building],building:()=>building,justice:{artRevision:1,art:[]},gigs:{jobs:[]},society:{citizen:()=>null}},
-      renderer={scene,cityDevelopment:{city}},wall=(key,x,width=1.5)=>({kind:'street-graffiti',surface:'wall',key,buildingId:1,side:2,rotation:0,position:{x,y:.025,z:1.05},approach:{x,y:1},width,height:1.5});city.world=world;
+      renderer={scene,renderer:gpu,cityDevelopment:{city}},wall=(key,x,width=1.5)=>({kind:'street-graffiti',surface:'wall',key,buildingId:1,side:2,rotation:0,position:{x,y:.025,z:1.05},approach:{x,y:1},width,height:1.5});city.world=world;
     const art=(id,support,fields)=>({id,kind:'graffiti',message:'MEMÓRIA VIVA DA RUA',color:0x25294d,layers:[],support,entity:{x:support.position.x,y:support.position.y},...fields});
     city.justice.art.push(art(1,wall('paint',0,7.6),{graffitiStyle:'bomb',message:'A RUA TEM VOZ'}));
     const adSupport=wallPosterSupport(wall('ad',-2.25),21,-.17);
     city.justice.art.push(art(2,adSupport,{kind:'banner',format:'poster',materialUsed:'panfletos',commercial:true,companyId:10,companyName:'Mercado da Praça',sellerName:'Bia',companyLogo:{background:'#c16a31',foreground:'#fff2c8'},message:'Frutas frescas todos os dias. Visite nossa feira!'}));
-    const campaign=(id,x,name,number,angle,color,skin)=>({id,x,y:.025,properties:{campaignDecoration:{id,kind:'poster',buildingId:1,candidateId:id,candidateName:name,partyNumber:number,candidateSkinColor:skin,candidateClothingColor:color,flag:{background:color,foreground:'#fff2d2'},support:wallPosterSupport(wall(`campaign:${id}`,x),id,angle)}}});
+    const campaign=(id,x,name,number,angle,color,skin)=>({id,x,y:.025,properties:{campaignDecoration:{id,kind:'poster',buildingId:1,candidateId:id,candidateName:name,partyNumber:number,candidateSkinColor:skin,candidateClothingColor:color,candidateAppearance:{id,bodyHeightCm:id===3?162:185,bodyWeightKg:id===3?53:112,render:{color:parseInt(skin.slice(1),16),size:1}},flag:{background:color,foreground:'#fff2d2',skin:'Feature_Flower.png'},support:wallPosterSupport(wall(`campaign:${id}`,x),id,angle)}}});
     const entities=[campaign(3,-.1,'Ana Silva',23,.13,'#346d5a','#9b6c42'),campaign(4,2.1,'João Costa',41,-.23,'#4667a3','#d6a27b')];
+    renderer.cityCitizenModels=new CityCitizenModels(THREE,new THREE.Group(),{lazySecondaryClips:true});
+    await renderer.cityCitizenModels.loading;if(!renderer.cityCitizenModels.ready)throw Error(renderer.cityCitizenModels.error);
     syncUrbanArt(renderer,THREE,city,world);syncCampaignDecorations(renderer,THREE,entities,world);
     const resize=()=>{gpu.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();gpu.render(scene,camera);};
     let night=false;document.getElementById('lighting').onclick=()=>{night=!night;sky.intensity=night?.17:2.4;sun.intensity=night?.06:2;scene.background=new THREE.Color(night?'#142630':'#b7d4ce');document.body.classList.toggle('night',night);document.getElementById('lighting').textContent=night?'Ver de dia':'Ver à noite';resize();};
-    scene.background=new THREE.Color('#b7d4ce');addEventListener('resize',resize);resize();document.getElementById('status').textContent='Cartazes preservam a arte por baixo e recebem a luz da cena.';
+    scene.background=new THREE.Color('#b7d4ce');addEventListener('resize',resize);const frame=()=>{syncCampaignDecorations(renderer,THREE,entities,world);resize();requestAnimationFrame(frame);};frame();document.getElementById('status').textContent='Cartazes preservam a arte por baixo e recebem a luz da cena.';
   }catch(error){document.getElementById('status').textContent=error.stack||String(error);}
 </script>
 </html>

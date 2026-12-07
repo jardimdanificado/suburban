@@ -45,7 +45,7 @@ test('paper receives scene lighting and renders over transparent wall paint',()=
   assert.equal(mesh.geometry.attributes.position.array.length,12);
 });
 
-test('campaign paper renders its saved candidate portrait and name above graffiti',()=>{
+test('campaign paper keeps its name and layering while the real portrait model loads',()=>{
   const prior=globalThis.document,colors=[],text=[];
   globalThis.document={createElement:()=>({getContext(){return new Proxy({canvas:{width:512,height:256},
     fillRect(){colors.push(this.fillStyle);},fillText(value){text.push(String(value));},measureText:value=>({width:String(value).length*12}),getImageData:()=>({data:new Uint8ClampedArray(512*256*4)})},
@@ -58,7 +58,7 @@ test('campaign paper renders its saved candidate portrait and name above graffit
     syncCampaignDecorations(renderer,THREE,[entity],{daylight:.3});
     const group=renderer.campaignMeshes.get(entity.id);assert.equal(group.visible,true);assert.deepEqual(group.xyz,[0,0,0]);
     assert.equal(group.renderOrder,31);assert.equal(group.children[0].renderOrder,31);
-    assert(colors.includes('#9b6c42'));assert(colors.includes('#3570ad'));assert(text.some(value=>value.includes('Ana Silva')));
+    assert.equal(group.userData.candidatePortrait,null);assert(text.some(value=>value.includes('Ana Silva')));
     building.entity.destroyed=true;syncCampaignDecorations(renderer,THREE,[entity],{});assert.equal(group.visible,false);
   }finally{globalThis.document=prior;}
 });

@@ -57,6 +57,26 @@ test('a poster can use a painted property while its own pending wall stays reser
   f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.filter(m=>m.kind==='poster').length,1,'daily quota prevents duplicate contracts');
 });
 
+test('poster appearance keeps the candidate physical model independent of later changes and survives saving',()=>{
+  const f=fixture(),candidate=f.candidate;
+  delete candidate.skinColor;
+  Object.assign(candidate,{bodyHeightCm:187.5,bodyWeightKg:104.25,bodyMetricsSeed:481});
+  Object.assign(candidate.entity.properties.render,{color:0x76513b,size:1.15});
+  const m=plan(f),c=pickUp(f,m),d=install(f,m,c),expected={id:candidate.id,skinColor:0x76513b,bodyHeightCm:187.5,bodyWeightKg:104.25,bodyMetricsSeed:481,render:{color:0x76513b,size:1.15}};
+  assert.deepEqual(d.candidateAppearance,expected);
+  assert.notEqual(d.candidateAppearance.render,candidate.entity.properties.render);
+  assert.equal(d.candidateClothingColor,'#3570ad','the legacy portrait field remains available');
+  Object.assign(candidate,{skinColor:0x112233,bodyHeightCm:155,bodyWeightKg:60,bodyMetricsSeed:999});
+  Object.assign(candidate.entity.properties.render,{color:0x334455,size:.75});candidate.wardrobe[0].color='#ffffff';
+  assert.deepEqual(d.candidateAppearance,expected);
+  assert.deepEqual(JSON.parse(JSON.stringify(d.candidateAppearance)),expected,'the snapshot contains only physical JSON data');
+  const restored=new CityStateGraph().apply(new CityStateGraph().encode({city:f.city})).city;bindCityState(restored);
+  const saved=restored.politics.campaigns.materials.decorations.find(a=>a.id===d.id);
+  assert.deepEqual(saved.candidateAppearance,expected);
+  const savedCandidate=restored.society.citizen(candidate.id);savedCandidate.entity.properties.render.color=0;savedCandidate.bodyWeightKg=200;
+  assert.deepEqual(saved.candidateAppearance,expected);
+});
+
 test('the campaign screen contracts the selected poster through the mayor command',()=>{
   const f=fixture(),buttons=[],controls=[],panel=new Proxy({button(label,click){buttons.push({label,click});},buttons(rows){buttons.push(...rows);}}, {get:(object,key)=>object[key]||(()=>{})});
   const ui={city:f.city,mayorSection:'propaganda',mayorMaterialKind:'poster',host:{},selectControl(p,label,options){controls.push({label,options});}};

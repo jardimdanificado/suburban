@@ -50,22 +50,27 @@ O objeto guarda artigo e gênero para concordar com o particípio. Cenas sem
 objeto direto preservam sua regência no complemento, como `cuidar do jardim`.
 O metadado `falante` autoriza atribuição de fala a pessoas e instituições.
 
-O banco contém 6.060 cenas, 112 contextos em 16 temas, 256 sujeitos, 823 objetos
-e 171 verbos. São 1.304 palavras distintas nas cenas. O catálogo recebeu 489
+O banco contém 6.066 cenas, 87 contextos em 16 temas, 177 sujeitos, 816 objetos
+e 165 verbos. São 1.185 palavras distintas nas cenas. O catálogo recebeu 496
 entradas explícitas de uso cotidiano que faltavam na lista original,
 incluindo flexões. Os testes conferem essas palavras contra o catálogo.
 
-Os contextos incluem eleições, transparência, drenagem, acessibilidade,
-contratação, finanças, construção, apoio familiar, padaria, reabilitação,
-navegação, música, perícia, fauna, tecelagem, natação e correspondência.
-Também abrangem ouvidoria, planejamento territorial, iluminação, poda,
-marcenaria, segurança do trabalho, crédito comunitário, mudança,
-impermeabilização, primeira infância, memória familiar, culinária regional,
-beneficiamento de frutas, odontologia, farmácia, terminais, ferrovia, cinema,
-preservação de acervos, bombeiros, defesa civil, compostagem, meteorologia,
-prevenção do tabagismo, descarte seguro, sapataria, estamparia, jogos de mesa,
-atletismo, lavanderia e cuidados com animais domésticos.
-Cada tema reúne sete contextos com participantes e ações compatíveis.
+Os contextos agrupam atividades relacionadas aos sistemas do jogo, como
+gestão municipal, construção, comércio, atendimento de saúde, navegação,
+marcenaria, farmácia, compostagem e lavanderia. Detalhes cotidianos podem
+ampliar esses assuntos sem representar um serviço ou item simulado próprio.
+
+Vocabulário de especialidades sem sistema próprio foi incorporado a contextos
+próximos: cenas e roteiros em arte, dentes e higiene bucal em atendimento,
+clima em preservação, peças e frenagem na oficina de bicicletas. Essa mesma
+regra reúne lembranças em encontros familiares, estampas na costura e
+estratégias e tempos no treino. A iluminação usa postes, lamparinas e óleo;
+as cenas não usam equipamentos elétricos. A natação ocorre no rio, e a
+pesquisa trata de entrevistas e opiniões dos moradores.
+
+Os quadros são recursos de linguagem. A escolha por tema não consulta a
+presença de um estabelecimento ou a ocorrência de um evento na cidade;
+portanto, uma frase gerada não comprova um fato da simulação.
 
 ## Continuidade e naturalidade
 

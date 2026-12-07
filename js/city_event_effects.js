@@ -1,5 +1,5 @@
 // Short, local visual reactions to completed simulation events. Never changes city state.
-import {createCityEventEffectField} from './city_event_effect_field.js?v=event-polish-1';
+import {createCityEventEffectField} from './city_event_effect_field.js?v=retro-event-polish-2';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 
 const MAX_EVENTS_PER_FRAME=128,MAX_CUES_PER_FRAME=8,MAX_EVENT_AGE=60;
@@ -97,7 +97,7 @@ export function syncCityEventEffects(renderer,THREE,city,world,dt){
   const {reset,cues}=state.tracker.collect(city,dt,inView);
   if(reset)state.field?.clear();
   for(const effect of cues){
-    state.field??=createCityEventEffectField(THREE,renderer.scene);
+    state.field??=createCityEventEffectField(THREE,renderer.scene,group=>renderer.decorateCityMaterials?.(group));
     state.field.emit({...effect,y:surfaceElevation(world,effect.x,effect.y)+.08,z:effect.y});
   }
   state.field?.update(dt);
