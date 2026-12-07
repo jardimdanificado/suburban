@@ -3,7 +3,17 @@ import assert from 'node:assert/strict';
 import {setup} from './helpers/city.mjs';
 import {campaignMemory,captureGovernmentExperience} from '../js/city_electoral_behavior.js';
 function established(){
-  const city=setup({starter:true,population:128}),p=city.politics;p.termNumber=3;p.policy.reelectionLimit=5;p.beginElection();const incumbent=city.society.citizen(city.economy.mayorId),party=p.party(incumbent.political.partyId);p.approval=85;incumbent.skills.governance=95;incumbent.political.popularity=95;party.publicReputation=90;p.mandates.recordScore=(candidateId,partyId)=>candidateId===incumbent.id?35:partyId===party.id?28:0;return{city,p,incumbent,party};
+  const city=setup({starter:true,population:128}),p=city.politics;p.termNumber=3;p.policy.reelectionLimit=5;
+  const incumbent=city.society.citizen(city.economy.mayorId),party=p.party(incumbent.political.partyId);
+  p.approval=85;incumbent.skills.governance=95;incumbent.political.popularity=95;party.publicReputation=90;p.mandates.recordScore=(candidateId,partyId)=>candidateId===incumbent.id?35:partyId===party.id?28:0;
+  // Establish the government's reputation and legislative representation before the convention.
+  // These assessment tests require an incumbent on the ballot, regardless of generated city names.
+  while(p.council.members.filter(m=>m.partyId===party.id).length<2){
+    const member=p.council.people().filter(c=>c.political.partyId!==party.id).sort((a,b)=>p.council.members.filter(m=>m.partyId===b.political.partyId).length-p.council.members.filter(m=>m.partyId===a.political.partyId).length)[0];
+    assert(member&&p.join(member,party,'Established administration fixture'));
+  }
+  p.beginElection();assert(p.active.candidates.some(n=>n.citizenId===incumbent.id&&n.partyId===party.id));
+  return{city,p,incumbent,party};
 }
 function support(city){const counts=new Map();for(const c of city.citizens.filter(c=>!c.entity.destroyed&&city.society.isAdult(c))){const choice=city.politics.intentions(c)[0];if(choice)counts.set(choice.partyId,(counts.get(choice.partyId)||0)+1);}return counts;}
 

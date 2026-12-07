@@ -17,6 +17,10 @@ com a mesma semente produzindo o mesmo texto.
   qualidades, ações, meios e destinatários compatíveis.
 - `js/gerador_titulos_arte.js`: combina imagens poéticas para o editor e para
   as obras espontâneas, com concordância explícita.
+- `js/gerador_nomes_lugares.js`: compõe marcas e topônimos com núcleos,
+  qualidades e complementos relacionados ao ramo do estabelecimento.
+- `js/gerador_falas_campanha.js`: compõe perguntas e enquadramentos de resposta,
+  preservando a proposta real da candidatura.
 - `js/gerador_comercial.js`: anúncios com preço, chamadas de venda e slogans
   ligados à categoria e ao uso do produto.
 - `js/city_commercial_text.js`: seleciona ofertas reais dos estabelecimentos
@@ -60,6 +64,8 @@ entradas explícitas de uso cotidiano que faltavam na lista original,
 incluindo flexões. Os testes conferem essas palavras contra o catálogo.
 Outras 96 entradas cobrem as imagens, qualidades e flexões dos novos bancos
 de slogans e títulos de arte; elas não aumentam o número de cenas temáticas.
+Mais 84 entradas cobrem nomes de lugares, falas de campanha e anúncios de
+serviços, incluindo as flexões usadas nesses textos.
 
 Os contextos agrupam atividades relacionadas aos sistemas do jogo, como
 gestão municipal, construção, comércio, atendimento de saúde, navegação,
@@ -144,6 +150,36 @@ estruturas produzem nomes simples, nomes qualificados, complementos e pares
 de imagens distintas, preservando o gênero do núcleo. As narrativas informadas
 pelo jogador ou vindas de eventos mantêm seu caminho existente.
 
+## Nomes de estabelecimentos e cidades
+
+`js/city_names.js` usa `gerarNomeLugar({rotulo, municipio, random})` para nomes
+novos. O banco reúne 192 entradas em 12 famílias: encontro, mesa, cultivo,
+ofício, tecido, percurso, margem, leitura, cuidado, água, pedra e paisagem.
+Cada ramo seleciona palavras relacionadas antes de combinar núcleo e qualidade,
+complemento ou um segundo núcleo distinto. Exemplos de composição são
+`Confecção Tecido e Trama` e `Oficina de barcos Porto e Vento`.
+
+Topônimos preservam o tipo de lugar e concordam suas qualidades, como
+`Vila Serena` e `Porto Sereno`. Imagens com artigo usam `da` ou `do` conforme
+o gênero do núcleo. Os registros de nomes usados mantêm unicidade, inclusive
+com fonte aleatória constante ou após esgotar combinações de uma família.
+O gerador também atende as marcas fictícias de fornecedores externos.
+Nomes existentes e o caminho de nomes pessoais mantêm suas APIs.
+
+## Entrevistas e debates de campanha
+
+`gerarFalaCampanha({tema, proposta, random})` combina palavras e recortes em
+quatro frentes: prioridade, execução, avaliação e financiamento. A pergunta e
+o enquadramento da resposta pertencem à mesma frente. O texto normativo fala
+do que deve ser considerado, sem inventar valores, prazos ou realizações.
+
+`CityCampaigns.mediaDialog` fornece a promessa do assunto, a posição política
+existente ou a promessa escolhida pelo jogador. A resposta preserva a proposta
+inteira, seus números e unidades; não corta a fala após 19 palavras. As opções
+de prestação de contas, cobrança de adversários e os metadados do turno
+continuam disponíveis. `tests/campaign_dialogue.test.mjs` verifica esses
+contratos, variedade, determinismo e compatibilidade entre pergunta e resposta.
+
 ## Como ampliar
 
 1. Acrescente ou ajuste um quadro em `js/cenas_semanticas.js`, sem guardar
@@ -197,6 +233,14 @@ oferta disponível ou com preço individual seguem
 com anúncio institucional, sem cotação inventada. O editor oferece
 **GERAR ANÚNCIO** no tipo **Anúncio de negócio**; o botão preenche o rascunho e
 a escrita continua pelo botão existente.
+
+Os anúncios institucionais combinam assunto, finalidade e convite à consulta.
+Há 22 perfis para 27 tipos existentes de estabelecimento, incluindo lavanderia,
+confecção, brechó, oficinas, aluguel de bicicletas, limpeza, fretes, banco,
+advocacia, hospedagem, cultura e publicações. Cada perfil permite 54 convites
+distintos. Tipos desconhecidos usam assuntos neutros sobre atendimento e
+funcionamento. Estabelecimentos fechados preservam o aviso de indisponibilidade.
+As chamadas não garantem estoque, preço, horário, resultado ou serviço pronto.
 
 `tests/gerador_comercial.test.mjs` verifica semântica, nomes, preços, validação,
 variedade, determinismo e API pública. `tests/city_commercial_text.test.mjs`

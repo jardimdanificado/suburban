@@ -385042,6 +385042,22 @@ vocabulario.palavras.push(
     'como', 'prioridade',
 );
 
+// Nomes de lugares, falas de campanha e convites institucionais de serviços.
+vocabulario.palavras.push(
+    'agenda', 'amparo', 'andamento', 'apresentações', 'apresento', 'aroma', 'atracados',
+    'atribuições', 'balsas', 'bancárias', 'banheiros', 'capacidade', 'colina', 'condicionamento',
+    'conserto', 'consulte', 'converse', 'cortes', 'criativa', 'crônica', 'defendidas',
+    'defendo', 'deslocamentos', 'detalhamento', 'empréstimos', 'equipamento', 'escolhas', 'esportes',
+    'estabelecimento', 'estabelecimentos', 'estampa', 'estilos', 'financeiras', 'finanças', 'funciona',
+    'funcionamento', 'física', 'físicas', 'gráfica', 'indicadores', 'informe-se', 'interesse',
+    'junto', 'necessários', 'patinetes', 'patins', 'pensando', 'pesquisas', 'poderão',
+    'populares', 'preferências', 'presenciais', 'pretende', 'previstas', 'previstos', 'procure',
+    'proponho', 'prática', 'próxima', 'publicações', 'quitanda', 'rascunho', 'reaproveitar',
+    'recanto', 'redação', 'regato', 'remoção', 'renovar', 'reparo', 'repensar',
+    'retalho', 'saques', 'semeio', 'skates', 'sua', 'suas', 'temáticos',
+    'tinturas', 'urbana', 'usadas', 'viabilidade', 'viagens', 'viga', 'zelo',
+);
+
 // Tags are computed from the existing lexicon instead of being duplicated on
 // every entry. This keeps the source compact while exposing the full catalog.
 const semAcento = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');

@@ -1,11 +1,12 @@
 // Short, local celebrations. Geometry and animation live outside simulation state.
 import {createCityEventPolishGeometries,cityEventTextLayout} from './city_event_effect_geometry.js?v=event-sans-ofl-1';
+import {CITY_EVENT_DYNAMIC_KINDS,createCityEventDynamicGeometries,emitCityEventDynamicRows,sampleCityEventDynamicRow} from './city_event_effect_dynamics.js?v=event-dynamics-1';
 
 const CAPACITY=512,MAX_EFFECTS=24,TAU=Math.PI*2,ANIMATION_FPS=12,GRID=32,TURN=Math.PI/6;
 const PALETTE=[0xe2b34f,0xc7665b,0x649f84,0x668eaf,0xab7898,0xd68a4c];
 const POLISH_KINDS=new Set(['harvest','baking','delivery','repair','gardening','laundry','cleaning','recycling','art','research','combat','damage','friendship','love','poop','sleep']);
-const KINDS=new Set(['fireworks','coins','confetti','streamers','feast','music',...POLISH_KINDS]);
-const ROUTINE_KINDS=new Set(['coins','music','baking','delivery','gardening','laundry','cleaning','recycling','sleep']);
+const KINDS=new Set(['fireworks','coins','confetti','streamers','feast','music',...POLISH_KINDS,...CITY_EVENT_DYNAMIC_KINDS]);
+const ROUTINE_KINDS=new Set(['coins','music','baking','delivery','gardening','laundry','cleaning','recycling','sleep','pressure-cooker']);
 const snap=value=>Math.round(value*GRID)/GRID,turn=value=>Math.round(value/TURN)*TURN;
 
 function randomFor(seed){
@@ -80,10 +81,11 @@ export function createCityEventEffectField(THREE,parent,decorate){
     spark:starGeometry(THREE),
     rocket:new THREE.ConeGeometry(.075,.28,4),
     ...createCityEventPolishGeometries(THREE,combine),
+    ...createCityEventDynamicGeometries(THREE,combine),
   };
   const batches={};
   for(const [name,geometry]of Object.entries(geometries)){
-    const material=name.startsWith('glyph-')?lettering:name==='spark'||name==='rocket'||name==='slash'?luminous:['coin','plate','crate','basket','produce','bread','report','buddy'].includes(name)?detailed:lit;
+    const material=name.startsWith('glyph-')?lettering:name==='spark'||name==='rocket'||name==='slash'?luminous:geometry.getAttribute('color')?detailed:lit;
     const mesh=new THREE.InstancedMesh(geometry,material,CAPACITY);mesh.name=`event-${name}`;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=material!==luminous&&material!==lettering;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);group.add(mesh);batches[name]=mesh;
   }
@@ -112,6 +114,8 @@ export function createCityEventEffectField(THREE,parent,decorate){
         const a=random()*TAU,vertical=random()*2-1,r=Math.sqrt(1-vertical*vertical),speed=1.4+random()*1.45;
         add(base('spark',shellColor+(i%3===0?1:0),{delay:launch,life:1.7+random()*1.3,h:height,vx:Math.cos(a)*r*speed,vy:vertical*speed,vz:Math.sin(a)*r*speed,size:1+Math.floor(random()*3)*.25,role:'burst',color:partyColor??PALETTE[(shellColor+(i%3===0?1:0))%PALETTE.length]}));
       }
+    }else if(CITY_EVENT_DYNAMIC_KINDS.has(cue.kind)){
+      emitCityEventDynamicRows(cue,add,base,random);
     }else if(POLISH_KINDS.has(cue.kind)){
       const prop=(bucket,i,overrides={})=>base(bucket,i,{i,life:2.4,size:1,color:0xffffff,...overrides});
       const puff=(i,overrides={})=>add(prop('puff',i,{role:'puff',life:.7,delay:i*.08,color:0xb6aa91,...overrides}));
@@ -194,6 +198,12 @@ export function createCityEventEffectField(THREE,parent,decorate){
     }else if(row.role==='burst'){
       x+=row.vx*t;y+=row.h+row.vy*t-.72*t*t;z+=row.vz*t;
       rx+=t*row.spin;ry+=t*row.spin*.5;rz+=t;
+    }else if(CITY_EVENT_DYNAMIC_KINDS.has(effect.kind)){
+      const pose=sampleCityEventDynamicRow(effect,row,t);
+      if(!pose)return;
+      x=effect.x+(pose.x??0);y=effect.y+(pose.y??0);z=effect.z+(pose.z??0);
+      rx=pose.rx??0;ry=pose.ry??0;rz=pose.rz??0;s*=pose.s??1;
+      sx=pose.sx??1;sy=pose.sy??1;sz=pose.sz??1;billboard=pose.billboard??billboard;
     }else if(POLISH_KINDS.has(effect.kind)){
       const i=row.i??0,q=t/row.life,angle=phase+i*1.7;
       rx=0;ry=0;rz=0;

@@ -171,6 +171,34 @@ test('hat meshes share one normalized shape while each animated frame retains it
  assert(anchors.every(anchor=>Number.isFinite(anchor.x)&&Number.isFinite(anchor.y)&&Number.isFinite(anchor.z)),piece);
  }
 });
+test('cap numbers and selection outlines share the fitted head transform through poses and weight changes',async()=>{
+ const {model}=await models(),e=person(17),c=e.properties.citizen;
+ c.bodyHeightCm=170;c.bodyWeightKg=61;
+ c.wardrobe=[{piece:'camiseta',color:'#657b70'},{piece:'boné',color:'#bc7456',garmentId:'cap-1',partyNumber:27}];
+ c.wearingIndex=0;c.headwearIndex=1;c.political={partyCapId:'cap-1'};
+ const snapshots=[];
+ for(const clip of ['idle','acenar','escalar','dormindo','nadar','dancar_breakdance'])for(const weight of [61,160]){
+  c.combatAnimation={clip,sequence:17};c.bodyWeightKg=weight;
+  for(let repeat=0;repeat<2;repeat++){
+   const outlines=new Map();
+   model.begin(0,0);model.clock=0;
+   model.add(e,0,{perspective:true,outline:{add(source,matrix){outlines.set(source,Array.from(matrix.elements));}}});model.end();
+   const cap=model.headwearBatches.get('boné'),number=model.headwearBatches.get('party-number-27');
+   assert.equal(cap.count,1);assert.equal(number.count,1);
+   const actual=Array.from(cap.mesh.instanceMatrix.array.subarray(0,16));
+   assert.deepEqual(Array.from(number.mesh.instanceMatrix.array.subarray(0,16)),actual,`${clip}, ${weight}: printed number stays on the cap`);
+   for(const piece of ['boné','party-number-27']){
+    const outline=outlines.get(model.headwear.get(`static:${piece}`));
+    assert(outline,`${piece}: selection includes the accessory`);
+    outline.forEach((value,i)=>assert(Math.abs(value-actual[i])<1e-6,`${piece}: selection follows visible geometry`));
+   }
+   if(!repeat)snapshots.push(actual);
+  }
+ }
+ for(let i=0;i<snapshots.length;i+=2)assert.notDeepEqual(snapshots[i],snapshots[i+1],'weight invalidates the accessory transform cache');
+ assert.notDeepEqual(snapshots[0],snapshots[2],'a raised arm pose follows the head');
+ assert.equal([...model.headwear.keys()].filter(key=>key.endsWith('party-number-27')).length,1,'all poses share one printed number geometry');
+});
 test('animation distinguishes actual movement, on-site work, idle and bicycle poses',()=>{
  assert.equal(citizenAnimation({task:null,path:[]}), 'idle');assert.equal(citizenAnimation({task:'work',path:[],workCell:{x:0,y:0}}), 'use');assert.equal(citizenAnimation({task:'work',path:[{}]},true),'run');
  assert.equal(citizenAnimation({task:'work',path:[{}]},false),'idle');assert.equal(citizenAnimation({ridingVehicleId:1,ridingVehicleKind:'bicicleta',mobilityTrip:{stage:'riding'}},true),'pedalar');assert.equal(citizenAnimation({ridingVehicleId:2,ridingVehicleKind:'patinete'},true),'patinete');assert.equal(citizenAnimation({ridingVehicleId:3,ridingVehicleKind:'skate'},true),'skate');assert.equal(citizenAnimation({ridingVehicleId:4,ridingVehicleKind:'patins'},true),'patins');assert.equal(citizenAnimation({ridingVehicleId:5,ridingVehicleKind:'carrinho'},true),'empurrar_carrinho');assert.deepEqual(citizenFrame('mount',.3),{clip:'use',frame:0});assert.deepEqual(citizenFrame('passenger',.3),{clip:'use',frame:0});
@@ -180,8 +208,8 @@ test('animation distinguishes actual movement, on-site work, idle and bicycle po
 test('1024 people share at most nine frame batches and preserve political colors through growth',async()=>{
  const {model,group,requests}=await models();model.begin(.016,1);
  const people=Array.from({length:1024},(_,id)=>person(id));
- for(let i=0;i<people.length;i++){const e=people[i];e.properties.render.color=i;assert(model.add(e,3));}model.end();assert.equal(group.meshes.size,1);const b=[...model.batches.values()][0];assert.equal(b.mesh.count,1024);assert.equal(b.mesh.colors[0],0);assert.equal(b.mesh.colors[900],900);assert.equal(b.mesh.matrices[0].position.y,3);assert.equal(requests.length,frameCount);
- model.begin(.05,1);for(let i=0;i<people.length;i++){const e=people[i];if(i%3===0)e.x+=1;else if(i%3===1){e.properties.citizen.task='work';e.properties.citizen.workCell={x:e.x,y:e.y};}model.add(e,3);}model.end();assert.equal([...model.batches.values()].reduce((n,b)=>n+b.count,0),1024);assert(group.meshes.size<=9);assert(group.meshes.size>=7);
+ for(let i=0;i<people.length;i++){const e=people[i];e.properties.render.color=i;assert(model.add(e,3));}model.end();assert.equal(group.meshes.size,1+model.hair.batches.size);assert(model.hair.batches.size<=12);const b=[...model.batches.values()][0];assert.equal(b.mesh.count,1024);assert.equal(b.mesh.colors[0],0);assert.equal(b.mesh.colors[900],900);assert.equal(b.mesh.matrices[0].position.y,3);assert.equal(requests.length,frameCount);
+ model.begin(.05,1);for(let i=0;i<people.length;i++){const e=people[i];if(i%3===0)e.x+=1;else if(i%3===1){e.properties.citizen.task='work';e.properties.citizen.workCell={x:e.x,y:e.y};}model.add(e,3);}model.end();assert.equal([...model.batches.values()].reduce((n,b)=>n+b.count,0),1024);assert(group.meshes.size-model.hair.batches.size<=9);assert(group.meshes.size-model.hair.batches.size>=7);
  model.begin(.016,1);model.end();assert.equal(b.mesh.count,0);
 });
 test('heading follows movement, indoor bodies are shown, first-person bodies stay hidden, pause freezes animation',async()=>{
@@ -254,7 +282,7 @@ test('street sleepers use the horizontal sleep model at their assigned spot; tra
  c.path=[{x:2,y:0}];assert.equal(citizenIsSleeping(c),false);assert.equal(citizenAnimation(c,true),'run');c.path=[];c.task='food';c.sleep.active=false;c.workCell={x:0,y:0};assert.equal(citizenAnimation(c), 'use_alt');
 });
 test('clearing a city keeps loaded geometry and resets character motion without fetching again',async()=>{
- const {model,group,requests}=await models();model.add(person(2),0);model.end();model.clear();assert.equal(group.meshes.size,0);assert(model.ready);assert.equal(model.frames.size,frameCount);model.add(person(3),0);model.end();assert.equal(requests.length,frameCount);assert.equal(group.meshes.size,1);
+ const {model,group,requests}=await models();model.add(person(2),0);model.end();model.clear();assert.equal(group.meshes.size,0);assert(model.ready);assert.equal(model.frames.size,frameCount);model.add(person(3),0);model.end();assert.equal(requests.length,frameCount);assert.equal(group.meshes.size,2);
 });
 test('a failed asset leaves the renderer able to use its existing sprite fallback',async()=>{
  const model=new CityCitizenModels(THREE,{add(){},remove(){}},{fetchAsset:async()=>({ok:false,status:404})});await model.loading;assert(!model.ready);assert.match(model.error,/404/);assert.equal(model.add(person(1),0),false);

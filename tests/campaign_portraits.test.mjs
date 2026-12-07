@@ -5,6 +5,8 @@ import {bodyFatAmount} from '../js/city_body_metrics.js';
 import {createCampaignPortraitModel,campaignPortrait} from '../js/city_campaign_portraits.js';
 import {CAMPAIGN_PORTRAIT_POSES,campaignPortraitPose} from '../js/city_campaign_pose.js';
 import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,splitGarmentSurface} from '../js/city_citizen_models.js';
+import {citizenHairFrame} from '../js/city_hair_geometry.js';
+import {createPoseWeightMorph} from '../js/city_citizen_weight_morph.js';
 
 class Vector {
   constructor(...values){this.set(...values);}
@@ -35,11 +37,15 @@ class Geometry {
   computeBoundingSphere(){this.bounded=true;}
   dispose(){this.disposed=true;}
 }
-class Mesh extends Group {constructor(geometry,material){super();Object.assign(this,{geometry,material});}}
+class Matrix4 {constructor(){this.elements=new Float64Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}}
+class Mesh extends Group {
+  constructor(geometry,material){super();Object.assign(this,{geometry,material});}
+  applyMatrix4(matrix){this.appliedMatrix=Array.from(matrix.elements);this.position.set(...this.appliedMatrix.slice(12,15));return this;}
+}
 class Material {constructor(options){Object.assign(this,options);}dispose(){this.disposed=true;}}
 class Light extends Group {}
 class RenderTarget {constructor(width,height){Object.assign(this,{width,height,texture:{}});}dispose(){this.disposed=true;}}
-const THREE={Group,Mesh,MeshLambertMaterial:Material,DoubleSide:2,Scene:Group,Color:class{constructor(value){this.value=value;}},
+const THREE={Group,Mesh,Matrix4,MeshLambertMaterial:Material,DoubleSide:2,Scene:Group,Color:class{constructor(value){this.value=value;}},
   HemisphereLight:Light,DirectionalLight:Light,Vector3:Vector,Vector4:Vector,Quaternion,NoToneMapping:0,SRGBColorSpace:'srgb',
   Box3:class{setFromObject(model){this.min=new Vector(-.3,0,-.1);this.max=new Vector(.3,1.1*model.scale.y,.1);return this;}},
   OrthographicCamera:class extends Group{lookAt(value){this.target=value;}},WebGLRenderTarget:RenderTarget};
@@ -166,6 +172,27 @@ test('raised hands cannot move the cap away from the anatomical crown, head rota
   near(cap.position.x,.21+fat*.04);near(cap.position.y,.92+fat*.02);near(cap.position.z,-.13-fat*.03);
   near(cap.quaternion.x,Math.SQRT1_2);near(cap.quaternion.y,0);near(cap.quaternion.z,0);near(cap.quaternion.w,Math.SQRT1_2);
   assert.notEqual(cap.position.y,1.5);assert.notEqual(cap.position.z,.8);assert.deepEqual(models.headAttachments,before);
+});
+
+test('campaign caps use the complete fitted head frame, including twist and weight',async()=>{
+  const fs=await import('node:fs/promises'),{models,candidate,d,body,clothes}=fixture();
+  const load=async clip=>parseCitizenOBJ(await fs.readFile(new URL(`../data/animals/humano/${clip}/0.obj`,import.meta.url),'utf8'));
+  const idle=await load('idle'),data=await load('escalar'),factor=1.05/(idle.bounds.max[1]-idle.bounds.min[1]);
+  for(const source of [idle,data])source.positions=Float32Array.from(source.positions,value=>value*factor);
+  const bind=citizenHairFrame(idle),morph=createPoseWeightMorph(data),frame=citizenHairFrame(data,morph);
+  models.hair={frames:new Map([['idle:0',bind],['escalar:0',frame]])};
+  models.headwearAnchors.set('idle:0:boné',bind.position);
+  // Reuse a valid campaign pose key while supplying a strongly tilted head fixture.
+  d.candidatePose={clip:'acenar',frame:0};models.hair.frames.set('acenar:0',frame);
+  models.outfits.set('acenar:0:camisa estampada',{body,clothes});
+  const group=createCampaignPortraitModel(THREE,models,d,candidate),matrix=group.children[2].appliedMatrix,fat=bodyFatAmount({...d.candidateAppearance});
+  const positions=data.positions.slice();
+  for(let i=0;i<positions.length;i+=3){const delta=morph(Array.from(data.positions.subarray(i,i+3)));for(let axis=0;axis<3;axis++)positions[i+axis]+=fat*delta[axis];}
+  const expected=citizenHairFrame({positions}),near=(actual,value)=>assert(Math.abs(actual-value)<2e-6,`${actual} != ${value}`);
+  for(const [i,axis]of ['x','y','z'].entries())near(matrix[12+i],expected.position[axis]);
+  for(const [column,name]of ['right','up','forward'].entries())for(const [row,axis]of ['x','y','z'].entries()){
+    const scaleAxis=['x','y','z'][column];near(matrix[column*4+row],expected[name][axis]*expected.scale[scaleAxis]/bind.scale[scaleAxis]);
+  }
 });
 
 function gpuFixture(){

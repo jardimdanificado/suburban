@@ -9,8 +9,9 @@ import {wearGarment,buyClothes} from './city_clothing.js?v=party-apparel-1';
 import {roomFurniture} from './city_furniture_catalog.js';
 import {samePlace} from './character_interactions.js';
 import {beginPlayerDemolition,playerPropertyAccount} from './city_player_property.js';
+import {barberQuote,requestBarberVisit} from './city_barber.js';
 
-export const PLAYER_ACTIONS=new Set(['buy-clothes','hire-applicant','direct-hire','marry','buy-good','sell-good','give-good','store-good','take-good','drop-good','pickup-good','equip','unequip','wear','craft','buy-plot','build','expand','repair','demolish','furnish','unfurnish','found-business','fund-business','employment','dismiss','price','buy-stock','buy-shares','offer-shares','buy-home','bank-deposit','bank-withdraw','bank-loan','bank-repay','buy-vehicle','ride-vehicle','leave-vehicle','flirt','propose','separate','plan-child','leave-job','political-ambition','join-party','bill','decree','secretary-veto','veto','public-work','works-transfer','work-project','attend-council','council-vote','sanction']);
+export const PLAYER_ACTIONS=new Set(['barber','buy-clothes','hire-applicant','direct-hire','marry','buy-good','sell-good','give-good','store-good','take-good','drop-good','pickup-good','equip','unequip','wear','craft','buy-plot','build','expand','repair','demolish','furnish','unfurnish','found-business','fund-business','employment','dismiss','price','buy-stock','buy-shares','offer-shares','buy-home','bank-deposit','bank-withdraw','bank-loan','bank-repay','buy-vehicle','ride-vehicle','leave-vehicle','flirt','propose','separate','plan-child','leave-job','political-ambition','join-party','bill','decree','secretary-veto','veto','public-work','works-transfer','work-project','attend-council','council-vote','sanction']);
 export const PLAYER_FURNITURE={chair:{label:'Cadeira',seated:true},table:{label:'Mesa'},sofa:{label:'Sofá',seated:true},chest:{label:'Baú',storage:'clothes'},fridge:{label:'Geladeira',storage:'food'},bed:{label:'Cama',sleeping:true}};
 const live=b=>b&&!b.entity?.destroyed;
 const free=holder=>{if(holder.entity?.properties?.citizen)holder.inventoryCapacity??=carryCapacity(holder);return inventoryFree(holder);};
@@ -41,6 +42,16 @@ export function playerAction(city,c,action,o,{stop,route}){
     return route(city,c,b.door,'player-action',b.id,{playerAction:action,options:{...o}});
   }
   switch(action){
+    case 'barber':{
+      if(c.indoorLocation&&c.indoorLocation.buildingId!==b?.id)return fail(city,'Saia deste prédio antes de procurar outra barbearia.');
+      const options={...(o.style!==undefined?{style:o.style}:{}),...(o.color!==undefined?{color:o.color}:{})};
+      const quote=barberQuote(city,c,b,options);if(!quote.ok)return fail(city,quote.description);
+      stop(city,c);
+      const result=requestBarberVisit(city,c,b,options);
+      if(!result.ok)return fail(city,result.description);
+      s.intent={kind:'player-barber',buildingId:b.id,targetId:b.id};
+      return true;
+    }
     case 'buy-clothes':{
       const index=b?.garments?.findIndex(g=>g.garmentId===o.garmentId),garment=b?.garments?.[index];
       if(!nearbyBuilding(city,c,b)||!['tailor','clothing_store','thrift_store'].includes(b.type)||!garment||garment.uniformCompanyId!=null||!(b.inventory.roupas>0)||c.wardrobe.length>=12)return fail(city,'Peça indisponível ou guarda-roupa cheio.');
@@ -284,6 +295,12 @@ export function playerSalePrice(city,b,good){return b.playerPrices?.[good]??Math
 /** Timed work rechecks inputs at completion; cancellation never destroys a reserved recipe. */
 export function playerActivityMinute(city,c,{finish}){
   const s=city.characterGame,intent=s.intent;
+  if(intent?.kind==='player-barber'){
+    if(c.task!=='shopping'||c.targetId!==intent.buildingId){finish(city,c,c.action||'Atendimento encerrado.');return true;}
+    city.performTask(c);
+    if(!c.task)finish(city,c,c.action||'Atendimento encerrado.');
+    return true;
+  }
   if(intent?.kind==='player-ride'){
     if(!c.path.length&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.localBoatTrip&&!c.sharedBoatRide)finish(city,c,'Viagem concluída.');
     return true;

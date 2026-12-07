@@ -1,4 +1,5 @@
 import {mayorDecisionBlocked} from './city_mayor_decisions.js';
+import {advanceBarberVisit,cancelInvalidBarberVisit} from './city_barber.js';
 import {mayorAction, updateMayorCampaign, mayorMode} from './city_mayor_campaign.js';
 import {populateFoundingCommunity} from './city_initial_relationships.js';
 import {gameAction,characterMinute,characterMovement,updateCharacterGame,isPlayedCitizen} from './character_game.js';
@@ -1387,6 +1388,7 @@ export class CitySimulation {
     if (task === 'energy'&&home) n.energy = clamp(n.energy + 0.1);
   }
   performTask(c) {
+    cancelInvalidBarberVisit(this,c);
     if(this.sanitation.advanceEmergencyRelief(c))return;
     if(c.task==='forage'||c.task==='forage-sale'){this.nature.perform(c);return;}
     if(c.task==='work-wait'){if(!c.seatId&&!syncCitizenInterior(this,c))return;this.furniture.advanceWait(c);return;}
@@ -1499,7 +1501,7 @@ export class CitySimulation {
     const b = this.building(c.targetId), n = c.needs;
     if (!b) { c.task = null; return; }
     const task = c.task;
-    if(task==='shopping'){this.economy.buyConsumerGood(c,b);c.lastShoppingAt=this.minute;c.action='Comprando produtos para a vida cotidiana';c.task=null;return;}
+    if(task==='shopping'){if(b.type==='barber'){advanceBarberVisit(this,c,b);return;}this.economy.buyConsumerGood(c,b);c.lastShoppingAt=this.minute;c.action='Comprando produtos para a vida cotidiana';c.task=null;return;}
     if (task === 'work' || task === 'manage') {
       if(c.role==='councilor'){c.task=null;return;}
       if (this.hour < 8 || this.hour >= 17 || !b.active) { c.task = null; return; }
@@ -1755,6 +1757,7 @@ export class CitySimulation {
     const stepWorldRev=this.world.revision||0,stepObstacleRev=this.obstacleRevision||0,stepOccupiedCount=this.occupied.size;
     try{
     for (const c of this.citizens) {
+      cancelInvalidBarberVisit(this,c);
       if(c.worldBoatCrew){c._lastNeedsAt=this.minute;continue;}
       if(c._nextTaskAt&&(c.task||c.path.length||c.indoorLocation?.path?.length))c._nextTaskAt=0;
       if(!c.playerControlled&&deferFastForwardCitizen(this,c))continue;

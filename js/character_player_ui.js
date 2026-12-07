@@ -5,10 +5,13 @@ import {PRIVATE_TYPES} from './city_economy.js';
 import {equityShares} from './city_equity.js';
 import {demolitionIssue} from './city_player_property.js';
 import {formatMoney as money} from './city_ui_format.js';
+import {HAIR_STYLES,HAIR_COLORS,citizenHair} from './city_hair.js';
+import {barberQuote} from './city_barber.js';
+import {drawHairPreview} from './city_hair_preview.js';
 
 const label=b=>b?.entity?.properties?.name||b?.name||String(b?.id??'');
 const alive=b=>b&&!b.entity?.destroyed;
-const tabs=[['trade','Comércio'],['items','Itens'],['property','Imóveis'],['business','Empresas'],['bank','Banco'],['vehicles','Veículos'],['social','Relações'],['work','Trabalho'],['explore','Explorar'],['politics','Política']];
+const tabs=[['trade','Comércio'],['hair','Cabelos'],['items','Itens'],['property','Imóveis'],['business','Empresas'],['bank','Banco'],['vehicles','Veículos'],['social','Relações'],['work','Trabalho'],['explore','Explorar'],['politics','Política']];
 function choose(p,state,key,title,rows,current,onChange=()=>{}){
   p.note(title);
   if(!rows.length){p.note('Nenhuma opção disponível.');return null;}
@@ -47,6 +50,23 @@ export function drawPlayerActions(game,p,state){
   const types=[...new Set([...PRIVATE_TYPES,'residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'])].filter(type=>city.buildingTypes[type]);
   const typeChoice=(key='type')=>choose(p,state,key,'Tipo de empreendimento',types.map(id=>({id,label:city.buildingTypes[id].label})),form[key]);
   const cropChoice=()=>choose(p,state,'crop','Cultivo',Object.entries(city.economy.crops).map(([id,s])=>({id,label:s.label})),form.crop);
+  if(form.tab==='hair'){
+    const current=citizenHair(c);
+    p.heading('Barbearia e salão');p.kv('Corte atual',HAIR_STYLES.find(row=>row.id===current.style)?.label);p.kv('Cor atual',HAIR_COLORS.find(row=>row.color===current.color)?.label||current.color);
+    const service=choose(p,state,'hairService','Atendimento',[{id:'cut',label:'Cortar'},{id:'dye',label:'Tingir'},{id:'both',label:'Cortar e tingir'}],form.hairService||'both');
+    const style=service==='dye'?current.style:choose(p,state,'hairStyle','Corte',HAIR_STYLES,form.hairStyle||current.style);
+    const color=service==='cut'?current.color:choose(p,state,'hairColor','Cor',HAIR_COLORS.map(row=>({id:row.color,label:row.label})),form.hairColor||current.color);
+    drawHairPreview(p,c,{style,color});
+    const shop=select(p,state,'barber','Barbearia',buildings.filter(b=>b.active&&b.type==='barber'));
+    if(shop){
+      const options={...(service!=='dye'?{style}:{}),...(service!=='cut'?{color}:{})},quote=barberQuote(city,c,shop,options);
+      if(quote.price!=null){p.kv('Preço',money(quote.price));p.kv('Duração',`${quote.duration} minutos`);}
+      p.note(quote.description);
+      if(quote.ok)p.button('Ir à barbearia',()=>act('barber',{buildingId:shop.id,...options}));
+    }else p.note('Nenhuma barbearia ativa na cidade. Abra uma em Empresas ou aguarde um novo estabelecimento.');
+    p.note('Atendimento das 8h às 17h. O corte e a cor mudam ao concluir o serviço.');
+    return;
+  }
   if(form.tab==='trade'){
     p.heading('Comprar mercadorias');p.note('A compra só acontece ao chegar ao estabelecimento. O preço e o estoque são conferidos novamente.');
     const seller=select(p,state,'seller','Estabelecimento',buildings.filter(b=>b.active&&goods.some(g=>b.inventory?.[g]>0)));

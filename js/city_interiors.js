@@ -36,7 +36,8 @@ export function activityCellAvailable(city,u,c,kind){
  const visitor=kind==='service'||kind==='treatment',workers=kind==='workspace'||kind==='office',people=indoorCitizenCache(city);let reserved=null,occupants=0,alreadyReserved=false;
  for(let i=0;i<ids.length;i++){const id=ids[i],cacheable=Number.isInteger(id)&&id>=0&&id<65536;let other=cacheable?people[id]:undefined;if(!other){other=citizen(city,id);if(other&&cacheable)people[id]=other;}const location=other?.indoorLocation,pending=other?.serviceQueue,pendingHere=pending?.unitId===u.id&&pending.buildingId===other.targetId&&pending.kind===other.task;if(!other||other.entity.destroyed||!pendingHere&&(location?.exiting||(location?.targetUnitId!==u.id&&location?.unitId!==u.id))){reserved??=ids.slice(0,i);continue;}if(reserved)reserved.push(id);if(id===c.id)alreadyReserved=true;const type=pendingHere?pending.roomKind:location?.targetRoomType;if(visitor?type!=='workspace'&&type!=='office'&&type!=='dining':workers?type!=='service'&&type!=='treatment':true)occupants++;}
  if(reserved){u.activityReservedIds=reserved;invalidateActivitySearch(city,u.buildingId);}
- const capacity=visitor?4:kind==='bathroom'||kind==='office'?1:kind==='dining'||kind==='plenary'?4:kind==='bedroom'?4:1;
+ const barberChair=kind==='service'&&city.building(u.buildingId)?.type==='barber';
+ const capacity=barberChair?1:visitor?4:kind==='bathroom'||kind==='office'?1:kind==='dining'||kind==='plenary'?4:kind==='bedroom'?4:1;
  return alreadyReserved||occupants<capacity;
 }
 // Preserve the search order while sharing immutable rings between searches.

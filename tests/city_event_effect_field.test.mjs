@@ -86,6 +86,7 @@ const THREE={BufferGeometry:Geometry,Float32BufferAttribute:Attribute,Shape:Path
   BoxGeometry:Primitive,CylinderGeometry:Primitive,PlaneGeometry:Primitive,ConeGeometry:Primitive,
   OctahedronGeometry:Primitive,IcosahedronGeometry:Primitive,TetrahedronGeometry:Primitive,ExtrudeGeometry:Primitive};
 const kinds=['fireworks','coins','confetti','streamers','feast','music','harvest','baking','delivery','repair','gardening','laundry','cleaning','recycling','art','research','combat','damage','friendship','love','poop','sleep'];
+const dynamicKinds=['breakdown','braking','pothole','pipe-burst','electrical-fault','construction','demolition','machine-jam','burnt-food','pressure-cooker','sneeze','fright','slip','dizzy','water-exit','breakage','argument','goal'];
 const camera={quaternion:new Quaternion()};
 function fixture(){
   const parent=new Group(),decorated=[],field=createCityEventEffectField(THREE,parent,group=>decorated.push(group));
@@ -137,7 +138,7 @@ test('floating labels keep bold eight-pixel bitmaps, a generated shadow and tabu
 
 test('every local effect renders finite poses and releases all particles after its full lifetime',()=>{
   const {field,group}=fixture();
-  const cases=[...kinds.map(kind=>({kind})),{kind:'art',variant:'sculpture'},...['harvest','delivery','art'].map(kind=>({kind,milestone:true}))];
+  const cases=[...[...kinds,...dynamicKinds].map(kind=>({kind})),{kind:'art',variant:'sculpture'},{kind:'pothole',wet:true},...['harvest','delivery','art'].map(kind=>({kind,milestone:true}))];
   for(const details of cases){
     field.clear();assert.equal(emit(field,details.kind,details),true,`${details.kind} must emit`);
     let visible=false;
@@ -157,6 +158,38 @@ test('new effects hold their pose while paused and move only at the next retro a
   for(let frame=0;frame<120;frame++)field.update(0,camera);
   assert.deepEqual(poses(group),before,'pause must preserve the current pose and effect lifetime');assert.equal(field.activeCount,1);
   field.update(.05,camera);assert.notDeepEqual(poses(group),before,'next animation step must advance');field.dispose();
+});
+
+test('every dynamic effect holds its retro pose between animation steps and while paused',()=>{
+  const {field,group}=fixture();
+  for(const kind of dynamicKinds){
+    field.clear();assert.equal(emit(field,kind,{direction:{x:1,y:.25},wet:true,intensity:.8}),true);
+    field.update(.1,camera);field.update(.1,camera);
+    const before=poses(group);assert(before.length>0,`${kind} has a visible opening`);
+    field.update(.01,camera);assert.deepEqual(poses(group),before,`${kind} holds between 12 fps samples`);
+    for(let frame=0;frame<12;frame++)field.update(0,camera);
+    assert.deepEqual(poses(group),before,`${kind} stays frozen while the simulation is paused`);
+  }
+  field.dispose();
+});
+
+test('dynamic world props use ambient lighting and remain inside the shared particle budget',()=>{
+  const {field,group}=fixture();
+  for(const kind of dynamicKinds){
+    field.clear();assert.equal(emit(field,kind,{direction:{x:1,y:0},wet:true}),true);
+    for(let frame=0;frame<48;frame++){
+      field.update(1/12,camera);
+      for(const mesh of liveMeshes(group)){
+        assert(mesh.material instanceof Lambert,`${kind}: ${mesh.name} reacts to scene lighting`);
+        assert.equal(mesh.receiveShadow,true,`${kind}: ${mesh.name} receives world shadows`);
+      }
+    }
+  }
+  field.clear();
+  for(let i=0;i<1000;i++)emit(field,dynamicKinds[i%dynamicKinds.length],{seed:i});
+  assert(field.activeCount<=24);assert(field.particleCount<=512);
+  assert.equal(emit(field,'combat'),true);assert.equal(emit(field,'damage'),true);
+  field.update(.1,camera);assertFinitePoses(group,'crowded dynamic effects');field.dispose();
 });
 
 test('damage uses the supplied amount in ordered pixel glyphs and keeps facing a rotated camera',()=>{
@@ -220,6 +253,9 @@ test('material decoration runs once and clear/dispose return every shared resour
   for(const kind of kinds)assert.equal(emit(field,kind),true);
   field.update(.1,camera);assertFinitePoses(group,'all 22 effects together');assert(field.particleCount<=512);
   field.clear();assert.equal(field.activeCount,0);assert.equal(field.particleCount,0);assert.equal(liveMeshes(group).length,0);
+  for(const kind of dynamicKinds){
+    assert.equal(emit(field,kind),true,`${kind} reuses the owned resources`);field.update(.1,camera);field.clear();
+  }
   assert.equal(emit(field,'repair'),true,'clear must allow reuse');field.update(.1,camera);assert.deepEqual(decorated,[group]);
   field.dispose();field.dispose();assert.equal(parent.children.length,0);assert.equal(emit(field,'combat'),false);
   for(const mesh of meshes){assert.equal(mesh.disposeCount,1,`${mesh.name} batch disposal`);assert.equal(mesh.geometry.disposeCount,1,`${mesh.name} geometry disposal`);}

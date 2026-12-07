@@ -2,6 +2,59 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CITY_NAME_NOUNS,makeCityName,makeBuildingName} from '../js/city_names.js';
 import {setup} from './helpers/city.mjs';
+import {gerarNomeLugar} from '../js/gerador_nomes_lugares.js';
+
+function seeded(seed) {
+ let state=seed>>>0;
+ return ()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+}
+
+test('place names compose related words for real business labels',()=>{
+ const casos=[
+  ['Padaria',/Trigo|Grão|Forno|Tempero|Cereal|Aroma|Sabor|Pão|Mesa|Broa|Farinha|Massa|Receita|Colheita|Espiga|Quitanda/u],
+  ['Confecção',/Fio|Ponto|Retalho|Laço|Bordado|Tecido|Novelo|Linho|Trama|Linha|Costura|Agulha|Renda|Fibra|Estampa|Fita/u],
+  ['Oficina de barcos',/Remo|Vento|Porto|Cais|Rio|Riacho|Anzol|Veleiro|Vela|Maré|Margem|Correnteza|Canoa|Enseada|Baía|Nascente/u],
+  ['Oficina de mobilidade',/Passo|Giro|Rumo|Caminho|Pedal|Passeio|Rastro|Trajeto|Roda|Volta|Trilha|Rota|Travessia|Passagem|Estrada|Jornada/u],
+  ['Papelaria e encadernação',/Verso|Conto|Relato|Caderno|Rascunho|Registro|Poema|Livro|Página|Letra|Prosa|Voz|Memória|Crônica|Palavra|Leitura/u],
+ ];
+ for(const [rotulo,assunto] of casos){
+  const random=seeded(419),nomes=new Set();
+  for(let i=0;i<400;i++){
+   const nome=gerarNomeLugar({rotulo,random});
+   assert.ok(nome.startsWith(`${rotulo} `),nome);
+   assert.match(nome.slice(rotulo.length+1),assunto,nome);
+   assert.doesNotMatch(nome,/undefined|\s{2}|\d|elétric|eletric/iu,nome);
+   nomes.add(nome);
+  }
+  assert.ok(nomes.size>140,`${rotulo}: ${nomes.size}`);
+ }
+});
+
+test('municipal and brand nuclei preserve agreement without repeated words',()=>{
+ const casos=[['Vila', 'Serena'],['Porto','Sereno'],['Ilha','Dourada'],['Vale','Dourado']];
+ for(const [rotulo,qualidade] of casos){
+  const indice=/Dourad/u.test(qualidade)?2:0;
+  let call=0;
+  const random=()=>call++===0?0:(indice+.1)/8;
+  assert.equal(gerarNomeLugar({rotulo,municipio:true,random}),`${rotulo} ${qualidade}`);
+ }
+ const random=seeded(331);
+ for(let i=0;i<2000;i++){
+  const nome=gerarNomeLugar({rotulo:i%2?'Fonte':'Pedra',municipio:true,random});
+  assert.doesNotMatch(nome,/Fonte (?:da )?Fonte|Pedra (?:da )?Pedra|Fonte Claro|Pedra Novo|(?:Fonte|Pedra) Água Claro|Nascente Sereno/u,nome);
+  assert.ok(nome.length<=48,nome);
+ }
+ assert.equal(gerarNomeLugar({rotulo:'Padaria',random:seeded(11)}),gerarNomeLugar({rotulo:'Padaria',random:seeded(11)}));
+});
+
+test('new business names remain unique when a large family exhausts short forms',()=>{
+ const city={random:seeded(17)},used=new Set();
+ const nomes=Array.from({length:700},()=>makeBuildingName(city,used,'Padaria'));
+ assert.equal(new Set(nomes).size,nomes.length);
+ assert.ok(nomes.every(nome=>nome.startsWith('Padaria ')));
+ const brands=Array.from({length:200},()=>makeBuildingName(city,new Set(),''));
+ assert.ok(brands.every(nome=>nome.trim()===nome&&!/^\s|\s$/u.test(nome)));
+});
 
 test('city names sample every place noun equally instead of fixing Vila',()=>{
  const prefixes=new Set();

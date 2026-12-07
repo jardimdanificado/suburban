@@ -66,6 +66,11 @@ export class CityHousing {
       }
     }
     if(b.type==='laundromat'&&units[0])units[0].roomType='laundry';
+    else if(b.type==='barber'){
+      const serviceRooms=Math.min(Math.max(1,b.jobs||2),Math.max(0,units.length-1));
+      for(let i=0;i<serviceRooms;i++)units[i].roomType='service';
+      if(units.length>serviceRooms+1)units[serviceRooms].roomType='waiting';
+    }
     else if(!housingType&&b.type!=='farm'&&b.constructionKind!=='open-air'&&b.type!=='council_chamber'&&units.length>=6&&roomRoll(b,{...units[0],z:0},37)<22)units[0].roomType='laundry';
     for(const u of units)configureRoomWindow(b,u);
     b.layoutRevision=(b.layoutRevision||0)+1;

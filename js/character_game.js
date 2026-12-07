@@ -32,6 +32,8 @@ function message(city,text){const s=city.characterGame;s.message=text;s.journal.
 function release(city,c){
   if(!c)return;
   interruptSleep(city,c);
+  if(c.barberRequest||c.barberVisit){c.serviceQueue=null;c.facingTarget=null;}
+  c.barberRequest=null;c.barberVisit=null;
   if(c.conversation){const other=city.society.citizen(c.conversation.a===c.id?c.conversation.b:c.conversation.a);if(other)other.conversation=null;c.conversation=null;}
   c.task=null;c.targetId=null;c.path=[];c.servicePaid=null;c.forageJob=null;c.workCell=null;
   city.furniture.release(c);c._nextTaskAt=0;

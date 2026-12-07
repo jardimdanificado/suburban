@@ -1,5 +1,6 @@
 import {initializePrejudices,prejudiceCandidateAffinity} from './city_prejudice.js?v=discrimination-laws-1';
 import {RELATIONSHIP_RULES} from './city_relationships.js?v=wardrobe-expansion-1';
+import {citizenHair,setCitizenHair} from './city_hair.js';
 export const EVENT_CATEGORIES = {activity:'Atividade', publication: 'Livros e panfletos', policy: 'Políticas públicas', nature: 'Vegetação', reputation: 'Reputação', finance: 'Finanças', credit: 'Crédito', death: 'Mortes', justice:'Justiça e segurança', sanitation: 'Saneamento', land: 'Terrenos', construction: 'Construção', transport: 'Transportes', city: 'Cidade', economy: 'Economia', housing: 'Moradia', work: 'Trabalho', social: 'Convívio', relationship: 'Relacionamentos', family: 'Famílias', government: 'Governo', business: 'Empresas', production: 'Produção' };
 export const SOCIAL_RULES = { friendAt: 30, closeFriendAt: 65, partnerAt: 68, conversationCooldown: 30, gestationMinutes: 3 * 1440, daysPerYear: 12, childDaysPerYear: 1, adultAge: 18, maxChildren: 2 };
 const pairKey = (a, b) => a < b ? `${a}:${b}` : `${b}:${a}`;
@@ -68,6 +69,7 @@ export class CitySociety {
     c.ageClock={version:1,at:this.city.minute,age,initialAge:age,bornAt:c.bornAt};
     Object.freeze(c.personality);
     this.citizensById?.set(c.id,c);
+    setCitizenHair(c,citizenHair(c));
     this.city.relationships.initialize(c, options);initializePrejudices(c,this.city.initialSeed);
   }
   getRelation(a, b, create = false) {

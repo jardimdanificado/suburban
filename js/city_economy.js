@@ -12,6 +12,7 @@ import {economicPolicy} from './city_economic_policies.js';
 import {reducedCadence} from './city_fast_forward.js';
 import {SUBSTANCE_CROPS,SUBSTANCES,SUBSTANCE_CONTROLLED_GOODS,ALCOHOL_DRINKS} from './city_substance_catalog.js';
 import {justiceServiceSpec} from './city_justice_services.js';
+import {barberOffer,advanceBarberVisit} from './city_barber.js';
 import {JUSTICE_SKILLS,ensureJusticeSkills} from './city_justice_skills.js';
 import {businessFloors,businessJobCapacity} from './city_business_heights.js';
 import {rentOffice,rentAvailableOffice,rentAvailableIndustry,officeStartupCost,prepareOfficeSearch,officeSpaceDemand,industrialSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,createMunicipalOffice} from './city_offices.js?v=office-demand-rollout-1';
@@ -421,6 +422,7 @@ export class CityEconomy {
     for(const [type,needed,reason]of [['police_station',this.city.justice?.cases.some(c=>['unreported','reporting','reported','investigating','arrest-requested'].includes(c.status)),'Atendimento e investigação de ocorrências'],['jail',this.city.justice?.cases.some(c=>(['arrested','arrest-requested'].includes(c.status)||c.status==='convicted'&&c.sentence?.completedAt==null&&c.sentence?.suspendedAt==null)&&!c.rule.fineOnly),'Custódia de pessoas presas'],['courthouse',this.city.justice?.cases.some(c=>['charged','trial'].includes(c.status)),'Julgamento de processos criminais']])if(needed){const count=activeBuildingCounts.get(type)||0;items.push({type,crop:null,score:count?0:240,required:1,supply:count,stock:0,reason});}
     for (const [type,spec] of Object.entries(INDUSTRIES)) {
       if(type==='composting')continue;
+      if(type==='barber'){const count=businessCounts.get(type)||0,target=activeAdults>=12?Math.max(1,Math.ceil(population/180)):0;items.push({type,crop:null,score:Math.max(0,target-count)*70,required:target,supply:count,stock:0,reason:spec.impact});continue;}
       if(type==='bar'){const count=businessCounts.get(type)||0,target=activeAdults>=24?Math.max(1,Math.floor(activeAdults/120)):0;items.push({type,crop:null,score:count<target?Math.min(150,90+activeAdults*.2):0,required:target,supply:count,stock:stockByGood.get('cerveja')||0,reason:'Ponto de encontro para conversar, relaxar e consumir bebidas de marcas locais.'});continue;}
       if(['cycle_shop','sports_shop','cycle_workshop','bicycle_rental'].includes(type)){const count=businessCounts.get(type)||0,target=type==='bicycle_rental'?Math.max(1,Math.ceil(population/220)):Math.max(1,Math.ceil(population/180));items.push({type,crop:null,score:count<target?110:0,required:target,supply:count,stock:0,reason:'Mobilidade individual: bicicletas, patins, lojas, aluguel e reparos.'});continue;}
       if(type==='boat_workshop'){const damaged=[...this.city.vehicles.units.values()].filter(v=>v.boatClass&&v.active&&!v.scrapped&&v.condition<85).length,count=businessCounts.get(type)||0;items.push({type,crop:null,score:damaged&&!count?120:0,required:damaged?1:0,supply:count,stock:0,reason:'Manutenção das embarcações avariadas da cidade.'});continue;}
@@ -1096,6 +1098,7 @@ export class CityEconomy {
     if(b.type==='clothing_store')return b.inventory.roupas>0;
     if(b.type==='composting'&&(b.inventory.fezes||0)<4&&b.inventory.lixo>=4)spec={...spec,inputs:{lixo:4},outputs:{adubo:2}};
     if(b.type==='laundromat')return b.inventory.sabao>0;
+    if(b.type==='barber')return true;
     if(['road_paving','road_maintenance'].includes(b.type))return false;
     if(b.type==='thrift_store'){
       const garment=b.garments?.find(g=>(g.dirt||0)>=8);if(!garment||b.inventory.sabao<1)return false;
@@ -1152,6 +1155,7 @@ export class CityEconomy {
   }
   consumerOffer(c, b) {
     const price=good=>this.consumerUnitPrice(b,good);
+    if(b?.type==='barber')return barberOffer(this.city,c,b);
     if(b?.type==='market'&&b.active&&!b.entity.destroyed&&(b.inventory.oleo||0)>0&&(c.inventory?.oleo||0)<1&&c.balance>=price('oleo'))return {good:'oleo',price:price('oleo')};
     if(b?.type==='laundromat'&&b.active&&!b.entity.destroyed&&(b.workers.length>0||b.ownerId)&&b.inventory.sabao>0&&(c.wardrobe||[]).some(g=>(g.dirt||0)>=12)){
       const laundryPrice=Math.max(this.city.currency.price(700),Math.ceil((b.inventoryUnitCost?.sabao||0)*1.35*(1+taxRate(this.city,taxCategory('sabao')))));
@@ -1202,6 +1206,7 @@ export class CityEconomy {
     return offer;
   }
   buyConsumerGood(c,b,streetVendor=null) {
+    if(b?.type==='barber')return !streetVendor&&advanceBarberVisit(this.city,c,b);
     const offer=streetVendor?this.streetMarketConsumerOffer(c,streetVendor):this.consumerOffer(c,b);
     const salePoint=streetVendor?.position||b.door;
     if(!offer || streetVendor&&(!this.streetMarketConsumerOffer(c,streetVendor)||streetVendor.businessId!==b.id||Math.hypot(salePoint.x-c.entity.x,salePoint.y-c.entity.y)>2)||!streetVendor&&c.indoorLocation?.buildingId!==b.id&&Math.hypot(salePoint.x-c.entity.x,salePoint.y-c.entity.y)>2) return false;

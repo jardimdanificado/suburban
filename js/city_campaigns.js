@@ -4,6 +4,7 @@ import { ROAD_TILES, tileAt } from './city_terrain.js?v=entrance-retaining-clear
 import {issuePartyCap} from './city_party_caps.js?v=party-apparel-1';
 import {SUBSTANCES} from './city_substance_catalog.js';
 import {substanceStance} from './city_substances.js?v=economic-flow-7';
+import {gerarFalaCampanha} from './gerador_falas_campanha.js';
 const clamp=(n,a=0,b=100)=>Math.max(a,Math.min(b,n));
 const DEBATE_METRICS=[
   [/emprego|renda/,['employed','wage','publicJobs','companyProductivity','smallFirms']],
@@ -81,12 +82,11 @@ export class CityCampaigns {
     if(!ready)return false;return true;
   }
   mediaDialog(media,nomination){
-    const city=this.city,person=city.society.citizen(nomination.citizenId),trait=person?.traits||{},mods=person?.substanceModifiers||{},aggression=clamp((trait.riskTolerance??.5)*.42+(trait.empathy==null?0:(.5-trait.empathy)*.42)+(mods.aggression||0)*.55+(mods.intoxication||0)*.035,0,1),confusion=clamp((1-(mods.cognition||1))*.55+(mods.intoxication||0)*.035,0,.8),warmth=clamp((trait.empathy??.5)*.65+(person?.mood||0)/70,0,1),tone=aggression>.62?'confrontador':warmth>.62?'cordial':confusion>.32?'desinibido':'analítico',proposalPromise=topicalPromises(media.topic,nomination)[0],proposal=proposalPromise?describePromise(proposalPromise):issuePosition(city,nomination,media.topic),topic=media.topic.trim(),questions=[`Qual é sua proposta para ${topic}?`,`O que pretende mudar em ${topic}?`,`Como vai medir resultados em ${topic}?`],question=questions[Math.floor(city.random()*questions.length)];
-    const words=proposal.trim().split(/\s+/u),shortProposal=words.length>20?`${words.slice(0,19).join(' ')}…`:proposal.replace(/[.!?;]+$/u,''),answer=`Minha proposta: ${shortProposal}${words.length>20?'':'.'}`;
+    const city=this.city,person=city.society.citizen(nomination.citizenId),trait=person?.traits||{},mods=person?.substanceModifiers||{},aggression=clamp((trait.riskTolerance??.5)*.42+(trait.empathy==null?0:(.5-trait.empathy)*.42)+(mods.aggression||0)*.55+(mods.intoxication||0)*.035,0,1),confusion=clamp((1-(mods.cognition||1))*.55+(mods.intoxication||0)*.035,0,.8),warmth=clamp((trait.empathy??.5)*.65+(person?.mood||0)/70,0,1),tone=aggression>.62?'confrontador':warmth>.62?'cordial':confusion>.32?'desinibido':'analítico',choice=nomination.partyId===city.mayorCampaign?.partyId?media.playerReply:null,selected=choice&&(nomination.promises||[]).find(pr=>pr.metric===choice.promiseMetric),proposalPromise=selected||topicalPromises(media.topic,nomination)[0],proposal=proposalPromise?describePromise(proposalPromise):issuePosition(city,nomination,media.topic),topic=media.topic.trim();
+    const {question,answer}=gerarFalaCampanha({tema:topic,proposta:proposal,random:()=>city.random()});
     if(nomination.partyId===city.mayorCampaign?.partyId&&media.playerReply){
-      const choice=media.playerReply;delete media.playerReply;
-      const selected=(nomination.promises||[]).find(pr=>pr.metric===choice.promiseMetric);
-      const text=choice.reply==='proposal'?(selected?describePromise(selected):answer):choice.reply==='accountability'?`Vamos prestar contas: ${city.politics.partyOfId(city.economy.mayorId)?.id===nomination.partyId?'a avaliação atual do governo é '+Math.round(city.politics.approval)+'%.':'atuamos na oposição e publicaremos nossos votos e compromissos.'}`:`Cobramos dos adversários resultados verificáveis sobre ${topic}. Nossa proposta: ${shortProposal}.`;
+      delete media.playerReply;
+      const text=choice.reply==='proposal'?answer:choice.reply==='accountability'?`Vamos prestar contas: ${city.politics.partyOfId(city.economy.mayorId)?.id===nomination.partyId?'a avaliação atual do governo é '+Math.round(city.politics.approval)+'%.':'atuamos na oposição e publicaremos nossos votos e compromissos.'}`:`Cobramos dos adversários resultados verificáveis sobre ${topic}. Nossa proposta: ${proposal}${/[.!?]$/u.test(proposal)?'':'.'}`;
       return {question,answer:text,tone:choice.tone,approach:choice.reply,chosenMetric:choice.promiseMetric};
     }
     return {question,answer,tone};

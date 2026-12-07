@@ -1,5 +1,6 @@
 import {applyBenchSeats} from './bench_seat_motion.js';
 import {applyFishing} from './fishing_motion.js';
+import {CITIZEN_PATH_ACTIVE,CITIZEN_EMERGENCY_RELIEF} from './citizen_motion.js';
 import {applyBoatRiders,applyBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
 import {queueMotion,sampleRoundedMotion,sampleMotion,MOTION_BUFFER_MS} from './city_motion.js?v=rounded-routes-1';
 import { CityStateGraph, bindCityState, CITY_NEED_FIELDS } from './city_state.js?v=game-approach-camera-9';
@@ -97,6 +98,11 @@ function sampleCitizenPath(sample,now){
   if(sample.pathActive===undefined)return;
   const points=sample.points,a=points?.[0],b=points?.[1]||a;
   sample.citizen._renderPathActive=!b?sample.pathActive:now-MOTION_BUFFER_MS<b.at?!!(a.pathActive||b.pathActive):!!b.pathActive;
+}
+function renderEmergencyRelief(c,flags){
+  const active=!!(flags&CITIZEN_EMERGENCY_RELIEF);
+  if(Object.prototype.hasOwnProperty.call(c,'_renderEmergencyRelief'))c._renderEmergencyRelief=active;
+  else Object.defineProperty(c,'_renderEmergencyRelief',{value:active,writable:true,configurable:true});
 }
 function activateCitizenMotion(bridge,sample,now){
   // Check once per packet, not on every render sample. Keep recent stationary
@@ -305,7 +311,10 @@ export class CitySimulationBridge {
       sample.entity=c.entity;sample.citizen=c;sample.city=this.city;sample.seen=this.city._uiRevision;
       sample.to.x=data.positions?.[at]===c.id?data.positions[at+1]:c.entity.x;
       sample.to.y=data.positions?.[at]===c.id?data.positions[at+2]:c.entity.y;
-      if(Array.isArray(c.path))c.path.length=0;else c.path=[];sample.pathActive=data.positions?.[at]===c.id&&data.positions[at+3]===1;
+      if(Array.isArray(c.path))c.path.length=0;else c.path=[];
+      const flags=data.positions?.[at]===c.id?data.positions[at+3]:null;
+      sample.pathActive=!!(flags&CITIZEN_PATH_ACTIVE);
+      if(flags!=null)renderEmergencyRelief(c,flags);
       c.entity.x=sample.to.x;c.entity.y=sample.to.y;
       const dx=sample.to.x-sample.from.x,dy=sample.to.y-sample.from.y;
       const reset=!existing||this.time.paused||Math.hypot(dx,dy)>=8;
@@ -337,7 +346,8 @@ export class CitySimulationBridge {
       const sample=this.motionSamples.get(positions[i]);
       if(!sample||sample.entity.destroyed)continue;
       if(needs){const c=sample.citizen,at=i/4*needsStride;for(let j=0;j<CITY_NEED_FIELDS.length;j++)c.needs[CITY_NEED_FIELDS[j]]=needs[at+j];c.happiness=needs[at+CITY_NEED_FIELDS.length];c.mood=needs[at+CITY_NEED_FIELDS.length+1];}
-      if(Array.isArray(sample.citizen.path))sample.citizen.path.length=0;else sample.citizen.path=[];sample.pathActive=positions[i+3]===1;
+      if(Array.isArray(sample.citizen.path))sample.citizen.path.length=0;else sample.citizen.path=[];
+      sample.pathActive=!!(positions[i+3]&CITIZEN_PATH_ACTIVE);renderEmergencyRelief(sample.citizen,positions[i+3]);
       sample.city=this.city;
       const x=positions[i+1],y=positions[i+2],fromX=sample.to.x,fromY=sample.to.y;
       sample.from.x=fromX;sample.from.y=fromY;sample.to.x=x;sample.to.y=y;
@@ -444,6 +454,7 @@ export class CitySimulationBridge {
     if(wasRunning)this.time.paused=true;
     for (const restore of this.restores) restore(); this.restores = [];
     bindCityState(this.city);
+    for(const c of this.city.citizens)delete c._renderEmergencyRelief;
     this.city.lighting.siteBuckets=null;
     for (const motion of this.motion.values()) { motion.entity.x = motion.to.x; motion.entity.y = motion.to.y; }
     for(const motion of this.vehicleMotion.values()){motion.entity.x=motion.to.x;motion.entity.y=motion.to.y;if(motion.vehicle)motion.vehicle.angle=motion.targetAngle;}

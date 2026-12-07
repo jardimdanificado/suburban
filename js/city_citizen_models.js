@@ -1,6 +1,7 @@
 import {smoothCitizenNormals} from './city_citizen_shading.js';
 import {citizenDrawGeometry} from './city_citizen_index.js';
 import {citizenHeadAttachment,createHeadFlag} from './city_head_flag.js';
+import {CityCitizenHair,headwearWorldMatrix} from './city_citizen_hair_renderer.js';
 import {advanceCitizenGait} from './city_citizen_gait.js';
 import {wickerBasketSurface,cargoCrateSurface} from './city_mobility_models.js?v=cargo-box-rear-1';
 import {partyFlagCanvas,drawPartyFlag} from './city_party_flags.js';
@@ -56,7 +57,7 @@ export function citizenAnimation(c,moving=false,inWater=undefined){
   }
   const substance=activeSubstanceEffect(c);
   if(inWater!==undefined?inWater:c.swimming)return moving?'nadar':'boiar';
-  if(c.emergencyRelief)return 'sentado_no_banco';
+  if(c._renderEmergencyRelief??!!c.emergencyRelief)return 'sentado_no_banco';
   if(moving){
     if(c.deliveryId||c.forestryJob?.stage==='return'||c.carryLoad)return 'carregar';
     if(substance&&CITIZEN_MODEL_FRAMES[`droga_${substance}_andar`])return `droga_${substance}_andar`;
@@ -68,7 +69,9 @@ export function citizenAnimation(c,moving=false,inWater=undefined){
   if(c.combatReaction)return 'derrotado';
   if(c.combatAnimation?.clip)return c.combatAnimation.clip;
   if(citizenIsSleeping(c))return 'dormindo';
-  const indoorExit=c._renderInside===false&&c.indoorLocation,furnitureUse=indoorExit?null:c.furnitureUse,seated=!indoorExit&&c.seated;
+  const indoorExit=c._renderInside===false&&c.indoorLocation,furnitureUse=indoorExit?null:c.furnitureUse;
+  const reliefFinished=c._renderEmergencyRelief===false&&c.emergencyRelief;
+  const seated=!indoorExit&&(!reliefFinished||!!furnitureUse?.seated)&&c.seated;
   if(furnitureUse?.pose==='ground_sit')return 'sentado_no_chao';
   if(c.task==='sit'&&seated||furnitureUse?.type==='bench'||furnitureUse?.type==='beach_chair')return 'sentado_no_banco';
   if(seated)return 'seated';
@@ -163,44 +166,54 @@ export function citizenVertexWeightDelta(point){
 // Headwear uses a separate mesh so a hat and the main garment can be worn together.
 // Its anchor is computed independently for each animated OBJ frame.
 export function headwearSurface(data,piece){
-  const p=data.positions;let top=-Infinity;for(let i=1;i<p.length;i+=3)top=Math.max(top,p[i]);
-  let x=0,z=0,n=0;for(let i=0;i<p.length;i+=3)if(p[i+1]>=top-.07){x+=p[i];z+=p[i+2];n++;}
-  x/=n||1;z/=n||1;
+  const anchor=citizenHeadAttachment(data).position;
+  // Shared shapes use normalized idle-body units, with the anatomical crown at zero.
+  // The head frame supplies pose rotation, authored head size and weight changes.
   const positions=[],normals=[],tri=(a,b,c)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz)||1;for(const q of [a,b,c]){positions.push(...q);normals.push(nx/len,ny/len,nz/len);}};
-  const ring=(radius,y,i,tilt=0)=>{const angle=i*Math.PI*2/16;return [x+Math.cos(angle)*radius,y+Math.sin(angle)*tilt,z+Math.sin(angle)*radius];};
-  const base=top-.025;
   if(piece==='cesta'){
-    const basket=wickerBasketSurface({x,y:base+.012,z,width:.25,depth:.22,height:.13,segments:12,courses:4});
-    const anchor={x,y:base+.012,z},positions=basket.positions;
-    for(let i=0;i<positions.length;i+=3){positions[i]-=anchor.x;positions[i+1]-=anchor.y;positions[i+2]-=anchor.z;}
-    return {positions,normals:basket.normals,anchor};
+    const basket=wickerBasketSurface({y:.004,width:.25,depth:.22,height:.13,segments:12,courses:4});
+    return {positions:basket.positions,normals:basket.normals,anchor};
   }
-  const hat=piece==='cartola'?{brim:.145,crown:.086,height:.21,top:.072,tilt:0}:
-    piece==='chapéu de cangaceiro'?{brim:.155,crown:.083,height:.13,top:.025,tilt:.018}:
-    piece==='chapéu nordestino'?{brim:.17,crown:.09,height:.12,top:.035,tilt:0}:
-    piece==='chapéu de couro'?{brim:.145,crown:.09,height:.10,top:.045,tilt:-.012}:
-    piece==='chapéu de vaqueiro'?{brim:.205,crown:.078,height:.105,top:.064,tilt:.025}:
-    piece==='chapéu de palha grande'?{brim:.225,crown:.082,height:.095,top:.065,tilt:.012}:
-    piece==='chapéu de palha pequeno'?{brim:.145,crown:.078,height:.09,top:.064,tilt:0}:
-    piece==='chapéu de palha médio'?{brim:.18,crown:.08,height:.095,top:.066,tilt:.006}:
-    piece==='boné'?{brim:.105,crown:.082,height:.07,top:.065,tilt:0}:
-    {brim:.16,crown:.08,height:.11,top:.06,tilt:0};
-  const slices=16,crownTop=base+hat.height;
+  const base=-.043,rx=.048,rz=.059,centerZ=.003,slices=16;
+  const ring=(xRadius,zRadius,y,i,tilt=0)=>{const angle=i*Math.PI*2/slices;return [Math.cos(angle)*xRadius,y+Math.sin(angle)*tilt,centerZ+Math.sin(angle)*zRadius];};
+  if(piece==='boné'){
+    // A fitted dome and a front visor; a cap has no brim at the sides or back.
+    const rows=6,capDepth=.068,capHeight=.063,point=(row,i)=>{const theta=row*Math.PI/(2*rows);return ring(rx*Math.cos(theta),capDepth*Math.cos(theta),base+capHeight*Math.sin(theta),i);};
+    for(let row=0;row<rows;row++)for(let i=0;i<slices;i++){
+      const a=point(row,i),b=point(row,i+1),c=point(row+1,i+1),d=point(row+1,i);
+      tri(a,d,b);if(row<rows-1)tri(b,d,c);
+    }
+    const visor=(i,outer)=>{
+      const angle=Math.PI/2+(i/8-.5)*Math.PI*.78,front=Math.max(0,Math.sin(angle));
+      return [Math.cos(angle)*(outer?.052:rx),base-(outer?.006*front:0),centerZ+Math.sin(angle)*capDepth+(outer?.040*front:0)];
+    };
+    for(let i=0;i<8;i++){const a=visor(i,false),b=visor(i+1,false),c=visor(i+1,true),d=visor(i,true);tri(a,b,d);tri(b,c,d);}
+    return {positions:new Float32Array(positions),normals:new Float32Array(normals),anchor};
+  }
+  const hat=piece==='cartola'?{brim:.078,height:.140,top:.044,tilt:0}:
+    piece==='chapéu de cangaceiro'?{brim:.086,height:.078,top:.046,tilt:.025}:
+    piece==='chapéu nordestino'?{brim:.094,height:.073,top:.046,tilt:0}:
+    piece==='chapéu de couro'?{brim:.080,height:.065,top:.046,tilt:-.007}:
+    piece==='chapéu de vaqueiro'?{brim:.116,height:.075,top:.046,tilt:.016}:
+    piece==='chapéu de palha grande'?{brim:.140,height:.065,top:.046,tilt:.008}:
+    piece==='chapéu de palha pequeno'?{brim:.081,height:.062,top:.046,tilt:0}:
+    piece==='chapéu de palha médio'?{brim:.108,height:.064,top:.046,tilt:.004}:
+    {brim:.090,height:.070,top:.046,tilt:0};
+  const crownTop=base+hat.height;
   for(let i=0;i<slices;i++){
-    const a=ring(hat.crown,base,i),b=ring(hat.crown,base,i+1),c=ring(hat.top,crownTop,i+1),d=ring(hat.top,crownTop,i);
-    tri(a,b,c);tri(a,c,d);tri(d,c,[x,crownTop,z]);
-    const outerA=ring(hat.brim,base,i,hat.tilt),outerB=ring(hat.brim,base,i+1,hat.tilt);
-    tri(a,outerA,outerB);tri(a,outerB,b);
-    if(piece==='chapéu de cangaceiro'&&i%4===0){const star=[x+Math.cos(i*Math.PI*2/slices)*hat.crown*1.02,base+.025,z+Math.sin(i*Math.PI*2/slices)*hat.crown*1.02];tri(a,star,b);}
+    const a=ring(rx,rz,base,i),b=ring(rx,rz,base,i+1),c=ring(hat.top,hat.top*rz/rx,crownTop,i+1),d=ring(hat.top,hat.top*rz/rx,crownTop,i);
+    tri(a,d,b);tri(b,d,c);tri(d,[0,crownTop,centerZ],c);
+    const outerA=ring(hat.brim,hat.brim*1.08,base,i,hat.tilt),outerB=ring(hat.brim,hat.brim*1.08,base,i+1,hat.tilt);
+    tri(a,outerB,outerA);tri(a,b,outerB);
   }
-  if(piece==='boné'){const y=base+.005,a=[x-.075,y,z+.035],b=[x+.075,y,z+.035],c=[x+.085,y,z+.16],d=[x-.085,y,z+.16];tri(a,b,c);tri(a,c,d);}
-  for(let i=0;i<positions.length;i+=3){positions[i]-=x;positions[i+1]-=base;positions[i+2]-=z;}
-  return {positions:new Float32Array(positions),normals:new Float32Array(normals),anchor:{x,y:base,z}};
+  return {positions:new Float32Array(positions),normals:new Float32Array(normals),anchor};
 }
-function partyNumberSurface(THREE,data,number){
-  const positions=[],normals=[],p=data.attributes?.position?.array||data.positions;let top=-Infinity,x=0,z=0,n=0;for(let i=1;i<p.length;i+=3)top=Math.max(top,p[i]);for(let i=0;i<p.length;i+=3)if(p[i+1]>=top-.07){x+=p[i];z+=p[i+2];n++;}x/=n||1;z/=n||1;const digits=String(number).slice(-3),height=.036,width=Math.min(.067,height*.64*digits.length),digitW=width/digits.length,thickness=.0045,centerY=top+.018,frontZ=z+.088,segments={0:[0,1,2,4,5,6],1:[2,5],2:[0,2,3,4,6],3:[0,2,3,5,6],4:[1,2,3,5],5:[0,1,3,5,6],6:[0,1,3,4,5,6],7:[0,2,5],8:[0,1,2,3,4,5,6],9:[0,1,2,3,5,6]};
-  const rect=(cx,cy,w,h)=>{const a=[cx-w/2,cy-h/2,frontZ],b=[cx+w/2,cy-h/2,frontZ],c=[cx+w/2,cy+h/2,frontZ],d=[cx-w/2,cy+h/2,frontZ];for(const v of [a,b,c,a,c,d]){positions.push(...v);normals.push(0,0,1);}};
-  for(let i=0;i<digits.length;i++){const digit=digits[i],cx=x-width/2+digitW*(i+.5),barW=digitW*.68,barH=thickness,sideW=thickness,midY=centerY;for(const seg of segments[digit]||[]){if(seg===0)rect(cx,midY+height*.43,barW,barH);if(seg===3)rect(cx,midY,barW,barH);if(seg===6)rect(cx,midY-height*.43,barW,barH);if(seg===1)rect(cx-barW*.49,midY+height*.22,sideW,height*.38);if(seg===2)rect(cx+barW*.49,midY+height*.22,sideW,height*.38);if(seg===4)rect(cx-barW*.49,midY-height*.22,sideW,height*.38);if(seg===5)rect(cx+barW*.49,midY-height*.22,sideW,height*.38);}}
+function partyNumberSurface(THREE,number){
+  const positions=[],normals=[],digits=String(number).slice(-3),height=.018,width=Math.min(.035,height*.64*digits.length),digitW=width/digits.length,thickness=.0023,centerY=-.020,segments={0:[0,1,2,4,5,6],1:[2,5],2:[0,2,3,4,6],3:[0,2,3,5,6],4:[1,2,3,5],5:[0,1,3,5,6],6:[0,1,3,4,5,6],7:[0,2,5],8:[0,1,2,3,4,5,6],9:[0,1,2,3,5,6]};
+  // The number shares the cap's local frame and hugs the front of its dome.
+  const point=(x,y)=>[x,y,.003+.068*Math.sqrt(Math.max(0,1-(x/.048)**2-((y+.043)/.063)**2))+.0007];
+  const rect=(cx,cy,w,h)=>{const a=point(cx-w/2,cy-h/2),b=point(cx+w/2,cy-h/2),c=point(cx+w/2,cy+h/2),d=point(cx-w/2,cy+h/2);for(const v of [a,b,c,a,c,d]){positions.push(...v);normals.push(0,0,1);}};
+  for(let i=0;i<digits.length;i++){const digit=digits[i],cx=-width/2+digitW*(i+.5),barW=digitW*.68,barH=thickness,sideW=thickness,midY=centerY;for(const seg of segments[digit]||[]){if(seg===0)rect(cx,midY+height*.43,barW,barH);if(seg===3)rect(cx,midY,barW,barH);if(seg===6)rect(cx,midY-height*.43,barW,barH);if(seg===1)rect(cx-barW*.49,midY+height*.22,sideW,height*.38);if(seg===2)rect(cx+barW*.49,midY+height*.22,sideW,height*.38);if(seg===4)rect(cx-barW*.49,midY-height*.22,sideW,height*.38);if(seg===5)rect(cx+barW*.49,midY-height*.22,sideW,height*.38);}}
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.computeBoundingSphere();return geometry;
 }
 export function carryBoxGeometry(THREE){
@@ -307,6 +320,7 @@ export class CityCitizenModels {
     this.fittedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
     this.footwearMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
     for(const material of [this.material,this.combinedMaterial,this.dressMaterial,this.skirtMaterial,this.fittedMaterial,this.footwearMaterial])this.decorateMaterial(material);
+    this.hair=new CityCitizenHair(THREE,group,this.decorateMaterial);
     this.loading=this.load().catch(error=>{this.error=error.message;console.warn('Modelos dos cidadãos indisponíveis; usando sprites.',error.message);return false;});
   }
   applyPixelDirtShader(shader){
@@ -604,6 +618,7 @@ if (vCitizenDirt.a > 0.05) {
       if(key==='idle:0')this._loadContext.idleBodyPos=new Float32Array(positions);
       const idleBodyPos=this._loadContext.idleBodyPos;
       const morphVertex=createPoseWeightMorph(data);
+      this.hair.setFrame(key,data,morphVertex);
       const attachment=citizenHeadAttachment(data);
       const attachPt=attachment.position;
       let bestDist=Infinity,bestDelta=[0,0,0];
@@ -734,7 +749,7 @@ if (vCitizenDirt.a > 0.05) {
     const hex=topKind?(topKind==='tinta'?(c.dirtTintColor??this.dirtPalette.tinta):(this.dirtPalette[topKind]??0x62584b)):0x62584b;
     return {level,hex};
   }
-  begin(dt=0,speed=1,simTick=null){this.frameToken++;this.animationPaused=speed<=0;this.frameDelta=Math.max(0,Math.min(.1,dt));this.clock+=this.frameDelta*Math.max(0,Math.min(2,speed));this.campaignFlagTime=Number.isFinite(simTick)?Math.floor(simTick/20)*.1:Math.floor(this.clock*3)/10;this.activeCampaignFlags.clear();this.flyCount=0;if(this.flyMesh){this.flyMesh.count=0;this.flyMesh.visible=false;}this.swimFoamCount=0;if(this.swimFoamMesh){this.swimFoamMesh.count=0;this.swimFoamMesh.visible=false;}for(const batch of this.activeBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}if(batch.clothingMesh){batch.clothingMesh.count=0;batch.clothingMesh.visible=false;}}this.activeBatches.clear();for(const batch of this.activeHeadwearBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}}this.activeHeadwearBatches.clear();}
+  begin(dt=0,speed=1,simTick=null){this.hair.begin();this.frameToken++;this.animationPaused=speed<=0;this.frameDelta=Math.max(0,Math.min(.1,dt));this.clock+=this.frameDelta*Math.max(0,Math.min(2,speed));this.campaignFlagTime=Number.isFinite(simTick)?Math.floor(simTick/20)*.1:Math.floor(this.clock*3)/10;this.activeCampaignFlags.clear();this.flyCount=0;if(this.flyMesh){this.flyMesh.count=0;this.flyMesh.visible=false;}this.swimFoamCount=0;if(this.swimFoamMesh){this.swimFoamMesh.count=0;this.swimFoamMesh.visible=false;}for(const batch of this.activeBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}if(batch.clothingMesh){batch.clothingMesh.count=0;batch.clothingMesh.visible=false;}}this.activeBatches.clear();for(const batch of this.activeHeadwearBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}}this.activeHeadwearBatches.clear();}
   add(entity,surfaceH,{hidden=false,dimmed=false,perspective=false,smoothMovement=false,vehicleAngle=null,visualOffset=null,indoorBounds=null,activeCampaignElectionId=null,activeCampaignStatus=null,inWater=undefined,waterSurfaceY=null,outline=null,mobileMode=false}={}){
     if(!this.ready)return false;
     const c=entity.properties.citizen;if(!c)return false;
@@ -866,23 +881,27 @@ if (vCitizenDirt.a > 0.05) {
       outline.add(combinedSource||bodySource,this.matrix,poseBodyShape.fat);
       if(outfit&&!combinedSource)outline.add(clothingSource,this.matrix,poseBodyShape.fat);
     }
+    if(this.hair.frames.has(key)){
+      if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}
+      this.hair.add(c,key,this.matrix,{fat:poseBodyShape.fat,covered:appearance.items.some(item=>HEADWEAR_PIECES.has(item.piece)),dimmed,combatFlash,outline});
+    }
     const items=appearance.items;
     motion.accessoryTransforms??=[];
     for(let itemIndex=0;itemIndex<items.length;itemIndex++){const item=items[itemIndex];motion.accessoryTransforms[itemIndex]??={};if(!RENDERED_ACCESSORIES.has(item.piece)&&!item.piece.startsWith('party-number-')){motion.accessoryTransforms[itemIndex].key=null;continue;}
       if(mobileMode&&!perspective&&(item.piece==='sapatos'||item.piece==='botas'||item.piece==='luvas')){motion.accessoryTransforms[itemIndex].key=null;continue;}
-      const itemKey=`${key}:${item.piece}`,isPartyNumber=item.piece.startsWith('party-number-'),isStaticHeadwear=HEADWEAR_PIECES.has(item.piece),isFittedClothing=LOWER_PIECES.has(item.piece)||HAND_PIECES.has(item.piece);let source=this.headwear.get(isStaticHeadwear?`static:${item.piece}`:itemKey);if(!source&&isPartyNumber){source=partyNumberSurface(this.THREE,this.frames.get(key),item.piece.slice('party-number-'.length));this.headwear.set(itemKey,source);}const batchKey=isStaticHeadwear?item.piece:itemKey;let head=this.headwearBatches.get(batchKey);
+      const itemKey=`${key}:${item.piece}`,isPartyNumber=item.piece.startsWith('party-number-'),isStaticHeadwear=HEADWEAR_PIECES.has(item.piece)||isPartyNumber,isFittedClothing=LOWER_PIECES.has(item.piece)||HAND_PIECES.has(item.piece);let source=this.headwear.get(isStaticHeadwear?`static:${item.piece}`:itemKey);if(!source&&isPartyNumber){source=partyNumberSurface(this.THREE,item.piece.slice('party-number-'.length));this.headwear.set(`static:${item.piece}`,source);}const batchKey=isStaticHeadwear?item.piece:itemKey;let head=this.headwearBatches.get(batchKey);
       if(!head){head={count:0,capacity:0,mesh:null};this.headwearBatches.set(batchKey,head);}this.activeHeadwearBatches.add(head);
       if(head.count===head.capacity){
-        const capacity=Math.max(32,head.capacity*2),itemMaterial=SKIRT_PIECES.has(item.piece)?this.skirtMaterial:['sapatos','botas'].includes(item.piece)?this.footwearMaterial:isFittedClothing?this.fittedMaterial:this.material,mesh=new this.THREE.InstancedMesh(isFittedClothing?this.instancedGeometry(source,capacity):source,itemMaterial,capacity);mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
+        const capacity=Math.max(32,head.capacity*2),itemMaterial=SKIRT_PIECES.has(item.piece)?this.skirtMaterial:['sapatos','botas'].includes(item.piece)?this.footwearMaterial:isFittedClothing?this.fittedMaterial:isStaticHeadwear?this.hair.material:this.material,mesh=new this.THREE.InstancedMesh(isFittedClothing?this.instancedGeometry(source,capacity):source,itemMaterial,capacity);mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
         if(head.mesh){for(let i=0;i<head.count;i++){head.mesh.getMatrixAt(i,this.matrix);mesh.setMatrixAt(i,this.matrix);head.mesh.getColorAt(i,this.color);this.setInstanceColor(mesh,i,this.color);const oldFat=head.mesh.geometry.attributes.instanceFat,newFat=mesh.geometry.attributes.instanceFat;if(oldFat&&newFat){newFat.array[i]=oldFat.array[i];mesh.userData.instanceFatDirty=true;}}if(head.count){mesh.userData.instanceMatrixDirty=true;mesh.userData.matrixDirtyMin=0;mesh.userData.matrixDirtyMax=head.count-1;}this.group.remove(head.mesh);this.disposeBatchMesh(head.mesh);}
         this.group.add(mesh);head.mesh=mesh;head.capacity=capacity;this.matrix.compose(this.position,this.quaternion,this.scale);
       }
-      const accessoryIndex=head.count,accessoryTransform=motion.accessoryTransforms[itemIndex],accessoryUnchanged=transformUnchanged&&accessoryTransform.key===itemKey&&accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex,accessoryColorSlotUnchanged=accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex;
-      if(!accessoryUnchanged){if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}if(isStaticHeadwear){const anchor=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(anchor?.x||0,anchor?.y||0,anchor?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);this.setInstanceMatrix(head.mesh,accessoryIndex,this.accessoryMatrix);}else this.setInstanceMatrix(head.mesh,accessoryIndex,this.matrix);}
-      accessoryTransform.key=itemKey;accessoryTransform.batch=head;accessoryTransform.mesh=head.mesh;accessoryTransform.index=accessoryIndex;if(isFittedClothing&&(!accessoryUnchanged||accessoryTransform.fatToken!==poseBodyShape.fat)){this.setInstanceFat(head.mesh,accessoryIndex,poseBodyShape);accessoryTransform.fatToken=poseBodyShape.fat;}
+      const accessoryIndex=head.count,accessoryTransform=motion.accessoryTransforms[itemIndex],accessoryUnchanged=transformUnchanged&&accessoryTransform.key===itemKey&&accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex&&(!isStaticHeadwear||accessoryTransform.fatToken===poseBodyShape.fat),accessoryColorSlotUnchanged=accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex;
+      if(!accessoryUnchanged){if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}if(isStaticHeadwear){const anchor=this.headwearAnchors.get(`idle:0:${isPartyNumber?'boné':item.piece}`),posedHead=this.hair.frameFor(c,key,poseBodyShape.fat);if(anchor&&posedHead)headwearWorldMatrix(this.accessoryMatrix,this.matrix,posedHead,this.hair.frames.get('idle:0'),anchor);else{const fallback=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(fallback?.x||0,fallback?.y||0,fallback?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}this.setInstanceMatrix(head.mesh,accessoryIndex,this.accessoryMatrix);}else this.setInstanceMatrix(head.mesh,accessoryIndex,this.matrix);}
+      accessoryTransform.key=itemKey;accessoryTransform.batch=head;accessoryTransform.mesh=head.mesh;accessoryTransform.index=accessoryIndex;if(isStaticHeadwear)accessoryTransform.fatToken=poseBodyShape.fat;if(isFittedClothing&&(!accessoryUnchanged||accessoryTransform.fatToken!==poseBodyShape.fat)){this.setInstanceFat(head.mesh,accessoryIndex,poseBodyShape);accessoryTransform.fatToken=poseBodyShape.fat;}
       const hex=itemColorHexes[itemIndex],itemDirt=Math.max(item.dirt||0,dirtVisual.level),itemDirtToken=`${Math.round(itemDirt)}:${dirtVisual.hex}`,accessoryColorUnchanged=accessoryColorSlotUnchanged&&accessoryTransform.colorItem===item&&accessoryTransform.colorHex===hex&&accessoryTransform.colorDirt===itemDirtToken&&accessoryTransform.colorCombat===combatFlash&&accessoryTransform.colorDimmed===dimmed;if(!accessoryColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:hex);this.setInstanceColor(head.mesh,head.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.setInstanceDirt(head.mesh,head.count,this.activeDirtColor,dimmed||combatFlash?0:Math.min(1,itemDirt/100),dz);accessoryTransform.colorItem=item;accessoryTransform.colorHex=hex;accessoryTransform.colorDirt=itemDirtToken;accessoryTransform.colorCombat=combatFlash;accessoryTransform.colorDimmed=dimmed;}head.count++;
       if(outline){
-        if(isStaticHeadwear&&accessoryUnchanged){const anchor=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(anchor?.x||0,anchor?.y||0,anchor?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}
+        if(isStaticHeadwear&&accessoryUnchanged){const anchor=this.headwearAnchors.get(`idle:0:${isPartyNumber?'boné':item.piece}`),posedHead=this.hair.frameFor(c,key,poseBodyShape.fat);if(anchor&&posedHead)headwearWorldMatrix(this.accessoryMatrix,this.matrix,posedHead,this.hair.frames.get('idle:0'),anchor);else{const fallback=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(fallback?.x||0,fallback?.y||0,fallback?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}}
         outline.add(source,isStaticHeadwear?this.accessoryMatrix:this.matrix,isFittedClothing?poseBodyShape.fat:0);
       }
     }
@@ -1016,6 +1035,7 @@ if (density < bayer) discard;`);
     return true;
   }
   end(){
+    this.hair.end();
     const flushBatch=batch=>{
       batch.mesh.count=batch.count;
       batch.mesh.visible=batch.count>0;
@@ -1028,5 +1048,5 @@ if (density < bayer) discard;`);
     if(this.swimFoamMesh){this.swimFoamMesh.count=this.swimFoamCount;this.swimFoamMesh.visible=this.swimFoamCount>0;if(this.swimFoamCount>0)this.swimFoamMesh.instanceMatrix.needsUpdate=true;}
     for(const [id,carrier]of this.campaignFlags)if(!this.activeCampaignFlags.has(id)){this.group.remove(carrier.group);carrier.group.traverse(o=>{o.geometry?.dispose();if(o.material!==carrier.material)o.material?.dispose();});this.campaignFlags.delete(id);}
   }
-  clear(){for(const b of this.batches.values()){this.group.remove(b.mesh);this.disposeBatchMesh(b.mesh);if(b.clothingMesh){this.group.remove(b.clothingMesh);this.disposeBatchMesh(b.clothingMesh);}}for(const b of this.headwearBatches.values()){this.group.remove(b.mesh);this.disposeBatchMesh(b.mesh);}if(this.flyMesh){this.group.remove(this.flyMesh);this.flyMesh.geometry.dispose();this.flyMesh.material.dispose();this.flyMesh=null;this.flyCapacity=0;this.flyCount=0;}if(this.swimFoamMesh){this.group.remove(this.swimFoamMesh);this.swimFoamMesh.geometry.dispose();this.swimFoamMesh.material.dispose();this.swimFoamMesh=null;this.swimFoamCapacity=0;this.swimFoamCount=0;}for(const carrier of this.campaignFlags.values()){this.group.remove(carrier.group);carrier.group.traverse(o=>{o.geometry?.dispose();if(o.material!==carrier.material)o.material?.dispose();});}for(const material of this.campaignFlagMaterials.values()){material.map?.dispose();material.dispose();}this.campaignFlags.clear();this.campaignFlagMaterials.clear();this.activeCampaignFlags.clear();this.activeBatches.clear();this.activeHeadwearBatches.clear();this.batches.clear();this.headwearBatches.clear();this.motion=new WeakMap();this.clock=0;}
+  clear(){this.hair.clear();for(const b of this.batches.values()){this.group.remove(b.mesh);this.disposeBatchMesh(b.mesh);if(b.clothingMesh){this.group.remove(b.clothingMesh);this.disposeBatchMesh(b.clothingMesh);}}for(const b of this.headwearBatches.values()){this.group.remove(b.mesh);this.disposeBatchMesh(b.mesh);}if(this.flyMesh){this.group.remove(this.flyMesh);this.flyMesh.geometry.dispose();this.flyMesh.material.dispose();this.flyMesh=null;this.flyCapacity=0;this.flyCount=0;}if(this.swimFoamMesh){this.group.remove(this.swimFoamMesh);this.swimFoamMesh.geometry.dispose();this.swimFoamMesh.material.dispose();this.swimFoamMesh=null;this.swimFoamCapacity=0;this.swimFoamCount=0;}for(const carrier of this.campaignFlags.values()){this.group.remove(carrier.group);carrier.group.traverse(o=>{o.geometry?.dispose();if(o.material!==carrier.material)o.material?.dispose();});}for(const material of this.campaignFlagMaterials.values()){material.map?.dispose();material.dispose();}this.campaignFlags.clear();this.campaignFlagMaterials.clear();this.activeCampaignFlags.clear();this.activeBatches.clear();this.activeHeadwearBatches.clear();this.batches.clear();this.headwearBatches.clear();this.motion=new WeakMap();this.clock=0;}
 }

@@ -63,12 +63,16 @@
       <button class="category" type="button" data-group="work" aria-pressed="true">Trabalho e feitos</button>
       <button class="category" type="button" data-group="people" aria-pressed="false">Pessoas</button>
       <button class="category" type="button" data-group="city" aria-pressed="false">Comemorações</button>
+      <button class="category" type="button" data-group="street" aria-pressed="false">Rua e acidentes</button>
+      <button class="category" type="button" data-group="infrastructure" aria-pressed="false">Obras e máquinas</button>
+      <button class="category" type="button" data-group="kitchen" aria-pressed="false">Cozinha</button>
+      <button class="category" type="button" data-group="reactions" aria-pressed="false">Reações e esporte</button>
     </div>
     <div class="controls-top"><div id="status" role="status">Preparando a pracinha…</div><button id="show-all" type="button">Mostrar grupo</button></div>
     <div class="effects"></div>
   </section>
   <script type="module">
-    import {createCityEventEffectField} from '../js/city_event_effect_field.js?v=event-sans-ofl-1';
+    import {createCityEventEffectField} from '../js/city_event_effect_field.js?v=event-dynamics-1';
     const options = new URLSearchParams(location.search);
     try {
       const THREE = await import(options.get('three') || 'https://esm.sh/three@0.160.0');
@@ -181,6 +185,15 @@
         combat: {x: -.2, y: .12, z: 4.5}, damage: {x: -.2, y: .12, z: 4.5},
         friendship: {x: -.7, y: .12, z: 4.5}, love: {x: -.7, y: .12, z: 4.5},
         poop: {x: -1.2, y: .1, z: 4.5}, sleep: {x: 1.7, y: .12, z: 4.5},
+        breakdown: {x: -3.7, y: .12, z: .25}, braking: {x: -.4, y: .08, z: .8},
+        pothole: {x: 3.4, y: .08, z: .8}, 'pipe-burst': {x: -3.3, y: .1, z: .4},
+        'electrical-fault': {x: -.2, y: .2, z: -1.1}, construction: {x: 4.1, y: .1, z: -1.1},
+        demolition: {x: 2.8, y: .1, z: 2.2}, 'machine-jam': {x: -4.4, y: .15, z: 1.5},
+        'burnt-food': {x: -1.7, y: .65, z: 1}, 'pressure-cooker': {x: 1.8, y: .65, z: 1},
+        sneeze: {x: -1.2, y: .12, z: 4.5}, fright: {x: -.2, y: .12, z: 4.5},
+        slip: {x: -3.1, y: .08, z: 2.3}, dizzy: {x: -.2, y: .12, z: 4.5},
+        'water-exit': {x: 1, y: .08, z: 2.2}, breakage: {x: 3.5, y: .08, z: 2.4},
+        argument: {x: -.7, y: .12, z: 4.5}, goal: {x: 3.7, y: .1, z: 2.4},
       };
       const descriptions = {
         fireworks: 'Vitória eleitoral: foguete e explosão seguem a cor principal do partido vencedor.',
@@ -205,11 +218,33 @@
         love: 'Amor correspondido: corações facetados se esbarram e sobem.',
         poop: 'Acidente na rua: uma poeirinha e fiapos angulares de mau cheiro.',
         sleep: 'Sono na rua: Zs sobem devagar e param quando a pessoa acorda.',
+        breakdown: 'Pane: o escapamento tosse fumaça quadrada, com um último sopro atrasado.',
+        braking: 'Freada: poeira rasteira abre um leque e pedrinhas continuam rolando.',
+        pothole: 'Buraco na rua: sujeira salta dos lados; na chuva, uma língua torta de água.',
+        'pipe-burst': 'Cano rompido: uma cuspida curta antecede o jato torto e as gotas ricocheteiam.',
+        'electrical-fault': 'Falha elétrica: a faísca percorre a conexão, salta e cai em lascas.',
+        construction: 'Obra entregue: poeira escapa em sequência; o último resto cai atrasado.',
+        demolition: 'Demolição: fragmentos pesados tombam para dentro e poeira corre pelo chão.',
+        'machine-jam': 'Máquina emperrada: pequenos trancos, pausa e uma porca teimosa que sai girando.',
+        'burnt-food': 'Comida queimada: fumaça estreita se dobra em rolos angulosos e solta um sopro grosso.',
+        'pressure-cooker': 'Panela de pressão: vapor lateral, válvula aos solavancos e tampa tremendo.',
+        sneeze: 'Espirro: uma rajada curta em cone; gotas grandes caem antes das pequenas.',
+        fright: 'Susto: traços saltam para fora e despencam; um deles reage atrasado.',
+        slip: 'Escorregão: riscos acompanham a curva da derrapada e a poeira se achata no impacto.',
+        dizzy: 'Tontura: órbitas em alturas diferentes desaceleram e os elementos caem um por vez.',
+        'water-exit': 'Saída da água: rastro de gotas pesadas seguido por uma sacudida de respingos.',
+        breakage: 'Quebra: lascas seguem a direção da pancada; uma insiste em quicar por último.',
+        argument: 'Discussão: jatos angulosos de ar quente saem aos arrancos perto das cabeças.',
+        goal: 'Gol: poeira faz uma meia-lua no chute e a rede recebe dois solavancos secos.',
       };
       const groups = {
         work: [['harvest','Colheita','Lavoura concluída'],['baking','Fornada','Pães prontos'],['delivery','Frete','Entrega concluída'],['repair','Conserto','Pequeno reparo'],['gardening','Jardinagem','Canteiro pronto'],['laundry','Lavanderia','Roupa lavada'],['cleaning','Limpeza','Sujeira removida'],['recycling','Reciclagem','Pedra produzida'],['art','Arte','Obra instalada'],['research','Pesquisa','Relatório publicado']],
         people: [['combat','Combate','Impacto do golpe'],['damage','Dano','Valor recebido'],['friendship','Amizade','Vínculo fortalecido'],['love','Amor','Interesse recíproco'],['poop','Cocô','Acidente na rua'],['sleep','Sono na rua','Zs sobre o abrigo']],
         city: [['fireworks','Fogos','Vitória eleitoral'],['coins','Moedas','Venda no comércio'],['confetti','Confete','Obra concluída'],['streamers','Serpentinas','Empresa inaugurada'],['feast','Festim','Feira aberta'],['music','Notas musicais','Lazer na cidade']],
+        street: [['breakdown','Pane','Tosse do escapamento'],['braking','Freada','Poeira e pedrinhas'],['pothole','Buraco','Sujeira ou respingo'],['slip','Escorregão','Derrapada e impacto'],['water-exit','Saída da água','Gotas e sacudida'],['breakage','Quebra','Lascas que ricocheteiam']],
+        infrastructure: [['pipe-burst','Cano rompido','Jato aos solavancos'],['electrical-fault','Curto','Faísca na conexão'],['construction','Obra pronta','Poeira em sequência'],['demolition','Demolição','Fragmentos para dentro'],['machine-jam','Enguiço','Trancos e porca solta']],
+        kitchen: [['burnt-food','Queimou!','Fumaça torta'],['pressure-cooker','Na pressão','Válvula e vapor']],
+        reactions: [['sneeze','Espirro','Rajada em cone'],['fright','Susto','Reação atrasada'],['dizzy','Tontura','Órbitas desaceleram'],['argument','Discussão','Ar quente aos arrancos'],['goal','Gol','Chute e rede']],
       };
       let seed = 40;
       let demoKind = null;
@@ -227,7 +262,7 @@
         document.querySelector('#pause').setAttribute('aria-pressed', String(value));
       }
       function setPeople(kind, all = false) {
-        people.visible = selectedGroup === 'people';
+        people.visible = selectedGroup === 'people' || selectedGroup === 'reactions';
         for (const actor of standing) actor.visible = all || kind !== 'sleep';
         sleeper.visible = cardboard.visible = all || kind === 'sleep';
       }
@@ -254,7 +289,7 @@
         const color = kind === 'fireworks' ? parseInt(document.querySelector('#party-color').value.slice(1), 16) : undefined;
         const milestone = document.querySelector('#milestone').checked && ['harvest','delivery','art'].includes(kind);
         if (kind === 'art') artVariant = artVariant === 'painting' ? 'sculpture' : 'painting';
-        field.emit({kind, ...spots[kind], color, amount: 7.5, crop: 'laranja', variant: artVariant, milestone, citizenId: 1, seed: ++seed});
+        field.emit({kind, ...spots[kind], color, amount: 7.5, crop: 'laranja', variant: artVariant, milestone, citizenId: 1, direction: {x: 1, y: .25}, wet: kind === 'pothole' && seed % 2 === 0, intensity: .8, seed: ++seed});
         if (kind === 'combat') field.emit({kind: 'damage', ...spots[kind], amount: 7.5, seed: seed + 1});
         demoKind = kind;demoAt = 0;
         document.querySelector('#status').textContent = descriptions[kind];

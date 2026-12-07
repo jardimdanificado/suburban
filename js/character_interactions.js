@@ -1,9 +1,12 @@
 import {playerContextOptions} from './character_context_options.js';
 import {waterIndex} from './city_water.js';
 import {controlledCitizen,relatives} from './character_game.js';
+import {HAIR_STYLES,HAIR_COLORS} from './city_hair.js';
+import {barberQuote} from './city_barber.js';
+import {formatMoney} from './city_ui_format.js';
 
 export const INTERACTION_REACH=1.8;
-const PUBLIC_PLACES=new Set(['townhall','bank','market','bakery','greengrocer','popular_refectory','clinic','hospital','public_toilet','leisure','restaurant','library','theater','sports_center','school','laundromat','clothing_store','thrift_store','sports_shop','cycle_shop','boat_shop','pharmacy','paid_toilet','legal_office','newsroom','council_chamber']);
+const PUBLIC_PLACES=new Set(['townhall','bank','market','bakery','greengrocer','popular_refectory','clinic','hospital','public_toilet','leisure','restaurant','library','theater','sports_center','school','barber','laundromat','clothing_store','thrift_store','sports_shop','cycle_shop','boat_shop','pharmacy','paid_toilet','legal_office','newsroom','council_chamber']);
 export function entryRoom(city,b,c=controlledCitizen(city)){
   if(!b?.active||b.constructionKind==='open-air')return null;
   if(city.housing.home(c)?.buildingId===b.id)return b.units.find(u=>u.roomType==='bedroom');
@@ -57,6 +60,10 @@ export function interactionOptions(city,target,c=controlledCitizen(city),values=
     else if(values?.context&&!c.indoorLocation&&b.constructionKind!=='open-air')choices.push({id:'force-enter',label:'Entrar sem autorização · sujeito à lei',action:'enter',options:{buildingId,force:true},context:true,confirm:true});
     if(c.indoorLocation?.buildingId===buildingId)add('exit','Sair do prédio','exit');
     if(meal)add('meal',`${meal.price?'Comprar':'Receber'} refeição${meal.price?` · ${(meal.price/100).toFixed(2)}`:''}`,'service',{kind:'meal',buildingId});
+    if(b.type==='barber'){
+      for(const style of HAIR_STYLES){const quote=barberQuote(city,c,b,{style:style.id});if(quote.ok)add(`haircut:${style.id}`,`Cortar: ${style.label} · ${formatMoney(quote.price)}`,'barber',{buildingId,style:style.id});}
+      for(const color of HAIR_COLORS){const quote=barberQuote(city,c,b,{color:color.id});if(quote.ok)add(`hair-color:${color.id}`,`Tingir: ${color.label} · ${formatMoney(quote.price)}`,'barber',{buildingId,color:color.id});}
+    }
     if(['townhall','utility','popular_refectory'].includes(b.type))add('water','Encher garrafa','service',{kind:'water',buildingId});
     if(home?.buildingId===buildingId)add('sleep','Dormir na sua cama','sleep');
     if(['clinic','hospital','townhall'].includes(b.type))add('health','Pedir atendimento','service',{kind:'health',buildingId});

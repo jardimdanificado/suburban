@@ -1,6 +1,8 @@
 import {bodyFatAmount} from './city_body_metrics.js?v=citizen-access-1';
 import {partyFlagCanvas} from './city_party_flags.js';
 import {campaignPortraitPose} from './city_campaign_pose.js';
+import {hairFrameAtWeight} from './city_hair_geometry.js';
+import {headwearWorldMatrix} from './city_citizen_hair_renderer.js';
 
 const WIDTH=132,HEIGHT=174;
 function appearance(d,candidate){
@@ -16,6 +18,11 @@ function fittedGeometry(source,fat){
   position.needsUpdate=true;geometry.computeBoundingSphere();return geometry;
 }
 function fitPortraitCap(THREE,models,mesh,key,fat){
+  const frame=models.hair?.frames.get(key),bind=models.hair?.frames.get('idle:0'),anchor=models.headwearAnchors.get('idle:0:boné');
+  if(frame&&bind&&anchor){
+    mesh.applyMatrix4(headwearWorldMatrix(new THREE.Matrix4(),new THREE.Matrix4(),hairFrameAtWeight(frame,fat),bind,anchor));
+    return;
+  }
   const head=models.headAttachments?.get(key),idleHead=models.headAttachments?.get('idle:0'),idleAnchor=models.headwearAnchors.get('idle:0:boné');
   if(head&&idleHead&&idleAnchor){
     const normal=p=>new THREE.Vector3(p.x,p.y,p.z).normalize(),rotation=new THREE.Quaternion().setFromUnitVectors(normal(idleHead.normal),normal(head.normal)),

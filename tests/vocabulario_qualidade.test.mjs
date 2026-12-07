@@ -11,6 +11,9 @@ import {
 } from '../js/vocabulario.js';
 import { SUBSTANTIVOS, VERBOS_TRANSITIVOS } from '../js/lexico_sinonimos.js';
 import { CENAS } from '../js/gerador_textos.js';
+import {gerarNomeLugar} from '../js/gerador_nomes_lugares.js';
+import {gerarFalaCampanha} from '../js/gerador_falas_campanha.js';
+import {anuncioDoEstabelecimento} from '../js/city_commercial_text.js';
 
 function seeded(seed) {
   let state = seed >>> 0;
@@ -19,6 +22,34 @@ function seeded(seed) {
     return state / 4294967296;
   };
 }
+
+test('place names, campaign speech and service invitations use catalogued vocabulary', () => {
+  const missing = new Set(), random = seeded(19383);
+  const check = text => {
+    for (const [word] of text.toLocaleLowerCase('pt-BR').matchAll(/\p{L}+(?:-\p{L}+)*/gu)) {
+      if (!palavraNormalizadaNoCatalogo(word)) missing.add(word);
+    }
+  };
+  for (const rotulo of ['Banco', 'Padaria', 'Fazenda', 'Marcenaria', 'Confecção',
+    'Oficina de mobilidade', 'Oficina de barcos', 'Papelaria e encadernação',
+    'Clínica', 'Água e saneamento', 'Pedreira', 'Residencial']) {
+    for (let i = 0; i < 600; i++) check(gerarNomeLugar({rotulo, random}));
+  }
+  for (let i = 0; i < 1000; i++) {
+    check(gerarNomeLugar({rotulo: i % 2 ? 'Vila' : 'Porto', municipio: true, random}));
+    const dialogue = gerarFalaCampanha({tema: 'moradia e aluguel', proposta: 'ampliar as moradias populares', random});
+    check(`${dialogue.question} ${dialogue.answer}`);
+  }
+  for (const type of ['laundromat', 'tailor', 'thrift_store', 'cycle_shop', 'cycle_workshop',
+    'bicycle_rental', 'skate_workshop', 'boat_shop', 'boat_workshop', 'barber', 'bank',
+    'legal_office', 'hotel', 'show_house', 'gym', 'publisher', 'newsroom', 'library',
+    'research_institute', 'repair_shop', 'cleaner', 'carrier', 'desconhecido']) {
+    const city = {buildingTypes: {[type]: {label: 'Serviço'}}, random};
+    const building = {type, active: true, entity: {properties: {name: 'Casa'}}};
+    for (let i = 0; i < 120; i++) check(anuncioDoEstabelecimento(city, building));
+  }
+  assert.deepEqual([...missing].sort(), []);
+});
 
 const FORMAS_INVENTADAS = /\b(?:sube|ofereca|oferecam|busce|buscem|preferam|pracat\w*|casamat\w*|monarquiar\w*|sindicatariam|nutrifica\w*|arteso\w*|artemet\w*|mobralense)\b/iu;
 const PREPOSICAO_SEM_CONTRACAO = /(?<![\p{L}])(?:por|de|em) (?:o|a|os|as)(?=\s)/iu;

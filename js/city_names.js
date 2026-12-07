@@ -1,4 +1,5 @@
 import { vocabulario, classificarPalavra, converterParaSingular } from './vocabulario.js';
+import {gerarNomeLugar} from './gerador_nomes_lugares.js';
 
 // The catalogue is module data: it never enters the city's worker snapshots.
 // Sampling is bounded; no filtering/sorting of the full dictionary during simulation.
@@ -57,21 +58,16 @@ export function makeIdentity(city, used, index, options = {}) {
   }
 }
 export function makeBuildingName(city, used, label) {
+  return makePlaceName(city, used, label, false);
+}
+function makePlaceName(city, used, label, municipio) {
   for (let attempt = 0; attempt < 80; attempt++) {
-    let title = word(city);
-    if (attempt || city.random() < .2) {
-      // Use the original prefix/suffix catalogue for coined establishment names.
-      const first = city.random() < .5 ? pick(city,vocabulario.prefixos) : title;
-      const second = first === title ? pick(city,vocabulario.sufixos) : title;
-      try {title = capitalize(vocabulario.combinar(first,second,'eufonia','','singular'));} catch {continue;}
-    }
-    if (!/^[\p{L}]{3,24}$/u.test(title)) continue;
-    const name = `${label} ${title}`;
+    const name = gerarNomeLugar({rotulo:label,municipio,random:()=>city.random()});
     if (!used.has(name)) {used.add(name);return name;}
   }
-  const stem = word(city);
+  const stem = gerarNomeLugar({rotulo:label,municipio,random:()=>city.random()});
   for (let serial = 1; ; serial++) {
-    const name = `${label} ${stem} ${serial}`;
+    const name = `${stem} ${serial}`;
     if (!used.has(name)) {used.add(name);return name;}
   }
 }
@@ -85,5 +81,5 @@ export const CITY_NAME_NOUNS=Object.freeze([
   'Comunidade','Centro','Vilarejo', 
 ]);
 export function makeCityName(city,used){
-  return makeBuildingName(city,used,pick(city,CITY_NAME_NOUNS));
+  return makePlaceName(city,used,pick(city,CITY_NAME_NOUNS),true);
 }

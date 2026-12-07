@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cabelos · Suburban</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#f1eee5;color:#27352f;font:14px system-ui,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:#f1eee5f5;border-bottom:1px solid #d3d3c7;padding:18px max(20px,calc((100vw - 1240px)/2));backdrop-filter:blur(12px)}
+  .title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}h1{margin:0;font-size:24px;letter-spacing:-.6px}.title span{color:#697166;font-size:13px}
+  .controls{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin-top:14px}label{display:flex;align-items:center;gap:7px;color:#49574c;font-size:12px}
+  select,button{font:inherit;color:#27352f;background:#fffef8;border:1px solid #bfc6b7;border-radius:5px;padding:7px 9px}button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #568164;outline-offset:2px}
+  input[type=range]{width:105px;accent-color:#52795d}input[type=checkbox]{accent-color:#52795d}input[type=color]{border:0;padding:0;width:28px;height:27px;background:transparent;cursor:pointer}
+  #pose{max-width:190px}#frameValue{min-width:30px;font-variant-numeric:tabular-nums}.views{display:flex;gap:5px}.views button{padding:6px 8px;font-size:12px}#status{margin:12px 0 0;color:#697166;font-size:12px;min-height:17px}
+  main{max-width:1240px;margin:auto;padding:24px 20px 35px}.intro{margin:0 0 18px;line-height:1.5;color:#58665a;max-width:830px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  figure{margin:0;border:1px solid #d0d3c5;border-radius:9px;overflow:hidden;background:#e4e6da;box-shadow:0 2px 5px #21312309}.viewport{height:220px;touch-action:pan-y;cursor:grab;position:relative}.viewport:active{cursor:grabbing}.number{position:absolute;top:11px;left:13px;color:#7a8272;font-size:11px;letter-spacing:1px;z-index:3;pointer-events:none}
+  figcaption{position:relative;z-index:3;background:#fffef7;padding:12px 14px 13px;border-top:1px solid #d0d3c5}figcaption strong{font-size:14px;font-weight:600}figcaption small{display:block;margin-top:4px;color:#7b8175;font-size:11px}canvas{position:fixed;inset:0;z-index:2;pointer-events:none;display:block}
+  footer{margin-top:21px;color:#7b8175;font-size:12px;line-height:1.6}#error{white-space:pre-wrap;color:#a62d23;background:#fff6ee;padding:14px;border:1px solid #dba498;border-radius:5px}
+  @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}header{padding:15px 20px}.viewport{height:200px}.title span{font-size:12px}}
+  @media(max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}main{padding:18px 12px}.viewport{height:175px}header{padding:12px}.controls{gap:9px 12px}h1{font-size:21px}.title span{display:none}input[type=range]{width:80px}figcaption{padding:10px}.views{display:none}}
+</style>
+<header>
+  <div class="title"><h1>Cabelos da cidade</h1><span>Cortes cotidianos · anos 80 · referências latinas e caribenhas</span></div>
+  <div class="controls">
+    <label>Pose <select id="pose"></select></label>
+    <button id="play" type="button">Reproduzir</button>
+    <label>Quadro <input id="frame" type="range" min="0" max="0" step="1" value="0"><output id="frameValue">1/1</output></label>
+    <label>Cor <select id="palette"><option value="varied">Cores variadas</option></select><input id="color" type="color" value="#35251c" aria-label="Cor personalizada do cabelo"></label>
+    <label><input id="headwear" type="checkbox"> Com boné</label>
+    <label>Zoom <input id="zoom" type="range" min="0.75" max="2.2" step="0.05" value="0.8"></label>
+    <div class="views" aria-label="Ângulo de visão"><button type="button" data-view="0">Frente</button><button type="button" data-view="0.65">¾</button><button type="button" data-view="1.5707963">Lado</button><button type="button" data-view="3.1415927">Costas</button></div>
+  </div>
+  <p id="status" role="status">Carregando os modelos da cidade…</p>
+</header>
+<main>
+  <p class="intro">Compare as silhuetas em movimento, de perfil e de costas. Arraste qualquer retrato para girar todos os personagens.</p>
+  <div id="gallery" class="grid"></div>
+  <footer>Os retratos usam os modelos e a renderização do jogo. A seleção inclui todos os quadros disponíveis de cada animação.</footer>
+  <pre id="error" hidden></pre>
+</main>
+<script type="module">
+import * as THREE from 'https://esm.sh/three@0.160.0';
+import {CityCitizenModels,CITIZEN_MODEL_FRAMES} from '../js/city_citizen_models.js';
+import {HAIR_STYLES,HAIR_COLORS,setCitizenHair} from '../js/city_hair.js';
+
+const $=id=>document.getElementById(id),status=$('status'),gallery=$('gallery');
+const preview=window.hairPreview={ready:false,shaderErrors:0,errors:[],selectedPose:{clip:'idle',frame:0},people:[],styles:HAIR_STYLES,colors:HAIR_COLORS};
+const names={idle:'Em pé',run:'Correndo',caminhar:'Caminhando',use:'Usando objeto',use_alt:'Trabalhando',a_postos:'A postos',chute:'Chutando',derrotado:'Caindo',dormindo:'Dormindo',morto:'Deitado',murro:'Socando',sentado_no_banco:'Sentado no banco',sentado_no_chao:'Sentado no chão',acenar:'Acenando',comemorar:'Comemorando',conversar:'Conversando',cavar:'Cavando',colher:'Colhendo',aplaudir:'Aplaudindo',beber:'Bebendo',pescar:'Pescando',chorar:'Chorando',tocar_violao:'Tocando violão',escalar:'Escalando',pichar:'Pichando',pedalar:'Pedalando',patinete:'No patinete',skate:'No skate',patins:'De patins',empurrar_carrinho:'Empurrando carrinho',dancar_samba:'Dançando samba',dancar_salsa:'Dançando salsa',dancar_rumba:'Dançando rumba',dancar_hiphop:'Dançando hip-hop',dancar_boba:'Dançando',dancar_breakdance:'Dançando breakdance',dancar_macarena:'Dançando macarena',nadar:'Nadando',boiar:'Boiando',carregar:'Carregando',carregar_parado:'Segurando carga'};
+const actionClips=new Set(['run','caminhar','pedal','pedalar','patinete','skate','patins','empurrar_carrinho','murro','chute','derrotado','nadar','carregar','escalar','pichar']);
+const fps=clip=>clip==='caminhar'?6.5:clip.endsWith('_andar')?6:actionClips.has(clip)?8:clip.startsWith('dancar_')?5:clip==='conversar'?2.5:4;
+let playing=false,frameIndex=0,elapsed=0,yaw=.30,pitch=.12,dirty=true,drag=null,lastTime=0;
+
+try{
+  for(const [clip,frames]of Object.entries(CITIZEN_MODEL_FRAMES)){
+    const option=document.createElement('option');option.value=clip;option.selected=clip==='idle';option.textContent=`${names[clip]||clip.replaceAll('_',' ')} · ${frames.length}`;$('pose').append(option);
+  }
+  for(const color of HAIR_COLORS){const option=document.createElement('option');option.value=color.color;option.textContent=color.label;$('palette').append(option);}
+
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.autoClear=false;renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.debug.onShaderError=()=>{preview.shaderErrors++;status.textContent=`Erro de shader: ${preview.shaderErrors}`;};document.body.append(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0xe4e6da);scene.add(new THREE.HemisphereLight(0xf4f7ff,0x7c7962,2.3));
+  const sun=new THREE.DirectionalLight(0xffedce,2.4);sun.position.set(-4,7,8);scene.add(sun);const fill=new THREE.DirectionalLight(0xe7efff,1.1);fill.position.set(4,3,-3);scene.add(fill);
+  const group=new THREE.Group();scene.add(group);const models=new CityCitizenModels(THREE,group);Object.assign(preview,{renderer,scene,models,group});
+  await models.loading;if(!models.ready)throw Error(models.error||'Não foi possível carregar os modelos.');
+
+  const skin=[0xc58c68,0x98613e,0x70482e,0xe0ad86,0x543528,0xb37b55],people=[];
+  for(const [i,style]of HAIR_STYLES.entries()){
+    const figure=document.createElement('figure'),viewport=document.createElement('div'),number=document.createElement('span'),caption=document.createElement('figcaption'),title=document.createElement('strong'),subtitle=document.createElement('small');
+    viewport.className='viewport';viewport.dataset.style=style.id;number.className='number';number.textContent=String(i+1).padStart(2,'0');viewport.append(number);title.textContent=style.label;subtitle.textContent='';caption.append(title,subtitle);figure.append(viewport,caption);gallery.append(figure);
+    const entity={id:(i+1)*17,x:i*4,y:0,properties:{name:style.label,render:{color:skin[i%skin.length],size:1},citizen:{id:(i+1)*17,task:null,path:[],bodyHeightCm:170,bodyWeightKg:66,wardrobe:[{piece:'camiseta',color:'#657b70',dirt:0},{piece:'boné',color:'#bc7456',dirt:0}],wearingIndex:0,headwearIndex:-1,lowerWearIndex:-1,footwearIndex:-1,handwearIndex:-1}}};
+    const c=entity.properties.citizen;setCitizenHair(c,{style:style.id,color:HAIR_COLORS[i%HAIR_COLORS.length].color});
+    const camera=new THREE.PerspectiveCamera(37,1,.01,30);const item={entity,c,style,viewport,subtitle,camera,head:new THREE.Vector3()};people.push(item);
+    viewport.addEventListener('pointerdown',event=>{if(event.button!==0)return;drag={id:event.pointerId,x:event.clientX,y:event.clientY,yaw,pitch,viewport};viewport.setPointerCapture(event.pointerId);});
+    viewport.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;yaw=drag.yaw+(event.clientX-drag.x)*.012;pitch=Math.max(-.6,Math.min(.8,drag.pitch+(event.clientY-drag.y)*.009));dirty=true;});
+    const release=event=>{if(drag?.id===event.pointerId)drag=null;};viewport.addEventListener('pointerup',release);viewport.addEventListener('pointercancel',release);
+  }
+  preview.people=people;
+
+  function appearance(){
+    const varied=$('palette').value==='varied',color=$('palette').value==='custom'?$('color').value:$('palette').value;
+    for(const [i,item]of people.entries()){setCitizenHair(item.c,{style:item.style.id,color:varied?HAIR_COLORS[i%HAIR_COLORS.length].color:color});item.c.headwearIndex=$('headwear').checked?1:-1;const hair=item.c.appearance.hair;item.subtitle.textContent=`${HAIR_COLORS.find(entry=>entry.color.toLowerCase()===hair.color.toLowerCase())?.label||hair.color}${$('headwear').checked?' · com boné':''}`;}
+    dirty=true;
+  }
+  function changePose(){frameIndex=0;elapsed=0;const frames=CITIZEN_MODEL_FRAMES[$('pose').value];$('frame').max=String(frames.length-1);$('frame').value='0';dirty=true;}
+  $('pose').addEventListener('change',changePose);$('frame').addEventListener('input',()=>{frameIndex=Number($('frame').value);elapsed=0;dirty=true;});
+  $('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pausar':'Reproduzir';dirty=true;});
+  $('palette').addEventListener('change',()=>{if($('palette').value!=='varied'&&$('palette').value!=='custom')$('color').value=$('palette').value;appearance();});
+  $('color').addEventListener('input',()=>{if(!$('palette').querySelector('[value="custom"]')){const option=document.createElement('option');option.value='custom';option.textContent='Personalizada';$('palette').append(option);}$('palette').value='custom';appearance();});
+  $('headwear').addEventListener('change',appearance);$('zoom').addEventListener('input',()=>dirty=true);
+  for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{yaw=Number(button.dataset.view);pitch=.12;dirty=true;});
+  addEventListener('resize',()=>dirty=true);addEventListener('scroll',()=>dirty=true,{passive:true});
+
+  const matrix=new THREE.Matrix4();
+  function draw(){
+    const clip=$('pose').value,frames=CITIZEN_MODEL_FRAMES[clip],frame=frames[frameIndex],time=(frame+.001)/fps(clip),key=`${clip}:${frame}`;
+    models.begin(0,0);models.clock=time;
+    for(const item of people){
+      const e=item.entity;e.properties.citizen.combatAnimation={clip:clip==='use'&&frame===2?'seated':clip,sequence:e.id};
+      let motion=models.motion.get(e);if(!motion){motion={x:e.x,y:e.y,renderX:e.x,renderY:e.y,angle:0,renderAngle:0,walkDistance:0,walkFrame:0,renderClimbZ:0};models.motion.set(e,motion);}
+      motion.walkFrame=time*8;motion.actionToken=`${clip}:${e.id}`;motion.actionStartedAt=0;models.add(e,0,{perspective:true});
+      motion.bodyMesh.getMatrixAt(motion.bodyIndex,matrix);const attachment=models.headAttachments.get(key);item.head.set(attachment?.position.x||0,(attachment?.position.y??.94)-.05,attachment?.position.z||0).applyMatrix4(matrix);
+    }
+    models.end();
+    const width=innerWidth,height=innerHeight,ratio=Math.min(devicePixelRatio,2);if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);if(renderer.domElement.clientWidth!==width||renderer.domElement.clientHeight!==height)renderer.setSize(width,height);
+    renderer.setScissorTest(false);renderer.setClearColor(0x000000,0);renderer.clear(true,true,true);renderer.setScissorTest(true);
+    const top=document.querySelector('header').getBoundingClientRect().bottom,distance=Number($('zoom').value);
+    for(const item of people){
+      const rect=item.viewport.getBoundingClientRect(),left=Math.max(0,rect.left),bottom=Math.min(height,rect.bottom),right=Math.min(width,rect.right),visibleTop=Math.max(top,rect.top);
+      if(bottom<=visibleTop||right<=left)continue;
+      const camera=item.camera,head=item.head;camera.aspect=rect.width/rect.height;camera.far=distance+1.5;camera.updateProjectionMatrix();camera.position.set(head.x+Math.sin(yaw)*Math.cos(pitch)*distance,head.y+Math.sin(pitch)*distance,head.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(head);
+      renderer.setViewport(rect.left,height-rect.bottom,rect.width,rect.height);renderer.setScissor(left,height-bottom,right-left,bottom-visibleTop);renderer.render(scene,camera);
+    }
+    renderer.setScissorTest(false);$('frame').value=String(frameIndex);$('frameValue').textContent=`${frameIndex+1}/${frames.length}`;
+    preview.selectedPose={clip,frame};preview.playing=playing;preview.yaw=yaw;preview.pitch=pitch;preview.headwear=$('headwear').checked;preview.renderedFrames=(preview.renderedFrames||0)+1;
+    status.textContent=`${people.length} estilos · ${names[clip]||clip.replaceAll('_',' ')} · quadro ${frameIndex+1}/${frames.length} · ${preview.shaderErrors?'erros de shader: '+preview.shaderErrors:'shader OK'}`;
+    preview.ready=true;dirty=false;
+  }
+  appearance();changePose();draw();
+  preview.render=()=>{dirty=true;draw();};
+  preview.selectPose=(clip,frame=0)=>{if(!CITIZEN_MODEL_FRAMES[clip])throw Error('Pose inválida: '+clip);$('pose').value=clip;changePose();frameIndex=Math.max(0,Math.min(CITIZEN_MODEL_FRAMES[clip].length-1,frame));draw();};
+  preview.setColor=color=>{$('color').value=color;$('color').dispatchEvent(new Event('input'));draw();};
+  renderer.setAnimationLoop(now=>{const dt=lastTime?Math.min(.1,(now-lastTime)/1000):0;lastTime=now;if(playing){elapsed+=dt;const step=1/fps($('pose').value);if(elapsed>=step){const frames=CITIZEN_MODEL_FRAMES[$('pose').value];frameIndex=(frameIndex+Math.floor(elapsed/step))%frames.length;elapsed%=step;dirty=true;}}if(dirty)draw();});
+}catch(error){preview.errors.push(error.stack||String(error));status.textContent='Falha ao carregar a galeria.';$('error').hidden=false;$('error').textContent=error.stack||String(error);console.error(error);}
+</script>
+</html>
