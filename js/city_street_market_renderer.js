@@ -2,7 +2,7 @@ import {addGroundDisplayPost} from './city_display_supports.js';
 import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
-import {addRetailSign,animateRetailSign} from './city_retail_signs.js?v=retail-signs-1';
+import {addRetailSign} from './city_retail_signs.js?v=painted-retail-signs-2';
 
 const AWNING_COLORS=[0xb64f42,0x3e7778,0xd3a849,0x55734b,0x496b89,0xa45e83,0xb56c42,0x6e6553];
 const RETAIL_TYPES=new Set(['market','greengrocer','bakery','restaurant','cycle_shop','clothing_store','sports_shop','thrift_store','pharmacy','artisan','publisher']);
@@ -77,7 +77,7 @@ export function advertiserGroup(THREE,vendor,business){
  mergeStaticMeshes(THREE,group);group.userData.marketAdTexture=texture;return group;
 }
 
-export function syncStreetMarketStalls(renderer,THREE,world,animationTime=performance.now()*.001){
+export function syncStreetMarketStalls(renderer,THREE,world){
  const city=renderer.cityDevelopment?.city,active=new Set(),markets=city?.economy?.streetMarkets||[];
  renderer.streetMarketStallMeshes??=new Map();
  const open=city&&city.hour>=8&&city.hour<17&&city.economy.streetMarketsDay===city.day;
@@ -93,7 +93,6 @@ export function syncStreetMarketStalls(renderer,THREE,world,animationTime=perfor
   const stallX=x+Math.sin(angle)*.1,stallY=y+Math.cos(angle)*.1;
   mesh.rotation.y=angle;mesh.position.set(stallX,surfaceElevation(world,stallX,stallY),stallY);
   mesh.visible=!Number.isFinite(renderer.renderedMinTx)||(x>=renderer.renderedMinTx-1&&x<=renderer.renderedMaxTx+1&&y>=renderer.renderedMinTy-1&&y<=renderer.renderedMaxTy+1);
-  if(mesh.visible)animateRetailSign(mesh.userData.retailSign,animationTime);
  }
  for(const [id,mesh]of renderer.streetMarketStallMeshes)if(!active.has(id)){renderer.scene.remove(mesh);mesh.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.userData.marketSignTexture?.dispose();o.userData.marketAdTexture?.dispose();});mesh.userData.marketProduceTexture?.dispose();mesh.userData.marketAdTexture?.dispose();renderer.streetMarketStallMeshes.delete(id);}
 }

@@ -1,6 +1,7 @@
 import {anuncioDoEstabelecimento} from './city_commercial_text.js';
 import {advertisementIdentity} from './city_advertisement_identity.js';
 import {advertisementSurfaces,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners} from './city_advertising_surfaces.js';
+import {wallPosterSupport} from './city_wall_posters.js';
 
 export const ADVERTISING_RULES=Object.freeze({duration:7*1440,laborMinutes:12,maxAutomaticAds:32,initialPermissionFee:250});
 const active=job=>['open','working'].includes(job.status);
@@ -26,12 +27,12 @@ export function advertisementQuote(gigs,company,support,format='poster'){
   const laborFee=city.currency.price(600)+ADVERTISING_RULES.laborMinutes*(city.politics.policy.minimumWage||1),permissionFee=owners.reduce((n,owner)=>n+owner.amount,0),fee=materialCost+laborFee+permissionFee;
   return Number.isSafeInteger(fee)&&fee>0?{fee,laborFee,permissionFee,materialCost,owners,material,supplier,color}:null;
 }
-export function createAdvertisementOrder(gigs,companyId,{surface='wall',supportKey=null,areaBuildingId=null,format='poster',sellerId=null,text=''}={}){
+export function createAdvertisementOrder(gigs,companyId,{surface='wall',supportKey=null,areaBuildingId=null,format='poster',sellerId=null,text='',posterAngle=null}={}){
   const city=gigs.city,company=city.building(companyId),spec=formats[format];
   if(!spec||!company?.active||company.municipal||company.entity.destroyed||!city.accounts.has(company.accountId))return false;
   const sellers=companySellers(city,company),seller=sellerId==null?sellers.find(c=>c.id===company.ownerId)||sellers[0]:sellers.find(c=>c.id===sellerId);
   if(!seller)return false;
-  const supports=advertisementSurfaces(city,company,{surface,areaBuildingId}),support=supportKey==null?supports[0]:supports.find(s=>s.key===supportKey);
+  const supports=advertisementSurfaces(city,company,{surface,areaBuildingId,format}),support=supportKey==null?supports[0]:supports.find(s=>s.key===supportKey);
   if(!support||!advertisementSurfaceExists(city,support))return false;
   const quote=advertisementQuote(gigs,company,support,format);if(!quote)return false;
   const message=String(text||anuncioDoEstabelecimento(city,company)).trim().slice(0,1200);if(!message)return false;
@@ -39,7 +40,7 @@ export function createAdvertisementOrder(gigs,companyId,{surface='wall',supportK
   if(!job)return false;
   job.advertisement={...advertisementIdentity(city,company,seller),format,areaBuildingId,owners:quote.owners,laborFee:quote.laborFee,permissionFee:quote.permissionFee,authorizedAt:city.minute,duration:ADVERTISING_RULES.duration};
   job.artwork={kind:spec.kind,message,commercial:true,truth:null,purpose:'expression',sponsorId:company.ownerId??seller.id,sponsorAccountId:company.accountId,materialUsed:spec.material,color:quote.color};
-  job.artworkFacadeSupport=structuredClone(support);job.artworkMaterial=quote.material;
+  job.artworkFacadeSupport=structuredClone(format==='poster'?wallPosterSupport(support,(city.initialSeed||0)+job.id,posterAngle):support);job.artworkMaterial=quote.material;
   job.waitingReason=quote.supplier?null:`Aguardando ${quote.material.good} em estoque`;
   return job;
 }
@@ -47,7 +48,7 @@ export function advertisementOrderValid(gigs,job){
   if(!job.advertisement)return true;
   const city=gigs.city,company=city.building(job.advertisement.companyId);
   const approach=job.artworkFacadeSupport.approach;
-  if(!company?.active||company.entity.destroyed||company.accountId!==job.payerAccountId||!advertisementSurfaceExists(city,job.artworkFacadeSupport)||!advertisementSurfaceAvailable(city,job.artworkFacadeSupport,{jobId:job.id,artId:job.artworkId})||!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return false;
+  if(!company?.active||company.entity.destroyed||company.accountId!==job.payerAccountId||!advertisementSurfaceExists(city,job.artworkFacadeSupport)||!advertisementSurfaceAvailable(city,job.artworkFacadeSupport,{jobId:job.id,artId:job.artworkId,format:job.advertisement.format})||!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return false;
   const owners=advertisementOwners(city,job.artworkFacadeSupport),expected=job.advertisement.owners;
   return owners.length===expected.length&&owners.every(owner=>expected.some(prior=>prior.accountId===owner.accountId&&prior.share===owner.share)&&city.accounts.has(owner.accountId));
 }
@@ -87,7 +88,7 @@ export function updateAdvertising(gigs){
     for(let j=0;j<surfaces.length;j++){
       const surface=surfaces[(index+j)%surfaces.length],format=surface==='facade'?'banner':surface==='wall'&&cursor%3===0?'graffiti':'poster',spec=formats[format];
       if(!gigs.artworkSupplier(spec.kind,spec.material))continue;
-      const support=advertisementSurfaces(city,company,{surface,areaBuildingId})[0],quote=support&&advertisementQuote(gigs,company,support,format);
+      const support=advertisementSurfaces(city,company,{surface,areaBuildingId,format})[0],quote=support&&advertisementQuote(gigs,company,support,format);
       if(!quote||(city.accounts.get(company.accountId)?.balance||0)<quote.fee*4)continue;
       const job=createAdvertisementOrder(gigs,company.id,{surface,supportKey:support.key,areaBuildingId,format});
       if(job){company.lastAdvertisementOrderAt=city.minute;return;}

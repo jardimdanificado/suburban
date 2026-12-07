@@ -62,7 +62,14 @@ function services(){
     banking:{loans:city.bank.loans.length,active:city.bank.loans.filter(l=>!['paid','written-off'].includes(l.status)).length,deposits:[...city.bank.deposits.values()].reduce((sum,d)=>sum+(d.balance||0),0)},
     politics:{elections:politics.elections.map(e=>({id:e.id,round:e.round,status:e.status,votes:e.ballots.length,uniqueVoters:new Set(e.ballots.map(b=>b.citizenId)).size})),approval:politics.approval,parties:politics.parties.filter(p=>p.active).length,council:politics.council.members.length,bills:politics.council.bills?.length,activeElection:politics.active?.status,votes:politics.active?.ballots.length||0,studies:research.studies.map(s=>({id:s.id,status:s.status,minimum:s.minimum,target:s.target,responses:s.responses.length,unique:new Set(s.responses.map(r=>r.citizenId)).size})),polls:[...politics.elections,politics.active].filter(Boolean).reduce((sum,e)=>sum+e.polls.length,0),corruptionCases:politics.corruption.length,scandals:politics.scandals.length},
     publications:{documents:city.publications.documents.size,newspapers:city.economy.produced.jornais,books:city.economy.produced.livros,pamphlets:city.economy.produced.panfletos},
-    birthCount:city.society.birthCount??city.stats().births
+    birthCount:city.society.birthCount??city.stats().births,
+    development:{
+      incentives:politics.developmentPrograms?{totalSpent:politics.developmentPrograms.totalSpent,spentToday:politics.developmentPrograms.spentToday,dailyBudget:politics.developmentPrograms.dailyBudget,startups:politics.developmentPrograms.startups,beneficiaries:politics.developmentPrograms.beneficiaries?.length||0,bySector:{...politics.developmentPrograms.bySector}}:null,
+      urbanPlan:politics.urbanPlan?{partyId:politics.urbanPlan.partyId,style:politics.urbanPlan.style,spacing:politics.urbanPlan.spacing,floors:politics.urbanPlan.floors,adaptation:politics.urbanPlan.adaptation,inherited:politics.urbanPlan.inherited}:null,
+      remappedPlots:city.development.urbanReplans?.length||0,
+      verticalFarms:city.economy.businesses.filter(b=>b.type==='farm'&&b.officeTenantOf).length,
+      operatingIndustryTypes:[...new Set(city.economy.businesses.filter(b=>INDUSTRIES[b.type]&&Object.keys(INDUSTRIES[b.type].inputs||{}).length&&Object.keys(INDUSTRIES[b.type].outputs||{}).some(good=>(city.economy.produced[good]||0)>0)).map(b=>b.type))]
+    }
   };
 }
 function save(){if(options.state)writeFileSync(options.state,serialize(new CityStateGraph().encode({city,nextId:id+1})));}

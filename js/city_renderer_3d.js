@@ -2,6 +2,7 @@ import {buildingFacadeWindowMask} from './city_facade_patterns.js';
 import {createBuildingOpeningFaces} from './city_building_openings.js';
 import {ensureWallArtDesign} from './city_wall_art.js';
 import {drawAdvertisement} from './city_advertisement_identity.js';
+import {createWallPosterMesh} from './city_wall_posters.js';
 import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
 import {graffitiSurfaceExists,graffitiSurfaceVertices} from './city_graffiti_surfaces.js';
 import {graffitiCanvasSize,graffitiTextCapacity} from './city_graffiti_size.js';
@@ -13,8 +14,7 @@ import {syncCityFishing} from './city_fishing_renderer.js';
 import {addGroundDisplayPost} from './city_display_supports.js';
 import {syncLampBatches} from './city_lamp_batches.js?v=lamp-batches-1';
 import {furnitureModel} from './city_furniture_models.js?v=no-beach-towels-1';
-import {addBuildingDetails} from './city_building_details.js?v=mine-sign-removed-1';
-import {animateRetailSign} from './city_retail_signs.js?v=retail-signs-1';
+import {addBuildingDetails} from './city_building_details.js?v=carnival-retail-signs-1';
 import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
 import {syncConstructionSites} from './city_construction_renderer.js?v=normal-maps-all-1';
 import {syncCityMobility} from './city_mobility_renderer.js?v=harbor-boats-2';
@@ -22,7 +22,7 @@ import {syncCityWatercraft} from './city_watercraft_renderer.js?v=boats-land-til
 import {syncCampaignDecorations} from './city_campaign_renderer.js';
 import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {marketFixtures,positionMarketFixtures} from './city_market_model.js?v=greengrocer-fruit-stalls-1';
-import {syncStreetMarketStalls} from './city_street_market_renderer.js?v=single-ground-post-1';
+import {syncStreetMarketStalls} from './city_street_market_renderer.js?v=carnival-retail-signs-1';
 import {buildingInteriorColumns,modelSize,buildingPoint,buildingEntranceDoor,buildingFacadeBannerSupport,CITY_FLOOR_HEIGHT} from './city_building_geometry.js?v=banner-placement-2';
 import { partyFlagCanvas,drawPartyFlag } from './city_party_flags.js';
 import {citizenIsSleeping} from './city_citizen_models.js?v=head-flag-crown-1';
@@ -821,7 +821,7 @@ function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress=0){
 
 function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgress=0){
   let texture;
-  const canvas=document.createElement('canvas');const canvasSize=graffitiCanvasSize(piece.support);canvas.width=canvasSize.width;canvas.height=canvasSize.height;
+  const canvas=document.createElement('canvas');const canvasSize=piece.support.paper?{width:512,height:256}:graffitiCanvasSize(piece.support);canvas.width=canvasSize.width;canvas.height=canvasSize.height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle=`#${inkColor.toString(16).padStart(6,'0')}`;ctx.textAlign='center';ctx.textBaseline='middle';
   if(face.companyLogo){
     const repaint=()=>{
@@ -838,6 +838,7 @@ function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgres
     drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress);
   }
   texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;
+  if(piece.support.paper){group.add(createWallPosterMesh(THREE,texture,piece.support));return;}
   if(piece.support.surface==='sign'){
     const support=piece.support,p=support.position,offset=support.width*.35;
     const material=new THREE.MeshLambertMaterial({color:0x76543a});
@@ -895,7 +896,7 @@ export function syncUrbanArt(renderer,THREE,city,world){
     const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
     if(group?.userData.key!==key){if(group){renderer.scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.material?.map?.dispose();});}group=new THREE.Group();
       if(piece.entity.destroyed&&!cleanedGhost){const seed=(piece.id*2654435761)>>>0,masonry=['statue','monument'].includes(piece.kind),stone=new THREE.MeshLambertMaterial({color:piece.damaged>0?0x716d64:piece.color??0x8a857a}),dark=new THREE.MeshLambertMaterial({color:0x625e57});for(let i=0;i<7;i++){const n=(seed+i*1013904223)>>>0,angle=(n%6283)/1000,radius=.12+((n>>>8)%100)/220,width=.12+((n>>>16)%14)/100,height=masonry?.08+((n>>>20)%18)/100:.018,depth=.12+((n>>>24)%14)/100,fragment=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),i%3===0&&masonry?dark:stone);fragment.position.set(Math.cos(angle)*radius,height*.5,Math.sin(angle)*radius);fragment.rotation.set(masonry?((n>>>4)%80)/100:0,angle,masonry?((n>>>12)%80)/100:0);group.add(fragment);}}
-      else if(support?.kind==='street-graffiti')addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgress);
+      else if(support?.kind==='street-graffiti'||support?.paper)addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgress);
       else if(face.companyLogo)addMountedBanner(THREE,group,face,piece,{standalone:!['facade-banner','interior-wall','window'].includes(support?.kind)});
       else if(['statue','monument'].includes(piece.kind)){const palettes={pedra:0x8a857a,argila:0xa76545,ferro:0x55595b,aco:0x89939a,ceramica:0xb97a58,fezes:0x49301f},stone=new THREE.MeshLambertMaterial({color:piece.damaged>0?0x716d64:palettes[piece.materialUsed]??piece.color});if(piece.materialUsed==='fezes'){const base=new THREE.Mesh(new THREE.BoxGeometry(.62,.16,.62),new THREE.MeshLambertMaterial({color:0x55402e}));base.position.y=.08;group.add(base);for(let i=0;i<5;i++){const blob=new THREE.Mesh(new THREE.SphereGeometry(.16+(i%2)*.04,7,5),stone);blob.position.set(((i%3)-1)*.17,.24+Math.floor(i/3)*.13,((i*2)%3-1)*.13);blob.scale.set(1,.72,1);group.add(blob);}}else if(face.narrative)addNarrativeStatue(THREE,group,piece,face,stone);else if(piece.subjectId!=null)addNarrativeStatue(THREE,group,piece,{narrative:{participantIds:[piece.subjectId],participantRoles:[],title:'Retrato'}},stone);else addVariedStatue(THREE,group,piece,stone);addArtPlaque(THREE,group,face.message);}
       else if(piece.kind==='vase'&&!piece.layers.length){const ceramic=new THREE.MeshLambertMaterial({color:piece.color??0xa65c43}),dark=new THREE.MeshLambertMaterial({color:0x49352d}),body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,.48,9),ceramic),foot=new THREE.Mesh(new THREE.CylinderGeometry(.19,.22,.08,9),dark),rim=new THREE.Mesh(new THREE.CylinderGeometry(.29,.22,.09,9),ceramic),lip=new THREE.Mesh(new THREE.TorusGeometry(.25,.035,6,12),dark);body.position.y=.29;foot.position.y=.04;rim.position.y=.56;lip.position.y=.62;lip.rotation.x=Math.PI/2;group.add(body,foot,rim,lip);for(let i=0;i<5;i++){const bead=new THREE.Mesh(new THREE.SphereGeometry(.045,6,4),i%2?dark:new THREE.MeshLambertMaterial({color:0xe0bf79}));const angle=i*Math.PI*2/5;bead.position.set(Math.cos(angle)*.26,.31,Math.sin(angle)*.26);group.add(bead);}}
@@ -912,13 +913,13 @@ export function syncUrbanArt(renderer,THREE,city,world){
       }
       else if(piece.materialUsed==='fezes'){const compact=!['facade-banner','interior-wall','window'].includes(support?.kind);if(compact)addArtDisplayStand(THREE,group,{width:.82,height:1.18});const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const ctx=canvas.getContext('2d'),base=piece.color??0x67432f;if(compact){ctx.fillStyle='#5c4938';ctx.fillRect(0,0,512,256);ctx.fillStyle='#b8a384';ctx.fillRect(10,10,492,236);}for(let i=0;i<18;i++){const seed=(piece.id*2654435761+i*1013904223)>>>0,x=54+(seed%404),y=35+((seed>>>9)%186),rx=7+((seed>>>17)%24),ry=4+((seed>>>23)%15);ctx.fillStyle=`rgba(${(base>>16)&255},${(base>>8)&255},${base&255},${.25+((seed>>>4)%5)*.1})`;ctx.beginPath();ctx.ellipse(x,y,rx,ry,(seed%100)/100,0,Math.PI*2);ctx.fill();}ctx.strokeStyle=`#${base.toString(16).padStart(6,'0')}`;ctx.lineWidth=13;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(70,190);ctx.quadraticCurveTo(180,70,275,155);ctx.quadraticCurveTo(350,220,445,65);ctx.stroke();ctx.fillStyle=compact?'#2b1e14':'#f0ddbe';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 43px sans-serif';drawPixelText(ctx,String(face.message),256,126,455);const texture=new THREE.CanvasTexture(canvas);texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;const panel=new THREE.Mesh(new THREE.PlaneGeometry(compact ? .78 : 2.1,compact ? .38 : 1),new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide,...(compact?{}:{transparent:true,alphaTest:.04,depthWrite:false})}));panel.position.y=compact?1:1.05;group.add(panel);}
       else{const compact=!['facade-banner','interior-wall','window'].includes(support?.kind);if(compact)addArtDisplayStand(THREE,group,{width:.82,height:1.18});const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const ctx=canvas.getContext('2d',{willReadFrequently:!!face.design}),background=`#${(face.color??piece.color).toString(16).padStart(6,'0')}`;if(face.design&&!face.narrative)drawArtworkComposition(ctx,face,0,0,512,256);else{ctx.fillStyle=background;ctx.fillRect(0,0,512,256);ctx.fillStyle='rgba(0,0,0,.23)';ctx.fillRect(14,14,484,228);if(face.narrative)drawArtNarrative(ctx,face.narrative);ctx.fillStyle='#f3ead3';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 42px sans-serif';const words=String(face.message).split(/\s+/);let lines=[],line='';for(const word of words){if(line&&ctx.measureText(`${line} ${word}`).width>440){lines.push(line);line=word;}else line=line?`${line} ${word}`:word;}if(line)lines.push(line);const lineH=52,start=face.narrative?46:128-(lines.length-1)*lineH/2;for(let i=0;i<lines.length&&i<(face.narrative?2:4);i++)drawPixelText(ctx,lines[i],256,start+i*lineH,448);}const texture=new THREE.CanvasTexture(canvas);texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;const material=new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide});const width=compact ? .78 : 2.1,height=compact ? .38 : 1;const panel=new THREE.Mesh(new THREE.PlaneGeometry(width,height),material);panel.position.y=compact?1:piece.kind==='graffiti'?1.05:1.35;group.add(panel);if(piece.kind==='banner'&&!compact){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,1.9,5),new THREE.MeshLambertMaterial({color:0x76664b}));pole.position.set(-width*.52,.95,0);group.add(pole);}}
-      group.userData.key=key;group.renderOrder=30;group.traverse(object=>{object.frustumCulled=false;if(object.isMesh)object.renderOrder=30;});meshes.set(piece.id,group);renderer.scene.add(group);
+      group.userData.key=key;group.renderOrder=support?.paper?31:30;group.traverse(object=>{object.frustumCulled=false;if(object.isMesh)object.renderOrder=group.renderOrder;});meshes.set(piece.id,group);renderer.scene.add(group);
     }
     if(piece.entity.destroyed){
       const debrisX=piece.debris?.x??x,debrisY=piece.debris?.y??y;
       group.position.set(debrisX,surfaceElevation(world,debrisX,debrisY)+.025,debrisY);group.visible=debrisX>=(renderer.renderedMinTx??-Infinity)-2&&debrisX<=(renderer.renderedMaxTx??Infinity)+2&&debrisY>=(renderer.renderedMinTy??-Infinity)-2&&debrisY<=(renderer.renderedMaxTy??Infinity)+2;
     }
-    else if(support?.kind==='street-graffiti'){
+    else if(support?.kind==='street-graffiti'||support?.paper){
       const exists=piece.companyId!=null&&piece.commercial?advertisementSurfaceExists(city,support):graffitiSurfaceExists(city,support);
       group.position.set(0,0,0);group.visible=(piece.wearProgress||0)<1&&exists&&x>=(renderer.renderedMinTx??-Infinity)-2&&x<=(renderer.renderedMaxTx??Infinity)+2&&y>=(renderer.renderedMinTy??-Infinity)-2&&y<=(renderer.renderedMaxTy??Infinity)+2;
     }
@@ -996,8 +997,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
   syncFecesVisuals(renderer,THREE,renderer.cityDevelopment?.city,world);
   syncStreetBenches(renderer,THREE,world);
   syncBeachLeisureProps(renderer,THREE,world);
-  const retailSignTime=performance.now()*.001;
-  syncStreetMarketStalls(renderer,THREE,world,retailSignTime);
+  syncStreetMarketStalls(renderer,THREE,world);
   const map = world.map;
   const perspectiveView=!!renderer.isPerspectiveActive?.(),viewMargin=perspectiveView?3:0;
   const inView=(x,y,width=0,depth=0)=>!Number.isFinite(renderer.renderedMinTx) || (perspectiveView
@@ -1267,7 +1267,6 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       renderer.cityMeshes.set(entity.id, group);
     }
     group.visible=true;group.userData.cityBuilding=b;
-    animateRetailSign(group.userData.retailSign||group.userData.facade?.userData.retailSign,retailSignTime);
     if(['townhall','council_chamber'].includes(b.type))syncTownhallFlag(renderer,group,THREE,b,flagNightFactor(world));
     if (group.userData.terrainRevision !== (world.revision || 0)) {
       b.terrain = buildingGround(world, entity.x, entity.y, b.width, b.depth,b.door);
@@ -1511,7 +1510,6 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
     group.userData.terrainRevision = world.revision || 0;
   }
   group.position.set(entity.x, 0, entity.y);
-  animateRetailSign(group.userData.retailSign,performance.now()*.001);
   if(b.type==='farm'&&group.userData.cropPlants){const minute=world.clock?Math.max(0,world.clock.day-1)*1440+world.clock.hour*60+world.clock.minute:0;if(group.userData.farmVisualMinute!==minute){syncFarmPlants(renderer,THREE,b,world,group.userData.cropPlants,minute);group.userData.farmVisualMinute=minute;}}
   const unit = renderer.selectedEntityId === entity.id ? b.units.find(u => u.id === renderer.selectedCityUnitId) : null;
   group.userData.highlight.visible = renderer.selectedEntityId === entity.id && !!unit;

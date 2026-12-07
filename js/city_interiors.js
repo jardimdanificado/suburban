@@ -249,7 +249,12 @@ export function syncCitizenInterior(city,c){
   if(!location.path.length){location.unitId=location.targetUnitId;location.roomType=visit.kind;}return !location.path.length;
  }
  if(c.mobilityTrip||c.ridingVehicleId){return exit(city,c);}
- if(task==='construction'&&project?.service!=='expansion')return exit(city,c);
+ if(task==='construction'){
+  if(project?.service!=='expansion')return exit(city,c);
+  // Expansion work owns its destination cell on the existing top floor.
+  // Routing it as a public service blocks residential buildings without a counter.
+  return !previous?.exiting;
+ }
  if(c.path.length&&!queued||c.deliveryId||!INDOOR_TASKS.has(task)||fieldWork||!b||(['work','manage'].includes(task)&&OUTDOOR_WORK.has(b.type)&&!(b.type==='farm'&&b.constructionKind==='building'))||(b.constructionKind==='open-air'&&!['toilet','hygiene','food','workmeal','clean','job-interview','supplies'].includes(task)))return exit(city,c);
  if(previous?.exiting)return false;
  if(task==='food'&&c.servicePaid!==`${b.id}:food`&&!city.economy.mealOffer(b,c)){

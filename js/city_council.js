@@ -1,6 +1,7 @@
 import {openPublicOffice} from './city_offices.js?v=office-demand-rollout-1';
 import {decreeError,decreePowerIncrease,reviewSecretaryVetoes} from './city_executive_powers.js';
 import {canFarmVertically} from './city_farm_layout.js';
+import {urbanBusinessFloors,preferVerticalFarm} from './city_urbanism.js';
 import {ECONOMIC_POLICIES,economicPolicy,validateEconomicPolicy,setEconomicPolicy,economicPolicyAffinity,economicPolicyInterest} from './city_economic_policies.js';
 import {substanceStance} from './city_substances.js?v=economic-flow-7';
 import {SUBSTANCES,SUBSTANCE_REGIMES} from './city_substance_catalog.js';
@@ -271,14 +272,14 @@ export class CityCouncil {
         const type=bill.payload.buildingType;if(!city.buildingTypes[type]){wait='Tipo de obra indisponível';break;}
         if(type==='council_oversight_office'){const office=openPublicOffice(city,type);if(office)bill.officeBuildingId=office.id;else wait='Aguardando andar público disponível em um empresarial';break;}
         if(type!=='farm'&&city.development.projects.filter(pr=>pr.accountId==='treasury'&&pr.service==='building'&&pr.type!=='farm'&&!pr.cancelled&&pr.status!=='completed').length>=3){wait='Aguardando capacidade de execução das obras públicas já contratadas';break;}
-        const crop=type==='farm'?(bill.payload.crop||'milho'):null,vertical=type==='farm'&&(bill.payload.vertical??canFarmVertically(crop))&&canFarmVertically(crop);
+        const crop=type==='farm'?(bill.payload.crop||'milho'):null,vertical=type==='farm'&&(bill.payload.vertical??preferVerticalFarm(city,crop))&&canFarmVertically(crop);
         const site=city.development.publicBuildingSite(type,vertical?{kind:'building'}:{});bill.landSearch={...city.development.publicLandReport};
         if(!site){
           if(['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type))for(const building of city.buildings.filter(b=>b.type===type&&!b.entity.destroyed&&b.floors<12&&b.units.every(u=>u.ownerId==='treasury')&&!city.development.projects.some(pr=>pr.buildingId===b.id&&!pr.cancelled&&pr.status!=='completed'))){const floors=Math.min(2,12-building.floors),cost=building.width*building.depth*floors*(2*city.economy.goods.pedra.price+Math.ceil(city.currency.price(12000)*1.5));if(city.treasury<cost+needs.reserve)continue;const project=city.development.beginExpansion('treasury',building.id,{floors});if(project){bill.projectId=project.id;project.priority=95;if(bill.agendaTermId){project.agendaTermId=bill.agendaTermId;project.promiseMetric=bill.promiseMetric;}wait='Ampliação vertical das moradias populares em andamento';break;}}
           wait??=city.development.publicLandReport?.reason||'Procurando terreno público acessível';break;
         }const lot=site.lot;
         const builder=city.development.selectBuilder('treasury',site.door);if(!builder&&(type!=='farm'||vertical)){wait='Aguardando construtora disponível';break;}
-        const {width,depth}=site,floors=type==='farm_tower'?3:vertical?3:['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type)?4:1;
+        const {width,depth}=site,fallback=type==='farm_tower'||vertical?3:['super_popular_housing','popular_housing','popular_luxury_housing'].includes(type)?4:1,floors=urbanBusinessFloors(city,vertical?'farm_tower':type,lot.id,fallback);
         const cost=!vertical&&['farm','quarry'].includes(type)?0:width*depth*floors*(2*city.economy.goods.pedra.price+city.currency.price(12000)*1.5);
         if(city.treasury<cost+site.purchasePrice+city.currency.price(20000)+needs.reserve){wait='Aguardando caixa para terreno e obra sem comprometer alimentação e operação dos serviços';break;}
         if(!city.development.acquirePublicSite(site)){wait='Aguardando compra negociada do terreno anunciado';break;}
@@ -296,6 +297,7 @@ export class CityCouncil {
     if(city.random()<.45){const types=Object.keys(PREJUDICE_TYPES),prejudice=types[(c.id+city.day+Math.floor(city.minute/1440))%types.length],prohibited=prejudiceLawSupport(c,prejudice)>=0,current=city.justice.policies.prejudiceLaws?.[prejudice];if(prohibited!==current)choices.push(['prejudiceLaw',{prejudice,prohibited},`${prohibited?'Proibir':'Permitir'} atos de ${PREJUDICE_TYPES[prejudice].label.toLowerCase()}`]);}
     if(city.random()<.4){const ids=[...Object.keys(SUBSTANCES),'canhamo'],substance=ids[(c.id+city.day)%ids.length],stance=substanceStance(c,substance),regime=stance>.5?'free':stance<-.35?'prohibited':'regulated',current=city.substances.law(substance),limit=substance==='canhamo'?null:regime==='regulated'?Math.max(1,current.limit||4):regime==='prohibited'?0:Math.max(12,current.limit||0);choices.push(['substanceLaw',{substance,regime,limit},null]);}
     {const keys=Object.keys(ECONOMIC_POLICIES),key=keys[(c.id+city.day)%keys.length],spec=ECONOMIC_POLICIES[key],current=economicPolicy(city,key),direction=city.random()<.5?-1:1,value=typeof current==='boolean'?!current:Math.max(spec.min,Math.min(spec.max,Number((current+direction*spec.step).toFixed(6))));if(value!==current)choices.push(['economicPolicy',{key,value},`Rever ${spec.label.toLowerCase()}`]);}
+    {const keys=Object.keys(ECONOMIC_POLICIES).filter(key=>ECONOMIC_POLICIES[key].group==='Desenvolvimento'),key=keys[(c.id+city.day)%keys.length],spec=ECONOMIC_POLICIES[key],current=economicPolicy(city,key),increase=economicPolicyAffinity(city,doctrine,{key,value:Math.min(spec.max,current+spec.step),previousValue:current})>=0,direction=increase?1:-1,value=Math.max(spec.min,Math.min(spec.max,Number((current+direction*spec.step).toFixed(6))));if(value!==current)choices.push(['economicPolicy',{key,value},`${increase?'Ampliar':'Reduzir'} ${spec.label.toLowerCase()}`]);}
     const categories=Object.keys(TAX_CATEGORIES),category=categories[(c.id+Math.floor(city.minute/1440))%categories.length],rate=taxRate(city,category);choices.push(['salesTax',{category,value:clamp(rate+(e<0?.02:-.02),0,.5)},`Rever imposto de ${TAX_CATEGORIES[category].label}`]);
     if(city.currency.dailyInflation>city.currency.policy.inflationTarget)choices.push(['inflation',{value:Math.max(0,city.currency.policy.dailyLimit-20000)},'Reduzir emissão diante da inflação acima da meta']);
     if(city.random()<.2)choices.push(['partyFund',{value:Math.max(0,Math.round((p.policy.partyFund??80000)*(city.random()<.5?.9:1.1)))},'Rever o fundo público eleitoral de todos os partidos']);

@@ -8,6 +8,7 @@ import {formatMoney as money} from './city_ui_format.js';
 import {SECRETARIATS,SECRETARY_ELECTION_MODES,TRANSPORT_POLICIES} from './city_secretariats.js';
 import {TAX_CATEGORIES,baseTaxRate,taxRate,MINIMUM_WAGE_TAX_RATE,MINIMUM_BUSINESS_TAX_RATE} from './city_sales_tax.js';
 import {ECONOMIC_POLICIES,economicPolicy} from './city_economic_policies.js';
+import {renderUrbanPlan,renderDevelopmentPrograms} from './city_development_ui.js';
 import {equityShares,privatizationQuota} from './city_equity.js?v=daily-mayor-privatization-2';
 import {renderFlagBackgroundPicker} from './city_municipal_identity_ui.js';
 import {PREJUDICE_TYPES} from './city_prejudice.js?v=discrimination-laws-1';
@@ -357,6 +358,8 @@ export function renderMayorCampaign(ui,p) {
       p.buttons([['roads','ACESSO'],['lamps','ILUMINAÇÃO']].map(([value,label])=>({label,selected:gov.policy.infrastructurePriority===value,click:()=>apply('roads',{value})})));
     }else if(section==='economy'){
       p.heading('POLÍTICA ECONÔMICA');
+      ui.section(p,'mayorUrbanPlan','PLANO URBANO DA GESTÃO',()=>renderUrbanPlan(city,p));
+      ui.section(p,'mayorDevelopmentPrograms','INCENTIVOS EM EXECUÇÃO',()=>renderDevelopmentPrograms(city,p));
       p.note('Parâmetros fiscais, patrimoniais, de consumo, empresas públicas, crédito e trabalho. Cada mudança vale imediatamente após a tramitação.');
       const entries=Object.entries(ECONOMIC_POLICIES);
       for(const [key,spec] of pager(ui,p,entries,'mayorEconomyPage',6)){

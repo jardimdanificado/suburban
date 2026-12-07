@@ -1,5 +1,5 @@
 import {buildingFacadeBannerSupport} from './city_building_geometry.js';
-import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor} from './city_graffiti_surfaces.js';
+import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor,canPosterCoverArtwork} from './city_graffiti_surfaces.js';
 import {surfaceElevation,terrainWalkable,isRoadAt} from './city_terrain.js';
 
 const SIDES=['north','east','south','west'];
@@ -82,27 +82,29 @@ function occupiedSupport(city,support){
   return {...support,position:{...support.position,z:(building.terrain?.base??surfaceElevation(city.world,support.position.x,support.position.y))+1.59}};
 }
 
-export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=null}={}){
+export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=null,format=null,campaignMissionId=null}={}){
   if(!support?.position)return false;
-  if((city.justice?.art||[]).some(piece=>piece.id!==artId&&!piece.entity?.destroyed&&overlaps(support,occupiedSupport(city,piece.support))))return false;
+  const poster=format==='poster'||format==null&&!!support.paper;
+  if((city.justice?.art||[]).some(piece=>piece.id!==artId&&!piece.entity?.destroyed&&!(poster&&canPosterCoverArtwork(piece,support))&&overlaps(support,occupiedSupport(city,piece.support))))return false;
   if((city.citizens||[]).some(c=>overlaps(support,c.graffitiMission?.surface)))return false;
+  if((city.politics?.campaigns?.materials?.missions||[]).some(mission=>mission.id!==campaignMissionId&&mission.kind==='poster'&&['assigned','active'].includes(mission.status)&&overlaps(support,mission.destination?.support)))return false;
   return !(city.gigs?.jobs||[]).some(job=>job.id!==jobId&&['open','working'].includes(job.status)&&overlaps(support,occupiedSupport(city,job.artworkFacadeSupport||job.artworkSupport)));
 }
 
 /** Candidate surfaces include a reachable standing point, separate from the artwork. */
-export function advertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null}={}){
+export function advertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null}={}){
   const area=areaBuildingId==null?company:city.building(areaBuildingId);
   if(areaBuildingId!=null&&!live(area))return [];
   const origin=area?.door||area?.entity;
   if(!Number.isFinite(origin?.x)||!Number.isFinite(origin?.y)||!Number.isFinite(radius)||radius<0)return [];
   let supports=[];
   if(['wall','ground','retaining'].includes(surface)){
-    supports=nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius)).filter(support=>support.surface===surface&&
+    supports=nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster'}).filter(support=>support.surface===surface&&
       (surface!=='ground'||support.tileWidth===1&&support.tileHeight===1));
     for(const support of supports)if(support.buildingId!=null){const b=city.building(support.buildingId);if(b)support.buildingAnchor=footprint(b);}
   }else if(surface==='bench')supports=(city.furniture?.benches||[]).map(bench=>benchSurface(city,bench)).filter(Boolean);
   else if(surface==='facade'||surface==='sign')supports=city.buildings.filter(building=>building.active!==false).map(building=>surface==='facade'?facadeSurface(city,building):signSurface(city,building)).filter(Boolean);
-  return supports.filter(support=>walkable(city,support.approach)&&Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)<=radius&&advertisementSurfaceAvailable(city,support))
+  return supports.filter(support=>walkable(city,support.approach)&&Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)<=radius&&advertisementSurfaceAvailable(city,support,{format}))
     .sort((a,b)=>Math.hypot(a.approach.x-origin.x,a.approach.y-origin.y)-Math.hypot(b.approach.x-origin.x,b.approach.y-origin.y)||a.key.localeCompare(b.key));
 }
 

@@ -28,7 +28,11 @@ export function renderAdvertising(ui,p){
   const surface=ui.advertisingSurface||'wall',format=ui.advertisingFormat||'poster';
   ui.selectControl(p,'Onde instalar',surfaces,surface,value=>{ui.advertisingSurface=value;ui.advertisingSupportKey=null;});
   ui.selectControl(p,'Formato',[['poster','Cartaz colado · usa panfleto'],['banner','Faixa · usa faixa física'],['graffiti','Pichação publicitária · usa tinta']],format,value=>{ui.advertisingFormat=value;});
-  const supports=advertisementSurfaces(city,company,{surface,areaBuildingId}).slice(0,80),support=supports.find(s=>s.key===ui.advertisingSupportKey)||supports[0];
+  if(format==='poster'&&['wall','facade','retaining'].includes(surface)){
+    p.note('Cartazes podem cobrir pinturas e pixos. A inclinação varia entre instalações.');
+    ui.selectControl(p,'Inclinação do cartaz',[['auto','Variada'],['-12','−12°'],['-6','−6°'],['0','Alinhado'],['6','+6°'],['12','+12°']],ui.advertisingPosterAngle??'auto',value=>{ui.advertisingPosterAngle=value;});
+  }
+  const supports=advertisementSurfaces(city,company,{surface,areaBuildingId,format}).slice(0,80),support=supports.find(s=>s.key===ui.advertisingSupportKey)||supports[0];
   ui.advertisingSupportKey=support?.key??null;
   if(support)ui.selectControl(p,'Local disponível',supports.map(s=>[s.key,`${advertisementSurfaceLabel(s)} · ${city.building(s.buildingId)?.entity.properties.name||'Espaço público'} (${Math.floor(s.position.x)}, ${Math.floor(s.position.y)})`]),support.key,value=>{ui.advertisingSupportKey=value;});
   else p.note(area?'Nenhuma superfície livre desse tipo na região selecionada.':'Nenhuma superfície livre desse tipo nas proximidades da empresa.');
@@ -39,7 +43,7 @@ export function renderAdvertising(ui,p){
     p.kv('Material / instalação / autorização',`${money(quote.materialCost)} / ${money(quote.laborFee)} / ${money(quote.permissionFee)}`);
     p.kv('Proprietários',quote.owners.map(owner=>`${city.accountName(owner.accountId)} · ${money(owner.amount)}`).join('; '));
     p.button(`CONTRATAR INSTALAÇÃO · ${money(quote.fee)}`,()=>{
-      const job=gigs.createAdvertisementOrder(company.id,{surface,areaBuildingId,supportKey:support.key,format,sellerId:seller.id,text:ui.advertisingDraft.value});
+      const angle=ui.advertisingPosterAngle,job=gigs.createAdvertisementOrder(company.id,{surface,areaBuildingId,supportKey:support.key,format,sellerId:seller.id,text:ui.advertisingDraft.value,...(format==='poster'&&angle!=null&&angle!=='auto'?{posterAngle:Number(angle)*Math.PI/180}:{})});
       ui.notice=job===true?'Pedido de anúncio enviado à simulação.':job?`Anúncio #${job.id} contratado. Pagamento reservado até a instalação.`:'Não foi possível contratar. Confira o saldo e a disponibilidade do local.';
     });
   }

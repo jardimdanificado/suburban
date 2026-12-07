@@ -11,6 +11,7 @@ export class CityFiscal {
     this.reserveKey=key;return this.reserveValue=Math.ceil(Math.max(city.currency.price(Math.max(city.welfare.policy.reserve,population*3000)),population*food*7+social*2+publicPayroll));
   }
   category(reason,details={}){
+    if(/^Incentivo desenvolvimentista:/.test(reason))return 'development';
     if(reason==='Emissão monetária inicial')return 'initialCapital';
     if(/Repartição nacional/.test(reason))return 'nationalTransfers';
     if(/^Exportação/.test(reason))return 'exports';
@@ -29,7 +30,7 @@ export class CityFiscal {
   }
   allows(amount,reason,details={}){
     if(details.essential||details.fiscalRecovery||/^(Estorno|Devolução)/.test(reason))return true;
-    const category=this.category(reason,details);if(!['investment','research','operations'].includes(category))return true;
+    const category=this.category(reason,details);if(!['investment','research','operations','development'].includes(category))return true;
     if(category==='research'&&details.mandatoryResearch){
       const election=this.city.politics.active,study=this.city.politics.getResearch().studies.find(s=>s.id===details.studyId),due=study?Math.max(0,Math.ceil(study.budget*1.5)-(study.funded||0)):0;
       if(study?.commission&&['mayor','council'].includes(study.commission.key)&&study.electionId===election?.id&&['campaign','scheduled'].includes(election?.status)&&study.instituteId===details.buildingId&&amount<=due)return true;

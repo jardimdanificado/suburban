@@ -1,6 +1,7 @@
 import {ECONOMIC_POLICIES,economicPolicy} from './city_economic_policies.js';
 import {TAX_CATEGORIES,taxRate} from './city_sales_tax.js';
 import {formatMoney as money} from './city_ui_format.js';
+import {renderDevelopmentPrograms} from './city_development_ui.js';
 const labels={
   initialCapital:'Capital inicial da cidade (dinheiro de fundação)',
   nationalTransfers:'Repasses nacionais (divisão de tributos)',
@@ -12,6 +13,7 @@ const labels={
   dividends:'Lucro de empresas públicas transferido ao Tesouro',
   monetary:'Emissão e retirada de moeda (Casa da Moeda)',
   investment:'Obras, compras e empréstimos',
+  development:'Incentivos ao desenvolvimento produtivo',
   research:'Pesquisas contratadas pela prefeitura',
   payroll:'Salários de servidores públicos',
   operations:'Funcionamento de serviços públicos (manutenção e insumos)',
@@ -53,6 +55,8 @@ export function renderFiscalReport(ui,p){
   p.kv('Impostos de empresas a receber',money(report.taxArrears));
   p.kv('Verba de obras adiantada à subsistência',money(report.worksAdvance));
   p.kv('Exportações municipais (receita / repasse)',`${money(city.economy.municipalExports?.revenue||0)} / ${money(city.economy.municipalExports?.remitted||0)}`);
+  const development=()=>renderDevelopmentPrograms(city,p);
+  if(ui.section)ui.section(p,'fiscalDevelopment','DESENVOLVIMENTO E CIRCULAÇÃO DO DINHEIRO',development);else development();
   if(report.revenueReviewBillId)p.button('VER PROPOSTA DE RECOMPOSIÇÃO DAS RECEITAS',()=>ui.openPanel({views:{government:'elections'},politicsTab:'council',councilView:'bills',billId:report.revenueReviewBillId}));
   if(report.lastDeferred)p.note(`Último gasto adiado para proteger a reserva: ${report.lastDeferred.reason} (${money(report.lastDeferred.amount)}).`);
   const keys=[...new Set([...Object.keys(report.receipts),...Object.keys(report.payments)])].filter(k=>(report.receipts[k]||0)>0||(report.payments[k]||0)>0).sort((a,b)=>((report.receipts[b]||0)+(report.payments[b]||0))-((report.receipts[a]||0)+(report.payments[a]||0)));

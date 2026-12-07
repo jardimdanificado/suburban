@@ -45,7 +45,7 @@ export class CityDesktop {
   openPanel(source,overrides={},{separate=false}={}){
     if(overrides.justiceCaseId!=null&&(overrides.tab||source.tab)==='justice'){const state=this.create(`justice-case:${overrides.justiceCaseId}`,'justice-case',{title:`Processo #${overrides.justiceCaseId}`,kind:'section'});state.justiceCaseId=overrides.justiceCaseId;return state;}
     const tab=overrides.tab||source.tab,properties={};
-    for(const [key,value] of Object.entries(source))if(key!=='windowId'&&(/(?:Id|Tab|View)$/.test(key)||['logCategory','logReference','logLive','logKind','publicCrop','recordWindow','employmentStatus','employmentPage','employmentCandidatesPage','employmentApplicationAt','advertisingSurface','advertisingFormat','advertisingSupportKey'].includes(key)))if(value===null||['string','number','boolean'].includes(typeof value))properties[key]=value;
+    for(const [key,value] of Object.entries(source))if(key!=='windowId'&&(/(?:Id|Tab|View)$/.test(key)||['logCategory','logReference','logLive','logKind','publicCrop','recordWindow','employmentStatus','employmentPage','employmentCandidatesPage','employmentApplicationAt','advertisingSurface','advertisingFormat','advertisingPosterAngle','advertisingSupportKey'].includes(key)))if(value===null||['string','number','boolean'].includes(typeof value))properties[key]=value;
     properties.sectionTabs={...source.sectionTabs};
     properties.filters={...source.filters,...overrides.filters};properties.sorts={...source.sorts};properties.views={...source.views,...overrides.views};Object.assign(properties,overrides);properties.tab=tab;
     if(!separate){

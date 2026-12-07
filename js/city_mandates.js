@@ -3,7 +3,10 @@ import {captureGovernmentExperience} from './city_electoral_behavior.js';
 import {ideologicalProfile,ideologicalPromiseWeight} from './city_ideology.js';
 import {outcomeAssessment,promiseAssessment,promiseDifficulty} from './city_promise_evaluation.js';
 import {governmentPerformance} from './city_government_performance.js';
+import {DEVELOPMENT_SECTORS} from './city_development_incentives.js';
 export const PROMISE_METRICS={
+  developmentStartups:{label:'Novas empresas apoiadas com capital de operação',unit:'',higher:true},
+  ...Object.fromEntries(Object.entries(DEVELOPMENT_SECTORS).map(([sector,spec])=>[`development_${sector}`,{label:`Empresas com equipe e receita: ${spec.label.toLowerCase()}`,unit:'',higher:true}])),
   treasuryHealth:{label:'Saúde do caixa da prefeitura',unit:'%',higher:true},operatingHealth:{label:'Equilíbrio de custeio municipal',unit:'%',higher:true},serviceHealth:{label:'Continuidade financeira dos serviços essenciais',unit:'%',higher:true},companyProductivity:{label:'Empresas ativas com equipe e receita nos últimos 30 dias',unit:'%',higher:true},
   ...Object.fromEntries(Object.entries(TAX_CATEGORIES).map(([key,spec])=>[`salesTax_${key}`,{label:`Imposto: ${spec.label}`,unit:'%',higher:false}])),
   health:{label:'Moradores com saúde acima de 60',unit:'%',higher:true},water:{label:'Moradores com água acima de 45',unit:'%',higher:true},rest:{label:'Moradores descansados',unit:'%',higher:true},hygiene:{label:'Moradores com higiene acima de 50',unit:'%',higher:true},
@@ -21,6 +24,7 @@ export const PROMISE_METRICS={
 // Secular public-policy menu. Several options share a measurable outcome, but
 // each represents a distinct instrument that parties can campaign on.
 export const GOVERNMENT_INITIATIVES=[
+  ...Object.entries(DEVELOPMENT_SECTORS).map(([sector,spec])=>({id:`development-${sector}`,title:`Polo de desenvolvimento: ${spec.label.toLowerCase()}`,metric:`development_${sector}`,axis:sector==='agriculture'?'green':sector==='commerce'?'market':sector==='culture'?'liberty':'public'})),
   {id:'food-tax-relief',title:'Isenção seletiva para alimentos essenciais',metric:'salesTax_food',axis:'redistribution'},
   {id:'textile-credit',title:'Crédito tributário para confecções e reparos',metric:'salesTax_clothing',axis:'workers'},
   {id:'mobility-credit',title:'Incentivo fiscal para transporte e mobilidade',metric:'salesTax_mobility',axis:'public'},
@@ -35,7 +39,7 @@ export const GOVERNMENT_INITIATIVES=[
   {id:'state-equity-loan',title:'Participação de estatal como crédito produtivo ao morador',metric:'stateEquityLoans',axis:'public'},
   {id:'microcredit',title:'Microcrédito com carência para pequenos negócios',metric:'smallFirms',axis:'market'},
   {id:'worker-coops',title:'Capital semente para cooperativas de trabalhadores',metric:'artisans',axis:'cooperation'},
-  {id:'startup-rebate',title:'Devolução de imposto para empresas iniciantes',metric:'smallFirms',axis:'market'},
+  {id:'startup-rebate',title:'Contrapartida pública ao capital de empresas iniciantes',metric:'developmentStartups',axis:'market'},
   {id:'local-procurement',title:'Compras públicas de fornecedores locais',metric:'employed',axis:'workers'},
   {id:'wage-subsidy',title:'Subsídio temporário para contratação e salário',metric:'employed',axis:'workers'},
   {id:'apprenticeships',title:'Aprendizagem remunerada para novos trabalhadores',metric:'publicJobs',axis:'workers'},
@@ -65,6 +69,7 @@ export function promiseRelevant(city,c,metric){
   if(metric==='operatingHealth')return (city.politics?.approvalReport?.finance?.operatingHealth??100)<70||(c.traits?.frugality??.5)>.65;
   if(metric==='serviceHealth')return c.needs.food<75||c.needs.health<75||c.needs.water<75||c.needs.hygiene<70||(c.traits?.empathy??.5)>.65;
   if(metric==='companyProductivity')return c.businessIds?.length>0||!c.jobId;
+  if(metric==='developmentStartups'||metric.startsWith('development_'))return c.businessIds?.length>0||!c.jobId||c.balance<city.currency.price(20000);
   if(metric==='marketRecoveries')return c.businessIds?.some(id=>city.building(id)?.type==='market')||!!(c.jobId&&city.building(c.jobId)?.type==='market');
   if(metric==='rentVouchers')return !c.homeUnitId&&c.balance<city.currency.price(20000);
   if(metric==='stateEquityLoans')return !c.businessIds?.length&&c.balance<city.currency.price(30000);
@@ -113,7 +118,8 @@ export class CityMandates {
     const active=type=>activeBuildings.get(type)||0;
     const people=population.people,adults=population.adults;
     const publicFinance=governmentPerformance(city);
-    return {...Object.fromEntries(Object.keys(TAX_CATEGORIES).map(key=>[`salesTax_${key}`,taxRate(city,key)*100])),treasuryHealth:publicFinance.cashHealth,operatingHealth:publicFinance.operatingHealth,serviceHealth:publicFinance.serviceHealth,companyProductivity:publicFinance.companyProductivity,marketRecoveries:city.economy.businesses.reduce((n,b)=>n+(b.governmentRecovery?.length||0),0),rentVouchers:city.politics.rentVouchers?.length||0,stateEquityLoans:city.politics.stateEquityLoans?.length||0,health:pct(population.health,people),water:pct(population.water,people),rest:pct(population.rest,people),hygiene:pct(population.hygiene,people),
+    const developmentCounts=Object.fromEntries(Object.keys(DEVELOPMENT_SECTORS).map(sector=>[`development_${sector}`,city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&b.workers.length&&b.totalRevenue>0&&b.developmentSector===sector).length]));
+    return {...developmentCounts,developmentStartups:city.politics.developmentPrograms?.startups||0,...Object.fromEntries(Object.keys(TAX_CATEGORIES).map(key=>[`salesTax_${key}`,taxRate(city,key)*100])),treasuryHealth:publicFinance.cashHealth,operatingHealth:publicFinance.operatingHealth,serviceHealth:publicFinance.serviceHealth,companyProductivity:publicFinance.companyProductivity,marketRecoveries:city.economy.businesses.reduce((n,b)=>n+(b.governmentRecovery?.length||0),0),rentVouchers:city.politics.rentVouchers?.length||0,stateEquityLoans:city.politics.stateEquityLoans?.length||0,health:pct(population.health,people),water:pct(population.water,people),rest:pct(population.rest,people),hygiene:pct(population.hygiene,people),
       clinics:active('clinic')+active('hospital'),waterWorks:active('utility'),parks:active('leisure')+active('park')+active('sports_center')+active('library')+active('theater'),carriers:active('carrier'),cleaners:active('cleaner'),builders:active('builder'),preservation:buildingCount?conditionTotal/buildingCount:100,
       waste:city.sanitation.wasteMetrics().awaiting,cultivatedTrees:[...city.nature.plants.values()].filter(p=>p.buildingId).length+city.nature.seeds.filter(p=>p.buildingId).length,oilReserve:city.goodsStock('oleo'),oilMills:active('mill'),sunflowerFarms,
       woodStock:city.goodsStock('madeira'),paperStock:city.goodsStock('papel'),publishedTexts:city.publications.nextEntryId-1,readers:pct(population.readers,people),banks:active('bank'),paidLoans:city.bank.loans.filter(l=>l.status==='paid').length,publicJobs,foodVariety:farmCrops.size,kitchens,artisans,equipped:pct(population.equipped,people),savers:pct(population.savers,people),smallFirms,foodReserve:city.welfare.conditions().foodDays,literacy:population.readingTotal,recycling,fed:pct(population.fed,people),housed:pct(population.housed,people),employed:pct(population.employed,adults),lamps:posts.length?pct(fundedPosts,posts.length):0,

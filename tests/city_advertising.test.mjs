@@ -129,10 +129,22 @@ test('nearby readers remember the advertised business rather than the host prope
   assert(piece.viewCount>0);
 });
 
-test('a new competing artwork cancels installation instead of drawing two pieces on the same surface',()=>{
+test('a competing pasted sheet cancels installation instead of stacking paid posters',()=>{
   const f=fixture(),before=f.company.balance,job=order(f);
-  f.city.justice.createArtwork({kind:'painting',message:'Obra anterior',x:job.point.x,y:job.point.y,support:job.artworkFacadeSupport});
+  f.city.justice.createArtwork({kind:'banner',materialUsed:'panfletos',message:'Cartaz anterior',x:job.point.x,y:job.point.y,support:job.artworkFacadeSupport});
   f.city.gigs.updateMinute();assert.equal(job.status,'cancelled');assert.equal(f.company.balance,before);assert.equal(f.owner.balance,0);assert.equal(f.supplier.inventory.panfletos,10);
+});
+
+for(const kind of ['painting','graffiti'])test(`a pasted advertisement covers ${kind} and reveals it again after expiry`,()=>{
+  const f=fixture(),support=advertisementSurfaces(f.city,f.company,{surface:'wall'}).find(s=>s.buildingId===f.site.id),
+    artwork=f.city.justice.createArtwork({kind,message:'Arte preservada sob o papel',support,x:support.position.x,y:support.position.y}),
+    before=structuredClone({message:artwork.message,layers:artwork.layers,support:artwork.support});
+  const job=f.city.gigs.createAdvertisementOrder(f.company.id,{surface:'wall',supportKey:support.key,format:'poster',posterAngle:-Math.PI/15});assert(job);
+  const piece=finish(f.city,job);assert.equal(piece.format,'poster');assert.equal(piece.support.paper.angle,-Math.PI/15);
+  assert.equal(artwork.entity.destroyed,false);assert.deepEqual({message:artwork.message,layers:artwork.layers,support:artwork.support},before);
+  assert.equal(f.supplier.inventory.panfletos,9);assert.equal(f.city.economy.consumed.panfletos,1);
+  f.city.minute=piece.expiresAt;updateAdvertising(f.city.gigs);
+  assert.equal(piece.entity.destroyed,true);assert.equal(artwork.entity.destroyed,false);
 });
 
 test('advertisement expires after seven days without repeating owner payments',()=>{

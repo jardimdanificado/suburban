@@ -1,6 +1,6 @@
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
-import {addRetailSign,isRetailSignType} from './city_retail_signs.js?v=retail-signs-1';
+import {addRetailSign,isRetailSignType} from './city_retail_signs.js?v=painted-retail-signs-2';
 
 // Small architectural details are part of the model, not floating labels.
 const THEMES={

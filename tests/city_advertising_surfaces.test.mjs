@@ -87,6 +87,72 @@ test('existing artwork and reserved jobs exclude both exact and overlapping surf
   }
 });
 
+test('wall and retaining posters can cover paint and graffiti without altering either original layer',()=>{
+  for(const surface of ['wall','retaining'])for(const kind of ['painting','graffiti']){
+    const {city,company,setTiles}=fixture();if(surface==='retaining')setTiles((x,y)=>x>=7?9:x===6?8:0);
+    const support=advertisementSurfaces(city,company,{surface})[0];assert(support,surface);
+    const piece={id:1,kind,support:structuredClone(support),layers:[{kind:'graffiti',message:'Pixo anterior'}],entity:{x:support.position.x,y:support.position.y,destroyed:false}};
+    city.justice.art=[piece];const original=structuredClone(piece);
+    for(const format of [null,'banner','graffiti']){
+      assert(!advertisementSurfaces(city,company,{surface,format}).some(s=>s.key===support.key),`${surface}: ${format} keeps occupancy`);
+      assert.equal(advertisementSurfaceAvailable(city,support,{format}),false);
+    }
+    assert(advertisementSurfaces(city,company,{surface,format:'poster'}).some(s=>s.key===support.key));
+    assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster'}),true);
+    assert.equal(advertisementSurfaceAvailable(city,{...support,paper:{angle:.04,width:.5,height:.7}}),true,'saved paper support infers poster format');
+    assert.deepEqual(piece,original,'offering and reserving a poster preserves existing art and layers');
+  }
+});
+
+test('posters cannot cover installed paper, banners, campaign decorations or paint on another support',()=>{
+  const exclusions=[
+    p=>{p.support.paper={angle:0,width:.5,height:.7};},
+    p=>{p.materialUsed='panfletos';},
+    p=>{p.kind='banner';},
+    p=>{p.campaignDecorationId=9;},
+    p=>{p.support.surface='ground';},
+    p=>{p.support.buildingId=99;}
+  ];
+  for(const exclude of exclusions){
+    const {city,company}=fixture(),support=advertisementSurfaces(city,company,{surface:'wall'})[0];
+    const piece={id:1,kind:'painting',support:structuredClone(support),entity:{x:support.position.x,y:support.position.y,destroyed:false}};exclude(piece);city.justice.art=[piece];
+    assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster'}),false);
+    assert(!advertisementSurfaces(city,company,{surface:'wall',format:'poster'}).some(s=>s.key===support.key));
+  }
+});
+
+test('poster layering preserves job, graffiti and campaign mission reservations',()=>{
+  const {city,company}=fixture(),support=advertisementSurfaces(city,company,{surface:'wall'})[0];
+  city.justice.art=[{id:1,kind:'graffiti',support,entity:{x:support.position.x,y:support.position.y,destroyed:false}}];
+  city.gigs.jobs=[{id:12,status:'working',artworkSupport:support}];
+  assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster'}),false);
+  assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster',jobId:12}),true);
+  assert(!advertisementSurfaces(city,company,{surface:'wall',format:'poster'}).some(s=>s.key===support.key));
+  city.gigs.jobs=[];city.citizens=[{graffitiMission:{surface:support}}];
+  assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster'}),false);
+  assert(!advertisementSurfaces(city,company,{surface:'wall',format:'poster'}).some(s=>s.key===support.key));
+  city.citizens=[];const mission={id:30,kind:'poster',status:'assigned',destination:{support}};
+  city.politics={campaigns:{materials:{missions:[mission]}}};
+  for(const status of ['assigned','active']){
+    mission.status=status;assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster'}),false);
+    assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster',campaignMissionId:30}),true);
+    assert(!advertisementSurfaces(city,company,{surface:'wall',format:'poster'}).some(s=>s.key===support.key));
+  }
+  mission.status='interrupted';assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster'}),true);
+});
+
+test('poster layering still rejects demolished walls and newly opened windows',()=>{
+  const {city,company,building}=fixture(),support=advertisementSurfaces(city,company,{surface:'wall',format:'poster'}).find(s=>s.tileWidth===1&&s.side===0);assert(support);
+  city.justice.art=[{id:1,kind:'painting',support,entity:{x:support.position.x,y:support.position.y,destroyed:false}}];
+  assert(advertisementSurfaceExists(city,support));building.entity.destroyed=true;
+  assert.equal(advertisementSurfaceExists(city,support),false);assert.deepEqual(advertisementSurfaces(city,company,{surface:'wall',format:'poster'}),[]);
+  building.entity.destroyed=false;
+  const x=Math.floor(support.position.x-building.entity.x),unit={id:1,x,y:0,z:0,hasWindow:true,windowMask:1};
+  building.units=[unit];
+  assert.equal(advertisementSurfaceExists(city,support),false,'an opening prevents attaching paper to that wall');
+  assert(!advertisementSurfaces(city,company,{surface:'wall',format:'poster'}).some(s=>s.key===support.key));
+});
+
 test('an advertisement reservation also excludes spontaneous and autonomous graffiti',()=>{
   const {city,company}=fixture(),support=advertisementSurfaces(city,company,{surface:'wall'})[0];
   const job={id:12,status:'working',artworkFacadeSupport:support};city.gigs.jobs=[job];
@@ -115,6 +181,14 @@ test('ordinary commissioned banners reserve their rendered facade height even wi
   assert.equal(advertisementSurfaceAvailable(city,support),false);
   city.justice.art=[];city.gigs.jobs=[{id:2,status:'open',artworkFacadeSupport:legacy}];
   assert.equal(advertisementSurfaceAvailable(city,support),false);
+});
+
+test('a facade poster covers wall paint while a cloth banner still needs free masonry',()=>{
+  const {city,company}=fixture(),support=advertisementSurfaces(city,company,{surface:'facade'})[0],
+    painted={...support,kind:'street-graffiti',surface:'wall',side:['north','east','south','west'].indexOf(support.side),height:1.64};
+  city.justice.art=[{id:30,kind:'graffiti',support:painted,entity:{x:painted.position.x,y:painted.position.y}}];
+  assert(advertisementSurfaces(city,company,{surface:'facade',format:'poster'}).some(s=>s.key===support.key));
+  assert(!advertisementSurfaces(city,company,{surface:'facade',format:'banner'}).some(s=>s.key===support.key));
 });
 
 test('private wall rent follows covered co-owners while public surfaces pay treasury',()=>{

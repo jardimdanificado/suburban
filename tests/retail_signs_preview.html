@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Letreiros de bairro — Suburban</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #b9ded3; color: #1d3a34; font: 15px/1.4 system-ui, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    header { position: absolute; z-index: 1; top: 24px; left: 28px; right: 28px; display: flex; align-items: start; justify-content: space-between; gap: 20px; pointer-events: none; }
+    h1 { margin: 0 0 5px; font-size: clamp(21px, 3vw, 34px); letter-spacing: -.04em; }
+    p { margin: 0; max-width: 500px; font-size: 14px; }
+    button { border: 2px solid #264d43; border-radius: 50px; padding: 11px 20px; color: #fff4d8; background: #264d43; font: 700 14px system-ui, sans-serif; cursor: pointer; pointer-events: auto; white-space: nowrap; }
+    button:hover { background: #39705e; }
+    button:focus-visible { outline: 3px solid #df913f; outline-offset: 4px; }
+    #status { position: absolute; bottom: 22px; left: 28px; right: 28px; font-size: 13px; }
+    body.night { color: #fff1d6; }
+    body.night button { color: #264d43; background: #fff1d6; border-color: #fff1d6; }
+    @media (max-width: 600px) { header { top: 18px; left: 18px; right: 18px; } header p { max-width: 260px; } button { padding: 10px 13px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>Letreiros pintados de bairro</h1><p>Cor tropical e frases bem-humoradas em placas que recebem a luz e as sombras da cidade.</p></div>
+    <button id="lighting" type="button" aria-pressed="false">Ver à noite</button>
+  </header>
+  <div id="status">Carregando letreiros…</div>
+  <script type="module">
+    import {addRetailSign} from '../js/city_retail_signs.js?v=painted-retail-signs-2';
+    const options = new URLSearchParams(location.search);
+    const THREE = await import(options.get('three') || 'https://esm.sh/three@0.160.0');
+    try {
+      const scene = new THREE.Scene();
+      const renderer = new THREE.WebGLRenderer({antialias: true});
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      document.body.append(renderer.domElement);
+      const camera = new THREE.OrthographicCamera(-6.5, 6.5, 4, -4, .1, 80);
+      camera.position.set(3.1, 5.3, 15);
+      camera.lookAt(0, 1.1, .1);
+      const sky = new THREE.HemisphereLight(0xfff9dc, 0x62918a, 2.3);
+      scene.add(sky);
+      const sun = new THREE.DirectionalLight(0xffe4b0, 2.3);
+      sun.position.set(-4, 9, 7);sun.castShadow = true;sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.left = -9;sun.shadow.camera.right = 9;sun.shadow.camera.top = 7;sun.shadow.camera.bottom = -7;
+      scene.add(sun);
+      const material = color => new THREE.MeshLambertMaterial({color});
+      const box = (parent, w, h, d, x, y, z, color) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material(color));
+        mesh.position.set(x, y, z);mesh.castShadow = true;mesh.receiveShadow = true;parent.add(mesh);return mesh;
+      };
+      const ground = box(scene, 12.2, .16, 6.6, 0, -.13, .15, 0xd5b78b);
+      ground.castShadow = false;
+      box(scene, 12.2, .04, 1.45, 0, -.025, 2.73, 0xba7961);
+      for (let x = -5.7; x < 6; x += .6) box(scene, .018, .008, 1.4, x, .002, 2.73, 0xe1b59a);
+      const signs = [];
+      function shop(x, type, name, id, color, trim) {
+        const group = new THREE.Group();group.position.x = x;scene.add(group);
+        box(group, 2.85, 2.65, 1.9, 0, 1.325, -.25, color);
+        box(group, 3.02, .16, 2.08, 0, 2.71, -.25, trim);
+        box(group, 3.12, .12, .15, 0, 2.81, .74, 0xeaca9b);
+        box(group, .63, 1.65, .04, -.72, .825, .725, 0x264a45);
+        box(group, .74, .09, .1, -.72, 1.69, .77, trim);
+        for (const side of [-1, 1]) box(group, .09, 1.7, .1, -.72 + side * .36, .85, .77, trim);
+        box(group, .07, .07, .05, -.52, .83, .76, 0xf7bf4a);
+        box(group, 1.1, .96, .04, .56, .98, .73, 0x2c685c);
+        for (const dx of [-.6, .6]) box(group, .12, 1.1, .14, .56 + dx, .98, .78, trim);
+        box(group, 1.38, .12, .2, .56, .43, .8, trim);
+        box(group, 1.38, .12, .2, .56, 1.52, .8, trim);
+        for (let i = 0; i < 7; i++) box(group, .18, .12, .65, -.02 + i * .18, 1.65, 1.01, i % 2 ? 0xffe5a5 : trim);
+        signs.push(addRetailSign(THREE, group, {type, id, name, width: 2.58, height: .69, y: 2.14, z: .84}));
+        for (const dx of [-1.19, 1.19]) {
+          const pot = new THREE.Mesh(new THREE.CylinderGeometry(.17, .12, .29, 7), material(0xc96f41));
+          pot.position.set(dx, .145, 1.04);pot.castShadow = true;group.add(pot);
+          const plant = new THREE.Mesh(new THREE.DodecahedronGeometry(.22, 0), material(0x4e9e59));
+          plant.position.set(dx, .4, 1.04);plant.scale.set(.8, 1, .8);plant.castShadow = true;group.add(plant);
+        }
+      }
+      shop(-3.45, 'market', 'Mercado Reboliço', 1515, 0xf0c966, 0xb95642);
+      shop(3.45, 'juice_bar', 'Sucos Sem Juízo', 847, 0x8ac8bd, 0xd47a8b);
+      const stall = new THREE.Group();scene.add(stall);
+      for (const x of [-1.03, 1.03]) for (const z of [-.55, .75]) box(stall, .085, 2.44, .085, x, 1.22, z, 0x866044);
+      for (let i = 0; i < 9; i++) box(stall, .25, .1, 1.6, -1 + i * .25, 2.48, .1, i % 2 ? 0xffe3a2 : 0xdb7541);
+      for (let i = 0; i < 9; i++) box(stall, .25, .16, .11, -1 + i * .25, 2.36, .92, i % 2 ? 0xffe3a2 : 0xdb7541);
+      box(stall, 2.05, .7, .65, 0, .65, .5, 0x9b704b);
+      box(stall, 2.17, .09, .79, 0, 1.04, .49, 0xe2b57b);
+      for (const x of [-.66, 0, .66]) {
+        box(stall, .58, .17, .51, x, 1.16, .52, 0x855d36);
+        for (let i = 0; i < 6; i++) {
+          const fruit = new THREE.Mesh(new THREE.DodecahedronGeometry(.105, 0), material(x < 0 ? 0xeeaf35 : x === 0 ? 0x94b844 : 0xd95c39));
+          fruit.position.set(x - .16 + i % 3 * .16, 1.32, .39 + Math.floor(i / 3) * .2);fruit.castShadow = true;stall.add(fruit);
+        }
+      }
+      signs.push(addRetailSign(THREE, stall, {type: 'greengrocer', id: 37, name: 'Banca da Esquina', width: 1.98, height: .58, y: 1.92, z: .84}));
+      function palm(x, z, tilt) {
+        const root = new THREE.Group();root.position.set(x, 0, z);scene.add(root);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.09, .15, 3.9, 7), material(0x9e7652));
+        trunk.position.y = 1.95;trunk.rotation.z = tilt;trunk.castShadow = true;root.add(trunk);
+        for (let i = 0; i < 7; i++) {
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(.6, 6, 4), material(i % 2 ? 0x418c56 : 0x65a657));
+          leaf.scale.set(.27, .12, 1.65);leaf.rotation.y = i * Math.PI * 2 / 7;
+          leaf.position.set(Math.sin(leaf.rotation.y) * .6 - tilt * 3.9, 3.82, Math.cos(leaf.rotation.y) * .6);leaf.castShadow = true;root.add(leaf);
+        }
+      }
+      palm(-5.25, -1.92, -.12);palm(5.1, -1.98, .1);
+      let night = false;
+      function setNight(value) {
+        night = value;document.body.classList.toggle('night', night);
+        scene.background = new THREE.Color(night ? 0x132d3d : 0xb9ded3);
+        sky.intensity = night ? .32 : 2.3;sun.intensity = night ? .28 : 2.3;
+        document.querySelector('#lighting').textContent = night ? 'Ver de dia' : 'Ver à noite';
+        document.querySelector('#lighting').setAttribute('aria-pressed', String(night));
+      }
+      document.querySelector('#lighting').addEventListener('click', () => setNight(!night));
+      setNight(options.has('night'));
+      function resize() {
+        renderer.setSize(innerWidth, innerHeight);
+        const halfWidth = Math.max(6.45, 4.2 * innerWidth / innerHeight);
+        const halfHeight = halfWidth * innerHeight / innerWidth;
+        camera.left = -halfWidth;camera.right = halfWidth;camera.top = halfHeight;camera.bottom = -halfHeight;camera.updateProjectionMatrix();
+      }
+      addEventListener('resize', resize);resize();
+      renderer.setAnimationLoop(() => renderer.render(scene, camera));
+      document.querySelector('#status').textContent = 'Placas pintadas, sem iluminação própria. Alterne entre dia e noite para comparar.';
+      document.body.dataset.ready = 'true';
+      window.retailSignPreview = {scene, renderer, camera, signs};
+    } catch (error) {
+      document.querySelector('#status').textContent = error.stack;document.body.dataset.ready = 'error';
+    }
+  </script>
+</body>
+</html>

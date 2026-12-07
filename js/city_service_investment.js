@@ -1,5 +1,6 @@
 import {automaticBuildingSize} from './city_building_geometry.js';
 import {businessFloors} from './city_business_heights.js';
+import {urbanBusinessFloors} from './city_urbanism.js';
 import { inspectBuildingSite } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { SANITATION_RULES } from './city_sanitation.js?v=ff2-speed-2';
 
@@ -55,7 +56,7 @@ export class CityServiceInvestment {
     return city.development.plots.filter(p => p.ownerId === 'treasury' && p.forSale && !p.buildingId && !p.projectId && !['quarry','farm'].includes(p.type) && automaticBuildingSize(type,p) && !inspectBuildingSite(city,p.x,p.y,p.width,p.depth,{plotId:p.id,type}).error).sort((a,b) => a.price-b.price || a.id-b.id);
   }
   plan(type, plot, municipal = false) {
-    const city = this.city, {width,depth}=automaticBuildingSize(type,plot),floors=businessFloors(type,plot.id),stone=type==='quarry'?0:width*depth*2*floors,fee=type==='quarry'?0:type==='builder'&&!municipal?0:city.currency.price(width*depth*12000*floors);
+    const city = this.city, {width,depth}=automaticBuildingSize(type,plot),floors=urbanBusinessFloors(city,type,plot.id,businessFloors(type,plot.id)),stone=type==='quarry'?0:width*depth*2*floors,fee=type==='quarry'?0:type==='builder'&&!municipal?0:city.currency.price(width*depth*12000*floors);
     const capital = city.currency.price(150000), freight = city.currency.price(24000);
     const construction = stone*city.economy.goods.pedra.price+Math.ceil(fee*(municipal?1.5:1));
     return {type,plot,floors,width,depth,stone,capital,freight,fee,selfBuild:type==='builder'&&!municipal,total:(municipal?0:plot.price)+construction+capital+freight+city.currency.price(15000)};

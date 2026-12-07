@@ -44,6 +44,9 @@ export function impeachmentReady(p,billId=null){
 export function billSecretariats(p,bill){
  const type=bill.type,payload=bill.payload||{};
  if(type==='economicPolicy'){
+  if(payload.key==='agricultureIncentive')return ['finance','environment'];
+  if(payload.key==='cultureIncentive')return ['finance','education_culture'];
+  if(['industryIncentive','commerceIncentive','serviceIncentive','startupCapitalMatch','developmentSpendingShare'].includes(payload.key))return ['finance','labor'];
   if(['directHiring','jobBoardLimit','interviewGraceMinutes'].includes(payload.key))return ['labor'];
   if(['municipalRentals','municipalRentDiscount'].includes(payload.key))return ['urban_development','social_defense'];
   return ['finance'];

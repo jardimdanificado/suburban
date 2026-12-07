@@ -2,6 +2,7 @@ import {beginFarmTowerUpgrade,completeFarmTowerUpgrade} from './city_farm_towers
 import {completePlayerDemolition} from './city_player_property.js';
 import {FARM_PLOT_SIZES,farmFootprintAllowed,canFarmVertically,isVerticalFarm,farmSiteType} from './city_farm_layout.js';
 import {businessFloors,businessJobCapacity} from './city_business_heights.js';
+import {urbanStrategy,urbanPlotSizes,urbanBusinessFloors,urbanismHourly} from './city_urbanism.js';
 import {setupOfficeTower} from './city_offices.js?v=office-demand-rollout-1';
 import {OFFICE_ONLY_TYPES} from './city_offices.js?v=office-demand-rollout-1';
 import {outdoorCellReady,activityRoomReady,finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
@@ -29,7 +30,7 @@ export function civicMonumentFloors(type,tinyMap=false){
 export const DEVELOPMENT_RULES = { landPerCell: 4000, stonePerCell: 2, laborPerCell: 12, constructionFeePerCell: 12000, roadStonePerTile: 1, roadLaborPerTile: 2, roadFeePerTile: 8000, municipalMultiplier: 1.5, wearInterval: 30 * 1440, repairThreshold: 60 };
 export class CityDevelopment {
   constructor(city) { this.city = city; this.plots = []; this.projects = []; this.nextPlotId = 1; this.nextProjectId = 1; this.plotOverlapBuckets = null; }
-  get plotSpacing(){return 3;}
+  get plotSpacing(){return urbanStrategy(this.city).spacing;}
   publicBuildingSite(type,options={}){return findPublicBuildingSite(this,type,options);}
   acquirePublicSite(site){return acquirePublicBuildingSite(this,site);}
   clientCitizen(accountId) { return accountId === 'treasury' ? this.city.economy.citizen(this.city.economy.mayorId) : this.ownerCitizen(accountId); }
@@ -387,7 +388,7 @@ export class CityDevelopment {
     const budget = this.hasSearchedPlots ? 24 : 96;
     this.hasSearchedPlots = true;
     const ruralSizes = FARM_PLOT_SIZES;
-    const urbanSizes = [[4,4],[5,5],[6,4],[4,6],[6,6],[8,6],[6,8],[8,8],[10,10],[12,12],[16,12],[20,16],[24,24],[32,32]];
+    const urbanSizes = urbanPlotSizes(this.city,[[4,4],[5,5],[6,4],[4,6],[6,6],[8,6],[6,8],[8,8],[10,10],[12,12],[16,12],[20,16],[24,24],[32,32]]);
     const urbanOffset=()=>this.nextPlotId%urbanSizes.length;
     const center = this.city.world.spawnCenter;
     // Prefer spaced sites across the available land before filling irregular gaps.
@@ -470,7 +471,7 @@ export class CityDevelopment {
     const city = this.city, p = this.plots.find(p => p.id === plotId), owner = this.clientCitizen(accountId);
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return city.fail('Árvores e palmeiras precisam de cultivo ao ar livre.');
     const autoFloors=floors===null;
-    floors ??= ['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','office_tower','farm_tower'].includes(type)?3:businessFloors(type,plotId);
+    floors ??= urbanBusinessFloors(city,type,plotId,['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','office_tower','farm_tower'].includes(type)?3:businessFloors(type,plotId));
     if ((kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure'].includes(type)) || !p || p.ownerId !== accountId || p.buildingId || p.projectId || !owner || !city.buildingTypes[type] || !['open-air', 'building'].includes(kind) || !Number.isInteger(floors) || floors < 1 || floors > 8 || (type === 'farm' && (!city.economy.crops[crop] || kind==='building'&&!canFarmVertically(crop)))) return null;
     width ??= p.width; depth ??= p.depth;
     if(width*depth<MIN_PLOT_CELLS||p.width*p.depth<MIN_PLOT_CELLS)return city.fail('Terrenos e prédios precisam de pelo menos 4 células de área.');
@@ -632,6 +633,7 @@ export class CityDevelopment {
     }
   }
   updateHourly() {
+    urbanismHourly(this.city);
     for(const project of this.projects){
       if(project.cancelled||project.status==='completed'||!['building','expansion'].includes(project.service)||project.kind==='open-air')continue;
       const building=this.city.building(project.buildingId),cells=(project.width||building?.width||1)*(project.depth||building?.depth||1)*(project.floors||1);

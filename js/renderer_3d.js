@@ -42,6 +42,7 @@ import * as THREE from "https://esm.sh/three@0.160.0";
 import {NightLighting,hasOutdoorTorch} from "./night_lighting.js?v=building-occlusion-2";
 import { CITY_FLOOR_HEIGHT,cityBuildingPickVerticalBounds,citizenBuildingSurfaceHeight,citizenStairSurfaceHeight } from "./city_building_geometry.js";
 import { syncCityBuildings } from "./city_renderer_3d.js?v=stairs-height-1";
+import {syncCityEventEffects,clearCityEventEffects} from './city_event_effects.js?v=event-polish-1';
 import { CityCitizenBatches } from './city_citizen_batches.js';
 import {crowdDirection,crowdGroupKey} from './citizen_crowd.js?v=citizen-group-key-1';
 import { CityCitizenModels, citizenIsSleeping } from './city_citizen_models.js?v=head-flag-crown-1';
@@ -5786,6 +5787,7 @@ export class RCT3DRenderer {
   isSimPaused() { return this.isPaused; }
 
   clear() {
+    clearCityEventEffects(this);
     stopTerrainIdleWork(this);
     this._terrainChunkVersions=new Map();this.grassRootJobs?.clear();
     for(const key of this._terrainBuildJobs?.keys()||[])this.cancelTerrainBuild(key);
@@ -8264,6 +8266,7 @@ export class RCT3DRenderer {
 
     this.cityAnimationTime=(this.cityAnimationTime||0)+dt*effectiveSpeed;
     syncCityBuildings(this, THREE, entities, world, dt);
+    syncCityEventEffects(this,THREE,this.cityDevelopment?.city,world,effectiveSpeed>0?dt:0);
     syncCardboardGrass(this,THREE,this.cityDevelopment?.city);
     const profileCity = this.profileFrame ? performance.now() : 0;
 

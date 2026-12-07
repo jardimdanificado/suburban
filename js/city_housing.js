@@ -1,4 +1,5 @@
 import {economicPolicy} from './city_economic_policies.js';
+import {urbanBusinessFloors} from './city_urbanism.js';
 import {reducedCadence} from './city_fast_forward.js';
 import {colorAffinity,buildingColor} from './city_colors.js';
 import {DEVELOPMENT_RULES} from './city_development.js?v=road-network-cache-1';
@@ -309,7 +310,7 @@ export class CityHousing {
       .sort((a,b)=>((b.skills.management||0)+b.rentalPreference*30+b.balance/100000)-((a.skills.management||0)+a.rentalPreference*30+a.balance/100000)||a.id-b.id);
     const plots=city.development.plots.filter(p=>p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&p.width>=2&&p.depth>=2&&p.width<=8&&p.depth<=8&&!['farm','quarry'].includes(p.type)).sort((a,b)=>Math.abs(a.width*a.depth-4)-Math.abs(b.width*b.depth-4)||a.price-b.price);
     for(const owner of investors)for(const plot of plots){
-      const width=Math.min(4,plot.width),depth=Math.min(4,plot.depth),floors=2,cells=width*depth*floors,stone=cells*DEVELOPMENT_RULES.stonePerCell;
+      const width=Math.min(4,plot.width),depth=Math.min(4,plot.depth),floors=urbanBusinessFloors(city,'residential',plot.id,2),cells=width*depth*floors,stone=cells*DEVELOPMENT_RULES.stonePerCell;
       const constructionFee=cells*city.currency.price(DEVELOPMENT_RULES.constructionFeePerCell),materialBudget=stone*city.economy.goods.pedra.price+city.currency.price(24000);
       const budget=plot.price+stone*city.economy.goods.pedra.price+constructionFee+city.currency.price(20000)+materialBudget;
       let loan=null;const deficit=Math.max(0,budget-owner.balance);

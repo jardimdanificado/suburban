@@ -337,7 +337,7 @@ export function mayorAction(city,action,options={}) {
   }else if(action==='campaignMaterial'){
     const election=p.active,n=election?.candidates?.find(n=>n.partyId===s.partyId);
     if(election?.status!=='campaign'||!n)return city.fail('Sem candidatura própria em campanha.');
-    if(!['pamphlet','flag','banner','paint'].includes(options.kind))return city.fail('Material de campanha inválido.');
+    if(!['pamphlet','poster','flag','banner','paint'].includes(options.kind))return city.fail('Material de campanha inválido.');
     const materials=p.campaigns.getMaterials(),firstId=materials.nextId;
     materials.plan(election,{candidateId:n.citizenId,kind:options.kind});
     result=materials.missions.find(m=>m.id>=firstId&&m.candidateId===n.citizenId&&m.kind===options.kind);

@@ -3,6 +3,7 @@ import {colorName} from './city_colors.js';
 import {ideologicalProfile,describePoliticalOrientation,politicalPosition} from './city_ideology.js';
 import {drawPartyFlag} from './city_party_flags.js';
 import {formatMoney as money} from './city_ui_format.js';
+import {renderUrbanPlan} from './city_development_ui.js';
 const stamp=n=>`D${Math.floor(n/1440)+1} ${String(Math.floor(n%1440/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`;
 const fold=(ui,p,key,title,render)=>ui.section(p,key,title,render);
 function paginate(ui,p,rows,key,size=8){const page=Math.min(ui[key]||0,Math.max(0,Math.ceil(rows.length/size)-1));if(rows.length>size)p.buttons([{label:'ANTERIOR',click:()=>{ui[key]=Math.max(0,page-1);}},{label:'PRÓXIMA',click:()=>{ui[key]=page+1;}}]);return rows.slice(page*size,page*size+size);}
@@ -15,6 +16,7 @@ export function renderPartyDossier(ui,p){
   flag(p,selected);p.heading(selected.name);p.kv('Sigla e número eleitoral',`${selected.short} · ${selected.number??'—'}`);
   const founders=(selected.founderIds||[]).map(id=>city.society.citizen(id)).filter(Boolean);p.kv('Fundação',stamp(selected.foundedAt??0));if(founders.length){p.kv('Fundadores',founders.map(c=>c.entity.properties.name).join(', '));for(const founder of founders)p.button(`VER FUNDADOR: ${founder.entity.properties.name}`,()=>ui.openCitizen(founder.id));}else p.kv('Fundadores','Registro histórico indisponível');
   const partyOrientation=describePoliticalOrientation(selected);p.heading('ORIENTAÇÃO DO PARTIDO');p.note(partyOrientation.label);p.kv('Modelo econômico',partyOrientation.economic);p.kv('Liberdades civis',partyOrientation.civil);p.kv('Pauta ambiental',partyOrientation.environment);
+  p.heading('PROPOSTA PARA A CIDADE');renderUrbanPlan(city,p,selected);
   const members=selected.memberIds.map(id=>city.society.citizen(id)).filter(c=>c&&!c.entity.destroyed&&c.political?.partyId===selected.id&&c.political?.ideology),memberIdeology=members.length?Object.fromEntries(['economy','liberty','green'].map(key=>[key,members.reduce((sum,c)=>sum+(c.political.ideology[key]||0),0)/members.length])):null;
   p.heading('ORIENTAÇÃO MÉDIA DOS FILIADOS');if(memberIdeology){const memberOrientation=describePoliticalOrientation({ideology:memberIdeology});p.note(memberOrientation.label);p.kv('Vertente econômica média',politicalPosition(memberIdeology.economy));p.kv('Liberdades civis médias',memberOrientation.civil);p.kv('Pauta ambiental média',memberOrientation.environment);p.kv('Filiados considerados',members.length);}else p.note('Ainda não há filiados com orientação política registrada.');
   }

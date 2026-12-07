@@ -20,6 +20,16 @@ const edges=[{dx:0,dy:-1,rotation:Math.PI},{dx:1,dy:0,rotation:Math.PI/2},{dx:0,
 const inside=(b,x,y)=>!b.entity.destroyed&&x>=b.entity.x&&x<b.entity.x+b.width&&y>=b.entity.y&&y<b.entity.y+b.depth;
 const publicGround=(city,x,y)=>terrainWalkable(city.world,x,y)&&!city.buildings.some(b=>inside(b,x+.5,y+.5));
 
+/** Paper can cover painted masonry without replacing the artwork underneath. */
+export function canPosterCoverArtwork(piece,support){
+  const painted=piece?.support;
+  if(support?.kind==='facade-banner')support={...support,kind:'street-graffiti',surface:'wall',side:['north','east','south','west'].indexOf(support.side)};
+  if(!['painting','graffiti'].includes(piece?.kind)||piece.materialUsed==='panfletos'||piece.campaignDecorationId!=null||painted?.paper||
+    support?.kind!=='street-graffiti'||painted?.kind!=='street-graffiti'||!['wall','retaining'].includes(support.surface)||painted.surface!==support.surface)return false;
+  if(support.surface==='wall')return painted.buildingId===support.buildingId&&painted.side===support.side;
+  return ['tileX','tileY','side','from','to'].every(key=>painted[key]===support[key])&&Math.cos((painted.rotation||0)-(support.rotation||0))>.99;
+}
+
 export function graffitiWallHasWindow(building,support){
   const ids=Array.isArray(support?.unitIds)?support.unitIds:[],
     units=ids.length?ids.map(id=>(building.units||[]).find(u=>u.id===id)).filter(Boolean):null;
@@ -87,7 +97,7 @@ export function fitGraffitiToWall(city,support){
 
 // Search only nearby surfaces. Every candidate includes a separate standing point:
 // paint belongs on the surface, while the person must remain on reachable ground.
-export function nearbyGraffitiSurfaces(city,c,radius=4){
+export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false}={}){
   const candidates=[],cx=Math.floor(c.entity.x),cy=Math.floor(c.entity.y),world=city.world;
   if(!world?.getTile||!Number.isFinite(world.width)||!Number.isFinite(world.height))return candidates;
   const add=(surface,key,position,approach,extra={})=>{
@@ -105,7 +115,8 @@ export function nearbyGraffitiSurfaces(city,c,radius=4){
       return (width>WALL_TILE_WIDTH+.001||(other.width||.86)>WALL_TILE_WIDTH+.001)&&
         Math.hypot(other.position.x-position.x,other.position.y-position.y)<(width+(other.width||.86))/2-.01;
     };
-    if(city.justice.art.some(piece=>!piece.entity.destroyed&&(overlaps(piece.support)||Math.hypot(piece.entity.x-position.x,piece.entity.y-position.y)<1.1)))return false;
+    const support={kind:'street-graffiti',surface,key,position,approach,...extra};
+    if(city.justice.art.some(piece=>!piece.entity.destroyed&&!(allowPaintedWalls&&canPosterCoverArtwork(piece,support))&&(overlaps(piece.support)||Math.hypot(piece.entity.x-position.x,piece.entity.y-position.y)<1.1)))return false;
     if(city.citizens?.some(person=>overlaps(person.graffitiMission?.surface)))return false;
     if(city.gigs?.jobs?.some(job=>{
       if(!['open','working'].includes(job.status))return false;
@@ -113,7 +124,6 @@ export function nearbyGraffitiSurfaces(city,c,radius=4){
       const sameWall=reserved.kind==='facade-banner'?{...reserved,surface:'wall'}:reserved;
       return overlaps(sameWall)||Math.hypot(reserved.position.x-position.x,reserved.position.y-position.y)<1.1;
     }))return false;
-    const support={kind:'street-graffiti',surface,key,position,approach,...extra};
     fitGraffitiToWall(city,support);candidates.push(support);return true;
   };
   const groundTiles=[],groundEligible=new Set();

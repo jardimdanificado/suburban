@@ -1,6 +1,8 @@
 import {decreeError} from './city_executive_powers.js';
 import {approvalReport} from './city_political_institutions.js';
 import {reviewGovernmentResponse} from './city_government_response.js';
+import {DEVELOPMENT_SECTORS,runDevelopmentPrograms} from './city_development_incentives.js';
+import {ECONOMIC_POLICIES,economicPolicy} from './city_economic_policies.js';
 const live=b=>b&&!b.entity.destroyed;
 const pending=b=>['awaiting-session','proposed','awaiting-sanction','approved','executing','awaiting-secretary-review','vetoed'].includes(b.status);
 const buildingFor={housed:'popular_housing',publicHomes:'popular_housing',publicMeals:'popular_refectory',kitchens:'kitchen',stateFirms:'utility',publicJobs:'carrier',employed:'carrier',smallFirms:'artisan',clean:'cleaner',hygiene:'cleaner',cleaners:'cleaner',health:'clinic',clinics:'clinic',water:'utility',waterWorks:'utility',rest:'leisure',parks:'leisure',carriers:'carrier',deliveries:'carrier',builders:'builder',cultivatedTrees:'forestry',woodStock:'forestry',paperStock:'paper_mill',publishedTexts:'publisher',readers:'publisher',literacy:'publisher',artisans:'artisan',equipped:'artisan',savers:'bank',banks:'bank',paidLoans:'bank',recycling:'composting',waste:'waste_collector',oilMills:'mill',sunflowerFarms:'farm'};
@@ -19,7 +21,7 @@ export class CityGovernmentAgenda {
     if(mayor&&!mayor.playerControlled&&!(this.city.mayorCampaign?.mode==='play'&&p.partyOfId(this.city.economy.mayorId)?.id===this.city.mayorCampaign.partyId)&&!decreeError(p,type,payload,mayor.id)){
       const decree=p.issueDecree(type,payload,mayor.id);if(decree&&typeof decree==='object'){decree.agendaTermId=term.id;decree.promiseMetric=term.promises[0].metric;this.record(term,execution,`${term.mayorName} emitiu decreto: ${title}.`,{billId:decree.id,action:'decree'});return decree;}
     }
-    const matching=p.council.bills.find(b=>pending(b)&&b.type===type&&(type!=='salesTax'||b.payload.category===payload.category)&&(type==='build'||payload.value==null||b.payload.value===payload.value)&&(type!=='build'||b.payload.buildingType===payload.buildingType&&(payload.buildingType!=='farm'||(b.payload.crop||'milho')===(payload.crop||'milho'))));
+    const matching=p.council.bills.find(b=>pending(b)&&b.type===type&&(type!=='economicPolicy'||b.payload.key===payload.key)&&(type!=='salesTax'||b.payload.category===payload.category)&&(type==='build'||payload.value==null||b.payload.value===payload.value)&&(type!=='build'||b.payload.buildingType===payload.buildingType&&(payload.buildingType!=='farm'||(b.payload.crop||'milho')===(payload.crop||'milho'))));
     if(matching){matching.agendaTermId=term.id;matching.promiseMetric=term.promises[0].metric;if(!execution.actions.some(a=>a.billId===matching.id))this.record(term,execution,`A gestão passou a acompanhar: ${matching.title}.`,{billId:matching.id,action:'follow-bill'});return matching;}
     if(p.council.bills.filter(b=>b.agendaTermId===term.id&&pending(b)).length>=2){execution.blocked='Aguardando os projetos prioritários já encaminhados à Câmara.';return null;}
     const author=p.council.people().find(c=>c.political.partyId===term.partyId)||p.council.people()[0];if(!author){execution.blocked='Câmara sem vereador disponível para apresentar o projeto.';return null;}
@@ -53,6 +55,14 @@ export class CityGovernmentAgenda {
   }
   initiative(term,execution,pr){
     const city=this.city,id=pr.initiativeId;if(!id||execution.initiativeApplied===id)return;const needs=city.welfare.conditions(),budget=Math.max(0,city.treasury-needs.reserve);
+    const sector=id.startsWith('development-')?id.slice(12):null,developmentKey=sector&&DEVELOPMENT_SECTORS[sector]?.policy;
+    if(developmentKey||['startup-rebate','wage-subsidy','worker-coops'].includes(id)){
+      const policyKey=developmentKey||(id==='startup-rebate'?'startupCapitalMatch':'developmentSpendingShare'),current=economicPolicy(city,policyKey),spec=ECONOMIC_POLICIES[policyKey],target=Math.min(spec.max,policyKey==='startupCapitalMatch'?1.5:.4);
+      if(current<target)this.proposal(term,execution,'economicPolicy',{key:policyKey,value:target},`ampliar ${spec.label.toLowerCase()}`);
+      else execution.incentivePolicyReady=true;
+      runDevelopmentPrograms(city);
+      return;
+    }
     if(id==='market-revival'||id==='market-coops'){
       const target=city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&b.type==='market'&&((b.financialDistressDays||0)>0||b.balance<city.currency.price(5000))).sort((a,b)=>(a.balance||0)-(b.balance||0))[0];if(!target||budget<city.currency.price(1000))return;
       const amount=Math.min(budget,city.currency.price(30000),Math.max(city.currency.price(1000),Math.floor((target.totalExpenses||0)*.15)));if(!city.transfer('treasury',target.accountId,amount,id==='market-coops'?'Capitalização municipal para conversão de mercado em cooperativa':'Fundo de recuperação de mercado local',{termId:term.id,buildingId:target.id}))return;target.governmentRecovery??=[];target.governmentRecovery.push({minute:city.minute,amount,termId:term.id,initiativeId:id});execution.initiativeApplied=id;this.record(term,execution,`${target.entity.properties.name} recebeu plano de recuperação comercial de ${formatMoney(amount)}.`,{buildingId:target.id,amount,initiativeId:id,action:'market-recovery'});return;
@@ -102,6 +112,7 @@ export class CityGovernmentAgenda {
         else execution.blocked='Estrutura custeada; aguardando funcionários, insumos e procedimentos legais, sem interferência nas decisões judiciais.';
       }
       else if(metric.startsWith('salesTax_'))this.proposal(term,execution,'salesTax',{category:metric.slice(9),value:pr.target/100},`reduzir imposto do ramo para ${pr.target.toFixed(1)}%`);
+      else if(metric==='developmentStartups'||metric.startsWith('development_')){execution.blocked='Incentivo setorial encaminhado; o resultado exige empresas abertas, custos pagos e contratação real.';}
       else if(['treasuryHealth','operatingHealth','serviceHealth','companyProductivity','municipalSolvency'].includes(metric)){city.fiscal.hourly();city.fiscal.fundServices();city.economy.hire();if(metric!=='companyProductivity')city.fiscal.requestRevenueReview();execution.blocked='Revisão de receitas, custeio dos serviços e contratação em andamento; resultado depende das contas e da produção reais.';}
       else if(metric==='tax')this.proposal(term,execution,'tax',{value:pr.target/100},`reduzir imposto para ${pr.target.toFixed(1)}%`);
       else if(metric==='wage')this.proposal(term,execution,'minimumWage',{value:Math.ceil(pr.target/60)},'aumentar o piso salarial prometido');

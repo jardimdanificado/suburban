@@ -178,7 +178,7 @@ export function renderMayorElection(ui,p){
   if(!n){p.note('Partido sem candidatura própria nesta eleição.');return;}
   p.heading(n.name);p.kv('Gasto da candidatura',money(n.campaignFinance?.spent||0));
   p.buttons([{label:'BANDEIRAÇO AUTOMÁTICO',click:()=>mayorOrder(ui,'rally')},{label:'ESCOLHER PONTO NO MAPA',click:()=>ui.host.armMayorPlot({mode:'rally'})}]);
-  const kinds={pamphlet:'Distribuir panfletos',flag:'Instalar bandeira',banner:'Faixa autorizada',paint:'Pintura autorizada'};
+  const kinds={pamphlet:'Distribuir panfletos',poster:'Cartaz colado com retrato',flag:'Instalar bandeira',banner:'Faixa autorizada',paint:'Pintura autorizada'};
   ui.selectControl(p,'Ação de propaganda',Object.entries(kinds),ui.mayorMaterialKind||'pamphlet',value=>{ui.mayorMaterialKind=value;});
   p.button('CONTRATAR PROPAGANDA',()=>mayorOrder(ui,'campaignMaterial',{kind:ui.mayorMaterialKind||'pamphlet'}));
   p.note('Um contrato por material e candidatura a cada dia, entre 7h e 22h. Bandeiraço: uma convocação por hora, entre 7h e 20h.');

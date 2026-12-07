@@ -1,5 +1,6 @@
 import {ensureExternalAccount} from './city_currency.js';
 import {CityBank} from './city_bank.js?v=econ-fix-7';
+import {runDevelopmentPrograms} from './city_development_incentives.js';
 const spec=(label,value,min,max,step,group,description)=>Object.freeze({label,default:value,min,max,step,group,description});
 // Annual taxes accrue over 360 simulation days. Monetary values are cents at initial prices.
 export const ECONOMIC_POLICIES=Object.freeze({
@@ -43,11 +44,18 @@ export const ECONOMIC_POLICIES=Object.freeze({
  automaticStabilizer:spec('Revisão fiscal preventiva',true,0,1,1,'Orçamento','Encaminha propostas tributárias ao Legislativo em vez de alterar impostos sem votação.'),
  nationalTransferPerResident:spec('Repartição nacional de receitas por morador/dia',1200,0,3000,100,'Orçamento','Repasse externo previsível de receitas nacionais; registrado na oferta monetária e nas contas públicas.'),
  publicWorksShare:spec('Receita livre destinada a obras',.12,0,.4,.02,'Infraestrutura','Reabastece a verba de obras apenas quando os serviços e a reserva estão protegidos.'),
+ developmentSpendingShare:spec('Desenvolvimento: parcela diária da receita',.25,0,.6,.05,'Desenvolvimento','Limita incentivos setoriais pela receita média e por até 1% da folga do tesouro por dia, preservando a reserva social.'),
+ startupCapitalMatch:spec('Novos setores: contrapartida ao capital próprio',1,0,3,.25,'Desenvolvimento','Multiplica a alíquota setorial sobre o capital investido pelo fundador; o aporte financia insumos e folha, uma única vez por empresa.'),
+ agricultureIncentive:spec('Incentivo à agricultura e matérias-primas renováveis',.25,0,.8,.05,'Desenvolvimento','Apoia novas fazendas, pesca, silvicultura e insumos agrícolas; devolve parte dos custos operacionais efetivos.'),
+ industryIncentive:spec('Incentivo à indústria e transformação',.2,0,.8,.05,'Desenvolvimento','Estimula novas cadeias de materiais, alimentos processados, equipamentos e oficinas produtoras.'),
+ commerceIncentive:spec('Incentivo ao comércio local',.1,0,.8,.05,'Desenvolvimento','Apoia novas lojas e a circulação de mercadorias entre empresas e moradores.'),
+ serviceIncentive:spec('Incentivo a serviços e emprego de bairro',.15,0,.8,.05,'Desenvolvimento','Apoia transporte, manutenção, cuidados e serviços locais com trabalhadores e despesas reais.'),
+ cultureIncentive:spec('Incentivo à cultura, lazer e turismo',.2,0,.8,.05,'Desenvolvimento','Financia capital de operação e custos de editoras, artesanato cultural, hospedagem e lazer.'),
 });
 export function economicPolicy(city,key){return city.politics?.policy?.economicPolicies?.[key]??(key==='creditLoanRate'?city.bank?.policy?.loanRate:undefined)??ECONOMIC_POLICIES[key]?.default;}
 export function validateEconomicPolicy(key,value){const s=ECONOMIC_POLICIES[key];return !!s&&(typeof s.default==='boolean'?typeof value==='boolean':Number.isFinite(value)&&value>=s.min&&value<=s.max&&(Number.isInteger(s.step)?Number.isInteger(value):true));}
 export function setEconomicPolicy(city,key,value){if(!validateEconomicPolicy(key,value))return false;city.politics.policy.economicPolicies??={};city.politics.policy.economicPolicies[key]=value;if(key==='creditLoanRate'&&city.bank)city.bank.policy.loanRate=value;if(city.fiscal){city.fiscal.serviceContinuityMinute=null;city.fiscal.reserveKey=null;}return true;}
-export function economicPolicyAffinity(city,profile,payload){const s=ECONOMIC_POLICIES[payload.key];if(!s)return 0;const direction=Math.sign(Number(payload.value)-Number(payload.previousValue??economicPolicy(city,payload.key)));const social=['Patrimônio','Renda','Proteção econômica'].includes(s.group);return direction*(social?profile.redistribution*.8-profile.economy*.4:['Empresas','Crédito','Trabalho'].includes(s.group)?profile.economy*.6+.25:profile.fiscal*.5+.15);}
+export function economicPolicyAffinity(city,profile,payload){const s=ECONOMIC_POLICIES[payload.key];if(!s)return 0;const direction=Math.sign(Number(payload.value)-Number(payload.previousValue??economicPolicy(city,payload.key)));if(s.group==='Desenvolvimento'){const sector=payload.key==='agricultureIncentive'?profile.green*.45:payload.key==='cultureIncentive'?profile.liberty*.25:payload.key==='commerceIncentive'?profile.economy*.35:profile.ownership*.25;return direction*(.3+profile.ownership*.35+profile.cooperation*.2-profile.fiscal*.7+sector);}const social=['Patrimônio','Renda','Proteção econômica'].includes(s.group);return direction*(social?profile.redistribution*.8-profile.economy*.4:['Empresas','Crédito','Trabalho'].includes(s.group)?profile.economy*.6+.25:profile.fiscal*.5+.15);}
 export function recordEconomicIncome(city,from,to,amount,reason){
  const person=city.accounts.get(to);if(!person?.entity?.properties?.citizen||person.entity.destroyed)return;
  if(/^(Salário|Primeiro aluguel|Aluguel|Distribuição de lucros|Lucro de empresa|Participação nos lucros|Pagamento por bico|Herança)/.test(reason)){
@@ -84,6 +92,7 @@ export function collectEconomicTaxes(city){
  if(grant){ensureExternalAccount(city,'national-revenue','Repartição nacional de tributos');city.transfer('national-revenue','treasury',grant,'Repartição nacional de tributos',{population,perResident:economicPolicy(city,'nationalTransferPerResident')});}
  fiscal.economicTaxArrears=Object.values(fiscal.taxDebts).reduce((n,t)=>n+t.due,0);
  const free=Math.max(0,city.treasury-fiscal.reserve()*1.25),allocation=Math.floor(Math.min(grant*economicPolicy(city,'publicWorksShare'),free));if(allocation&&city.accounts.has('works-budget')){city.transfer('treasury','works-budget',allocation,'Dotação recorrente de obras',{essential:true});city.politics.policy.worksBudget=city.accounts.get('works-budget').balance;}
+ runDevelopmentPrograms(city);
 }
 
 /** Migrate defaults once; deliberate laws from an existing save remain in force. */
@@ -100,5 +109,6 @@ export function economicPolicyInterest(city,c,payload){
  if(payload.key==='consumptionMultiplier')return -direction*(c.balance<city.welfare.subsistenceFloor(c)*2?.8:.35);
  if(payload.key==='essentialConsumptionRelief')return direction*(c.needs.food<60?.8:.25);
  if(payload.key==='directHiring')return direction*(!c.jobId&&!c.businessIds.length?.8:.15);
+ if(ECONOMIC_POLICIES[payload.key]?.group==='Desenvolvimento')return direction*(!c.jobId&&!c.businessIds.length?.6:c.businessIds.length?.35:.15);
  return 0;
 }

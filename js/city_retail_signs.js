@@ -6,12 +6,12 @@ const RETAIL_TYPES=new Set([
  'shoemaker','pottery'
 ]);
 const PALETTES=[
- {board:0x176f68,trim:0xffd24e,bulbs:[0xff4f6d,0xffd34e,0x63e4d0,0xfff2cf]},
- {board:0xc63f63,trim:0xffdf65,bulbs:[0x64e6ce,0xffef7a,0x8ce65f,0xff8e54]},
- {board:0x315f9b,trim:0xffc94c,bulbs:[0xff6178,0xffe66d,0x6bf0cf,0xffa24d]},
- {board:0xe47a29,trim:0x4f9c64,bulbs:[0xffe56b,0xf56c8e,0x67ded1,0xfff3ce]},
- {board:0x68458e,trim:0xffcd4a,bulbs:[0xff7080,0x70e5d2,0xffe971,0xff9b4b]},
- {board:0x39744a,trim:0xffd249,bulbs:[0xff5e68,0xffe36b,0x5cdbd0,0xfff0ce]}
+ {board:0x176f68,trim:0xffd24e},
+ {board:0xc63f63,trim:0xffdf65},
+ {board:0x315f9b,trim:0xffc94c},
+ {board:0xe47a29,trim:0x4f9c64},
+ {board:0x68458e,trim:0xffcd4a},
+ {board:0x39744a,trim:0xffd249}
 ];
 const SLOGANS={
  market:['PREÇO QUE SAMBA SOZINHO','TUDO FRESCO, ATÉ O BOATO','PROMOÇÃO COM PASSINHO'],
@@ -52,29 +52,9 @@ export function addRetailSign(THREE,parent,{type,id,name,width=1.8,height=.62,x=
  const slogans=SLOGANS[type]||['OFERTA EM RITMO DE FESTA','PREÇO COM PERSONALIDADE'];
  const slogan=slogans[(seed>>>5)%slogans.length];ctx.fillStyle=trim;ctx.font='bold 23px monospace';drawPixelText(ctx,slogan,256,136,462);
  const texture=new THREE.CanvasTexture(canvas);texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;
- const face=new THREE.Mesh(new THREE.PlaneGeometry(width-.1,height-.1),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false}));
+ const face=new THREE.Mesh(new THREE.PlaneGeometry(width-.1,height-.1),new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide}));
+ face.receiveShadow=true;
  face.position.z=.071;face.userData.marketSignTexture=texture;face.userData.skipStaticMerge=true;group.add(face);
- const pennantColors=[0xff526b,0xffd44f,0x52d6c3,0x8e65bd,0xff874f],flags=[];
- for(let i=0;i<5;i++){
-  const shape=new THREE.Shape();shape.moveTo(-.065,.045);shape.lineTo(.065,.045);shape.lineTo(0,-.09);shape.closePath();
-  const flag=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:pennantColors[(i+seed)%pennantColors.length],side:THREE.DoubleSide}));
-  flag.position.set((i-2)*Math.min(.14,width*.15),height*.5+.025,.082);flag.userData.skipStaticMerge=true;group.add(flag);flags.push(flag);
- }
- const bulbs=[];
- for(let i=0;i<5;i++){
-  const color=palette.bulbs[(i+seed)%palette.bulbs.length],material=new THREE.MeshBasicMaterial({color,toneMapped:false});
-  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.045,7,5),material);bulb.position.set((i-2)*width*.19,height*.5+.025,.105);bulb.userData.skipStaticMerge=true;group.add(bulb);
-  bulbs.push({material,color,phase:(i*.71+(seed%19)*.11)});
- }
- group.position.set(x,y,z);group.userData.retailSignAnimation={bulbs,phase:(seed%31)*.17,lastTick:-1};
+ group.position.set(x,y,z);
  parent.add(group);return group;
-}
-
-export function animateRetailSign(sign,time){
- const animation=sign?.userData?.retailSignAnimation;if(!animation)return;
- const tick=Math.floor(time*8);if(tick===animation.lastTick)return;animation.lastTick=tick;
- for(const {material,color,phase} of animation.bulbs){
-  const glow=.68+.32*(.5+.5*Math.sin(time*2.1+phase+animation.phase));
-  material.color.setHex(color).multiplyScalar(glow);
- }
 }

@@ -1,4 +1,6 @@
 import {rentFarmFloor,rentAvailableFarmFloor} from './city_farm_towers.js';
+import {fundDevelopmentStartup} from './city_development_incentives.js';
+import {urbanBusinessFloors} from './city_urbanism.js';
 import {automaticBuildingSize} from './city_building_geometry.js';
 import {canFarmVertically,isVerticalFarm,farmCells,plannedFarmArea} from './city_farm_layout.js';
 import {companyLogo} from './city_company_identity.js';
@@ -539,13 +541,16 @@ export class CityEconomy {
     for (const u of b.units) { u.forSale = u.forRent = false; u.occupantId = b.accountId; }
     if (!founder.businessIds.includes(b.id)) founder.businessIds.push(b.id);
     const amount = Math.min(startupCash(this.city,b.type), founder.balance);
-    if (capitalize && amount) this.city.transfer(founder.accountId, b.accountId, amount, 'Capital de empresa');
-    if (!capitalize && b.balance === 0) this.city.transfer(founder.accountId, b.accountId, Math.min(startupCash(this.city,b.type), founder.balance), 'Capital de empresa');
+    let invested=capitalize?0:b.balance;
+    if (capitalize && amount && this.city.transfer(founder.accountId, b.accountId, amount, 'Capital de empresa')) invested=amount;
+    if (!capitalize && b.balance === 0){const contribution=Math.min(startupCash(this.city,b.type),founder.balance);if(this.city.transfer(founder.accountId,b.accountId,contribution,'Capital de empresa'))invested=contribution;}
     if (founder.jobId) this.leaveJob(founder,'Passou a trabalhar na própria empresa');
     // A small firm starts with its founder doing one real job. This preserves
     // production and household income instead of leaving the founder outside
     // the labor market while the new company waits for its first hire.
     if(b.jobs>0&&b.workers.length<b.jobs){founder.jobId=b.id;founder.profession=this.jobSkill(b);b.workers.push(founder.id);this.city.history.employment(founder,b,'contratação','Empreendedor assumiu um posto operacional na própria empresa');}
+    b.developmentInitialCapital??=invested;b.developmentLastExpenses??=b.totalExpenses||0;
+    fundDevelopmentStartup(this.city,b,{invested:b.developmentInitialCapital});
     this.city.log(`${founder.entity.properties.name} fundou ${b.entity.properties.name}${crop ? ` para cultivar ${CROPS[crop].label.toLowerCase()}` : ''}.`, 'business', [founder.id], { kind: 'business-founded', buildingId: b.id, type: b.type, crop });
     if(['office_tower','farm_tower'].includes(b.type))setupOfficeTower(this.city,b);
     this.buySeeds(b); return b;
@@ -591,7 +596,7 @@ export class CityEconomy {
       lot = city.development.buyPlot(founder.accountId, available.id);boughtLot=!!lot;
     }
     if (!lot) return null;
-    const stacked=type==='farm'&&(vertical??!city.development.isFarmPlot(lot)),options={crop,...(stacked?{kind:'building'}:{}),...automaticBuildingSize(type,lot)},floors=stacked||type==='farm_tower'?3:businessFloors(type,lot.id);
+    const stacked=type==='farm'&&(vertical??!city.development.isFarmPlot(lot)),options={crop,...(stacked?{kind:'building'}:{}),...automaticBuildingSize(type,lot)},floors=urbanBusinessFloors(city,type,lot.id,stacked||type==='farm_tower'?3:businessFloors(type,lot.id));
     let project=null;for(let f=floors;f>=(type==='farm_tower'?2:1)&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
     if(project&&requestedFarmCrop)project.requestedFarmCrop=requestedFarmCrop;
     if(!project){
@@ -752,7 +757,7 @@ export class CityEconomy {
         const maxLots=Math.min(lots.length,6);
         for (let li=0;li<maxLots;li++) {
           const lot=lots[li];
-          const project = this.city.development.beginProject('treasury', lot.id, opportunity.type, { crop: opportunity.crop, ...automaticBuildingSize(opportunity.type,lot), floors: businessFloors(opportunity.type,lot.id) });
+          const project = this.city.development.beginProject('treasury', lot.id, opportunity.type, { crop: opportunity.crop, ...automaticBuildingSize(opportunity.type,lot), floors: urbanBusinessFloors(this.city,opportunity.type,lot.id,businessFloors(opportunity.type,lot.id)) });
           if (project) return true;
         }
       }
