@@ -1,0 +1,539 @@
+✖ tests/advanced_industry_rollout.test.mjs (7588.763076ms)
+✖ tests/basic_needs_recovery.test.mjs (35984.162099ms)
+✖ tests/bike_parking_chain.test.mjs (13865.223943ms)
+✖ tests/boat_crossings.test.mjs (1691.443436ms)
+✖ tests/boat_towing.test.mjs (2384.864943ms)
+✖ tests/character_game.test.mjs (16182.740682ms)
+✖ tests/character_player_actions.test.mjs (23179.778804ms)
+✖ tests/citizen_access_recovery.test.mjs (6476.235498ms)
+✖ tests/citizen_activity_recovery.test.mjs (4492.628762ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 38838.256368
+
+✖ failing tests:
+
+test at tests/advanced_industry_rollout.test.mjs:1:1
+✖ tests/advanced_industry_rollout.test.mjs (7588.763076ms)
+  'test failed'
+
+test at tests/basic_needs_recovery.test.mjs:1:1
+✖ tests/basic_needs_recovery.test.mjs (35984.162099ms)
+  'test failed'
+
+test at tests/bike_parking_chain.test.mjs:1:1
+✖ tests/bike_parking_chain.test.mjs (13865.223943ms)
+  'test failed'
+
+test at tests/boat_crossings.test.mjs:1:1
+✖ tests/boat_crossings.test.mjs (1691.443436ms)
+  'test failed'
+
+test at tests/boat_towing.test.mjs:1:1
+✖ tests/boat_towing.test.mjs (2384.864943ms)
+  'test failed'
+
+test at tests/character_game.test.mjs:1:1
+✖ tests/character_game.test.mjs (16182.740682ms)
+  'test failed'
+
+test at tests/character_player_actions.test.mjs:1:1
+✖ tests/character_player_actions.test.mjs (23179.778804ms)
+  'test failed'
+
+test at tests/citizen_access_recovery.test.mjs:1:1
+✖ tests/citizen_access_recovery.test.mjs (6476.235498ms)
+  'test failed'
+
+test at tests/citizen_activity_recovery.test.mjs:1:1
+✖ tests/citizen_activity_recovery.test.mjs (4492.628762ms)
+  'test failed'
+
+✖ tests/city_furniture_task_catalog.test.mjs (922.43965ms)
+✖ tests/city_names.test.mjs (2561.747566ms)
+✖ tests/city_tab_navigation.test.mjs (6398.261296ms)
+✖ tests/city_urban_art_rendering.test.mjs (624.057755ms)
+✖ tests/colors_paint.test.mjs (6390.412325ms)
+✖ tests/company_equity.test.mjs (4618.80272ms)
+✖ tests/controls.test.mjs (544.446962ms)
+✖ tests/crowd_dispersion.test.mjs (91.116511ms)
+✖ tests/currency.test.mjs (3984.825621ms)
+✖ tests/development.test.mjs (8267.95289ms)
+✖ tests/diagonal_pathfinding.test.mjs (718.792601ms)
+✖ tests/economic_reform.test.mjs (8152.18919ms)
+✖ tests/economy.test.mjs (43209.376148ms)
+✖ tests/education.test.mjs (5953.718271ms)
+✖ tests/electoral_competition.test.mjs (6046.821486ms)
+✖ tests/employment_careers.test.mjs (4791.908048ms)
+✖ tests/executive_powers.test.mjs (5281.895313ms)
+✖ tests/family_campaign.test.mjs (6226.891174ms)
+✖ tests/family_campaign_worker.test.mjs (2395.394561ms)
+✖ tests/farm_towers.test.mjs (12215.50535ms)
+✖ tests/fast_forward.test.mjs (7357.351543ms)
+✖ tests/fauna.test.mjs (4571.103586ms)
+✖ tests/fiscal_sustainability.test.mjs (5739.810494ms)
+✖ tests/fishing.test.mjs (2356.032866ms)
+✖ tests/furniture_farms_fertilizer.test.mjs (6010.763771ms)
+✖ tests/gameplay_camera.test.mjs (97.483938ms)
+✖ tests/gardening_limits.test.mjs (581.841787ms)
+✖ tests/graffiti_styles_colors.test.mjs (709.460413ms)
+✖ tests/ground_mobility_services.test.mjs (7864.480646ms)
+✖ tests/homeless_sleep_relocation.test.mjs (2642.047132ms)
+✖ tests/housing_gigs_queues_regression.test.mjs (5438.921786ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 0
+ℹ fail 31
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50348.449946
+
+✖ failing tests:
+
+test at tests/city_furniture_task_catalog.test.mjs:1:1
+✖ tests/city_furniture_task_catalog.test.mjs (922.43965ms)
+  'test failed'
+
+test at tests/city_names.test.mjs:1:1
+✖ tests/city_names.test.mjs (2561.747566ms)
+  'test failed'
+
+test at tests/city_tab_navigation.test.mjs:1:1
+✖ tests/city_tab_navigation.test.mjs (6398.261296ms)
+  'test failed'
+
+test at tests/city_urban_art_rendering.test.mjs:1:1
+✖ tests/city_urban_art_rendering.test.mjs (624.057755ms)
+  'test failed'
+
+test at tests/colors_paint.test.mjs:1:1
+✖ tests/colors_paint.test.mjs (6390.412325ms)
+  'test failed'
+
+test at tests/company_equity.test.mjs:1:1
+✖ tests/company_equity.test.mjs (4618.80272ms)
+  'test failed'
+
+test at tests/controls.test.mjs:1:1
+✖ tests/controls.test.mjs (544.446962ms)
+  'test failed'
+
+test at tests/crowd_dispersion.test.mjs:1:1
+✖ tests/crowd_dispersion.test.mjs (91.116511ms)
+  'test failed'
+
+test at tests/currency.test.mjs:1:1
+✖ tests/currency.test.mjs (3984.825621ms)
+  'test failed'
+
+test at tests/development.test.mjs:1:1
+✖ tests/development.test.mjs (8267.95289ms)
+  'test failed'
+
+test at tests/diagonal_pathfinding.test.mjs:1:1
+✖ tests/diagonal_pathfinding.test.mjs (718.792601ms)
+  'test failed'
+
+test at tests/economic_reform.test.mjs:1:1
+✖ tests/economic_reform.test.mjs (8152.18919ms)
+  'test failed'
+
+test at tests/economy.test.mjs:1:1
+✖ tests/economy.test.mjs (43209.376148ms)
+  'test failed'
+
+test at tests/education.test.mjs:1:1
+✖ tests/education.test.mjs (5953.718271ms)
+  'test failed'
+
+test at tests/electoral_competition.test.mjs:1:1
+✖ tests/electoral_competition.test.mjs (6046.821486ms)
+  'test failed'
+
+test at tests/employment_careers.test.mjs:1:1
+✖ tests/employment_careers.test.mjs (4791.908048ms)
+  'test failed'
+
+test at tests/executive_powers.test.mjs:1:1
+✖ tests/executive_powers.test.mjs (5281.895313ms)
+  'test failed'
+
+test at tests/family_campaign.test.mjs:1:1
+✖ tests/family_campaign.test.mjs (6226.891174ms)
+  'test failed'
+
+test at tests/family_campaign_worker.test.mjs:1:1
+✖ tests/family_campaign_worker.test.mjs (2395.394561ms)
+  'test failed'
+
+test at tests/farm_towers.test.mjs:1:1
+✖ tests/farm_towers.test.mjs (12215.50535ms)
+  'test failed'
+
+test at tests/fast_forward.test.mjs:1:1
+✖ tests/fast_forward.test.mjs (7357.351543ms)
+  'test failed'
+
+test at tests/fauna.test.mjs:1:1
+✖ tests/fauna.test.mjs (4571.103586ms)
+  'test failed'
+
+test at tests/fiscal_sustainability.test.mjs:1:1
+✖ tests/fiscal_sustainability.test.mjs (5739.810494ms)
+  'test failed'
+
+test at tests/fishing.test.mjs:1:1
+✖ tests/fishing.test.mjs (2356.032866ms)
+  'test failed'
+
+test at tests/furniture_farms_fertilizer.test.mjs:1:1
+✖ tests/furniture_farms_fertilizer.test.mjs (6010.763771ms)
+  'test failed'
+
+test at tests/gameplay_camera.test.mjs:1:1
+✖ tests/gameplay_camera.test.mjs (97.483938ms)
+  'test failed'
+
+test at tests/gardening_limits.test.mjs:1:1
+✖ tests/gardening_limits.test.mjs (581.841787ms)
+  'test failed'
+
+test at tests/graffiti_styles_colors.test.mjs:1:1
+✖ tests/graffiti_styles_colors.test.mjs (709.460413ms)
+  'test failed'
+
+test at tests/ground_mobility_services.test.mjs:1:1
+✖ tests/ground_mobility_services.test.mjs (7864.480646ms)
+  'test failed'
+
+test at tests/homeless_sleep_relocation.test.mjs:1:1
+✖ tests/homeless_sleep_relocation.test.mjs (2642.047132ms)
+  'test failed'
+
+test at tests/housing_gigs_queues_regression.test.mjs:1:1
+✖ tests/housing_gigs_queues_regression.test.mjs (5438.921786ms)
+  'test failed'
+
+✖ tests/housing_life_sanitation.test.mjs (321014.711603ms)
+✖ tests/ideological_votes.test.mjs (2063.154461ms)
+✖ tests/intervention_orders.test.mjs (2461.672727ms)
+node:fs:483
+    return binding.readFileUtf8(path, stringToFlags(options.flag));
+                   ^
+
+Error: ENOENT: no such file or directory, open '/tmp/suburban-performance-baseline.ol8uow/app.js'
+    at readFileSync (node:fs:483:20)
+    at file:///tmp/suburban-performance-baseline.ol8uow/tests/isometric_camera_rotation.test.mjs:5:101
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/tmp/suburban-performance-baseline.ol8uow/app.js'
+}
+
+Node.js v24.21.0
+✖ tests/isometric_camera_rotation.test.mjs (558.766445ms)
+✖ tests/justice_art_cleaning.test.mjs (635.139258ms)
+✖ tests/justice_art_commission.test.mjs (634.797245ms)
+✖ tests/justice_art_passarela.test.mjs (1725.778027ms)
+✖ tests/justice_facilities.test.mjs (2105.318956ms)
+✖ tests/justice_funeral_resources.test.mjs (1637.084938ms)
+✖ tests/justice_funeral_transport.test.mjs (578.269757ms)
+✖ tests/justice_injury_effects.test.mjs (521.017176ms)
+✖ tests/justice_patrol.test.mjs (4101.085543ms)
+✖ tests/justice_perception.test.mjs (518.174847ms)
+✖ tests/justice_police_financial_audit.test.mjs (3680.991567ms)
+✖ tests/justice_reporting.test.mjs (543.828448ms)
+✖ tests/justice_trespass_service.test.mjs (3006.042305ms)
+✖ tests/lighting_quarry.test.mjs (7180.729638ms)
+✖ tests/mayor_campaign.test.mjs (6263.235168ms)
+✖ tests/mayor_gameplay.test.mjs (4201.860402ms)
+✖ tests/meadow_surf_details.test.mjs (257.238131ms)
+✖ tests/needs_capacity_regression.test.mjs (2284.577717ms)
+✖ tests/pixel_presentation.test.mjs (77.66243ms)
+✖ tests/pocket_water_cutaway.test.mjs (4067.261352ms)
+✖ tests/political_production_reform.test.mjs (8373.276301ms)
+✖ tests/presential_employment_meals.test.mjs (4721.996041ms)
+✖ tests/production_flow.test.mjs (6703.026333ms)
+✖ tests/public_land.test.mjs (5589.199917ms)
+✖ tests/public_refectory_capacity.test.mjs (3995.362432ms)
+✖ tests/research_directory.test.mjs (101.352445ms)
+✖ tests/sand_shore.test.mjs (142.670254ms)
+✖ tests/sanitation_flow.test.mjs (4471.901902ms)
+✖ tests/sector_tax_lighting.test.mjs (2940.971834ms)
+✖ tests/service_queue_capacity.test.mjs (4370.450981ms)
+✖ tests/service_queue_office_demand.test.mjs (3112.291531ms)
+✖ tests/services_meals.test.mjs (14791.051033ms)
+✖ tests/skybridge_survival.test.mjs (3938.003204ms)
+✖ tests/society.test.mjs (75166.030632ms)
+✖ tests/starter_bikes.test.mjs (3003.974165ms)
+✖ tests/system_audit.test.mjs (18567.746705ms)
+✖ tests/terrain.test.mjs (4034.726152ms)
+✖ tests/terrain_tracks.test.mjs (123.0362ms)
+✖ tests/ui.test.mjs (8144.690753ms)
+✖ tests/vertical_farm_preference.test.mjs (6165.098906ms)
+✖ tests/vertical_farms.test.mjs (5138.571105ms)
+✖ tests/vocabulario_qualidade.test.mjs (1634.512541ms)
+✖ tests/vocabulary_module.test.mjs (1810.350175ms)
+✖ tests/water_dither.test.mjs (67.631192ms)
+✖ tests/waterfront_businesses.test.mjs (2386.333044ms)
+✖ tests/wealth_market.test.mjs (4885.274206ms)
+node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/tmp/suburban-performance-baseline.ol8uow/server/websocket.mjs' imported from /tmp/suburban-performance-baseline.ol8uow/tests/websocket_server.test.mjs
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+    at moduleResolve (node:internal/modules/esm/resolve:879:10)
+    at defaultResolve (node:internal/modules/esm/resolve:1006:11)
+    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)
+    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)
+    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)
+    at #resolve (node:internal/modules/esm/loader:687:17)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)
+    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  code: 'ERR_MODULE_NOT_FOUND',
+  url: 'file:///tmp/suburban-performance-baseline.ol8uow/server/websocket.mjs'
+}
+
+Node.js v24.21.0
+✖ tests/websocket_server.test.mjs (102.648057ms)
+✖ tests/wide_buildings.test.mjs (1645.887096ms)
+✖ tests/window_manager.test.mjs (7714.807449ms)
+✖ tests/work_efficiency_trade.test.mjs (8136.729883ms)
+✖ tests/world_presets.test.mjs (3997.003808ms)
+ℹ tests 54
+ℹ suites 0
+ℹ pass 0
+ℹ fail 54
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 321030.705321
+
+✖ failing tests:
+
+test at tests/housing_life_sanitation.test.mjs:1:1
+✖ tests/housing_life_sanitation.test.mjs (321014.711603ms)
+  'test failed'
+
+test at tests/ideological_votes.test.mjs:1:1
+✖ tests/ideological_votes.test.mjs (2063.154461ms)
+  'test failed'
+
+test at tests/intervention_orders.test.mjs:1:1
+✖ tests/intervention_orders.test.mjs (2461.672727ms)
+  'test failed'
+
+test at tests/isometric_camera_rotation.test.mjs:1:1
+✖ tests/isometric_camera_rotation.test.mjs (558.766445ms)
+  'test failed'
+
+test at tests/justice_art_cleaning.test.mjs:1:1
+✖ tests/justice_art_cleaning.test.mjs (635.139258ms)
+  'test failed'
+
+test at tests/justice_art_commission.test.mjs:1:1
+✖ tests/justice_art_commission.test.mjs (634.797245ms)
+  'test failed'
+
+test at tests/justice_art_passarela.test.mjs:1:1
+✖ tests/justice_art_passarela.test.mjs (1725.778027ms)
+  'test failed'
+
+test at tests/justice_facilities.test.mjs:1:1
+✖ tests/justice_facilities.test.mjs (2105.318956ms)
+  'test failed'
+
+test at tests/justice_funeral_resources.test.mjs:1:1
+✖ tests/justice_funeral_resources.test.mjs (1637.084938ms)
+  'test failed'
+
+test at tests/justice_funeral_transport.test.mjs:1:1
+✖ tests/justice_funeral_transport.test.mjs (578.269757ms)
+  'test failed'
+
+test at tests/justice_injury_effects.test.mjs:1:1
+✖ tests/justice_injury_effects.test.mjs (521.017176ms)
+  'test failed'
+
+test at tests/justice_patrol.test.mjs:1:1
+✖ tests/justice_patrol.test.mjs (4101.085543ms)
+  'test failed'
+
+test at tests/justice_perception.test.mjs:1:1
+✖ tests/justice_perception.test.mjs (518.174847ms)
+  'test failed'
+
+test at tests/justice_police_financial_audit.test.mjs:1:1
+✖ tests/justice_police_financial_audit.test.mjs (3680.991567ms)
+  'test failed'
+
+test at tests/justice_reporting.test.mjs:1:1
+✖ tests/justice_reporting.test.mjs (543.828448ms)
+  'test failed'
+
+test at tests/justice_trespass_service.test.mjs:1:1
+✖ tests/justice_trespass_service.test.mjs (3006.042305ms)
+  'test failed'
+
+test at tests/lighting_quarry.test.mjs:1:1
+✖ tests/lighting_quarry.test.mjs (7180.729638ms)
+  'test failed'
+
+test at tests/mayor_campaign.test.mjs:1:1
+✖ tests/mayor_campaign.test.mjs (6263.235168ms)
+  'test failed'
+
+test at tests/mayor_gameplay.test.mjs:1:1
+✖ tests/mayor_gameplay.test.mjs (4201.860402ms)
+  'test failed'
+
+test at tests/meadow_surf_details.test.mjs:1:1
+✖ tests/meadow_surf_details.test.mjs (257.238131ms)
+  'test failed'
+
+test at tests/needs_capacity_regression.test.mjs:1:1
+✖ tests/needs_capacity_regression.test.mjs (2284.577717ms)
+  'test failed'
+
+test at tests/pixel_presentation.test.mjs:1:1
+✖ tests/pixel_presentation.test.mjs (77.66243ms)
+  'test failed'
+
+test at tests/pocket_water_cutaway.test.mjs:1:1
+✖ tests/pocket_water_cutaway.test.mjs (4067.261352ms)
+  'test failed'
+
+test at tests/political_production_reform.test.mjs:1:1
+✖ tests/political_production_reform.test.mjs (8373.276301ms)
+  'test failed'
+
+test at tests/presential_employment_meals.test.mjs:1:1
+✖ tests/presential_employment_meals.test.mjs (4721.996041ms)
+  'test failed'
+
+test at tests/production_flow.test.mjs:1:1
+✖ tests/production_flow.test.mjs (6703.026333ms)
+  'test failed'
+
+test at tests/public_land.test.mjs:1:1
+✖ tests/public_land.test.mjs (5589.199917ms)
+  'test failed'
+
+test at tests/public_refectory_capacity.test.mjs:1:1
+✖ tests/public_refectory_capacity.test.mjs (3995.362432ms)
+  'test failed'
+
+test at tests/research_directory.test.mjs:1:1
+✖ tests/research_directory.test.mjs (101.352445ms)
+  'test failed'
+
+test at tests/sand_shore.test.mjs:1:1
+✖ tests/sand_shore.test.mjs (142.670254ms)
+  'test failed'
+
+test at tests/sanitation_flow.test.mjs:1:1
+✖ tests/sanitation_flow.test.mjs (4471.901902ms)
+  'test failed'
+
+test at tests/sector_tax_lighting.test.mjs:1:1
+✖ tests/sector_tax_lighting.test.mjs (2940.971834ms)
+  'test failed'
+
+test at tests/service_queue_capacity.test.mjs:1:1
+✖ tests/service_queue_capacity.test.mjs (4370.450981ms)
+  'test failed'
+
+test at tests/service_queue_office_demand.test.mjs:1:1
+✖ tests/service_queue_office_demand.test.mjs (3112.291531ms)
+  'test failed'
+
+test at tests/services_meals.test.mjs:1:1
+✖ tests/services_meals.test.mjs (14791.051033ms)
+  'test failed'
+
+test at tests/skybridge_survival.test.mjs:1:1
+✖ tests/skybridge_survival.test.mjs (3938.003204ms)
+  'test failed'
+
+test at tests/society.test.mjs:1:1
+✖ tests/society.test.mjs (75166.030632ms)
+  'test failed'
+
+test at tests/starter_bikes.test.mjs:1:1
+✖ tests/starter_bikes.test.mjs (3003.974165ms)
+  'test failed'
+
+test at tests/system_audit.test.mjs:1:1
+✖ tests/system_audit.test.mjs (18567.746705ms)
+  'test failed'
+
+test at tests/terrain.test.mjs:1:1
+✖ tests/terrain.test.mjs (4034.726152ms)
+  'test failed'
+
+test at tests/terrain_tracks.test.mjs:1:1
+✖ tests/terrain_tracks.test.mjs (123.0362ms)
+  'test failed'
+
+test at tests/ui.test.mjs:1:1
+✖ tests/ui.test.mjs (8144.690753ms)
+  'test failed'
+
+test at tests/vertical_farm_preference.test.mjs:1:1
+✖ tests/vertical_farm_preference.test.mjs (6165.098906ms)
+  'test failed'
+
+test at tests/vertical_farms.test.mjs:1:1
+✖ tests/vertical_farms.test.mjs (5138.571105ms)
+  'test failed'
+
+test at tests/vocabulario_qualidade.test.mjs:1:1
+✖ tests/vocabulario_qualidade.test.mjs (1634.512541ms)
+  'test failed'
+
+test at tests/vocabulary_module.test.mjs:1:1
+✖ tests/vocabulary_module.test.mjs (1810.350175ms)
+  'test failed'
+
+test at tests/water_dither.test.mjs:1:1
+✖ tests/water_dither.test.mjs (67.631192ms)
+  'test failed'
+
+test at tests/waterfront_businesses.test.mjs:1:1
+✖ tests/waterfront_businesses.test.mjs (2386.333044ms)
+  'test failed'
+
+test at tests/wealth_market.test.mjs:1:1
+✖ tests/wealth_market.test.mjs (4885.274206ms)
+  'test failed'
+
+test at tests/websocket_server.test.mjs:1:1
+✖ tests/websocket_server.test.mjs (102.648057ms)
+  'test failed'
+
+test at tests/wide_buildings.test.mjs:1:1
+✖ tests/wide_buildings.test.mjs (1645.887096ms)
+  'test failed'
+
+test at tests/window_manager.test.mjs:1:1
+✖ tests/window_manager.test.mjs (7714.807449ms)
+  'test failed'
+
+test at tests/work_efficiency_trade.test.mjs:1:1
+✖ tests/work_efficiency_trade.test.mjs (8136.729883ms)
+  'test failed'
+
+test at tests/world_presets.test.mjs:1:1
+✖ tests/world_presets.test.mjs (3997.003808ms)
+  'test failed'

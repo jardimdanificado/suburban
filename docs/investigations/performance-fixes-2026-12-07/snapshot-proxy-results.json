@@ -1,0 +1,2132 @@
+[
+  {
+    "label": "baseline",
+    "population": 32,
+    "minutes": 100,
+    "totalUpdate": 665.2346039999982,
+    "totalEncode": 1673.7670930000086,
+    "totalMs": 2339.001697000007,
+    "visited": 1042140,
+    "sets": 0,
+    "reads": 0,
+    "hashes": [
+      {
+        "minute": 481,
+        "author": "4de4d263fe951d5f0674dbda42a4f45c66a6d2aa86d8beb66a5b383196b0ba66",
+        "observer": "07ed266bbc9c63acd9e4f34be9319e3ade66fa2df4e7f878473d08990666f0cd"
+      },
+      {
+        "minute": 482,
+        "author": "a83d942397879480455a9bb4cb515e8a897afe6d6e7b745996e4f12dc9fab734",
+        "observer": "d68da2acd020429d7cc0eeb34c6449f67560dc6752a686c1768130b6508b90ec"
+      },
+      {
+        "minute": 483,
+        "author": "6e41c3a81d6bcb002be19e1db77ee1b14e41e73bc458b5e5a63a7fb3d7fd79aa",
+        "observer": "a850330823b13b0783101987e9d6e9e0cd0d5d3c3f0a06bbd1e10f6c5d5d2814"
+      },
+      {
+        "minute": 484,
+        "author": "b5fca09cb17d26ff8f2e54a57a3ac490bd11f5e760a3769633516eb80de50ae6",
+        "observer": "1ad0fbb6407ca453acd6241b36b1b1372c710590b79fad92bc5ab07132ffc9b3"
+      },
+      {
+        "minute": 485,
+        "author": "2c51cab79f2a69e5e7b4d2fd8471e6e570cbc7bad0cc58746b7b3785fc263671",
+        "observer": "e8219c5070c5e4144a3fad714c1212298169a184462646473a5786992b10f38c"
+      },
+      {
+        "minute": 486,
+        "author": "3023495575ac396dd16a5003ecd10e24788a758c60ca89811d55dd24be203aab",
+        "observer": "8ea4b5127a6fe10aa5760a82a32665ff5874d1ff3b459fb4523be4dea3b41d5a"
+      },
+      {
+        "minute": 487,
+        "author": "5f2c3dce41d254dba75123eb2058de04dd943357be3572a5c5bb6bdeb9ed3eba",
+        "observer": "d7fd4aa3287f012422f2443abc0c9f164a2aa298534d1653fba10826a987d7d0"
+      },
+      {
+        "minute": 488,
+        "author": "d63eddd68b7825645aaec67f0d7783c2c2183ce6ab802237f2915fba3a730217",
+        "observer": "6236e9a39a89c45becef1637fc38d242c66e8dc1068ef7885c4f6cb1e2c2313d"
+      },
+      {
+        "minute": 489,
+        "author": "ffc1e72455de1238b4c09e4883eda1ab4ff19879f8a0a9d3f7c67eab54413797",
+        "observer": "7bd27807c3f4157aa773b587ef16428ab06c83a389367f1c4d0f4c8c1da8b215"
+      },
+      {
+        "minute": 490,
+        "author": "448079abb4c29d8b2d9ca45de924e78fc1bd7347878a9ac952c43caadb9d6b4c",
+        "observer": "c6edb601e9ab1dc3f654159553ea457846115a39eefaa01106df12d17b08d9d9"
+      },
+      {
+        "minute": 491,
+        "author": "adfc4fc73a1223121f9f8c924138ef77c0ade695db4361ec4f2a3c8f378030ac",
+        "observer": "adfc4fc73a1223121f9f8c924138ef77c0ade695db4361ec4f2a3c8f378030ac"
+      },
+      {
+        "minute": 492,
+        "author": "9ddd84c3937488c99c5fc94fe1a10fd81a24ecd236aaa96f580f4d35aaac4619",
+        "observer": "af7637c48ebe73b1e44a272313a4f2879d58fbae4230581bfc636d63ae0e0c27"
+      },
+      {
+        "minute": 493,
+        "author": "69538c923a75ff2817b3edce69f2c5a82cfdf10c6f8092f55a9420aab972ee85",
+        "observer": "c84bcfffa80ce9dd41d09191530af68e8b4087450a9438cf5c41440a7a063209"
+      },
+      {
+        "minute": 494,
+        "author": "bdae61b1227d0e7668c841ea517b1fda991bf067504719ec2bf48157c9b7f33d",
+        "observer": "f8fbbab17ad58d05e7054099d5cfc191df7b66ffc166e4a33cb2b0c07799cda6"
+      },
+      {
+        "minute": 495,
+        "author": "36cfdf695152ca2ec5f5933cc4bc8fc58285e3a818b31e08b1db90ac43dbc3c9",
+        "observer": "788dc64ce25083fcc9d88d8f723cf04e3fbdf70b6ce841995b109bc18cda72bf"
+      },
+      {
+        "minute": 496,
+        "author": "7a8350d9a9cf419663db676f5c5ab38eec24972239ae0b826eb5213aed3d130b",
+        "observer": "215d1b949cd85069dc16303e67f840c279235824041e9fb238a4942d18c5a7f1"
+      },
+      {
+        "minute": 497,
+        "author": "4d774c5285c6dc6acedf7e2e48a83ee5f7ece7de51fbabb62b277dc61288dc94",
+        "observer": "dc470ed192ac2ee4c00803bab49cdd25dc3b614017e31b52c0c176a4666c39fa"
+      },
+      {
+        "minute": 498,
+        "author": "6d548adf22d333cb0ac6b79787c3c12c28402ffc6d81a187729bc82229a925cd",
+        "observer": "bea7bfe4acd8cc21013362262e7f06d7dec05efc9c8295cac3d87fe215574d5b"
+      },
+      {
+        "minute": 499,
+        "author": "e7e4e1b4294c8b4700b6923f7f8edb12a4f0a1886a99e80016ae71a84be22abe",
+        "observer": "81c4133afa7bbaf22eba7576c7074d2ca192cfce2e96653fccbc31179fa2e63e"
+      },
+      {
+        "minute": 500,
+        "author": "44297b3fa0fec919620ce1f075f69d49d578d1423a19eae98913ce5d34a490ad",
+        "observer": "0f2d45941e0e4b9d17c95eedcc32ee7bd8e6d0e477d4ee13573e257ba214a99b"
+      },
+      {
+        "minute": 501,
+        "author": "ac2e007c549954a0c46b91b4449e1c15f536d1441ce66f8b0a6ae914ebd2abe5",
+        "observer": "e48187d9c5064c238478300b9d080f73bffee1fca1f133e45ebaaec2a0f25f90"
+      },
+      {
+        "minute": 502,
+        "author": "73366d99ca4a13a625098c97d863ad086750390522c1cb86c91a39f2d6b3256f",
+        "observer": "6080fea4d7b92b2bc8c005b3b55c4a6ba2f1f5095d2bf6d6ee0d96b8d6c1c84c"
+      },
+      {
+        "minute": 503,
+        "author": "7e6bb35e9f6e39243430afb76920abb4366b28ae77f30b6ac7a6e5f39dc7ae03",
+        "observer": "7e6bb35e9f6e39243430afb76920abb4366b28ae77f30b6ac7a6e5f39dc7ae03"
+      },
+      {
+        "minute": 504,
+        "author": "62e7b3c6ab03d6b1248bbd14d375bc3df65aeae7c0ad1c753c399b3ded74ef5d",
+        "observer": "6aaeb0fa8c1d677d00f387928672687d47eb81fe4d48ebdd203b4f4fcda1781b"
+      },
+      {
+        "minute": 505,
+        "author": "c83591c1f1e3b18bdaf2fd88365d8e465424fc1db4718a9c003989a8ad34a5f6",
+        "observer": "84afe5bcf6c22677b0b00969e7fc6693bb637f48c1c8c7f80ecc97ecdd319ed2"
+      },
+      {
+        "minute": 506,
+        "author": "bc5d957529ea67ba96902db039a28773e5772ee943d449a8b8452ce95e33c9ec",
+        "observer": "56ebdc565d890a9890930cdbef9f9fcdd9ab1346a00096250113beee2851e9b5"
+      },
+      {
+        "minute": 507,
+        "author": "aeb6e37f9c0676f55a0011c68fb373d4a45fabeaee9a68767698c4f0965d560b",
+        "observer": "1e90e24b79904962b29ff46a096023086c4cd67ae720da2f6eeae38d1558e471"
+      },
+      {
+        "minute": 508,
+        "author": "a15b897c199418156a95d21c0a871189fbdf4167359523f14b95bdc3b6dac344",
+        "observer": "946e45a20eafd46ff80e21e05e5b7e3ee61f67c58b3d07cf7fe4f3e6d998a5b0"
+      },
+      {
+        "minute": 509,
+        "author": "059a706dcbcde4913c0d16797171f9f6f9b8031257e7d87a169519d54c83aa6e",
+        "observer": "b779f9bf7cd6af3abe8f47b19148dbd6cab50cd9171d5c65d3c851c455548ed1"
+      },
+      {
+        "minute": 510,
+        "author": "119bd104ea485ded14de92f7b6e0217607d826fc93a62e0f54a7ea7c89b412b4",
+        "observer": "fe0844b7427f92aa8afb772ecca3c682c919da4a65eb8c3008125a6054f76f6b"
+      },
+      {
+        "minute": 511,
+        "author": "26f98a84d75f55875e4b1d8facfb2455b59ae045d631f452a87cada3ebdd6448",
+        "observer": "26f98a84d75f55875e4b1d8facfb2455b59ae045d631f452a87cada3ebdd6448"
+      },
+      {
+        "minute": 512,
+        "author": "f9a87875078c180c795a06fd75410bedcc823af2c68084d13c773681d205607b",
+        "observer": "f9a87875078c180c795a06fd75410bedcc823af2c68084d13c773681d205607b"
+      },
+      {
+        "minute": 513,
+        "author": "52725274c5649cfc32b25b9938bde39b4aa57e07f841cdd35b70c3345b20a8ef",
+        "observer": "52725274c5649cfc32b25b9938bde39b4aa57e07f841cdd35b70c3345b20a8ef"
+      },
+      {
+        "minute": 514,
+        "author": "3601f1f9d713660bf50817dae8c7b42cd90c46c21cb6b5fc78a639ff4065b1c5",
+        "observer": "3601f1f9d713660bf50817dae8c7b42cd90c46c21cb6b5fc78a639ff4065b1c5"
+      },
+      {
+        "minute": 515,
+        "author": "1b0516a0328d616070b76f01c12c5760bd41586b2b5bf65437e35e283b7f9af5",
+        "observer": "1b0516a0328d616070b76f01c12c5760bd41586b2b5bf65437e35e283b7f9af5"
+      },
+      {
+        "minute": 516,
+        "author": "f161e43f216227c8ec1762a510c999e22cca3119d00bc0cc13e9c818e066318b",
+        "observer": "f161e43f216227c8ec1762a510c999e22cca3119d00bc0cc13e9c818e066318b"
+      },
+      {
+        "minute": 517,
+        "author": "6797a5d27c7e9d3b9aaf121fcdff5cfee53b575aef52bdb8b9faba5dd1eaf5ae",
+        "observer": "6797a5d27c7e9d3b9aaf121fcdff5cfee53b575aef52bdb8b9faba5dd1eaf5ae"
+      },
+      {
+        "minute": 518,
+        "author": "3391d0fd7d9f29bbbceca9da1fe7bf3dbdd0c7e8751d986b89889f717e5b8858",
+        "observer": "3391d0fd7d9f29bbbceca9da1fe7bf3dbdd0c7e8751d986b89889f717e5b8858"
+      },
+      {
+        "minute": 519,
+        "author": "14b87aab0525516f6189ce82009e426b9c453846d0a6866975cb4abac4b06656",
+        "observer": "14b87aab0525516f6189ce82009e426b9c453846d0a6866975cb4abac4b06656"
+      },
+      {
+        "minute": 520,
+        "author": "88e790bb17599309d00fc2daa25df9733735f489c8f3c809ccb4a71db663e248",
+        "observer": "f26db06480433fedcb0a8cfb88c81896b6970248f2bb435d72100885796eb0bb"
+      },
+      {
+        "minute": 521,
+        "author": "47c5316287914308cb6d05c6d4f83a125e5da707f83f68235a7f62197b12def4",
+        "observer": "e583ecff1e75e67b7e617c5ad64f25951f8a65b8fb973b63b18842ae4c83b110"
+      },
+      {
+        "minute": 522,
+        "author": "125e9a1bfbe3f9fc477d05ca038d53fb48d2d14dcdff5d7095139774055c3c55",
+        "observer": "b590bfc6edd72a62464c2305319955428117405e9154bc1d71078d70d7b0fb65"
+      },
+      {
+        "minute": 523,
+        "author": "00828b683b1c4aa3ff7883e9e3ccca4be746586d7286c077836019e2d945f78a",
+        "observer": "6e0d56362750a9e184a5a7e3ef1ae9ad8e342395574aa42690ef8bdb482cf26d"
+      },
+      {
+        "minute": 524,
+        "author": "52b88de602202b49eb0ed91a0d95412442bc8ae3365205b58282db4ef891d1d8",
+        "observer": "206a6c9e5644791471e2e60c08e77f4e8b1653c6c6b7feca81fe54213483a0c7"
+      },
+      {
+        "minute": 525,
+        "author": "4e22c8a6272d6038185382d3fd9608e2a94c5db6e1f4ccaa5d5a02bc959bed3a",
+        "observer": "66f8ec444823855dd419e46dd3ec0fe9ebfc0fa2d7ca9b9c075f95d7a9d84f5f"
+      },
+      {
+        "minute": 526,
+        "author": "3059f8a674c35eb09a39eb0fc68a679bb25b5dc2f1090c059ca3e555a4e1ac32",
+        "observer": "639cf0799fe488ed739d1c4bcc7974356066db2d2e5388875dc214d274a28cb0"
+      },
+      {
+        "minute": 527,
+        "author": "d609b1564ec9e873966e0b27a6576f0f64789566c7c3a0d5e50daf3d08571585",
+        "observer": "d609b1564ec9e873966e0b27a6576f0f64789566c7c3a0d5e50daf3d08571585"
+      },
+      {
+        "minute": 528,
+        "author": "b0ccb0b495cf8c6197bc93073b28f3f0a2448b6dff9d1e3d3d2be0d9aa57594c",
+        "observer": "b0ccb0b495cf8c6197bc93073b28f3f0a2448b6dff9d1e3d3d2be0d9aa57594c"
+      },
+      {
+        "minute": 529,
+        "author": "27aff9294bdc438fb95ef4a31e16486d36cf537f7fca604c36ba177d3ace90d5",
+        "observer": "27aff9294bdc438fb95ef4a31e16486d36cf537f7fca604c36ba177d3ace90d5"
+      },
+      {
+        "minute": 530,
+        "author": "4ecbc7965bed178d6b58af3ed4d99b54b1d7a7859e4a186970612f2f20447817",
+        "observer": "0d91df507685d11f14b856e87ed6f67e358b22fb87e55463ace51d77db7ace9d"
+      },
+      {
+        "minute": 531,
+        "author": "585cf5b126bf5753d04ecacf9bb79e951ec1048bdbe1ee24c3d08339026bc5d1",
+        "observer": "11ae164c2257a9d82af98f36fd8950375ed0477591c47e4e18f26a344b5f1ab6"
+      },
+      {
+        "minute": 532,
+        "author": "b0485bbd75ec27dd0b3471206eef3402c43de1727e0901c42b600f44e3afac2a",
+        "observer": "9469d1145e38ee4a4cae87d6dbb69a63dc3b47f4a60d7d9d200d1b0aa4442c1c"
+      },
+      {
+        "minute": 533,
+        "author": "292e2c2ef94e8d1311f3d76666d0bd580ba84dafea6e6d53a8938d96cee6f2b0",
+        "observer": "c41210fc2a2603ded2fc00bda8c0848b1d82e36ce91c7deb4b27842eb5d2c24d"
+      },
+      {
+        "minute": 534,
+        "author": "ab47c3e8530cbe08edaee0ff628e2356c93e21e1ac049259288ce62cbc58d232",
+        "observer": "86fb9c409c327e6cb64d1a6d022b4ccbf229095866b79d97721beb49c77a357a"
+      },
+      {
+        "minute": 535,
+        "author": "e37d45f1fe0fca85164d91543b78c229d33f9dd060c6f8d83e1128c5fbf6cc53",
+        "observer": "e37d45f1fe0fca85164d91543b78c229d33f9dd060c6f8d83e1128c5fbf6cc53"
+      },
+      {
+        "minute": 536,
+        "author": "d9a45fad80f97a686fb573384e415e932d09b92229e6e84333d4affc39b876a9",
+        "observer": "d9a45fad80f97a686fb573384e415e932d09b92229e6e84333d4affc39b876a9"
+      },
+      {
+        "minute": 537,
+        "author": "be45a8717278381dfc488d70f33d985a02d8a6608b064f27b255e7b46db4447a",
+        "observer": "be45a8717278381dfc488d70f33d985a02d8a6608b064f27b255e7b46db4447a"
+      },
+      {
+        "minute": 538,
+        "author": "4d125d969ef2d0cc393a34da9518cdec1df5f089298adc670da4866ac9c222b4",
+        "observer": "4d125d969ef2d0cc393a34da9518cdec1df5f089298adc670da4866ac9c222b4"
+      },
+      {
+        "minute": 539,
+        "author": "e0c1419938e7f3801638c86ae7ef2b79678154e4dad6c9260933635b5807dfe0",
+        "observer": "e0c1419938e7f3801638c86ae7ef2b79678154e4dad6c9260933635b5807dfe0"
+      },
+      {
+        "minute": 540,
+        "author": "cd435de11ed92d84c42921b119cbcd5fa41ab5543ccb637000de153e7084c5db",
+        "observer": "4cf08670e830fd87a168f330821cef860621697802f87a94d8e94b29fd807043"
+      },
+      {
+        "minute": 541,
+        "author": "fd0349517c17c4f70e495b32b3efea52a4d7d572de3aa3d26d4983da5f8fb096",
+        "observer": "1aa6d9bd591135ee2a004c861ecb4e030eb5d94822b1bb731c846335a375ae0b"
+      },
+      {
+        "minute": 542,
+        "author": "de5b89052e5f642fdd75666d2e51aea84e3b07c38e2cf56c40839aaded78dc98",
+        "observer": "8be5858e8a6e85328c8847361846c58ccea19b882cf43c29df976b3d5b4a1326"
+      },
+      {
+        "minute": 543,
+        "author": "001a232506af207377140e999d31cc81dceb6412236783b08d7e478e9864ab92",
+        "observer": "a6a746ceb6ebb4fcea46b0934a8c50b23ad7f51cc247f78c7ca0c35f021ca24e"
+      },
+      {
+        "minute": 544,
+        "author": "8a886f2a6b878f962b9f8c2f9b9b1a56eca73a4bbf8ea52334c5857471a76910",
+        "observer": "5ac041d214490e23e47e14759d686ade08afcce9193c7c40b3ae4cc37195783f"
+      },
+      {
+        "minute": 545,
+        "author": "f13ff0a83d209d0ffaa20d1f4180cfd5be7060e6f0641334bcf8a2e31c7d4875",
+        "observer": "f7bba174936183f43b8cc2a51a9419b86246f9f80f3d6eaadf14b0f5b2f44c60"
+      },
+      {
+        "minute": 546,
+        "author": "a10fe6cde345782d5478ab8c013373cd26d63737a16f96ecb342cbcb9344290b",
+        "observer": "9ffa64ddc7ee4f93399e44094eb9c2c71a711d068e86e104d0e5bd71fcdca409"
+      },
+      {
+        "minute": 547,
+        "author": "32111d58e12b59eff7a3f11c19c19f76d12314c7c5e87ac5302d2d29f6c5127c",
+        "observer": "9beb40809a4bb120804f0ddedce70c1aa7a9509106c6dec36bd7338b9e253fdf"
+      },
+      {
+        "minute": 548,
+        "author": "880e80742b035f655b213c05d7932b90aa1193f4ccd3b6fd7b1e03620772f672",
+        "observer": "6d48cc69c9bc0e8b168e76f295ca66a365eb1938a2fd26775ea3c999e3a6fc6c"
+      },
+      {
+        "minute": 549,
+        "author": "a19ee5aaa99aa082f5133a56bf8444fd80c71368f26f3175da3facbbb57a88a3",
+        "observer": "00ea0f55c3f1990d943c56e892f8959231eb2362e9c5169747ae6103c0ada17a"
+      },
+      {
+        "minute": 550,
+        "author": "bedcb0c0828bc707633d76e757f74ba66d5f38d88f04e757f808086b9fb91c3a",
+        "observer": "14ec200d23eefcdde1668258229cec2bd8d86575b72dc05c0336cff1ca6d7d42"
+      },
+      {
+        "minute": 551,
+        "author": "8c45d37ad290e7c4510b9fa16ea3691f4d0f32dc700e471dc7d53fe67f735bfe",
+        "observer": "1ed095596631eaa73cb4b7f39b266a3b701d250b64ca289b150b419046f26b1d"
+      },
+      {
+        "minute": 552,
+        "author": "a877f77ce579e0bf7c8550f0ada56cefefc422210182b55a90e99a17396c4d4c",
+        "observer": "dcd7797bb220c9b8be5c86ee59f0258272de1d232cfed7cb5ffc8a2f53816f4a"
+      },
+      {
+        "minute": 553,
+        "author": "6cf53a2e67def2beb04b68bd72d3caa878cb904c09a0de5434d3277f0fcf8d83",
+        "observer": "a33228fd7d9287d18f0f391c2e4a917c24efeb661a013d7adebfa7b0bcf10f5e"
+      },
+      {
+        "minute": 554,
+        "author": "7c1245114c712c5a0a62c4f3babef76cfaadf3a36d5f182f57c132c3321e83fd",
+        "observer": "05337f1dd01a32664e07f8c44ee694e1738ebe7650619eda490df7f04ed53a7a"
+      },
+      {
+        "minute": 555,
+        "author": "137cbb757aabcb1a50a9109b2cbc8022b925f915d05ed2aadd3ceac701ba7a5f",
+        "observer": "7d3b912dd6eb632d9f19005b6a7862d8fe1102805692f1218734f9c6d1934e21"
+      },
+      {
+        "minute": 556,
+        "author": "4804c54d125e8b4a4bd9cf7736f89e6e4f2171e75c0f6540c49c495335049c20",
+        "observer": "bedecb44eeb255abee3557505c63104b4df3ebf0e93a819d50318728b8dd614c"
+      },
+      {
+        "minute": 557,
+        "author": "9378997b20e43127a34907513b720c2d3e3fa086fc1c0c9ab87fbf73a247d514",
+        "observer": "7a83cd45e500aa52b3847793bd42106c757d197526792b87045a7507b061f8aa"
+      },
+      {
+        "minute": 558,
+        "author": "8c5f32aa564333a330ca9469d3dd302511c21c716a884c837415de3af20e1049",
+        "observer": "13e65ac6fa5a842c867e4b0eb8cf05f0e4d22a8fcd25d1e69cd3f29777b2d7e6"
+      },
+      {
+        "minute": 559,
+        "author": "6e5ff2bd2635ff48acf857f277ed97f856662e92bd778c7c6e43cfa33fa888b8",
+        "observer": "1a0bebdf11288b99d280703faaac4fc65c1954913fe59c1346cf6695fbcc610e"
+      },
+      {
+        "minute": 560,
+        "author": "c38a7929047e4a7f9b78ec8cdf9ee026a7d212aad85bddc52326884d1aa682a2",
+        "observer": "13f3b9de23d6ba99a3e88a0d29b3672ff93b1925634295d48629ab691a41e301"
+      },
+      {
+        "minute": 561,
+        "author": "1559b54f780060cf89a9c34a8524afd3b6879185ba640b64f699807ab66092a1",
+        "observer": "7efbf9c729d4261d8b19a5583be18064af13c9744694c775f532bde9ef156710"
+      },
+      {
+        "minute": 562,
+        "author": "38891e9a239a43c5af4b00fc297ecb69ad0cd246c1a2e6963244bceadf3c1ff1",
+        "observer": "c4f4edb7329c526b84f74c52c8ef6d0e8294087e3c456973e601979eb34b3a6a"
+      },
+      {
+        "minute": 563,
+        "author": "a817e774e6f3b6896453416be7b63f1059e6f42768fefd6e34b2c08c8a9e9081",
+        "observer": "fa28b5a9c51aa78455a2fcf67ce1c4691656c748867aebbbae8c3964df996184"
+      },
+      {
+        "minute": 564,
+        "author": "dbf14a2e7cdc425be1e7f4b197166bec061934351ff65bfe439dfdd78323787b",
+        "observer": "006e76102c26ccb7195a1b8b60cc08224ed366278c7a0ff9642e916219a436cd"
+      },
+      {
+        "minute": 565,
+        "author": "3198f11944982d6d4dfbebba0e82289ce1bf02ab9233946bc7f79f61d0309e36",
+        "observer": "15f27a5fc036f8fc3bcebe65ac0b8f4be60d8eeead43ff29e22a41d1b82892b5"
+      },
+      {
+        "minute": 566,
+        "author": "5c0bc249aa05fa004e23a09955d11fba50d6be7145dc9907ef64ccdd61170b9d",
+        "observer": "b025d42cd296fbab545794892f0a9ec7e715845ee4f117e4c0e5d6eb477f74fa"
+      },
+      {
+        "minute": 567,
+        "author": "f77b7e5c3382cc57ae98f67f9a812963b6c12bcd8ed51e4ebd87419a2bd3c04f",
+        "observer": "d3ef5bf1e6eaf6f74e31aa7b51e62dad36040297c28ac9fd8c108cc6380eb0a5"
+      },
+      {
+        "minute": 568,
+        "author": "620434bbdbeea7c15645489338f2e87ed7d3e36d0faf186710cea07601878db4",
+        "observer": "3c167075b4133916eea1ef7f0ed39d18ad11a4fb39782062b8bf2407e9cade9f"
+      },
+      {
+        "minute": 569,
+        "author": "38016d91509e81f18c0fc0e14e6b55d94976a4509476ed9ee7a3a213609798c9",
+        "observer": "0edff6b712abe4722ed137ccf5c2a23be0c7b7365bc6c260bdbb21ac647b9562"
+      },
+      {
+        "minute": 570,
+        "author": "362a837c1131bbd40aec622d4e45ebce996e0972e75b2a312b4e3587a14e8f0f",
+        "observer": "b994ebee30fd310813c7511a5aa10ad00613ad55de48a254e859211710f61b10"
+      },
+      {
+        "minute": 571,
+        "author": "b970513b50e6b2d99cf17b2aa145419e7263cb205838bbb368689dce475cf0ac",
+        "observer": "c2d2ac52e44bc96bc5fdc027f6936882186f1012f56e3e98fde5432dd477167d"
+      },
+      {
+        "minute": 572,
+        "author": "37b85c0d51bbf208e137355687fcf58db828fa63ed97a0c2cf18da6d3f1198bd",
+        "observer": "d2b1af98ef69a082805ce678e6e9c57050e2825d1a407ec91796aa2fcca568cc"
+      },
+      {
+        "minute": 573,
+        "author": "2c76150e96eb2a01608d2e33a1161ca7cf2dc68ea44af5bd76feaa1ea60fe2b2",
+        "observer": "06ed544068c75406ea6337777937d2880af15bb8ae887fce81251b699ef387cd"
+      },
+      {
+        "minute": 574,
+        "author": "06e43aa03ad6eecd192050655e3709b2c0a98fa7dae250d64a5bef4a10ac8923",
+        "observer": "04fca115b6e03ac974c05e62fdf391dcb3bcfd3f549a743e7c9af5e9a033e669"
+      },
+      {
+        "minute": 575,
+        "author": "42025c661aafb37ee1b2b81584f019a4f964edb38fb7500511d71c1a64099efe",
+        "observer": "d3b336826f219d672c642a310ac264a113af25fd3651778a29c55c23fa3c31b4"
+      },
+      {
+        "minute": 576,
+        "author": "0d50404b632e5a7b0044ea1b24c55f004664bc42a68d602a46ed5cbbc341b5f0",
+        "observer": "6237b0fcb07883f6ce6fa38b0a903442506b026ea6b0107e3ee46b6cc9079c1d"
+      },
+      {
+        "minute": 577,
+        "author": "74a8ff5514c40519a56aebd94fc151d9d01a402af8fa18df70c6342960a81da0",
+        "observer": "7d8518ee0d6b8c794dca34dbfaf0e462c09875a4b93ed399a0a1caa37880c755"
+      },
+      {
+        "minute": 578,
+        "author": "0016305dde25cc641346beaa99b35a6b0951a2ac18c4d9157f89694a7150ac4b",
+        "observer": "a92ff53ce2ecaca5e0fccd3605c3c069cdd130a22a1ab0bb3eed5e09f08a26e3"
+      },
+      {
+        "minute": 579,
+        "author": "bc0c34908242130787124fc0c5f90b9f30def5ae8989d605ce49f51135a92fa8",
+        "observer": "80675f4e950cd7ca037b997632e20853858e91fc813b092ad48d139f03b49e7f"
+      },
+      {
+        "minute": 580,
+        "author": "b82d1bad398c9abee2df3e4701c151f1eef5905e0677a01f23a183196f810b47",
+        "observer": "82e88926e63cb557e7f582566a6d2aef8e2ab2c60f234f71564d99509411d89e"
+      }
+    ],
+    "samples": [
+      {
+        "minute": 481,
+        "nodes": 768,
+        "visited": 9434
+      },
+      {
+        "minute": 482,
+        "nodes": 559,
+        "visited": 9480
+      },
+      {
+        "minute": 483,
+        "nodes": 524,
+        "visited": 9503
+      },
+      {
+        "minute": 484,
+        "nodes": 509,
+        "visited": 9521
+      },
+      {
+        "minute": 485,
+        "nodes": 525,
+        "visited": 9555
+      },
+      {
+        "minute": 486,
+        "nodes": 475,
+        "visited": 9563
+      },
+      {
+        "minute": 487,
+        "nodes": 472,
+        "visited": 9578
+      },
+      {
+        "minute": 488,
+        "nodes": 449,
+        "visited": 9580
+      },
+      {
+        "minute": 489,
+        "nodes": 474,
+        "visited": 9595
+      },
+      {
+        "minute": 490,
+        "nodes": 462,
+        "visited": 9596
+      },
+      {
+        "minute": 491,
+        "nodes": 474,
+        "visited": 9614
+      },
+      {
+        "minute": 492,
+        "nodes": 470,
+        "visited": 9620
+      },
+      {
+        "minute": 493,
+        "nodes": 532,
+        "visited": 9652
+      },
+      {
+        "minute": 494,
+        "nodes": 494,
+        "visited": 9641
+      },
+      {
+        "minute": 495,
+        "nodes": 554,
+        "visited": 9690
+      },
+      {
+        "minute": 496,
+        "nodes": 580,
+        "visited": 9742
+      },
+      {
+        "minute": 497,
+        "nodes": 560,
+        "visited": 9753
+      },
+      {
+        "minute": 498,
+        "nodes": 611,
+        "visited": 9786
+      },
+      {
+        "minute": 499,
+        "nodes": 645,
+        "visited": 9851
+      },
+      {
+        "minute": 500,
+        "nodes": 589,
+        "visited": 9868
+      },
+      {
+        "minute": 501,
+        "nodes": 617,
+        "visited": 9915
+      },
+      {
+        "minute": 502,
+        "nodes": 575,
+        "visited": 9932
+      },
+      {
+        "minute": 503,
+        "nodes": 544,
+        "visited": 9932
+      },
+      {
+        "minute": 504,
+        "nodes": 547,
+        "visited": 9931
+      },
+      {
+        "minute": 505,
+        "nodes": 558,
+        "visited": 9940
+      },
+      {
+        "minute": 506,
+        "nodes": 555,
+        "visited": 9954
+      },
+      {
+        "minute": 507,
+        "nodes": 554,
+        "visited": 9971
+      },
+      {
+        "minute": 508,
+        "nodes": 552,
+        "visited": 9987
+      },
+      {
+        "minute": 509,
+        "nodes": 529,
+        "visited": 9998
+      },
+      {
+        "minute": 510,
+        "nodes": 623,
+        "visited": 10076
+      },
+      {
+        "minute": 511,
+        "nodes": 580,
+        "visited": 10104
+      },
+      {
+        "minute": 512,
+        "nodes": 506,
+        "visited": 10103
+      },
+      {
+        "minute": 513,
+        "nodes": 591,
+        "visited": 10198
+      },
+      {
+        "minute": 514,
+        "nodes": 516,
+        "visited": 10197
+      },
+      {
+        "minute": 515,
+        "nodes": 536,
+        "visited": 10206
+      },
+      {
+        "minute": 516,
+        "nodes": 527,
+        "visited": 10231
+      },
+      {
+        "minute": 517,
+        "nodes": 499,
+        "visited": 10249
+      },
+      {
+        "minute": 518,
+        "nodes": 493,
+        "visited": 10243
+      },
+      {
+        "minute": 519,
+        "nodes": 580,
+        "visited": 10317
+      },
+      {
+        "minute": 520,
+        "nodes": 562,
+        "visited": 10353
+      },
+      {
+        "minute": 521,
+        "nodes": 561,
+        "visited": 10404
+      },
+      {
+        "minute": 522,
+        "nodes": 532,
+        "visited": 10426
+      },
+      {
+        "minute": 523,
+        "nodes": 502,
+        "visited": 10423
+      },
+      {
+        "minute": 524,
+        "nodes": 527,
+        "visited": 10436
+      },
+      {
+        "minute": 525,
+        "nodes": 509,
+        "visited": 10435
+      },
+      {
+        "minute": 526,
+        "nodes": 551,
+        "visited": 10463
+      },
+      {
+        "minute": 527,
+        "nodes": 525,
+        "visited": 10450
+      },
+      {
+        "minute": 528,
+        "nodes": 502,
+        "visited": 10426
+      },
+      {
+        "minute": 529,
+        "nodes": 490,
+        "visited": 10431
+      },
+      {
+        "minute": 530,
+        "nodes": 522,
+        "visited": 10429
+      },
+      {
+        "minute": 531,
+        "nodes": 492,
+        "visited": 10419
+      },
+      {
+        "minute": 532,
+        "nodes": 513,
+        "visited": 10417
+      },
+      {
+        "minute": 533,
+        "nodes": 572,
+        "visited": 10470
+      },
+      {
+        "minute": 534,
+        "nodes": 488,
+        "visited": 10469
+      },
+      {
+        "minute": 535,
+        "nodes": 590,
+        "visited": 10477
+      },
+      {
+        "minute": 536,
+        "nodes": 501,
+        "visited": 10472
+      },
+      {
+        "minute": 537,
+        "nodes": 491,
+        "visited": 10471
+      },
+      {
+        "minute": 538,
+        "nodes": 526,
+        "visited": 10485
+      },
+      {
+        "minute": 539,
+        "nodes": 515,
+        "visited": 10481
+      },
+      {
+        "minute": 540,
+        "nodes": 703,
+        "visited": 10571
+      },
+      {
+        "minute": 541,
+        "nodes": 647,
+        "visited": 10642
+      },
+      {
+        "minute": 542,
+        "nodes": 1243,
+        "visited": 10799
+      },
+      {
+        "minute": 543,
+        "nodes": 622,
+        "visited": 10757
+      },
+      {
+        "minute": 544,
+        "nodes": 595,
+        "visited": 10745
+      },
+      {
+        "minute": 545,
+        "nodes": 612,
+        "visited": 10791
+      },
+      {
+        "minute": 546,
+        "nodes": 536,
+        "visited": 10765
+      },
+      {
+        "minute": 547,
+        "nodes": 561,
+        "visited": 10764
+      },
+      {
+        "minute": 548,
+        "nodes": 529,
+        "visited": 10742
+      },
+      {
+        "minute": 549,
+        "nodes": 544,
+        "visited": 10739
+      },
+      {
+        "minute": 550,
+        "nodes": 573,
+        "visited": 10778
+      },
+      {
+        "minute": 551,
+        "nodes": 1487,
+        "visited": 11023
+      },
+      {
+        "minute": 552,
+        "nodes": 504,
+        "visited": 11026
+      },
+      {
+        "minute": 553,
+        "nodes": 500,
+        "visited": 11032
+      },
+      {
+        "minute": 554,
+        "nodes": 494,
+        "visited": 11031
+      },
+      {
+        "minute": 555,
+        "nodes": 517,
+        "visited": 10971
+      },
+      {
+        "minute": 556,
+        "nodes": 540,
+        "visited": 10985
+      },
+      {
+        "minute": 557,
+        "nodes": 524,
+        "visited": 11008
+      },
+      {
+        "minute": 558,
+        "nodes": 505,
+        "visited": 11026
+      },
+      {
+        "minute": 559,
+        "nodes": 504,
+        "visited": 11023
+      },
+      {
+        "minute": 560,
+        "nodes": 485,
+        "visited": 11028
+      },
+      {
+        "minute": 561,
+        "nodes": 486,
+        "visited": 11033
+      },
+      {
+        "minute": 562,
+        "nodes": 462,
+        "visited": 11034
+      },
+      {
+        "minute": 563,
+        "nodes": 471,
+        "visited": 11037
+      },
+      {
+        "minute": 564,
+        "nodes": 462,
+        "visited": 11038
+      },
+      {
+        "minute": 565,
+        "nodes": 484,
+        "visited": 11054
+      },
+      {
+        "minute": 566,
+        "nodes": 486,
+        "visited": 11062
+      },
+      {
+        "minute": 567,
+        "nodes": 483,
+        "visited": 11069
+      },
+      {
+        "minute": 568,
+        "nodes": 469,
+        "visited": 11054
+      },
+      {
+        "minute": 569,
+        "nodes": 457,
+        "visited": 11052
+      },
+      {
+        "minute": 570,
+        "nodes": 481,
+        "visited": 11054
+      },
+      {
+        "minute": 571,
+        "nodes": 487,
+        "visited": 11035
+      },
+      {
+        "minute": 572,
+        "nodes": 483,
+        "visited": 11034
+      },
+      {
+        "minute": 573,
+        "nodes": 483,
+        "visited": 11032
+      },
+      {
+        "minute": 574,
+        "nodes": 475,
+        "visited": 11039
+      },
+      {
+        "minute": 575,
+        "nodes": 475,
+        "visited": 11036
+      },
+      {
+        "minute": 576,
+        "nodes": 476,
+        "visited": 11035
+      },
+      {
+        "minute": 577,
+        "nodes": 473,
+        "visited": 11035
+      },
+      {
+        "minute": 578,
+        "nodes": 485,
+        "visited": 11047
+      },
+      {
+        "minute": 579,
+        "nodes": 490,
+        "visited": 11058
+      },
+      {
+        "minute": 580,
+        "nodes": 547,
+        "visited": 11113
+      }
+    ]
+  },
+  {
+    "label": "proxy",
+    "population": 32,
+    "minutes": 100,
+    "totalUpdate": 3854.1053330000123,
+    "totalEncode": 1688.574906000018,
+    "totalMs": 5542.68023900003,
+    "visited": 86595,
+    "sets": 306100,
+    "reads": 15474279,
+    "hashes": [
+      {
+        "minute": 481,
+        "author": "4de4d263fe951d5f0674dbda42a4f45c66a6d2aa86d8beb66a5b383196b0ba66",
+        "observer": "07ed266bbc9c63acd9e4f34be9319e3ade66fa2df4e7f878473d08990666f0cd"
+      },
+      {
+        "minute": 482,
+        "author": "a83d942397879480455a9bb4cb515e8a897afe6d6e7b745996e4f12dc9fab734",
+        "observer": "d68da2acd020429d7cc0eeb34c6449f67560dc6752a686c1768130b6508b90ec"
+      },
+      {
+        "minute": 483,
+        "author": "6e41c3a81d6bcb002be19e1db77ee1b14e41e73bc458b5e5a63a7fb3d7fd79aa",
+        "observer": "368787aafa8ab733e19d30807625f70346bdd53b58d67c8b45775ccc9af64c0f"
+      },
+      {
+        "minute": 484,
+        "author": "b5fca09cb17d26ff8f2e54a57a3ac490bd11f5e760a3769633516eb80de50ae6",
+        "observer": "fde661aee0d92a6cd23873a0965087814c539e0c95e7f30b94b07a06805b5e1c"
+      },
+      {
+        "minute": 485,
+        "author": "2c51cab79f2a69e5e7b4d2fd8471e6e570cbc7bad0cc58746b7b3785fc263671",
+        "observer": "ce6a150a7a497b3848952f1c9da3cdf0ccaa5bbb505a818bb6d3f438809b213b"
+      },
+      {
+        "minute": 486,
+        "author": "3023495575ac396dd16a5003ecd10e24788a758c60ca89811d55dd24be203aab",
+        "observer": "e44cc4cdf1d28ac15b552464be23458bfb0e1e55ee82fd2d5d49bd8f0da0143b"
+      },
+      {
+        "minute": 487,
+        "author": "5f2c3dce41d254dba75123eb2058de04dd943357be3572a5c5bb6bdeb9ed3eba",
+        "observer": "29cf7637172f290c1f98da8f3151a96d7ef552ab1d5bf7611e5815ca609a71fd"
+      },
+      {
+        "minute": 488,
+        "author": "d63eddd68b7825645aaec67f0d7783c2c2183ce6ab802237f2915fba3a730217",
+        "observer": "3cecdc0e1ac22d5d77f324ac0b509d47eeef49520ec19b34cd4185c40df02f8d"
+      },
+      {
+        "minute": 489,
+        "author": "ffc1e72455de1238b4c09e4883eda1ab4ff19879f8a0a9d3f7c67eab54413797",
+        "observer": "1910130a682675c8dd9a8e2181ea496f7d49f23a7d27c69e10d90bf3de440460"
+      },
+      {
+        "minute": 490,
+        "author": "448079abb4c29d8b2d9ca45de924e78fc1bd7347878a9ac952c43caadb9d6b4c",
+        "observer": "7d128b7c97510fc66b5cd9aa6aa084f213736421a8a4f8d08a0c8fd1da51ef1f"
+      },
+      {
+        "minute": 491,
+        "author": "adfc4fc73a1223121f9f8c924138ef77c0ade695db4361ec4f2a3c8f378030ac",
+        "observer": "adfc4fc73a1223121f9f8c924138ef77c0ade695db4361ec4f2a3c8f378030ac"
+      },
+      {
+        "minute": 492,
+        "author": "9ddd84c3937488c99c5fc94fe1a10fd81a24ecd236aaa96f580f4d35aaac4619",
+        "observer": "af7637c48ebe73b1e44a272313a4f2879d58fbae4230581bfc636d63ae0e0c27"
+      },
+      {
+        "minute": 493,
+        "author": "69538c923a75ff2817b3edce69f2c5a82cfdf10c6f8092f55a9420aab972ee85",
+        "observer": "c84bcfffa80ce9dd41d09191530af68e8b4087450a9438cf5c41440a7a063209"
+      },
+      {
+        "minute": 494,
+        "author": "bdae61b1227d0e7668c841ea517b1fda991bf067504719ec2bf48157c9b7f33d",
+        "observer": "f8fbbab17ad58d05e7054099d5cfc191df7b66ffc166e4a33cb2b0c07799cda6"
+      },
+      {
+        "minute": 495,
+        "author": "36cfdf695152ca2ec5f5933cc4bc8fc58285e3a818b31e08b1db90ac43dbc3c9",
+        "observer": "788dc64ce25083fcc9d88d8f723cf04e3fbdf70b6ce841995b109bc18cda72bf"
+      },
+      {
+        "minute": 496,
+        "author": "7a8350d9a9cf419663db676f5c5ab38eec24972239ae0b826eb5213aed3d130b",
+        "observer": "215d1b949cd85069dc16303e67f840c279235824041e9fb238a4942d18c5a7f1"
+      },
+      {
+        "minute": 497,
+        "author": "4d774c5285c6dc6acedf7e2e48a83ee5f7ece7de51fbabb62b277dc61288dc94",
+        "observer": "dc470ed192ac2ee4c00803bab49cdd25dc3b614017e31b52c0c176a4666c39fa"
+      },
+      {
+        "minute": 498,
+        "author": "6d548adf22d333cb0ac6b79787c3c12c28402ffc6d81a187729bc82229a925cd",
+        "observer": "73f1fddc291fefa94e99d2628f23bb4701fba7164a40506816d72f5a3272fece"
+      },
+      {
+        "minute": 499,
+        "author": "e7e4e1b4294c8b4700b6923f7f8edb12a4f0a1886a99e80016ae71a84be22abe",
+        "observer": "81c4133afa7bbaf22eba7576c7074d2ca192cfce2e96653fccbc31179fa2e63e"
+      },
+      {
+        "minute": 500,
+        "author": "44297b3fa0fec919620ce1f075f69d49d578d1423a19eae98913ce5d34a490ad",
+        "observer": "0f2d45941e0e4b9d17c95eedcc32ee7bd8e6d0e477d4ee13573e257ba214a99b"
+      },
+      {
+        "minute": 501,
+        "author": "ac2e007c549954a0c46b91b4449e1c15f536d1441ce66f8b0a6ae914ebd2abe5",
+        "observer": "e48187d9c5064c238478300b9d080f73bffee1fca1f133e45ebaaec2a0f25f90"
+      },
+      {
+        "minute": 502,
+        "author": "73366d99ca4a13a625098c97d863ad086750390522c1cb86c91a39f2d6b3256f",
+        "observer": "6080fea4d7b92b2bc8c005b3b55c4a6ba2f1f5095d2bf6d6ee0d96b8d6c1c84c"
+      },
+      {
+        "minute": 503,
+        "author": "7e6bb35e9f6e39243430afb76920abb4366b28ae77f30b6ac7a6e5f39dc7ae03",
+        "observer": "7e6bb35e9f6e39243430afb76920abb4366b28ae77f30b6ac7a6e5f39dc7ae03"
+      },
+      {
+        "minute": 504,
+        "author": "62e7b3c6ab03d6b1248bbd14d375bc3df65aeae7c0ad1c753c399b3ded74ef5d",
+        "observer": "6aaeb0fa8c1d677d00f387928672687d47eb81fe4d48ebdd203b4f4fcda1781b"
+      },
+      {
+        "minute": 505,
+        "author": "c83591c1f1e3b18bdaf2fd88365d8e465424fc1db4718a9c003989a8ad34a5f6",
+        "observer": "84afe5bcf6c22677b0b00969e7fc6693bb637f48c1c8c7f80ecc97ecdd319ed2"
+      },
+      {
+        "minute": 506,
+        "author": "bc5d957529ea67ba96902db039a28773e5772ee943d449a8b8452ce95e33c9ec",
+        "observer": "56ebdc565d890a9890930cdbef9f9fcdd9ab1346a00096250113beee2851e9b5"
+      },
+      {
+        "minute": 507,
+        "author": "aeb6e37f9c0676f55a0011c68fb373d4a45fabeaee9a68767698c4f0965d560b",
+        "observer": "6421ec7fcace5785e0d92339321d2f50a879cb3faf0f22d1ff1a498ac30a0fb1"
+      },
+      {
+        "minute": 508,
+        "author": "a15b897c199418156a95d21c0a871189fbdf4167359523f14b95bdc3b6dac344",
+        "observer": "24aaf2150631ac3dbdb269e5ce24798e2eea41e8d8f4de6f4df3c10892600b78"
+      },
+      {
+        "minute": 509,
+        "author": "059a706dcbcde4913c0d16797171f9f6f9b8031257e7d87a169519d54c83aa6e",
+        "observer": "3ddda9568cce3627c1f588298d3541c52bfec1d6e36647332b30d87cfcdf8433"
+      },
+      {
+        "minute": 510,
+        "author": "119bd104ea485ded14de92f7b6e0217607d826fc93a62e0f54a7ea7c89b412b4",
+        "observer": "171d5450a1dce9edba7b4751daf99672374aa4d49c12604513f4c1087cf509cb"
+      },
+      {
+        "minute": 511,
+        "author": "26f98a84d75f55875e4b1d8facfb2455b59ae045d631f452a87cada3ebdd6448",
+        "observer": "26f98a84d75f55875e4b1d8facfb2455b59ae045d631f452a87cada3ebdd6448"
+      },
+      {
+        "minute": 512,
+        "author": "f9a87875078c180c795a06fd75410bedcc823af2c68084d13c773681d205607b",
+        "observer": "f9a87875078c180c795a06fd75410bedcc823af2c68084d13c773681d205607b"
+      },
+      {
+        "minute": 513,
+        "author": "52725274c5649cfc32b25b9938bde39b4aa57e07f841cdd35b70c3345b20a8ef",
+        "observer": "52725274c5649cfc32b25b9938bde39b4aa57e07f841cdd35b70c3345b20a8ef"
+      },
+      {
+        "minute": 514,
+        "author": "3601f1f9d713660bf50817dae8c7b42cd90c46c21cb6b5fc78a639ff4065b1c5",
+        "observer": "3601f1f9d713660bf50817dae8c7b42cd90c46c21cb6b5fc78a639ff4065b1c5"
+      },
+      {
+        "minute": 515,
+        "author": "1b0516a0328d616070b76f01c12c5760bd41586b2b5bf65437e35e283b7f9af5",
+        "observer": "1b0516a0328d616070b76f01c12c5760bd41586b2b5bf65437e35e283b7f9af5"
+      },
+      {
+        "minute": 516,
+        "author": "f161e43f216227c8ec1762a510c999e22cca3119d00bc0cc13e9c818e066318b",
+        "observer": "f161e43f216227c8ec1762a510c999e22cca3119d00bc0cc13e9c818e066318b"
+      },
+      {
+        "minute": 517,
+        "author": "6797a5d27c7e9d3b9aaf121fcdff5cfee53b575aef52bdb8b9faba5dd1eaf5ae",
+        "observer": "6797a5d27c7e9d3b9aaf121fcdff5cfee53b575aef52bdb8b9faba5dd1eaf5ae"
+      },
+      {
+        "minute": 518,
+        "author": "3391d0fd7d9f29bbbceca9da1fe7bf3dbdd0c7e8751d986b89889f717e5b8858",
+        "observer": "fc831f0c5ac62c6e536ab9bb59303a5862ab82a3009e2f0d78db94de234ede25"
+      },
+      {
+        "minute": 519,
+        "author": "14b87aab0525516f6189ce82009e426b9c453846d0a6866975cb4abac4b06656",
+        "observer": "14b87aab0525516f6189ce82009e426b9c453846d0a6866975cb4abac4b06656"
+      },
+      {
+        "minute": 520,
+        "author": "88e790bb17599309d00fc2daa25df9733735f489c8f3c809ccb4a71db663e248",
+        "observer": "73ce54e8206d5cfdca6542ca3582dda0e8ab6eac51c04b23784af9fe49a9c239"
+      },
+      {
+        "minute": 521,
+        "author": "47c5316287914308cb6d05c6d4f83a125e5da707f83f68235a7f62197b12def4",
+        "observer": "e583ecff1e75e67b7e617c5ad64f25951f8a65b8fb973b63b18842ae4c83b110"
+      },
+      {
+        "minute": 522,
+        "author": "125e9a1bfbe3f9fc477d05ca038d53fb48d2d14dcdff5d7095139774055c3c55",
+        "observer": "73d68af2e7ed81d879be5c0f3c70f91552ec1ec68dcf5062b43c5de20ad7fd1a"
+      },
+      {
+        "minute": 523,
+        "author": "00828b683b1c4aa3ff7883e9e3ccca4be746586d7286c077836019e2d945f78a",
+        "observer": "64d970d917c144f7f55863e2e69be2c21eac5c2b7fc712abbd5e820211cf311f"
+      },
+      {
+        "minute": 524,
+        "author": "52b88de602202b49eb0ed91a0d95412442bc8ae3365205b58282db4ef891d1d8",
+        "observer": "f1655ae4987158e8fa1b4f858b4a4119a78feb9289e728fb2349a07b6590cb48"
+      },
+      {
+        "minute": 525,
+        "author": "4e22c8a6272d6038185382d3fd9608e2a94c5db6e1f4ccaa5d5a02bc959bed3a",
+        "observer": "ec861a8853ebd04fcbc357ac5eb1f4d8b18aadc400af017a773f18b3badf5c7e"
+      },
+      {
+        "minute": 526,
+        "author": "3059f8a674c35eb09a39eb0fc68a679bb25b5dc2f1090c059ca3e555a4e1ac32",
+        "observer": "41878e0ded9a2cbd19750abe9f1f79107da32195f1ea80953dad136fa3709652"
+      },
+      {
+        "minute": 527,
+        "author": "d609b1564ec9e873966e0b27a6576f0f64789566c7c3a0d5e50daf3d08571585",
+        "observer": "d609b1564ec9e873966e0b27a6576f0f64789566c7c3a0d5e50daf3d08571585"
+      },
+      {
+        "minute": 528,
+        "author": "b0ccb0b495cf8c6197bc93073b28f3f0a2448b6dff9d1e3d3d2be0d9aa57594c",
+        "observer": "b0ccb0b495cf8c6197bc93073b28f3f0a2448b6dff9d1e3d3d2be0d9aa57594c"
+      },
+      {
+        "minute": 529,
+        "author": "27aff9294bdc438fb95ef4a31e16486d36cf537f7fca604c36ba177d3ace90d5",
+        "observer": "27aff9294bdc438fb95ef4a31e16486d36cf537f7fca604c36ba177d3ace90d5"
+      },
+      {
+        "minute": 530,
+        "author": "4ecbc7965bed178d6b58af3ed4d99b54b1d7a7859e4a186970612f2f20447817",
+        "observer": "0d91df507685d11f14b856e87ed6f67e358b22fb87e55463ace51d77db7ace9d"
+      },
+      {
+        "minute": 531,
+        "author": "585cf5b126bf5753d04ecacf9bb79e951ec1048bdbe1ee24c3d08339026bc5d1",
+        "observer": "11ae164c2257a9d82af98f36fd8950375ed0477591c47e4e18f26a344b5f1ab6"
+      },
+      {
+        "minute": 532,
+        "author": "b0485bbd75ec27dd0b3471206eef3402c43de1727e0901c42b600f44e3afac2a",
+        "observer": "f3987732e7c4bc9f3eab9324f8520f2e0babb60d56adb6640c9ef807d4afdb17"
+      },
+      {
+        "minute": 533,
+        "author": "292e2c2ef94e8d1311f3d76666d0bd580ba84dafea6e6d53a8938d96cee6f2b0",
+        "observer": "c41210fc2a2603ded2fc00bda8c0848b1d82e36ce91c7deb4b27842eb5d2c24d"
+      },
+      {
+        "minute": 534,
+        "author": "ab47c3e8530cbe08edaee0ff628e2356c93e21e1ac049259288ce62cbc58d232",
+        "observer": "86fb9c409c327e6cb64d1a6d022b4ccbf229095866b79d97721beb49c77a357a"
+      },
+      {
+        "minute": 535,
+        "author": "e37d45f1fe0fca85164d91543b78c229d33f9dd060c6f8d83e1128c5fbf6cc53",
+        "observer": "e37d45f1fe0fca85164d91543b78c229d33f9dd060c6f8d83e1128c5fbf6cc53"
+      },
+      {
+        "minute": 536,
+        "author": "d9a45fad80f97a686fb573384e415e932d09b92229e6e84333d4affc39b876a9",
+        "observer": "d9a45fad80f97a686fb573384e415e932d09b92229e6e84333d4affc39b876a9"
+      },
+      {
+        "minute": 537,
+        "author": "be45a8717278381dfc488d70f33d985a02d8a6608b064f27b255e7b46db4447a",
+        "observer": "be45a8717278381dfc488d70f33d985a02d8a6608b064f27b255e7b46db4447a"
+      },
+      {
+        "minute": 538,
+        "author": "4d125d969ef2d0cc393a34da9518cdec1df5f089298adc670da4866ac9c222b4",
+        "observer": "4d125d969ef2d0cc393a34da9518cdec1df5f089298adc670da4866ac9c222b4"
+      },
+      {
+        "minute": 539,
+        "author": "e0c1419938e7f3801638c86ae7ef2b79678154e4dad6c9260933635b5807dfe0",
+        "observer": "e0c1419938e7f3801638c86ae7ef2b79678154e4dad6c9260933635b5807dfe0"
+      },
+      {
+        "minute": 540,
+        "author": "cd435de11ed92d84c42921b119cbcd5fa41ab5543ccb637000de153e7084c5db",
+        "observer": "4cf08670e830fd87a168f330821cef860621697802f87a94d8e94b29fd807043"
+      },
+      {
+        "minute": 541,
+        "author": "fd0349517c17c4f70e495b32b3efea52a4d7d572de3aa3d26d4983da5f8fb096",
+        "observer": "1aa6d9bd591135ee2a004c861ecb4e030eb5d94822b1bb731c846335a375ae0b"
+      },
+      {
+        "minute": 542,
+        "author": "cc48e6d28e174d472c69a7967a0cb5587427205cb12ae5d9fd9d18e97b46f824",
+        "observer": "8308d3a61e7dcee6016a19a73e8b0eed58b1fe93443a4465d7b87a90772df523"
+      },
+      {
+        "minute": 543,
+        "author": "793224867a8fb86115acf9cf8535c9c43d1c20161fda66c670829f7770df4a40",
+        "observer": "11a916228863e0678547a9082ef9ffba8c9cc2c87c520d921bc3366009d90970"
+      },
+      {
+        "minute": 544,
+        "author": "46cd2bdab955ce1d87944a4334f7725b08a5acfa6ec950043ccd8b52945ad523",
+        "observer": "9ad057afb51c519d3bec1b0de1621ed07bd504a4453351b99565f8a12d5315ff"
+      },
+      {
+        "minute": 545,
+        "author": "611597c83c149f5d2458056f952717343f55fba44c268bb82d893085aed18a05",
+        "observer": "e581e781b1072cb97c839aa0f08d2cf00cbdae65aa95c6c2c1d3f236a603772c"
+      },
+      {
+        "minute": 546,
+        "author": "677c81a87231489e0b9d5087e49553b048e0b37eaef64ba64a4fd2cd1c6c0e35",
+        "observer": "3d892e46bebaef53d47f09fd8db626710317ef7a40d2e12ddded1ac6be4c38f3"
+      },
+      {
+        "minute": 547,
+        "author": "58aa5e68e37d3b2dc8a1b2793605598a05b2b7e054b91ddb0909d672e585ae5c",
+        "observer": "96d3c52ef6d97c10bf1fb6d91e6a145a4e5452e51880b2b2ad36b5fac03e7374"
+      },
+      {
+        "minute": 548,
+        "author": "31550ad99ad66d534720ab1620339cf25620efb9e35fa4322a80b5c772f5a22b",
+        "observer": "415cd2b33c96ca3934e34108612583cf0a1dcc518291c056351153cabf09b7ab"
+      },
+      {
+        "minute": 549,
+        "author": "cecc5e3b2daa00b1508dd25e5941510adf7db9515f2493f65228216e95f12e69",
+        "observer": "e19661f99c67c23e4beab7c4ec12cd9d29453eeed9d09b3eac3078c179c838e6"
+      },
+      {
+        "minute": 550,
+        "author": "616a94c3d8079fdd1789d0f862b69ed17bff896382509b451e88e84bd81cd5e4",
+        "observer": "f9c40606ffc183de91c6cbbb66dab6bfc61273b859ac8c33b5b717dc7f78ad24"
+      },
+      {
+        "minute": 551,
+        "author": "623fd7ecfacdb209dd99f1fdf1325256d7a73e9e45882b2300e4ee27ca31aed4",
+        "observer": "37e0194e542e1e7a8bf8a8708e0aa1e257288989d31dac32551c85b5d78622f0"
+      },
+      {
+        "minute": 552,
+        "author": "8e8989ff34d49eb91cb3423df2c9cf579fc323784452983327b32ea176af3e9a",
+        "observer": "968c422d65e2b45616009d48ca5b74c100389b6c92f5a96fe3e9ee498f15b3c8"
+      },
+      {
+        "minute": 553,
+        "author": "e3ec015b02730175d8897975ec4e7cfbb0eb1925f7d995b0f32beb86a432e86b",
+        "observer": "d54be752b611c2ece47a91afc03b191318445b31bb4ba8216100ca66236b7b32"
+      },
+      {
+        "minute": 554,
+        "author": "39ded7d749ddba2071908e2573f5d806b242332617a5e9e89c08879f6b58a177",
+        "observer": "a9d24348ffb97508ddafcb63d91541cd54605b488389b7a4aceefe4643aca8ba"
+      },
+      {
+        "minute": 555,
+        "author": "99bf95d7bec2b61d6509993e90e85b2d3dc2895cdbf9fb3a0d162d1f59e0c97c",
+        "observer": "b7a107e771e342ffad2839d94fd877dee9e914820d3ba77df014d9c18130b4b4"
+      },
+      {
+        "minute": 556,
+        "author": "6c94de097d4662c432efaef300003be65125b5a907ad1aeb87cc8330c6393c3c",
+        "observer": "ca80a7684b8585de580cd582099c25296cd28c7187f0500c086208e45c8fe949"
+      },
+      {
+        "minute": 557,
+        "author": "1f8241c97ee99e4391a13997d6e8031275c1acafda51b887df35223abcaad09a",
+        "observer": "83b6faceade9ec7770271b60df419040ddd71c84571baa33b3ce9ffd7e1f695e"
+      },
+      {
+        "minute": 558,
+        "author": "7980eab20e7fa8f4753b8fc6285127359a7b1676f0c298f574ee7e1080c8fd3a",
+        "observer": "ab785b82cf90490ec1e0693e03e1849aad0696aaf5093ebc85d5cc6165d3f2e8"
+      },
+      {
+        "minute": 559,
+        "author": "5dcd7d085b083ffd71b33e264d9dc36596305bad2b3ba32bd724c121c4972f50",
+        "observer": "5309ddf4b3e01291a3f967ae2138b8d4011c4dbd99028f17ffd11f2b099b47e1"
+      },
+      {
+        "minute": 560,
+        "author": "04dfc32205928092b1b39a037ef25b6fe862f1888e87e950274a886c30880328",
+        "observer": "1d6548653b9fc05dd90524520dd291fe0b57306b4fe8f46f66186499d843aab7"
+      },
+      {
+        "minute": 561,
+        "author": "c7ebda8ffc76110f4a562dfdec94dc0c4bdbe953651f4ad51704c701b037d58a",
+        "observer": "8c276adc1272443a7bfdc4227a482a753400fba87b1fb701f2075bf17fc86092"
+      },
+      {
+        "minute": 562,
+        "author": "bc6086f180b262eb589d7d665ff754c47f0b9c211f1b399804c1284156581ada",
+        "observer": "cb8305a618b2efef79ffb011e06d103efba4258af28a68db951e521085b242e3"
+      },
+      {
+        "minute": 563,
+        "author": "7f0cafd9c0c0371d2aee9298cb590d98e7ec96379b80e91a6414682a83cc24e6",
+        "observer": "52061463580929452630eec5b4804e5492d6e337eb0012f1180d13710e127e2c"
+      },
+      {
+        "minute": 564,
+        "author": "ea12ba5d9ec3027f75a3e2b6bc51643f75246383b81662fc28a3da44e63aeb88",
+        "observer": "d952b8d6a2d10598676d027c5afcfb43c20428b731d9015fab33669cc196bc77"
+      },
+      {
+        "minute": 565,
+        "author": "52e533763d223fb35b6136b74bb03dc8324a95054eb4ba8e2d4bb61ac27dbfb5",
+        "observer": "e31b3737d84d16e8ce0a7052ab31857a2e01cfde3b39695da7bdcf8fe8c78f57"
+      },
+      {
+        "minute": 566,
+        "author": "3b9b8f6e6c90e3905da9721ae27a86d9d952f9fe9820352dede9ac681397334a",
+        "observer": "b2b24e2ba3b92037a34a16cfc410b02a63ff41c7478b6b0ae87f11d9e45360b5"
+      },
+      {
+        "minute": 567,
+        "author": "e93191f4e60178d1413b913e357f70b0d123e5f8fa2cb1c0d2489755f1c2b8c9",
+        "observer": "de92d059075422e77f9858be8949c76122795b71da8b28222935e86c83949f99"
+      },
+      {
+        "minute": 568,
+        "author": "d97a3a0f05c223b2aa8744a47ff581e2b2da1654faa8424654860d6c9a4cfa76",
+        "observer": "3c41e159191b8fec888713fa9f987663d82f43f2d7769fab4d88ac8edc12f22d"
+      },
+      {
+        "minute": 569,
+        "author": "b560d10424272542343dabe9534ff16197ac996ba7649d62c917588d8c407cb5",
+        "observer": "c50deb7a5eb87f154841b4e25ef6e3dc2f0b3ffc64dfefa0c8adbe7270ba0c86"
+      },
+      {
+        "minute": 570,
+        "author": "ff24e62e601e0d475631abebbcb8141ed1d2a0df1d5c6c3d03f411b895e31f1c",
+        "observer": "3ed416f2461722dbd985e6c3455c710ddee70a82d659871a727cf7856d8cf3c7"
+      },
+      {
+        "minute": 571,
+        "author": "47db70f6cbc36708d2e5a993c84bd3824a7443e2cf83d60c973187503d8afdd1",
+        "observer": "675d32c3896ea31cf43dabd2477fe51f9a8930a145de59ac6cecb4483dbf14a4"
+      },
+      {
+        "minute": 572,
+        "author": "4979359afc4c752f060ddf2d8fd26aeeffdf7837356659fae29a3249085be2fb",
+        "observer": "27a116ab19d77b9b8be79eb382b01171d20f7a0dfc489d546ded5eb1737b4089"
+      },
+      {
+        "minute": 573,
+        "author": "e5b0ba78a86fbbba1ecadcffe1df17467ecae07ffe64cb3b4042e95db99670a1",
+        "observer": "540afec790d72a208cc3e065f0712411af1ed0bd18a4862c068a2c595725519a"
+      },
+      {
+        "minute": 574,
+        "author": "896dd837bd32d1400a15bf4967ed39068b7898fe59fa2490b52ed9c6ba183753",
+        "observer": "91bb045b7c0fd242ae975b6c3b923b43e5778e0e72d1b7de6ae8237e9d078670"
+      },
+      {
+        "minute": 575,
+        "author": "06613d6f33fc1b98e09f765693673955b21d27b1c2deef935ffece0613a978cb",
+        "observer": "2d28551b937bd4697753ce283136f2f22cd1dfdb65332a5397bde4acde475aff"
+      },
+      {
+        "minute": 576,
+        "author": "842e75e072e707c626eacff52952f2ae7c3620e88bd903b6b10c61948ab27e87",
+        "observer": "ed7cab5ca57d3da9f13b8fa28734f1bb3e90d49dc4a93dac2a867de4cddfc084"
+      },
+      {
+        "minute": 577,
+        "author": "cb77142c19af8dcb08925d852882761a82909d18401eae0d90bad9d950f02181",
+        "observer": "4abc62d7bafdc55e3475a05c7689dc637be5df2fac0642b096d4cffe01ead241"
+      },
+      {
+        "minute": 578,
+        "author": "4088d7d219954cf5e5c214328dde4cd200fe7799dbefec7dbc93b7c03e79c5c8",
+        "observer": "38a0d4273baa684cc7826cc28a3f6455d826b16caf686e2234ac7c400de8a147"
+      },
+      {
+        "minute": 579,
+        "author": "45e3aa4415b0cb41c68affe522935ce126324e2c76f58cbd8b7cc245a148b645",
+        "observer": "6e63de6e7bc5257ef62951e49786fbb3096a1ea83bae4bfd26da44874092e5d2"
+      },
+      {
+        "minute": 580,
+        "author": "53e6de0d62e8a69cc3e3863d5edf3b7674461e36a5d3064bd6ff80208212463a",
+        "observer": "1cdf7ab7e9e171428fa1e4d860b2a08eddb93a0483bedce214e50906fbd7b509"
+      }
+    ],
+    "samples": [
+      {
+        "minute": 481,
+        "nodes": 2653,
+        "visited": 2693,
+        "dirty": 621
+      },
+      {
+        "minute": 482,
+        "nodes": 567,
+        "visited": 605,
+        "dirty": 551
+      },
+      {
+        "minute": 483,
+        "nodes": 539,
+        "visited": 578,
+        "dirty": 543
+      },
+      {
+        "minute": 484,
+        "nodes": 533,
+        "visited": 574,
+        "dirty": 541
+      },
+      {
+        "minute": 485,
+        "nodes": 724,
+        "visited": 764,
+        "dirty": 597
+      },
+      {
+        "minute": 486,
+        "nodes": 517,
+        "visited": 558,
+        "dirty": 545
+      },
+      {
+        "minute": 487,
+        "nodes": 477,
+        "visited": 518,
+        "dirty": 496
+      },
+      {
+        "minute": 488,
+        "nodes": 471,
+        "visited": 513,
+        "dirty": 493
+      },
+      {
+        "minute": 489,
+        "nodes": 546,
+        "visited": 587,
+        "dirty": 529
+      },
+      {
+        "minute": 490,
+        "nodes": 610,
+        "visited": 648,
+        "dirty": 523
+      },
+      {
+        "minute": 491,
+        "nodes": 588,
+        "visited": 624,
+        "dirty": 541
+      },
+      {
+        "minute": 492,
+        "nodes": 499,
+        "visited": 536,
+        "dirty": 507
+      },
+      {
+        "minute": 493,
+        "nodes": 612,
+        "visited": 650,
+        "dirty": 568
+      },
+      {
+        "minute": 494,
+        "nodes": 533,
+        "visited": 571,
+        "dirty": 539
+      },
+      {
+        "minute": 495,
+        "nodes": 562,
+        "visited": 597,
+        "dirty": 540
+      },
+      {
+        "minute": 496,
+        "nodes": 651,
+        "visited": 687,
+        "dirty": 621
+      },
+      {
+        "minute": 497,
+        "nodes": 594,
+        "visited": 630,
+        "dirty": 593
+      },
+      {
+        "minute": 498,
+        "nodes": 660,
+        "visited": 699,
+        "dirty": 636
+      },
+      {
+        "minute": 499,
+        "nodes": 674,
+        "visited": 713,
+        "dirty": 625
+      },
+      {
+        "minute": 500,
+        "nodes": 648,
+        "visited": 689,
+        "dirty": 626
+      },
+      {
+        "minute": 501,
+        "nodes": 687,
+        "visited": 729,
+        "dirty": 661
+      },
+      {
+        "minute": 502,
+        "nodes": 590,
+        "visited": 632,
+        "dirty": 606
+      },
+      {
+        "minute": 503,
+        "nodes": 575,
+        "visited": 617,
+        "dirty": 596
+      },
+      {
+        "minute": 504,
+        "nodes": 579,
+        "visited": 621,
+        "dirty": 598
+      },
+      {
+        "minute": 505,
+        "nodes": 590,
+        "visited": 630,
+        "dirty": 599
+      },
+      {
+        "minute": 506,
+        "nodes": 612,
+        "visited": 651,
+        "dirty": 622
+      },
+      {
+        "minute": 507,
+        "nodes": 585,
+        "visited": 621,
+        "dirty": 578
+      },
+      {
+        "minute": 508,
+        "nodes": 621,
+        "visited": 657,
+        "dirty": 575
+      },
+      {
+        "minute": 509,
+        "nodes": 557,
+        "visited": 596,
+        "dirty": 556
+      },
+      {
+        "minute": 510,
+        "nodes": 748,
+        "visited": 789,
+        "dirty": 639
+      },
+      {
+        "minute": 511,
+        "nodes": 794,
+        "visited": 834,
+        "dirty": 682
+      },
+      {
+        "minute": 512,
+        "nodes": 519,
+        "visited": 557,
+        "dirty": 538
+      },
+      {
+        "minute": 513,
+        "nodes": 625,
+        "visited": 671,
+        "dirty": 553
+      },
+      {
+        "minute": 514,
+        "nodes": 542,
+        "visited": 586,
+        "dirty": 563
+      },
+      {
+        "minute": 515,
+        "nodes": 599,
+        "visited": 644,
+        "dirty": 571
+      },
+      {
+        "minute": 516,
+        "nodes": 589,
+        "visited": 637,
+        "dirty": 587
+      },
+      {
+        "minute": 517,
+        "nodes": 513,
+        "visited": 561,
+        "dirty": 537
+      },
+      {
+        "minute": 518,
+        "nodes": 520,
+        "visited": 570,
+        "dirty": 544
+      },
+      {
+        "minute": 519,
+        "nodes": 669,
+        "visited": 718,
+        "dirty": 588
+      },
+      {
+        "minute": 520,
+        "nodes": 666,
+        "visited": 713,
+        "dirty": 577
+      },
+      {
+        "minute": 521,
+        "nodes": 625,
+        "visited": 673,
+        "dirty": 614
+      },
+      {
+        "minute": 522,
+        "nodes": 557,
+        "visited": 608,
+        "dirty": 557
+      },
+      {
+        "minute": 523,
+        "nodes": 518,
+        "visited": 568,
+        "dirty": 550
+      },
+      {
+        "minute": 524,
+        "nodes": 565,
+        "visited": 614,
+        "dirty": 577
+      },
+      {
+        "minute": 525,
+        "nodes": 614,
+        "visited": 667,
+        "dirty": 577
+      },
+      {
+        "minute": 526,
+        "nodes": 662,
+        "visited": 715,
+        "dirty": 637
+      },
+      {
+        "minute": 527,
+        "nodes": 591,
+        "visited": 641,
+        "dirty": 587
+      },
+      {
+        "minute": 528,
+        "nodes": 518,
+        "visited": 565,
+        "dirty": 546
+      },
+      {
+        "minute": 529,
+        "nodes": 528,
+        "visited": 577,
+        "dirty": 534
+      },
+      {
+        "minute": 530,
+        "nodes": 587,
+        "visited": 637,
+        "dirty": 581
+      },
+      {
+        "minute": 531,
+        "nodes": 553,
+        "visited": 604,
+        "dirty": 577
+      },
+      {
+        "minute": 532,
+        "nodes": 561,
+        "visited": 612,
+        "dirty": 570
+      },
+      {
+        "minute": 533,
+        "nodes": 612,
+        "visited": 662,
+        "dirty": 568
+      },
+      {
+        "minute": 534,
+        "nodes": 505,
+        "visited": 557,
+        "dirty": 540
+      },
+      {
+        "minute": 535,
+        "nodes": 701,
+        "visited": 754,
+        "dirty": 614
+      },
+      {
+        "minute": 536,
+        "nodes": 556,
+        "visited": 605,
+        "dirty": 586
+      },
+      {
+        "minute": 537,
+        "nodes": 507,
+        "visited": 557,
+        "dirty": 542
+      },
+      {
+        "minute": 538,
+        "nodes": 544,
+        "visited": 593,
+        "dirty": 561
+      },
+      {
+        "minute": 539,
+        "nodes": 542,
+        "visited": 592,
+        "dirty": 565
+      },
+      {
+        "minute": 540,
+        "nodes": 2491,
+        "visited": 2549,
+        "dirty": 920
+      },
+      {
+        "minute": 541,
+        "nodes": 1145,
+        "visited": 1203,
+        "dirty": 733
+      },
+      {
+        "minute": 542,
+        "nodes": 1661,
+        "visited": 1719,
+        "dirty": 880
+      },
+      {
+        "minute": 543,
+        "nodes": 1707,
+        "visited": 1766,
+        "dirty": 859
+      },
+      {
+        "minute": 544,
+        "nodes": 607,
+        "visited": 10745,
+        "dirty": 669
+      },
+      {
+        "minute": 545,
+        "nodes": 6778,
+        "visited": 6840,
+        "dirty": 727
+      },
+      {
+        "minute": 546,
+        "nodes": 671,
+        "visited": 728,
+        "dirty": 640
+      },
+      {
+        "minute": 547,
+        "nodes": 677,
+        "visited": 736,
+        "dirty": 641
+      },
+      {
+        "minute": 548,
+        "nodes": 736,
+        "visited": 797,
+        "dirty": 622
+      },
+      {
+        "minute": 549,
+        "nodes": 619,
+        "visited": 681,
+        "dirty": 623
+      },
+      {
+        "minute": 550,
+        "nodes": 927,
+        "visited": 985,
+        "dirty": 649
+      },
+      {
+        "minute": 551,
+        "nodes": 1714,
+        "visited": 1772,
+        "dirty": 795
+      },
+      {
+        "minute": 552,
+        "nodes": 531,
+        "visited": 586,
+        "dirty": 563
+      },
+      {
+        "minute": 553,
+        "nodes": 532,
+        "visited": 588,
+        "dirty": 560
+      },
+      {
+        "minute": 554,
+        "nodes": 522,
+        "visited": 576,
+        "dirty": 555
+      },
+      {
+        "minute": 555,
+        "nodes": 573,
+        "visited": 625,
+        "dirty": 583
+      },
+      {
+        "minute": 556,
+        "nodes": 641,
+        "visited": 693,
+        "dirty": 641
+      },
+      {
+        "minute": 557,
+        "nodes": 579,
+        "visited": 631,
+        "dirty": 562
+      },
+      {
+        "minute": 558,
+        "nodes": 554,
+        "visited": 605,
+        "dirty": 563
+      },
+      {
+        "minute": 559,
+        "nodes": 557,
+        "visited": 605,
+        "dirty": 563
+      },
+      {
+        "minute": 560,
+        "nodes": 514,
+        "visited": 563,
+        "dirty": 534
+      },
+      {
+        "minute": 561,
+        "nodes": 590,
+        "visited": 637,
+        "dirty": 577
+      },
+      {
+        "minute": 562,
+        "nodes": 486,
+        "visited": 534,
+        "dirty": 513
+      },
+      {
+        "minute": 563,
+        "nodes": 518,
+        "visited": 566,
+        "dirty": 532
+      },
+      {
+        "minute": 564,
+        "nodes": 488,
+        "visited": 536,
+        "dirty": 515
+      },
+      {
+        "minute": 565,
+        "nodes": 508,
+        "visited": 555,
+        "dirty": 518
+      },
+      {
+        "minute": 566,
+        "nodes": 566,
+        "visited": 612,
+        "dirty": 572
+      },
+      {
+        "minute": 567,
+        "nodes": 506,
+        "visited": 549,
+        "dirty": 524
+      },
+      {
+        "minute": 568,
+        "nodes": 513,
+        "visited": 555,
+        "dirty": 525
+      },
+      {
+        "minute": 569,
+        "nodes": 481,
+        "visited": 521,
+        "dirty": 506
+      },
+      {
+        "minute": 570,
+        "nodes": 531,
+        "visited": 571,
+        "dirty": 532
+      },
+      {
+        "minute": 571,
+        "nodes": 531,
+        "visited": 569,
+        "dirty": 547
+      },
+      {
+        "minute": 572,
+        "nodes": 528,
+        "visited": 566,
+        "dirty": 534
+      },
+      {
+        "minute": 573,
+        "nodes": 529,
+        "visited": 567,
+        "dirty": 537
+      },
+      {
+        "minute": 574,
+        "nodes": 522,
+        "visited": 561,
+        "dirty": 513
+      },
+      {
+        "minute": 575,
+        "nodes": 520,
+        "visited": 557,
+        "dirty": 525
+      },
+      {
+        "minute": 576,
+        "nodes": 519,
+        "visited": 556,
+        "dirty": 538
+      },
+      {
+        "minute": 577,
+        "nodes": 493,
+        "visited": 531,
+        "dirty": 515
+      },
+      {
+        "minute": 578,
+        "nodes": 528,
+        "visited": 566,
+        "dirty": 527
+      },
+      {
+        "minute": 579,
+        "nodes": 562,
+        "visited": 600,
+        "dirty": 552
+      },
+      {
+        "minute": 580,
+        "nodes": 587,
+        "visited": 624,
+        "dirty": 546
+      }
+    ]
+  }
+]

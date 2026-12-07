@@ -1,0 +1,201 @@
+{
+  "baselineCommit": "9f39340",
+  "node": "v24.21.0",
+  "method": "Same CityEducation source at HEAD vs working tree; baseline copy rewrites relative imports to the current unchanged dependencies. Each measured round advances the minute and refreshes teacher pay. 10 warmups, 6 dispatch rounds, 50 attendance rounds; operation counting is a separate round. CPU is process.threadCpuUsage, not process-wide CPU. Not a full-game tick/FPS measurement.",
+  "baseline": [
+    {
+      "population": 256,
+      "pupils": 51,
+      "schools": 2,
+      "phase": "route",
+      "rounds": 6,
+      "wallMsPerRound": 6.816402000000011,
+      "threadCpuMsPerRound": 6.830333333333333,
+      "operationsPerRound": {
+        "filterCalls": 1940,
+        "filterVisits": 496640,
+        "iteratorVisits": 0
+      },
+      "scheduled": 51,
+      "attendance": 0
+    },
+    {
+      "population": 256,
+      "pupils": 51,
+      "schools": 2,
+      "phase": "perform",
+      "rounds": 50,
+      "wallMsPerRound": 0.3251585399999999,
+      "threadCpuMsPerRound": 0.33996000000000004,
+      "operationsPerRound": {
+        "filterCalls": 51,
+        "filterVisits": 13056,
+        "iteratorVisits": 0
+      },
+      "scheduled": 51,
+      "attendance": 3111
+    },
+    {
+      "population": 1024,
+      "pupils": 204,
+      "schools": 6,
+      "phase": "route",
+      "rounds": 6,
+      "wallMsPerRound": 81.21976,
+      "threadCpuMsPerRound": 81.157,
+      "operationsPerRound": {
+        "filterCalls": 7502,
+        "filterVisits": 7682048,
+        "iteratorVisits": 0
+      },
+      "scheduled": 204,
+      "attendance": 0
+    },
+    {
+      "population": 1024,
+      "pupils": 204,
+      "schools": 6,
+      "phase": "perform",
+      "rounds": 50,
+      "wallMsPerRound": 2.761570819999997,
+      "threadCpuMsPerRound": 2.75558,
+      "operationsPerRound": {
+        "filterCalls": 204,
+        "filterVisits": 208896,
+        "iteratorVisits": 0
+      },
+      "scheduled": 204,
+      "attendance": 12444
+    },
+    {
+      "population": 4096,
+      "pupils": 819,
+      "schools": 23,
+      "phase": "route",
+      "rounds": 6,
+      "wallMsPerRound": 1384.9412953333333,
+      "threadCpuMsPerRound": 1384.8954999999999,
+      "operationsPerRound": {
+        "filterCalls": 29646,
+        "filterVisits": 121430016,
+        "iteratorVisits": 0
+      },
+      "scheduled": 819,
+      "attendance": 0
+    },
+    {
+      "population": 4096,
+      "pupils": 819,
+      "schools": 23,
+      "phase": "perform",
+      "rounds": 50,
+      "wallMsPerRound": 53.220585739999954,
+      "threadCpuMsPerRound": 53.203239999999994,
+      "operationsPerRound": {
+        "filterCalls": 819,
+        "filterVisits": 3354624,
+        "iteratorVisits": 0
+      },
+      "scheduled": 819,
+      "attendance": 49959
+    }
+  ],
+  "updated": [
+    {
+      "population": 256,
+      "pupils": 51,
+      "schools": 2,
+      "phase": "route",
+      "rounds": 6,
+      "wallMsPerRound": 0.4260900000000068,
+      "threadCpuMsPerRound": 0.4971666666666667,
+      "operationsPerRound": {
+        "filterCalls": 0,
+        "filterVisits": 0,
+        "iteratorVisits": 256
+      },
+      "scheduled": 51,
+      "attendance": 0
+    },
+    {
+      "population": 256,
+      "pupils": 51,
+      "schools": 2,
+      "phase": "perform",
+      "rounds": 50,
+      "wallMsPerRound": 0.5709061799999995,
+      "threadCpuMsPerRound": 0.55052,
+      "operationsPerRound": {
+        "filterCalls": 0,
+        "filterVisits": 0,
+        "iteratorVisits": 256
+      },
+      "scheduled": 51,
+      "attendance": 3111
+    },
+    {
+      "population": 1024,
+      "pupils": 204,
+      "schools": 6,
+      "phase": "route",
+      "rounds": 6,
+      "wallMsPerRound": 1.3331416666666769,
+      "threadCpuMsPerRound": 1.3326666666666667,
+      "operationsPerRound": {
+        "filterCalls": 0,
+        "filterVisits": 0,
+        "iteratorVisits": 1024
+      },
+      "scheduled": 204,
+      "attendance": 0
+    },
+    {
+      "population": 1024,
+      "pupils": 204,
+      "schools": 6,
+      "phase": "perform",
+      "rounds": 50,
+      "wallMsPerRound": 1.8264173200000005,
+      "threadCpuMsPerRound": 1.8118,
+      "operationsPerRound": {
+        "filterCalls": 0,
+        "filterVisits": 0,
+        "iteratorVisits": 1024
+      },
+      "scheduled": 204,
+      "attendance": 12444
+    },
+    {
+      "population": 4096,
+      "pupils": 819,
+      "schools": 23,
+      "phase": "route",
+      "rounds": 6,
+      "wallMsPerRound": 6.730974500000002,
+      "threadCpuMsPerRound": 6.777333333333334,
+      "operationsPerRound": {
+        "filterCalls": 0,
+        "filterVisits": 0,
+        "iteratorVisits": 4096
+      },
+      "scheduled": 819,
+      "attendance": 0
+    },
+    {
+      "population": 4096,
+      "pupils": 819,
+      "schools": 23,
+      "phase": "perform",
+      "rounds": 50,
+      "wallMsPerRound": 5.205766180000003,
+      "threadCpuMsPerRound": 5.170940000000001,
+      "operationsPerRound": {
+        "filterCalls": 0,
+        "filterVisits": 0,
+        "iteratorVisits": 4096
+      },
+      "scheduled": 819,
+      "attendance": 49959
+    }
+  ]
+}

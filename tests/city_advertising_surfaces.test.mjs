@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advertisementSurfaces,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners,advertisementSurfaceLabel} from '../js/city_advertising_surfaces.js';
+import {advertisementSurfaces,selectAdvertisementSurface,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners,advertisementSurfaceLabel} from '../js/city_advertising_surfaces.js';
 import {graffitiSurfaceVertices,nearbyGraffitiSurfaces} from '../js/city_graffiti_surfaces.js';
 import {surfaceElevation} from '../js/city_terrain.js';
 
@@ -242,4 +242,45 @@ test('invalid or destroyed advertising areas have no surfaces; null keeps the co
   assert.deepEqual(advertisementSurfaces(city,company,{areaBuildingId:null}),advertisementSurfaces(city,company));
   assert.deepEqual(advertisementSurfaces(city,company,{areaBuildingId:999}),[]);
   building.entity.destroyed=true;assert.deepEqual(advertisementSurfaces(city,company,{areaBuildingId:building.id}),[]);
+});
+
+test('requesting walls in an empty paved square does not inspect ground or retaining terrain',()=>{
+  const {city,company}=fixture();city.buildings=[];
+  city.world.getTile=()=>{throw new Error('wall discovery must not enumerate terrain');};
+  assert.deepEqual(advertisementSurfaces(city,company,{surface:'wall'}),[]);
+});
+
+test('each surface search reads citizen missions once and rebuilds reservations on the next search',()=>{
+  const {city,company}=fixture();let reads=0;
+  city.citizens=Array.from({length:1024},()=>({get graffitiMission(){reads++;return null;}}));
+  const supports=advertisementSurfaces(city,company,{surface:'wall'});assert(supports.length>4);
+  assert.equal(reads,1024,'mission lookup must not scale with candidate count');
+  const support=supports[0];city.citizens.push({graffitiMission:{surface:support}});
+  assert(!advertisementSurfaces(city,company,{surface:'wall'}).some(s=>s.key===support.key));
+  city.citizens.pop();assert(advertisementSurfaces(city,company,{surface:'wall'}).some(s=>s.key===support.key));
+});
+
+test('single-candidate selection preserves list order, key selection and ties for every surface',()=>{
+  const {city,company,setTiles}=fixture();setTiles((x,y)=>x>=18?9:x===17?8:0);
+  city.furniture.benches.push({id:4,x:5.5,y:2.5,angle:Math.PI,kind:'bench'});
+  for(const surface of ['wall','ground','retaining','facade','bench','sign']){
+    const options={surface,format:'poster'},all=advertisementSurfaces(city,company,options);
+    assert(all.length,surface);
+    assert.deepEqual(selectAdvertisementSurface(city,company,options),all[0],surface);
+    assert.deepEqual(selectAdvertisementSurface(city,company,options,all.at(-1).key),all.at(-1),surface);
+    assert.equal(selectAdvertisementSurface(city,company,options,'missing'),null,surface);
+  }
+});
+
+test('spatial occupancy includes large surfaces crossing cells and distant artwork entity anchors',()=>{
+  const {city,company}=fixture(),support=advertisementSurfaces(city,company,{surface:'wall'})[0];
+  const broad={...support,key:'distant-wide',position:{...support.position,x:support.position.x+12},width:30,rotation:0};
+  const local={...support,rotation:0};
+  city.gigs.jobs=[{id:1,status:'open',artworkFacadeSupport:broad}];
+  assert.equal(advertisementSurfaceAvailable(city,local),false);
+  city.gigs.jobs=[];
+  city.justice.art=[{id:1,kind:'painting',entity:{x:support.position.x,y:support.position.y},support:{...support,key:'different',position:{x:0,y:0,z:0}}}];
+  assert(!nearbyGraffitiSurfaces(city,{entity:company.door},18,{surface:'wall'}).some(s=>s.key===support.key));
+  city.justice.art=[{id:1,entity:{x:0,y:0},support:{...support,position:{x:0,y:0,z:0}}}];
+  assert.equal(advertisementSurfaceAvailable(city,support),false,'support identity remains reserved after its position changes');
 });

@@ -1,5 +1,7 @@
 # Auditoria de performance dos últimos 14 commits — 7 de dezembro de 2026
 
+As correções e suas medições estão em [performance-fixes-2026-12-07.md](performance-fixes-2026-12-07.md). O texto abaixo preserva o diagnóstico original.
+
 Há quatro mecanismos recentes com desperdício demonstrado: fotografias eleitorais carregam animações e roupas que não usam; a ocupação escolar é recalculada por aluno; anúncios enumeram superfícies descartadas; e mover a câmera refaz fotografias inalteradas. Dois problemas anteriores ampliam o custo com a duração e o tamanho da cidade: entidades destruídas permanecem no registro transportado e o encoder percorre o grafo mesmo quando não envia nenhum nó alterado.
 
 O carregamento dos retratos e a ocupação escolar merecem a primeira rodada de correção. Para sessões longas, a aposentadoria das entidades e o contrato de sincronização precisam ser tratados juntos. Há também trabalho redundante na interpolação interior, mas o experimento que removeu parte dele não demonstrou ganho de CPU; esse item não deve desviar esforço dos demais.

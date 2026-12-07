@@ -1,4 +1,5 @@
 import {packBenchSeats} from './bench_seat_motion.js';
+import {bindEntityRegistry} from './city_entity_registry.js';
 import {mayorDecisionBlocked} from './city_mayor_decisions.js';
 import {packFishing} from './fishing_motion.js';
 import {packBoatRiders,packBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
@@ -9,7 +10,7 @@ import { aquecerCatalogos } from './vocabulario.js';
 
 const graph = new CityStateGraph();
 let fieldTailPatches=false, motionAck=false, awaitingMotionAck=false;
-let state, paused = false, speed = 1, lastTime = performance.now(), accumulator = 0;
+let state, entityRegistry, stateRevision=0, paused = false, speed = 1, lastTime = performance.now(), accumulator = 0;
 let cityId = 'city-1', observed=true;
 let tick = 0, elapsed = 0, awaitingAck = false, lastSnapshot = 0, lastMotion = 0, lastSummary=0, lastSnapshotCost = 0, dirty = false, forceSnapshotPending = false, syncSnapshotPending = false;
 const pendingCheckpointIds=[];
@@ -111,7 +112,7 @@ function snapshot(force = false, sync = false) {
   // object graph (measured: graph deltas cost ~8% more bytes and ~10% more
   // encode time than the packed array). The journal cadence, however, stays: it
   // trades the same bytes for lighter per-snapshot encoding and apply.
-  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,fieldTailPatches,historyEvery:sync?1:4}), {positions:motion,inside}=packCitizenMotion(state.city.citizens,false),vehicles = vehiclePositions(), animals = animalPositions();
+  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,fieldTailPatches,historyEvery:sync?1:4,stateRevision}), {positions:motion,inside}=packCitizenMotion(state.city.citizens,false),vehicles = vehiclePositions(), animals = animalPositions();
   lastSnapshotCost=performance.now()-started;
   if(lastSnapshotCost>maxSnapshotMs){maxSnapshotMs=lastSnapshotCost;maxSnapshotMinute=state.city.minute;}
   const checkpointIds=pendingCheckpointIds.splice(0);
@@ -147,16 +148,18 @@ self.onmessage = ({ data }) => {
   if(data.type!=='init'&&data.cityId&&data.cityId!==cityId)return;
   try {
     if (data.type === 'init') {
+      stateRevision++;
       cityId = data.cityId || 'city-1';
       motionAck=data.stateFeatures?.motionAck===true;awaitingMotionAck=false;
       fieldTailPatches=data.stateFeatures?.fieldTailPatches===true&&graph.supportsFieldTailPatches===true;
       state = graph.apply(data.packet); bindCityState(state.city);
+      entityRegistry=bindEntityRegistry(state.entities,state.city);
       for(const citizen of state.city.citizens)citizen.globalId??=`${cityId}:${citizen.id}`;
       state.city.staggerInitialTaskDecisions();
       state.city.profileDiagnostics=data.profileDiagnostics===true;
       state.city.createEntity = ({ x = 0, y = 0, properties = {}, ...extra }) => {
         const entity = { id: state.nextId++, x, y, destroyed: false, ...extra, properties };
-        state.entities.push(entity); return entity;
+        state.entities.push(entity);entityRegistry.add(entity); return entity;
       };
       lastTime = performance.now(); snapshot(true, true);
       setTimeout(() => { try { aquecerCatalogos(); } catch {} }, 2000);
@@ -169,6 +172,7 @@ self.onmessage = ({ data }) => {
       const people=state.city.citizens||[];
       postMessage({type:'benchmark-memory',id:data.id,beforeGc,memory,gcAvailable:typeof globalThis.gc==='function',diagnostics:{graphObjects:graph.objects.size,graphPrevious:graph.previous.size,graphRelations:graph.relationNodes.size,graphHistoryCursors:graph.historyCursors.size,graphKinds,graphSlots,people:people.length,relationships:state.city.society.relations.size,socialFacts:state.city.relationships.facts?.size||0,socialMemories:people.reduce((sum,person)=>sum+(person.social?.memories?.length||0)+(person.social?.beliefs?.length||0),0),cacheSizes}});
     } else if (data.type === 'control') {
+      stateRevision++;
       const timeChanged=paused!==data.paused||speed!==data.speed,observationChanged=observed!== (data.observed!==false);
       paused = data.paused; speed = data.speed;
       observed=data.observed!==false;
@@ -205,8 +209,12 @@ self.onmessage = ({ data }) => {
       const packet=new CityStateGraph().encode(state);
       postMessage({type:'export-state',cityId,id:data.id,packet,workMs:performance.now()-started});
     } else if (data.type === 'step' && state && paused) {
+      stateRevision++;
       state.city.update(MIN_STEP); tick++; elapsed += MIN_STEP; dirty = true; snapshot(true, true);
     } else if (data.type === 'command' && state) {
+      // Invalidate before dispatch: a rejected command can still have written
+      // reservation state, and throwing must not hide any partial mutation.
+      stateRevision++;
       // These two export operations mutate state only when the reservation
       // advances status. In particular, loading -> reserved must still sync
       // when departure then fails for insufficient port inventory.
@@ -254,7 +262,7 @@ self.onmessage = ({ data }) => {
   } catch (error) {
     if (data.type === 'command') postMessage({ type: 'result', cityId, id: data.id, ok: false, message: error.message });
     else fail(error);
-  }
+  } finally { entityRegistry?.flush(); }
 };
 
 setInterval(() => {
@@ -267,13 +275,16 @@ setInterval(() => {
       const deadline = performance.now() + (speed>=16?14:8), step=simulationStepSeconds(speed);
       let steps = 0;
       while (accumulator >= step && steps < 240 && performance.now() < deadline) {
-        const started=performance.now();state.city.update(step);lastUpdateMs=performance.now()-started;recordProfile(state.city.lastUpdateProfile);updateTotalMs+=lastUpdateMs;updateCount++;
+        const started=performance.now();stateRevision++;state.city.update(step);lastUpdateMs=performance.now()-started;recordProfile(state.city.lastUpdateProfile);updateTotalMs+=lastUpdateMs;updateCount++;
         if(lastUpdateMs>maxUpdateMs){maxUpdateMs=lastUpdateMs;maxUpdateMinute=state.city.minute;maxUpdateProfile=state.city.profileDiagnostics?state.city.lastUpdateProfile:null;}
         accumulator -= step; tick++; elapsed += step; steps++;
         if(mayorDecisionBlocked(state.city)){accumulator=0;break;}
       }
       if (steps) dirty = true;
     }
+    // Background cities may run for days without an observer snapshot. Their
+    // active registry must still release retired representations every batch.
+    entityRegistry?.flush();
     sendSummary();
     const snapshotDue = lastUpdateMs <= 12 || forceSnapshotPending || syncSnapshotPending || performance.now() - lastSnapshot >= stateInterval() * 1.5;
     if (dirty && !(snapshotDue && snapshot())) sendMotion();

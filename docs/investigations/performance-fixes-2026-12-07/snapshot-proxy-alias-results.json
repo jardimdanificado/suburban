@@ -1,0 +1,21 @@
+{
+  "dirtyRelation": false,
+  "dirtyHistory": false,
+  "nodes": 2,
+  "relationNodeSent": false,
+  "source": {
+    "score": 61,
+    "count": 2,
+    "history": 2
+  },
+  "observer": {
+    "score": 58,
+    "count": 1,
+    "history": 1
+  },
+  "afterFull": {
+    "score": 61,
+    "count": 2,
+    "history": 2
+  }
+}

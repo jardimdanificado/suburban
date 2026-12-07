@@ -1,4 +1,5 @@
 import {CITY_NEED_FIELDS} from './citizen_motion.js';
+import {bindEntityRegistry,resetEntityRegistry} from './city_entity_registry.js';
 export {CITY_NEED_FIELDS};
 import {CitySubstances} from './city_substances.js?v=economic-flow-7';
 import {ensureExternalAccount} from './city_currency.js';
@@ -84,8 +85,10 @@ export class CityStateGraph {
     return { ref: id };
   }
   value(value) { return value && typeof value === 'object' && 'ref' in value ? this.objects.get(value.ref) : value; }
-  encode(root,{packNeeds=false,packPositions=false,omitCitizenPaths=false,fieldTailPatches=false,historyEvery=1}={}) {
+  encode(root,{packNeeds=false,packPositions=false,omitCitizenPaths=false,fieldTailPatches=false,historyEvery=1,stateRevision,reconcile=false,reconcileEvery=64}={}) {
     const nodes=[],removed=[],histories=[];
+    const registry=Array.isArray(root.entities)?bindEntityRegistry(root.entities,root.city):null;
+    registry?.flush();
     this.sendSequence=(this.sendSequence||0)+1;
     let packedNeeds=null,needsSet=null,citizenSet=null,entitySet=null;
     if(packPositions){entitySet=new WeakSet();for(const citizen of root.city.citizens)entitySet.add(citizen.entity);}
@@ -93,6 +96,16 @@ export class CityStateGraph {
       const people=root.city.citizens,stride=needFields.length+2;packedNeeds=new Float64Array(people.length*stride);needsSet=new WeakSet();citizenSet=new WeakSet();
       for(let i=0;i<people.length;i++){const citizen=people[i],needs=citizen.needs;citizenSet.add(citizen);needsSet.add(needs);for(let j=0;j<needFields.length;j++)packedNeeds[i*stride+j]=needs[needFields[j]];packedNeeds[i*stride+needFields.length]=citizen.happiness;packedNeeds[i*stride+needFields.length+1]=citizen.mood;}
     }
+    // Opt-in authoritative transaction contract: callers advance the revision
+    // before every simulation step or command that may write to the graph.
+    // Callers without that contract retain the complete discovery path. A full
+    // reconciliation also runs periodically, and exports use a fresh encoder.
+    const encodingMode=`${packNeeds}:${packPositions}:${omitCitizenPaths}:${fieldTailPatches}:${historyEvery}`;
+    this.lastEncodeVisited=0;
+    if(stateRevision!==undefined&&!reconcile&&this.revisionRoot===root&&this.stateRevision===stateRevision&&this.encodingMode===encodingMode&&this.entityRegistryRevision===registry?.revision&&!(this.deferredHistory&&this.sendSequence%historyEvery===0)&&this.sendSequence%Math.max(1,reconcileEvery)!==0){
+      return {rootId:this.ids.get(root),nodes,removed,histories,nextId:this.nextId,...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{})};
+    }
+    this.deferredHistory=false;
     // Most visits use integer wire IDs, avoiding repeated weak-map lookups on
     // every reference. Cap the dense table so long sessions cannot grow it
     // without bound; IDs beyond that cap use weak marks instead.
@@ -111,6 +124,7 @@ export class CityStateGraph {
       if(id>=marks.length&&id<denseLimit){let size=marks.length;while(size<=id)size*=2;const grown=new Uint32Array(Math.min(size,denseLimit));grown.set(marks);marks=this.visitIds=grown;}
       if(wasVisited(id,object))return id;
       mark(id,object);
+      this.lastEncodeVisited++;
       const previous = this.previous.get(id);
       // Existing nodes already occupy this ID in objects. Reinsert only new or
       // reappearing nodes, avoiding a Map write for every edge on every snapshot.
@@ -139,7 +153,7 @@ export class CityStateGraph {
           if (!(historyEvery > 1 && cursor && this.sendSequence % historyEvery !== 0)) {
             const snapshot = object.snapshotSince(cursor);
             histories.push({id,...snapshot.payload}); this.historyCursors.set(id,snapshot.cursor);
-          }
+          } else this.deferredHistory=true;
         }
       }
       // A previously encoded mutable node can stay on the normal path even if
@@ -266,11 +280,13 @@ export class CityStateGraph {
     this.mapRevision = mapRevision;
     this.mapChildren = Array.isArray(map) ? map.map(row => this.ids.get(row)) : [];
     // Removal discovery is a full scan of every ID ever mirrored. Defer it for
-    // three snapshots: dead records are invisible to the current root graph,
+    // three unversioned snapshots: dead records are invisible to the current root graph,
     // and batching keeps the worker's hot snapshot path from paying that scan
-    // at 10+ Hz in large cities.
+    // at 10+ Hz in large cities. A revisioned full pass sweeps immediately,
+    // since intervening unchanged encodes can skip discovery entirely.
     this.encodeCount=(this.encodeCount||0)+1;
-    if(this.encodeCount%4===0)for(const [id,object] of this.objects)if(!wasVisited(id,object)) { removed.push(id); this.objects.delete(id); this.previous.delete(id); this.relationNodes.delete(id); this.ledgerCursors.delete(id); this.historyCursors.delete(id); }
+    if(stateRevision!==undefined||this.encodeCount%4===0)for(const [id,object] of this.objects)if(!wasVisited(id,object)) { removed.push(id); this.objects.delete(id); this.previous.delete(id); this.relationNodes.delete(id); this.ledgerCursors.delete(id); this.historyCursors.delete(id); }
+    this.revisionRoot=root;this.stateRevision=stateRevision;this.encodingMode=encodingMode;this.entityRegistryRevision=registry?.revision;
     return { rootId, nodes, removed, histories, nextId: this.nextId, ...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{}) };
   }
   apply(packet) {
@@ -295,7 +311,7 @@ export class CityStateGraph {
       else if (kind === 'CityHistory') { for (let i=0;i<data.length;i+=2) object[data[i]]=resolve(data[i+1]); }
       else if (kind === 'Map') { object.clear(); for (let i = 0; i < data.length; i += 2) object.set(resolve(data[i]), resolve(data[i + 1])); }
       else if (kind === 'Set') { object.clear(); for (const value of data) object.add(resolve(value)); }
-      else if (kind === 'Array' || kind === 'FrozenArray') { object.length = data.length; for (let i = 0; i < data.length; i++) object[i] = resolve(data[i]); }
+      else if (kind === 'Array' || kind === 'FrozenArray') { object.length = data.length; for (let i = 0; i < data.length; i++) object[i] = resolve(data[i]); resetEntityRegistry(object); }
       else if (kind === 'Uint8Array') object.set(data);
       else if(tailPatch){
         const previous=this.previous.get(id),baseline=previous?.data;
@@ -371,6 +387,7 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.society.city=city;city.society.citizensById??=new Map();
   if(rebuildIndexes){city.society.citizensById.clear();for(const citizen of city.citizens||[]){city.society.citizensById.set(citizen.id,citizen);bindCompanyUniformCity(city,citizen);}}
   city.education??=new CityEducation(city);if(Object.getPrototypeOf(city.education)!==CityEducation.prototype)Object.setPrototypeOf(city.education,CityEducation.prototype);city.education.city=city;
+  city.education.invalidate();
   if(rebuildIndexes)for(const citizen of city.citizens||[])ensureAgeClock(city,citizen);
   city.accounts??=new Map();ensureExternalAccount(city,'supplier','Economia externa');if(city.accounts.has('external-trade'))ensureExternalAccount(city,'external-trade','Comércio exterior');
   city.buildingsById ??= new Map();

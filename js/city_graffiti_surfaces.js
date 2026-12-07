@@ -4,6 +4,7 @@ import {buildingFacadeWindowMask} from './city_facade_patterns.js';
 import {surfaceElevation,tileAt,terrainWalkable,PAVED_ROAD_TILES} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {roadRetainingFaces} from './road_terrain_geometry.js?v=stone-road-edge-seam-1';
 import {GRAFFITI_TILE_WIDTH,GRAFFITI_WALL_TILE_HEIGHT} from './city_graffiti_size.js';
+import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
 
 export const graffitiCameraFocus=support=>support?.kind==='street-graffiti'?{zoom:8,...(support.surface!=='ground'?{yaw:support.rotation||0}:{})}:undefined;
 export const graffitiSurfaceLabel=support=>({wall:'Muro / parede externa',ground:'Chão',retaining:'Arrimo'})[support?.surface]||'Superfície urbana';
@@ -97,7 +98,7 @@ export function fitGraffitiToWall(city,support){
 
 // Search only nearby surfaces. Every candidate includes a separate standing point:
 // paint belongs on the surface, while the person must remain on reachable ground.
-export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false}={}){
+export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,surface:requestedSurface=null,groundRectangles=true,visit=null,occupancy=null}={}){
   const candidates=[],cx=Math.floor(c.entity.x),cy=Math.floor(c.entity.y),world=city.world;
   if(!world?.getTile||!Number.isFinite(world.width)||!Number.isFinite(world.height))return candidates;
   const add=(surface,key,position,approach,extra={})=>{
@@ -116,21 +117,25 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false}
         Math.hypot(other.position.x-position.x,other.position.y-position.y)<(width+(other.width||.86))/2-.01;
     };
     const support={kind:'street-graffiti',surface,key,position,approach,...extra};
-    if(city.justice.art.some(piece=>!piece.entity.destroyed&&!(allowPaintedWalls&&canPosterCoverArtwork(piece,support))&&(overlaps(piece.support)||Math.hypot(piece.entity.x-position.x,piece.entity.y-position.y)<1.1)))return false;
-    if(city.citizens?.some(person=>overlaps(person.graffitiMission?.surface)))return false;
-    if(city.gigs?.jobs?.some(job=>{
-      if(!['open','working'].includes(job.status))return false;
-      const reserved=job.artworkFacadeSupport||job.artworkSupport;if(!reserved?.position)return false;
-      const sameWall=reserved.kind==='facade-banner'?{...reserved,surface:'wall'}:reserved;
-      return overlaps(sameWall)||Math.hypot(reserved.position.x-position.x,reserved.position.y-position.y)<1.1;
-    }))return false;
-    fitGraffitiToWall(city,support);candidates.push(support);return true;
+    occupancy??=surfaceOccupancyIndex(city);
+    for(const record of occupancy(support)){
+      const {kind,value,support:reserved}=record;
+      if(kind==='art'&&!(allowPaintedWalls&&canPosterCoverArtwork(value,support))&&(overlaps(reserved)||Math.hypot(value.entity.x-position.x,value.entity.y-position.y)<1.1))return false;
+      if(kind==='graffiti'&&overlaps(reserved))return false;
+      if(kind==='job'&&reserved?.position){
+        const sameWall=reserved.kind==='facade-banner'?{...reserved,surface:'wall'}:reserved;
+        if(overlaps(sameWall)||Math.hypot(reserved.position.x-position.x,reserved.position.y-position.y)<1.1)return false;
+      }
+    }
+    fitGraffitiToWall(city,support);if(visit)visit(support);else candidates.push(support);return true;
   };
   const groundTiles=[],groundEligible=new Set();
+  if(!requestedSurface||requestedSurface==='ground'||requestedSurface==='retaining'){
   for(let y=Math.max(0,cy-radius);y<=Math.min(world.height-1,cy+radius);y++)for(let x=Math.max(0,cx-radius);x<=Math.min(world.width-1,cx+radius);x++){
-    if(publicGround(city,x,y)&&PAVED_ROAD_TILES.has(tileAt(world,x,y))){
+    if((!requestedSurface||requestedSurface==='ground')&&publicGround(city,x,y)&&PAVED_ROAD_TILES.has(tileAt(world,x,y))){
       groundTiles.push({x,y});groundEligible.add(`${x},${y}`);
     }
+    if(requestedSurface&&requestedSurface!=='retaining')continue;
     for(const face of roadRetainingFaces(world,x,y)){
       const edge=edges[face.side],mx=(face.ax+face.bx)/2,my=(face.ay+face.by)/2,low=Math.max(face.lowA,face.lowB),high=Math.min(face.highA,face.highB),length=Math.hypot(face.bx-face.ax,face.by-face.ay);
       if(high-low<.35||length<.45)continue;
@@ -143,10 +148,16 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false}
       }
     }
   }
+  }
   // Each top-left corner of a paved block grows one rectangle. The preset
   // shapes keep 4x4 and 7x9 available; the maximal rectangle covers larger lots.
   const span=Math.max(1,2*radius+1);
-  for(const {x,y} of groundTiles){
+  // Advertising accepts only 1x1 paint, including the original corner key.
+  if(!groundRectangles)for(const {x,y} of groundTiles){
+    if(groundEligible.has(`${x-1},${y}`)||groundEligible.has(`${x},${y-1}`))continue;
+    add('ground',`ground:${x},${y}:1x1`,{x:x+.5,y:y+.5,z:surfaceElevation(world,x+.5,y+.5)},{x:x+.5,y:y+.5},{tileX:x,tileY:y,tileWidth:1,tileHeight:1,width:WALL_TILE_WIDTH,height:WALL_TILE_WIDTH});
+  }
+  if(groundRectangles)for(const {x,y} of groundTiles){
     if(groundEligible.has(`${x-1},${y}`)||groundEligible.has(`${x},${y-1}`))continue;
     let maxW=0;while(maxW<span&&groundEligible.has(`${x+maxW},${y}`))maxW++;
     let maxH=0;
@@ -172,7 +183,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false}
   for(const {x,y} of groundTiles){
     add('ground',`ground:${x},${y}`,{x:x+.5,y:y+.5,z:surfaceElevation(world,x+.5,y+.5)},{x:x+.5,y:y+.5},{tileX:x,tileY:y,tileWidth:1,tileHeight:1,width:WALL_TILE_WIDTH,height:WALL_TILE_WIDTH});
   }
-  for(const b of city.buildings){
+  if(!requestedSurface||requestedSurface==='wall')for(const b of city.buildings){
     if(b.entity.destroyed||b.constructionKind==='open-air'||b.active===false||!b.width||!b.depth)continue;
     if(b.entity.x>cx+radius+1||b.entity.y>cy+radius+1||b.entity.x+b.width<cx-radius||b.entity.y+b.depth<cy-radius)continue;
     for(let side=0;side<4;side++){

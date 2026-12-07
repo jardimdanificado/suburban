@@ -1,0 +1,26 @@
+[
+  {
+    "population": 256,
+    "count": 117,
+    "hash": "e81732d6a44fb08bde88990bfd1e83b73ee68869e1885e063963403821a1ccaa",
+    "selectedKey": null,
+    "firstKey": "wall:1:2:2.5",
+    "rounds": 20,
+    "msPerSearch": 12.612919,
+    "cpuMsPerSearch": 12.5721,
+    "tileReadsPerSearch": 242840,
+    "citizenMissionReadsPerSearch": 302848
+  },
+  {
+    "population": 1024,
+    "count": 117,
+    "hash": "e81732d6a44fb08bde88990bfd1e83b73ee68869e1885e063963403821a1ccaa",
+    "selectedKey": null,
+    "firstKey": "wall:1:2:2.5",
+    "rounds": 20,
+    "msPerSearch": 24.966339299999998,
+    "cpuMsPerSearch": 24.9316,
+    "tileReadsPerSearch": 242840,
+    "citizenMissionReadsPerSearch": 1211392
+  }
+]

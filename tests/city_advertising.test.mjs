@@ -4,7 +4,7 @@ import {CityJustice} from '../js/city_justice.js';
 import {CityGigs} from '../js/city_gigs.js';
 import {CityPublications} from '../js/city_publications.js';
 import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
-import {updateAdvertising} from '../js/city_advertising.js';
+import {updateAdvertising,createAdvertisementOrder} from '../js/city_advertising.js';
 
 function fixture(){
   const person=(id,name)=>({id,accountId:`citizen:${id}`,balance:0,entity:{x:3.5,y:3.5,properties:{name}},businessIds:[],skills:{artistic:20},needs:{energy:95,health:95},path:[]});
@@ -46,6 +46,22 @@ function finish(city,job){
   return city.justice.art.find(p=>p.id===job.artworkId);
 }
 const totalMoney=city=>[...city.accounts.values()].reduce((n,a)=>n+a.balance,0);
+
+test('an automatically selected support is revalidated before reserving company funds',()=>{
+  for(const invalidate of [
+    (f,s)=>{f.site.entity.destroyed=true;},
+    (f,s)=>{f.site.width++;},
+    (f,s)=>{f.city.gigs.jobs.push({id:99,status:'open',artworkFacadeSupport:s});},
+    (f,s)=>{f.city.politics.campaigns={materials:{missions:[{id:1,kind:'poster',status:'assigned',destination:{support:s}}]}};},
+    (f,s)=>{f.city.walkable=()=>false;},
+    (f,s)=>{f.city.accounts.delete(f.owner.accountId);}
+  ]){
+    const f=fixture(),support=advertisementSurfaces(f.city,f.company,{surface:'wall',areaBuildingId:f.site.id,format:'poster'}).find(s=>s.buildingId===f.site.id),before=f.company.balance;
+    assert(support);invalidate(f,support);
+    assert.equal(createAdvertisementOrder(f.city.gigs,f.company.id,{surface:'wall',areaBuildingId:f.site.id,supportKey:support.key,format:'poster'},support),false);
+    assert.equal(f.company.balance,before);assert(!f.city.gigs.jobs.some(j=>j.advertisement));
+  }
+});
 
 test('installer walks to the private wall before consuming a poster or paying either person',()=>{
   const f=fixture(),{city,company,supplier,owner,installer}=f,money=totalMoney(city),doc=city.publications.stock(supplier,'panfletos'),job=order(f);

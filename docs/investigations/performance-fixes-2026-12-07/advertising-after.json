@@ -1,0 +1,62 @@
+[
+  {
+    "population": 0,
+    "history": 0,
+    "surface": "wall",
+    "count": 0,
+    "rounds": 10,
+    "msPerSearch": 0.009917400000000498,
+    "worldTileReadsPerSearch": 0,
+    "citizenChecksPerSearch": 0
+  },
+  {
+    "population": 0,
+    "history": 1000,
+    "surface": "wall",
+    "count": 0,
+    "rounds": 10,
+    "msPerSearch": 0.004511800000000221,
+    "worldTileReadsPerSearch": 0,
+    "citizenChecksPerSearch": 0
+  },
+  {
+    "population": 256,
+    "history": 0,
+    "surface": "wall",
+    "count": 0,
+    "rounds": 10,
+    "msPerSearch": 0.0023466999999982364,
+    "worldTileReadsPerSearch": 0,
+    "citizenChecksPerSearch": 0
+  },
+  {
+    "population": 256,
+    "history": 1000,
+    "surface": "wall",
+    "count": 0,
+    "rounds": 10,
+    "msPerSearch": 0.002528300000000172,
+    "worldTileReadsPerSearch": 0,
+    "citizenChecksPerSearch": 0
+  },
+  {
+    "population": 1024,
+    "history": 0,
+    "surface": "wall",
+    "count": 0,
+    "rounds": 10,
+    "msPerSearch": 0.002199999999999136,
+    "worldTileReadsPerSearch": 0,
+    "citizenChecksPerSearch": 0
+  },
+  {
+    "population": 1024,
+    "history": 1000,
+    "surface": "wall",
+    "count": 0,
+    "rounds": 10,
+    "msPerSearch": 0.002234899999996287,
+    "worldTileReadsPerSearch": 0,
+    "citizenChecksPerSearch": 0
+  }
+]

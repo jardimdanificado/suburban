@@ -1,0 +1,28 @@
+✔ campaign portrait copies the real fitted model and preserves photographed physical traits (6.866723ms)
+✔ portrait wears the printed shirt and cap of the photographed party after candidate changes clothing or party (0.909403ms)
+✔ legacy decoration uses the real candidate without initializing or mutating their body metrics (0.712451ms)
+✔ printed poses vary deterministically and survive save loading independently of live identity (5.479256ms)
+✔ portrait selection covers the expanded catalog without gross bias at a proportional sample size (36.689149ms)
+✔ the eight published saved portrait poses remain unchanged after expanding the catalog (0.911359ms)
+✔ each selected photograph uses the matching real OBJ body and printed-shirt faces (168.177398ms)
+✔ raised hands cannot move the cap away from the anatomical crown, head rotation or body morph (2.025536ms)
+✔ campaign caps use the complete fitted head frame, including twist and weight (27.598332ms)
+✔ photography caches repeated posters, flips GPU pixels and restores the city renderer (7.518621ms)
+✔ unloaded photographic poses request only their selected frame and allocate no photograph until ready (2.613251ms)
+✔ different poses receive distinct cached photographs while identical saved poses share the photo (2.531466ms)
+✔ photography waits for the real model instead of generating a substitute portrait (0.551187ms)
+✔ camera movement keeps photographs and poster textures until their last decoration is removed (6.215243ms)
+✔ each sync photographs at most one new or dirty portrait and preserves the previous photo while waiting (5.00231ms)
+✔ an asynchronously loaded party emblem retakes the same cached photograph after returning to view (8.040963ms)
+✔ tilted paper stays flat on every wall, inside the available solid band (2.172413ms)
+✔ automatic tilt is stable, varies both ways and survives a save (1.063752ms)
+✔ paper receives scene lighting and renders over transparent wall paint (0.834323ms)
+✔ campaign paper keeps its name and layering while the real portrait model loads (9.873179ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1058.977143

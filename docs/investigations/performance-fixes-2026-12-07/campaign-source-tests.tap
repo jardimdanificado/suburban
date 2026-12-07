@@ -1,0 +1,11 @@
+✔ portrait preparation loads one frame and only the photographed shirt without changing animation sources (1743.293865ms)
+✔ photographic source queue and retained geometry stay bounded across different poses (1082.531247ms)
+✔ failed photographic poses back off and leave queue space for healthy poses and eventual retry (763.228263ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4139.27153

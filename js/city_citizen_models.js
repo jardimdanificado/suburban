@@ -11,6 +11,7 @@ import {HEADWEAR_TYPES,TROPICAL_PRINTS,wornGarment,wornLowerGarment} from './cit
 import {CITIZEN_BODY_FACE_COUNT,CITIZEN_GARMENT_FACES} from './city_garment_faces.js?v=continuous-dress-fit-1';
 import {fittedSkirtSurface,fittedDressSurface} from './city_citizen_skirts.js?v=continuous-dress-fit-1';
 import {createPoseWeightMorph,computeWeightMorphAttributes} from './city_citizen_weight_morph.js?v=anatomical-3d-morph-1';
+import {citizenHairFrame} from './city_hair_geometry.js';
 /** OBJ snapshots share one geometry per frame and one instanced draw per visible frame. */
 export const CITIZEN_MODEL_FRAMES=Object.freeze({idle:[0],run:[0,1,2,3,4],caminhar:[0,1,2,3,4,5],use:[0,1,2],use_alt:[0,1,2],a_postos:[0,1],chute:[0,1],derrotado:[0,1],dormindo:[0],morto:[0],murro:[0,1],sentado_no_banco:[0],sentado_no_chao:[0],acenar:[0,1,2,3,4,5],comemorar:[0,1,2,3],conversar:[0,1,2,3],cavar:[0,1,2,3],colher:[0,1,2,3],aplaudir:[0,1,2,3,4,5],beber:[0,1,2,3],pescar:[0],chorar:[0,1,2,3],tocar_violao:[0,1,2,3],escalar:[0,1,2,3,4,5],pichar:[0,1,2,3],pedalar:[0,1,2,3],patinete:[0,1,2,3],skate:[0,1,2,3],patins:[0,1,2,3],empurrar_carrinho:[0,1,2,3],dancar_samba:[0,1,2,3,4,5,6,7,8,9],dancar_salsa:[0,1,2,3,4,5,6,7,8,9],dancar_rumba:[0,1,2,3,4,5,6,7,8,9],dancar_hiphop:[0,1,2,3,4,5,6,7,8,9],dancar_boba:[0,1,2,3,4,5,6,7,8,9],dancar_breakdance:[0,1,2,3,4,5,6,7,8,9],dancar_macarena:[0,1,2,3,4,5,6,7,8,9],nadar:[0,1,2,3,4,5],boiar:[0,1,2,3],carregar:[0,1,2,3,4,5],carregar_parado:[0,1,2,3],droga_cafe_andar:[0,1,2,3,4,5],droga_cafe_idle:[0,1,2,3],droga_alcool_andar:[0,1,2,3,4,5],droga_alcool_idle:[0,1,2,3],droga_folha_coca_andar:[0,1,2,3,4,5],droga_folha_coca_idle:[0,1,2,3],droga_tabaco_andar:[0,1,2,3,4,5],droga_tabaco_idle:[0,1,2,3],droga_cannabis_andar:[0,1,2,3,4,5],droga_cannabis_idle:[0,1,2,3],droga_coca_andar:[0,1,2,3,4,5],droga_coca_idle:[0,1,2,3],droga_cubensis_andar:[0,1,2,3,4,5],droga_cubensis_idle:[0,1,2,3],droga_amanita_andar:[0,1,2,3,4,5],droga_amanita_idle:[0,1,2,3],droga_peyote_andar:[0,1,2,3,4,5],droga_peyote_idle:[0,1,2,3],droga_trombeta_anjo_andar:[0,1,2,3,4,5],droga_trombeta_anjo_idle:[0,1,2,3]});
 const citizenHasPath=c=>c?._renderPathActive??!!c?.path?.length;
@@ -398,11 +399,13 @@ export function splitGarmentSurface(data, mask) {
 }
 const CORE_CITIZEN_CLIPS = new Set(['idle']);
 const PRELOAD_WALK_CLIPS = ['caminhar', 'run'];
+const PORTRAIT_SOURCE_LIMIT=16,PORTRAIT_QUEUE_LIMIT=8,PORTRAIT_RETRY_DELAY=5000;
 const yieldFrame = () => new Promise(resolve => setTimeout(resolve, 0));
 
 export class CityCitizenModels {
   constructor(THREE,group,{fetchAsset=globalThis.fetch?.bind(globalThis),baseURL=new URL('../data/animals/humano/',import.meta.url),decorateMaterial=()=>{},lazySecondaryClips=false}={}){
     this.THREE=THREE;this.group=group;this.decorateMaterial=decorateMaterial;this.fetchAsset=fetchAsset;this.baseURL=baseURL;this.lazySecondaryClips=!!lazySecondaryClips;this._loadedClips=new Set();this._loadingClips=new Set();this._clipChain=Promise.resolve();this._loadContext=null;this.frames=new Map();this.outfits=new Map();this.headwear=new Map();this.headwearAnchors=new Map();this.carryAnchors=new Map();this.headAttachments=new Map();this.headwearBatches=new Map();this.batches=new Map();this.activeBatches=new Set();this.activeHeadwearBatches=new Set();this.motion=new WeakMap();this.bodyShapeCache=new WeakMap();this.appearanceCache=new WeakMap();this.printMaterials=new Map();this.combinedSurfaces=new WeakMap();this.clock=0;this.frameToken=0;this.ready=false;this.error=null;
+    this.portraitSources=new Map();this._loadingPortraits=new Set();this._portraitRetryAfter=new Map();this._portraitChain=Promise.resolve();
     this.matrix=new THREE.Matrix4();this.accessoryMatrix=new THREE.Matrix4();this.position=new THREE.Vector3();this.accessoryOffset=new THREE.Vector3();this.scale=new THREE.Vector3();this.quaternion=new THREE.Quaternion();this.axis=new THREE.Vector3(0,1,0);this.headFlagNormal=new THREE.Vector3();this.lyingRotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.PI/2);this.color=new THREE.Color();this.dirtColor=new THREE.Color(0x62584b);this.activeDirtColor=new THREE.Color(0x62584b);this.dirtPalette={sangue:0x7a1216,bosta:0x4e3618,barro:0x4a3520,terra:0x6b5338,tinta:0x3b78b8};this.flyCount=0;this.flyCapacity=0;this.flyMesh=null;this.swimFoamCount=0;this.swimFoamCapacity=0;this.swimFoamMesh=null;
     this.material=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});this.enableWeightMorph(this.material);this.combinedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));const morphCompile=this.combinedMaterial.onBeforeCompile;this.combinedMaterial.onBeforeCompile=shader=>{morphCompile(shader);shader.vertexShader=shader.vertexShader.replace('attribute vec3 weightMorph;','attribute vec3 weightMorph;\nattribute float citizenSurfaceType;\nattribute vec3 instanceGarmentColor;\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCitizenSurfaceType = citizenSurfaceType;\nvCitizenGarmentColor = instanceGarmentColor;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCitizenGarmentColor, vCitizenSurfaceType);');};this.combinedMaterial.customProgramCacheKey=()=> 'citizen-combined-surface-weight-morph-2';this.dressMaterial=this.enableDressMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.skirtMaterial=this.enableSkirtMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.campaignFlags=new Map();this.campaignFlagMaterials=new Map();this.activeCampaignFlags=new Set();
     // Bias fitted face materials in depth instead of moving each triangle
@@ -702,6 +705,65 @@ if (vCitizenDirt.a > 0.05) {
       }
       this._loadedClips.add(clip);
     }).catch(()=>{}).finally(()=>this._loadingClips.delete(clip));
+  }
+  portraitSource(clip,frame){
+    const key=`${clip}:${frame}`,outfit=this.outfits.get(`${key}:camisa estampada`);
+    if(outfit)return {outfit,headFrame:this.hair.frames.get(key)};
+    const source=this.portraitSources.get(key);
+    if(source){this.portraitSources.delete(key);this.portraitSources.set(key,source);}
+    return source;
+  }
+  ensurePortraitPoseLoaded(clip,frame){
+    const key=`${clip}:${frame}`;
+    if(!this.ready||!this.fetchAsset||!this._loadContext||!CITIZEN_MODEL_FRAMES[clip]?.includes(frame)||this.portraitSource(clip,frame)||this._loadingPortraits.has(key)||this._loadingPortraits.size>=PORTRAIT_QUEUE_LIMIT||(this._portraitRetryAfter.get(key)||0)>performance.now())return;
+    this._loadingPortraits.add(key);
+    // Fetch and prepare one photographic pose at a time. Never warm an animation
+    // clip, its other clothes, or citizen batches on behalf of a photograph.
+    this._portraitChain=this._portraitChain.then(async()=>{
+      await yieldFrame();
+      if(this.portraitSource(clip,frame))return;
+      const response=await this.fetchAsset(new URL(`${clip}/${frame}.obj`,this.baseURL));
+      if(!response.ok)throw Error(`Falha em ${clip}/${frame}.obj (${response.status})`);
+      const data=parseCitizenOBJ(await response.text());
+      if(data.triangles!==CITIZEN_BODY_FACE_COUNT)throw Error(`Topologia de retrato incompatível em ${key}`);
+      await yieldFrame();
+      const source=await this._preparePortraitSource(data);
+      this._portraitRetryAfter.delete(key);
+      this.portraitSources.set(key,source);
+      while(this.portraitSources.size>PORTRAIT_SOURCE_LIMIT){
+        const oldest=this.portraitSources.keys().next().value,retired=this.portraitSources.get(oldest);
+        retired.outfit.body.dispose?.();retired.outfit.clothes.dispose?.();this.portraitSources.delete(oldest);
+      }
+    // A missing asset must not refill every queue slot ahead of healthy poses.
+    // Retry on a later visible request; no timer keeps an unused pose alive.
+    }).catch(()=>{this._portraitRetryAfter.set(key,performance.now()+PORTRAIT_RETRY_DELAY);}).finally(()=>this._loadingPortraits.delete(key));
+  }
+  async _preparePortraitSource(data){
+    const {origin,factor,masks}=this._loadContext,positions=data.positions;
+    for(let i=0;i<positions.length;i++)positions[i]=(positions[i]-origin[i%3])*factor;
+    const morphVertex=createPoseWeightMorph(data),headFrame=citizenHairFrame(data,morphVertex);
+    data.normals=smoothCitizenNormals(positions,data.normals).normals;
+    const parts=splitGarmentSurface(data,masks['camisa estampada']);
+    const geometry=(positions,normals,withUV=false)=>{
+      const g=new this.THREE.BufferGeometry(),morph=new Float32Array(positions.length);
+      for(let i=0;i<positions.length;i+=3)morph.set(morphVertex([positions[i],positions[i+1],positions[i+2]]),i);
+      g.setAttribute('position',new this.THREE.Float32BufferAttribute(positions,3));
+      g.setAttribute('normal',new this.THREE.Float32BufferAttribute(normals,3));
+      g.setAttribute('weightMorph',new this.THREE.Float32BufferAttribute(morph,3));
+      if(withUV){
+        let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+        for(let i=0;i<positions.length;i+=3){minX=Math.min(minX,positions[i]);maxX=Math.max(maxX,positions[i]);minY=Math.min(minY,positions[i+1]);maxY=Math.max(maxY,positions[i+1]);}
+        const width=Math.max(.001,maxX-minX),height=Math.max(.001,maxY-minY),uv=new Float32Array(positions.length/3*2);
+        for(let i=0,j=0;i<positions.length;i+=3){uv[j++]=(positions[i]-minX)/width;uv[j++]=(positions[i+1]-minY)/height;}
+        g.setAttribute('uv',new this.THREE.Float32BufferAttribute(uv,2));
+      }
+      g.computeBoundingSphere();return g;
+    };
+    await yieldFrame();
+    const body=geometry(parts.body,parts.bodyNormals);
+    await yieldFrame();
+    const clothes=geometry(parts.clothes,parts.clothesNormals,true);
+    return {outfit:{body,clothes},headFrame};
   }
   _processLoadedFrame(key,data,masks,origin,factor,attachCanonicalBodyPos,attachElevatedBodyPos){
     {const positions=data.positions;for(let i=0;i<positions.length;i++)positions[i]=(positions[i]-origin[i%3])*factor;

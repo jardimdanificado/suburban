@@ -7,6 +7,7 @@ import {CAMPAIGN_PORTRAIT_POSES,campaignPortraitPose} from '../js/city_campaign_
 import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,splitGarmentSurface} from '../js/city_citizen_models.js';
 import {citizenHairFrame} from '../js/city_hair_geometry.js';
 import {createPoseWeightMorph} from '../js/city_citizen_weight_morph.js';
+import {syncCampaignDecorations} from '../js/city_campaign_renderer.js';
 
 class Vector {
   constructor(...values){this.set(...values);}
@@ -27,8 +28,9 @@ class Quaternion {
   copy(q){Object.assign(this,q);return this;}
 }
 class Group {
-  constructor(){this.children=[];this.position=new Vector();this.scale=new Vector(1,1,1);this.quaternion=new Quaternion();this.userData={};}
+  constructor(){this.children=[];this.position=new Vector();this.scale=new Vector(1,1,1);this.quaternion=new Quaternion();this.rotation={};this.userData={};}
   add(child){this.children.push(child);return this;}
+  remove(child){this.children=this.children.filter(c=>c!==child);}
   traverse(callback){callback(this);for(const child of this.children)child.traverse?child.traverse(callback):callback(child);}
 }
 class Geometry {
@@ -42,13 +44,14 @@ class Mesh extends Group {
   constructor(geometry,material){super();Object.assign(this,{geometry,material});}
   applyMatrix4(matrix){this.appliedMatrix=Array.from(matrix.elements);this.position.set(...this.appliedMatrix.slice(12,15));return this;}
 }
-class Material {constructor(options){Object.assign(this,options);}dispose(){this.disposed=true;}}
+class Material {constructor(options){Object.assign(this,options);this.color??={setScalar(){}};}dispose(){this.disposed=true;}}
 class Light extends Group {}
 class RenderTarget {constructor(width,height){Object.assign(this,{width,height,texture:{}});}dispose(){this.disposed=true;}}
 const THREE={Group,Mesh,Matrix4,MeshLambertMaterial:Material,DoubleSide:2,Scene:Group,Color:class{constructor(value){this.value=value;}},
   HemisphereLight:Light,DirectionalLight:Light,Vector3:Vector,Vector4:Vector,Quaternion,NoToneMapping:0,SRGBColorSpace:'srgb',
   Box3:class{setFromObject(model){this.min=new Vector(-.3,0,-.1);this.max=new Vector(.3,1.1*model.scale.y,.1);return this;}},
-  OrthographicCamera:class extends Group{lookAt(value){this.target=value;}},WebGLRenderTarget:RenderTarget};
+  OrthographicCamera:class extends Group{lookAt(value){this.target=value;}},WebGLRenderTarget:RenderTarget,
+  PlaneGeometry:class extends Geometry{constructor(){super([0,0,0],[0,0,0]);}},CanvasTexture:class{constructor(image){this.image=image;}dispose(){this.disposed=true;}}};
 
 function fixture(){
   const body=new Geometry([-.1,.8,.04,.1,.8,.04,0,1.05,.02],[.03,0,.02,-.03,0,.02,0,0,.01]),
@@ -208,8 +211,9 @@ function gpuFixture(){
 }
 
 function canvasDocument(images=[]){
-  return {createElement:()=>({getContext:()=>({save(){},restore(){},beginPath(){},rect(){},clip(){},fillRect(){},strokeRect(){},
-    createImageData:(width,height)=>({data:new Uint8ClampedArray(width*height*4)}),putImageData:image=>images.push(image)})})};
+  return {createElement:()=>({getContext:()=>new Proxy({font:'16px sans-serif',measureText:text=>({width:String(text).length*8}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+    createImageData:(width,height)=>({data:new Uint8ClampedArray(width*height*4)}),putImageData:image=>images.push(image)},
+    {get:(target,key)=>key in target?target[key]:()=>{}})})};
 }
 
 test('photography caches repeated posters, flips GPU pixels and restores the city renderer',()=>{
@@ -229,13 +233,14 @@ test('photography caches repeated posters, flips GPU pixels and restores the cit
   }finally{globalThis.document=prior;}
 });
 
-test('unloaded photographic poses request their existing clip and allocate no model or GPU photograph until ready',()=>{
+test('unloaded photographic poses request only their selected frame and allocate no photograph until ready',()=>{
   const prior=globalThis.document;globalThis.document=canvasDocument();
   try{
     const {models,candidate,d,body,clothes,prints}=fixture(),requests=[],gpu=gpuFixture(),renderer={cityCitizenModels:models,renderer:gpu};
-    models.ensureClipLoaded=clip=>requests.push(clip);d.candidatePose={clip:'comemorar',frame:3};
+    models.ensureClipLoaded=()=>assert.fail('a photograph must not load an animation clip');
+    models.ensurePortraitPoseLoaded=(clip,frame)=>requests.push({clip,frame});d.candidatePose={clip:'comemorar',frame:3};
     assert.equal(campaignPortrait(renderer,THREE,d,candidate),null);
-    assert.deepEqual(requests,['comemorar']);assert.equal(prints.length,0);assert.equal(gpu.renders,0);
+    assert.deepEqual(requests,[{clip:'comemorar',frame:3}]);assert.equal(prints.length,0);assert.equal(gpu.renders,0);
     assert.equal(body.attributes.position.needsUpdate,undefined);assert.equal(clothes.attributes.position.needsUpdate,undefined);
     models.outfits.set('comemorar:3:camisa estampada',{body,clothes});
     const portrait=campaignPortrait(renderer,THREE,d,candidate);
@@ -260,4 +265,59 @@ test('different poses receive distinct cached photographs while identical saved 
 test('photography waits for the real model instead of generating a substitute portrait',()=>{
   assert.equal(campaignPortrait({cityCitizenModels:{ready:false}},THREE,{},null),null);
   assert.equal(campaignPortrait({cityCitizenModels:{ready:true},renderer:{}},THREE,{},null),null);
+});
+
+test('camera movement keeps photographs and poster textures until their last decoration is removed',()=>{
+  const prior=globalThis.document;globalThis.document=canvasDocument();
+  try{
+    const {models,candidate,d}=fixture(),gpu=gpuFixture(),entity={id:1,x:10,y:10,properties:{campaignDecoration:{...d,kind:'banner',height:0}}},
+      renderer={cityCitizenModels:models,renderer:gpu,scene:new Group(),cityDevelopment:{city:{society:{citizen:()=>candidate}}},
+        renderedMinTx:0,renderedMaxTx:20,renderedMinTy:0,renderedMaxTy:20};
+    syncCampaignDecorations(renderer,THREE,[entity],{});
+    const group=renderer.campaignMeshes.get(1),texture=group.children[0].userData.partyFlagTexture,canvas=texture.image,photo=group.userData.candidatePortrait;
+    for(let i=0;i<3;i++){
+      renderer.renderedMinTx=50;renderer.renderedMaxTx=70;syncCampaignDecorations(renderer,THREE,[entity],{});
+      assert.equal(group.visible,false);assert.equal(renderer.campaignPortraits.size,1);
+      renderer.renderedMinTx=0;renderer.renderedMaxTx=20;syncCampaignDecorations(renderer,THREE,[entity],{});
+      assert.equal(group.visible,true);assert.equal(gpu.renders,1);assert.equal(texture.image,canvas);assert.equal(group.userData.candidatePortrait,photo);
+    }
+    const duplicate={...entity,id:2};syncCampaignDecorations(renderer,THREE,[entity,duplicate],{});
+    syncCampaignDecorations(renderer,THREE,[duplicate],{});assert.equal(renderer.campaignPortraits.size,1);assert.equal(gpu.renders,1);
+    syncCampaignDecorations(renderer,THREE,[],{});assert.equal(renderer.campaignPortraits.size,0);assert.equal(renderer.campaignMeshes.size,0);assert(texture.disposed);
+  }finally{globalThis.document=prior;}
+});
+
+test('each sync photographs at most one new or dirty portrait and preserves the previous photo while waiting',()=>{
+  const prior=globalThis.document;globalThis.document=canvasDocument();
+  try{
+    const {models,candidate,d,body,clothes}=fixture(),gpu=gpuFixture();models.outfits.set('conversar:1:camisa estampada',{body,clothes});
+    const first={id:1,x:10,y:10,properties:{campaignDecoration:{...d,kind:'banner',height:0}}},
+      second={id:2,x:11,y:10,properties:{campaignDecoration:{...d,kind:'banner',height:0,candidatePose:{clip:'conversar',frame:1}}}},
+      renderer={cityCitizenModels:models,renderer:gpu,scene:new Group(),cityDevelopment:{city:{society:{citizen:()=>candidate}}}};
+    syncCampaignDecorations(renderer,THREE,[first,second],{});assert.equal(gpu.renders,1);assert.equal(renderer.campaignMeshes.get(2).userData.candidatePortrait,null);
+    syncCampaignDecorations(renderer,THREE,[first,second],{});assert.equal(gpu.renders,2);assert(renderer.campaignMeshes.get(2).userData.candidatePortrait);
+    const entries=[...renderer.campaignPortraits.values()],oldSecond=entries[1].canvas;for(const entry of entries)entry.dirty=true;
+    syncCampaignDecorations(renderer,THREE,[first,second],{});assert.equal(gpu.renders,3);assert.equal(entries[1].canvas,oldSecond);assert.equal(entries[1].dirty,true);
+    syncCampaignDecorations(renderer,THREE,[first,second],{});assert.equal(gpu.renders,4);assert.notEqual(entries[1].canvas,oldSecond);assert.equal(entries[1].dirty,false);
+    first.properties.campaignDecoration={...first.properties.campaignDecoration,partyNumber:80};
+    syncCampaignDecorations(renderer,THREE,[first,second],{});assert.equal(gpu.renders,5);assert.equal(renderer.campaignPortraits.size,2);
+  }finally{globalThis.document=prior;}
+});
+
+test('an asynchronously loaded party emblem retakes the same cached photograph after returning to view',()=>{
+  const prior=globalThis.document,priorImage=globalThis.Image,images=[];globalThis.document=canvasDocument();
+  globalThis.Image=class{constructor(){this.complete=false;this.naturalWidth=0;images.push(this);}};
+  try{
+    const {models,candidate,d}=fixture(),gpu=gpuFixture();d.flag={...d.flag,skin:'Creature_Automaton_U.png',pattern:0};
+    const entity={id:1,x:10,y:10,properties:{campaignDecoration:{...d,kind:'banner',height:0}}},
+      renderer={cityCitizenModels:models,renderer:gpu,scene:new Group(),cityDevelopment:{city:{society:{citizen:()=>candidate}}},
+        renderedMinTx:0,renderedMaxTx:20,renderedMinTy:0,renderedMaxTy:20};
+    syncCampaignDecorations(renderer,THREE,[entity],{});assert.equal(images.length,1);assert.equal(gpu.renders,1);
+    const entry=[...renderer.campaignPortraits.values()][0],old=entry.canvas;
+    renderer.renderedMinTx=50;renderer.renderedMaxTx=70;syncCampaignDecorations(renderer,THREE,[entity],{});
+    images[0].complete=true;images[0].naturalWidth=8;images[0].onload();assert.equal(entry.dirty,true);assert.equal(entry.canvas,old);
+    renderer.renderedMinTx=0;renderer.renderedMaxTx=20;syncCampaignDecorations(renderer,THREE,[entity],{});
+    assert.equal(gpu.renders,2);assert.equal(renderer.campaignPortraits.size,1);assert.equal(entry.dirty,false);assert.notEqual(entry.canvas,old);
+    assert.equal(renderer.campaignMeshes.get(1).userData.candidatePortrait,entry.canvas);
+  }finally{globalThis.document=prior;globalThis.Image=priorImage;}
 });

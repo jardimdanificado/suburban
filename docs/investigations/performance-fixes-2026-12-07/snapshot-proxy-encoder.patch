@@ -1,0 +1,68 @@
+--- a/js/city_state.js
++++ b/js/city_state.js
+@@ -85,8 +85,11 @@
+     return { ref: id };
+   }
+   value(value) { return value && typeof value === 'object' && 'ref' in value ? this.objects.get(value.ref) : value; }
+-  encode(root,{packNeeds=false,packPositions=false,omitCitizenPaths=false,fieldTailPatches=false,historyEvery=1,stateRevision,reconcile=false,reconcileEvery=64}={}) {
++  encode(root,{packNeeds=false,packPositions=false,omitCitizenPaths=false,fieldTailPatches=false,historyEvery=1,stateRevision,reconcile=false,reconcileEvery=64,tracker}={}) {
+     const nodes=[],removed=[],histories=[];
++    const incremental=!!tracker&&this.proxyBaseline&&!reconcile&&(this.proxyEncodeCount||0)%64!==0;
++    this.proxyEncodeCount=(this.proxyEncodeCount||0)+1;
++    const dirtyNodes=tracker?new Set(tracker.dirty):null;
+     const registry=Array.isArray(root.entities)?bindEntityRegistry(root.entities,root.city):null;
+     registry?.flush();
+     this.sendSequence=(this.sendSequence||0)+1;
+@@ -105,7 +108,7 @@
+     if(stateRevision!==undefined&&!reconcile&&this.revisionRoot===root&&this.stateRevision===stateRevision&&this.encodingMode===encodingMode&&this.entityRegistryRevision===registry?.revision&&!(this.deferredHistory&&this.sendSequence%historyEvery===0)&&this.sendSequence%Math.max(1,reconcileEvery)!==0){
+       return {rootId:this.ids.get(root),nodes,removed,histories,nextId:this.nextId,...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{})};
+     }
+-    this.deferredHistory=false;
++    const deferredHistory=this.deferredHistory;this.deferredHistory=false;
+     // Most visits use integer wire IDs, avoiding repeated weak-map lookups on
+     // every reference. Cap the dense table so long sessions cannot grow it
+     // without bound; IDs beyond that cap use weak marks instead.
+@@ -117,9 +120,10 @@
+     const mark=(id,object)=>{if(id<marks.length)marks[id]=generation;else visited.set(object,generation);};
+     const wasVisited=(id,object)=>id<marks.length?marks[id]===generation:visited.get(object)===generation;
+     const map = root.city.world.map, mapRevision = root.city.world.revision;
+-    const visit = object => {
++    const visit = (object,force=false) => {
+       if (object === null || typeof object !== 'object') return object;
+       let id = this.ids.get(object);
++      if(incremental&&id&&this.previous.has(id)&&!force&&!dirtyNodes.has(object))return id;
+       if (!id) { id = this.nextId++; this.ids.set(object, id); }
+       if(id>=marks.length&&id<denseLimit){let size=marks.length;while(size<=id)size*=2;const grown=new Uint32Array(Math.min(size,denseLimit));grown.set(marks);marks=this.visitIds=grown;}
+       if(wasVisited(id,object))return id;
+@@ -172,7 +176,7 @@
+         if(reset||drop||start!==object.length){const rows=[];for(let i=start;i<object.length;i++){const e=object[i];rows.push(e.minute,e.from,e.to,e.amount,e.reason,e.eventId);}nodes.push({id,kind:'CityLedger',data:{reset,drop,rows}});}
+         this.ledgerCursors.set(id,object.slice());this.previous.set(id,{kind:'CityLedger',data:[]});return id;
+       }
+-      else if (ArrayBuffer.isView(object)) { kind = object.constructor.name; data = object instanceof Uint8Array ? object.slice() : Array.from(object); }
++      else if (ArrayBuffer.isView(tracker?tracker.raw(object):object)) { kind = object.constructor.name; data = object instanceof Uint8Array ? (tracker?tracker.raw(object):object).slice() : Array.from(tracker?tracker.raw(object):object); }
+       else if (object instanceof Map) {
+         kind = 'Map';
+         const prevData = previous?.kind === 'Map' && previous.data.length === object.size * 2 ? previous.data : null;
+@@ -276,7 +280,12 @@
+       if(value!==null&&typeof value==='object'){const id=visit(value);return id<65536?(this.referenceTokens[id]??=`@${id}`):`@${id}`;}
+       return typeof value==='string'&&value.startsWith('@')?`@s${value}`:value;
+     };
+-    const rootId = visit(root);
++    const rootId = visit(root,true);
++    if(incremental){
++      for(const object of dirtyNodes)visit(object,true);
++      if(deferredHistory&&this.sendSequence%historyEvery===0)for(const [id,object]of this.objects)if(object instanceof CityHistory)visit(object,true);
++    }
++    this.proxyBaseline=!!tracker;tracker?.clear();
+     this.mapRevision = mapRevision;
+     this.mapChildren = Array.isArray(map) ? map.map(row => this.ids.get(row)) : [];
+     // Removal discovery is a full scan of every ID ever mirrored. Defer it for
+@@ -284,7 +293,7 @@
+     // and batching keeps the worker's hot snapshot path from paying that scan
+     // at 10+ Hz in large cities.
+     this.encodeCount=(this.encodeCount||0)+1;
+-    if(stateRevision!==undefined||this.encodeCount%4===0)for(const [id,object] of this.objects)if(!wasVisited(id,object)) { removed.push(id); this.objects.delete(id); this.previous.delete(id); this.relationNodes.delete(id); this.ledgerCursors.delete(id); this.historyCursors.delete(id); }
++    if(tracker?!incremental:(stateRevision!==undefined||this.encodeCount%4===0))for(const [id,object] of this.objects)if(!wasVisited(id,object)) { removed.push(id); this.objects.delete(id); this.previous.delete(id); this.relationNodes.delete(id); this.ledgerCursors.delete(id); this.historyCursors.delete(id); }
+     this.revisionRoot=root;this.stateRevision=stateRevision;this.encodingMode=encodingMode;this.entityRegistryRevision=registry?.revision;
+     return { rootId, nodes, removed, histories, nextId: this.nextId, ...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{}) };
+   }

@@ -1,0 +1,15 @@
+✔ tests/compact_state_sync.test.mjs (2574.35637ms)
+✔ tests/entity_registry.test.mjs (745.975629ms)
+✔ tests/outdoor_single_file_queue.test.mjs (2676.04816ms)
+✔ tests/state_array_visits.test.mjs (727.129387ms)
+✔ tests/state_field_tail_patches.test.mjs (1699.968178ms)
+✔ tests/worker_command_snapshots.test.mjs (6836.265589ms)
+✔ tests/worker_state_export.test.mjs (2090.93718ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7597.438673

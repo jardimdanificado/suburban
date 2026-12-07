@@ -7,6 +7,7 @@ import {smoothCitizenNormals} from '../js/city_citizen_shading.js';
 import {citizenDrawIndex,citizenDrawGeometry} from '../js/city_citizen_index.js';
 import {HEADWEAR_TYPES} from '../js/city_clothing.js';
 import {setCitizenHair} from '../js/city_hair.js';
+import {CAMPAIGN_PORTRAIT_POSES} from '../js/city_campaign_pose.js';
 class Vector3{constructor(x=0,y=0,z=0){this.set(x,y,z);}set(x,y,z){Object.assign(this,{x,y,z});return this;}applyMatrix4(m){const p=m.data?.position||{x:0,y:0,z:0};this.x+=p.x;this.y+=p.y;this.z+=p.z;return this;}}
 class Matrix4{constructor(){this.elements=new Float32Array(16);}compose(p,q,s){this.data={position:{...p},angle:q.angle,lying:!!q.lying,scale:{...s}};this.elements.fill(0);this.elements[0]=s.x;this.elements[5]=s.y;this.elements[10]=s.z;this.elements[12]=p.x;this.elements[13]=p.y;this.elements[14]=p.z;this.elements[15]=1;return this;}copy(m){this.data=structuredClone(m.data);this.elements.set(m.elements);return this;}setPosition(p){if(this.data)this.data.position={x:p.x,y:p.y,z:p.z};this.elements[12]=p.x;this.elements[13]=p.y;this.elements[14]=p.z;return this;}}
 class Quaternion{setFromAxisAngle(axis,angle){this.angle=angle;this.lying=false;return this;}multiply(){this.lying=true;return this;}}
@@ -17,6 +18,45 @@ class InstancedMesh{constructor(geometry,material,capacity){Object.assign(this,{
 const THREE={Vector3,Matrix4,Quaternion,Color,BufferGeometry,Float32BufferAttribute,InstancedMesh,DoubleSide:2,DynamicDrawUsage:1,MeshLambertMaterial:class{constructor(options){this.options=options;}}};
 function person(id,x=0,y=0){return {id,x,y,properties:{render:{color:0xc42b24},citizen:{task:null,path:[]}}};}
 async function models(options={}){const requests=[],group={meshes:new Set(),add(m){this.meshes.add(m);},remove(m){this.meshes.delete(m);}},model=new CityCitizenModels(THREE,group,{...options,fetchAsset:async url=>{requests.push(String(url));return {ok:true,text:()=>fs.readFile(url,'utf8')};}});await model.loading;return{model,requests,group};}
+test('portrait preparation loads one frame and only the photographed shirt without changing animation sources',async()=>{
+ const {model,requests}=await models({lazySecondaryClips:true});await model._clipChain;
+ const before={requests:requests.length,frames:model.frames.size,outfits:model.outfits.size,hair:model.hair.frames.size,headwear:model.headwear.size},pose={clip:'dancar_samba',frame:7};
+ model.ensurePortraitPoseLoaded(pose.clip,pose.frame);model.ensurePortraitPoseLoaded(pose.clip,pose.frame);await model._portraitChain;
+ assert.equal(requests.length,before.requests+1);assert(requests.at(-1).endsWith('/dancar_samba/7.obj'));
+ assert.equal(model.frames.size,before.frames);assert.equal(model.outfits.size,before.outfits);assert.equal(model.hair.frames.size,before.hair);assert.equal(model.headwear.size,before.headwear);
+ const source=model.portraitSource(pose.clip,pose.frame);assert(source);assert.equal(model.portraitSources.size,1);assert.deepEqual(Object.keys(source.outfit),['body','clothes']);
+ model.ensureClipLoaded(pose.clip);await model._clipChain;
+ const live=model.portraitSource(pose.clip,pose.frame);
+ for(const part of ['body','clothes'])for(const name of ['position','normal','weightMorph',...(part==='clothes'?['uv']:[])])assert.deepEqual(source.outfit[part].attributes[name].array,live.outfit[part].attributes[name].array,`${part}: ${name}`);
+ assert.deepEqual(source.headFrame,live.headFrame);
+});
+test('photographic source queue and retained geometry stay bounded across different poses',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ const poses=CAMPAIGN_PORTRAIT_POSES.filter(p=>!model.portraitSource(p.clip,p.frame)).slice(0,18);
+ for(const p of poses)model.ensurePortraitPoseLoaded(p.clip,p.frame);
+ assert.equal(model._loadingPortraits.size,8);await model._portraitChain;assert.equal(model.portraitSources.size,8);
+ const first=`${poses[0].clip}:${poses[0].frame}`,old=model.portraitSources.get(first);let disposed=0;
+ old.outfit.body.dispose=old.outfit.clothes.dispose=()=>disposed++;
+ const retired=model.portraitSources.get(`${poses[1].clip}:${poses[1].frame}`);let retiredParts=0;
+ retired.outfit.body.dispose=retired.outfit.clothes.dispose=()=>retiredParts++;
+ // Refresh the oldest entry; the next oldest is the first eviction.
+ model.portraitSource(poses[0].clip,poses[0].frame);
+ for(const p of poses.slice(8)){model.ensurePortraitPoseLoaded(p.clip,p.frame);await model._portraitChain;}
+ assert.equal(model.portraitSources.size,16);assert.equal(model._loadingPortraits.size,0);assert(model.portraitSources.has(first));assert.equal(disposed,0);
+ assert(!model.portraitSources.has(`${poses[1].clip}:${poses[1].frame}`));assert.equal(retiredParts,2);
+ model.ensurePortraitPoseLoaded('morto',999);assert.equal(model._loadingPortraits.size,0);
+});
+test('failed photographic poses back off and leave queue space for healthy poses and eventual retry',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ const poses=CAMPAIGN_PORTRAIT_POSES.filter(p=>!model.portraitSource(p.clip,p.frame)).slice(0,9),requests=[],normalFetch=model.fetchAsset;
+ let recover=false;
+ model.fetchAsset=async url=>{requests.push(String(url));return !recover&&poses.slice(0,8).some(p=>String(url).endsWith(`/${p.clip}/${p.frame}.obj`))?{ok:false,status:503}:normalFetch(url);};
+ for(let pass=0;pass<3;pass++){for(const p of poses)model.ensurePortraitPoseLoaded(p.clip,p.frame);await model._portraitChain;}
+ assert(model.portraitSource(poses[8].clip,poses[8].frame));assert.equal(requests.length,9);assert.equal(model._loadingPortraits.size,0);
+ recover=true;const retry=poses[0];model._portraitRetryAfter.set(`${retry.clip}:${retry.frame}`,performance.now()-1);
+ model.ensurePortraitPoseLoaded(retry.clip,retry.frame);await model._portraitChain;
+ assert(model.portraitSource(retry.clip,retry.frame));assert(!model._portraitRetryAfter.has(`${retry.clip}:${retry.frame}`));assert.equal(requests.length,10);
+});
 test('garment cuts preserve per-face morphs and smooth their own edges in standing and walking poses', async () => {
   const {model} = await models({lazySecondaryClips: true});
   await model._clipChain;

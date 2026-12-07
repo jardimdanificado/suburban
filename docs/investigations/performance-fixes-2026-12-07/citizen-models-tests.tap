@@ -1,0 +1,45 @@
+✔ portrait preparation loads one frame and only the photographed shirt without changing animation sources (2109.994408ms)
+✔ photographic source queue and retained geometry stay bounded across different poses (953.580331ms)
+✔ garment cuts preserve per-face morphs and smooth their own edges in standing and walking poses (933.948232ms)
+✔ identical garment cuts share pose geometry without sharing materials or instance attributes (763.172599ms)
+✔ all supplied OBJ frames parse as finite triangular meshes with shared world scale (17168.598639ms)
+✔ OBJ parser triangulates quads, resolves negative indices and rejects invalid meshes (1.597479ms)
+✔ OBJ padding is removed without changing the order of real anatomical faces (0.610133ms)
+✔ clothes stay on the chest, thighs, hands and feet in every supplied pose (14652.307185ms)
+✔ continuous dresses retain their fitted torso and hem instead of trouser faces (667.460046ms)
+✔ skirt instances retain their bound morph attributes and tops are tucked above the pelvis (610.504151ms)
+✔ hat meshes share one normalized shape while each animated frame retains its own head anchor (151.168259ms)
+✔ cap numbers and selection outlines share the fitted head transform through poses and weight changes (14229.298316ms)
+✔ every catalog hat renders with a shared fitted mesh and only the visor keeps the full hairstyle (696.932916ms)
+✔ animation distinguishes actual movement, on-site work, idle and bicycle poses (1.059911ms)
+✔ 1024 people share at most nine frame batches and preserve political colors through growth (14327.248444ms)
+✔ heading follows movement, indoor bodies are shown, first-person bodies stay hidden, pause freezes animation (14585.32083ms)
+✔ a walking interior resident keeps the physical position and walking pose instead of snapping to furniture (18429.571156ms)
+✔ doorway movement faces its travel direction despite a stale queue target between snapshots (990.26927ms)
+✔ an explicit compact exit ignores an old indoor position while outdoor seats retain their pose point (925.064355ms)
+✔ smoothed sharp turns never move a walking body backwards and retain ordinary turn smoothing (1180.147534ms)
+✔ sleepers and patients on an exam bed use the lying pose at their physical furniture point (15661.48395ms)
+✔ street sleepers use the horizontal sleep model at their assigned spot; travel and other tasks keep their own animation (15703.259358ms)
+✔ clearing a city keeps loaded geometry and resets character motion without fetching again (16838.464253ms)
+✔ a failed asset leaves the renderer able to use its existing sprite fallback (8.56617ms)
+✔ walking frames advance each quarter tile and freeze while paused (15643.166195ms)
+✔ stationary citizens never cycle through run frames just because their path is still set (15292.119381ms)
+✔ bicycle riders stay seated when stationary and a waiting boarding rider stays idle (14713.204781ms)
+✔ each garment replaces a distinct part of every animated body and follows its pose (15339.790929ms)
+✔ citizens wearing different colored clothes share an instance batch without losing colors (14912.833654ms)
+✔ distance cadence accumulates diagonal substeps and accounts for multi-tile updates (18231.671134ms)
+✔ rapid movement advances adjacent poses without the old slow clock throttle (25499.538077ms)
+✔ seated bench occupants keep their pose and facing during delayed position interpolation (16585.953816ms)
+✔ a confirmed bench seat keeps bent legs when an earlier delivery is still mirrored (14123.319027ms)
+✔ anatomical weight morph preserves arm thickness, foot shape and triangle area across all poses (15028.100991ms)
+✔ carrying citizens hold an instanced box anchored between their hands (21140.723348ms)
+✔ tool-using animations render the matching instanced prop in hand (13993.691139ms)
+✔ pose resolution retains only the current appearance across daily wardrobe copies (636.608718ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 353543.173608

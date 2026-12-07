@@ -1,6 +1,7 @@
 import {buildingFacadeBannerSupport} from './city_building_geometry.js';
 import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor,canPosterCoverArtwork} from './city_graffiti_surfaces.js';
 import {surfaceElevation,terrainWalkable,isRoadAt} from './city_terrain.js';
+import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
 
 const SIDES=['north','east','south','west'];
 const live=building=>building?.entity&&!building.entity.destroyed;
@@ -82,30 +83,55 @@ function occupiedSupport(city,support){
   return {...support,position:{...support.position,z:(building.terrain?.base??surfaceElevation(city.world,support.position.x,support.position.y))+1.59}};
 }
 
-export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=null,format=null,campaignMissionId=null}={}){
+export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=null,format=null,campaignMissionId=null,occupancy=null}={}){
   if(!support?.position)return false;
   const poster=format==='poster'||format==null&&!!support.paper;
-  if((city.justice?.art||[]).some(piece=>piece.id!==artId&&!piece.entity?.destroyed&&!(poster&&canPosterCoverArtwork(piece,support))&&overlaps(support,occupiedSupport(city,piece.support))))return false;
-  if((city.citizens||[]).some(c=>overlaps(support,c.graffitiMission?.surface)))return false;
-  if((city.politics?.campaigns?.materials?.missions||[]).some(mission=>mission.id!==campaignMissionId&&mission.kind==='poster'&&['assigned','active'].includes(mission.status)&&overlaps(support,mission.destination?.support)))return false;
-  return !(city.gigs?.jobs||[]).some(job=>job.id!==jobId&&['open','working'].includes(job.status)&&overlaps(support,occupiedSupport(city,job.artworkFacadeSupport||job.artworkSupport)));
+  for(const {kind,value,support:reserved} of (occupancy||surfaceOccupancyIndex(city))(support)){
+    if(kind==='art'&&value.id!==artId&&!(poster&&canPosterCoverArtwork(value,support))&&overlaps(support,occupiedSupport(city,reserved)))return false;
+    if(kind==='graffiti'&&overlaps(support,reserved))return false;
+    if(kind==='campaign'&&value.id!==campaignMissionId&&overlaps(support,reserved))return false;
+    if(kind==='job'&&value.id!==jobId&&overlaps(support,occupiedSupport(city,reserved)))return false;
+  }
+  return true;
 }
 
 /** Candidate surfaces include a reachable standing point, separate from the artwork. */
-export function advertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null}={}){
+function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null}={},select=null){
   const area=areaBuildingId==null?company:city.building(areaBuildingId);
   if(areaBuildingId!=null&&!live(area))return [];
   const origin=area?.door||area?.entity;
   if(!Number.isFinite(origin?.x)||!Number.isFinite(origin?.y)||!Number.isFinite(radius)||radius<0)return [];
-  let supports=[];
+  const supports=[];
+  let occupancy=null;
+  const nearbyOccupancy=support=>(occupancy??=surfaceOccupancyIndex(city))(support);
+  const add=support=>{
+    if(!support||!walkable(city,support.approach)||Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)>radius||!advertisementSurfaceAvailable(city,support,{format,occupancy:nearbyOccupancy}))return;
+    if(support.buildingId!=null){const b=city.building(support.buildingId);if(b)support.buildingAnchor=footprint(b);}
+    if(select)select(support,origin);else supports.push(support);
+  };
   if(['wall','ground','retaining'].includes(surface)){
-    supports=nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster'}).filter(support=>support.surface===surface&&
-      (surface!=='ground'||support.tileWidth===1&&support.tileHeight===1));
-    for(const support of supports)if(support.buildingId!=null){const b=city.building(support.buildingId);if(b)support.buildingAnchor=footprint(b);}
-  }else if(surface==='bench')supports=(city.furniture?.benches||[]).map(bench=>benchSurface(city,bench)).filter(Boolean);
-  else if(surface==='facade'||surface==='sign')supports=city.buildings.filter(building=>building.active!==false).map(building=>surface==='facade'?facadeSurface(city,building):signSurface(city,building)).filter(Boolean);
-  return supports.filter(support=>walkable(city,support.approach)&&Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)<=radius&&advertisementSurfaceAvailable(city,support,{format}))
-    .sort((a,b)=>Math.hypot(a.approach.x-origin.x,a.approach.y-origin.y)-Math.hypot(b.approach.x-origin.x,b.approach.y-origin.y)||a.key.localeCompare(b.key));
+    nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster',surface,groundRectangles:false,visit:add,occupancy:nearbyOccupancy});
+  }else if(surface==='bench')for(const bench of city.furniture?.benches||[])add(benchSurface(city,bench));
+  else if(surface==='facade'||surface==='sign')for(const building of city.buildings)if(building.active!==false)add(surface==='facade'?facadeSurface(city,building):signSurface(city,building));
+  return supports.sort((a,b)=>compareAdvertisementSurfaces(a,b,origin));
+}
+
+function compareAdvertisementSurfaces(a,b,origin){
+  return Math.hypot(a.approach.x-origin.x,a.approach.y-origin.y)-Math.hypot(b.approach.x-origin.x,b.approach.y-origin.y)||a.key.localeCompare(b.key);
+}
+
+export function advertisementSurfaces(city,company,options={}){
+  return searchAdvertisementSurfaces(city,company,options);
+}
+
+/** Automatic orders need one winner, without retaining and sorting every candidate. */
+export function selectAdvertisementSurface(city,company,options={},supportKey=null){
+  let selected=null;
+  searchAdvertisementSurfaces(city,company,options,(support,origin)=>{
+    if(supportKey!=null){if(support.key===supportKey)selected=support;}
+    else if(!selected||compareAdvertisementSurfaces(support,selected,origin)<0)selected=support;
+  });
+  return selected;
 }
 
 /** Structural validation deliberately ignores the artwork/job occupying this support. */

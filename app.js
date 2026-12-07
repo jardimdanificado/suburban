@@ -1,4 +1,5 @@
 import {drawMayorPlots} from './js/city_mayor_play.js';
+import {bindEntityRegistry,resetEntityRegistry} from './js/city_entity_registry.js';
 import {CharacterGameUI} from './js/character_game_ui.js';
 import {playing,controlledCitizen,movementVector} from './js/character_game.js';
 import { FreeCameraTouchControls } from './js/free_camera_touch_controls.js';
@@ -50,6 +51,7 @@ await startupLoading.paint();
 const world = new World(worldSettings.presetId, worldSettings.seed, worldSettings.size);
 world.preset = worldSettings.preset;
 const entities = [];
+const entityRegistry=bindEntityRegistry(entities);
 const legacyUI = new ManagementCanvasUI(canvasUI);
 export const time = new SimulationTime();
 // Identidade estável deste mundo no servidor: gerada por seed e guardada no
@@ -310,8 +312,9 @@ function startLongPress(event, x, y) {
 }
 
 export function createEntity({ x = 0, y = 0, properties = {}, ...data }) {
+  entityRegistry.flush();
   const entity = { id: nextId++, x, y, destroyed: false, ...data, properties };
-  entities.push(entity);
+  entities.push(entity);entityRegistry.add(entity);
   renderer3D.forceStaticInstanceUpdate();
   return entity;
 }
@@ -1104,6 +1107,7 @@ export async function startNewCity({ preset = 'archipelago', settlementPreset = 
   }
 
   entities.length = 0;
+  resetEntityRegistry(entities);
   nextId = 1;
   selected = null;
   renderer3D.selectEntity(-1);

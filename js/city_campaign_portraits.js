@@ -17,8 +17,8 @@ function fittedGeometry(source,fat){
   if(morph)for(let i=0;i<position.array.length;i++)position.array[i]+=fat*morph.array[i];
   position.needsUpdate=true;geometry.computeBoundingSphere();return geometry;
 }
-function fitPortraitCap(THREE,models,mesh,key,fat){
-  const frame=models.hair?.frames.get(key),bind=models.hair?.frames.get('idle:0'),anchor=models.headwearAnchors.get('idle:0:boné');
+function fitPortraitCap(THREE,models,mesh,key,fat,headFrame){
+  const frame=headFrame||models.hair?.frames.get(key),bind=models.hair?.frames.get('idle:0'),anchor=models.headwearAnchors.get('idle:0:boné');
   if(frame&&bind&&anchor){
     mesh.applyMatrix4(headwearWorldMatrix(new THREE.Matrix4(),new THREE.Matrix4(),hairFrameAtWeight(frame,fat),bind,anchor));
     return;
@@ -37,8 +37,9 @@ function fitPortraitCap(THREE,models,mesh,key,fat){
 // Use the same standing body, fitted shirt and cap as citizens in the city.
 // Only copied geometry and photographic materials belong to this group.
 export function createCampaignPortraitModel(THREE,models,d,candidate){
-  const pose=campaignPortraitPose(d),key=`${pose.clip}:${pose.frame}`,outfit=models.outfits.get(`${key}:camisa estampada`);
-  if(!outfit){models.ensureClipLoaded?.(pose.clip);return null;}
+  const pose=campaignPortraitPose(d),key=`${pose.clip}:${pose.frame}`,source=models.portraitSource?.(pose.clip,pose.frame),
+    outfit=source?.outfit||models.outfits.get(`${key}:camisa estampada`);
+  if(!outfit){models.ensurePortraitPoseLoaded?.(pose.clip,pose.frame);return null;}
   const physical=appearance(d,candidate),fat=bodyFatAmount(physical),group=new THREE.Group();
   const print=models.artworkPrintMaterial({cacheKey:`campaign-photo:${d.partyId}:${d.partyNumber}:${JSON.stringify(d.flag)}`,
     partyFlag:d.flag,partyNumber:d.partyNumber,message:d.partyName||'',color:d.flag.foreground});
@@ -48,7 +49,7 @@ export function createCampaignPortraitModel(THREE,models,d,candidate){
   };
   add(outfit.body,physical.skinColor);add(outfit.clothes,d.flag.background,print.map);
   const cap=models.headwear.get('static:boné');
-  if(cap)fitPortraitCap(THREE,models,add(cap,d.flag.background),key,fat);
+  if(cap)fitPortraitCap(THREE,models,add(cap,d.flag.background),key,fat,source?.headFrame);
   group.scale.set(physical.size,physical.size*physical.bodyHeightCm/170,physical.size);
   return group;
 }
@@ -87,15 +88,21 @@ function photograph(renderer,THREE,d,candidate){
   }
 }
 
+export function campaignPortraitKey(d,candidate){
+  return JSON.stringify([appearance(d,candidate),d.partyId,d.partyNumber,d.flag,campaignPortraitPose(d)]);
+}
 export function campaignPortrait(renderer,THREE,d,candidate){
   if(!renderer.cityCitizenModels?.ready||!renderer.renderer?.readRenderTargetPixels)return null;
-  const key=JSON.stringify([appearance(d,candidate),d.partyId,d.partyNumber,d.flag,campaignPortraitPose(d)]);
+  const key=campaignPortraitKey(d,candidate);
   renderer.campaignPortraits??=new Map();renderer.activeCampaignPortraits?.add(key);
   let entry=renderer.campaignPortraits.get(key);
-  if(!entry){entry={dirty:true,canvas:null};renderer.campaignPortraits.set(key,entry);
+  if(!entry){entry={dirty:true,canvas:null,version:0};renderer.campaignPortraits.set(key,entry);
     // Flag emblems load asynchronously. Retake the photo after the shirt updates.
     partyFlagCanvas(d.flag,()=>{entry.dirty=true;});
   }
-  if(entry.dirty){entry.canvas=photograph(renderer,THREE,d,candidate);entry.dirty=!entry.canvas;}
+  if(entry.dirty&&(renderer.campaignPortraitBudget===undefined||renderer.campaignPortraitBudget>0)){
+    const canvas=photograph(renderer,THREE,d,candidate);
+    if(canvas){entry.canvas=canvas;entry.dirty=false;entry.version++;if(renderer.campaignPortraitBudget!==undefined)renderer.campaignPortraitBudget--;}
+  }
   return entry.canvas;
 }

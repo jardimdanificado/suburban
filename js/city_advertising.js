@@ -1,6 +1,6 @@
 import {anuncioDoEstabelecimento} from './city_commercial_text.js';
 import {advertisementIdentity} from './city_advertisement_identity.js';
-import {advertisementSurfaces,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners} from './city_advertising_surfaces.js';
+import {selectAdvertisementSurface,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners} from './city_advertising_surfaces.js';
 import {wallPosterSupport} from './city_wall_posters.js';
 import {inventoryFree} from './city_inventory.js';
 import {orderImport,importDepotClaim} from './city_external_trade.js';
@@ -75,13 +75,20 @@ export function advertisementQuote(gigs,company,support,format='poster'){
   const laborFee=city.currency.price(600)+ADVERTISING_RULES.laborMinutes*(city.politics.policy.minimumWage||1),permissionFee=owners.reduce((n,owner)=>n+owner.amount,0),fee=materialCost+laborFee+permissionFee;
   return Number.isSafeInteger(fee)&&fee>0?{fee,laborFee,permissionFee,materialCost,owners,material,supplier,color}:null;
 }
-export function createAdvertisementOrder(gigs,companyId,{surface='wall',supportKey=null,areaBuildingId=null,format='poster',sellerId=null,text='',posterAngle=null}={}){
+export function createAdvertisementOrder(gigs,companyId,{surface='wall',supportKey=null,areaBuildingId=null,format='poster',sellerId=null,text='',posterAngle=null}={},selectedSupport=null){
   const city=gigs.city,company=city.building(companyId),spec=formats[format];
   if(!spec||!company?.active||company.municipal||company.entity.destroyed||!city.accounts.has(company.accountId))return false;
   const sellers=companySellers(city,company),seller=sellerId==null?sellers.find(c=>c.id===company.ownerId)||sellers[0]:sellers.find(c=>c.id===sellerId);
   if(!seller)return false;
-  const supports=advertisementSurfaces(city,company,{surface,areaBuildingId,format}),support=supportKey==null?supports[0]:supports.find(s=>s.key===supportKey);
-  if(!support||!advertisementSurfaceExists(city,support))return false;
+  const support=selectedSupport||selectAdvertisementSurface(city,company,{surface,areaBuildingId,format},supportKey),
+    area=areaBuildingId==null?company:city.building(areaBuildingId),origin=area?.door||area?.entity;
+  // The automatic selector passes its candidate directly. Recheck mutable
+  // permissions, access and structure before reserving company money.
+  if(!support||!origin||area?.entity?.destroyed||supportKey!=null&&support.key!==supportKey||
+    (support.kind==='facade-banner'?'facade':support.surface)!==surface||
+    support.buildingId!=null&&city.building(support.buildingId)?.active===false||
+    !city.walkable(Math.floor(support.approach.x),Math.floor(support.approach.y))||Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)>18||
+    !advertisementSurfaceExists(city,support)||!advertisementSurfaceAvailable(city,support,{format}))return false;
   const quote=advertisementQuote(gigs,company,support,format);if(!quote)return false;
   const message=String(text||anuncioDoEstabelecimento(city,company)).trim().slice(0,1200);if(!message)return false;
   const job=gigs.reserveOrder(company.accountId,company,{kind:'art-installation',scope:'outdoor',point:{...support.approach},required:ADVERTISING_RULES.laborMinutes,fee:quote.fee});
@@ -140,9 +147,9 @@ export function updateAdvertising(gigs){
       const surface=surfaces[(index+j)%surfaces.length],format=surface==='facade'?'banner':'poster',spec=formats[format];
       if(format==='poster'&&availableAdvertisingPamphlets(city)<1)continue;
       if(!gigs.artworkSupplier(spec.kind,spec.material))continue;
-      const support=advertisementSurfaces(city,company,{surface,areaBuildingId,format})[0],quote=support&&advertisementQuote(gigs,company,support,format);
+      const support=selectAdvertisementSurface(city,company,{surface,areaBuildingId,format}),quote=support&&advertisementQuote(gigs,company,support,format);
       if(!quote||(city.accounts.get(company.accountId)?.balance||0)<quote.fee*4)continue;
-      const job=createAdvertisementOrder(gigs,company.id,{surface,supportKey:support.key,areaBuildingId,format});
+      const job=createAdvertisementOrder(gigs,company.id,{surface,supportKey:support.key,areaBuildingId,format},support);
       if(job){company.lastAdvertisementOrderAt=city.minute;break;}
     }
   }
