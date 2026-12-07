@@ -423,13 +423,18 @@ function cenasDosTemas(temas) {
 }
 
 const mesmoPredicado = (a, b) => a.v === b.v && a.o?.n === b.o?.n;
+const chavePredicado = cena => `${cena.v}|${cena.o?.n || ''}`;
 
 // A continuação fica no mesmo contexto. Repetir o assunto cria coesão;
 // repetir a mesma ação com outro artigo ou adjunto só enche a frase.
-function escolherContinuacao(cenas, usadas, base, random) {
+function escolherContinuacao(cenas, usadas, base, random, predicadosRealizados) {
   const grupo = gruposDasCenas.get(base) || cenas;
-  let opcoes = grupo.filter(cena => cena.contexto === base.contexto
-    && ![...usadas].some(usada => mesmoPredicado(cena, usada)));
+  const disponiveis = grupo.filter(cena => cena.contexto === base.contexto
+    && !predicadosRealizados.has(chavePredicado(cena)));
+  let opcoes = disponiveis.filter(cena => ![...usadas].some(usada => mesmoPredicado(cena, usada)));
+  // Um sinônimo pode ter ocupado a ação de outra cena. O predicado original
+  // de uma cena já escolhida ainda serve se não foi efetivamente realizado.
+  if (!opcoes.length) opcoes = disponiveis;
   if (!opcoes.length) return null;
   const mesmoAtor = opcoes.filter(cena => cena.s === base.s);
   if (mesmoAtor.length && random() < 0.7) opcoes = mesmoAtor;
@@ -473,7 +478,6 @@ export function gerarFrase({ tema = null, random = Math.random, complexidade = '
   };
   usadas.add(primeiraBase);
   const primeira = comAlvo(primeiraBase);
-  const chavePredicado = cena => `${cena.v}|${cena.o?.n || ''}`;
   const predicadosRealizados = new Set([chavePredicado(primeira)]);
   const meta = {};
   let frase = realizarOracao(primeira, random, {
@@ -488,15 +492,15 @@ export function gerarFrase({ tema = null, random = Math.random, complexidade = '
   const complementosUsados = new Set(primeira.c ? [primeira.c] : []);
 
   const extras = level === 'simples' ? 0 : level === 'complexa' ? (random() < 0.35 ? 2 : 1) : (random() < 0.45 ? 1 : 0);
+  const continuacoes = [];
   for (let i = 0; i < extras; i++) {
-    const base = escolherContinuacao(cenas, usadas, baseAtual, random);
+    const base = escolherContinuacao(cenas, usadas, baseAtual, random, predicadosRealizados);
     if (!base) break;
     usadas.add(base);
     let cena = comAlvo(base);
     // Duas ações diferentes podem chegar ao mesmo sinônimo. Nesse caso,
-    // conserva o predicado de origem; se ele também já apareceu, não repete.
+    // conserva o predicado de origem, que a seleção manteve disponível.
     if (predicadosRealizados.has(chavePredicado(cena))) cena = {...cena, v: base.v, o: base.o};
-    if (predicadosRealizados.has(chavePredicado(cena))) continue;
     predicadosRealizados.add(chavePredicado(cena));
     // O complemento de uma cena transitiva é adjunto, enquanto o de uma
     // intransitiva pode completar a regência e precisa permanecer.
@@ -513,7 +517,7 @@ export function gerarFrase({ tema = null, random = Math.random, complexidade = '
         level, estilo, tempoFixo: tempoAtual,
         permitirPassiva: false, permitirFronteamento: false, permitirAdjunto: false,
       });
-      frase += `${i < extras - 1 ? ', ' : ' e '}${semSujeito(oracao, sujeitoAtual)}`;
+      continuacoes.push({coordenada: true, texto: semSujeito(oracao, sujeitoAtual)});
       baseAtual = base;
       continue;
     }
@@ -527,11 +531,18 @@ export function gerarFrase({ tema = null, random = Math.random, complexidade = '
       level, estilo, tempoFixo: tempoAtual, meta: metaExtra,
       permitirAdjunto: false, permitirPassiva: false, permitirFronteamento: false,
     });
-    frase += `${conector}${minusculaInicialSegura(oracao)}`;
+    continuacoes.push({texto: `${conector}${minusculaInicialSegura(oracao)}`});
     baseAtual = base;
     sujeitoAtual = cena.s;
     tempoAtual = metaExtra.tempo;
     podeElidir = true;
+  }
+
+  for (const [indice, continuacao] of continuacoes.entries()) {
+    const conector = continuacao.coordenada
+      ? (indice < continuacoes.length - 1 ? ', ' : ' e ')
+      : '';
+    frase += `${conector}${continuacao.texto}`;
   }
 
   return `${capitalizar(frase)}.`;

@@ -55,6 +55,7 @@ test('coordinated actions share their tense and never repeat a predicate', () =>
       assert.equal(acoes.length, 2, frase);
       assert.equal(new Set(acoes.map(acao => acao.verbo)).size, 2, frase);
       assert.equal(new Set(acoes.map(acao => acao.tempo)).size, 1, frase);
+      assert.match(frase, / e |; |\. Além disso, |\. Ao mesmo tempo, /u, frase);
     }
   });
 });
@@ -81,7 +82,9 @@ test('synonyms do not make different scene actions repeat the same realized pred
     for (let seed = 0; seed < 100; seed++) {
       const frase = gerarFrase({tema: 'cidade', complexidade: 'complexa', estilo: 'popular', random: seeded(seed)});
       const predicados = [...frase.matchAll(/(\p{L}+) os acessos provisórios/gu)].map(match => match[1]);
+      assert(predicados.length >= 2, frase);
       assert.equal(predicados.length, new Set(predicados).size, frase);
+      assert.match(frase, / e |; |\. Além disso, |\. Ao mesmo tempo, /u, frase);
     }
   });
 });

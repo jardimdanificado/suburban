@@ -1,4 +1,4 @@
-import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
+import {drawPixelText} from './pixel_text.js?v=pixel-text-3';
 
 // The same faces used by the game's interface and street lettering.
 export const FLAG_TEXT_FONTS=Object.freeze([
@@ -44,11 +44,9 @@ const attachedWords=new Set(['a','à','as','às','o','os','e','ou','de','da','da
 
 function balancedLines(ctx,words,width,count){
  if(count<2)return [words.join(' ')];
- const space=ctx.measureText(' ').width,prefix=[0];
- for(const word of words)prefix.push(prefix.at(-1)+ctx.measureText(word).width+space);
  const states=Array.from({length:count+1},()=>Array(words.length+1).fill(null));states[0][0]={score:0,lines:[]};
  for(let line=1;line<=count;line++)for(let end=line;end<=words.length;end++)for(let start=end-1;start>=line-1;start--){
-  const measured=prefix[end]-prefix[start]-space;if(measured>width+1e-6)break;
+  const measured=ctx.measureText(words.slice(start,end).join(' ')).width;if(measured>width+1e-6)break;
   const previous=states[line-1][start];if(!previous)continue;
   const ratio=measured/width,last=line===count&&end===words.length,attached=attachedWords.has(words[end-1].toLocaleLowerCase('pt-BR').replace(/[.,;:!?]+$/,''));
   // Balance line lengths without leaving a linking word detached from its phrase.
@@ -109,18 +107,19 @@ function sampleField(ctx,lines,lineWidths,lineLefts,lineHeight,field){
  return significant.length?significant:[field];
 }
 
-/** Draw one consistent ink, with a compact backing only when the field requires it. */
+/** Keep one ink, using a thin outline or a backing when the field requires it. */
 export function drawFlagText(ctx,text,flag,x,y,w,h,onReady=null){
  const value=normalize(text?.value);
  if(!value||![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return;
  requestFlagFont(text.font,value,onReady);
  const rotation=Number.isFinite(text.rotation)?text.rotation:0,vertical=Math.abs(Math.sin(rotation))>.5;
- let width=vertical?h:w,height=vertical?w:h,scale=1,paddingX=Math.min(1,width*.025),paddingY=Math.min(.6,height*.025),contentWidth=width-paddingX*2,contentHeight=height-paddingY*2,layout=layoutFlagText(ctx,value,contentWidth,contentHeight,text.font);
+ const direct=text.panel==='none',padding=(size,limit)=>Math.min(limit,size*(direct?.06:.025));
+ let width=vertical?h:w,height=vertical?w:h,scale=1,paddingX=padding(width,direct?3:1),paddingY=padding(height,direct?2:.6),contentWidth=width-paddingX*2,contentHeight=height-paddingY*2,layout=layoutFlagText(ctx,value,contentWidth,contentHeight,text.font);
  if(!layout.lines.length){
   if(![text.w,text.h].every(value=>Number.isFinite(value)&&value>0&&value<=1))return;
   scale=Math.max(1,120*text.w/w,76*text.h/h);if(!Number.isFinite(scale)||scale<=1)return;
   // Small flag previews retain the complete label using the canonical design scale.
-  width*=scale;height*=scale;paddingX=Math.min(1,width*.025);paddingY=Math.min(.6,height*.025);contentWidth=width-paddingX*2;contentHeight=height-paddingY*2;
+  width*=scale;height*=scale;paddingX=padding(width,direct?3:1);paddingY=padding(height,direct?2:.6);contentWidth=width-paddingX*2;contentHeight=height-paddingY*2;
   layout=layoutFlagText(ctx,value,contentWidth,contentHeight,text.font);if(!layout.lines.length)return;
  }
  ctx.save();
@@ -149,11 +148,11 @@ export function drawFlagText(ctx,text,flag,x,y,w,h,onReady=null){
    // A rotated box can be longer than the destination canvas is wide.
    // Give the pixel mask its own surface in that case so no wording is clipped.
    if(contentWidth>ctx.canvas.width){
-    const canvas=document.createElement('canvas');canvas.width=Math.ceil(contentWidth);canvas.height=Math.ceil(layout.lineHeight);
+    const margin=outline?.width||0,canvas=document.createElement('canvas');canvas.width=Math.ceil(contentWidth)+margin*2;canvas.height=Math.ceil(layout.lineHeight)+margin*2;
     const target=canvas.getContext('2d');target.font=ctx.font;target.textAlign=align;target.textBaseline='middle';target.fillStyle=ink;
-    drawPixelText(target,layout.lines[index],align==='left'?0:align==='right'?canvas.width:canvas.width/2,canvas.height/2,contentWidth,null,outline);
-    ctx.drawImage(canvas,align==='left'?anchor:align==='right'?anchor-canvas.width:-canvas.width/2,lineY-canvas.height/2);
-   }else drawPixelText(ctx,layout.lines[index],anchor,lineY,contentWidth,null,outline);
+    drawPixelText(target,layout.lines[index],align==='left'?margin:align==='right'?canvas.width-margin:canvas.width/2,canvas.height/2,contentWidth,null,outline,96);
+    ctx.drawImage(canvas,align==='left'?anchor-margin:align==='right'?anchor-canvas.width+margin:-canvas.width/2,lineY-canvas.height/2);
+   }else drawPixelText(ctx,layout.lines[index],anchor,lineY,contentWidth,null,outline,96);
   }
  }finally{ctx.restore();}
 }
