@@ -2,6 +2,7 @@ import {addGroundDisplayPost} from './city_display_supports.js';
 import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
+import {addRetailSign,animateRetailSign} from './city_retail_signs.js?v=retail-signs-1';
 
 const AWNING_COLORS=[0xb64f42,0x3e7778,0xd3a849,0x55734b,0x496b89,0xa45e83,0xb56c42,0x6e6553];
 const RETAIL_TYPES=new Set(['market','greengrocer','bakery','restaurant','cycle_shop','clothing_store','sports_shop','thrift_store','pharmacy','artisan','publisher']);
@@ -60,14 +61,9 @@ function stallGroup(THREE,site,vendor,business){
  produce.castShadow=true;produce.receiveShadow=true;group.add(produce);group.userData.marketProduceTexture=productMap;group.userData.produceMesh=produce;
 
  // A painted shop sign makes neighboring vendors read as distinct businesses.
- const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');
- ctx.fillStyle=`#${canopy.toString(16).padStart(6,'0')}`;ctx.fillRect(0,0,256,64);ctx.fillStyle='#f4e9cf';ctx.fillRect(4,4,248,56);
- ctx.fillStyle=`#${canopy.toString(16).padStart(6,'0')}`;ctx.font='bold 24px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
- const label=String(vendor.name||'FEIRA').toLocaleUpperCase('pt-BR');drawPixelText(ctx,label.length>20?`${label.slice(0,18)}…`:label,128,32,232);
- const texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;
- const sign=new THREE.Mesh(new THREE.PlaneGeometry(.86,.22),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));sign.position.set(0,1.58,.405);sign.userData.marketSignTexture=texture;sign.userData.skipStaticMerge=true;group.add(sign);
+ const sign=addRetailSign(THREE,group,{type:business?.type||'market',id:vendor.businessId,name:vendor.name||'FEIRA',width:.88,height:.31,y:1.58,z:.405});
  for(const x of [-.48,.48]){box(.07,.12,.07,x,1.59,.4,wood);box(.06,.06,.06,x,1.68,.4,accent);}
- mergeStaticMeshes(THREE,group);group.userData.marketSignTexture=texture;group.userData.marketStockCount=stockCount;group.userData.marketSeed=seed;return group;
+ mergeStaticMeshes(THREE,group);group.userData.marketStockCount=stockCount;group.userData.marketSeed=seed;group.userData.retailSign=sign;return group;
 }
 
 export function advertiserGroup(THREE,vendor,business){
@@ -81,7 +77,7 @@ export function advertiserGroup(THREE,vendor,business){
  mergeStaticMeshes(THREE,group);group.userData.marketAdTexture=texture;return group;
 }
 
-export function syncStreetMarketStalls(renderer,THREE,world){
+export function syncStreetMarketStalls(renderer,THREE,world,animationTime=performance.now()*.001){
  const city=renderer.cityDevelopment?.city,active=new Set(),markets=city?.economy?.streetMarkets||[];
  renderer.streetMarketStallMeshes??=new Map();
  const open=city&&city.hour>=8&&city.hour<17&&city.economy.streetMarketsDay===city.day;
@@ -97,6 +93,7 @@ export function syncStreetMarketStalls(renderer,THREE,world){
   const stallX=x+Math.sin(angle)*.1,stallY=y+Math.cos(angle)*.1;
   mesh.rotation.y=angle;mesh.position.set(stallX,surfaceElevation(world,stallX,stallY),stallY);
   mesh.visible=!Number.isFinite(renderer.renderedMinTx)||(x>=renderer.renderedMinTx-1&&x<=renderer.renderedMaxTx+1&&y>=renderer.renderedMinTy-1&&y<=renderer.renderedMaxTy+1);
+  if(mesh.visible)animateRetailSign(mesh.userData.retailSign,animationTime);
  }
  for(const [id,mesh]of renderer.streetMarketStallMeshes)if(!active.has(id)){renderer.scene.remove(mesh);mesh.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.userData.marketSignTexture?.dispose();o.userData.marketAdTexture?.dispose();});mesh.userData.marketProduceTexture?.dispose();mesh.userData.marketAdTexture?.dispose();renderer.streetMarketStallMeshes.delete(id);}
 }
