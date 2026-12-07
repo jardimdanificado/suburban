@@ -5,6 +5,7 @@ import {SPRITE_CLASSIFICATIONS} from './sprite_classification.js';
 import {ideologicalProfile,politicalPosition} from './city_ideology.js';
 import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
 import {gerarPaletaDeBandeira} from './paletas_bandeiras.js';
+import {ADDITIONAL_FLAG_BACKGROUNDS,drawAdditionalFlagBackground} from './city_flag_patterns.js';
 
 export const COUNCIL_INSTITUTIONAL_FLAG=Object.freeze({foreground:'#f5e9bf',background:'#4c655c',skin:'Feature_Flower.png',pattern:1});
 const PARTY_EMBLEMS=CITY_SYMBOLS;
@@ -22,7 +23,9 @@ const ICON_LAYOUTS=Object.freeze({
     {name:'motivo-horizontal-9',slots:Array.from({length:9},(_,i)=>({x:.015+i*.108,y:.36,w:.08,h:.28,repeatGroup:'motivo',detailGroup:'motivo'}))},
     {name:'motivo-vertical-5',slots:Array.from({length:5},(_,i)=>({x:.4,y:.02+i*.19,w:.2,h:.15,repeatGroup:'motivo',detailGroup:'motivo'}))},
     {name:'motivo-diagonal-5',slots:Array.from({length:5},(_,i)=>({x:.025+i*.19,y:.04+i*.14,w:.15,h:.34,repeatGroup:'motivo',detailGroup:'motivo'}))},
-    {name:'motivo-circular-6',slots:Array.from({length:6},(_,i)=>{const a=-Math.PI/2+i*Math.PI/3;return{x:.5+Math.cos(a)*.31-.07,y:.5+Math.sin(a)*.34-.15,w:.14,h:.3,repeatGroup:'motivo',detailGroup:'motivo'};})}
+    {name:'motivo-circular-6',slots:Array.from({length:6},(_,i)=>{const a=-Math.PI/2+i*Math.PI/3;return{x:.5+Math.cos(a)*.31-.07,y:.5+Math.sin(a)*.34-.15,w:.14,h:.3,repeatGroup:'motivo',detailGroup:'motivo'};})},
+    {name:'medalhao-pequeno',slots:[{x:.36,y:.28,w:.28,h:.44}]},
+    {name:'cantao-compacto',slots:[{x:.06,y:.06,w:.24,h:.36}]}
   ],
   2:[
     {name:'horizontal',slots:[{x:.03,y:.16,w:.43,h:.68},{x:.54,y:.16,w:.43,h:.68}]},{name:'vertical',slots:[{x:.22,y:.02,w:.56,h:.43},{x:.22,y:.55,w:.56,h:.43}]},
@@ -31,14 +34,18 @@ const ICON_LAYOUTS=Object.freeze({
     {name:'cantos-opostos',slots:[{x:.03,y:.03,w:.35,h:.48},{x:.62,y:.49,w:.35,h:.48}]},{name:'topo-e-base',slots:[{x:.32,y:.02,w:.36,h:.36},{x:.32,y:.62,w:.36,h:.36}]},
     {name:'faixa-horizontal-centralizada',slots:[{x:.03,y:.08,w:.44,h:.84},{x:.53,y:.08,w:.44,h:.84}]},
     {name:'composicao-metades-verticais',slots:[{x:.08,y:.14,w:.84,h:.72,clip:{x:.08,y:.08,w:.42,h:.84},detailGroup:'composicao'},{x:.08,y:.14,w:.84,h:.72,clip:{x:.5,y:.08,w:.42,h:.84},detailGroup:'composicao'}]},
-    {name:'composicao-metades-horizontais',slots:[{x:.08,y:.14,w:.84,h:.72,clip:{x:.08,y:.08,w:.84,h:.42},detailGroup:'composicao'},{x:.08,y:.14,w:.84,h:.72,clip:{x:.08,y:.5,w:.84,h:.42},detailGroup:'composicao'}]}
+    {name:'composicao-metades-horizontais',slots:[{x:.08,y:.14,w:.84,h:.72,clip:{x:.08,y:.08,w:.84,h:.42},detailGroup:'composicao'},{x:.08,y:.14,w:.84,h:.72,clip:{x:.08,y:.5,w:.84,h:.42},detailGroup:'composicao'}]},
+    {name:'principal-e-cantao',slots:[{x:.32,y:.22,w:.55,h:.72},{x:.03,y:.03,w:.2,h:.3}]},
+    {name:'chefe-e-ponta',slots:[{x:.27,y:.04,w:.46,h:.6},{x:.38,y:.68,w:.24,h:.3}]}
   ],
   3:[
     {name:'triangulo',slots:[{x:.34,y:.02,w:.32,h:.45},{x:.02,y:.52,w:.42,h:.46},{x:.56,y:.52,w:.42,h:.46}]},{name:'linha-tripla',slots:[{x:.02,y:.2,w:.3,h:.6},{x:.35,y:.2,w:.3,h:.6},{x:.68,y:.2,w:.3,h:.6}]},
     {name:'coluna-tripla',slots:[{x:.3,y:.01,w:.4,h:.29},{x:.3,y:.355,w:.4,h:.29},{x:.3,y:.7,w:.4,h:.29}]},{name:'tres-cantos',slots:[{x:.02,y:.02,w:.36,h:.47},{x:.62,y:.02,w:.36,h:.47},{x:.32,y:.52,w:.36,h:.46}]},
     {name:'lado-centro-lado',slots:[{x:.02,y:.3,w:.3,h:.4},{x:.35,y:.15,w:.3,h:.7},{x:.68,y:.3,w:.3,h:.4}]},{name:'degrau',slots:[{x:.02,y:.54,w:.3,h:.44},{x:.35,y:.28,w:.3,h:.44},{x:.68,y:.02,w:.3,h:.44}]},
     {name:'duas-em-cima-uma-embaixo',slots:[{x:.08,y:.02,w:.38,h:.46},{x:.54,y:.02,w:.38,h:.46},{x:.31,y:.52,w:.38,h:.46}]},{name:'uma-em-cima-duas-embaixo',slots:[{x:.31,y:.02,w:.38,h:.46},{x:.08,y:.52,w:.38,h:.46},{x:.54,y:.52,w:.38,h:.46}]},
-    {name:'faixa-tripla-centralizada',slots:[{x:.02,y:.16,w:.3,h:.68},{x:.35,y:.16,w:.3,h:.68},{x:.68,y:.16,w:.3,h:.68}]}
+    {name:'faixa-tripla-centralizada',slots:[{x:.02,y:.16,w:.3,h:.68},{x:.35,y:.16,w:.3,h:.68},{x:.68,y:.16,w:.3,h:.68}]},
+    {name:'central-com-satelites',slots:[{x:.3,y:.15,w:.4,h:.7},{x:.02,y:.32,w:.22,h:.36},{x:.76,y:.32,w:.22,h:.36}]},
+    {name:'arco-superior',slots:[{x:.04,y:.28,w:.26,h:.42},{x:.37,y:.04,w:.26,h:.42},{x:.7,y:.28,w:.26,h:.42}]}
   ],
   4:[
     {name:'quadrantes',slots:[{x:0,y:0,w:.5,h:.5},{x:.5,y:0,w:.5,h:.5},{x:0,y:.5,w:.5,h:.5},{x:.5,y:.5,w:.5,h:.5}]},
@@ -49,7 +56,9 @@ const ICON_LAYOUTS=Object.freeze({
     {name:'faixa-de-quatro-centralizada',slots:[{x:.01,y:.24,w:.23,h:.52},{x:.26,y:.24,w:.23,h:.52},{x:.51,y:.24,w:.23,h:.52},{x:.76,y:.24,w:.23,h:.52}]},
     {name:'grade-aberta',slots:[{x:.04,y:.03,w:.38,h:.38},{x:.58,y:.03,w:.38,h:.38},{x:.04,y:.59,w:.38,h:.38},{x:.58,y:.59,w:.38,h:.38}]},
     {name:'anel-quadrado',slots:[{x:.02,y:.02,w:.3,h:.38},{x:.68,y:.02,w:.3,h:.38},{x:.02,y:.6,w:.3,h:.38},{x:.68,y:.6,w:.3,h:.38}]},
-    {name:'mosaico-de-quartos',slots:[{x:0,y:0,w:.5,h:.5,crop:{x:0,y:0,w:.5,h:.5}},{x:.5,y:0,w:.5,h:.5,crop:{x:.5,y:0,w:.5,h:.5}},{x:0,y:.5,w:.5,h:.5,crop:{x:0,y:.5,w:.5,h:.5}},{x:.5,y:.5,w:.5,h:.5,crop:{x:.5,y:.5,w:.5,h:.5}}]}
+    {name:'mosaico-de-quartos',slots:[{x:0,y:0,w:.5,h:.5,crop:{x:0,y:0,w:.5,h:.5}},{x:.5,y:0,w:.5,h:.5,crop:{x:.5,y:0,w:.5,h:.5}},{x:0,y:.5,w:.5,h:.5,crop:{x:0,y:.5,w:.5,h:.5}},{x:.5,y:.5,w:.5,h:.5,crop:{x:.5,y:.5,w:.5,h:.5}}]},
+    {name:'cruz-aberta',slots:[{x:.36,y:.02,w:.28,h:.28},{x:.02,y:.36,w:.28,h:.28},{x:.7,y:.36,w:.28,h:.28},{x:.36,y:.7,w:.28,h:.28}]},
+    {name:'escudo-e-tres',slots:[{x:.3,y:.42,w:.4,h:.56},{x:.03,y:.03,w:.24,h:.3},{x:.38,y:.03,w:.24,h:.3},{x:.73,y:.03,w:.24,h:.3}]}
   ]
 });
 const TEXT_LAYOUTS=Object.freeze([
@@ -105,8 +114,10 @@ export const PARTY_FLAG_BACKGROUNDS=Object.freeze([
  'bordure','bordure-double','bordure-canton','central-disc-ring','crescent-left','crescent-right','crescent-center',
  'crescent-star-left','crescent-star-right','sunburst-canton','sunburst-left','lozengy-diagonal','checkerboard-6',
  'wave-band','wave-band-double','sawtooth-top','sawtooth-bottom','sawtooth-left','sawtooth-right','serrated-hoist','serrated-fly',
- 'quartered-cross','diagonal-quarter','diagonal-quarter-reverse','central-frame','central-medallion','hoist-stripe','fly-stripe'
+ 'quartered-cross','diagonal-quarter','diagonal-quarter-reverse','central-frame','central-medallion','hoist-stripe','fly-stripe',
+ ...ADDITIONAL_FLAG_BACKGROUNDS
 ]);
+const PARTY_FLAG_BACKGROUND_CHOICES=Object.freeze([...Array(34).fill('solid'),...PARTY_FLAG_BACKGROUNDS.filter(style=>style!=='solid')]);
 const inside=(a,b)=>a.x>=b.x-1e-6&&a.y>=b.y-1e-6&&a.x+a.w<=b.x+b.w+1e-6&&a.y+a.h<=b.y+b.h+1e-6;
 function patternContainsRect(style,rect,aspect){
  const bands=[{x:0,y:0,w:1,h:.2},{x:0,y:.4,w:1,h:.2},{x:0,y:.8,w:1,h:.2}];
@@ -200,6 +211,8 @@ function choosePartyPalette(city,legacyPalette){
 }
 function arrangementPreferences(style,count){
  if(!count)return [];
+ if(/stars-circle|stars-arc|southern-cross|constellation|rising-sun|waves-sun|mountain/.test(style))return count===1?['medalhao-pequeno','cantao-compacto','centro-esquerda']:count===2?['principal-e-cantao','chefe-e-ponta']:count===3?['central-com-satelites','arco-superior']:['cruz-aberta','escudo-e-tres'];
+ if(ADDITIONAL_FLAG_BACKGROUNDS.includes(style))return count===1?['medalhao-pequeno','centro','cantao-compacto']:count===2?['principal-e-cantao','horizontal','chefe-e-ponta']:count===3?['central-com-satelites','arco-superior','linha-tripla']:['cruz-aberta','escudo-e-tres','quatro-cantos'];
  if(/canton|sunburst-canton/.test(style))return count===1?['canto-superior-esquerdo','alto-central','centro-esquerda']:count===2?['horizontal','cantos-opostos','duas-colunas']:count===3?['duas-em-cima-uma-embaixo','tres-cantos']:['quatro-cantos','quadrantes','grade-aberta'];
  if(style==='crescent-star-left'||style==='crescent-left')return count===1?['canto-superior-esquerdo','centro-esquerda','motivo-circular-6']:count===2?['horizontal','cantos-opostos']:count===3?['triangulo','tres-cantos']:['quatro-cantos','quadrantes'];
  if(style==='crescent-star-right'||style==='crescent-right')return count===1?['canto-inferior-direito','centro-direita','motivo-circular-6']:count===2?['horizontal','cantos-opostos']:count===3?['triangulo','tres-cantos']:['quatro-cantos','quadrantes'];
@@ -218,7 +231,7 @@ function chooseFlagArrangement(city,arrangements,style,count){
  return pool[Math.floor(city.random()*pool.length)];
 }
 export function makePartyFlag(city,index,founders=[],party=null){
- const palette=choosePartyPalette(city,()=>{const hue=city.random()*360,background=randomColor(hue,.19,.78);let foreground=randomColor((hue+180)%360,.88,.58);if(flagContrast(foreground,background)<4.5)foreground=flagContrast('#ffffff',background)>=flagContrast('#111111',background)?'#ffffff':'#111111';return {background,foreground,colors:flagPalette(city,hue,background,foreground),colorSource:'legacy'};}),{background,foreground,colors}=palette,count=city.random()<.15?0:1+Math.floor(city.random()*4),arrangements=ICON_LAYOUTS[count],aspect=120/76,backgroundChoices=[...Array(51).fill('solid'),...PARTY_FLAG_BACKGROUNDS.filter(style=>style!=='solid')];let backgroundStyle=backgroundChoices[Math.floor(city.random()*backgroundChoices.length)];const arrangement=chooseFlagArrangement(city,arrangements,backgroundStyle,count);
+ const palette=choosePartyPalette(city,()=>{const hue=city.random()*360,background=randomColor(hue,.19,.78);let foreground=randomColor((hue+180)%360,.88,.58);if(flagContrast(foreground,background)<4.5)foreground=flagContrast('#ffffff',background)>=flagContrast('#111111',background)?'#ffffff':'#111111';return {background,foreground,colors:flagPalette(city,hue,background,foreground),colorSource:'legacy'};}),{background,foreground,colors}=palette,count=city.random()<.15?0:1+Math.floor(city.random()*4),arrangements=ICON_LAYOUTS[count],aspect=120/76;let backgroundStyle=PARTY_FLAG_BACKGROUND_CHOICES[Math.floor(city.random()*PARTY_FLAG_BACKGROUND_CHOICES.length)];const arrangement=chooseFlagArrangement(city,arrangements,backgroundStyle,count);
  const textChoices=count===0?TEXT_LAYOUTS.filter(item=>TEXT_ONLY_LAYOUT_IDS.has(item.id)):TEXT_LAYOUTS.filter(item=>!TEXT_ONLY_LAYOUT_IDS.has(item.id)),compatibleLayouts=textChoices.filter(item=>textLayoutCompatible(item,backgroundStyle,aspect)),textLayout=compatibleLayouts[Math.floor(city.random()*compatibleLayouts.length)]||textChoices[0];
  if(count===0&&textLayout.id.endsWith('-com-fundo')&&backgroundStyle==='solid')backgroundStyle=PARTY_FLAG_BACKGROUNDS.filter(style=>style!=='solid')[Math.floor(city.random()*(PARTY_FLAG_BACKGROUNDS.length-1))];
  const layout=PARTY_FLAG_LAYOUTS.find(item=>item.id===`${count}-${arrangement.name}-${textLayout.id}`),emblems=layoutEmblems(city,party,layout,colors),texts=buildTexts(city,party,layout.textBoxes,colors);
@@ -394,6 +407,7 @@ function drawFlagBackground(ctx,flag,x,y,w,h){
  const colors=flag.colors?.length?flag.colors:[flag.background,flag.foreground],accent=colors[1]||flag.foreground,style=flag.backgroundStyle;
  ctx.fillStyle=flag.background;ctx.fillRect(x,y,w,h);ctx.fillStyle=colors[1]||flag.foreground;
  if(!style){if(flag.pattern===1)ctx.fillRect(x,y+h*.42,w,h*.16);else if(flag.pattern===2){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w*.5,y+h*.5);ctx.lineTo(x,y+h);ctx.fill();}return;}
+ if(drawAdditionalFlagBackground(ctx,flag,x,y,w,h))return;
  const polygon=points=>{ctx.beginPath();points.forEach(([px,py],i)=>i?ctx.lineTo(px,py):ctx.moveTo(px,py));ctx.closePath();ctx.fill();};
  if(style==='bicolor-diagonal'||style==='bicolor-diagonal-reverse'){
   const reverse=style.endsWith('reverse');polygon(reverse?[[x,y],[x+w,y],[x,y+h]]:[[x+w,y],[x+w,y+h],[x,y+h]]);return;

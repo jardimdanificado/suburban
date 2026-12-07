@@ -5,8 +5,10 @@ import {once} from 'node:events';
 import {World} from '../js/world.js';
 import {CitySimulation} from '../js/city_simulation.js';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
+import {CitySimulationBridge} from '../js/city_sim_bridge.js';
+import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
 
-async function fixture(t){
+async function fixture(t,configure=null){
   let nextId=1;
   const entities=[],city=new CitySimulation({world:new World(1,1337,128),population:24,startFoundingWorks:false,createEntity:data=>{const entity={id:nextId++,destroyed:false,...data};entities.push(entity);return entity;}});
   city.initialize();
@@ -19,6 +21,7 @@ async function fixture(t){
     finished:{buildingId:building.id,good:'pao',quantity:1,status:'delivered'},
   };
   city.logistics.shipments.push({id:'pending',status:'in-transit'},{id:'arrived',status:'delivered'});
+  configure?.(city);
   const packet=new CityStateGraph().encode({city,entities,nextId});
   const worker=new Worker(new URL('./helpers/ff_worker.mjs',import.meta.url));
   t.after(()=>worker.terminate());
@@ -71,6 +74,43 @@ test('worker queries and export waits do not walk or transfer the city graph',{t
     assert.equal(r.result.ok,ok,`${path}/${args[0]} result`);
     assert.equal(r.states.length,0,`${path}/${args[0]} must not force a redundant graph`);
   }
+});
+
+test('worker advertising contracts reserve money in authoritative state and synchronize the installation',{timeout:20000},async t=>{
+  let companyId,supportKey,areaBuildingId,before;
+  const f=await fixture(t,city=>{
+    const company=city.economy.businesses.find(b=>b.active&&!b.entity.destroyed&&b.units?.length),seller=city.citizens.find(c=>city.society.isAdult(c));
+    assert(company);assert(seller);companyId=company.id;company.ownerId=seller.id;company.municipal=false;
+    city.transfer('treasury',company.accountId,100000,'Reserva de teste para publicidade');
+    const region=city.buildings.map(area=>({area,support:advertisementSurfaces(city,company,{surface:'wall',areaBuildingId:area.id}).find(s=>Math.hypot(s.approach.x-company.door.x,s.approach.y-company.door.y)>18)})).find(region=>region.support);
+    assert(region,'advertiser needs a real available wall beyond its neighborhood');areaBuildingId=region.area.id;supportKey=region.support.key;before=company.balance;
+  });
+  const r=await f.command('gigs.createAdvertisementOrder',[companyId,{surface:'wall',areaBuildingId,supportKey,format:'poster',text:'Oferta por R$ 12,90.'}]);
+  assert.equal(r.result.ok,true,r.result.message);assert.equal(r.states.length,1);
+  const job=r.state.city.gigs.jobs.find(j=>j.advertisement?.companyId===companyId);assert(job);
+  assert(r.result.message.includes(`#${job.id}`));assert.equal(job.status,'open');assert.equal(job.artwork.message,'Oferta por R$ 12,90.');
+  assert.equal(job.advertisement.areaBuildingId,areaBuildingId);
+  assert.equal(r.state.city.building(companyId).balance,before-job.fee);assert.equal(r.state.city.accounts.get(job.accountId).balance,job.fee);
+  assert(f.state.city.gigs.jobs.some(j=>j.id===job.id));
+  const rejected=await f.command('gigs.createAdvertisementOrder',[companyId,{surface:'wall',areaBuildingId,supportKey,format:'poster',text:'Repetido'}]);
+  assert.equal(rejected.result.ok,false);assert(rejected.result.message.includes('Não foi possível contratar'));
+  assert.equal(rejected.state.city.gigs.jobs.filter(j=>j.advertisement?.companyId===companyId).length,1);
+});
+
+test('advertising bridge dispatches to its worker without mutating the read mirror and reports the real result',()=>{
+  const originalWorker=globalThis.Worker,messages=[],notices=[],target={id:'advertising-window'};
+  globalThis.Worker=class {postMessage(message){messages.push(message);}terminate(){}};
+  let bridge;
+  try{
+    let nextId=1;const city=new CitySimulation({world:new World(1,1337,128),population:24,startFoundingWorks:false,createEntity:data=>({id:nextId++,destroyed:false,...data})});city.initialize();
+    bridge=new CitySimulationBridge({city,entities:[],nextId,time:{paused:true},changed(){},notice:(message,recipient)=>notices.push({message,recipient}),noticeTarget:()=>target});
+    assert.equal(bridge.active,true);
+    const before=city.gigs.jobs.length,options={surface:'wall',areaBuildingId:20,supportKey:'selected-wall',format:'poster',text:'Oferta local'};
+    assert.equal(city.gigs.createAdvertisementOrder(10,options),true);assert.equal(city.gigs.jobs.length,before);
+    const command=messages.find(message=>message.type==='command');assert.equal(command.path,'gigs.createAdvertisementOrder');assert.deepEqual(command.args,[10,options]);
+    bridge.receive({type:'result',id:command.id,ok:true,message:'Anúncio #5 contratado.'});
+    assert.deepEqual(notices,[{message:'Anúncio #5 contratado.',recipient:target}]);
+  }finally{for(const restore of bridge?.restores||[])restore();if(originalWorker===undefined)delete globalThis.Worker;else globalThis.Worker=originalWorker;}
 });
 
 test('worker preserves mutation snapshots, including an export that changes state then returns false',{timeout:20000},async t=>{

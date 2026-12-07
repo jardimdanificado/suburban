@@ -2,7 +2,7 @@ import {rentFarmFloor,rentAvailableFarmFloor} from './city_farm_towers.js';
 import {automaticBuildingSize} from './city_building_geometry.js';
 import {canFarmVertically,isVerticalFarm,farmCells,plannedFarmArea} from './city_farm_layout.js';
 import {companyLogo} from './city_company_identity.js';
-import {updateCompanyUniforms,companyUniformDemand} from './city_company_uniforms.js';
+import {initializeCompanyUniforms,updateCompanyUniforms,returnCompanyUniforms,companyUniformDemand} from './city_company_uniforms.js';
 import {paperMillInputs} from './city_paper_inputs.js';
 import {fishingWork,fishSupplyInputs,fishingSiteNearby} from './city_fishing.js';
 import {FISH_SPECIES} from './fishing_catalog.js';
@@ -136,6 +136,7 @@ export class CityEconomy {
     Object.defineProperty(b, 'wage', { get: () => this.city.currency.price(Math.max(b.baseWage,this.city.politics?.policy?.minimumWage||0)), set: value => { b.baseWage = value / this.city.currency.priceIndex; }, configurable: true });
   }
   isBusiness(b) { return !!b && PRIVATE_TYPES.has(b.type) && b.active && !b.entity.destroyed; }
+  initializeCompanyUniforms(b) { return this.isBusiness(b) ? initializeCompanyUniforms(this.city,b) : 0; }
   get businesses() { return this.city.buildings.filter(b => PRIVATE_TYPES.has(b.type) && b.active && !b.entity.destroyed); }
   initialize() {
     this.appointMayor();
@@ -166,7 +167,8 @@ export class CityEconomy {
   }
   appointMayor() { return this.city.politics.ensureMayor(); }
   leaveJob(c, reason = 'Troca de ocupação') {
-    const employer = this.city.building(c.jobId);
+    const employer = this.city.building(c.jobId)||this.city.buildings.find(b=>b.id===c.jobId);
+    if (employer) returnCompanyUniforms(this.city,c,employer.id);
     if (employer) this.city.history.employment(c,employer,'desligamento',reason);
     if (employer) employer.workers = employer.workers.filter(id => id !== c.id);
     c.jobId = null; c.task = null; c.path = [];
@@ -332,7 +334,7 @@ export class CityEconomy {
     const stockByGood = new Map(), inputDemandByGood = new Map(), totalInputDemandByGood = new Map(), foodPreferenceByGood = new Map();
     totalInputDemandByGood.set('roupas',companyUniformDemand(this.city));
     for (const b of businesses) {
-      for (const [good, amount] of Object.entries(b.inventory)) stockByGood.set(good, (stockByGood.get(good) || 0) + amount);
+      for (const [good, amount] of Object.entries(b.inventory)) stockByGood.set(good, (stockByGood.get(good) || 0) + Math.max(0,amount-(good==='roupas'?(b.garments||[]).filter(g=>g.uniformCompanyId!=null).length:0)));
       for (const [good, amount] of Object.entries(b.inputDemand || {})) {
         totalInputDemandByGood.set(good, (totalInputDemandByGood.get(good) || 0) + amount);
         if (INDUSTRIES[b.type]) inputDemandByGood.set(good, (inputDemandByGood.get(good) || 0) + amount);
@@ -517,6 +519,7 @@ export class CityEconomy {
   activateMunicipalBusiness(b, budget = 50000, crop = null) {
     if(isVerticalFarm(b)&&!canFarmVertically(crop))return this.city.fail('Esta cultura precisa de uma fazenda ao ar livre.');
     companyLogo(this.city,b); b.municipal = true; b.ownerId = null; b.active = true; b.crop = crop; b.foundedAt = this.city.minute;
+    initializeCompanyUniforms(this.city,b);
     if(b.type==='farm') this.setupFarm(b); else b.fields=[];
     if (b.type === 'quarry') b.stoneReserve ??= 12000;
     for (const u of b.units) { u.forSale = false; u.forRent = false; u.occupantId = b.accountId; }
@@ -530,6 +533,7 @@ export class CityEconomy {
     b.politicalTaxRevenue=b.totalRevenue;b.politicalTaxExpenses=Math.max(0,b.totalExpenses-(b.businessTaxPaid||0));
     founder.startupProjectId=null;
     companyLogo(this.city,b); b.ownerId = founder.id; b.crop = crop; b.active = true; b.foundedAt = this.city.minute;
+    initializeCompanyUniforms(this.city,b);
     if(b.type==='farm') this.setupFarm(b); else b.fields=[];
     if (b.type === 'quarry') b.stoneReserve ??= 12000;
     for (const u of b.units) { u.forSale = u.forRent = false; u.occupantId = b.accountId; }

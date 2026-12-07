@@ -100,7 +100,10 @@ test('romance respects rejection, marriage requires mutual commitment, and separ
 });
 
 test('chosen clothing survives automatic outfit selection and purchase keeps garment provenance',()=>{
- const {city,c}=start(),b=site(city,c,'tailor');at(c,b);manufactureClothes(city,b,2);b.inventory.roupas=2;const garment=b.garments[0],stock=city.goodsStock('roupas');
+ const {city,c}=start(),b=site(city,c,'tailor');at(c,b);city.economy.initializeCompanyUniforms(b);
+ const uniform=b.garments.find(g=>g.uniformCompanyId===b.id),cash=c.balance;
+ assert(!city.gameAction('buy-clothes',{buildingId:b.id,garmentId:uniform.garmentId}));assert.equal(c.balance,cash);assert(b.garments.includes(uniform));
+ manufactureClothes(city,b,2);b.inventory.roupas+=2;const garment=b.garments.find(g=>g.uniformCompanyId==null),stock=city.goodsStock('roupas');
  ok(city,'buy-clothes',{buildingId:b.id,garmentId:garment.garmentId});const index=c.wardrobe.findIndex(g=>g.garmentId===garment.garmentId);assert(index>=0);assert.equal(city.goodsStock('roupas'),stock);ok(city,'wear',{index});selectClothes(c);assert(Object.values(c.playerOutfit).includes(garment.garmentId));assert.equal(c.wardrobe[index].manufacturerId,garment.manufacturerId);
 });
 

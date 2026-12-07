@@ -63,8 +63,8 @@ export function drawPlayerActions(game,p,state){
       if(buyer){p.kv('Valor por unidade',money(city.economy.goods[good].price));p.button('Ir e vender',()=>act('sell-good',{buildingId:buyer.id,good,quantity:n}));}
     }
     p.heading('Roupas');
-    const shop=select(p,state,'clothingShop','Loja de roupas',buildings.filter(b=>b.active&&b.garments?.length&&b.inventory.roupas>0));
-    if(shop){const garment=choose(p,state,'garment','Peça',shop.garments.map((g,i)=>({id:g.garmentId??i,label:`${g.piece} · ${colorName(g.color)}${g.patternFlag?` · ${g.patternFlag.emblems?.length||0} símbolos`:''} · ${g.brandName||'Sem marca'} · ${Math.round(g.condition)}%`,record:g})),form.garment);if(garment){p.kv('Preço',money(city.economy.goods.roupas.price));p.button('Ir e comprar esta peça',()=>act('buy-clothes',{buildingId:shop.id,garmentId:garment.garmentId}));}}
+    const shop=select(p,state,'clothingShop','Loja de roupas',buildings.filter(b=>b.active&&['tailor','clothing_store','thrift_store'].includes(b.type)&&b.garments?.some(g=>g.uniformCompanyId==null)&&b.inventory.roupas>0));
+    if(shop){const garment=choose(p,state,'garment','Peça',shop.garments.filter(g=>g.uniformCompanyId==null).map((g,i)=>({id:g.garmentId??i,label:`${g.piece} · ${colorName(g.color)}${g.patternFlag?` · ${g.patternFlag.emblems?.length||0} símbolos`:''} · ${g.brandName||'Sem marca'} · ${Math.round(g.condition)}%`,record:g})),form.garment);if(garment){p.kv('Preço',money(city.economy.goods.roupas.price));p.button('Ir e comprar esta peça',()=>act('buy-clothes',{buildingId:shop.id,garmentId:garment.garmentId}));}}
     return;
   }
   if(form.tab==='items'){

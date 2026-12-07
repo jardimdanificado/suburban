@@ -1,0 +1,96 @@
+import {anuncioDoEstabelecimento} from './city_commercial_text.js';
+import {advertisementIdentity} from './city_advertisement_identity.js';
+import {advertisementSurfaces,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners} from './city_advertising_surfaces.js';
+
+export const ADVERTISING_RULES=Object.freeze({duration:7*1440,laborMinutes:12,maxAutomaticAds:32,initialPermissionFee:250});
+const active=job=>['open','working'].includes(job.status);
+const formats=Object.freeze({poster:{kind:'banner',material:'panfletos'},banner:{kind:'banner',material:'faixas'},graffiti:{kind:'graffiti',material:null}});
+export function companySellers(city,company){
+  return city.citizens.filter(c=>!c.entity.destroyed&&!c.dead&&city.society.isAdult(c)&&(c.id===company.ownerId||c.jobId===company.id));
+}
+function ownerPayments(city,company,support){
+  const owners=advertisementOwners(city,support);
+  if(!owners.length||owners.some(owner=>!city.accounts.has(owner.accountId)))return null;
+  const area=(support.width||1)*(support.height||1),fee=city.currency.price(ADVERTISING_RULES.initialPermissionFee+Math.ceil(area*50));
+  let allocated=0;
+  return owners.map((owner,index)=>{
+    const amount=index===owners.length-1?fee-allocated:Math.floor(fee*owner.share);allocated+=amount;
+    return {accountId:owner.accountId,share:owner.share,amount:owner.accountId===company.accountId?0:amount};
+  });
+}
+export function advertisementQuote(gigs,company,support,format='poster'){
+  const city=gigs.city,spec=formats[format];if(!spec||!company||!support)return null;
+  const owners=ownerPayments(city,company,support);if(!owners)return null;
+  const material=gigs.artworkMaterial(spec.kind,spec.material),supplier=gigs.artworkSupplier(spec.kind,spec.material),color=material.good==='tinta'&&supplier?city.paint.stock(supplier)[0]?.color:null;
+  const materialCost=material.good==='tinta'?(supplier?city.paint.quote(supplier,color,material.quantity):city.economy.goods.tinta?.price*material.quantity):(city.economy.goods[material.good]?.price||0)*material.quantity;
+  const laborFee=city.currency.price(600)+ADVERTISING_RULES.laborMinutes*(city.politics.policy.minimumWage||1),permissionFee=owners.reduce((n,owner)=>n+owner.amount,0),fee=materialCost+laborFee+permissionFee;
+  return Number.isSafeInteger(fee)&&fee>0?{fee,laborFee,permissionFee,materialCost,owners,material,supplier,color}:null;
+}
+export function createAdvertisementOrder(gigs,companyId,{surface='wall',supportKey=null,areaBuildingId=null,format='poster',sellerId=null,text=''}={}){
+  const city=gigs.city,company=city.building(companyId),spec=formats[format];
+  if(!spec||!company?.active||company.municipal||company.entity.destroyed||!city.accounts.has(company.accountId))return false;
+  const sellers=companySellers(city,company),seller=sellerId==null?sellers.find(c=>c.id===company.ownerId)||sellers[0]:sellers.find(c=>c.id===sellerId);
+  if(!seller)return false;
+  const supports=advertisementSurfaces(city,company,{surface,areaBuildingId}),support=supportKey==null?supports[0]:supports.find(s=>s.key===supportKey);
+  if(!support||!advertisementSurfaceExists(city,support))return false;
+  const quote=advertisementQuote(gigs,company,support,format);if(!quote)return false;
+  const message=String(text||anuncioDoEstabelecimento(city,company)).trim().slice(0,1200);if(!message)return false;
+  const job=gigs.reserveOrder(company.accountId,company,{kind:'art-installation',scope:'outdoor',point:{...support.approach},required:ADVERTISING_RULES.laborMinutes,fee:quote.fee});
+  if(!job)return false;
+  job.advertisement={...advertisementIdentity(city,company,seller),format,areaBuildingId,owners:quote.owners,laborFee:quote.laborFee,permissionFee:quote.permissionFee,authorizedAt:city.minute,duration:ADVERTISING_RULES.duration};
+  job.artwork={kind:spec.kind,message,commercial:true,truth:null,purpose:'expression',sponsorId:company.ownerId??seller.id,sponsorAccountId:company.accountId,materialUsed:spec.material,color:quote.color};
+  job.artworkFacadeSupport=structuredClone(support);job.artworkMaterial=quote.material;
+  job.waitingReason=quote.supplier?null:`Aguardando ${quote.material.good} em estoque`;
+  return job;
+}
+export function advertisementOrderValid(gigs,job){
+  if(!job.advertisement)return true;
+  const city=gigs.city,company=city.building(job.advertisement.companyId);
+  const approach=job.artworkFacadeSupport.approach;
+  if(!company?.active||company.entity.destroyed||company.accountId!==job.payerAccountId||!advertisementSurfaceExists(city,job.artworkFacadeSupport)||!advertisementSurfaceAvailable(city,job.artworkFacadeSupport,{jobId:job.id,artId:job.artworkId})||!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return false;
+  const owners=advertisementOwners(city,job.artworkFacadeSupport),expected=job.advertisement.owners;
+  return owners.length===expected.length&&owners.every(owner=>expected.some(prior=>prior.accountId===owner.accountId&&prior.share===owner.share)&&city.accounts.has(owner.accountId));
+}
+export function advertisementFundsReady(gigs,job){
+  if(!job.advertisement)return true;
+  const {city}=gigs,supplier=gigs.artworkSupplier(job.artwork.kind,job.artwork.materialUsed);if(!supplier)return false;
+  const {good,quantity}=job.artworkMaterial,cost=good==='tinta'?city.paint.quote(supplier,job.artwork.color||city.paint.stock(supplier)[0]?.color,quantity):city.economy.goods[good].price*quantity;
+  return Number.isSafeInteger(cost)&&(city.accounts.get(job.accountId)?.balance||0)>=cost+job.advertisement.permissionFee+job.advertisement.laborFee;
+}
+export function finishAdvertisement(gigs,job,piece){
+  if(!job.advertisement)return true;
+  const {city}=gigs,ad=job.advertisement;
+  // The reserved account covers material, every owner and the installer. No
+  // permission is paid before the physical installation has been completed.
+  for(const owner of ad.owners)if(owner.amount>0&&!city.transfer(job.accountId,owner.accountId,owner.amount,'Aluguel de superfície para anúncio',{gigId:job.id,artId:piece.id,companyId:ad.companyId,buildingId:job.artworkFacadeSupport.buildingId??null}))return false;
+  const company=city.building(ad.companyId);if(company)company.totalExpenses=(company.totalExpenses||0)+job.fee;
+  Object.assign(piece,ad,{permissionPaidAt:city.minute,permissionPaid:ad.permissionFee,expiresAt:city.minute+ad.duration,installationJobId:job.id});
+  piece.advertisingPermission={authorized:true,owners:ad.owners.map(owner=>owner.accountId),changedAt:city.minute};
+  city.justice.artRevision++;
+  return true;
+}
+export function updateAdvertising(gigs){
+  const city=gigs.city;
+  for(const piece of city.justice.art)if(piece.companyId!=null&&piece.commercial&&!piece.entity.destroyed&&(city.minute>=piece.expiresAt||!advertisementSurfaceExists(city,piece.support))){piece.entity.destroyed=true;piece.removedAt=city.minute;city.justice.artRevision++;}
+  if(city.hour<8||city.hour>=18||city.minute%180!==30||gigs.lastAdvertisingMinute===city.minute)return;
+  gigs.lastAdvertisingMinute=city.minute;
+  if(city.justice.art.filter(p=>p.companyId!=null&&p.commercial&&!p.entity.destroyed).length+gigs.jobs.filter(j=>j.advertisement&&active(j)).length>=ADVERTISING_RULES.maxAutomaticAds)return;
+  const companies=(city.economy.businesses||[]).filter(b=>b.active&&!b.municipal&&!b.entity.destroyed&&b.ownerId!=null);
+  if(!companies.length)return;
+  const surfaces=['facade','wall','ground','bench','sign','retaining'],areas=city.buildings.filter(b=>!b.entity.destroyed);
+  for(let i=0;i<Math.min(4,companies.length);i++){
+    const cursor=gigs.advertisingCursor||0;gigs.advertisingCursor=cursor+1;const company=companies[cursor%companies.length];
+    if(city.minute-(company.lastAdvertisementOrderAt??-Infinity)<1440||gigs.jobs.some(j=>j.advertisement?.companyId===company.id&&active(j))||city.justice.art.filter(p=>p.companyId===company.id&&!p.entity.destroyed).length>=3)continue;
+    const areaCursor=company.advertisingAreaCursor??city.day;
+    company.advertisingAreaCursor=areaCursor+1;
+    const index=(cursor+city.day)%surfaces.length,areaBuildingId=areas[areaCursor%areas.length]?.id??null;
+    for(let j=0;j<surfaces.length;j++){
+      const surface=surfaces[(index+j)%surfaces.length],format=surface==='facade'?'banner':surface==='wall'&&cursor%3===0?'graffiti':'poster',spec=formats[format];
+      if(!gigs.artworkSupplier(spec.kind,spec.material))continue;
+      const support=advertisementSurfaces(city,company,{surface,areaBuildingId})[0],quote=support&&advertisementQuote(gigs,company,support,format);
+      if(!quote||(city.accounts.get(company.accountId)?.balance||0)<quote.fee*4)continue;
+      const job=createAdvertisementOrder(gigs,company.id,{surface,supportKey:support.key,areaBuildingId,format});
+      if(job){company.lastAdvertisementOrderAt=city.minute;return;}
+    }
+  }
+}

@@ -1,6 +1,8 @@
 import {buildingFacadeWindowMask} from './city_facade_patterns.js';
 import {createBuildingOpeningFaces} from './city_building_openings.js';
 import {ensureWallArtDesign} from './city_wall_art.js';
+import {drawAdvertisement} from './city_advertisement_identity.js';
+import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
 import {graffitiSurfaceExists,graffitiSurfaceVertices} from './city_graffiti_surfaces.js';
 import {graffitiCanvasSize,graffitiTextCapacity} from './city_graffiti_size.js';
 import {addBuildingRoof} from './city_building_roof.js';
@@ -385,7 +387,12 @@ function addMountedBanner(THREE,group,face,piece,{standalone=false}={}){
   const width=standalone?.78:1.68,height=standalone?.38:.72;
   if(standalone)addArtDisplayStand(THREE,group,{height:1.18,z:.16});
   const rail=new THREE.Mesh(new THREE.BoxGeometry(width,.075,.09),frame),lowerRail=new THREE.Mesh(new THREE.BoxGeometry(width,.055,.08),frame),back=new THREE.Mesh(new THREE.BoxGeometry(width-.1,height,.055),frame);rail.position.set(0,1.13,.16);lowerRail.position.set(0,.65,.16);back.position.set(0,.89,.16);group.add(rail,lowerRail,back);
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const ctx=canvas.getContext('2d',{willReadFrequently:!!face.design});if(face.design)drawArtworkComposition(ctx,face,0,0,512,256);else{ctx.fillStyle='#e8ddc7';ctx.fillRect(0,0,512,256);ctx.fillStyle=hex;ctx.fillRect(14,14,484,228);ctx.strokeStyle='#d6bf8a';ctx.lineWidth=8;ctx.strokeRect(25,25,462,206);ctx.fillStyle='#f5eddf';ctx.textAlign='center';ctx.textBaseline='middle';const words=String(face.message||piece.message).split(/\s+/);let lines=[],line='';ctx.font='bold 48px Georgia,serif';for(const word of words){if(line&&ctx.measureText(`${line} ${word}`).width>420){lines.push(line);line=word;}else line=line?`${line} ${word}`:word;}if(line)lines.push(line);const visible=lines.slice(0,3),lineHeight=57,start=128-(visible.length-1)*lineHeight/2;visible.forEach((value,index)=>drawPixelText(ctx,value,256,start+index*lineHeight,420));}const texture=new THREE.CanvasTexture(canvas);texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;const board=new THREE.Mesh(new THREE.PlaneGeometry(width-.12,height-.08),new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide}));board.position.set(0,.89,.192);group.add(board);
+  let texture;
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const ctx=canvas.getContext('2d',{willReadFrequently:!!face.design});
+  if(face.companyLogo)drawAdvertisement(ctx,face,0,0,512,256,()=>{if(texture)texture.needsUpdate=true;});
+  else if(face.design)drawArtworkComposition(ctx,face,0,0,512,256);
+  else{ctx.fillStyle='#e8ddc7';ctx.fillRect(0,0,512,256);ctx.fillStyle=hex;ctx.fillRect(14,14,484,228);ctx.strokeStyle='#d6bf8a';ctx.lineWidth=8;ctx.strokeRect(25,25,462,206);ctx.fillStyle='#f5eddf';ctx.textAlign='center';ctx.textBaseline='middle';const words=String(face.message||piece.message).split(/\s+/);let lines=[],line='';ctx.font='bold 48px Georgia,serif';for(const word of words){if(line&&ctx.measureText(`${line} ${word}`).width>420){lines.push(line);line=word;}else line=line?`${line} ${word}`:word;}if(line)lines.push(line);const visible=lines.slice(0,3),lineHeight=57,start=128-(visible.length-1)*lineHeight/2;visible.forEach((value,index)=>drawPixelText(ctx,value,256,start+index*lineHeight,420));}
+  texture=new THREE.CanvasTexture(canvas);texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;const board=new THREE.Mesh(new THREE.PlaneGeometry(width-.12,height-.08),new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide}));board.position.set(0,.89,.192);group.add(board);
   if(!standalone)for(const x of [-.62,.62]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.055,.07,.31),bracket);arm.position.set(x,1.27,.08);const pin=new THREE.Mesh(new THREE.SphereGeometry(.055,6,5),bracket);pin.position.set(x,1.27,.22);group.add(arm,pin);}
 }
 function addPartyArtFlag(THREE,group,city,piece){
@@ -395,6 +402,8 @@ function drawArtworkComposition(ctx,face,x,y,w,h,{caption=true}={}){
   const design=face.design;if(!design)return false;const artH=caption?h*.76:h,flagW=Math.min(w*.89,(artH-h*.1)*120/76),flagH=flagW*76/120,flagX=x+(w-flagW)/2,flagY=y+h*.05+(artH-h*.1-flagH)/2;ctx.save();ctx.fillStyle='#eadfc9';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#493d32';ctx.lineWidth=Math.max(3,w*.018);ctx.strokeRect(x+2,y+2,w-4,h-4);drawPartyFlag(ctx,design,flagX,flagY,flagW,flagH,()=>drawArtworkComposition(ctx,face,x,y,w,h,{caption}));if(caption){ctx.fillStyle='#493d32';ctx.fillRect(x+w*.04,y+h*.81,w*.92,h*.15);ctx.fillStyle='#f5eddf';ctx.textAlign='center';ctx.textBaseline='middle';drawPixelText(ctx,String(face.message||''),x+w/2,y+h*.885,w*.86);}ctx.restore();return true;
 }
 export function drawArtworkPreview(ctx,piece){
+  const advertisement=piece.layers?.at(-1)||piece;
+  if(advertisement.companyLogo){ctx.clearRect(0,0,512,256);drawAdvertisement(ctx,advertisement,0,0,512,256);return;}
   if(piece.kind==='painting'&&piece.support?.kind==='street-graffiti'&&!piece.layers?.length&&piece.materialUsed!=='fezes'){ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece,()=>{ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece);});return;}
   const face=piece.layers?.at(-1)||piece;ctx.clearRect(0,0,512,256);
   if(piece.kind==='painting'){
@@ -813,12 +822,31 @@ function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgres
   let texture;
   const canvas=document.createElement('canvas');const canvasSize=graffitiCanvasSize(piece.support);canvas.width=canvasSize.width;canvas.height=canvasSize.height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle=`#${inkColor.toString(16).padStart(6,'0')}`;ctx.textAlign='center';ctx.textBaseline='middle';
-  if(piece.kind==='painting'&&!piece.layers.length&&piece.materialUsed!=='fezes'){
+  if(face.companyLogo){
+    const repaint=()=>{
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      drawAdvertisement(ctx,face,0,0,canvas.width,canvas.height,()=>{repaint();if(texture)texture.needsUpdate=true;});
+      const seed=((piece.id||1)*2654435761)>>>0;
+      if(piece.groundSmudges?.length)applyFootSmudges(ctx,canvas.width,canvas.height,piece.groundSmudges,seed);
+      if(cleaningProgress>0)applyCleaningSmudges(ctx,canvas.width,canvas.height,cleaningProgress,seed);
+    };
+    repaint();
+  }else if(piece.kind==='painting'&&!piece.layers.length&&piece.materialUsed!=='fezes'){
     canvas.width=512;canvas.height=256;drawWallPainting(ctx,piece,()=>{ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece);if(texture)texture.needsUpdate=true;});
   }else{
     drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress);
   }
   texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;
+  if(piece.support.surface==='sign'){
+    const support=piece.support,p=support.position,offset=support.width*.35;
+    const material=new THREE.MeshLambertMaterial({color:0x76543a});
+    for(const side of [-1,1]){
+      const x=p.x+Math.cos(support.rotation||0)*offset*side,y=p.y-Math.sin(support.rotation||0)*offset*side;
+      const ground=surfaceElevation(world,x,y),height=Math.max(.1,p.z+support.height/2-ground);
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,height,5),material);
+      post.position.set(x,ground+height/2,y);group.add(post);
+    }
+  }
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(graffitiSurfaceVertices(world,piece.support),3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2));geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();
   const paint=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide,transparent:true,alphaTest:.08,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));group.add(paint);
 }
@@ -863,10 +891,11 @@ export function syncUrbanArt(renderer,THREE,city,world){
     const streetFacing=!piece.entity.destroyed&&!support&&!piece.campaignDecorationId&&piece.buildingId==null?artworkStreetFacingRotation(world,x,y,piece.id):null;
     const jsonKeyCache=renderer._artJsonKeyCache??=new WeakMap();
     const cachedJson=obj=>{if(!obj)return 'null';let s=jsonKeyCache.get(obj);if(s===undefined){s=JSON.stringify(obj);jsonKeyCache.set(obj,s);}return s;};
-    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}`}:${cachedJson(support)}`;
+    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
     if(group?.userData.key!==key){if(group){renderer.scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.material?.map?.dispose();});}group=new THREE.Group();
       if(piece.entity.destroyed&&!cleanedGhost){const seed=(piece.id*2654435761)>>>0,masonry=['statue','monument'].includes(piece.kind),stone=new THREE.MeshLambertMaterial({color:piece.damaged>0?0x716d64:piece.color??0x8a857a}),dark=new THREE.MeshLambertMaterial({color:0x625e57});for(let i=0;i<7;i++){const n=(seed+i*1013904223)>>>0,angle=(n%6283)/1000,radius=.12+((n>>>8)%100)/220,width=.12+((n>>>16)%14)/100,height=masonry?.08+((n>>>20)%18)/100:.018,depth=.12+((n>>>24)%14)/100,fragment=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),i%3===0&&masonry?dark:stone);fragment.position.set(Math.cos(angle)*radius,height*.5,Math.sin(angle)*radius);fragment.rotation.set(masonry?((n>>>4)%80)/100:0,angle,masonry?((n>>>12)%80)/100:0);group.add(fragment);}}
       else if(support?.kind==='street-graffiti')addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgress);
+      else if(face.companyLogo)addMountedBanner(THREE,group,face,piece,{standalone:!['facade-banner','interior-wall','window'].includes(support?.kind)});
       else if(['statue','monument'].includes(piece.kind)){const palettes={pedra:0x8a857a,argila:0xa76545,ferro:0x55595b,aco:0x89939a,ceramica:0xb97a58,fezes:0x49301f},stone=new THREE.MeshLambertMaterial({color:piece.damaged>0?0x716d64:palettes[piece.materialUsed]??piece.color});if(piece.materialUsed==='fezes'){const base=new THREE.Mesh(new THREE.BoxGeometry(.62,.16,.62),new THREE.MeshLambertMaterial({color:0x55402e}));base.position.y=.08;group.add(base);for(let i=0;i<5;i++){const blob=new THREE.Mesh(new THREE.SphereGeometry(.16+(i%2)*.04,7,5),stone);blob.position.set(((i%3)-1)*.17,.24+Math.floor(i/3)*.13,((i*2)%3-1)*.13);blob.scale.set(1,.72,1);group.add(blob);}}else if(face.narrative)addNarrativeStatue(THREE,group,piece,face,stone);else if(piece.subjectId!=null)addNarrativeStatue(THREE,group,piece,{narrative:{participantIds:[piece.subjectId],participantRoles:[],title:'Retrato'}},stone);else addVariedStatue(THREE,group,piece,stone);addArtPlaque(THREE,group,face.message);}
       else if(piece.kind==='vase'&&!piece.layers.length){const ceramic=new THREE.MeshLambertMaterial({color:piece.color??0xa65c43}),dark=new THREE.MeshLambertMaterial({color:0x49352d}),body=new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,.48,9),ceramic),foot=new THREE.Mesh(new THREE.CylinderGeometry(.19,.22,.08,9),dark),rim=new THREE.Mesh(new THREE.CylinderGeometry(.29,.22,.09,9),ceramic),lip=new THREE.Mesh(new THREE.TorusGeometry(.25,.035,6,12),dark);body.position.y=.29;foot.position.y=.04;rim.position.y=.56;lip.position.y=.62;lip.rotation.x=Math.PI/2;group.add(body,foot,rim,lip);for(let i=0;i<5;i++){const bead=new THREE.Mesh(new THREE.SphereGeometry(.045,6,4),i%2?dark:new THREE.MeshLambertMaterial({color:0xe0bf79}));const angle=i*Math.PI*2/5;bead.position.set(Math.cos(angle)*.26,.31,Math.sin(angle)*.26);group.add(bead);}}
       else if(piece.kind==='flags'&&!piece.layers.length&&!face.narrative&&!addPartyArtFlag(THREE,group,city,piece)){const compact=!['facade-banner','interior-wall','window'].includes(support?.kind);if(compact)addArtDisplayStand(THREE,group,{width:.82,height:1.18});const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const ctx=canvas.getContext('2d',{willReadFrequently:!!face.design});if(face.design)drawArtworkComposition(ctx,face,0,0,512,256);else{const colors=[0xd84d43,0xe8bd43,0x4d9b67,0x4b78b6,0xbd5a9b];for(let i=0;i<5;i++){const pennant=new THREE.Shape();pennant.moveTo(-.16,.11);pennant.lineTo(.16,.11);pennant.lineTo(0,-.22);pennant.closePath();const mesh=new THREE.Mesh(new THREE.ShapeGeometry(pennant),new THREE.MeshLambertMaterial({color:colors[i],side:THREE.DoubleSide}));mesh.position.set(-.78+i*.39,1.32-Math.abs(2-i)*.035,.018);group.add(mesh);}ctx.fillStyle='#654a35';ctx.fillRect(0,0,512,128);ctx.fillStyle='#f5e5c4';ctx.textAlign='center';ctx.textBaseline='middle';drawPixelText(ctx,String(face.message),256,64,470);}const texture=new THREE.CanvasTexture(canvas);texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;const plaque=new THREE.Mesh(new THREE.PlaneGeometry(compact ? .72 : 1.72,compact ? .34 : .76),new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide}));plaque.position.set(0,compact?.86:.86,.01);group.add(plaque);}
@@ -889,7 +918,8 @@ export function syncUrbanArt(renderer,THREE,city,world){
       group.position.set(debrisX,surfaceElevation(world,debrisX,debrisY)+.025,debrisY);group.visible=debrisX>=(renderer.renderedMinTx??-Infinity)-2&&debrisX<=(renderer.renderedMaxTx??Infinity)+2&&debrisY>=(renderer.renderedMinTy??-Infinity)-2&&debrisY<=(renderer.renderedMaxTy??Infinity)+2;
     }
     else if(support?.kind==='street-graffiti'){
-      group.position.set(0,0,0);group.visible=(piece.wearProgress||0)<1&&graffitiSurfaceExists(city,support)&&x>=(renderer.renderedMinTx??-Infinity)-2&&x<=(renderer.renderedMaxTx??Infinity)+2&&y>=(renderer.renderedMinTy??-Infinity)-2&&y<=(renderer.renderedMaxTy??Infinity)+2;
+      const exists=piece.companyId!=null&&piece.commercial?advertisementSurfaceExists(city,support):graffitiSurfaceExists(city,support);
+      group.position.set(0,0,0);group.visible=(piece.wearProgress||0)<1&&exists&&x>=(renderer.renderedMinTx??-Infinity)-2&&x<=(renderer.renderedMaxTx??Infinity)+2&&y>=(renderer.renderedMinTy??-Infinity)-2&&y<=(renderer.renderedMaxTy??Infinity)+2;
     }
     else if(support?.kind==='facade-banner'){
       const building=city.building(support.buildingId),point=support.position;if(!building||building.entity.destroyed||!point){group.visible=false;continue;}

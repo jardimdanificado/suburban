@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galeria de bandeiras</title>
+<style>
+ body{margin:0;background:#ede9dc;color:#20313c;font:14px system-ui}main{max-width:1220px;margin:auto;padding:28px}
+ h1{margin:0 0 8px;font-size:28px}h2{margin:28px 0 12px;font-size:18px}p{color:#53616a}
+ .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 0}input,select,button{font:inherit;padding:7px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}
+ figure{margin:0;min-width:0}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#ddd}
+ figcaption{font-size:12px;line-height:1.4;margin-top:6px;min-height:34px}#status{font-size:13px}
+</style>
+<main>
+ <h1>Galeria de bandeiras</h1>
+ <p>32 novos fundos e novas composições de símbolos, com o mesmo desenho usado pela cidade e pelos partidos.</p>
+ <div class="controls">
+  <label>Paleta <select id="palette"><option value="0">Marinho e dourado</option><option value="1">Verde e creme</option><option value="2">Vermelho e branco</option></select></label>
+  <label>Semente <input id="seed" type="number" value="1337" style="width:90px"></label>
+  <button id="generate">Gerar outra série</button>
+  <label><input id="symbols" type="checkbox"> Símbolos sobre os fundos</label>
+ </div>
+ <p id="status">Carregando…</p><div id="gallery"></div>
+</main>
+<script type="module">
+import {FLAG_PATTERN_COLLECTIONS} from '../js/city_flag_patterns.js';
+import {drawPartyFlag,makePartyFlag,makeMunicipalFlag} from '../js/city_party_flags.js';
+const palettes=[['#153052','#f2d580','#bf5037','#4d946c'],['#164b43','#f5e9bf','#d08338','#202e4c'],['#af2639','#fff4db','#183f74','#e4b347']];
+const rng=seed=>({random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}});
+const gallery=document.querySelector('#gallery'),status=document.querySelector('#status');
+function render(){
+ try{
+  gallery.replaceChildren();const seed=Number(document.querySelector('#seed').value)||0,city=rng(seed),colors=palettes[Number(document.querySelector('#palette').value)];let checked=0;
+  const section=title=>{const h=document.createElement('h2'),grid=document.createElement('div');h.textContent=title;grid.className='grid';gallery.append(h,grid);return grid;};
+  const card=(grid,flag,label)=>{
+   const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption');canvas.width=240;canvas.height=152;caption.textContent=label;
+   const paint=()=>drawPartyFlag(canvas.getContext('2d',{willReadFrequently:true}),flag,0,0,240,152,paint);paint();figure.append(canvas,caption);grid.append(figure);
+  };
+  for(const collection of FLAG_PATTERN_COLLECTIONS){
+   const grid=section(collection.label);
+   for(const pattern of collection.patterns){
+    const flag={background:colors[0],foreground:colors[1],colors,backgroundStyle:pattern.id,texts:[],emblems:document.querySelector('#symbols').checked?[{skin:'favorite-glyph:42',x:.36,y:.28,w:.28,h:.44,color:colors[3]}]:[]};
+    card(grid,flag,pattern.label);
+    const probe=document.createElement('canvas');probe.width=130;probe.height=86;const ctx=probe.getContext('2d',{willReadFrequently:true});
+    drawPartyFlag(ctx,{...flag,emblems:[]},5,5,120,76,null,{border:false});const data=ctx.getImageData(0,0,130,86).data,seen=new Set();
+    for(let py=0;py<86;py++)for(let px=0;px<130;px++){const i=(py*130+px)*4;if(!data[i+3])continue;if(px<5||px>=125||py<5||py>=81)throw Error(`Desenho fora da bandeira: ${pattern.id}`);if(data[i+3]===255)seen.add('#'+Array.from(data.slice(i,i+3),value=>value.toString(16).padStart(2,'0')).join(''));}
+    if(!colors.slice(0,3).every(color=>seen.has(color)))throw Error(`Cor ausente no fundo: ${pattern.id}`);checked++;
+   }
+  }
+  const grid=section('Composições geradas: partidos e municípios');
+  for(let i=0;i<16;i++){const flag=i%2?makeMunicipalFlag(city,{name:'Nova Aurora',slogan:'Cidade para todos'}):makePartyFlag(city,i,[],{name:'União Popular',short:'UP',number:17,slogan:'Cidade para todos'});card(grid,flag,`${i%2?'Município':'Partido'} · ${flag.layoutName}`);}
+  status.textContent=`${checked} fundos verificados: três cores visíveis e desenho contido nos limites. Semente ${seed}.`;document.body.dataset.ready='true';
+ }catch(error){status.textContent=error.stack;document.body.dataset.error=error.message;throw error;}
+}
+for(const id of ['palette','symbols','seed'])document.querySelector('#'+id).onchange=render;
+document.querySelector('#generate').onclick=()=>{document.querySelector('#seed').value=Number(document.querySelector('#seed').value)+1;render();};
+render();
+</script>
+</html>

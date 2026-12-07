@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {nearbyGraffitiSurfaces,graffitiSurfaceVertices} from '../js/city_graffiti_surfaces.js';
-import {syncUrbanArt,drawWallPainting,graffitiInkColor} from '../js/city_renderer_3d.js';
+import {syncUrbanArt,drawWallPainting,graffitiInkColor,drawArtworkPreview} from '../js/city_renderer_3d.js';
+import {advertisementIdentity} from '../js/city_advertisement_identity.js';
+import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
+import {surfaceElevation} from '../js/city_terrain.js';
 
 class Group{constructor(){this.children=[];this.userData={};this.position={set:(...v)=>this.xyz=v};this.rotation={y:0};this.visible=true;}add(o){this.children.push(o);}traverse(f){f(this);for(const o of this.children)o.traverse?.(f);}}
 class Mesh{constructor(geometry,material){this.geometry=geometry;this.material=material;this.position={set:(...v)=>this.xyz=v};this.isMesh=true;}traverse(f){f(this);}}
@@ -83,4 +86,46 @@ test('graffiti uses white on retaining walls, pavement and dark facades, preserv
  piece.support.surface='wall';assert.equal(graffitiInkColor(city,piece,layer),0xffffff);
  building.architecture='hacienda';assert.equal(graffitiInkColor(city,piece,layer),layer.color);
  assert.equal(graffitiInkColor(city,piece),piece.color);
+});
+
+test('advertisement previews and installed faces preserve logo, offer and seller independently of the host property',()=>{
+ const original=globalThis.document,canvases=[];
+ globalThis.document={createElement:()=>{const canvas=fakeCanvas();canvas.texts=[];canvas.paints=[];const ctx=canvas.getContext('2d');ctx.fillText=text=>canvas.texts.push(String(text));ctx.fillRect=()=>canvas.paints.push(ctx.fillStyle);canvases.push(canvas);return canvas;}};
+ try{
+  const seller={id:9,entity:{properties:{name:'Bia Vendas'}}},company={id:10,ownerId:9,entity:{properties:{name:'Mercado Aurora'}},logo:{background:'#123456',foreground:'#ffffff',pattern:0,emblems:[]}},host={id:3,width:2,depth:2,entity:{x:4,y:4},door:{x:5.5,y:6.5}},world={width:16,height:16,getTile:()=>8};
+  const city={world,buildings:[host],justice:{art:[]},society:{citizen:id=>id===seller.id?seller:null},building:id=>id===host.id?host:company,walkable:()=>true};
+  const identity=advertisementIdentity(city,company,seller),wall=nearbyGraffitiSurfaces(city,{entity:{x:4.5,y:3.5}}).find(s=>s.surface==='wall');
+  const pieces=[wall,{kind:'facade-banner',buildingId:host.id,position:{x:5,y:4},rotation:0}].map((support,index)=>({...identity,id:index+1,kind:index?'banner':'graffiti',message:'Pão por R$ 2,50. Venha conhecer.',color:0x123456,entity:{x:support.position.x,y:support.position.y},buildingId:host.id,support,layers:[]}));
+  assert.equal(pieces[0].buildingId,3);assert.equal(pieces[0].companyId,10);
+  const preview=fakeCanvas();preview.texts=[];preview.getContext('2d').fillText=text=>preview.texts.push(String(text));
+  drawArtworkPreview(preview.getContext('2d'),pieces[0]);
+  assert(preview.texts.includes('Mercado Aurora'));assert(preview.texts.includes('Vendedor: Bia Vendas'));assert(preview.texts.join(' ').includes('R$ 2,50'));
+  city.justice.art=pieces;const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,world);
+  for(const piece of pieces){const group=renderer.urbanArtMeshes.get(piece.id),card=group.children.map(child=>child.material?.options?.map?.canvas).find(canvas=>canvas?.texts.includes('Vendedor: Bia Vendas'));assert(card,`seller must appear on ${piece.support.kind}`);assert(card.paints.includes('#123456'),'company logo must be painted');assert(card.texts.join(' ').includes('R$ 2,50'));}
+  pieces[0].layers.push({kind:'graffiti',message:'Mensagem sobreposta',color:0x222128});city.justice.artRevision=1;syncUrbanArt(renderer,THREE,city,world);
+  const replacement=renderer.urbanArtMeshes.get(pieces[0].id).children[0].material.options.map.canvas;
+  assert(!replacement.texts.includes('Vendedor: Bia Vendas'),'vandalism must replace the commercial face');
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
+});
+
+test('bench advertisements use the existing backrest and standalone signs have posts reaching the ground',()=>{
+ const original=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};
+ try{
+  const host={id:1,active:true,width:4,depth:4,floors:1,entity:{x:8,y:8},door:{x:10.5,y:12.5},units:[]},world={width:32,height:32,getTile:()=>0};
+  const city={world,buildings:[host],building:id=>id===host.id?host:null,walkable:()=>true,justice:{art:[]},furniture:{benches:[{id:3,x:5.5,y:6.5,angle:0,kind:'bench'}]}};
+  const company={door:{x:5.5,y:4.5}},logo={background:'#123456',foreground:'#ffffff',pattern:0,emblems:[]};
+  city.justice.art=['bench','sign'].map((surface,index)=>{
+    const support=advertisementSurfaces(city,company,{surface})[0];assert(support,surface);
+    return {id:index+1,kind:'banner',companyId:2,companyName:'Aurora',companyLogo:logo,commercial:true,message:'Oferta local',support,layers:[],color:0x123456,entity:{x:support.position.x,y:support.position.y}};
+  });
+  const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,world);
+  const bench=renderer.urbanArtMeshes.get(1),sign=renderer.urbanArtMeshes.get(2),support=city.justice.art[1].support;
+  assert.equal(bench.visible,true);assert.equal(bench.children.length,1,'the physical bench already supplies its support');
+  assert.equal(sign.visible,true);assert.equal(sign.children.length,3,'sign has two posts and one printed face');
+  for(const post of sign.children.slice(0,2)){
+    const [x,y,z]=post.xyz,height=post.geometry.args[2];
+    assert(Math.abs(y-height/2-surfaceElevation(world,x,z))<1e-9);
+    assert(Math.abs(y+height/2-support.position.z-support.height/2)<1e-9);
+  }
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
 });

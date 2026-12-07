@@ -1,0 +1,144 @@
+import {buildingFacadeBannerSupport} from './city_building_geometry.js';
+import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor} from './city_graffiti_surfaces.js';
+import {surfaceElevation,terrainWalkable,isRoadAt} from './city_terrain.js';
+
+const SIDES=['north','east','south','west'];
+const live=building=>building?.entity&&!building.entity.destroyed;
+const footprint=building=>({x:building.entity.x,y:building.entity.y,width:building.width,depth:building.depth,rotation:building.rotation||0});
+const sameFootprint=(building,record)=>!record||Object.entries(footprint(building)).every(([key,value])=>record[key]===value);
+const inside=(building,x,y)=>live(building)&&x>=building.entity.x&&x<building.entity.x+building.width&&y>=building.entity.y&&y<building.entity.y+building.depth;
+const walkable=(city,point)=>Number.isFinite(point?.x)&&Number.isFinite(point?.y)&&city.walkable(Math.floor(point.x),Math.floor(point.y));
+
+export function advertisementSurfaceLabel(support){
+  if(support?.kind==='facade-banner')return 'Fachada de prédio';
+  return ({wall:'Parede / pichação publicitária',ground:'Chão',retaining:'Arrimo',bench:'Encosto de banco',sign:'Placa de anúncio'})[support?.surface]||'Superfície urbana';
+}
+
+function clearSignSite(city,point){
+  const x=Math.floor(point.x),y=Math.floor(point.y),key=`${x},${y}`;
+  if(!walkable(city,point)||!terrainWalkable(city.world,x,y)||isRoadAt(city.world,x,y)||city.occupied?.has(key)||city.nature?.tiles?.has(key))return false;
+  if(city.buildings.some(building=>inside(building,point.x,point.y)||live(building)&&building.door&&Math.hypot(building.door.x-point.x,building.door.y-point.y)<1.3))return false;
+  return !(city.furniture?.benches||[]).some(bench=>Math.hypot(bench.x-point.x,bench.y-point.y)<.8);
+}
+
+function benchSurface(city,bench){
+  if(bench.kind&&bench.kind!=='bench')return null;
+  const angle=bench.angle||0,sin=Math.sin(angle),cos=Math.cos(angle),z=surfaceElevation(city.world,bench.x,bench.y);
+  // Colonial street benches have their back slats at local z=-.145. The
+  // poster sits on their rear face, clear of both seated people and the wood.
+  return {kind:'street-graffiti',surface:'bench',key:`advertisement:bench:${bench.id}`,benchId:bench.id,
+    position:{x:bench.x-sin*.171,y:bench.y-cos*.171,z:z+.53},
+    approach:{x:bench.x-sin*.75,y:bench.y-cos*.75},rotation:angle+Math.PI,width:.56,height:.29,
+    benchAnchor:{x:bench.x,y:bench.y,angle}};
+}
+
+function facadeSurface(city,building,{checkApproach=true,placement=null}={}){
+  if(!live(building)||building.constructionKind==='open-air'||!building.width||!building.depth)return null;
+  // Building dimensions and its doorway already use world coordinates. The
+  // placement helper must not rotate that footprint a second time.
+  const banner=placement||buildingFacadeBannerSupport({...building,rotation:0},{isRoadAt:(x,y)=>isRoadAt(city.world,x,y)});
+  if(!banner)return null;
+  const side=SIDES.indexOf(banner.side),normal={x:Math.sin(banner.rotation),y:Math.cos(banner.rotation)},
+    approach={x:banner.position.x+normal.x*.55,y:banner.position.y+normal.y*.55},
+    position={...banner.position,z:(building.terrain?.base??surfaceElevation(city.world,banner.position.x,banner.position.y))+1.59},
+    horizontal=side%2===0,along=horizontal?position.x-building.entity.x:position.y-building.entity.y,
+    unitIds=(building.units||[]).filter(unit=>unit.z===0&&(horizontal?(side===0?unit.y===0:unit.y===building.depth-1):(side===1?unit.x===building.width-1:unit.x===0))&&Math.abs((horizontal?unit.x:unit.y)+.5-along)<1.34).map(unit=>unit.id),
+    wall={kind:'street-graffiti',surface:'wall',side,position,approach,unitIds};
+  if(checkApproach&&!walkable(city,approach)||graffitiWallHasWindow(building,wall)||graffitiWallHasBalcony(building,wall)||graffitiWallHasDoor(building,wall))return null;
+  return {...banner,key:`advertisement:facade:${building.id}:${banner.side}`,position,approach,width:1.68,height:.72,unitIds,buildingAnchor:footprint(building)};
+}
+
+function signSurface(city,building){
+  const facade=facadeSurface(city,building);
+  if(!facade)return null;
+  const sin=Math.sin(facade.rotation),cos=Math.cos(facade.rotation),
+    position={x:facade.position.x+sin*.9,y:facade.position.y+cos*.9};
+  if(!clearSignSite(city,position))return null;
+  const approach={x:position.x+sin*.7,y:position.y+cos*.7};
+  if(!walkable(city,approach))return null;
+  return {kind:'street-graffiti',surface:'sign',key:`advertisement:sign:${building.id}:${facade.side}`,buildingId:building.id,
+    position:{...position,z:surfaceElevation(city.world,position.x,position.y)+1.15},approach,
+    rotation:facade.rotation,width:1.2,height:.65,buildingAnchor:footprint(building)};
+}
+
+function overlaps(a,b){
+  if(!a?.position||!b?.position)return false;
+  if(a.key&&a.key===b.key)return true;
+  if(a.surface==='bench'||b.surface==='bench')return a.surface===b.surface&&a.benchId===b.benchId;
+  if(a.surface==='ground'||b.surface==='ground')return a.surface===b.surface&&
+    Math.abs(a.position.x-b.position.x)<((a.width||.86)+(b.width||.86))/2-.01&&
+    Math.abs(a.position.y-b.position.y)<((a.height||.86)+(b.height||.86))/2-.01;
+  const angle=a.rotation||0,dx=b.position.x-a.position.x,dy=b.position.y-a.position.y,
+    samePlane=Math.abs(Math.sin(angle-(b.rotation||0)))<.01&&Math.abs(dx*Math.sin(angle)+dy*Math.cos(angle))<.16;
+  return samePlane&&Math.abs(dx*Math.cos(angle)-dy*Math.sin(angle))<((a.width||1.68)+(b.width||1.68))/2-.01&&
+    Math.abs((a.position.z||0)-(b.position.z||0))<((a.height||.72)+(b.height||.72))/2-.01;
+}
+
+function occupiedSupport(city,support){
+  // Ordinary commissioned banners predate advertising and store only x/y.
+  // Give them their rendered wall height before comparing occupied rectangles.
+  if(support?.kind!=='facade-banner'||Number.isFinite(support.position?.z))return support;
+  const building=city.building(support.buildingId);if(!building||!support.position)return support;
+  return {...support,position:{...support.position,z:(building.terrain?.base??surfaceElevation(city.world,support.position.x,support.position.y))+1.59}};
+}
+
+export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=null}={}){
+  if(!support?.position)return false;
+  if((city.justice?.art||[]).some(piece=>piece.id!==artId&&!piece.entity?.destroyed&&overlaps(support,occupiedSupport(city,piece.support))))return false;
+  if((city.citizens||[]).some(c=>overlaps(support,c.graffitiMission?.surface)))return false;
+  return !(city.gigs?.jobs||[]).some(job=>job.id!==jobId&&['open','working'].includes(job.status)&&overlaps(support,occupiedSupport(city,job.artworkFacadeSupport||job.artworkSupport)));
+}
+
+/** Candidate surfaces include a reachable standing point, separate from the artwork. */
+export function advertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null}={}){
+  const area=areaBuildingId==null?company:city.building(areaBuildingId);
+  if(areaBuildingId!=null&&!live(area))return [];
+  const origin=area?.door||area?.entity;
+  if(!Number.isFinite(origin?.x)||!Number.isFinite(origin?.y)||!Number.isFinite(radius)||radius<0)return [];
+  let supports=[];
+  if(['wall','ground','retaining'].includes(surface)){
+    supports=nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius)).filter(support=>support.surface===surface&&
+      (surface!=='ground'||support.tileWidth===1&&support.tileHeight===1));
+    for(const support of supports)if(support.buildingId!=null){const b=city.building(support.buildingId);if(b)support.buildingAnchor=footprint(b);}
+  }else if(surface==='bench')supports=(city.furniture?.benches||[]).map(bench=>benchSurface(city,bench)).filter(Boolean);
+  else if(surface==='facade'||surface==='sign')supports=city.buildings.filter(building=>building.active!==false).map(building=>surface==='facade'?facadeSurface(city,building):signSurface(city,building)).filter(Boolean);
+  return supports.filter(support=>walkable(city,support.approach)&&Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)<=radius&&advertisementSurfaceAvailable(city,support))
+    .sort((a,b)=>Math.hypot(a.approach.x-origin.x,a.approach.y-origin.y)-Math.hypot(b.approach.x-origin.x,b.approach.y-origin.y)||a.key.localeCompare(b.key));
+}
+
+/** Structural validation deliberately ignores the artwork/job occupying this support. */
+export function advertisementSurfaceExists(city,support){
+  if(!support?.position)return false;
+  const building=support.buildingId!=null?city.building(support.buildingId):null;
+  if(support.buildingId!=null&&(!live(building)||!sameFootprint(building,support.buildingAnchor)))return false;
+  if(support.surface==='bench'){
+    const bench=(city.furniture?.benches||[]).find(b=>b.id===support.benchId),expected=bench&&benchSurface(city,bench);
+    return !!expected&&['x','y','z'].every(axis=>Math.abs(expected.position[axis]-support.position[axis])<.01)&&Math.abs(expected.rotation-(support.rotation||0))<.01;
+  }
+  if(support.surface==='sign')return !!building&&clearSignSite(city,support.position)&&Math.abs(support.position.z-surfaceElevation(city.world,support.position.x,support.position.y)-1.15)<.01;
+  if(support.kind==='facade-banner'){
+    const side=SIDES.indexOf(support.side);if(side<0)return false;
+    const {width,depth}=building,p=support.position,
+      boundary=side===0?building.entity.y-.025:side===1?building.entity.x+width+.025:side===2?building.entity.y+depth+.025:building.entity.x-.025,
+      along=side%2?p.y-building.entity.y:p.x-building.entity.x,length=side%2?depth:width;
+    if(Math.abs((side%2?p.x:p.y)-boundary)>.01||along<0||along>length||support.unitIds?.some(id=>!building.units?.some(unit=>unit.id===id)))return false;
+    // Road paving can change which facade the placement search prefers. An
+    // installed banner keeps its original wall until that wall itself changes.
+    return !!facadeSurface(city,building,{checkApproach:false,placement:support});
+  }
+  return ['wall','ground','retaining'].includes(support.surface)&&graffitiSurfaceExists(city,support);
+}
+
+/** Rent follows legal owners of the covered rooms, never their tenants. */
+export function advertisementOwners(city,support){
+  const building=support?.buildingId!=null?city.building(support.buildingId):null;
+  if(!building||building.municipal)return [{accountId:'treasury',share:1}];
+  const ids=support.unitIds?.length?support.unitIds:support.unitId!=null?[support.unitId]:null,
+    units=ids?building.units?.filter(unit=>ids.includes(unit.id)):building.units,
+    fallback=city.society?.citizen(building.ownerId)?.accountId||building.accountId,
+    owners=(units||[]).map(unit=>unit.ownerId||fallback).filter(Boolean);
+  if(!owners.length&&fallback)owners.push(fallback);
+  if(!owners.length)return [];
+  const counts=new Map();for(const accountId of owners)counts.set(accountId,(counts.get(accountId)||0)+1);
+  return [...counts].map(([accountId,count])=>({accountId,share:count/owners.length})).sort((a,b)=>a.accountId.localeCompare(b.accountId));
+}

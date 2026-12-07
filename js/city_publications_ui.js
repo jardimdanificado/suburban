@@ -48,11 +48,11 @@ export function renderPublications(ui,p){
     if(source){p.note(`Evento de origem: ${source.message}`);p.button('USAR TEXTO DO EVENTO',()=>{ui.publicationDraft.value=source.message;ui.publicationContentType=source.truth===false?'lie':'event';});}
     p.buttons(Object.entries(types).map(([id,label])=>({label,selected:type===id,click:()=>{ui.publicationContentType=id;}})));
     if(type==='advertisement'){
-      const firm=city.building(owner.businessIds?.[0]);
+      const firm=city.building(owner.businessIds?.[0]??owner.jobId);
       if(firm)p.button('GERAR ANÚNCIO',()=>{ui.publicationDraft.value=anuncioDoEstabelecimento(city,firm);});
     }
     p.note('Texto a escrever (até 1.200 caracteres):');if(p.y>=p.top&&p.y+20<=p.bottom)ui.inputAt(ui.publicationDraft,p.x,p.y,p.w);p.space(25);
-    p.button('ESCREVER NESTE EXEMPLAR',()=>{if(!city.publications.write(doc.id,owner.id,{eventId:source?.id??null,text:ui.publicationDraft.value,type,truth:type==='lie'?false:null,buildingId:type==='advertisement'?owner.businessIds?.[0]??null:null}))ui.notice=city.lastError;});
+    p.button('ESCREVER NESTE EXEMPLAR',()=>{if(!city.publications.write(doc.id,owner.id,{eventId:source?.id??null,text:ui.publicationDraft.value,type,truth:type==='lie'?false:null,buildingId:type==='advertisement'?owner.businessIds?.[0]??owner.jobId??null:null}))ui.notice=city.lastError;});
     p.note('Os registros ocupam espaço e não podem ser apagados. Marcar uma invenção como mentira registra sua veracidade na simulação; leitores ainda podem acreditar nela.');
     return;
   }
@@ -60,6 +60,8 @@ export function renderPublications(ui,p){
   for(const [i,entry] of doc.entries.entries()){
     p.heading(`PÁGINA ${Math.floor(i/2)+1} · REGISTRO ${i%2+1} · ${types[entry.type]||entry.type}`);
     if(entry.companyLogo)renderCompanyLogo(p,entry.companyLogo);
+    if(entry.companyName)p.kv('Empresa',entry.companyName);
+    if(entry.sellerName)p.kv('Vendedor',entry.sellerName);
     if(entry.sponsorAccountId)p.kv('PUBLICIDADE PAGA',`${city.accountName(entry.sponsorAccountId)} · R$ ${(entry.paidAmount/100).toFixed(2)} por edição`);
     p.note(entry.text);p.kv('Autor / data',`${entry.authorName} · ${stamp(entry.writtenAt)}`);
     p.kv('Veracidade na simulação',entry.truth===false?'Falso':entry.truth===true?'Verdadeiro':'Não verificado');

@@ -35,13 +35,14 @@ import {CIVIC_SERVICES,civicSpec,civicStatus,civicVisit} from './city_public_ser
 import {recordWork,discoverVacancies,searchEmployment,routeToInterview,advanceRecruitment,RECRUITMENT_RULES,occupiedPositions} from './city_employment.js?v=fast-speeds-1';
 import {CityFiscal} from './city_fiscal.js';
 import {CityVehicles} from './city_vehicles.js?v=shared-crossings-1';
-import {clothingMood,moveGarments} from './city_clothing.js?v=party-apparel-1';
+import {clothingMood,moveGarments,clothingTradeStock,takeTradeGarments} from './city_clothing.js?v=party-apparel-1';
 import {initializeBodyMetrics} from './city_body_metrics.js?v=citizen-access-1';
 import {bodyMovementSpeedFactor} from './city_body_metrics.js?v=citizen-access-1';
 import {ensureSkinColor} from './city_skin.js';
 import {returnPartyCap} from './city_party_caps.js?v=party-apparel-1';
 import {MAX_BUILDING_SIDE,MIN_PLOT_CELLS,CITY_FLOOR_HEIGHT,buildingInteriorEntrance} from './city_building_geometry.js?v=banner-placement-2';
 import { CityPublications } from './city_publications.js';
+import {returnCompanyUniforms} from './city_company_uniforms.js';
 import { CityOfficialJournal } from './city_official_journal.js';
 import { architectureFor, initializeCharacter, HOUSE_STYLES } from './city_culture.js?v=colonial-colored-trim-1';
 import { CityRelationships } from './city_relationships.js?v=wardrobe-expansion-1';
@@ -400,7 +401,7 @@ export class CitySimulation {
     const depot=this.economy.importDepot,candidates=[];
     for(const building of [...this.buildings,...(depot?[depot]:[])]){
       if(!building.active||building.entity.destroyed)continue;
-      const stock=building.inventory?.[good]||0,reserve=Math.min(6,Math.floor(stock*.25));
+      const stock=good==='roupas'?clothingTradeStock(building):building.inventory?.[good]||0,reserve=Math.min(6,Math.floor(stock*.25));
       const claims=building.type==='import_depot'?Object.values(building.claims||{}).reduce((n,claim)=>n+(claim?.[good]||0),0):0;
       if(stock-reserve-claims<quantity)continue;
       if(this.findPath?.(building.door,this.worldPort.door)==null)continue;
@@ -441,12 +442,14 @@ export class CitySimulation {
     const resolvedExport=buildingId==null?this.pickWorldExportBuilding(good,quantity):null;
     buildingId=resolvedExport?resolvedExport.id:buildingId;
     this.worldPort.incoming??={};const building=this.building(buildingId)||(this.economy.importDepot?.id===buildingId?this.economy.importDepot:null),used=Object.values(this.worldPort.inventory).reduce((sum,value)=>sum+value,0)+Object.values(this.worldPort.incoming).reduce((sum,value)=>sum+value,0);
-    if(!building||!building.active||building.entity.destroyed||building.inventory[good]<quantity||used+quantity>this.worldPort.inventoryCapacity)return false;
+    if(!building||!building.active||building.entity.destroyed||(good==='roupas'?clothingTradeStock(building):building.inventory[good])<quantity||used+quantity>this.worldPort.inventoryCapacity)return false;
     if(!directToPort&&this.logistics?.order&&this.findPath?.(building.door,this.worldPort.door)!==null){
       const shipment=this.logistics.order(building,this.worldPort,good,quantity,0,{payerAccountId:building.accountId,purpose:'world-port-export'});if(!shipment)return false;
-      this.worldPort.reservations[transferId]={transferId,buildingId,good,quantity,status:'loading',localShipmentId:shipment.id,createdAt:this.minute};return true;
+      this.worldPort.reservations[transferId]={transferId,buildingId,good,quantity,status:'loading',localShipmentId:shipment.id,createdAt:this.minute,...(good==='roupas'?{garmentIds:(shipment.garments||[]).map(g=>g.garmentId)}:{})};return true;
     }
-    building.inventory[good]-=quantity;this.worldPort.inventory[good]+=quantity;this.worldPort.reservations[transferId]={transferId,buildingId,good,quantity,status:'reserved',createdAt:this.minute};
+    const garments=good==='roupas'?takeTradeGarments(building,quantity):[];
+    if(garments.length){this.worldPort.garments??=[];this.worldPort.garments.push(...garments);}
+    building.inventory[good]-=quantity;this.worldPort.inventory[good]+=quantity;this.worldPort.reservations[transferId]={transferId,buildingId,good,quantity,status:'reserved',createdAt:this.minute,...(good==='roupas'?{garmentIds:garments.map(g=>g.garmentId)}:{})};
     this.economy.recordGoods('world-export-port',good,quantity,building.id,this.worldPort.id,{transferId});
     return true;
   }
@@ -458,6 +461,7 @@ export class CitySimulation {
       reservation.status='reserved';reservation.loadedAt=this.minute;
     }
     if(reservation.status!=='reserved'||this.worldPort.inventory[reservation.good]<reservation.quantity)return false;
+    if(reservation.good==='roupas')moveGarments(this.worldPort,reservation,reservation.quantity,reservation.garmentIds??(this.worldPort.garments||[]).filter(g=>g.uniformCompanyId==null&&g.reservedPartyId==null).slice(0,reservation.quantity).map(g=>g.garmentId));
     this.worldPort.inventory[reservation.good]-=reservation.quantity;reservation.status='in-transit';reservation.departedAt=this.minute;return true;
   }
   completeWorldExport(transferId){const reservation=this.worldPort.reservations[transferId];if(!reservation)return false;if(reservation.status==='delivered')return true;if(reservation.status!=='in-transit')return false;reservation.status='delivered';reservation.deliveredAt=this.minute;return true;}
@@ -471,7 +475,7 @@ export class CitySimulation {
     }
     if(reservation.status!=='reserved'||this.worldPort.inventory[reservation.good]<reservation.quantity)return false;
     const building=this.building(reservation.buildingId)||(this.economy.importDepot?.id===reservation.buildingId?this.economy.importDepot:null);
-    if(building&&!building.entity.destroyed){this.worldPort.inventory[reservation.good]-=reservation.quantity;building.inventory[reservation.good]+=reservation.quantity;this.economy.recordGoods('world-export-return',reservation.good,reservation.quantity,this.worldPort.id,building.id,{transferId});}
+    if(building&&!building.entity.destroyed){if(reservation.good==='roupas')moveGarments(this.worldPort,building,reservation.quantity,reservation.garmentIds??(this.worldPort.garments||[]).filter(g=>g.uniformCompanyId==null&&g.reservedPartyId==null).slice(0,reservation.quantity).map(g=>g.garmentId));this.worldPort.inventory[reservation.good]-=reservation.quantity;building.inventory[reservation.good]+=reservation.quantity;this.economy.recordGoods('world-export-return',reservation.good,reservation.quantity,this.worldPort.id,building.id,{transferId});}
     reservation.status='returned';reservation.returnedAt=this.minute;return true;
   }
   reserveWorldImport(transferId,buildingId,good,quantity){
@@ -591,7 +595,7 @@ export class CitySimulation {
     social.grief=(social.grief||[]).map(loss=>{const person=loss.personId==null?null:this.society.citizen(loss.personId);return {...loss,personId:null,...(person?{globalId:globalPersonId(person.id)}:{})};});
     const relationships=new Map((previousLinks.relationships||[]).map(link=>[link.globalId,structuredClone(link)]));for(const relation of this.society.relationsFor(citizen.id)){const otherId=relation.a===citizen.id?relation.b:relation.a,link={globalId:globalPersonId(otherId),view:structuredClone(relation.views?.[citizen.id]||{}),status:relation.status};relationships.set(link.globalId,link);}
     const parentGlobalIds=[...new Set([...(previousLinks.parentGlobalIds||[]),...(citizen.parentIds||[]).map(globalPersonId)])],childGlobalIds=[...new Set([...(previousLinks.childGlobalIds||[]),...(citizen.childIds||[]).map(globalPersonId)])];
-    return {version:1,transferId,globalId,citizenId,accountBalance:this.accounts.get(citizen.accountId)?.balance||0,vehicleAssets:this.vehicles.personalMobilityAssets(citizen.accountId),minute:this.minute,initialAge:citizen.initialAge,bornAt:citizen.bornAt,name:citizen.entity.properties.name,givenNames:structuredClone(citizen.givenNames||[]),surnames:structuredClone(citizen.surnames||[]),skills:structuredClone(citizen.skills||{}),traits:structuredClone(citizen.traits||{}),personality:structuredClone(citizen.personality||{}),socialProfile:structuredClone(citizen.socialProfile||{}),social,socialHistory,prejudices:structuredClone(citizen.prejudices||{}),prejudiceProfileVersion:citizen.prejudiceProfileVersion,political:structuredClone(citizen.political||{}),reputation:structuredClone(citizen.reputation||{}),profession:citizen.profession,needs:structuredClone(citizen.needs||{}),happiness:citizen.happiness,mood:citizen.mood,savingsRate:citizen.savingsRate,rentalPreference:citizen.rentalPreference,foodPreferences:structuredClone(citizen.foodPreferences||{}),inventory:structuredClone(citizen.inventory||{}),pocket:structuredClone(citizen.pocket||{}),equipment:structuredClone(citizen.equipment||{}),appearance:structuredClone(citizen.appearance||{}),render:structuredClone(citizen.entity.properties.render||{}),wardrobe:structuredClone(citizen.wardrobe||[]),career:structuredClone(citizen.career||{}),body:{...Object.fromEntries(['bodyHeightCm','bodyWeightKg','bodyFoodNeedTotal','bodyFoodNeedMinutes','bodyWeightUpdatedAt','bodyMetricsSeed'].filter(key=>citizen[key]!==undefined).map(key=>[key,citizen[key]]))},parentGlobalIds,familyLinks:{partnerGlobalId:citizen.partnerId!=null?globalPersonId(citizen.partnerId):previousLinks.partnerGlobalId||null,guardianGlobalId:citizen.guardianId!=null?globalPersonId(citizen.guardianId):previousLinks.guardianGlobalId||null,childGlobalIds,householdMemberGlobalIds:householdIds.filter(id=>id!==citizen.id).map(globalPersonId)},relationships:[...relationships.values()]};
+    return {version:1,transferId,globalId,citizenId,accountBalance:this.accounts.get(citizen.accountId)?.balance||0,vehicleAssets:this.vehicles.personalMobilityAssets(citizen.accountId),minute:this.minute,initialAge:citizen.initialAge,bornAt:citizen.bornAt,name:citizen.entity.properties.name,givenNames:structuredClone(citizen.givenNames||[]),surnames:structuredClone(citizen.surnames||[]),skills:structuredClone(citizen.skills||{}),traits:structuredClone(citizen.traits||{}),personality:structuredClone(citizen.personality||{}),socialProfile:structuredClone(citizen.socialProfile||{}),social,socialHistory,prejudices:structuredClone(citizen.prejudices||{}),prejudiceProfileVersion:citizen.prejudiceProfileVersion,political:structuredClone(citizen.political||{}),reputation:structuredClone(citizen.reputation||{}),profession:citizen.profession,needs:structuredClone(citizen.needs||{}),happiness:citizen.happiness,mood:citizen.mood,savingsRate:citizen.savingsRate,rentalPreference:citizen.rentalPreference,foodPreferences:structuredClone(citizen.foodPreferences||{}),inventory:structuredClone(citizen.inventory||{}),pocket:structuredClone(citizen.pocket||{}),equipment:structuredClone(citizen.equipment||{}),appearance:structuredClone(citizen.appearance||{}),render:structuredClone(citizen.entity.properties.render||{}),wardrobe:structuredClone((citizen.wardrobe||[]).filter(g=>g.uniformCompanyId==null)),career:structuredClone(citizen.career||{}),body:{...Object.fromEntries(['bodyHeightCm','bodyWeightKg','bodyFoodNeedTotal','bodyFoodNeedMinutes','bodyWeightUpdatedAt','bodyMetricsSeed'].filter(key=>citizen[key]!==undefined).map(key=>[key,citizen[key]]))},parentGlobalIds,familyLinks:{partnerGlobalId:citizen.partnerId!=null?globalPersonId(citizen.partnerId):previousLinks.partnerGlobalId||null,guardianGlobalId:citizen.guardianId!=null?globalPersonId(citizen.guardianId):previousLinks.guardianGlobalId||null,childGlobalIds,householdMemberGlobalIds:householdIds.filter(id=>id!==citizen.id).map(globalPersonId)},relationships:[...relationships.values()]};
   }
   reserveWorldCitizenMigration(transferId,citizenId,{householdIds=[]}={}){
     if(typeof transferId!=='string'||!transferId)return false;
@@ -651,7 +655,7 @@ export class CitySimulation {
     if(this.citizens.some(citizen=>citizen.globalId===packageData.globalId))return false;
     const position=this.world.spawnCenter||{x:0,y:0},citizen=this.addCitizen(position.x,position.y,this.citizens.length,{age:packageData.initialAge,grant:false});
     citizen.globalId=packageData.globalId;citizen.initialAge=packageData.initialAge;citizen.bornAt=packageData.bornAt;citizen.parentIds=[];citizen.guardianId=null;citizen.childIds=[];citizen.entity.properties.name=packageData.name;citizen.givenNames=structuredClone(packageData.givenNames);citizen.surnames=Object.freeze(structuredClone(packageData.surnames));
-    Object.assign(citizen,{skills:structuredClone(packageData.skills),traits:structuredClone(packageData.traits),personality:structuredClone(packageData.personality),socialProfile:Object.freeze(structuredClone(packageData.socialProfile)),social:structuredClone(packageData.social||citizen.social),prejudices:structuredClone(packageData.prejudices||citizen.prejudices),prejudiceProfileVersion:packageData.prejudiceProfileVersion??citizen.prejudiceProfileVersion,political:structuredClone(packageData.political||citizen.political),reputation:structuredClone(packageData.reputation||citizen.reputation),profession:packageData.profession??citizen.profession,needs:structuredClone(packageData.needs),happiness:packageData.happiness,mood:packageData.mood,savingsRate:packageData.savingsRate??citizen.savingsRate,rentalPreference:packageData.rentalPreference??citizen.rentalPreference,foodPreferences:structuredClone(packageData.foodPreferences||citizen.foodPreferences||{}),inventory:structuredClone(packageData.inventory),pocket:structuredClone(packageData.pocket),equipment:structuredClone(packageData.equipment),appearance:structuredClone(packageData.appearance),wardrobe:structuredClone(packageData.wardrobe||[]),career:structuredClone(packageData.career||{}),action:'Chegando de outra cidade',task:null,targetId:null,path:[],homeUnitId:null,jobId:null});
+    Object.assign(citizen,{skills:structuredClone(packageData.skills),traits:structuredClone(packageData.traits),personality:structuredClone(packageData.personality),socialProfile:Object.freeze(structuredClone(packageData.socialProfile)),social:structuredClone(packageData.social||citizen.social),prejudices:structuredClone(packageData.prejudices||citizen.prejudices),prejudiceProfileVersion:packageData.prejudiceProfileVersion??citizen.prejudiceProfileVersion,political:structuredClone(packageData.political||citizen.political),reputation:structuredClone(packageData.reputation||citizen.reputation),profession:packageData.profession??citizen.profession,needs:structuredClone(packageData.needs),happiness:packageData.happiness,mood:packageData.mood,savingsRate:packageData.savingsRate??citizen.savingsRate,rentalPreference:packageData.rentalPreference??citizen.rentalPreference,foodPreferences:structuredClone(packageData.foodPreferences||citizen.foodPreferences||{}),inventory:structuredClone(packageData.inventory),pocket:structuredClone(packageData.pocket),equipment:structuredClone(packageData.equipment),appearance:structuredClone(packageData.appearance),wardrobe:structuredClone((packageData.wardrobe||[]).filter(g=>g.uniformCompanyId==null)),career:structuredClone(packageData.career||{}),action:'Chegando de outra cidade',task:null,targetId:null,path:[],homeUnitId:null,jobId:null});
     citizen.entity.properties.render=structuredClone(packageData.render||citizen.entity.properties.render);citizen.entity.properties.citizen=citizen;const account=this.accounts.get(citizen.accountId);if(!account)return false;account.balance=packageData.accountBalance;if(!this.vehicles.receiveWorldMigrationAssets(citizen.accountId,packageData.vehicleAssets||[],transferId))return false;
     citizen.worldLinks={parentGlobalIds:structuredClone(packageData.parentGlobalIds||[]),relationships:structuredClone(packageData.relationships||[]),socialHistory:structuredClone(packageData.socialHistory||{memories:[],beliefs:[]}),...(packageData.familyLinks?structuredClone(packageData.familyLinks):{})};Object.assign(citizen,structuredClone(packageData.body||{}));this.relationships.register(citizen);this.worldPort.migrantArrivals[transferId]={transferId,globalId:packageData.globalId,citizenId:citizen.id,status:'delivered',arrivedAt:this.minute};this.log(`${citizen.entity.properties.name} chegou de outra cidade por via marítima.`,'city',[citizen.id],{kind:'citizen-migration-arrived',transferId,globalId:packageData.globalId});return true;
   }
@@ -809,6 +813,7 @@ export class CitySimulation {
     if(WATERFRONT_BUSINESSES.has(type))b.waterfront=waterfrontBerth(this.world,x,y,width,depth);
     this.buildings.push(b);
     this.buildingsById.set(b.id, b);
+    this.economy.initializeCompanyUniforms(b);
     this.structureRevision++;
     this.sanitation.setupBuilding(b);
     this.sanitation.setupBusinessRooms(b);
@@ -1623,7 +1628,8 @@ export class CitySimulation {
       for (let y = b.entity.y; y < b.entity.y + b.depth; y++) for (let x = b.entity.x; x < b.entity.x + b.width; x++) this.occupied.delete(key(x, y));
       this.obstacleRevision=(this.obstacleRevision||0)+1;
       for (const c of this.citizens) {
-        if (c.jobId === b.id) {this.history.employment(c,b,'desligamento','Edifício demolido');c.jobId=null;}
+        returnCompanyUniforms(this,c,b.id);
+        if (c.jobId === b.id) this.economy.leaveJob(c,'Edifício demolido');
         if (!this.units.has(c.homeUnitId)) c.homeUnitId = null;
         if (c.targetId === b.id) { c.task = null; c.path = []; }
       }

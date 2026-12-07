@@ -1,5 +1,6 @@
 import {canFarmVertically} from './city_farm_layout.js';
 import {economicPolicy} from './city_economic_policies.js';
+import {returnCompanyUniforms} from './city_company_uniforms.js';
 export const OFFICE_BUSINESSES=new Set(['legal_office','council_oversight_office','newsroom','research_institute','publisher','bank','builder','carrier','lamp_service','cleaner','clinic','library','clothing_store','thrift_store','pharmacy','sports_shop']);
 export const OFFICE_ONLY_TYPES=new Set(['legal_office','council_oversight_office','newsroom','research_institute','publisher','bank']);
 export function officeSpaceDemand(city){
@@ -70,9 +71,13 @@ export function collectOfficeRents(city){
  for(const tower of city.buildings.filter(b=>['office_tower','farm_tower'].includes(b.type)&&!b.entity.destroyed))for(const lease of tower.officeLeases||[]){if(lease.status!=='active'||lease.lastPaidAt===city.minute)continue;const firm=city.building(lease.buildingId);if(!firm?.active||firm.entity.destroyed){endOfficeLease(city,tower,lease,'Empresa encerrada');continue;}const amount=lease.rent+lease.arrears;if(city.transfer(firm.accountId,tower.accountId,amount,'Aluguel empresarial',{buildingId:tower.id,tenantBuildingId:firm.id,floor:lease.floor})){firm.totalExpenses+=amount;city.recordBusinessRevenue(tower,amount);lease.arrears=0;lease.missedDays=0;lease.lastPaidAt=city.minute;}else{lease.arrears+=lease.rent;lease.missedDays++;if(lease.missedDays>=3)endOfficeLease(city,tower,lease,'Despejo por falta de pagamento');}}
 }
 export function endOfficeLease(city,tower,lease,reason){
- if(lease.status!=='active')return;lease.status='ended';lease.endedAt=city.minute;lease.reason=reason;const b=city.building(lease.buildingId);
+ if(lease.status!=='active')return;lease.status='ended';lease.endedAt=city.minute;lease.reason=reason;const b=city.building(lease.buildingId)||city.buildings.find(b=>b.id===lease.buildingId);
  for(const u of tower.units.filter(u=>u.z===lease.floor&&u.occupantId===b?.accountId)){u.occupantId=null;u.forRent=true;}
- if(b){for(const shipment of city.logistics.shipments)if(shipment.seller===b||shipment.buyer===b)city.logistics.cancel(shipment);for(const c of city.citizens)if(c.targetId===b.id){c.task=null;c.targetId=null;c.path=[];}const recipient=city.society.citizen(b.ownerId)?.accountId||'treasury';if(b.balance>0)city.transfer(b.accountId,recipient,b.balance,'Liquidação de empresa locatária',{buildingId:b.id});for(const [good,quantity] of Object.entries(b.inventory||{})){if(quantity>0){city.economy.lost[good]=(city.economy.lost[good]||0)+quantity;city.publications.loseStock(b,good,quantity);city.vehicles.loseStock(b,good,quantity);b.inventory[good]=0;}}for(const id of [...b.workers]){const c=city.society.citizen(id);if(c)city.economy.leaveJob(c,reason);}const owner=city.society.citizen(b.ownerId);if(owner)owner.businessIds=owner.businessIds.filter(id=>id!==b.id);b.active=false;b.entity.destroyed=true;}
+ if(b){
+  for(const c of city.citizens)returnCompanyUniforms(city,c,b.id);
+  for(const id of [...b.workers]){const c=city.society.citizen(id);if(c)city.economy.leaveJob(c,reason);}
+  for(const shipment of city.logistics.shipments)if(shipment.seller===b||shipment.buyer===b)city.logistics.cancel(shipment);for(const c of city.citizens)if(c.targetId===b.id){c.task=null;c.targetId=null;c.path=[];}const recipient=city.society.citizen(b.ownerId)?.accountId||'treasury';if(b.balance>0)city.transfer(b.accountId,recipient,b.balance,'Liquidação de empresa locatária',{buildingId:b.id});for(const [good,quantity] of Object.entries(b.inventory||{})){if(quantity>0){city.economy.lost[good]=(city.economy.lost[good]||0)+quantity;city.publications.loseStock(b,good,quantity);city.vehicles.loseStock(b,good,quantity);b.inventory[good]=0;}}const owner=city.society.citizen(b.ownerId);if(owner)owner.businessIds=owner.businessIds.filter(id=>id!==b.id);b.active=false;b.entity.destroyed=true;
+ }
  city.log(`${tower.entity.properties.name}: ${reason}.`,'business',[],{kind:'office-lease-ended',buildingId:tower.id,tenantBuildingId:lease.buildingId,floor:lease.floor});
 }
 

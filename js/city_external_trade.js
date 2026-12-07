@@ -3,6 +3,8 @@ import {economicPolicy} from './city_economic_policies.js';
 import {INDUSTRIES} from './city_industries.js';
 import {inventoryFree} from './city_inventory.js';
 import {ensureExternalAccount} from './city_currency.js';
+import {clothingTradeStock,takeTradeGarments} from './city_clothing.js';
+const tradeStock=(holder,good)=>good==='roupas'?clothingTradeStock(holder):holder.inventory?.[good]||0;
 // External buyers and suppliers use an unlimited account outside the local money supply.
 export const EXTERNAL_TRADE_RULES=Object.freeze({minimumFirmStock:24,maximumPerSale:12,maximumSalesPerHour:4,priceFactor:1.1,importPriceFactor:1.65,maximumImportQuantity:24});
 const foreignBrands=new Map();
@@ -72,19 +74,19 @@ export function externalTradeHourly(city){
  const municipalSales=municipalSurplusExportsHourly(city);
  const economy=city.economy;ensureExternalAccount(city,'supplier','Economia externa');ensureExternalAccount(city,'external-trade','Comércio exterior');const externalAccounts=['supplier','external-trade'],diplomacySkill=city.politics?.secretaries?.find(row=>row.officeId==='foreign_relations')?.skill||0,salesLimit=EXTERNAL_TRADE_RULES.maximumSalesPerHour+Math.min(4,Math.floor(diplomacySkill/25));
  const businesses=economy.businesses.filter(b=>b.active&&!b.entity.destroyed),totals=new Map();
- for(const good of EXPORTABLE)totals.set(good,businesses.reduce((sum,b)=>sum+(b.inventory[good]||0),0));
+ for(const good of EXPORTABLE)totals.set(good,businesses.reduce((sum,b)=>sum+tradeStock(b,good),0));
  economy.externalTrade??={sales:0,units:0,revenue:0};let sales=0;
  const exporter=businesses.find(b=>b.type==='import_exporter');
  // The export firm first buys local surpluses through ordinary inter-firm
  // contracts and freight. International sales are made from its own warehouse.
- if(exporter){let purchases=0;for(const good of EXPORTABLE){if(purchases>=salesLimit)break;const minStock=exportMinimumStock(good),stock=totals.get(good)||0,demand=economy.market?.[good]?.demand||0,reserve=Math.max(minStock,Math.ceil(demand*1.25));if(stock<=reserve||inventoryFree(exporter)<=0)continue;const seller=businesses.filter(b=>b!==exporter&&b.inventory[good]>0&&!b.importedUnitPrice?.[good]&&(b.type==='farm'&&b.crop===good||b.type==='bakery'&&good==='pao'||b.type==='mill'&&good==='oleo'||Object.hasOwn(INDUSTRIES[b.type]?.outputs||{},good))).sort((a,b)=>b.inventory[good]-a.inventory[good])[0];if(!seller)continue;let quantity=Math.floor(Math.min(stock-reserve,seller.inventory[good],EXTERNAL_TRADE_RULES.maximumPerSale,inventoryFree(exporter),city.logistics.transportLimit(seller,exporter)));while(quantity>0&&!economy.transferGoods(seller,exporter,good,quantity,economy.goods[good].price))quantity--;if(quantity>0)purchases++;}}
+ if(exporter){let purchases=0;for(const good of EXPORTABLE){if(purchases>=salesLimit)break;const minStock=exportMinimumStock(good),stock=totals.get(good)||0,demand=economy.market?.[good]?.demand||0,reserve=Math.max(minStock,Math.ceil(demand*1.25));if(stock<=reserve||inventoryFree(exporter)<=0)continue;const seller=businesses.filter(b=>b!==exporter&&tradeStock(b,good)>0&&!b.importedUnitPrice?.[good]&&(b.type==='farm'&&b.crop===good||b.type==='bakery'&&good==='pao'||b.type==='mill'&&good==='oleo'||Object.hasOwn(INDUSTRIES[b.type]?.outputs||{},good))).sort((a,b)=>tradeStock(b,good)-tradeStock(a,good))[0];if(!seller)continue;let quantity=Math.floor(Math.min(stock-reserve,tradeStock(seller,good),EXTERNAL_TRADE_RULES.maximumPerSale,inventoryFree(exporter),city.logistics.transportLimit(seller,exporter)));while(quantity>0&&!economy.transferGoods(seller,exporter,good,quantity,economy.goods[good].price))quantity--;if(quantity>0)purchases++;}}
  // Rotate the starting business to avoid consistently favoring the first one.
  const offset=Math.floor(city.minute/60)%Math.max(1,businesses.length);
  for(let i=0;i<businesses.length&&sales<salesLimit;i++){
   const b=exporter||businesses[(i+offset)%businesses.length];if(exporter&&i>0)break;
   for(const good of EXPORTABLE){
    if(b.importedUnitPrice?.[good])continue;
-   const minStock=exportMinimumStock(good),stock=b.inventory[good]||0,cityStock=totals.get(good)||0,demand=economy.market?.[good]?.demand||0;
+   const minStock=exportMinimumStock(good),stock=tradeStock(b,good),cityStock=totals.get(good)||0,demand=economy.market?.[good]?.demand||0;
    // Keep enough in the firm and city for local customers and production.
    const localReserve=Math.max(minStock,Math.ceil(demand*1.25));
    const price=Math.max(1,Math.round(economy.goods[good].price*(exporter?1.35:EXTERNAL_TRADE_RULES.priceFactor)));
@@ -93,7 +95,7 @@ export function externalTradeHourly(city){
    if(quantity<1)continue;
    const gross=quantity*price,tariff=Math.min(gross,Math.ceil(economy.goods[good].price*(city.politics?.policy?.exportTaxes?.[good]??0))*quantity),commission=exporter?.id===b.id?0:Math.min(Math.max(0,gross-tariff),Math.ceil(gross*.03)),brokerId=exporter?.accountId||'trade-import-export';if(commission&&!city.accounts.has(brokerId))city.accounts.set(brokerId,{name:'Comércio exterior · intermediação',balance:0,totalRevenue:0,totalExpenses:0});const amount=gross-tariff-commission;
    if(amount<quantity*economy.goods[good].price||city.accounts.get(payer).balance<gross||!city.transfer(payer,b.accountId,amount,`Exportação: ${economy.goods[good].label}`,{good,quantity,buildingId:b.id})||tariff>0&&!city.transfer(payer,'treasury',tariff,`Tarifa de exportação: ${economy.goods[good].label}`,{good,quantity})||commission>0&&!city.transfer(payer,brokerId,commission,`Comissão de comércio exterior: ${economy.goods[good].label}`,{good,quantity,buildingId:exporter?.id??null}))continue;
-   city.vehicles.discardComponents(b,good,quantity);b.inventory[good]-=quantity;economy.consumed[good]+=quantity;totals.set(good,cityStock-quantity);
+   city.vehicles.discardComponents(b,good,quantity);if(good==='roupas')takeTradeGarments(b,quantity);b.inventory[good]-=quantity;economy.consumed[good]+=quantity;totals.set(good,cityStock-quantity);
    economy.recordGoods('export',good,quantity,b.id,null,{gross,exportTariff:tariff,brokerage:commission});economy.externalTrade.sales++;economy.externalTrade.units+=quantity;economy.externalTrade.revenue+=gross;economy.externalTrade.exportTariffs=(economy.externalTrade.exportTariffs||0)+tariff;b.lastSaleAt=city.minute;sales++;break;
   }
  }
@@ -107,20 +109,20 @@ export function municipalSurplusExportsHourly(city){
  if(!firms.length)return 0;
  const foods=new Set(city.workMeals.foodGoods()),goods=new Set([...EXPORTABLE,'pedra',...foods]);
  const candidateGoods=new Set();
- for(const b of firms)for(const good of goods){const stock=b.inventory?.[good]||0;if(stock>12&&!b.importedUnitPrice?.[good])candidateGoods.add(good);}
+ for(const b of firms)for(const good of goods){const stock=tradeStock(b,good);if(stock>12&&!b.importedUnitPrice?.[good])candidateGoods.add(good);}
  if(!candidateGoods.size)return 0;
  const totals=new Map();
- for(const good of candidateGoods)totals.set(good,city.goodsStock(good));
+ for(const good of candidateGoods)totals.set(good,good==='roupas'?city.buildings.reduce((n,b)=>n+clothingTradeStock(b),0):city.goodsStock(good));
  const population=city.citizens.filter(c=>!c.entity.destroyed).length,days=economicPolicy(city,'exportReserveDays');
  const stoneContracts=candidateGoods.has('pedra')?city.development.projects.reduce((n,p)=>(!p.cancelled&&p.status!=='completed'?n+Math.max(0,(p.stone||0)-(p.inventory?.pedra||0)-(p.incoming?.pedra||0)):n),0):0;
  ensureExternalAccount(city,'municipal-export-buyers','Compradores externos de excedentes municipais');
  let sales=0;economy.municipalExports??={revenue:0,remitted:0,units:0};
  for(const b of firms)for(const good of candidateGoods){
-  if(sales>=4)return sales;const stock=b.inventory?.[good]||0;if(stock<=12||b.importedUnitPrice?.[good])continue;
+  if(sales>=4)return sales;const stock=tradeStock(b,good);if(stock<=12||b.importedUnitPrice?.[good])continue;
   const demand=economy.market?.[good]?.demand||0,contracts=good==='pedra'?stoneContracts:0,reserve=Math.max(foods.has(good)?population*6*days:24,demand*days,contracts),surplus=Math.max(0,(totals.get(good)||0)-reserve),quantity=Math.floor(Math.min(stock-12,surplus,economicPolicy(city,'exportLotLimit')));
   if(quantity<=0)continue;const amount=Math.max(1,Math.floor(economy.goods[good].price*quantity*1.1));
   if(!city.transfer('municipal-export-buyers',b.accountId,amount,`Exportação: excedente municipal de ${economy.goods[good].label}`,{buildingId:b.id,good,quantity,municipalExport:true}))continue;
-  b.inventory[good]-=quantity;totals.set(good,(totals.get(good)||0)-quantity);economy.consumed[good]=(economy.consumed[good]||0)+quantity;economy.recordGoods('export',good,quantity,b.id,null,{municipalExport:true,amount});
+  if(good==='roupas')takeTradeGarments(b,quantity);b.inventory[good]-=quantity;totals.set(good,(totals.get(good)||0)-quantity);economy.consumed[good]=(economy.consumed[good]||0)+quantity;economy.recordGoods('export',good,quantity,b.id,null,{municipalExport:true,amount});
   let remitted=b.accountId==='treasury'?amount:0;
   if(b.accountId!=='treasury'&&!(b.equityShares||[]).some(s=>s.accountId!=='treasury')){const transfer=Math.min(Math.floor(amount*economicPolicy(city,'municipalRevenueShare')),Math.max(0,b.balance-city.fiscal.businessReserve(b)));if(transfer&&city.transfer(b.accountId,'treasury',transfer,'Resultado de empresa municipal: exportação de excedentes',{buildingId:b.id,good,quantity})){remitted=transfer;b.fiscalDistributedProfit=(b.fiscalDistributedProfit||0)+transfer;}}
   economy.externalTrade??={sales:0,units:0,revenue:0};economy.externalTrade.sales++;economy.externalTrade.units+=quantity;economy.externalTrade.revenue+=amount;economy.municipalExports.revenue+=amount;economy.municipalExports.remitted+=remitted;economy.municipalExports.units+=quantity;sales++;
@@ -161,12 +163,12 @@ export function tourismHourly(city){
    }
    continue;
   }
-  const good=Object.keys(b.inventory||{}).find(g=>TOURIST_GOODS.has(g)&&(b.inventory[g]||0)>=2&&!b.importedUnitPrice?.[g]&&economy.goods[g]);
+  const good=Object.keys(b.inventory||{}).find(g=>TOURIST_GOODS.has(g)&&tradeStock(b,g)>=2&&!b.importedUnitPrice?.[g]&&economy.goods[g]);
   if(!good)continue;
-  const qty=Math.min(2,b.inventory[good]-1),gross=Math.max(1,Math.ceil(economy.goods[good].price*qty*1.2)),tax=Math.floor(gross*taxRate),net=gross-tax;
+  const qty=Math.min(2,tradeStock(b,good)-1),gross=Math.max(1,Math.ceil(economy.goods[good].price*qty*1.2)),tax=Math.floor(gross*taxRate),net=gross-tax;
   if(net>0&&city.transfer('external-tourism',b.accountId,net,`Compra turística: ${economy.goods[good].label}`,{buildingId:b.id,good,quantity:qty,tourism:true})){
    if(tax>0)city.transfer('external-tourism','treasury',tax,'Taxa turística municipal',{buildingId:b.id,good,quantity:qty,tourism:true});
-   b.inventory[good]-=qty;economy.consumed[good]=(economy.consumed[good]||0)+qty;
+   if(good==='roupas')takeTradeGarments(b,qty);b.inventory[good]-=qty;economy.consumed[good]=(economy.consumed[good]||0)+qty;
    economy.recordGoods('tourism',good,qty,b.id,null,{gross,tax});
    city.recordBusinessRevenue(b,net);b.lastSaleAt=city.minute;
    economy.tourism.visitors++;economy.tourism.revenue+=gross;economy.tourism.tax+=tax;economy.tourism.purchases++;served++;

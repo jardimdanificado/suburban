@@ -28,7 +28,7 @@ test('clothing resale recovers delivered garment costs after sales tax and prese
  const balance=store.balance,money=totalMoney(city),garmentId=store.garments[offer.garmentIndex].garmentId;
  assert(city.economy.buyConsumerGood(buyer,store));
  assert(store.balance-balance>=cost*1.35);
- assert(buyer.wardrobe.some(g=>g.garmentId===garmentId));assert.equal(store.inventory.roupas,1);assert.equal(totalMoney(city),money);
+ assert(buyer.wardrobe.some(g=>g.garmentId===garmentId));assert.equal(store.garments.filter(g=>g.uniformCompanyId==null).length,1);assert.equal(totalMoney(city),money);
 });
 
 test('clothing affordability uses the final acquisition price plus the existing household cash cushion',()=>{

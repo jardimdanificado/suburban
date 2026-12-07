@@ -155,10 +155,31 @@ test('hourly pamphlets preserve company metadata and generated current offers', 
   assert.equal(doc.entries[0].type, 'advertisement');
   assert.equal(doc.entries[0].buildingId, firm.id);
   assert.equal(doc.entries[0].companyLogo, firm.logo);
+  assert.equal(doc.entries[0].companyId, firm.id);
+  assert.equal(doc.entries[0].companyName, 'Estrela do Bairro');
+  assert.equal(doc.entries[0].sellerId, author.id);
+  assert.equal(doc.entries[0].sellerName, 'Ana');
   assert(clean(doc.entries[0].text).includes('Remédio'));
   assert(clean(doc.entries[0].text).includes('R$ 18,99'));
   author.publicationReading = {[doc.id]: 1};
   library.hourly();assert.equal(doc.entries.length, 1);
+});
+
+test('employees can write employer pamphlets with their own seller identity preserved', () => {
+  const {city, firm} = fixture();
+  const seller = {id: 1, accountId: 'citizen:1', jobId: firm.id, businessIds: [],
+    entity: {properties: {name: 'Bia'}, destroyed: false, x: 12, y: 34}};
+  city.citizens = [seller];city.accounts = new Map([[seller.accountId, seller]]);
+  city.society = {isAdult: () => true, citizen: id => id === seller.id ? seller : null};
+  city.urgentNeed = () => false;city.history = {byCitizen: new Map(), record: () => ({id: 1})};
+  const library = city.publications = new CityPublications(city);
+  const doc = library.stock(firm, 'panfletos', 1);library.move(doc, seller.accountId);
+  library.hourly();
+  assert.equal(doc.entries[0].sellerName, 'Bia');
+  assert.equal(doc.entries[0].companyId, firm.id);
+  seller.entity.properties.name = 'Outro nome';firm.entity.properties.name = 'Nova marca';
+  assert.equal(doc.entries[0].sellerName, 'Bia');
+  assert.equal(doc.entries[0].companyName, 'Estrela do Bairro');
 });
 
 test('editor generation fills the advertisement draft without writing a publication', () => {
@@ -181,4 +202,23 @@ test('editor generation fills the advertisement draft without writing a publicat
   assert(clean(ui.publicationDraft.value).includes('Remédio'));
   assert.equal(writes, 0);assert.equal(doc.entries.length, 0);
   buttons.get('ESCREVER NESTE EXEMPLAR')();assert.equal(writes, 1);
+});
+
+test('pamphlet reading shows company mark, offer text and seller separately from the author date', () => {
+  const {city, firm} = fixture(), entry = {type: 'advertisement', text: 'Remédio por R$ 18,99.',
+    companyLogo: {background: '#123456'}, companyName: 'Estrela do Bairro', sellerName: 'Ana',
+    authorName: 'Ana', writtenAt: 100};
+  const doc = {id: 1, title: 'Oferta', ownerAccountId: firm.accountId, pages: 1, entries: [entry]};
+  city.citizens = [];city.accountName = () => 'Estrela do Bairro';
+  city.publications = {documents: new Map([[doc.id, doc]]), capacity: () => 2};
+  const values = new Map(), notes = [], ui = {city, selectedPublicationId: doc.id, publicationTab: 'read'};
+  let visibleLogo = false;
+  const p = {x: 0, y: 0, w: 400, heading() {}, button() {}, links() {},
+    visible: () => { visibleLogo = true;return false; },
+    kv: (label, value) => values.set(label, value), note: value => notes.push(value)};
+  renderPublications(ui, p);
+  assert.equal(visibleLogo, true);
+  assert.equal(values.get('Empresa'), 'Estrela do Bairro');
+  assert.equal(values.get('Vendedor'), 'Ana');
+  assert(notes.includes(entry.text));
 });

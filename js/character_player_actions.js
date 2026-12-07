@@ -43,7 +43,7 @@ export function playerAction(city,c,action,o,{stop,route}){
   switch(action){
     case 'buy-clothes':{
       const index=b?.garments?.findIndex(g=>g.garmentId===o.garmentId),garment=b?.garments?.[index];
-      if(!nearbyBuilding(city,c,b)||!['tailor','clothing_store','thrift_store'].includes(b.type)||!garment||!(b.inventory.roupas>0)||c.wardrobe.length>=12)return fail(city,'Peça indisponível ou guarda-roupa cheio.');
+      if(!nearbyBuilding(city,c,b)||!['tailor','clothing_store','thrift_store'].includes(b.type)||!garment||garment.uniformCompanyId!=null||!(b.inventory.roupas>0)||c.wardrobe.length>=12)return fail(city,'Peça indisponível ou guarda-roupa cheio.');
       const price=city.economy.goods.roupas.price;
       if(!city.transfer(c.accountId,b.accountId,price,'Serviço: Venda de roupas',{good:'roupas',quantity:1}))return fail(city,'Saldo insuficiente.');
       b.inventory.roupas--;buyClothes(city,c,b,index);city.recordBusinessRevenue(b,price);city.economy.recordGoods('player-clothes', 'roupas',1,b.id,c.id);return true;

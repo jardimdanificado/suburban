@@ -36,8 +36,11 @@ test('citizen rendering changes to the company print and back without changing t
  assert.equal(resting.garment,personal);assert.equal(c.wearingIndex,0);
 });
 
-test('uniforms require manufactured stock, payment and delivery without duplicate orders',()=>{
+test('replacement uniforms require manufactured stock, payment and delivery without duplicate orders',()=>{
  const city=setup(),tailor=ensureBusiness(city,'tailor'),firm=city.economy.businesses.find(b=>b.type==='bakery');
+ // Exhaust the founding endowment before testing paid replacement production.
+ const founding=firm.garments.filter(g=>g.uniformCompanyId===firm.id);
+ firm.garments=firm.garments.filter(g=>!founding.includes(g));firm.inventory.roupas-=founding.length;city.economy.consumed.roupas+=founding.length;
  const worker=city.citizens.find(c=>c.jobId==null&&!c.businessIds?.length&&!city.politics.officeHolder(c));assert(worker);
  worker.jobId=firm.id;firm.workers.push(worker.id);
  worker.entity.x=firm.door.x;worker.entity.y=firm.door.y;worker.task='work';

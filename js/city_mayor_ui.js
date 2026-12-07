@@ -9,7 +9,7 @@ import {SECRETARIATS,SECRETARY_ELECTION_MODES,TRANSPORT_POLICIES} from './city_s
 import {TAX_CATEGORIES,baseTaxRate,taxRate,MINIMUM_WAGE_TAX_RATE,MINIMUM_BUSINESS_TAX_RATE} from './city_sales_tax.js';
 import {ECONOMIC_POLICIES,economicPolicy} from './city_economic_policies.js';
 import {equityShares,privatizationQuota} from './city_equity.js?v=daily-mayor-privatization-2';
-import {PARTY_FLAG_BACKGROUNDS} from './city_party_flags.js';
+import {renderFlagBackgroundPicker} from './city_municipal_identity_ui.js';
 import {PREJUDICE_TYPES} from './city_prejudice.js?v=discrimination-laws-1';
 import {CRIME_TYPES} from './city_justice.js?v=citizen-access-1';
 import {canFarmVertically} from './city_farm_layout.js';
@@ -437,8 +437,7 @@ export function renderMayorCampaign(ui,p) {
       p.heading('BANDEIRA MUNICIPAL');
       p.kv('Composição',flag?.layoutName||'Bandeira provisória');
       p.button('PROPOR NOVA COMPOSIÇÃO',()=>act('bill',{type:'cityFlag',payload:{operation:{type:'regenerate'}}}));
-      p.note('Fundo da bandeira:');
-      p.buttons((PARTY_FLAG_BACKGROUNDS||[]).slice(0,8).map(background=>({label:String(background).toUpperCase(),selected:flag?.backgroundStyle===background,click:()=>act('bill',{type:'cityFlag',payload:{operation:{type:'background',value:background}}})})));
+      renderFlagBackgroundPicker(ui,p,flag,background=>act('bill',{type:'cityFlag',payload:{operation:{type:'background',value:background}}}));
       p.windowLink('HISTÓRICO DA IDENTIDADE MUNICIPAL',()=>ui.openPanel({tab:'government',politicsTab:'directory'}));
     }
   }else if(view==='council'){

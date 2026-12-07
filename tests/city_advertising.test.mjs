@@ -1,0 +1,172 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CityJustice} from '../js/city_justice.js';
+import {CityGigs} from '../js/city_gigs.js';
+import {CityPublications} from '../js/city_publications.js';
+import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
+import {updateAdvertising} from '../js/city_advertising.js';
+
+function fixture(){
+  const person=(id,name)=>({id,accountId:`citizen:${id}`,balance:0,entity:{x:3.5,y:3.5,properties:{name}},businessIds:[],skills:{artistic:20},needs:{energy:95,health:95},path:[]});
+  const seller=person(1,'Ana Vendedora'),owner=person(2,'Dono do imóvel'),installer=person(3,'Bia Anunciante');
+  seller.businessIds=[10];owner.jobId=99;
+  const building=(id,name,x,y)=>({id,type:'pharmacy',active:true,width:4,depth:4,floors:1,rotation:0,units:[],inventory:{},accountId:`building:${id}`,balance:0,entity:{x,y,properties:{name}},door:{x:x+2.5,y:y+4.5}});
+  const company=building(10,'Farmácia Estrela',2,2),site=building(20,'Prédio de José',8,8),supplier=building(30,'Papelaria e tintas',22,22);
+  company.ownerId=1;company.balance=50000;site.ownerId=2;
+  supplier.type='paintworks';supplier.inventory={panfletos:10,faixas:10,tinta:10};supplier.paintLots=[{color:'#3570ad',quantity:10}];
+  const citizens=[seller,owner,installer],buildings=[company,site,supplier],accounts=new Map([...citizens,...buildings].map(a=>[a.accountId,a]));accounts.set('treasury',{balance:0});
+  let sequence=0;
+  const city={initialSeed:11,minute:3,hour:8,day:1,citizens,buildings,accounts,units:new Map(),occupied:new Set(),
+    world:{width:40,height:40,getTile:(x,y)=>y===16?8:0},traffic:new Map(),
+    building:id=>buildings.find(b=>b.id===id),society:{citizen:id=>citizens.find(c=>c.id===id),isAdult:()=>true},
+    walkable:(x,y)=>x>=0&&y>=0&&x<40&&y<40&&!buildings.some(b=>!b.entity.destroyed&&x>=b.entity.x&&x<b.entity.x+b.width&&y>=b.entity.y&&y<b.entity.y+b.depth),
+    findPath:(from,to)=>[{x:to.x,y:to.y}],urgentNeed:()=>false,random:()=>0,currency:{price:n=>Math.round(n)},
+    politics:{policy:{minimumWage:5},parties:[],officeHolder:()=>false},
+    history:{entries:[],record:()=>({id:++sequence})},log:()=>({id:++sequence}),
+    createEntity:data=>({...data,id:++sequence,destroyed:false}),accountName:id=>accounts.get(id)?.entity?.properties.name||id,
+    sanitation:{streetFeces:new Map()},nature:{plants:new Map(),tiles:new Map()},
+    furniture:{benches:[{id:1,x:6.5,y:10.5,angle:0,kind:'bench',seats:[null,null]}],release:()=>{}},
+    transfer(from,to,amount){const a=accounts.get(from),b=accounts.get(to);if(!a||!b||!Number.isSafeInteger(amount)||amount<=0||a.balance<amount)return false;a.balance-=amount;b.balance+=amount;return true;}};
+  city.paint={stock:b=>b.paintLots||[],available:b=>(b.paintLots||[]).reduce((n,l)=>n+l.quantity,0),quote:()=>100,
+    take(b,n){if(this.available(b)<n)return null;b.paintLots[0].quantity-=n;b.inventory.tinta-=n;return [{quantity:n,color:b.paintLots[0].color}];}};
+  city.economy={businesses:[],goods:{panfletos:{price:40},faixas:{price:80},tinta:{price:100},remedio:{label:'Remédio',price:1290}},consumed:{},recordGoods:()=>{},practice:()=>{}};
+  city.justice=new CityJustice(city);city.gigs=new CityGigs(city);city.publications=new CityPublications(city);
+  return {city,company,site,supplier,seller,owner,installer};
+}
+function order(f,{surface='wall',format='poster',text='Remédio por R$ 12,90. Converse com Ana.',...options}={}){
+  const supports=advertisementSurfaces(f.city,f.company,{surface}),support=supports.find(s=>s.buildingId===f.site.id)||supports[0];assert(support,surface);
+  const job=f.city.gigs.createAdvertisementOrder(f.company.id,{surface,supportKey:support.key,format,text,...options});assert(job);return job;
+}
+function finish(city,job){
+  for(let i=0;i<50&&!['completed','cancelled'].includes(job.status);i++){
+    for(const c of city.citizens){const p=c.path.shift();if(p){c.entity.x=p.x;c.entity.y=p.y;}}
+    city.gigs.updateMinute();city.minute++;
+  }
+  assert.equal(job.status,'completed',job.cancelReason||job.waitingReason);
+  return city.justice.art.find(p=>p.id===job.artworkId);
+}
+const totalMoney=city=>[...city.accounts.values()].reduce((n,a)=>n+a.balance,0);
+
+test('installer walks to the private wall before consuming a poster or paying either person',()=>{
+  const f=fixture(),{city,company,supplier,owner,installer}=f,money=totalMoney(city),doc=city.publications.stock(supplier,'panfletos'),job=order(f);
+  assert.equal(city.justice.art.length,0);assert.equal(owner.balance,0);assert.equal(installer.balance,0);assert.equal(supplier.inventory.panfletos,10);
+  for(let i=0;i<4;i++){city.gigs.updateMinute();city.minute++;}
+  assert(installer.path.length);assert.equal(job.status,'working');assert.equal(city.justice.art.length,0);assert.equal(owner.balance,0);
+  const piece=finish(city,job);
+  assert.equal(piece.companyId,company.id);assert.equal(piece.buildingId,f.site.id);assert.equal(piece.creatorId,installer.id);assert.equal(piece.sellerName,'Ana Vendedora');assert(piece.companyLogo);
+  assert.equal(piece.permissionPaid,job.advertisement.permissionFee);assert.equal(owner.balance,piece.permissionPaid);assert.equal(installer.balance,job.advertisement.laborFee);assert.equal(supplier.balance,40);
+  assert.equal(supplier.inventory.panfletos,9);assert.equal(city.economy.consumed.panfletos,1);assert(doc.lost);assert.equal(city.publications.owned(supplier.accountId).length,0);
+  assert.equal(city.accounts.get(job.accountId).balance,0);assert.equal(totalMoney(city),money);
+  assert.equal(company.totalExpenses,job.fee);
+  for(let i=0;i<3;i++){city.gigs.updateMinute();city.minute++;}assert.equal(owner.balance,piece.permissionPaid);
+});
+
+test('a company hires an installer in a distant region while retaining its identity and paying the local owner',()=>{
+  const f=fixture(),{city,company,site,owner,installer}=f;
+  Object.assign(site.entity,{x:28,y:28});site.door={x:30.5,y:32.5};
+  const supports=advertisementSurfaces(city,company,{surface:'wall',areaBuildingId:site.id}),support=supports.find(s=>s.buildingId===site.id);assert(support);
+  assert(Math.hypot(support.approach.x-company.door.x,support.approach.y-company.door.y)>18);
+  const before=company.balance,options={surface:'wall',supportKey:support.key,text:'Oferta em toda a cidade.'};
+  assert.equal(city.gigs.createAdvertisementOrder(company.id,options),false,'distant support requires the selected region');
+  assert.equal(company.balance,before);
+  const job=city.gigs.createAdvertisementOrder(company.id,{...options,areaBuildingId:site.id});assert(job);
+  for(let i=0;i<3&&!installer.path.length;i++){city.gigs.updateMinute();city.minute++;}
+  assert.deepEqual(installer.path.at(-1),support.approach);assert.equal(owner.balance,0);
+  const piece=finish(city,job);
+  assert.equal(piece.companyId,company.id);assert.equal(piece.buildingId,site.id);assert.equal(piece.areaBuildingId,site.id);
+  assert.equal(piece.sellerName,f.seller.entity.properties.name);assert.equal(owner.balance,piece.permissionPaid);
+  assert.equal(company.balance,before-job.fee);
+});
+
+test('an invalid installation region cannot reserve company money',()=>{
+  const f=fixture(),before=f.company.balance;
+  for(const areaBuildingId of [-1,'missing'])assert.equal(f.city.gigs.createAdvertisementOrder(f.company.id,{areaBuildingId}),false);
+  f.site.entity.destroyed=true;
+  assert.equal(f.city.gigs.createAdvertisementOrder(f.company.id,{areaBuildingId:f.site.id}),false);
+  assert.equal(f.company.balance,before);assert.equal(f.city.gigs.jobs.length,0);
+});
+
+test('paid graffiti preserves full commercial text, creates no crime, and does not authorize later vandalism',()=>{
+  const f=fixture(),text='Produto a R$ 12,90. '+('Conheça a Farmácia Estrela e procure Ana. '.repeat(6)),job=order(f,{format:'graffiti',text}),piece=finish(f.city,job);
+  assert.equal(piece.message,text.trim());assert.equal(piece.kind,'graffiti');assert.equal(f.city.economy.consumed.tinta,1);assert.equal(f.city.justice.cases.length,0);
+  assert.equal(piece.advertisingPermission.authorized,true);assert.notEqual(piece.graffitiPermission?.authorized,true);
+  // An unrelated tag is still judged by the ordinary graffiti law.
+  const recorded=[];f.city.justice.crimeRecord=(...args)=>{recorded.push(args);return {id:4};};
+  f.installer.entity.x=piece.entity.x;f.installer.entity.y=piece.entity.y;
+  f.city.justice.defaceArtwork(piece.id,f.installer.id,'Outra mensagem');
+  assert.equal(recorded[0][0],'graffiti');assert.equal(recorded[0][3].ownerAuthorized,false);
+});
+
+for(const surface of ['facade','ground','bench','sign'])test(`${surface} ads install physically and survive justice support maintenance`,()=>{
+  const f=fixture(),job=order(f,{surface,format:surface==='facade'?'banner':'poster'}),piece=finish(f.city,job);
+  f.city.justice.updateStreetGraffitiSupports();assert.equal(piece.entity.destroyed,false);
+  assert.equal(piece.support.kind,surface==='facade'?'facade-banner':'street-graffiti');
+  assert.equal(f.city.justice.cases.length,0);
+  if(surface==='bench'||surface==='ground')assert.equal(f.city.accounts.get('treasury').balance,piece.permissionPaid);
+});
+
+test('owner changes or a removed surface cancel the reserved installation without a payout or consumed material',()=>{
+  for(const change of ['owner','surface']){
+    const f=fixture(),before=f.company.balance,job=order(f);
+    if(change==='owner')f.site.ownerId=f.seller.id;else f.site.entity.destroyed=true;
+    f.city.gigs.updateMinute();assert.equal(job.status,'cancelled');assert.equal(f.company.balance,before);assert.equal(f.owner.balance,0);assert.equal(f.supplier.inventory.panfletos,10);assert.equal(f.city.justice.art.length,0);
+  }
+});
+
+test('posters wait for stock; a changed material price cannot take the owner or installer payment',()=>{
+  const f=fixture();f.supplier.inventory.panfletos=0;const before=f.company.balance,job=order(f);
+  f.city.gigs.updateMinute();assert.equal(job.status,'open');assert.equal(job.workerId,null);
+  f.supplier.inventory.panfletos=1;f.city.economy.goods.panfletos.price=5000;
+  for(let i=0;i<30&&job.status!=='cancelled';i++){for(const c of f.city.citizens){const p=c.path.shift();if(p)Object.assign(c.entity,p);}f.city.gigs.updateMinute();f.city.minute++;}
+  assert.equal(job.status,'cancelled');assert.equal(f.company.balance,before);assert.equal(f.supplier.inventory.panfletos,1);assert.equal(f.installer.balance,0);assert.equal(f.owner.balance,0);
+});
+
+test('nearby readers remember the advertised business rather than the host property',()=>{
+  const f=fixture(),piece=finish(f.city,order(f));
+  f.installer.entity.x=piece.entity.x;f.installer.entity.y=piece.entity.y;
+  f.city.justice.canObserve=()=>true;f.city.justice.artObserverAt=()=>true;
+  f.city.justice.reactToArt();assert.equal(f.installer.knownAdvertisements[f.company.id],f.city.minute+3*1440);assert.equal(f.installer.knownAdvertisements[f.site.id],undefined);
+  assert(piece.viewCount>0);
+});
+
+test('a new competing artwork cancels installation instead of drawing two pieces on the same surface',()=>{
+  const f=fixture(),before=f.company.balance,job=order(f);
+  f.city.justice.createArtwork({kind:'painting',message:'Obra anterior',x:job.point.x,y:job.point.y,support:job.artworkFacadeSupport});
+  f.city.gigs.updateMinute();assert.equal(job.status,'cancelled');assert.equal(f.company.balance,before);assert.equal(f.owner.balance,0);assert.equal(f.supplier.inventory.panfletos,10);
+});
+
+test('advertisement expires after seven days without repeating owner payments',()=>{
+  const f=fixture(),piece=finish(f.city,order(f)),paid=f.owner.balance;
+  f.city.minute=piece.expiresAt;updateAdvertising(f.city.gigs);
+  assert.equal(piece.entity.destroyed,true);assert.equal(f.owner.balance,paid);
+});
+
+test('automatic commercial orders reserve money and wait for a real installer',()=>{
+  const f=fixture();f.city.economy.businesses=[f.company];f.city.minute=570;f.city.hour=9;
+  updateAdvertising(f.city.gigs);const jobs=f.city.gigs.jobs.filter(j=>j.advertisement);assert.equal(jobs.length,1);assert.equal(f.city.justice.art.length,0);assert.equal(f.owner.balance,0);
+  updateAdvertising(f.city.gigs);assert.equal(f.city.gigs.jobs.length,1);
+});
+
+test('automatic campaigns also choose regions beyond the company neighborhood',()=>{
+  const f=fixture();Object.assign(f.site.entity,{x:28,y:28});f.site.door={x:30.5,y:32.5};
+  f.city.economy.businesses=[f.company];f.city.minute=570;f.city.hour=9;
+  updateAdvertising(f.city.gigs);
+  const job=f.city.gigs.jobs.find(j=>j.advertisement);assert(job);
+  assert.equal(job.advertisement.areaBuildingId,f.site.id);
+  assert(Math.hypot(job.point.x-f.company.door.x,job.point.y-f.company.door.y)>18);
+});
+
+test('daily automatic campaigns rotate regions despite skipped attempts during the daily cooldown',()=>{
+  const f=fixture(),extra={...f.site,id:40,accountId:'building:40',entity:{x:30,y:2,properties:{name:'Outro prédio'}},door:{x:32.5,y:6.5},balance:0};
+  f.city.buildings.push(extra);f.city.accounts.set(extra.accountId,extra);f.city.economy.businesses=[f.company];
+  const regions=[];
+  for(let day=1;day<=4;day++){
+    f.city.day=day;
+    for(const minute of [570,750,930]){
+      f.city.minute=(day-1)*1440+minute;f.city.hour=Math.floor(minute/60);
+      updateAdvertising(f.city.gigs);
+      for(const job of f.city.gigs.jobs.filter(j=>j.status==='open')){regions.push(job.advertisement.areaBuildingId);job.status='completed';}
+    }
+  }
+  assert.deepEqual(regions,[f.site.id,f.supplier.id,extra.id,f.company.id]);
+});

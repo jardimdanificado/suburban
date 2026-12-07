@@ -1,11 +1,13 @@
 import {syncCitizenInterior,advanceCitizenInterior,outdoorCellReady} from '../../js/city_interiors.js';
 import { CitySimulation } from '../../js/city_simulation.js';
-import { WorldClock } from '../../js/world.js';
+import { World, WorldClock } from '../../js/world.js';
 
 /** Developed/funded fixtures seed their own owners; live starter fixtures also seed private banks. */
 export function setup({ starter = false, funded = false, population = 24, foundingWorks = false, privateBanks = starter && !funded } = {}) {
   const tiles = new Uint8Array(128 * 128);
   const world = { width: 128, height: 128, revision: 0, spawnCenter: { x: 64, y: 64 }, clock: new WorldClock(), setTile(x, y, t) { tiles[y * 128 + x] = t; this.revision++; }, getTile(x, y) { return tiles[y * 128 + x]; }, isWalkable(x, y) { return x >= 0 && y >= 0 && x < 128 && y < 128 && ![2, 5].includes(tiles[y * 128 + x]); } };
+  // Autonomous firms may complete roads; use the world's real sidewalk lifecycle.
+  for(const method of ['setSidewalk','hasSidewalk','removeSidewalk','adjacentRoad'])world[method]=World.prototype[method];
   let id = 0;
   const city = new CitySimulation({ world, population, startFoundingWorks: foundingWorks, foundingPrivateBanks:privateBanks, createEntity: data => ({ id: ++id, destroyed: false, ...data }) });
   city.initialize();

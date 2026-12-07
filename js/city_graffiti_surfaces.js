@@ -107,6 +107,12 @@ export function nearbyGraffitiSurfaces(city,c,radius=4){
     };
     if(city.justice.art.some(piece=>!piece.entity.destroyed&&(overlaps(piece.support)||Math.hypot(piece.entity.x-position.x,piece.entity.y-position.y)<1.1)))return false;
     if(city.citizens?.some(person=>overlaps(person.graffitiMission?.surface)))return false;
+    if(city.gigs?.jobs?.some(job=>{
+      if(!['open','working'].includes(job.status))return false;
+      const reserved=job.artworkFacadeSupport||job.artworkSupport;if(!reserved?.position)return false;
+      const sameWall=reserved.kind==='facade-banner'?{...reserved,surface:'wall'}:reserved;
+      return overlaps(sameWall)||Math.hypot(reserved.position.x-position.x,reserved.position.y-position.y)<1.1;
+    }))return false;
     const support={kind:'street-graffiti',surface,key,position,approach,...extra};
     fitGraffitiToWall(city,support);candidates.push(support);return true;
   };
