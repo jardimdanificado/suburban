@@ -1,0 +1,12 @@
+✔ tests/cenas_qualidades.test.mjs (1643.472447ms)
+✔ tests/justice_art_narratives.test.mjs (5068.451967ms)
+✔ tests/vocabulario_frases.test.mjs (1637.28542ms)
+✔ tests/vocabulario_qualidade.test.mjs (1850.129049ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10215.860882

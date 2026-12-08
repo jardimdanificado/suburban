@@ -46,9 +46,9 @@ export const BOTANICAL_TREE_MODELS=Object.freeze({
   guaimbe:{kind:'aroid',height:1.2,leaf:0x52834b,bark:0x7d9660}
 });
 const TAU=Math.PI*2;
-const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,s)=>a.map(v=>v*s),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const unit=a=>mul(a,1/(Math.hypot(...a)||1));
+const unit=a=>mul(a,1/(Math.hypot(a[0],a[1],a[2])||1));
 const rgb=vegetationColor;
 export function botanicalMeshBuilder(seed,mobile=false){
   const positions=[],colors=[],uvs=[],flex=[],parts=[],woodMask=[];

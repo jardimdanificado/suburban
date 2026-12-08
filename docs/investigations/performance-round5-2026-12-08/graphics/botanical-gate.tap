@@ -1,0 +1,23 @@
+✔ every existing tree and broad-leaf model has a species model; revised reference models stay excluded (2.51708ms)
+✔ all species produce finite, aligned, deterministic geometry within the per-model budget (1226.779975ms)
+✔ cacao, jackfruit and jabuticaba bear fruit against the trunk instead of the generic crown offsets (29.086861ms)
+✔ mangrove stilt roots extend outward to the ground and fan palm remains short (11.261764ms)
+✔ tree wind preserves prior shader hooks, uses the existing stepped clock and hides immature fruit and blooms (0.917644ms)
+✔ compact leaves retain a visible width for vertical and horizontal blades (0.410666ms)
+✔ zoom changes reuse each tree mesh and draw each tree once at its current growth and position (17.065154ms)
+✔ batches reuse geometry, preserve growth, reset removed instances, rebind materials and dispose owned resources (14.197122ms)
+✔ camera refreshes skip identical matrix and growth uploads; edits upload only changed instances (13.140076ms)
+✔ the entire farm footprint gets soil, even cells without a workstation (0.876857ms)
+✔ old farms render soil on natural terrain without repainting roads or water (0.350743ms)
+✔ vegetation vertex colors use the same sRGB decoding as material hex colors (0.342431ms)
+✔ traveller palm uses the coconut green reference with its existing tonal variation (5.488685ms)
+✔ new palm leaf colors retain dark saturated channels instead of pastel linear values (8.937517ms)
+✔ foliage palette adds chroma and deeper values while retaining warm and green species hues (0.422959ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2066.373668

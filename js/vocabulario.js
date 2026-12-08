@@ -385232,7 +385232,8 @@ const semAcento = value => String(value ?? '').normalize('NFD').replace(/[\u0300
 const normalizaLexema = value => String(value ?? '').normalize('NFC').trim().toLocaleLowerCase('pt-BR');
 const funcoesGramaticais = new Map(), cacheAnaliseLexical = new Map(), cacheClassesLexicais=new Map();
 const prefixosLexicais = new Set(vocabulario.prefixos.map(normalizaLexema)), sufixosLexicais = new Set(vocabulario.sufixos.map(normalizaLexema));
-let palavrasNormalizadas = null, indiceVerbos = null;
+let palavrasNormalizadas = null;
+const indiceVerbos = new Map();
 const PALAVRAS_FUNCIONAIS = {
   artigo:['o','a','os','as','um','uma','uns','umas'],
   preposição:['ante','após','até','com','contra','de','desde','em','entre','para','perante','por','sem','sob','sobre','trás'],
@@ -385396,15 +385397,19 @@ export function conjugarVerbo(lemma,{tempo='presente',pessoa=3,numero='singular'
   tempo=aliases[normalizaLexema(tempo)]||tempo;if(modo!=='indicativo'&&modo!=='subjuntivo')return null;if(tempo==='subjuntivo'||modo==='subjuntivo'&&tempo==='presente')tempo='subjuntivo-presente';
   let key=normalizaLexema(lemma),prefix='';const composto=COMPOSTOS_IRREGULARES.get(key);if(composto){prefix=key.slice(0,key.length-composto.length);key=composto;}else if(key!=='pôr'&&key.endsWith('por')){prefix=key.slice(0,-3);key='pôr';}if(!/(ar|er|ir)$/.test(key)&&key!=='pôr')return null;const form=formasVerbo(key,tempo)?.[indicePessoa(pessoa,numero)];if(!form)return null;const indice=indicePessoa(pessoa,numero);const completo=prefix+form;if(composto&&(composto==='ter'||composto==='vir')&&tempo==='presente'&&indice===2)return completo.replace(/em$/u,'ém');if(normalizaLexema(lemma)==='prover'&&tempo==='participio')return 'provido';return completo;
 }
-function catalogoVerbal(){
-  if(indiceVerbos)return indiceVerbos;const set=catalogoSet(),found=new Map();
-  for(const lemma of set){if(!/^[\p{L}]+(?:ar|er|ir)$/u.test(lemma)||lemma.length<4)continue;
+function verboNoCatalogo(lemma){
+  const set=catalogoSet();if(!set.has(lemma))return false;
+  if(indiceVerbos.has(lemma))return indiceVerbos.get(lemma);
+  // Callers only ask membership for one lemma. Preserve the full catalog's
+  // evidence rules without conjugating every possible verb on first use.
+  let found=Object.hasOwn(irregulares,lemma);
+  if(!found&&/^[\p{L}]+(?:ar|er|ir)$/u.test(lemma)&&lemma.length>=4){
     const samples=[...new Set([...formasVerbo(lemma,'presente'),...formasVerbo(lemma,'pretérito-perfeito'),formasVerbo(lemma,'gerundio')[0],formasVerbo(lemma,'participio')[0]])].filter(Boolean),evidence=samples.filter(form=>set.has(normalizaLexema(form))).length;
-    if(evidence>=3||irregulares[lemma])found.set(lemma,{lema:lemma,classes:['verbo'],confianca:evidence>=3?.9:.72});
+    found=evidence>=3||!!irregulares[lemma];
   }
-  for(const lemma of Object.keys(irregulares))if(set.has(normalizaLexema(lemma)))found.set(normalizaLexema(lemma),{lema:normalizaLexema(lemma),classes:['verbo'],confianca:.95});
-  for(const lemma of set)if(/por$/.test(lemma)&&lemma!=='pôr'&&lemma.length>4){const forms=Array.from({length:6},(_,i)=>conjugarVerbo(lemma,{pessoa:i+1})),evidence=forms.filter(form=>set.has(normalizaLexema(form))).length;if(evidence>=2)found.set(lemma,{lema:lemma,classes:['verbo'],confianca:.86});}
-  indiceVerbos=found;return found;
+  if(!found&&/por$/.test(lemma)&&lemma!=='pôr'&&lemma.length>4){const forms=Array.from({length:6},(_,i)=>conjugarVerbo(lemma,{pessoa:i+1})),evidence=forms.filter(form=>set.has(normalizaLexema(form))).length;found=evidence>=2;}
+  if(found||/(?:ar|er|ir|por)$/.test(lemma))indiceVerbos.set(lemma,found);
+  return found;
 }
 function pluralRegular(word){if(/m$/.test(word))return word.slice(0,-1)+'ns';if(/[rz]$/.test(word))return word+'es';if(/ão$/.test(word))return word.slice(0,-2)+'ões';if(/[aeou]l$/.test(word))return word.slice(0,-1)+'is';if(/il$/.test(word))return word.slice(0,-1)+'s';return word+'s';}
 function lemasFlexionados(word,has){const key=normalizaLexema(word),out=new Set([key]),singular=normalizaLexema(converterParaSingular(key));if(singular!==key&&has(singular))out.add(singular);if(key.endsWith('as')||key.endsWith('os')){const base=key.slice(0,-1);for(const candidate of [base.slice(0,-1)+'o',base.slice(0,-1)+'a'])if(has(candidate))out.add(candidate);}return [...out];}
@@ -385413,7 +385418,7 @@ export function classificarTemas(word){const key=semAcento(word);return Object.e
 export function classificarVertentePolitica(word){const key=semAcento(word),candidates=[key,semAcento(converterParaSingular(key))];for(const suffix of ['as','os','a','o'])if(key.length>suffix.length+4)candidates.push(key.slice(0,-suffix.length));for(const candidate of candidates)if(vertentesPoliticas.has(candidate))return vertentesPoliticas.get(candidate);return null;}
 export function palavrasPorVertentePolitica(label){return [...(palavrasVertentePolitica.get(label)||[])].filter(palavraPertenceAoCatalogo);}
 function identificarClasses(raw){
-  const key=normalizaLexema(raw),source=String(raw??'');if(cacheClassesLexicais.has(source))return cacheClassesLexicais.get(source);const classes=[...(funcoesGramaticais.get(key)||[])],words=catalogoSet(),verbs=catalogoVerbal(),has=form=>words.has(normalizaLexema(form));
+  const key=normalizaLexema(raw),source=String(raw??'');if(cacheClassesLexicais.has(source))return cacheClassesLexicais.get(source);const classes=[...(funcoesGramaticais.get(key)||[])],words=catalogoSet(),isVerb=verboNoCatalogo(key),has=form=>words.has(normalizaLexema(form));
   if(numerais.has(key)||/^(?:\d+(?:[.,]\d+)?|[ªº])$/u.test(key))classes.push('numeral');
   if(/^[\p{L}]+mente$/u.test(key)||['hoje','ontem','amanhã','agora','aqui','ali','lá','bem','mal','muito','pouco','sempre','nunca','talvez','sim','não','já','ainda','também','depois','antes','cedo','tarde','longe','perto'].includes(key))classes.push('advérbio');
   const dottedParts=source.split('.').filter(Boolean),ordinalAbbreviation=/[ªº]\.?$/u.test(source),titleCaseTail=dottedParts.length>1&&/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]/u.test(dottedParts.at(-1)),shortAbbreviationParts=dottedParts.length>1&&dottedParts.every(part=>[...part].length<=4),dottedAbbreviation=key.includes('.')&&dottedParts.length>1&&(ordinalAbbreviation||!titleCaseTail&&dottedParts.every(part=>part.length===1||part===part.toLocaleLowerCase('pt-BR')||part===part.toLocaleUpperCase('pt-BR')))||key.includes('.')&&shortAbbreviationParts||/^[\p{L}]{1,}\.$/u.test(key);
@@ -385426,9 +385431,9 @@ function identificarClasses(raw){
   if(/^[\p{L}]$/u.test(key)&&!['ª','º'].includes(key))classes.push('nome de letra');
   const lemmas=lemasFlexionados(key,has),gender=inferirGenero(lemmas.find(item=>inferirGenero(item)!=='neutro')||key),pluralForms=lemmas.flatMap(item=>[pluralRegular(item),...(item.endsWith('ão')?[item.slice(0,-2)+'ãos',item.slice(0,-2)+'ães']:[])]);
   const infinitivo=/^[\p{L}]{4,}(?:ar|er|ir)$/u.test(key),participle=/(?:ad[oa]s?|id[oa]s?)$/u.test(key),nominalSuffix=/(?:ção|são|ssão|dade|tude|ice|ez|eza|agem|ância|ência|aria|eria|mento|ismo|ista|eiro|eira|logia|grafia|nomia|ite|ose|oma|ura|or|dor|tor)$/u.test(key),adjectiveSuffix=!/mente$/u.test(key)&&/(?:ável|ível|ico|ica|íaco|íaca|oso|osa|ento|enta|ante|ente|ário|ária|ivo|iva|ino|ina|ano|ana|ense|ês|esa|al|el|il|udo|uda|ado|ada|ido|ida|nte)$/u.test(key);
-  if(verbs.has(key)||infinitivo||/(?:ando|endo|indo)$/u.test(key))classes.push('verbo');
+  if(isVerb||infinitivo||/(?:ando|endo|indo)$/u.test(key))classes.push('verbo');
   if(participle)classes.push('particípio','adjetivo');
-  if((gender!=='neutro'&&!funcoesGramaticais.has(key)&&(pluralForms.some(has)||lemmas.some(item=>has(item)&&has(item+'s'))||nominalSuffix))||nominalSuffix)if(!verbs.has(key)||nominalSuffix)classes.push('substantivo');
+  if((gender!=='neutro'&&!funcoesGramaticais.has(key)&&(pluralForms.some(has)||lemmas.some(item=>has(item)&&has(item+'s'))||nominalSuffix))||nominalSuffix)if(!isVerb||nominalSuffix)classes.push('substantivo');
   if(adjetivosLexicais.has(key)||lemmas.some(item=>adjetivosLexicais.has(item))||adjectiveSuffix)classes.push('adjetivo');
   if(key.includes('-')){
     const parts=key.split('-').filter(part=>part.length>1),inherit=new Set(['substantivo','substantivo próprio provável','adjetivo','advérbio','verbo','particípio','numeral']);
@@ -385440,7 +385445,7 @@ function identificarClasses(raw){
 }
 export function classificarPalavraCompleta(word){
   const raw=String(word??''),key=normalizaLexema(raw),cacheKey=`${raw}`;if(cacheAnaliseLexical.has(cacheKey))return cacheAnaliseLexical.get(cacheKey);
-  const classes=identificarClasses(raw),temas=classificarTemas(raw),vertentePolitica=classificarVertentePolitica(raw),has=form=>catalogoSet().has(normalizaLexema(form)),lemmas=lemasFlexionados(key,has),gender=inferirGenero(lemmas.find(item=>inferirGenero(item)!=='neutro')||key),confidence=classes.includes('classe indeterminada')?0.15:classes.includes('substantivo provável')?0.38:classes.includes('verbo')&&!catalogoVerbal().has(key)?0.62:classes.includes('adjetivo')&&!adjetivosLexicais.has(key)?0.58:classes.includes('substantivo próprio provável')?0.55:classes.includes('substantivo')||classes.includes('adjetivo')?0.7:0.95;
+  const classes=identificarClasses(raw),temas=classificarTemas(raw),vertentePolitica=classificarVertentePolitica(raw),has=form=>catalogoSet().has(normalizaLexema(form)),lemmas=lemasFlexionados(key,has),gender=inferirGenero(lemmas.find(item=>inferirGenero(item)!=='neutro')||key),confidence=classes.includes('classe indeterminada')?0.15:classes.includes('substantivo provável')?0.38:classes.includes('verbo')&&!verboNoCatalogo(key)?0.62:classes.includes('adjetivo')&&!adjetivosLexicais.has(key)?0.58:classes.includes('substantivo próprio provável')?0.55:classes.includes('substantivo')||classes.includes('adjetivo')?0.7:0.95;
   const info=Object.freeze({palavra:raw,lema:lemmas.find(item=>item!==key)||key,classes:Object.freeze(classes),classePrincipal:classes[0],genero:gender,temas:Object.freeze(temas),vertentePolitica,confianca:confidence});if(cacheAnaliseLexical.size>50000)cacheAnaliseLexical.clear();cacheAnaliseLexical.set(cacheKey,info);return info;
 }
 export function* iterarPalavrasClassificadas(){for(const word of vocabulario.palavras)yield classificarPalavraCompleta(word);}

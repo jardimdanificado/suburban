@@ -1,0 +1,74 @@
+{
+  "node": "v24.21.0",
+  "scope": "Static real developed city, forced revision on every encode, ABBA ABBA. No profiler, simulation, transport or rendering during timing. Temporary candidate combines local/accessor field classification into one lookup.",
+  "results": [
+    {
+      "name": "before",
+      "sourceRoot": "/tmp/suburban-round5-encoder-f99hqi68/before",
+      "people": 512,
+      "minute": 5520,
+      "blocks": [
+        {
+          "rounds": 12,
+          "wallMeanMs": 214.12117725,
+          "threadCpuMeanMs": 214.10241666666664
+        },
+        {
+          "rounds": 12,
+          "wallMeanMs": 199.05663175000004,
+          "threadCpuMeanMs": 199.07366666666667
+        },
+        {
+          "rounds": 12,
+          "wallMeanMs": 195.40846166666657,
+          "threadCpuMeanMs": 195.41291666666666
+        },
+        {
+          "rounds": 12,
+          "wallMeanMs": 207.0119301666667,
+          "threadCpuMeanMs": 206.96441666666666
+        }
+      ],
+      "wallMeanMs": 203.89955020833332,
+      "threadCpuMeanMs": 203.88835416666666,
+      "changed": 0,
+      "removed": 0,
+      "lastVisited": 148281,
+      "fingerprint": "05eb18ab25ae33cb5df2f8cfa70e8b991cd652c30cb159419fc944329e541f28"
+    },
+    {
+      "name": "after",
+      "sourceRoot": "/tmp/suburban-round5-encoder-f99hqi68/after",
+      "people": 512,
+      "minute": 5520,
+      "blocks": [
+        {
+          "rounds": 12,
+          "wallMeanMs": 194.88093891666662,
+          "threadCpuMeanMs": 194.75791666666666
+        },
+        {
+          "rounds": 12,
+          "wallMeanMs": 204.02147849999997,
+          "threadCpuMeanMs": 203.93949999999998
+        },
+        {
+          "rounds": 12,
+          "wallMeanMs": 196.57744141666686,
+          "threadCpuMeanMs": 196.56758333333335
+        },
+        {
+          "rounds": 12,
+          "wallMeanMs": 195.26241783333322,
+          "threadCpuMeanMs": 195.24033333333333
+        }
+      ],
+      "wallMeanMs": 197.68556916666665,
+      "threadCpuMeanMs": 197.62633333333332,
+      "changed": 0,
+      "removed": 0,
+      "lastVisited": 148281,
+      "fingerprint": "05eb18ab25ae33cb5df2f8cfa70e8b991cd652c30cb159419fc944329e541f28"
+    }
+  ]
+}

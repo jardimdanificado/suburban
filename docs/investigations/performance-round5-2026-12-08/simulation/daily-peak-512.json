@@ -1,0 +1,923 @@
+{
+  "node": "v24.21.0",
+  "initial": {
+    "minute": 5520,
+    "population": 512,
+    "buildings": 25,
+    "jobs": 206,
+    "active": 19,
+    "ads": 1,
+    "art": 111,
+    "missions": 0
+  },
+  "minutes": 1,
+  "wallMs": 231.41835900000115,
+  "threadCpuMs": 231.042,
+  "p50": 231.23593299999993,
+  "p95": 231.23593299999993,
+  "max": 231.23593299999993,
+  "totals": {
+    "relationshipsDaily": 34.12793799999963,
+    "societyDaily": 45.24792600000001,
+    "currencyDaily": 1.7112509999988106,
+    "collectRent": 1.363720999999714,
+    "fiscalDaily": 0.17348599999968428,
+    "fiscalFund": 0.7635749999990367,
+    "bankDaily": 10.15436199999931,
+    "economyDaily": 38.069359999999506,
+    "assignHousingAndJobs": 14.538857999999891,
+    "dailyEconomy": 81.48171799999909,
+    "flushPayroll": 0.009079999999812571
+  },
+  "calls": {
+    "relationshipsDaily": 1,
+    "societyDaily": 1,
+    "currencyDaily": 1,
+    "collectRent": 1,
+    "fiscalDaily": 1,
+    "fiscalFund": 2,
+    "bankDaily": 1,
+    "economyDaily": 1,
+    "assignHousingAndJobs": 1,
+    "dailyEconomy": 1,
+    "flushPayroll": 1
+  },
+  "phaseTotals": {
+    "totalMs": 226.54148299999906,
+    "reconcileMs": 1.6870859999999084,
+    "servicesMs": 5.094919999999547,
+    "civicMs": 18.804693000000043,
+    "setupMs": 126.83307799999966,
+    "citizenMs": 28.997886999999537,
+    "interiorMs": 8.631124000001364,
+    "societyMs": 4.349505000000136,
+    "moverSetupMs": 0.37972699999954784
+  },
+  "phasePeaks": {
+    "totalMs": {
+      "ms": 226.54148299999906,
+      "minute": 5760
+    },
+    "reconcileMs": {
+      "ms": 1.6870859999999084,
+      "minute": 5760
+    },
+    "servicesMs": {
+      "ms": 5.094919999999547,
+      "minute": 5760
+    },
+    "civicMs": {
+      "ms": 18.804693000000043,
+      "minute": 5760
+    },
+    "setupMs": {
+      "ms": 126.83307799999966,
+      "minute": 5760
+    },
+    "citizenMs": {
+      "ms": 28.997886999999537,
+      "minute": 5760
+    },
+    "interiorMs": {
+      "ms": 8.631124000001364,
+      "minute": 5760
+    },
+    "societyMs": {
+      "ms": 4.349505000000136,
+      "minute": 5760
+    },
+    "moverSetupMs": {
+      "ms": 0.37972699999954784,
+      "minute": 5760
+    }
+  },
+  "topStepRows": [
+    {
+      "minute": 5760,
+      "totalMs": 226.54148299999906,
+      "reconcileMs": 1.6870859999999084,
+      "servicesMs": 5.094919999999547,
+      "civicMs": 18.804693000000043,
+      "setupMs": 126.83307799999966,
+      "citizenMs": 28.997886999999537,
+      "interiorMs": 8.631124000001364,
+      "societyMs": 4.349505000000136,
+      "moverSetupMs": 0.37972699999954784
+    }
+  ],
+  "sampleTopSelf": [
+    {
+      "samples": 8,
+      "fraction": 0.032520325203252036,
+      "functionName": "daily",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 405,
+      "columnNumber": 7
+    },
+    {
+      "samples": 8,
+      "fraction": 0.032520325203252036,
+      "functionName": "context",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 57,
+      "columnNumber": 9
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "updateBond",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 98,
+      "columnNumber": 12
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "collectEconomicTaxes",
+      "scriptId": "141",
+      "url": "file:///home/jardel/repos/suburban/js/city_economic_policies.js",
+      "lineNumber": 65,
+      "columnNumber": 36
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "householdFinance",
+      "scriptId": "143",
+      "url": "file:///home/jardel/repos/suburban/js/city_bank.js?v=econ-fix-7",
+      "lineNumber": 218,
+      "columnNumber": 18
+    },
+    {
+      "samples": 5,
+      "fraction": 0.02032520325203252,
+      "functionName": "kinship",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 26,
+      "columnNumber": 9
+    },
+    {
+      "samples": 5,
+      "fraction": 0.02032520325203252,
+      "functionName": "stepMinute",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1720,
+      "columnNumber": 12
+    },
+    {
+      "samples": 4,
+      "fraction": 0.016260162601626018,
+      "functionName": "pruneDormantRelations",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 87,
+      "columnNumber": 23
+    },
+    {
+      "samples": 4,
+      "fraction": 0.016260162601626018,
+      "functionName": "(garbage collector)",
+      "scriptId": "0",
+      "url": "",
+      "lineNumber": -1,
+      "columnNumber": -1
+    },
+    {
+      "samples": 4,
+      "fraction": 0.016260162601626018,
+      "functionName": "reviewMarket",
+      "scriptId": "310",
+      "url": "file:///home/jardel/repos/suburban/js/city_employment.js?v=econ-fix-7",
+      "lineNumber": 160,
+      "columnNumber": 28
+    },
+    {
+      "samples": 4,
+      "fraction": 0.016260162601626018,
+      "functionName": "appendEntry",
+      "scriptId": "355",
+      "url": "file:///home/jardel/repos/suburban/js/city_history.js",
+      "lineNumber": 83,
+      "columnNumber": 13
+    },
+    {
+      "samples": 3,
+      "fraction": 0.012195121951219513,
+      "functionName": "status",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 89,
+      "columnNumber": 8
+    },
+    {
+      "samples": 3,
+      "fraction": 0.012195121951219513,
+      "functionName": "citizen",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 42,
+      "columnNumber": 9
+    },
+    {
+      "samples": 3,
+      "fraction": 0.012195121951219513,
+      "functionName": "o.<computed>",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round5-2026-12-08/simulation/profile-daily-peak.mjs",
+      "lineNumber": 10,
+      "columnNumber": 83
+    },
+    {
+      "samples": 3,
+      "fraction": 0.012195121951219513,
+      "functionName": "daily",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 1390,
+      "columnNumber": 7
+    },
+    {
+      "samples": 3,
+      "fraction": 0.012195121951219513,
+      "functionName": "updateDemand",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 343,
+      "columnNumber": 14
+    },
+    {
+      "samples": 3,
+      "fraction": 0.012195121951219513,
+      "functionName": "visitorAccess",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 45,
+      "columnNumber": 22
+    },
+    {
+      "samples": 3,
+      "fraction": 0.012195121951219513,
+      "functionName": "update",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1920,
+      "columnNumber": 8
+    },
+    {
+      "samples": 3,
+      "fraction": 0.012195121951219513,
+      "functionName": "hourly",
+      "scriptId": "357",
+      "url": "file:///home/jardel/repos/suburban/js/city_welfare.js",
+      "lineNumber": 60,
+      "columnNumber": 8
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "get",
+      "scriptId": "128",
+      "url": "file:///home/jardel/repos/suburban/js/city_state.js",
+      "lineNumber": 473,
+      "columnNumber": 47
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "canObserve",
+      "scriptId": "356",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "lineNumber": 1368,
+      "columnNumber": 12
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "",
+      "scriptId": "356",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "lineNumber": 374,
+      "columnNumber": 214
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "remember",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 116,
+      "columnNumber": 10
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "o.<computed>",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round5-2026-12-08/simulation/profile-daily-peak.mjs",
+      "lineNumber": 10,
+      "columnNumber": 83
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "citizen",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 42,
+      "columnNumber": 9
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "forgetRelation",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 86,
+      "columnNumber": 16
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "",
+      "scriptId": "257",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "lineNumber": 78,
+      "columnNumber": 40
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "record",
+      "scriptId": "355",
+      "url": "file:///home/jardel/repos/suburban/js/city_history.js",
+      "lineNumber": 54,
+      "columnNumber": 8
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "invest",
+      "scriptId": "257",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "lineNumber": 251,
+      "columnNumber": 8
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "productionPlan",
+      "scriptId": "311",
+      "url": "file:///home/jardel/repos/suburban/js/city_production_planner.js?v=econ-fix-7",
+      "lineNumber": 48,
+      "columnNumber": 30
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "allowed",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 117,
+      "columnNumber": 9
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "chooseTask",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1237,
+      "columnNumber": 12
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "trackTicket",
+      "scriptId": "205",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "lineNumber": 31,
+      "columnNumber": 20
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "updateMinute",
+      "scriptId": "362",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "lineNumber": 302,
+      "columnNumber": 13
+    },
+    {
+      "samples": 2,
+      "fraction": 0.008130081300813009,
+      "functionName": "view",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 56,
+      "columnNumber": 6
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "post",
+      "scriptId": "119",
+      "url": "node:inspector",
+      "lineNumber": 114,
+      "columnNumber": 6
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "isAdult",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 60,
+      "columnNumber": 9
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "citizen",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 42,
+      "columnNumber": 9
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "reconcile",
+      "scriptId": "360",
+      "url": "file:///home/jardel/repos/suburban/js/city_development.js?v=econ-fix-7",
+      "lineNumber": 685,
+      "columnNumber": 11
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "walkable",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 968,
+      "columnNumber": 10
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "expose",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 251,
+      "columnNumber": 32
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "soilCitizen",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 575,
+      "columnNumber": 13
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "exposeNearby",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 250,
+      "columnNumber": 14
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "ensureImportDepot",
+      "scriptId": "220",
+      "url": "file:///home/jardel/repos/suburban/js/city_external_trade.js",
+      "lineNumber": 34,
+      "columnNumber": 33
+    },
+    {
+      "samples": 1,
+      "fraction": 0.0040650406504065045,
+      "functionName": "",
+      "scriptId": "357",
+      "url": "file:///home/jardel/repos/suburban/js/city_welfare.js",
+      "lineNumber": 11,
+      "columnNumber": 38
+    }
+  ],
+  "sampleTopInclusive": [
+    {
+      "samples": 246,
+      "fraction": 1,
+      "functionName": "(root)",
+      "scriptId": "0",
+      "url": "",
+      "lineNumber": -1,
+      "columnNumber": -1
+    },
+    {
+      "samples": 242,
+      "fraction": 0.983739837398374,
+      "functionName": "",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round5-2026-12-08/simulation/profile-daily-peak.mjs",
+      "lineNumber": -1,
+      "columnNumber": -1
+    },
+    {
+      "samples": 239,
+      "fraction": 0.9715447154471545,
+      "functionName": "update",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1920,
+      "columnNumber": 8
+    },
+    {
+      "samples": 233,
+      "fraction": 0.9471544715447154,
+      "functionName": "stepMinute",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1720,
+      "columnNumber": 12
+    },
+    {
+      "samples": 130,
+      "fraction": 0.5284552845528455,
+      "functionName": "o.<computed>",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round5-2026-12-08/simulation/profile-daily-peak.mjs",
+      "lineNumber": 10,
+      "columnNumber": 83
+    },
+    {
+      "samples": 74,
+      "fraction": 0.3008130081300813,
+      "functionName": "dailyEconomy",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1623,
+      "columnNumber": 14
+    },
+    {
+      "samples": 53,
+      "fraction": 0.21544715447154472,
+      "functionName": "daily",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 237,
+      "columnNumber": 7
+    },
+    {
+      "samples": 51,
+      "fraction": 0.2073170731707317,
+      "functionName": "o.<computed>",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round5-2026-12-08/simulation/profile-daily-peak.mjs",
+      "lineNumber": 10,
+      "columnNumber": 83
+    },
+    {
+      "samples": 41,
+      "fraction": 0.16666666666666666,
+      "functionName": "o.<computed>",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round5-2026-12-08/simulation/profile-daily-peak.mjs",
+      "lineNumber": 10,
+      "columnNumber": 83
+    },
+    {
+      "samples": 39,
+      "fraction": 0.15853658536585366,
+      "functionName": "daily",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 405,
+      "columnNumber": 7
+    },
+    {
+      "samples": 34,
+      "fraction": 0.13821138211382114,
+      "functionName": "daily",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 1390,
+      "columnNumber": 7
+    },
+    {
+      "samples": 30,
+      "fraction": 0.12195121951219512,
+      "functionName": "hourly",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 1350,
+      "columnNumber": 8
+    },
+    {
+      "samples": 29,
+      "fraction": 0.11788617886178862,
+      "functionName": "hourly",
+      "scriptId": "357",
+      "url": "file:///home/jardel/repos/suburban/js/city_welfare.js",
+      "lineNumber": 60,
+      "columnNumber": 8
+    },
+    {
+      "samples": 27,
+      "fraction": 0.10975609756097561,
+      "functionName": "updateBond",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 98,
+      "columnNumber": 12
+    },
+    {
+      "samples": 19,
+      "fraction": 0.07723577235772358,
+      "functionName": "measureCivic",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1743,
+      "columnNumber": 67
+    },
+    {
+      "samples": 18,
+      "fraction": 0.07317073170731707,
+      "functionName": "collectEconomicTaxes",
+      "scriptId": "141",
+      "url": "file:///home/jardel/repos/suburban/js/city_economic_policies.js",
+      "lineNumber": 65,
+      "columnNumber": 36
+    },
+    {
+      "samples": 16,
+      "fraction": 0.06504065040650407,
+      "functionName": "measure",
+      "scriptId": "356",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "lineNumber": 357,
+      "columnNumber": 63
+    },
+    {
+      "samples": 16,
+      "fraction": 0.06504065040650407,
+      "functionName": "updateMinute",
+      "scriptId": "356",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "lineNumber": 354,
+      "columnNumber": 14
+    },
+    {
+      "samples": 16,
+      "fraction": 0.06504065040650407,
+      "functionName": "",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1745,
+      "columnNumber": 27
+    },
+    {
+      "samples": 16,
+      "fraction": 0.06504065040650407,
+      "functionName": "householdFinance",
+      "scriptId": "143",
+      "url": "file:///home/jardel/repos/suburban/js/city_bank.js?v=econ-fix-7",
+      "lineNumber": 218,
+      "columnNumber": 18
+    },
+    {
+      "samples": 15,
+      "fraction": 0.06097560975609756,
+      "functionName": "assignHousingAndJobs",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 949,
+      "columnNumber": 22
+    },
+    {
+      "samples": 15,
+      "fraction": 0.06097560975609756,
+      "functionName": "chooseTask",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1237,
+      "columnNumber": 12
+    },
+    {
+      "samples": 14,
+      "fraction": 0.056910569105691054,
+      "functionName": "context",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 57,
+      "columnNumber": 9
+    },
+    {
+      "samples": 11,
+      "fraction": 0.044715447154471545,
+      "functionName": "performTask",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1393,
+      "columnNumber": 13
+    },
+    {
+      "samples": 10,
+      "fraction": 0.04065040650406504,
+      "functionName": "updateDemand",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 343,
+      "columnNumber": 14
+    },
+    {
+      "samples": 10,
+      "fraction": 0.04065040650406504,
+      "functionName": "choose",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 136,
+      "columnNumber": 8
+    },
+    {
+      "samples": 9,
+      "fraction": 0.036585365853658534,
+      "functionName": "syncCitizenInterior",
+      "scriptId": "201",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "lineNumber": 160,
+      "columnNumber": 35
+    },
+    {
+      "samples": 8,
+      "fraction": 0.032520325203252036,
+      "functionName": "",
+      "scriptId": "356",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "lineNumber": 374,
+      "columnNumber": 214
+    },
+    {
+      "samples": 8,
+      "fraction": 0.032520325203252036,
+      "functionName": "pruneDormantRelations",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 87,
+      "columnNumber": 23
+    },
+    {
+      "samples": 8,
+      "fraction": 0.032520325203252036,
+      "functionName": "daily",
+      "scriptId": "143",
+      "url": "file:///home/jardel/repos/suburban/js/city_bank.js?v=econ-fix-7",
+      "lineNumber": 232,
+      "columnNumber": 7
+    },
+    {
+      "samples": 8,
+      "fraction": 0.032520325203252036,
+      "functionName": "o.<computed>",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round5-2026-12-08/simulation/profile-daily-peak.mjs",
+      "lineNumber": 10,
+      "columnNumber": 83
+    },
+    {
+      "samples": 8,
+      "fraction": 0.032520325203252036,
+      "functionName": "measure",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 269,
+      "columnNumber": 73
+    },
+    {
+      "samples": 8,
+      "fraction": 0.032520325203252036,
+      "functionName": "hire",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 268,
+      "columnNumber": 6
+    },
+    {
+      "samples": 7,
+      "fraction": 0.028455284552845527,
+      "functionName": "assign",
+      "scriptId": "257",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "lineNumber": 208,
+      "columnNumber": 8
+    },
+    {
+      "samples": 7,
+      "fraction": 0.028455284552845527,
+      "functionName": "assignHomes",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 216,
+      "columnNumber": 13
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "reactToArt",
+      "scriptId": "356",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "lineNumber": 1030,
+      "columnNumber": 12
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "kinship",
+      "scriptId": "299",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "lineNumber": 26,
+      "columnNumber": 9
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "record",
+      "scriptId": "355",
+      "url": "file:///home/jardel/repos/suburban/js/city_history.js",
+      "lineNumber": 54,
+      "columnNumber": 8
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "transaction",
+      "scriptId": "355",
+      "url": "file:///home/jardel/repos/suburban/js/city_history.js",
+      "lineNumber": 210,
+      "columnNumber": 13
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "transfer",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 308,
+      "columnNumber": 10
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "assign",
+      "scriptId": "257",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "lineNumber": 208,
+      "columnNumber": 8
+    },
+    {
+      "samples": 6,
+      "fraction": 0.024390243902439025,
+      "functionName": "assignHomes",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 216,
+      "columnNumber": 13
+    },
+    {
+      "samples": 5,
+      "fraction": 0.02032520325203252,
+      "functionName": "queueService",
+      "scriptId": "205",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "lineNumber": 92,
+      "columnNumber": 28
+    },
+    {
+      "samples": 5,
+      "fraction": 0.02032520325203252,
+      "functionName": "record",
+      "scriptId": "355",
+      "url": "file:///home/jardel/repos/suburban/js/city_history.js",
+      "lineNumber": 54,
+      "columnNumber": 8
+    },
+    {
+      "samples": 5,
+      "fraction": 0.02032520325203252,
+      "functionName": "transaction",
+      "scriptId": "355",
+      "url": "file:///home/jardel/repos/suburban/js/city_history.js",
+      "lineNumber": 210,
+      "columnNumber": 13
+    }
+  ],
+  "scope": "Restored developed city, real .25s updates at1x, no renderer/worker/snapshot. Inspector adds diagnostic overhead; no wrappers. Sample counts locate work, wall weights are intentionally unused."
+}

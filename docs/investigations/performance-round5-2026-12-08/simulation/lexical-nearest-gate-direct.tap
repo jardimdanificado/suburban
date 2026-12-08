@@ -1,0 +1,74 @@
+FILE tests/vocabulario_frases.test.mjs
+✔ sentence generation stays deterministic for each complexity level (536.727885ms)
+✔ simple sentences stay short and add no coordination (1.887739ms)
+✔ complex sentences chain clauses with varied connectives (7.65593ms)
+✔ passive and adjunct phrases use contractions instead of bare prepositions (7.896952ms)
+✔ core nouns keep gender agreement across themes (32.715045ms)
+✔ thematic helpers keep working with the richer grammar (742.512239ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1338.368647
+
+FILE tests/vocabulario_qualidade.test.mjs
+✔ campaign speech and service invitations use catalogued vocabulary (45.892485ms)
+✔ curated generator keeps grammatical forms across every theme and level (118.801667ms)
+✔ dialogue quotes whole sentences and never truncates a clause (2.199721ms)
+✔ art titles avoid sentence punctuation and stay varied (554.672201ms)
+✔ verbs in -air and -uir keep the hiatus in every tense (0.760432ms)
+✔ orthographic changes survive the subjunctive and first person (0.550629ms)
+✔ new craft and writing verbs preserve irregular stems and participles (0.471638ms)
+✔ compound verbs follow their irregular base (0.353257ms)
+✔ requerer keeps its irregular present (0.275873ms)
+✔ stem-changing -ir verbs keep the change (0.357168ms)
+✔ lexicon substitutions keep number and conjugate every tense (59.930649ms)
+✔ semantic scenes keep simple sentences varied for a low seed range (0.931124ms)
+✔ discourse engine reaches every advanced construction (36.676093ms)
+✔ style changes the voice without losing determinism (10.91619ms)
+✔ every theme has coherent contexts with actors and compatible continuations (24.901903ms)
+✔ scene content belongs to the vocabulary and keeps explicit argument structure (106.072888ms)
+✔ noun variants keep the gender the scene article expects (36.418727ms)
+✔ generated text keeps words and contractions clean across many seeds (95.090628ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1556.613381
+
+FILE tests/cenas_qualidades.test.mjs
+✔ all adjective forms recover compatible scenes, excluding explicit electricity (3.014279ms)
+✔ qualified objects retain source gender, number and ordinal position (1.42993ms)
+✔ quality contexts support coherent continuations and real engine generation (567.987718ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 580.280269
+
+FILE tests/justice_art_narratives.test.mjs
+✔ a historical narrative preserves its source without rewriting the event (2.427403ms)
+✔ selected historical artworks include the event participants and choose scene motifs from the artist-facing story (0.92393ms)
+✔ invented events never acquire a historical identity and hidden accuracy does not determine belief (1.808958ms)
+✔ a reader can contest participants using a personal memory without consulting the real event (0.567879ms)
+✔ art narratives and archived source summaries survive snapshots and deltas (1993.692797ms)
+✔ readers and gossip retain the artistic source without creating criminal evidence (634.279999ms)
+✔ art descriptions compose visual motifs from the chosen subject without adding facts (51.176256ms)
+✔ only omitted art descriptions are generated; authored and saved text survives normalization (1.06494ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2695.153388

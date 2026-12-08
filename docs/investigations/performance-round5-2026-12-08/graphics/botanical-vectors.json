@@ -1,0 +1,52 @@
+{
+  "node": "v24.21.0",
+  "models": 41,
+  "scenariosPerSweep": 82,
+  "hashes": {
+    "before": "65511e601da668f9c955141d42da3ef1d1347edc215d683f49f999be548f21b7",
+    "after": "65511e601da668f9c955141d42da3ef1d1347edc215d683f49f999be548f21b7"
+  },
+  "rows": [
+    {
+      "version": "before",
+      "wallMs": 291.26173325000013,
+      "cpuMs": 290.9055
+    },
+    {
+      "version": "after",
+      "wallMs": 212.4166022500001,
+      "cpuMs": 209.77
+    },
+    {
+      "version": "after",
+      "wallMs": 211.79866425,
+      "cpuMs": 210.40375
+    },
+    {
+      "version": "before",
+      "wallMs": 286.5787714999999,
+      "cpuMs": 285.38525
+    },
+    {
+      "version": "before",
+      "wallMs": 273.5812249999999,
+      "cpuMs": 272.85875
+    },
+    {
+      "version": "after",
+      "wallMs": 203.4316282499999,
+      "cpuMs": 201.8925
+    },
+    {
+      "version": "after",
+      "wallMs": 198.8646205,
+      "cpuMs": 197.9065
+    },
+    {
+      "version": "before",
+      "wallMs": 287.9794207499999,
+      "cpuMs": 287.373
+    }
+  ],
+  "scope": "Exact Float64 values for every generated surface attribute, all built-in species in compact and full modes. Timings are pure surface generation per full sweep, not frame timing."
+}

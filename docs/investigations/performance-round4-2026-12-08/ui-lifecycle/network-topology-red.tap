@@ -1,15 +1,95 @@
-✖ tests/world_net.test.mjs (121.154284ms)
-ℹ tests 1
-ℹ suites 0
-ℹ pass 0
-ℹ fail 1
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 139.741282
+TAP version 13
+# Subtest: coordenador de rede: registro, diretório e rotas derivadas
+ok 1 - coordenador de rede: registro, diretório e rotas derivadas
+  ---
+  duration_ms: 5.194654
+  type: 'test'
+  ...
+# Subtest: resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios
+not ok 2 - resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios
+  ---
+  duration_ms: 4.433245
+  type: 'test'
+  location: '/tmp/suburban-round4-baseline-ww4wv21u/tests/world_net_opinion_probe.test.mjs:57:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Values have same structure but are not reference-equal:
 
-✖ failing tests:
+    Map(2) {
+      'route:city-1>city-2' => {
+        capacity: 100,
+        destinationCityId: 'city-2',
+        freightPerUnit: 10,
+        id: 'route:city-1>city-2',
+        originCityId: 'city-1',
+        travelMinutes: 60
+      },
+      'route:city-2>city-1' => {
+        capacity: 100,
+        destinationCityId: 'city-1',
+        freightPerUnit: 10,
+        id: 'route:city-2>city-1',
+        originCityId: 'city-2',
+        travelMinutes: 60
+      }
+    }
 
-test at tests/world_net.test.mjs:1:1
-✖ tests/world_net.test.mjs (121.154284ms)
-  'test failed'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-round4-baseline-ww4wv21u/tests/world_net_opinion_probe.test.mjs:70:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: resumos ainda criam topologia para cidades novas e reconectadas e acompanham transferências
+ok 3 - resumos ainda criam topologia para cidades novas e reconectadas e acompanham transferências
+  ---
+  duration_ms: 2.40687
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: transferências espelhadas e relógio por cidade observada
+ok 4 - coordenador de rede: transferências espelhadas e relógio por cidade observada
+  ---
+  duration_ms: 0.721181
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: ofertas de excedente e demandas reais
+ok 5 - coordenador de rede: ofertas de excedente e demandas reais
+  ---
+  duration_ms: 1.533575
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: candidatos de migração pontuam dificuldade local
+ok 6 - coordenador de rede: candidatos de migração pontuam dificuldade local
+  ---
+  duration_ms: 1.163276
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: resolveCitizen local e falha elegante para remotos
+ok 7 - coordenador de rede: resolveCitizen local e falha elegante para remotos
+  ---
+  duration_ms: 0.526463
+  type: 'test'
+  ...
+# Subtest: navios usam apenas transferências ativas e preservam encerramentos para reconciliação
+ok 8 - navios usam apenas transferências ativas e preservam encerramentos para reconciliação
+  ---
+  duration_ms: 1.830958
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 64.500789

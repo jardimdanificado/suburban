@@ -1,0 +1,226 @@
+[
+  {
+    "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+    "mode": "first",
+    "wallMs": 713.108508,
+    "cpuMs": 711.891,
+    "result": {
+      "palavra": "casa",
+      "lema": "casa",
+      "classes": [
+        "substantivo"
+      ],
+      "classePrincipal": "substantivo",
+      "genero": "feminino",
+      "temas": [
+        "moradia"
+      ],
+      "vertentePolitica": null,
+      "confianca": 0.7
+    },
+    "version": "before"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "mode": "first",
+    "wallMs": 176.18360000000007,
+    "cpuMs": 175.835,
+    "result": {
+      "palavra": "casa",
+      "lema": "casa",
+      "classes": [
+        "substantivo"
+      ],
+      "classePrincipal": "substantivo",
+      "genero": "feminino",
+      "temas": [
+        "moradia"
+      ],
+      "vertentePolitica": null,
+      "confianca": 0.7
+    },
+    "version": "after"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "mode": "first",
+    "wallMs": 207.72202900000002,
+    "cpuMs": 206.23,
+    "result": {
+      "palavra": "casa",
+      "lema": "casa",
+      "classes": [
+        "substantivo"
+      ],
+      "classePrincipal": "substantivo",
+      "genero": "feminino",
+      "temas": [
+        "moradia"
+      ],
+      "vertentePolitica": null,
+      "confianca": 0.7
+    },
+    "version": "after"
+  },
+  {
+    "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+    "mode": "first",
+    "wallMs": 790.4871119999999,
+    "cpuMs": 788.343,
+    "result": {
+      "palavra": "casa",
+      "lema": "casa",
+      "classes": [
+        "substantivo"
+      ],
+      "classePrincipal": "substantivo",
+      "genero": "feminino",
+      "temas": [
+        "moradia"
+      ],
+      "vertentePolitica": null,
+      "confianca": 0.7
+    },
+    "version": "before"
+  },
+  {
+    "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+    "mode": "first",
+    "wallMs": 892.9718349999999,
+    "cpuMs": 890.059,
+    "result": {
+      "palavra": "casa",
+      "lema": "casa",
+      "classes": [
+        "substantivo"
+      ],
+      "classePrincipal": "substantivo",
+      "genero": "feminino",
+      "temas": [
+        "moradia"
+      ],
+      "vertentePolitica": null,
+      "confianca": 0.7
+    },
+    "version": "before"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "mode": "first",
+    "wallMs": 199.22011300000008,
+    "cpuMs": 199.363,
+    "result": {
+      "palavra": "casa",
+      "lema": "casa",
+      "classes": [
+        "substantivo"
+      ],
+      "classePrincipal": "substantivo",
+      "genero": "feminino",
+      "temas": [
+        "moradia"
+      ],
+      "vertentePolitica": null,
+      "confianca": 0.7
+    },
+    "version": "after"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "mode": "first",
+    "wallMs": 209.46743200000003,
+    "cpuMs": 209.584,
+    "result": {
+      "palavra": "casa",
+      "lema": "casa",
+      "classes": [
+        "substantivo"
+      ],
+      "classePrincipal": "substantivo",
+      "genero": "feminino",
+      "temas": [
+        "moradia"
+      ],
+      "vertentePolitica": null,
+      "confianca": 0.7
+    },
+    "version": "after"
+  },
+  {
+    "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+    "mode": "first",
+    "wallMs": 552.73683,
+    "cpuMs": 551.381,
+    "result": {
+      "palavra": "casa",
+      "lema": "casa",
+      "classes": [
+        "substantivo"
+      ],
+      "classePrincipal": "substantivo",
+      "genero": "feminino",
+      "temas": [
+        "moradia"
+      ],
+      "vertentePolitica": null,
+      "confianca": 0.7
+    },
+    "version": "before"
+  },
+  {
+    "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+    "mode": "warm",
+    "wallMs": 1282.3174000000001,
+    "cpuMs": 1270.224,
+    "version": "before"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "mode": "warm",
+    "wallMs": 941.6219330000001,
+    "cpuMs": 935.359,
+    "version": "after"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "mode": "warm",
+    "wallMs": 862.7509610000001,
+    "cpuMs": 855.373,
+    "version": "after"
+  },
+  {
+    "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+    "mode": "warm",
+    "wallMs": 1135.5161600000001,
+    "cpuMs": 1129.788,
+    "version": "before"
+  },
+  {
+    "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+    "mode": "warm",
+    "wallMs": 1144.684014,
+    "cpuMs": 1137.995,
+    "version": "before"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "mode": "warm",
+    "wallMs": 876.476097,
+    "cpuMs": 869.532,
+    "version": "after"
+  },
+  {
+    "root": "/home/jardel/repos/suburban",
+    "mode": "warm",
+    "wallMs": 886.900394,
+    "cpuMs": 878.02,
+    "version": "after"
+  },
+  {
+    "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+    "mode": "warm",
+    "wallMs": 1158.538425,
+    "cpuMs": 1151.058,
+    "version": "before"
+  }
+]

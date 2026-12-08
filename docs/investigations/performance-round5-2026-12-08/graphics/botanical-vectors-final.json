@@ -1,0 +1,58 @@
+{
+  "node": "v24.21.0",
+  "baselineRef": "ae39510",
+  "models": 41,
+  "scenariosPerSweep": 82,
+  "hashes": {
+    "before": "65511e601da668f9c955141d42da3ef1d1347edc215d683f49f999be548f21b7",
+    "after": "65511e601da668f9c955141d42da3ef1d1347edc215d683f49f999be548f21b7"
+  },
+  "farmCrops": 90,
+  "farmHashes": {
+    "before": "c2ba025b9ae68483afba639e88188340178ee70d031ca4e531438868e5a226aa",
+    "after": "c2ba025b9ae68483afba639e88188340178ee70d031ca4e531438868e5a226aa"
+  },
+  "rows": [
+    {
+      "version": "before",
+      "wallMs": 499.6958467499999,
+      "cpuMs": 498.86325
+    },
+    {
+      "version": "after",
+      "wallMs": 353.801827,
+      "cpuMs": 352.345
+    },
+    {
+      "version": "after",
+      "wallMs": 268.43160124999986,
+      "cpuMs": 266.26875
+    },
+    {
+      "version": "before",
+      "wallMs": 291.61677125000006,
+      "cpuMs": 290.2765
+    },
+    {
+      "version": "before",
+      "wallMs": 282.05747500000007,
+      "cpuMs": 280.7085
+    },
+    {
+      "version": "after",
+      "wallMs": 211.56144825,
+      "cpuMs": 209.619
+    },
+    {
+      "version": "after",
+      "wallMs": 203.55007925000018,
+      "cpuMs": 201.94275
+    },
+    {
+      "version": "before",
+      "wallMs": 300.97777050000013,
+      "cpuMs": 299.832
+    }
+  ],
+  "scope": "Exact Float64 values for every generated surface attribute, all built-in species in compact and full modes and all farm crops. Timings are pure tree surface generation per full sweep, not frame timing."
+}

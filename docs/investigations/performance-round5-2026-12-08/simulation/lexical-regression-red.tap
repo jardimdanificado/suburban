@@ -1,0 +1,29 @@
+✖ lexical lookup conjugates only the requested catalogued verb candidates (1185.894201ms)
+✔ short irregulars and classifier precedence retain the existing results (3.538578ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1197.541628
+
+✖ failing tests:
+
+test at tests/vocabulario_lazy_verbs.test.mjs:5:1
+✖ lexical lookup conjugates only the requested catalogued verb candidates (1185.894201ms)
+  AssertionError [ERR_ASSERTION]: a noun must not conjugate the entire vocabulary
+  
+  18681 !== 0
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-round5-encoder-f99hqi68/before/tests/vocabulario_lazy_verbs.test.mjs:18:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 18681,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,21 @@
+{
+  "node": "v24.21.0",
+  "root": "/tmp/suburban-round5-encoder-f99hqi68/before",
+  "warmMs": 1372.686689,
+  "warmCpuMs": 1345.642,
+  "memberMs": 242.94717000000014,
+  "counts": {
+    "total": 322636,
+    "members": 452
+  },
+  "memberHash": "9e94bcefb5cf1f406c8e188ab85380c863c52ac43779d86558f225536598a9ef",
+  "infoMs": 5872.408524999999,
+  "infos": 322636,
+  "infoHash": "7ad0241cea7daafac5de473f7c325de41fa52ede60f377b2d1a9eed755d53393",
+  "scenes": 33642,
+  "sceneHash": "e93c34f783d265e6749063ab8e1b090b348069dfd5872afc387af1785f3f5844",
+  "rngCalls": 3378,
+  "rngSeed": 3869032451,
+  "textHash": "1eae342f782e652f82fc0134c5a6372741372d0073f1b6a1fca7db6e7580ffd7",
+  "scope": "Cold aquecerCatalogos includes scene construction and lexical work; timing excludes module loading. Full normalized vocabulary plus edge cases compared for membership and every public lexical info field. Scene content/order and seeded phrases independently hashed."
+}

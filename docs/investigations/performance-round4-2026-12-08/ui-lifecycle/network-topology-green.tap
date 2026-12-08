@@ -1,9 +1,58 @@
-✔ tests/world_net.test.mjs (129.994653ms)
-ℹ tests 1
-ℹ suites 0
-ℹ pass 1
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 144.656222
+TAP version 13
+# Subtest: coordenador de rede: registro, diretório e rotas derivadas
+ok 1 - coordenador de rede: registro, diretório e rotas derivadas
+  ---
+  duration_ms: 5.985886
+  type: 'test'
+  ...
+# Subtest: resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios
+ok 2 - resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios
+  ---
+  duration_ms: 2.71934
+  type: 'test'
+  ...
+# Subtest: resumos ainda criam topologia para cidades novas e reconectadas e acompanham transferências
+ok 3 - resumos ainda criam topologia para cidades novas e reconectadas e acompanham transferências
+  ---
+  duration_ms: 1.952273
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: transferências espelhadas e relógio por cidade observada
+ok 4 - coordenador de rede: transferências espelhadas e relógio por cidade observada
+  ---
+  duration_ms: 0.73075
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: ofertas de excedente e demandas reais
+ok 5 - coordenador de rede: ofertas de excedente e demandas reais
+  ---
+  duration_ms: 1.465968
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: candidatos de migração pontuam dificuldade local
+ok 6 - coordenador de rede: candidatos de migração pontuam dificuldade local
+  ---
+  duration_ms: 1.139181
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: resolveCitizen local e falha elegante para remotos
+ok 7 - coordenador de rede: resolveCitizen local e falha elegante para remotos
+  ---
+  duration_ms: 0.599657
+  type: 'test'
+  ...
+# Subtest: navios usam apenas transferências ativas e preservam encerramentos para reconciliação
+ok 8 - navios usam apenas transferências ativas e preservam encerramentos para reconciliação
+  ---
+  duration_ms: 1.704057
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 62.087843
