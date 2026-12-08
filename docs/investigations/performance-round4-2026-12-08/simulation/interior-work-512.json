@@ -1,0 +1,487 @@
+{
+  "node": "v24.21.0",
+  "minute": 5700,
+  "minutes": 180,
+  "threadCpuMs": 8544.318,
+  "wallMs": 8566.609398999999,
+  "scope": "Diagnostic wrappers add clock and closure overhead. Repeated exact BFS request cost is an upper bound, not a measured optimization.",
+  "sync": [
+    {
+      "label": "task/toilet",
+      "calls": 13511,
+      "ms": 795.5425820000528
+    },
+    {
+      "label": "step/toilet",
+      "calls": 16434,
+      "ms": 524.942338999897
+    },
+    {
+      "label": "task/energy",
+      "calls": 24939,
+      "ms": 279.0702259999439
+    },
+    {
+      "label": "step/energy",
+      "calls": 26700,
+      "ms": 118.71012400000154
+    },
+    {
+      "label": "step/none",
+      "calls": 18892,
+      "ms": 83.50729400009959
+    },
+    {
+      "label": "task/food",
+      "calls": 349,
+      "ms": 35.11493999999766
+    },
+    {
+      "label": "step/health",
+      "calls": 6929,
+      "ms": 29.814081000068654
+    },
+    {
+      "label": "step/hygiene",
+      "calls": 5971,
+      "ms": 29.42542600001616
+    },
+    {
+      "label": "step/food",
+      "calls": 1348,
+      "ms": 28.79800200001182
+    },
+    {
+      "label": "update/energy",
+      "calls": 220,
+      "ms": 23.99067599999944
+    },
+    {
+      "label": "task/hygiene",
+      "calls": 3196,
+      "ms": 22.054499999938344
+    },
+    {
+      "label": "task/health",
+      "calls": 4334,
+      "ms": 21.630769000013515
+    },
+    {
+      "label": "step/social",
+      "calls": 1621,
+      "ms": 16.54205300001331
+    },
+    {
+      "label": "update/health",
+      "calls": 115,
+      "ms": 14.146209999998973
+    },
+    {
+      "label": "update/supplies",
+      "calls": 66,
+      "ms": 13.130369000002247
+    },
+    {
+      "label": "step/supplies",
+      "calls": 2608,
+      "ms": 11.542408999968302
+    },
+    {
+      "label": "update/toilet",
+      "calls": 71,
+      "ms": 10.37596800000756
+    },
+    {
+      "label": "task/social",
+      "calls": 1156,
+      "ms": 9.787180000000717
+    },
+    {
+      "label": "step/informal-service",
+      "calls": 383,
+      "ms": 9.258631000004698
+    },
+    {
+      "label": "update/food",
+      "calls": 33,
+      "ms": 8.984522999995534
+    },
+    {
+      "label": "update/hygiene",
+      "calls": 330,
+      "ms": 8.82556800001612
+    },
+    {
+      "label": "task/outdoor_leisure",
+      "calls": 397,
+      "ms": 4.1352250000068125
+    },
+    {
+      "label": "task/supplies",
+      "calls": 440,
+      "ms": 4.128533000015523
+    },
+    {
+      "label": "step/outdoor_leisure",
+      "calls": 570,
+      "ms": 3.4986909999815907
+    },
+    {
+      "label": "step/leisure",
+      "calls": 677,
+      "ms": 2.6925930000020344
+    },
+    {
+      "label": "step/walk",
+      "calls": 777,
+      "ms": 2.5684120000014445
+    },
+    {
+      "label": "task/leisure",
+      "calls": 302,
+      "ms": 2.155371999988347
+    },
+    {
+      "label": "step/visit",
+      "calls": 626,
+      "ms": 2.1388830000046255
+    },
+    {
+      "label": "step/water",
+      "calls": 409,
+      "ms": 1.9433309999858466
+    },
+    {
+      "label": "step/swim-leisure",
+      "calls": 295,
+      "ms": 1.163901000000351
+    },
+    {
+      "label": "step/sit",
+      "calls": 309,
+      "ms": 1.0995729999895048
+    },
+    {
+      "label": "step/urban-graffiti",
+      "calls": 297,
+      "ms": 1.0836569999864878
+    },
+    {
+      "label": "task/water",
+      "calls": 172,
+      "ms": 1.0208000000111497
+    },
+    {
+      "label": "update/leisure",
+      "calls": 8,
+      "ms": 0.9247000000023036
+    },
+    {
+      "label": "update/outdoor_leisure",
+      "calls": 7,
+      "ms": 0.8685479999994641
+    },
+    {
+      "label": "step/informal-frontage",
+      "calls": 179,
+      "ms": 0.8268539999985478
+    },
+    {
+      "label": "update/social",
+      "calls": 6,
+      "ms": 0.8035930000005465
+    },
+    {
+      "label": "update/informal-service",
+      "calls": 4,
+      "ms": 0.7429709999987608
+    },
+    {
+      "label": "update/water",
+      "calls": 7,
+      "ms": 0.7211109999998371
+    },
+    {
+      "label": "update/walk",
+      "calls": 140,
+      "ms": 0.6264079999991736
+    },
+    {
+      "label": "task/visit",
+      "calls": 191,
+      "ms": 0.5625780000118539
+    },
+    {
+      "label": "task/walk",
+      "calls": 139,
+      "ms": 0.5050939999955517
+    },
+    {
+      "label": "step/forage",
+      "calls": 154,
+      "ms": 0.4694769999973687
+    },
+    {
+      "label": "step/swim-exit",
+      "calls": 118,
+      "ms": 0.43524999999317515
+    },
+    {
+      "label": "update/informal-frontage",
+      "calls": 32,
+      "ms": 0.22370100000262028
+    },
+    {
+      "label": "step/beach_leisure",
+      "calls": 45,
+      "ms": 0.20924200000263227
+    },
+    {
+      "label": "task/swim-leisure",
+      "calls": 31,
+      "ms": 0.17006199999605087
+    },
+    {
+      "label": "step/emergency-relief",
+      "calls": 65,
+      "ms": 0.1556029999974271
+    },
+    {
+      "label": "update/swim-leisure",
+      "calls": 17,
+      "ms": 0.11942800000269926
+    },
+    {
+      "label": "task/swim-exit",
+      "calls": 12,
+      "ms": 0.08282999999937601
+    },
+    {
+      "label": "update/forage",
+      "calls": 12,
+      "ms": 0.07675500000004831
+    },
+    {
+      "label": "update/urban-graffiti",
+      "calls": 12,
+      "ms": 0.07417200000054436
+    },
+    {
+      "label": "update/visit",
+      "calls": 15,
+      "ms": 0.05566200000066601
+    },
+    {
+      "label": "update/swim-exit",
+      "calls": 11,
+      "ms": 0.055525999998280895
+    },
+    {
+      "label": "task/plant-infusion",
+      "calls": 8,
+      "ms": 0.03582599999936065
+    },
+    {
+      "label": "step/plant-infusion",
+      "calls": 8,
+      "ms": 0.03198500000144122
+    },
+    {
+      "label": "update/sit",
+      "calls": 7,
+      "ms": 0.024023999998462386
+    },
+    {
+      "label": "update/beach_leisure",
+      "calls": 1,
+      "ms": 0.009148999999524676
+    },
+    {
+      "label": "update/none",
+      "calls": 1,
+      "ms": 0.0038410000006479095
+    }
+  ],
+  "walk": {
+    "all": {
+      "keys": 8571,
+      "calls": 20296,
+      "ms": 265.80399700001,
+      "repeatMs": 144.40302999991945
+    },
+    "fallback": {
+      "keys": 85,
+      "calls": 488,
+      "ms": 14.939750000006825,
+      "repeatMs": 11.79438000000573
+    },
+    "failed": {
+      "keys": 26,
+      "calls": 211,
+      "ms": 1.5213509999966845,
+      "repeatMs": 1.271665999994184
+    },
+    "top": [
+      {
+        "key": "4:201>514:82.65,58.3,3.6:2",
+        "calls": 60,
+        "ms": 1.8162230000061754,
+        "repeatMs": 1.786261000005652,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:13>250:66.5,68.5,0:0",
+        "calls": 25,
+        "ms": 1.3103629999923214,
+        "repeatMs": 1.144768999992266,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>141:67.5,66.27,0:0",
+        "calls": 20,
+        "ms": 0.8367680000037581,
+        "repeatMs": 0.7910910000036893,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:9>250:66.5,68.5,0:0",
+        "calls": 24,
+        "ms": 0.8280399999985093,
+        "repeatMs": 0.7859249999992244,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>205:67.5,67.27,0:0",
+        "calls": 18,
+        "ms": 0.8003070000031585,
+        "repeatMs": 0.740314000003309,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>250:66.5,68.5,0:0",
+        "calls": 20,
+        "ms": 0.7540050000034171,
+        "repeatMs": 0.7201320000031046,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:77>250:66.5,68.5,0:0",
+        "calls": 18,
+        "ms": 0.6715240000012273,
+        "repeatMs": 0.636184000000867,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>261:65.5,64.27,1.8:1",
+        "calls": 16,
+        "ms": 0.6511990000017249,
+        "repeatMs": 0.6018910000020696,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:269>250:66.5,68.5,0:0",
+        "calls": 11,
+        "ms": 0.5463690000005954,
+        "repeatMs": 0.4986669999998412,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "4:232>514:82.65,58.3,3.6:2",
+        "calls": 60,
+        "ms": 0.48867699999891556,
+        "repeatMs": 0.48113399999874673,
+        "fallback": false,
+        "nullResult": true
+      },
+      {
+        "key": "1:950>1085:64.25,77.46,1.8:1",
+        "calls": 19,
+        "ms": 0.49650199999541655,
+        "repeatMs": 0.4668889999957173,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "1:974>1081:63.3,77.46,1.8:1",
+        "calls": 16,
+        "ms": 0.5003430000033404,
+        "repeatMs": 0.4622090000029857,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "4:247>514:82.65,58.3,3.6:2",
+        "calls": 60,
+        "ms": 0.42302799999470153,
+        "repeatMs": 0.4158339999949021,
+        "fallback": false,
+        "nullResult": true
+      },
+      {
+        "key": "3:201>265:66.5,64.27,1.8:1",
+        "calls": 10,
+        "ms": 0.443211999997402,
+        "repeatMs": 0.3988629999976183,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "1:878>793:63.3,74.46,1.8:1",
+        "calls": 14,
+        "ms": 0.41094500000053813,
+        "repeatMs": 0.36743400000068505,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "1:2253>1886:66.65,73.65,5.4:3",
+        "calls": 2,
+        "ms": 0.3682039999985136,
+        "repeatMs": 0.35975299999881827,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "1:2054>1945:63.3,74.46,5.4:3",
+        "calls": 15,
+        "ms": 0.38810900000589754,
+        "repeatMs": 0.3518610000064655,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "1:1389>336:62.5,75.5,0:0",
+        "calls": 13,
+        "ms": 0.4260329999988244,
+        "repeatMs": 0.3359379999992598,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "3:202>250:66.5,68.5,0:0",
+        "calls": 13,
+        "ms": 0.36624700000265875,
+        "repeatMs": 0.3329330000024129,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "1:302>45:68.25,72.46,0:0",
+        "calls": 12,
+        "ms": 0.396979999999985,
+        "repeatMs": 0.3250429999998232,
+        "fallback": false,
+        "nullResult": false
+      }
+    ]
+  }
+}

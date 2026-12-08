@@ -1,0 +1,24 @@
+{
+  "node": "v24.21.0",
+  "initial": {
+    "minute": 5520,
+    "people": 512,
+    "deposits": 472,
+    "loans": 740,
+    "loanStatuses": {
+      "arrears": 2,
+      "active": 38,
+      "paid": 700
+    }
+  },
+  "minutes": 180,
+  "finalMinute": 5700,
+  "wallMs": 7888.339803,
+  "threadCpuMs": 7885.843,
+  "savingsCalls": 3915,
+  "savingsMs": 65.33741899999995,
+  "financeCalls": 3,
+  "financeMs": 69.57371100000091,
+  "deposits": 472,
+  "scope": "Real developed city, .25s updates at 1x. Diagnostic wrappers only: nested wall timings locate work and are not savings estimates. No profiler, renderer or state transport."
+}

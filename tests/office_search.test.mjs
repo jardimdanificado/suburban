@@ -29,3 +29,28 @@ test('investment never borrows for office floors reserved for headquarters',()=>
  city.bank={available(){throw Error('No business loan should be attempted without a rentable floor');}};
  assert.equal(economy.investInOfficeBusiness(),false);
 });
+
+test('blocked office searches do not rank founders when no private premises can be reused',()=>{
+ const {city,economy}=fixture();city.politics.parties=[{active:true},{active:true}];
+ economy.demands=['market','greengrocer','school','newsroom'].map(type=>({type,score:100}));
+ let eligibilityChecks=0;city.politics.canOwnBusiness=()=>{eligibilityChecks++;return true;};
+ city.bank={available(){throw Error('An impossible search cannot request credit');}};
+ const before=JSON.stringify({people:city.citizens,buildings:city.buildings,demands:economy.demands});
+ for(let i=0;i<5;i++)assert.equal(economy.investInOfficeBusiness(),false);
+ assert.equal(eligibilityChecks,0);
+ assert.equal(JSON.stringify({people:city.citizens,buildings:city.buildings,demands:economy.demands}),before);
+});
+
+test('reserved office floors still allow a founder to reactivate their own private building',()=>{
+ const {city,economy,founders}=fixture();city.politics.parties=[{active:true},{active:true}];
+ const premises={id:3,type:'market',active:false,municipal:false,entity:{destroyed:false},constructionKind:'building',units:[{ownerId:founders[0].accountId,tenantId:null,occupantId:null}],workers:[],inventory:{},incoming:{}};
+ city.buildings.push(premises);city.building=id=>city.buildings.find(b=>b.id===id);
+ city.sanitation={setupBuilding:b=>assert.equal(b,premises)};
+ economy.demands=[{type:'market',score:100}];
+ economy.activateBusiness=(building,founder)=>{building.active=true;building.ownerId=founder.id;founder.businessIds.push(building.id);};
+ economy.hire=()=>{};economy.updateDemand=()=>{};
+ city.bank={available(){throw Error('Reusing an owned building does not require office credit');}};
+ assert.equal(economy.investInOfficeBusiness(),true);
+ assert.equal(premises.active,true);assert.equal(premises.ownerId,founders[0].id);
+ assert.deepEqual(founders[0].businessIds,[premises.id]);
+});

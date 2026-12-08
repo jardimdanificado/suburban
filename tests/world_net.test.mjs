@@ -54,6 +54,51 @@ test('coordenador de rede: registro, diretório e rotas derivadas', () => {
   assert.equal(coordinator.vessels.size, 0);
 });
 
+test('resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios',()=>{
+  const city=makeCity(),coordinator=new WorldNetCoordinator({cityId:'city-1',cityGetter:()=>({city,world:{}})});
+  coordinator.attachCity(city,{},{});coordinator.setConnected(true,'ws://test');
+  coordinator.cityOnline({cityId:'city-2',name:'Vila Nova',minute:90,port:{x:1,y:1,berth:{x:1,y:2}}});
+  coordinator.transferUpdate({id:'cargo',kind:'goods',status:'in-transit',originCityId:'city-1',destinationCityId:'city-2',routeId:'route:city-1>city-2'});
+  const routes=coordinator.routes,route=routes.get('route:city-1>city-2'),vessel=coordinator.vessels.get('vessel:route:city-1>city-2');
+  const message={cityId:'city-2',name:'Vila Renomeada',minute:120,summary:{population:75},goods:{trigo:{label:'Trigo',price:15}},port:{x:9,y:10,berth:{x:11,y:12}}};
+  coordinator.citySummary(message);
+  const remote=coordinator.cities.get('city-2');
+  assert.equal(remote.metadata.name,message.name);assert.equal(remote.minute,120);
+  assert.equal(remote.summary,message.summary);assert.equal(remote.goods,message.goods);assert.equal(remote.port,message.port);
+  assert.deepEqual(coordinator.ports.get('city-2:port'),{id:'city-2:port',cityId:'city-2',x:9,y:10,berth:message.port.berth,dockedVesselId:null});
+  assert.equal(coordinator.ports.get('city-2:port').berth,message.port.berth,'the berth follows the current directory record');
+  assert.equal(coordinator.routes,routes);assert.equal(coordinator.routes.get(route.id),route);
+  assert.equal(coordinator.vessels.get(vessel.id),vessel);assert.equal(vessel.transferId,'cargo');assert.equal(vessel.status,'at-sea');
+  const expected=structuredClone({routes:[...coordinator.routes],ports:[...coordinator.ports],vessels:[...coordinator.vessels]});
+  coordinator.recompute();
+  assert.deepEqual({routes:[...coordinator.routes],ports:[...coordinator.ports],vessels:[...coordinator.vessels]},expected,'incremental summary matches a complete rebuild');
+});
+
+test('resumos ainda criam topologia para cidades novas e reconectadas e acompanham transferências',()=>{
+  const city=makeCity(),coordinator=new WorldNetCoordinator({cityId:'city-1',cityGetter:()=>({city,world:{}})});
+  coordinator.attachCity(city,{},{});coordinator.setConnected(true,'ws://test');
+  const expectComplete=()=>{
+    const before=structuredClone({routes:[...coordinator.routes],ports:[...coordinator.ports],vessels:[...coordinator.vessels]});
+    coordinator.recompute();assert.deepEqual({routes:[...coordinator.routes],ports:[...coordinator.ports],vessels:[...coordinator.vessels]},before);
+  };
+  coordinator.citySummary({cityId:'city-2',name:'Nova',minute:100,summary:{population:20},port:{x:2,y:3,berth:{x:2,y:4}}});
+  assert.equal(coordinator.routes.size,2);expectComplete();
+  const transfer={id:'cargo',kind:'goods',originCityId:'city-1',destinationCityId:'city-2',routeId:'route:city-1>city-2'};
+  const vessel=()=>coordinator.vessels.get('vessel:route:city-1>city-2');
+  for(const status of ['scheduled','in-transit','delivered']){
+    coordinator.transferUpdate({...transfer,status});coordinator.citySummary({cityId:'city-2',minute:130});
+    assert.equal(vessel().status,status==='scheduled'?'reserved':status==='in-transit'?'at-sea':'idle');expectComplete();
+  }
+  coordinator.cityOffline('city-2');assert.equal(coordinator.routes.size,0);
+  coordinator.citySummary({cityId:'city-2',name:'Reconectada',minute:150,port:{x:8,y:9,berth:null}});
+  assert.equal(coordinator.routes.size,2);assert.equal(coordinator.ports.get('city-2:port').berth,null);expectComplete();
+  coordinator.citySummary({cityId:'city-3',name:'Sem porto',minute:151});assert.equal(coordinator.routes.size,6);expectComplete();
+  coordinator.citySummary({cityId:'city-3',port:{x:20,y:21,berth:{x:22,y:23}}});
+  assert.equal(coordinator.routes.size,6);assert.equal(coordinator.ports.get('city-3:port').x,20);expectComplete();
+  coordinator.citySummary({cityId:'city-3',port:null,summary:null,goods:null,minute:NaN});
+  assert.equal(coordinator.ports.get('city-3:port').x,20);assert.equal(coordinator.cities.get('city-3').minute,151);expectComplete();
+});
+
 test('coordenador de rede: transferências espelhadas e relógio por cidade observada', () => {
   const city = makeCity();
   const coordinator = new WorldNetCoordinator({ cityId: 'city-1', cityGetter: () => ({ city, world: {} }) });

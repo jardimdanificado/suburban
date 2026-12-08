@@ -1,0 +1,190 @@
+TAP version 13
+# Subtest: websocket: handshake aceito com Sec-WebSocket-Accept correto
+ok 1 - websocket: handshake aceito com Sec-WebSocket-Accept correto
+  ---
+  duration_ms: 26.335678
+  type: 'test'
+  ...
+# Subtest: websocket: eco de mensagem de texto e fechamento limpo
+ok 2 - websocket: eco de mensagem de texto e fechamento limpo
+  ---
+  duration_ms: 8.707111
+  type: 'test'
+  ...
+# Subtest: websocket: mensagem grande chega inteira
+ok 3 - websocket: mensagem grande chega inteira
+  ---
+  duration_ms: 42.244332
+  type: 'test'
+  ...
+# Subtest: websocket: ping do cliente responde pong com o mesmo payload
+ok 4 - websocket: ping do cliente responde pong com o mesmo payload
+  ---
+  duration_ms: 7.132889
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: registro, diretório e rotas derivadas
+ok 5 - coordenador de rede: registro, diretório e rotas derivadas
+  ---
+  duration_ms: 1.572546
+  type: 'test'
+  ...
+# Subtest: resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios
+ok 6 - resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios
+  ---
+  duration_ms: 2.225003
+  type: 'test'
+  ...
+# Subtest: resumos ainda criam topologia para cidades novas e reconectadas e acompanham transferências
+ok 7 - resumos ainda criam topologia para cidades novas e reconectadas e acompanham transferências
+  ---
+  duration_ms: 1.994248
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: transferências espelhadas e relógio por cidade observada
+ok 8 - coordenador de rede: transferências espelhadas e relógio por cidade observada
+  ---
+  duration_ms: 0.696247
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: ofertas de excedente e demandas reais
+ok 9 - coordenador de rede: ofertas de excedente e demandas reais
+  ---
+  duration_ms: 1.569753
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: candidatos de migração pontuam dificuldade local
+ok 10 - coordenador de rede: candidatos de migração pontuam dificuldade local
+  ---
+  duration_ms: 1.187441
+  type: 'test'
+  ...
+# Subtest: coordenador de rede: resolveCitizen local e falha elegante para remotos
+ok 11 - coordenador de rede: resolveCitizen local e falha elegante para remotos
+  ---
+  duration_ms: 0.527441
+  type: 'test'
+  ...
+# Subtest: navios usam apenas transferências ativas e preservam encerramentos para reconciliação
+ok 12 - navios usam apenas transferências ativas e preservam encerramentos para reconciliação
+  ---
+  duration_ms: 1.617454
+  type: 'test'
+  ...
+# Subtest: mundo online: mesmo cityId de sessão viva é rejeitado sem derrubar a primeira
+ok 13 - mundo online: mesmo cityId de sessão viva é rejeitado sem derrubar a primeira
+  ---
+  duration_ms: 1.747289
+  type: 'test'
+  ...
+# Subtest: mundo online: takeover válido quando a sessão anterior já morreu
+ok 14 - mundo online: takeover válido quando a sessão anterior já morreu
+  ---
+  duration_ms: 0.452572
+  type: 'test'
+  ...
+# Subtest: mundo online: registro, diretório e rotas
+ok 15 - mundo online: registro, diretório e rotas
+  ---
+  duration_ms: 0.520317
+  type: 'test'
+  ...
+# Subtest: mundo online: compra marítima completa com escrow e liquidação
+ok 16 - mundo online: compra marítima completa com escrow e liquidação
+  ---
+  duration_ms: 10.12426
+  type: 'test'
+  ...
+# Subtest: mundo online: reserva recusada cancela sem efeitos
+ok 17 - mundo online: reserva recusada cancela sem efeitos
+  ---
+  duration_ms: 1.928038
+  type: 'test'
+  ...
+# Subtest: mundo online: cancelamento voluntário desfaz as reservas
+ok 18 - mundo online: cancelamento voluntário desfaz as reservas
+  ---
+  duration_ms: 2.030915
+  type: 'test'
+  ...
+# Subtest: mundo online: cidade offline retém a viagem e retoma ao reconectar
+ok 19 - mundo online: cidade offline retém a viagem e retoma ao reconectar
+  ---
+  duration_ms: 2.859372
+  type: 'test'
+  ...
+# Subtest: mundo online: migração individual via pacote versionado
+ok 20 - mundo online: migração individual via pacote versionado
+  ---
+  duration_ms: 2.486
+  type: 'test'
+  ...
+# Subtest: mundo online: contrato diário gera compras recorrentes
+ok 21 - mundo online: contrato diário gera compras recorrentes
+  ---
+  duration_ms: 3.251321
+  type: 'test'
+  ...
+# Subtest: mundo online: comércio regional autônomo casa oferta e demanda
+ok 22 - mundo online: comércio regional autônomo casa oferta e demanda
+  ---
+  duration_ms: 2.209708
+  type: 'test'
+  ...
+# Subtest: mundo online: viagem única leva cargas mistas consolidadas
+ok 23 - mundo online: viagem única leva cargas mistas consolidadas
+  ---
+  duration_ms: 3.668832
+  type: 'test'
+  ...
+# Subtest: mundo online: migração autônoma diária sem intervenção do jogador
+ok 24 - mundo online: migração autônoma diária sem intervenção do jogador
+  ---
+  duration_ms: 2.574139
+  type: 'test'
+  ...
+# Subtest: mundo online: política de migração pede candidatos à cidade de origem
+ok 25 - mundo online: política de migração pede candidatos à cidade de origem
+  ---
+  duration_ms: 2.71927
+  type: 'test'
+  ...
+# Subtest: mundo online: ledger sobrevive à reinicialização do servidor
+ok 26 - mundo online: ledger sobrevive à reinicialização do servidor
+  ---
+  duration_ms: 4.19767
+  type: 'test'
+  ...
+# Subtest: mundo online: ledger persistido no disco em formato legível
+ok 27 - mundo online: ledger persistido no disco em formato legível
+  ---
+  duration_ms: 0.624381
+  type: 'test'
+  ...
+# Subtest: overlapping world ticks share one ordered cycle instead of multiplying requests
+ok 28 - overlapping world ticks share one ordered cycle instead of multiplying requests
+  ---
+  duration_ms: 1.406184
+  type: 'test'
+  ...
+# Subtest: a rejected world cycle releases its slot and rejects every waiting caller
+ok 29 - a rejected world cycle releases its slot and rejects every waiting caller
+  ---
+  duration_ms: 0.482603
+  type: 'test'
+  ...
+# Subtest: a slow real departure sends each crew and cargo command only once
+ok 30 - a slow real departure sends each crew and cargo command only once
+  ---
+  duration_ms: 0.788718
+  type: 'test'
+  ...
+1..30
+# tests 30
+# suites 0
+# pass 30
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 227.220129

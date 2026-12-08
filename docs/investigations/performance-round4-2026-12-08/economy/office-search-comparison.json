@@ -1,0 +1,68 @@
+{
+  "node": "v24.21.0",
+  "scope": "Real developed city, after132 regular updates and one demand review. Searches alone measured in ABBA ABBA blocks; no profiler, simulation, rendering or transport during timing. Every search must return false.",
+  "results": [
+    {
+      "name": "before",
+      "sourceRoot": "/tmp/suburban-round4-baseline-ww4wv21u",
+      "minute": 5652,
+      "people": 512,
+      "blocks": [
+        {
+          "rounds": 16,
+          "wallMeanMs": 11.183840125000074,
+          "threadCpuMeanMs": 11.1711875
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 9.9121178124999,
+          "threadCpuMeanMs": 9.87325
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 9.942337312500058,
+          "threadCpuMeanMs": 9.93625
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 9.698547624999946,
+          "threadCpuMeanMs": 9.68575
+        }
+      ],
+      "meanMs": 10.184210718749995,
+      "threadCpuMeanMs": 10.166609375,
+      "checkpointHash": "b0bcc2d41605f062fb050c700d5edfecaa20d2fa6b5bf2f35a775c2d72aaea17"
+    },
+    {
+      "name": "after",
+      "sourceRoot": "/home/jardel/repos/suburban",
+      "minute": 5652,
+      "people": 512,
+      "blocks": [
+        {
+          "rounds": 16,
+          "wallMeanMs": 0.019485687500036875,
+          "threadCpuMeanMs": 0.0626875
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 0.011183374999973239,
+          "threadCpuMeanMs": 0
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 0.012523437500021828,
+          "threadCpuMeanMs": 0
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 0.007080124999902182,
+          "threadCpuMeanMs": 0
+        }
+      ],
+      "meanMs": 0.012568156249983531,
+      "threadCpuMeanMs": 0.015671875,
+      "checkpointHash": "b0bcc2d41605f062fb050c700d5edfecaa20d2fa6b5bf2f35a775c2d72aaea17"
+    }
+  ]
+}

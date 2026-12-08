@@ -1,0 +1,914 @@
+{
+  "node": "v24.21.0",
+  "minute": 5700,
+  "minutes": 180,
+  "threadCpuMs": 9912.228,
+  "wallMs": 9929.461682,
+  "scope": "Diagnostic wrappers add clock and closure overhead; nested times cannot be summed. Repeated exact BFS request cost is an upper bound, not a measured optimization.",
+  "sync": [
+    {
+      "label": "task/toilet",
+      "calls": 13511,
+      "ms": 1118.3596549999456
+    },
+    {
+      "label": "step/toilet",
+      "calls": 16434,
+      "ms": 952.6220119999907
+    },
+    {
+      "label": "task/energy",
+      "calls": 24940,
+      "ms": 330.44561800008614
+    },
+    {
+      "label": "step/energy",
+      "calls": 26699,
+      "ms": 122.70448700009365
+    },
+    {
+      "label": "step/none",
+      "calls": 18925,
+      "ms": 90.06375499997012
+    },
+    {
+      "label": "task/food",
+      "calls": 351,
+      "ms": 41.17786100000967
+    },
+    {
+      "label": "task/hygiene",
+      "calls": 3196,
+      "ms": 36.98593699997173
+    },
+    {
+      "label": "step/health",
+      "calls": 6928,
+      "ms": 31.394001999960437
+    },
+    {
+      "label": "step/food",
+      "calls": 1345,
+      "ms": 31.32136199998513
+    },
+    {
+      "label": "step/hygiene",
+      "calls": 5958,
+      "ms": 29.968465999968885
+    },
+    {
+      "label": "update/energy",
+      "calls": 220,
+      "ms": 28.49552599999788
+    },
+    {
+      "label": "task/health",
+      "calls": 4332,
+      "ms": 22.507239999993544
+    },
+    {
+      "label": "update/health",
+      "calls": 115,
+      "ms": 20.916622000011103
+    },
+    {
+      "label": "step/social",
+      "calls": 1628,
+      "ms": 19.67205299997795
+    },
+    {
+      "label": "update/supplies",
+      "calls": 66,
+      "ms": 17.761959999995725
+    },
+    {
+      "label": "update/hygiene",
+      "calls": 325,
+      "ms": 13.588250999982847
+    },
+    {
+      "label": "update/toilet",
+      "calls": 71,
+      "ms": 12.48999399999775
+    },
+    {
+      "label": "update/food",
+      "calls": 33,
+      "ms": 11.54567200000065
+    },
+    {
+      "label": "step/informal-service",
+      "calls": 383,
+      "ms": 11.53142800000478
+    },
+    {
+      "label": "task/social",
+      "calls": 1155,
+      "ms": 10.795299000015348
+    },
+    {
+      "label": "step/supplies",
+      "calls": 2586,
+      "ms": 10.768034999971405
+    },
+    {
+      "label": "task/outdoor_leisure",
+      "calls": 397,
+      "ms": 4.827837999989697
+    },
+    {
+      "label": "task/supplies",
+      "calls": 420,
+      "ms": 4.140743000001748
+    },
+    {
+      "label": "step/outdoor_leisure",
+      "calls": 570,
+      "ms": 3.9899030000033235
+    },
+    {
+      "label": "task/leisure",
+      "calls": 303,
+      "ms": 3.0762290000038774
+    },
+    {
+      "label": "step/leisure",
+      "calls": 666,
+      "ms": 2.814942000011797
+    },
+    {
+      "label": "step/walk",
+      "calls": 780,
+      "ms": 2.6775559999960024
+    },
+    {
+      "label": "step/water",
+      "calls": 409,
+      "ms": 2.1007569999937914
+    },
+    {
+      "label": "step/visit",
+      "calls": 632,
+      "ms": 2.029017999995176
+    },
+    {
+      "label": "update/leisure",
+      "calls": 8,
+      "ms": 1.3429799999985335
+    },
+    {
+      "label": "update/social",
+      "calls": 6,
+      "ms": 1.150496000000203
+    },
+    {
+      "label": "step/swim-leisure",
+      "calls": 295,
+      "ms": 1.1316420000075595
+    },
+    {
+      "label": "update/outdoor_leisure",
+      "calls": 7,
+      "ms": 1.1162039999999251
+    },
+    {
+      "label": "step/sit",
+      "calls": 309,
+      "ms": 1.0884779999823877
+    },
+    {
+      "label": "step/urban-graffiti",
+      "calls": 297,
+      "ms": 1.0439120000055482
+    },
+    {
+      "label": "task/water",
+      "calls": 172,
+      "ms": 0.9910439999948721
+    },
+    {
+      "label": "update/water",
+      "calls": 7,
+      "ms": 0.9071000000012646
+    },
+    {
+      "label": "update/informal-service",
+      "calls": 4,
+      "ms": 0.868055999999342
+    },
+    {
+      "label": "step/informal-frontage",
+      "calls": 179,
+      "ms": 0.710845000000063
+    },
+    {
+      "label": "update/walk",
+      "calls": 141,
+      "ms": 0.6445680000010725
+    },
+    {
+      "label": "task/visit",
+      "calls": 195,
+      "ms": 0.635829000011654
+    },
+    {
+      "label": "step/forage",
+      "calls": 154,
+      "ms": 0.5122139999980391
+    },
+    {
+      "label": "task/walk",
+      "calls": 140,
+      "ms": 0.4744999999952597
+    },
+    {
+      "label": "step/swim-exit",
+      "calls": 118,
+      "ms": 0.40494199999056946
+    },
+    {
+      "label": "update/informal-frontage",
+      "calls": 32,
+      "ms": 0.2282380000010562
+    },
+    {
+      "label": "step/beach_leisure",
+      "calls": 46,
+      "ms": 0.18843500000002678
+    },
+    {
+      "label": "step/emergency-relief",
+      "calls": 65,
+      "ms": 0.15630599999803962
+    },
+    {
+      "label": "task/swim-leisure",
+      "calls": 31,
+      "ms": 0.1361229999997704
+    },
+    {
+      "label": "update/swim-leisure",
+      "calls": 17,
+      "ms": 0.10574099999894315
+    },
+    {
+      "label": "update/forage",
+      "calls": 12,
+      "ms": 0.09296099999755825
+    },
+    {
+      "label": "update/visit",
+      "calls": 16,
+      "ms": 0.07305300000371062
+    },
+    {
+      "label": "task/substance-use",
+      "calls": 8,
+      "ms": 0.07165900000291003
+    },
+    {
+      "label": "update/swim-exit",
+      "calls": 11,
+      "ms": 0.06641800000124931
+    },
+    {
+      "label": "update/urban-graffiti",
+      "calls": 12,
+      "ms": 0.06627799999932904
+    },
+    {
+      "label": "task/swim-exit",
+      "calls": 12,
+      "ms": 0.04609399999753805
+    },
+    {
+      "label": "update/sit",
+      "calls": 7,
+      "ms": 0.044909000002007815
+    },
+    {
+      "label": "step/substance-use",
+      "calls": 8,
+      "ms": 0.03519899999992049
+    },
+    {
+      "label": "update/beach_leisure",
+      "calls": 1,
+      "ms": 0.00572699999975157
+    },
+    {
+      "label": "update/none",
+      "calls": 1,
+      "ms": 0.003351999999722466
+    }
+  ],
+  "parts": [
+    {
+      "label": "task/toilet/queueService",
+      "calls": 13021,
+      "ms": 719.6166410000592
+    },
+    {
+      "label": "step/none/choose",
+      "calls": 4472,
+      "ms": 634.6979059999799
+    },
+    {
+      "label": "step/toilet/allowed",
+      "calls": 14611,
+      "ms": 379.06707000001506
+    },
+    {
+      "label": "step/toilet/queueService",
+      "calls": 13043,
+      "ms": 354.7313789999198
+    },
+    {
+      "label": "step/toilet/residentAccessStatus",
+      "calls": 57794,
+      "ms": 221.78288499996415
+    },
+    {
+      "label": "task/toilet/allowed",
+      "calls": 14157,
+      "ms": 199.6460589999292
+    },
+    {
+      "label": "task/energy/activityRoomReady",
+      "calls": 2817,
+      "ms": 183.12291800002276
+    },
+    {
+      "label": "step/none/allowed",
+      "calls": 5612,
+      "ms": 118.76360299999351
+    },
+    {
+      "label": "task/toilet/residentAccessStatus",
+      "calls": 23106,
+      "ms": 101.61276799998222
+    },
+    {
+      "label": "task/toilet/activityCellAvailable",
+      "calls": 13030,
+      "ms": 49.84121200003756
+    },
+    {
+      "label": "step/toilet/activityCellAvailable",
+      "calls": 13066,
+      "ms": 38.94663699997636
+    },
+    {
+      "label": "task/toilet/use",
+      "calls": 323,
+      "ms": 31.163666000008106
+    },
+    {
+      "label": "update/energy/activityRoomReady",
+      "calls": 219,
+      "ms": 24.492571999996017
+    },
+    {
+      "label": "task/hygiene/activityRoomReady",
+      "calls": 1470,
+      "ms": 16.3768710000013
+    },
+    {
+      "label": "step/none/activityRoomReady",
+      "calls": 180,
+      "ms": 14.072672999989663
+    },
+    {
+      "label": "task/energy/activityCellAvailable",
+      "calls": 2817,
+      "ms": 12.961239000072965
+    },
+    {
+      "label": "update/health/activityRoomReady",
+      "calls": 115,
+      "ms": 11.60000399999717
+    },
+    {
+      "label": "update/hygiene/activityRoomReady",
+      "calls": 325,
+      "ms": 8.829116999991129
+    },
+    {
+      "label": "update/supplies/activityRoomReady",
+      "calls": 66,
+      "ms": 8.185959000002185
+    },
+    {
+      "label": "update/health/findActivityRoom",
+      "calls": 230,
+      "ms": 6.856043999996928
+    },
+    {
+      "label": "update/toilet/queueService",
+      "calls": 70,
+      "ms": 6.856038000007629
+    },
+    {
+      "label": "task/hygiene/activityCellAvailable",
+      "calls": 1286,
+      "ms": 6.179007999993246
+    },
+    {
+      "label": "step/informal-service/activityRoomReady",
+      "calls": 486,
+      "ms": 5.82574699999941
+    },
+    {
+      "label": "update/health/activityCellAvailable",
+      "calls": 738,
+      "ms": 4.9014650000017355
+    },
+    {
+      "label": "update/supplies/queueService",
+      "calls": 66,
+      "ms": 4.467048000000432
+    },
+    {
+      "label": "update/food/activityRoomReady",
+      "calls": 27,
+      "ms": 3.1777820000061183
+    },
+    {
+      "label": "update/supplies/findActivityRoom",
+      "calls": 132,
+      "ms": 2.997933000001467
+    },
+    {
+      "label": "update/toilet/activityRoomReady",
+      "calls": 28,
+      "ms": 2.846170999996957
+    },
+    {
+      "label": "update/hygiene/activityCellAvailable",
+      "calls": 325,
+      "ms": 2.7047489999999925
+    },
+    {
+      "label": "update/supplies/activityCellAvailable",
+      "calls": 413,
+      "ms": 2.6673750000040855
+    },
+    {
+      "label": "step/none/activityCellAvailable",
+      "calls": 338,
+      "ms": 2.3686649999895053
+    },
+    {
+      "label": "step/toilet/activityRoomReady",
+      "calls": 23,
+      "ms": 2.073444999998628
+    },
+    {
+      "label": "task/toilet/activityRoomReady",
+      "calls": 332,
+      "ms": 1.9046419999926911
+    },
+    {
+      "label": "update/food/findActivityRoom",
+      "calls": 54,
+      "ms": 1.648117999997794
+    },
+    {
+      "label": "task/social/activityRoomReady",
+      "calls": 17,
+      "ms": 1.6202470000021094
+    },
+    {
+      "label": "update/energy/activityCellAvailable",
+      "calls": 219,
+      "ms": 1.4963460000062696
+    },
+    {
+      "label": "update/food/queueService",
+      "calls": 27,
+      "ms": 1.4495580000025257
+    },
+    {
+      "label": "update/food/activityCellAvailable",
+      "calls": 215,
+      "ms": 1.3448650000004818
+    },
+    {
+      "label": "task/food/activityRoomReady",
+      "calls": 10,
+      "ms": 1.3319439999972928
+    },
+    {
+      "label": "task/health/activityRoomReady",
+      "calls": 10,
+      "ms": 1.2640559999963443
+    },
+    {
+      "label": "step/social/activityRoomReady",
+      "calls": 8,
+      "ms": 1.236051000000316
+    },
+    {
+      "label": "task/social/findActivityRoom",
+      "calls": 34,
+      "ms": 1.1580389999994622
+    },
+    {
+      "label": "update/toilet/allowed",
+      "calls": 70,
+      "ms": 0.9413919999969949
+    },
+    {
+      "label": "task/food/findActivityRoom",
+      "calls": 20,
+      "ms": 0.8399789999994027
+    },
+    {
+      "label": "task/social/activityCellAvailable",
+      "calls": 110,
+      "ms": 0.8376780000003237
+    },
+    {
+      "label": "update/leisure/activityRoomReady",
+      "calls": 8,
+      "ms": 0.7741189999997005
+    },
+    {
+      "label": "task/leisure/activityRoomReady",
+      "calls": 12,
+      "ms": 0.7706970000035653
+    },
+    {
+      "label": "update/toilet/activityCellAvailable",
+      "calls": 98,
+      "ms": 0.7311719999906927
+    },
+    {
+      "label": "step/social/findActivityRoom",
+      "calls": 16,
+      "ms": 0.7249509999996917
+    },
+    {
+      "label": "step/hygiene/activityRoomReady",
+      "calls": 176,
+      "ms": 0.7109849999906146
+    },
+    {
+      "label": "update/informal-service/activityRoomReady",
+      "calls": 4,
+      "ms": 0.6894040000006498
+    },
+    {
+      "label": "update/social/activityRoomReady",
+      "calls": 6,
+      "ms": 0.6694289999986722
+    },
+    {
+      "label": "task/supplies/activityRoomReady",
+      "calls": 6,
+      "ms": 0.6551799999997456
+    },
+    {
+      "label": "task/food/activityCellAvailable",
+      "calls": 78,
+      "ms": 0.6412809999969795
+    },
+    {
+      "label": "task/outdoor_leisure/activityRoomReady",
+      "calls": 63,
+      "ms": 0.631785999996282
+    },
+    {
+      "label": "task/leisure/findActivityRoom",
+      "calls": 24,
+      "ms": 0.6062919999967562
+    },
+    {
+      "label": "task/food/queueService",
+      "calls": 10,
+      "ms": 0.5509799999999814
+    },
+    {
+      "label": "task/health/findActivityRoom",
+      "calls": 20,
+      "ms": 0.4964980000004289
+    },
+    {
+      "label": "step/informal-service/activityCellAvailable",
+      "calls": 99,
+      "ms": 0.46207200000117155
+    },
+    {
+      "label": "step/social/activityCellAvailable",
+      "calls": 49,
+      "ms": 0.46123099999749684
+    },
+    {
+      "label": "task/leisure/activityCellAvailable",
+      "calls": 64,
+      "ms": 0.45892300000014075
+    },
+    {
+      "label": "task/supplies/findActivityRoom",
+      "calls": 12,
+      "ms": 0.4488699999974415
+    },
+    {
+      "label": "update/water/activityRoomReady",
+      "calls": 7,
+      "ms": 0.43441299999994953
+    },
+    {
+      "label": "update/leisure/findActivityRoom",
+      "calls": 16,
+      "ms": 0.40144900000086636
+    },
+    {
+      "label": "task/supplies/activityCellAvailable",
+      "calls": 52,
+      "ms": 0.3786759999993592
+    },
+    {
+      "label": "update/outdoor_leisure/activityRoomReady",
+      "calls": 2,
+      "ms": 0.37372099999902275
+    },
+    {
+      "label": "task/health/activityCellAvailable",
+      "calls": 49,
+      "ms": 0.3669449999970311
+    },
+    {
+      "label": "step/outdoor_leisure/activityRoomReady",
+      "calls": 58,
+      "ms": 0.32022399999550544
+    },
+    {
+      "label": "update/toilet/residentAccessStatus",
+      "calls": 73,
+      "ms": 0.32002099999954225
+    },
+    {
+      "label": "update/social/findActivityRoom",
+      "calls": 12,
+      "ms": 0.30793199999970966
+    },
+    {
+      "label": "update/leisure/activityCellAvailable",
+      "calls": 51,
+      "ms": 0.2651220000007015
+    },
+    {
+      "label": "task/supplies/queueService",
+      "calls": 6,
+      "ms": 0.25485000000117
+    },
+    {
+      "label": "update/social/activityCellAvailable",
+      "calls": 34,
+      "ms": 0.21769299999687064
+    },
+    {
+      "label": "step/leisure/activityRoomReady",
+      "calls": 2,
+      "ms": 0.17858300000079907
+    },
+    {
+      "label": "step/energy/activityRoomReady",
+      "calls": 8,
+      "ms": 0.15644399999928282
+    },
+    {
+      "label": "step/leisure/findActivityRoom",
+      "calls": 4,
+      "ms": 0.09679900000082853
+    },
+    {
+      "label": "step/leisure/activityCellAvailable",
+      "calls": 11,
+      "ms": 0.06837800000175775
+    },
+    {
+      "label": "task/water/activityRoomReady",
+      "calls": 2,
+      "ms": 0.06634899999880872
+    },
+    {
+      "label": "update/water/activityCellAvailable",
+      "calls": 14,
+      "ms": 0.06620700000075885
+    },
+    {
+      "label": "step/energy/activityCellAvailable",
+      "calls": 8,
+      "ms": 0.04085599999962142
+    },
+    {
+      "label": "update/informal-service/activityCellAvailable",
+      "calls": 4,
+      "ms": 0.022488999999950465
+    },
+    {
+      "label": "task/outdoor_leisure/activityCellAvailable",
+      "calls": 4,
+      "ms": 0.01613299999917217
+    },
+    {
+      "label": "task/water/activityCellAvailable",
+      "calls": 4,
+      "ms": 0.01096499999948719
+    },
+    {
+      "label": "update/outdoor_leisure/activityCellAvailable",
+      "calls": 2,
+      "ms": 0.009497999999439344
+    },
+    {
+      "label": "step/outdoor_leisure/activityCellAvailable",
+      "calls": 1,
+      "ms": 0.0028630000006160117
+    }
+  ],
+  "walk": {
+    "all": {
+      "keys": 8574,
+      "calls": 20294,
+      "ms": 272.548260999803,
+      "repeatMs": 148.08881399989377
+    },
+    "fallback": {
+      "keys": 87,
+      "calls": 487,
+      "ms": 16.58499400001392,
+      "repeatMs": 13.163679000009324
+    },
+    "failed": {
+      "keys": 26,
+      "calls": 209,
+      "ms": 1.4334069999977146,
+      "repeatMs": 1.1960899999949106
+    },
+    "top": [
+      {
+        "key": "4:201>514:82.65,58.3,3.6:2",
+        "calls": 60,
+        "ms": 1.826484000003802,
+        "repeatMs": 1.7947760000038215,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>250:66.5,68.5,0:0",
+        "calls": 24,
+        "ms": 1.1349869999985458,
+        "repeatMs": 1.0973429999985456,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>205:67.5,67.27,0:0",
+        "calls": 17,
+        "ms": 1.0212210000017876,
+        "repeatMs": 0.9597600000015518,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:13>250:66.5,68.5,0:0",
+        "calls": 25,
+        "ms": 1.1293329999930393,
+        "repeatMs": 0.9322409999931551,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:9>250:66.5,68.5,0:0",
+        "calls": 23,
+        "ms": 0.9794530000035593,
+        "repeatMs": 0.9178530000035607,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>141:67.5,66.27,0:0",
+        "calls": 19,
+        "ms": 0.8896400000039648,
+        "repeatMs": 0.8443130000041492,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:77>250:66.5,68.5,0:0",
+        "calls": 18,
+        "ms": 0.7498199999936332,
+        "repeatMs": 0.7136419999933423,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>261:65.5,64.27,1.8:1",
+        "calls": 15,
+        "ms": 0.7405280000016319,
+        "repeatMs": 0.6924080000017057,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "1:974>1081:63.3,77.46,1.8:1",
+        "calls": 16,
+        "ms": 0.6426080000010188,
+        "repeatMs": 0.5826840000008815,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "1:950>1085:64.25,77.46,1.8:1",
+        "calls": 19,
+        "ms": 0.5606890000012754,
+        "repeatMs": 0.5115200000009281,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "3:269>250:66.5,68.5,0:0",
+        "calls": 11,
+        "ms": 0.49992400000064663,
+        "repeatMs": 0.4611620000005132,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "4:247>514:82.65,58.3,3.6:2",
+        "calls": 60,
+        "ms": 0.42400699999870994,
+        "repeatMs": 0.41772099999843704,
+        "fallback": false,
+        "nullResult": true
+      },
+      {
+        "key": "4:232>514:82.65,58.3,3.6:2",
+        "calls": 60,
+        "ms": 0.4151999999967302,
+        "repeatMs": 0.40660999999681735,
+        "fallback": false,
+        "nullResult": true
+      },
+      {
+        "key": "1:1389>336:62.5,75.5,0:0",
+        "calls": 13,
+        "ms": 0.45354999999744905,
+        "repeatMs": 0.38964499999747204,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "1:878>793:63.3,74.46,1.8:1",
+        "calls": 14,
+        "ms": 0.4306399999995847,
+        "repeatMs": 0.3811229999992065,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "1:2054>1945:63.3,74.46,5.4:3",
+        "calls": 15,
+        "ms": 0.3951650000017253,
+        "repeatMs": 0.3508160000019416,
+        "fallback": false,
+        "nullResult": false
+      },
+      {
+        "key": "3:201>265:66.5,64.27,1.8:1",
+        "calls": 9,
+        "ms": 0.3802170000026308,
+        "repeatMs": 0.3356580000026952,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "4:232>250:84.5,62.5,0:0",
+        "calls": 60,
+        "ms": 0.41261999999733234,
+        "repeatMs": 0.3319539999970402,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "3:202>250:66.5,68.5,0:0",
+        "calls": 10,
+        "ms": 0.36065900000085094,
+        "repeatMs": 0.3302780000012717,
+        "fallback": true,
+        "nullResult": false
+      },
+      {
+        "key": "1:1502>1469:64.25,75.46,3.6:2",
+        "calls": 23,
+        "ms": 0.3401240000039252,
+        "repeatMs": 0.3244100000038088,
+        "fallback": false,
+        "nullResult": false
+      }
+    ]
+  }
+}

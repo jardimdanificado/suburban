@@ -1,0 +1,18 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {CityStateGraph,bindCityState} from '../../../../js/city_state.js';
+const packet=JSON.parse(readFileSync('/tmp/suburban-developed-512/developed-state.json'));
+for(const node of packet.nodes)if(node.kind==='Uint8Array'&&!Array.isArray(node.data))node.data=Object.values(node.data);
+const state=new CityStateGraph().apply(packet),city=state.city;bindCityState(city);
+city.createEntity=data=>{const entity={id:state.nextId++,destroyed:false,...data};state.entities.push(entity);return entity;};
+city.fastForward=false;city.fastForward2=false;city.profileDiagnostics=false;
+let random=1337;Math.random=()=>((random=(Math.imul(random,1664525)+1013904223)>>>0)/4294967296);
+const initial={minute:city.minute,people:city.citizens.length,deposits:city.bank.deposits.size,loans:city.bank.loans.length,loanStatuses:Object.fromEntries([...new Set(city.bank.loans.map(l=>l.status))].map(status=>[status,city.bank.loans.filter(l=>l.status===status).length]))};
+const savings=city.bank.savings,finance=city.bank.householdFinance;
+let savingsCalls=0,savingsMs=0,financeCalls=0,financeMs=0;
+city.bank.savings=function(...args){savingsCalls++;const at=performance.now();try{return savings.apply(this,args);}finally{savingsMs+=performance.now()-at;}};
+city.bank.householdFinance=function(...args){financeCalls++;const at=performance.now();try{return finance.apply(this,args);}finally{financeMs+=performance.now()-at;}};
+const cpu=process.threadCpuUsage(),at=performance.now();
+for(let i=0;i<180;i++)city.update(.25);
+const used=process.threadCpuUsage(cpu);
+const result={node:process.version,initial,minutes:180,finalMinute:city.minute,wallMs:performance.now()-at,threadCpuMs:(used.user+used.system)/1000,savingsCalls,savingsMs,financeCalls,financeMs,deposits:city.bank.deposits.size,scope:'Real developed city, .25s updates at 1x. Diagnostic wrappers only: nested wall timings locate work and are not savings estimates. No profiler, renderer or state transport.'};
+writeFileSync(new URL('./savings-profile.json',import.meta.url),JSON.stringify(result,null,2));console.log(JSON.stringify(result));

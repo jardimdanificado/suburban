@@ -668,6 +668,9 @@ export class CityEconomy {
   investInOfficeBusiness({types=null}={}) {
     const search=prepareOfficeSearch(this.city);if(!search.towers.length)return false;
     const available=search.vacant>search.reserved;
+    // With no leasable floor, only reusing an inactive private building can
+    // open a firm. Avoid ranking every resident for each impossible demand.
+    if(!available&&!this.city.buildings.some(b=>!b.active&&!b.municipal&&!b.entity.destroyed&&!b.officeTenantOf&&b.constructionKind==='building'))return false;
     const missingFood=type=>['market','greengrocer'].includes(type)&&!this.businesses.some(b=>b.type===type);
     for(const demand of this.demands.filter(d=>(!types||types.includes(d.type))&&PRIVATE_TYPES.has(d.type)&&OFFICE_BUSINESSES.has(d.type)&&d.score>=30).sort((a,b)=>Number(missingFood(b.type))-Number(missingFood(a.type))||b.score-a.score)){
       if(!available&&OFFICE_ONLY_TYPES.has(demand.type))continue;

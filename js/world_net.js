@@ -252,6 +252,7 @@ export class WorldNetCoordinator {
 
   citySummary(message) {
     let city = this.cities.get(message.cityId);
+    const alreadyOnline = city?.online === true;
     if (!city) city = { id: message.cityId, city: null, world: null, online: true, metadata: { name: message.name }, summary: null, port: null, goods: {}, minute: 0 };
     this.cities.set(message.cityId, city);
     city.online = true;
@@ -260,7 +261,12 @@ export class WorldNetCoordinator {
     city.port = message.port || city.port;
     city.goods = message.goods || city.goods;
     if (Number.isFinite(message.minute)) city.minute = message.minute;
-    this.recompute();
+    // Population, prices, names and port coordinates do not change the route
+    // topology or its active cargo. Keep those graphs until membership changes;
+    // refreshing every route/vessel for every city's five-second summary is
+    // quadratic in the connected population. Only this port needs a new view.
+    if (!alreadyOnline) this.recompute();
+    else if (city.port) this.ports.set(`${city.id}:port`, { id: `${city.id}:port`, cityId: city.id, x: city.port.x, y: city.port.y, berth: city.port.berth, dockedVesselId: null });
   }
 
   recompute() {
