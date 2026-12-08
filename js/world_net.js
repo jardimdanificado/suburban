@@ -1,4 +1,3 @@
-import { GOODS } from './city_economy.js?v=regional-supply-5';
 import { INDUSTRIES } from './city_industries.js';
 
 const ROUTE_TRAVEL_MINUTES = 60;
@@ -345,7 +344,10 @@ export class WorldNetCoordinator {
     const byGood = new Map(), depot = city.economy.importDepot;
     for (const seller of [...city.buildings, ...(depot ? [depot] : [])]) {
       if (!seller.active || seller.entity.destroyed) continue;
-      const outputs = seller.type === 'farm' ? [seller.crop] : seller.type === 'bakery' ? ['pao'] : seller.type === 'mill' ? ['oleo'] : Object.keys(INDUSTRIES[seller.type]?.outputs || {});
+      const outputs = seller.type === 'farm' ? [seller.crop] : seller.type === 'bakery' ? ['pao'] : seller.type === 'mill' ? ['oleo'] : Object.keys({ ...INDUSTRIES[seller.type]?.outputs, ...seller.resourceOutputs });
+      for (const [good, stock] of Object.entries(seller.inventory || {})) {
+        if (stock > 0 && city.resources?.definitions?.[good]?.resource) outputs.push(good);
+      }
       const stocked = seller.type === 'import_depot'
         ? Object.keys(seller.inventory || {}).filter(good => (seller.inventory[good] || 0) > (Object.values(seller.claims || {}).reduce((n, claim) => n + (claim?.[good] || 0), 0)))
         : ['market', 'greengrocer', 'restaurant'].includes(seller.type) ? Object.keys(seller.inventory || {}).filter(good => (seller.inventory[good] || 0) > 0 && city.economy.accepts(seller, good)) : [];
@@ -353,8 +355,9 @@ export class WorldNetCoordinator {
         const stock = seller.inventory?.[good] || 0;
         const claims = seller.type === 'import_depot' ? Object.values(seller.claims || {}).reduce((n, claim) => n + (claim?.[good] || 0), 0) : 0;
         const surplus = stock - Math.min(6, Math.floor(stock * .25)) - claims - (reserved.get(good) || 0);
-        if (surplus < 1 || !GOODS[good]) continue;
-        const unitPrice = Math.max(1, Math.ceil(GOODS[good].price * .9 - ROUTE_FREIGHT_PER_UNIT));
+        const definition = city.economy.goods?.[good];
+        if (surplus < 1 || !definition) continue;
+        const unitPrice = Math.max(1, Math.ceil(definition.price * .9 - ROUTE_FREIGHT_PER_UNIT));
         const existing = byGood.get(good);
         if (existing) existing.quantity += surplus;
         else byGood.set(good, { good, quantity: surplus, unitPrice });
@@ -370,16 +373,22 @@ export class WorldNetCoordinator {
     const demand = [];
     for (const buyer of city.buildings) {
       if (!buyer.active || buyer.entity.destroyed) continue;
-      const recipe = city.vehicles?.recipeFor?.(buyer)?.inputs || INDUSTRIES[buyer.type]?.inputs || {};
+      const recipe = city.economy.recipeInputs?.(buyer) || city.vehicles?.recipeFor?.(buyer)?.inputs || INDUSTRIES[buyer.type]?.inputs || {};
       const wanted = new Map(Object.entries(recipe).map(([good, quantity]) => [good, quantity * 6]));
+      for (const order of city.extraction?.orders || []) {
+        if (order.buildingId === buyer.id && !['completed', 'cancelled'].includes(order.status)) {
+          wanted.set(order.good, Math.max(wanted.get(order.good) || 0, order.quantity - (order.delivered || 0)));
+        }
+      }
       if (['market', 'greengrocer', 'restaurant'].includes(buyer.type)) {
         for (const good of city.economy.retailAssortment?.(buyer) || []) wanted.set(good, 12);
       }
       for (const [good, target] of wanted) {
-        if (!GOODS[good]) continue;
+        const definition = city.economy.goods?.[good];
+        if (!definition) continue;
         const need = Math.max(0, target - (buyer.inventory?.[good] || 0) - (buyer.incoming?.[good] || 0) - (buyer.worldIncoming?.[good] || 0) - (buyer.importIncoming?.[good] || 0));
         if (need < 1) continue;
-        const account = city.accounts.get(buyer.accountId), landed = Math.max(1, (GOODS[good].price || 1) + ROUTE_FREIGHT_PER_UNIT);
+        const account = city.accounts.get(buyer.accountId), landed = Math.max(1, (definition.price || 1) + ROUTE_FREIGHT_PER_UNIT);
         const reserve = Math.max(city.currency.price(500), buyer.workers.length * (buyer.wage || 0) * 12);
         const affordable = Number.isFinite(account?.balance) ? Math.floor(Math.max(0, (account.balance - reserve)) / landed) : ROUTE_CAPACITY;
         const quantity = Math.min(need, affordable, ROUTE_CAPACITY);

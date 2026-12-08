@@ -85,7 +85,7 @@ export class UIPage {
       // Reserve bold text width for every state so selecting a tab never changes
       // its width or pushes the following labels into a different row.
       const measured=this.ui.textWidth?this.ui.textWidth(item.label,1,true):widthOf(this.ui,item.label);
-      const w=Math.min(this.w,Math.max(52,Math.ceil(measured)+20));
+      const w=Math.min(this.w,Math.max(52,Math.ceil(measured)+20+(item.icon?20:0)));
       if(used&&used+gap+w>this.w){rows.push([]);used=0;}
       const x=this.x+used+(used?gap:0);rows.at(-1).push({item,x,w});used=x-this.x+w;
     }
@@ -95,7 +95,7 @@ export class UIPage {
         ctx.fillStyle=T.shadow;ctx.fillRect(this.x,this.y+tabHeight-1,this.w,1);
         for(const {item,x,w}of row){
           const selected=!!(item.current??item.selected);
-          if(this.ui.tab)this.ui.tab(x,this.y,w,tabHeight,item.label,item.click,{selected});
+          if(this.ui.tab)this.ui.tab(x,this.y,w,tabHeight,item.label,item.click,{selected,icon:item.icon});
           else this.ui.button(x,this.y,w,tabHeight,fit(this.ui,item.label,w-16),item.click,{selected});
         }
       }

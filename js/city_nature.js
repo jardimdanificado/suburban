@@ -48,7 +48,9 @@ export class CityNature {
     let species=plant.species??plant.entity?.properties?.species;
     if(!PLANT_SPECIES[species]){
       const savedName=plant.entity?.properties?.name;
-      species=Object.keys(PLANT_SPECIES).find(key=>PLANT_SPECIES[key].label===savedName)||'tropical_almond';
+      const recovered=Object.keys(PLANT_SPECIES).find(key=>PLANT_SPECIES[key].label===savedName);
+      if(!recovered){plant.speciesVerified=false;plant.unresolvedSpecies=plant.species??null;}
+      species=recovered||'tropical_almond';
       plant.species=species;
       const props=plant.entity?.properties;
       if(props){props.species=species;props.tree=PLANT_SPECIES[species].tree??(PLANT_SPECIES[species].wood>0);props.name=PLANT_SPECIES[species].label;props.render??={};props.render.color=PLANT_SPECIES[species].color;props.render.skin??='feature_tree_full.png';}
@@ -153,7 +155,7 @@ export class CityNature {
     if(job&&job.buildingId!==b.id)return false;
     if(!job){
       if(inventoryFree(b)<4||b.inventory.madeira>=48||city.minute<(b.forestryBlockedUntil||0))return false;
-      const claimed=new Set(city.citizens.filter(v=>v.forestryJob).map(v=>v.forestryJob.treeId));
+      const claimed=new Set(city.citizens.flatMap(v=>[v.forestryJob?.treeId,v.resourceJob?.kind==='plant'?v.resourceJob.sourceId:null]).filter(id=>id!=null));
       const tree=[...this.plants.values()].filter(p=>p.stage==='mature'&&this.normalizePlantSpecies(p)?.wood&&(!p.buildingId||p.buildingId===b.id)&&!claimed.has(p.id)&&Math.hypot(p.x-b.door.x,p.y-b.door.y)<=14&&this.validExisting(p)).sort((a,d)=>Math.hypot(a.x-c.entity.x,a.y-c.entity.y)-Math.hypot(d.x-c.entity.x,d.y-c.entity.y))[0];
       if(b.seedStock<1&&!(c.forestrySeeds>0))return false;
       if(tree&&!tree.buildingId&&city.justice?.policies.penalCode.unlicensedTreeFelling?.criminal&&!this.fellingLicense(b)&&!city.substances?.dealer(c)){this.requestFellingLicense(b);c.action='Aguardando licença municipal de corte';return false;}
@@ -277,12 +279,12 @@ export class CityNature {
       permit.status=paid?'approved':'rejected';permit.expiresAt=this.city.minute+7*1440;permit.decidedAt=this.city.minute;this.city.log(`Licença florestal #${permit.id}: ${paid?'aprovada por sete dias, até oito árvores':'recusada por falta de recursos ou titular inválido'}.`,'government',[],{kind:'felling-license-decided',permitId:permit.id});
     }
   }
-  harvest(b,tree,worker){
+  harvest(b,tree,worker,{good='madeira'}={}){
     if(!worker||!tree||!this.plants.has(tree.id)||tree.stage!=='mature'||Math.hypot(worker.entity.x-tree.x-.5,worker.entity.y-tree.y-.5)>1.6)return false;
     if(!(this.normalizePlantSpecies(tree)?.wood>0))return false;
     const license=this.fellingLicense(b)||this.fellingLicense(worker);
     if(!tree.buildingId&&this.city.justice?.policies.penalCode.unlicensedTreeFelling?.criminal){if(license)license.remaining--;else this.city.justice.crimeRecord('unlicensedTreeFelling',worker.id,null,{position:{x:tree.x,y:tree.y},plantId:tree.id,species:tree.species,physicalEvidence:true,buildingId:b?.id??null});}
     const event=this.remove(tree,`cortada por ${worker.entity.properties.name}`,{citizenIds:[worker.id],buildingId:b?.id??null,quantity:PLANT_SPECIES[tree.species].wood});
-    this.harvested++;this.city.economy.produced.madeira+=PLANT_SPECIES[tree.species].wood;return event;
+    this.harvested++;this.city.economy.produced[good]=(this.city.economy.produced[good]||0)+PLANT_SPECIES[tree.species].wood;return event;
   }
 }

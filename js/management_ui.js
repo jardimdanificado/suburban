@@ -1,4 +1,5 @@
 import { LegacyCanvasUI } from './legacy_ui.js';
+import {tycoonIcon} from './tycoon_icons.js';
 
 export const MANAGEMENT_THEME = {
   ink:'#242014',muted:'#534d3c',paper:'#d6ceb6',face:'#b1a58b',light:'#eee4c8',shadow:'#7b705a',border:'#4c4435',
@@ -47,7 +48,7 @@ export class ManagementCanvasUI extends LegacyCanvasUI {
     this.text(this.fitText(text,w-48),x+44,y+Math.floor((h-14)/2),T.ink);
     this.regions.push({x,y,w,h,label,role:'switch',checked:!!checked,onClick:()=>onChange(!checked)});
   }
-  tab(x,y,w,h,label,onClick,{selected=false}={}){
+  tab(x,y,w,h,label,onClick,{selected=false,icon=null}={}){
     const ctx=this.ctx,hover=this.pointer&&this.pointer.x>=x&&this.pointer.x<x+w&&this.pointer.y>=y&&this.pointer.y<y+h;
     // Selected tabs sit in front of the strip, instead of looking pressed in.
     const top=selected?y:y+2,height=h-(selected?0:2);
@@ -55,10 +56,12 @@ export class ManagementCanvasUI extends LegacyCanvasUI {
     if(selected){ctx.fillStyle=T.paper;ctx.fillRect(x+1,y+h-2,w-2,2);ctx.fillStyle=T.header;ctx.fillRect(x+2,y+2,w-4,2);}
     ctx.save();ctx.beginPath();ctx.rect(x+5,top+3,Math.max(0,w-10),Math.max(0,height-5));ctx.clip();
     ctx.font=this.font(1,selected);ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle=T.ink;
+    const iconWidth=icon?20:0;
     let title=readableLabel(label);
     const measure=text=>ctx.measureText(text)?.width??text.length*7;
-    if(measure(title)>w-16){let low=0,high=title.length;while(low<high){const middle=Math.ceil((low+high)/2);if(measure(title.slice(0,middle)+'…')<=w-16)low=middle;else high=middle-1;}title=low?title.slice(0,low)+'…':'';}
-    ctx.fillText(title,x+w/2,top+height/2+.5);ctx.restore();
+    if(measure(title)>w-16-iconWidth){let low=0,high=title.length;while(low<high){const middle=Math.ceil((low+high)/2);if(measure(title.slice(0,middle)+'…')<=w-16-iconWidth)low=middle;else high=middle-1;}title=low?title.slice(0,low)+'…':'';}
+    if(icon)tycoonIcon(ctx,icon,x+7,top+Math.floor((height-16)/2),1);
+    ctx.fillText(title,x+(w+iconWidth)/2,top+height/2+.5);ctx.restore();
     this.regions.push({x,y:top,w,h:height,label,onClick});
   }
   clickAt(x,y,options){const region=this.hitTest(x,y,options);if(region)region.onClick?.({x,y});return !!region;}

@@ -2,6 +2,8 @@ import {CITY_NEED_FIELDS} from './citizen_motion.js';
 import {bindEntityRegistry,resetEntityRegistry} from './city_entity_registry.js';
 export {CITY_NEED_FIELDS};
 import {CitySubstances} from './city_substances.js?v=economic-flow-7';
+import {CityResourceCatalog} from './city_resource_catalog.js';
+import {CityResourceExtraction} from './city_resource_extraction.js';
 import {ensureExternalAccount} from './city_currency.js';
 import {ensureJusticeSkills} from './city_justice_skills.js';
 import {bindCompanyUniformCity} from './city_company_uniforms.js';
@@ -51,7 +53,7 @@ import { CitySociety,ensureAgeClock } from './city_society.js?v=ff2-speed-1';
 import { CityServiceInvestment } from './city_service_investment.js?v=service-demand-shared-waste-1';
 import { World, WorldClock } from './world.js?v=terrain-generation-reset-1';
 
-const prototypes = new Map([CityEducation,CitySubstances,CityFurniture,CitySupplies,CityWater,CityPaint,CityFiscal,CityInterventions,CityVehicles,CityOfficialJournal,CityCampaignMaterials,CityCouncilChamber,CityResearch,CityGovernmentAgenda,CityVoting,CityPoliticalStanding,CityPartyOrganization,CityPublications,CityGovernment, CityCouncil, CityCampaigns, CityMandates, CityRelationships, CityNature, CityFauna, CityPolitics, CityReputation, CitySimulation, CityHistory, CityWelfare, CityBank, CityLighting,
+const prototypes = new Map([CityResourceCatalog,CityResourceExtraction,CityEducation,CitySubstances,CityFurniture,CitySupplies,CityWater,CityPaint,CityFiscal,CityInterventions,CityVehicles,CityOfficialJournal,CityCampaignMaterials,CityCouncilChamber,CityResearch,CityGovernmentAgenda,CityVoting,CityPoliticalStanding,CityPartyOrganization,CityPublications,CityGovernment, CityCouncil, CityCampaigns, CityMandates, CityRelationships, CityNature, CityFauna, CityPolitics, CityReputation, CitySimulation, CityHistory, CityWelfare, CityBank, CityLighting,
   CityCurrency, CityHousing, CitySanitation, CityLife, CityWorkMeals, CityDevelopment,
   CityLogistics, CityGigs, CityEconomy, CitySociety, CityServiceInvestment, CityJustice, World, WorldClock]
   .map(type => [type.name, type.prototype]));
@@ -401,6 +403,8 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.furniture??=new CityFurniture(city);
   city.supplies??=new CitySupplies(city);city.water??=new CityWater(city);
   city.substances??=new CitySubstances(city);city.substances.city=city;city.substances.ensureState();
+  city.resources??=new CityResourceCatalog(city);if(Object.getPrototypeOf(city.resources)!==CityResourceCatalog.prototype)Object.setPrototypeOf(city.resources,CityResourceCatalog.prototype);city.resources.city=city;city.resources.ensureState();
+  city.extraction??=new CityResourceExtraction(city);if(Object.getPrototypeOf(city.extraction)!==CityResourceExtraction.prototype)Object.setPrototypeOf(city.extraction,CityResourceExtraction.prototype);city.extraction.city=city;city.extraction.ensureState();
   city.paint??=new CityPaint(city);
   city.fiscal??=new CityFiscal(city);
   if(city.substanceSchemaVersion!==6||city.goodsCatalogSchemaVersion!==3||city.developmentCatalogVersion!==1){city.economy.crops=CROPS;city.buildingTypes=BUILDING_TYPES;for(const [good,spec]of Object.entries(GOODS)){city.economy.goods[good]??={...spec};city.economy.goods[good].label??=spec.label;city.economy.goods[good].price??=spec.price;for(const key of ['initialStock','produced','consumed','lost'])city.economy[key][good]??=0;for(const b of [...city.buildings,...city.citizens,city.worldPort,city.economy.importDepot].filter(holder=>holder?.inventory)){b.inventory[good]??=0;b.incoming??={};}}city.substanceSchemaVersion=6;city.goodsCatalogSchemaVersion=3;city.developmentCatalogVersion=1;}

@@ -30,7 +30,7 @@ export function needsMinuteAttention(city,c){
     c.worldMigrationPending||c.serviceQueue||
     c.custody||c.custodyEscort||c.custodyWaterDelivery||c.funeralBodyId||c.graffitiMission||
     c.policePatrol||c.policeResponse||c.policeInvestigation||c.policeOversight||c.policeAudit||
-    c.policeRestitution||c.policeArrestEscort||c.combatFlee||c.forestryJob||c.mechanicJob||
+    c.policeRestitution||c.policeArrestEscort||c.combatFlee||c.forestryJob||c.resourceJob||c.mechanicJob||
     c.paintWorkId||c.workProjectId||c.substanceState?.effects?.length||c.combatInjuries?.length||
     c.career?.pendingInterview||c.unconsciousUntil>city.minute||c.surrenderedUntil>city.minute||
     city.childrenOf(c.id).length;

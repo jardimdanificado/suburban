@@ -1,5 +1,6 @@
-import {rentFarmFloor,rentAvailableFarmFloor} from './city_farm_towers.js';
+import {rentFarmFloor,rentAvailableFarmFloor,investFarmTowerExpansion,farmTowerCanExpand} from './city_farm_towers.js';
 import {fundDevelopmentStartup} from './city_development_incentives.js';
+import {DEVELOPMENT_RULES} from './city_development.js?v=road-network-cache-1';
 import {businessStartupCapital as startupCash} from './city_business_startup.js';
 import {urbanBusinessFloors} from './city_urbanism.js';
 import {automaticBuildingSize} from './city_building_geometry.js';
@@ -17,7 +18,7 @@ import {justiceServiceSpec} from './city_justice_services.js';
 import {barberOffer,advanceBarberVisit} from './city_barber.js';
 import {JUSTICE_SKILLS,ensureJusticeSkills} from './city_justice_skills.js';
 import {businessFloors,businessJobCapacity} from './city_business_heights.js';
-import {rentOffice,rentAvailableOffice,rentAvailableIndustry,officeStartupCost,prepareOfficeSearch,officeSpaceDemand,industrialSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,createMunicipalOffice} from './city_offices.js?v=office-demand-rollout-1';
+import {rentOffice,rentAvailableOffice,rentAvailableIndustry,officeStartupCost,prepareOfficeSearch,officeSpaceDemand,industrialSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,createMunicipalOffice,AGRICULTURAL_BUSINESSES} from './city_offices.js?v=office-demand-rollout-1';
 import {taxCategory,taxRate} from './city_sales_tax.js';
 import {equityShares,offerShares,buyShares,cancelShareOffer,tradeSharesHourly,distributeShareDividends,distributeWorkerProfitShare} from './city_equity.js?v=daily-mayor-privatization-2';
 import {TILE_FLOOR,TILE_SAND,TILE_HILL} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
@@ -328,7 +329,9 @@ export class CityEconomy {
       const area=Math.max(1,plannedFarmArea(p.width||10,p.depth||10,p.floors||1,p.kind)),staff=Math.ceil(area/18)+(p.accountId==='treasury'?0:1),labor=Math.ceil(area*ECONOMY_RULES.farmLabor/12),cycle=Math.max(CROPS[p.crop].grow,labor/staff),capacity=Math.floor(area*540/(cycle+CROPS[p.crop].grow));
       pendingFarmCapacityByCrop.set(p.crop,(pendingFarmCapacityByCrop.get(p.crop)||0)+capacity);
     }
-    for (const b of businesses) b.inputDemand = b.type==='kitchen'?Object.fromEntries([...new Set(KITCHEN_RECIPES.flatMap(r=>Object.keys(r.inputs)))].map(g=>[g,Math.max(0,18-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])):b.type==='mill'?{girassol:Math.max(0,36-b.inventory.girassol-(b.incoming.girassol||0)-(b.worldIncoming?.girassol||0)-(b.importIncoming?.girassol||0))}:INDUSTRIES[b.type] ? Object.fromEntries(Object.entries(this.city.vehicles.recipeFor(b)?.inputs||(b.type==='paper_mill'?paperMillInputs(this.city,b):INDUSTRIES[b.type].inputs)).map(([g,n])=>[g,Math.max(0,(b.type==='boat_shop'?1:b.type==='cycle_assembler'?n*Math.max(6,b.vehicleBatchSize||3):b.type==='publisher'&&g==='papel'?Math.max(12,(b.bookPages||5)*3):n*6)-b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : b.type === 'bakery' ? { trigo: Math.max(0, 24 - b.inventory.trigo-(b.incoming?.trigo||0)-(b.worldIncoming?.trigo||0)-(b.importIncoming?.trigo||0)) } : b.type==='restaurant' ? Object.fromEntries(restaurantGoods.map(g=>[g,Math.max(0,6-b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : ['market','greengrocer'].includes(b.type) ? Object.fromEntries(this.retailAssortment(b).map(g=>[g,Math.max(0,12-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : !retailTypes.has(b.type) ? {} : Object.fromEntries(edible.filter(g => this.accepts(b, g)).map(g => [g, Math.max(0, 12 - b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
+    for (const b of businesses) b.inputDemand = b.type==='kitchen'?Object.fromEntries([...new Set(KITCHEN_RECIPES.flatMap(r=>Object.keys(r.inputs)))].map(g=>[g,Math.max(0,18-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])):b.type==='mill'?{girassol:Math.max(0,36-b.inventory.girassol-(b.incoming.girassol||0)-(b.worldIncoming?.girassol||0)-(b.importIncoming?.girassol||0))}:INDUSTRIES[b.type] ? Object.fromEntries(Object.entries(this.recipeInputs(b)).map(([g,n])=>[g,Math.max(0,(b.type==='boat_shop'?1:b.type==='cycle_assembler'?n*Math.max(6,b.vehicleBatchSize||3):b.type==='publisher'&&g==='papel'?Math.max(12,(b.bookPages||5)*3):n*6)-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : b.type === 'bakery' ? { trigo: Math.max(0, 24 - b.inventory.trigo-(b.incoming?.trigo||0)-(b.worldIncoming?.trigo||0)-(b.importIncoming?.trigo||0)) } : b.type==='restaurant' ? Object.fromEntries(restaurantGoods.map(g=>[g,Math.max(0,6-b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : ['market','greengrocer'].includes(b.type) ? Object.fromEntries(this.retailAssortment(b).map(g=>[g,Math.max(0,12-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : !retailTypes.has(b.type) ? {} : Object.fromEntries(edible.filter(g => this.accepts(b, g)).map(g => [g, Math.max(0, 12 - b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
+    for(const b of businesses)this.requestProductionResources(b);
+    for(const order of this.city.extraction?.orders||[])if(!['completed','cancelled'].includes(order.status)){const buyer=this.city.building(order.buildingId);if(buyer){buyer.inputDemand??={};buyer.inputDemand[order.good]=Math.max(buyer.inputDemand[order.good]||0,order.quantity-order.delivered-(buyer.inventory[order.good]||0)-(buyer.incoming?.[order.good]||0));}}
     for(const b of businesses)if(b.type==='fishmonger')b.inputDemand=Object.fromEntries(Object.keys(fishSupplyInputs(this)).map(g=>[g,Math.max(0,6-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
     const barMenu=this.city.substances?.barMenuGoods?.()||ALCOHOL_DRINKS;
     for(const b of businesses)if(b.type==='bar')b.inputDemand=Object.fromEntries(barMenu.map(g=>[g,Math.max(0,6-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
@@ -446,15 +449,34 @@ export class CityEconomy {
     productionPlan(this);
     return this.demands;
   }
+  recipeInputs(b) {
+    const inputs=this.city.vehicles.recipeFor(b)?.inputs
+      ||(b.type==='library'?{livros:1}:(civicSpec(b)||justiceServiceSpec(b))?.inputs)
+      ||(b.type==='paper_mill'?paperMillInputs(this.city,b):INDUSTRIES[b.type]?.inputs)||{};
+    return this.city.resources?.industryInputs(b,inputs)||inputs;
+  }
+  requestProductionResources(b,inputs=this.recipeInputs(b)) {
+    if(!INDUSTRIES[b.type]||b.type==='botanical_processor')return;
+    for(const [good,batch]of Object.entries(inputs)){
+      if(!this.city.resources?.definitions[good]?.resource)continue;
+      const missing=Math.max(0,batch*6-(b.inventory[good]||0)-(b.incoming?.[good]||0)-(b.worldIncoming?.[good]||0)-(b.importIncoming?.[good]||0));
+      const order=this.city.extraction?.orders.find(o=>o.buildingId===b.id&&o.good===good&&o.purpose==='production'&&!['completed','cancelled'].includes(o.status));
+      const inTransit=order?this.city.logistics.shipments.filter(s=>order.shipmentIds.includes(s.id)&&!['delivered','cancelled'].includes(s.status)).reduce((n,s)=>n+s.quantity,0):0;
+      const quantity=(order?.delivered||0)+inTransit+missing;
+      if(order){if(quantity>0)order.quantity=quantity;if(!missing&&!inTransit){order.status=quantity?'completed':'cancelled';order.completedAt=this.city.minute;if(!quantity)order.blockedReason='Estoque abastecido por outra entrega';}continue;}
+      if(missing)this.city.extraction?.request({buildingId:b.id,good,quantity,purpose:'production'});
+    }
+  }
   accepts(b, good) {
-    if(b.type==='paper_mill')return good in paperMillInputs(this.city,b);
+    if(this.city.resources?.definitions?.[good]?.resource)return !!this.recipeInputs(b)[good]||!!b.inputDemand?.[good]||this.city.extraction?.orders.some(o=>o.buildingId===b.id&&o.good===good&&!['completed','cancelled'].includes(o.status));
+    if(b.type==='paper_mill')return good in this.recipeInputs(b);
     if(b.type==='composting'&&['fezes','lixo'].includes(good))return true;
     if(b.type==='bar')return (this.city.substances?.barMenuGoods?.()||ALCOHOL_DRINKS).includes(good);
     if(b.type==='townhall')return edible.includes(good)||INDUSTRIAL_FOODS.includes(good)||good==='pao';
     if(b.type==='popular_refectory')return edible.includes(good)||INDUSTRIAL_FOODS.includes(good)||good==='pao';
     if(civicSpec(b)||justiceServiceSpec(b))return good in (b.type==='library'?{livros:1}:(civicSpec(b)||justiceServiceSpec(b)).inputs);
     if(b.type==='kitchen')return KITCHEN_RECIPES.some(r=>good in r.inputs);
-    if (INDUSTRIES[b.type]) return good in (this.city.vehicles.recipeFor(b)?.inputs||(b.type==='paper_mill'?paperMillInputs(this.city,b):INDUSTRIES[b.type].inputs));
+    if (INDUSTRIES[b.type]) return good in this.recipeInputs(b);
     if (b.type === 'mill') return good === 'girassol';
     if (b.type === 'bakery') return good === 'trigo';
     if (b.type === 'greengrocer') return edible.includes(good) && good !== 'feijao' && good !== 'milho';
@@ -582,7 +604,16 @@ export class CityEconomy {
     if (!founder || !city.society.isAdult(founder) || !PRIVATE_TYPES.has(type) || this.city.politics.officeHolder(founder) || (type === 'farm' && !CROPS[crop])) return null;
     if (city.development.projects.some(p => p.ownerId === founder.id && p.type === type && p.crop === crop && !p.cancelled && p.status !== 'completed')) return null;
     const requestedFarmCrop=type==='farm'&&canFarmVertically(crop)&&vertical!==false?crop:null;
-    if(requestedFarmCrop){const rented=rentAvailableFarmFloor(city,founder,crop);if(rented){this.hire();this.updateDemand();return rented;}if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed'))return city.fail('Aguardando conclusão de andares agrícolas para aluguel.');type='farm_tower';crop=null;}
+    const requestedAgriculturalType=requestedFarmCrop?'farm':AGRICULTURAL_BUSINESSES.has(type)?type:null;
+    if(requestedAgriculturalType||type==='farm_tower'){
+      const rented=requestedAgriculturalType&&rentAvailableFarmFloor(city,founder,crop,type);if(rented){this.hire();this.updateDemand();return rented;}
+      if(city.development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed'))return city.fail('Aguardando conclusão de andares agrícolas para aluguel.');
+      if(!requestedAgriculturalType&&this.businesses.some(tower=>tower.type==='farm_tower'&&officeFloors(city,tower).some(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent))))return city.fail('O empresarial agrícola existente ainda tem andares disponíveis.');
+      const expansion=investFarmTowerExpansion(city,DEVELOPMENT_RULES,{essentialChain:true});
+      if(expansion)return expansion;
+      if(this.businesses.some(tower=>farmTowerCanExpand(city,tower)))return city.fail('Aguardando recursos para ampliar o empresarial agrícola existente.');
+      type='farm_tower';crop=null;
+    }
     const ownOffice=rentAvailableOffice(city,type,founder,{ownOnly:true});if(ownOffice){this.hire();this.updateDemand();return ownOffice;}
     if(OFFICE_ONLY_TYPES.has(type)){const office=rentAvailableOffice(city,type,founder);if(office){this.hire();this.updateDemand();return office;}return city.fail('Esta atividade precisa de um andar disponível em um empresarial.');}
     const industrial=rentAvailableIndustry(city,type,founder);if(industrial){this.hire();this.updateDemand();return industrial;}
@@ -603,6 +634,7 @@ export class CityEconomy {
     const stacked=type==='farm'&&(vertical??!city.development.isFarmPlot(lot)),options={crop,...(stacked?{kind:'building'}:{}),...automaticBuildingSize(type,lot)},floors=urbanBusinessFloors(city,type,lot.id,stacked||type==='farm_tower'?3:businessFloors(type,lot.id));
     let project=null;for(let f=floors;f>=(['farm_tower','industrial_tower'].includes(type)?2:1)&&!project;f--)project=city.development.beginProject(founder.accountId,lot.id,type,{...options,floors:f});
     if(project&&requestedFarmCrop)project.requestedFarmCrop=requestedFarmCrop;
+    if(project&&requestedAgriculturalType)project.requestedAgriculturalType=requestedAgriculturalType;
     if(!project){
       if(boughtLot&&!lot.projectId&&city.transfer('treasury',founder.accountId,lot.price,'Estorno de terreno: empresa não iniciada')){lot.ownerId='treasury';lot.forSale=true;}
       return null;
@@ -750,8 +782,9 @@ export class CityEconomy {
       const municipalStart=performance.now();
       for (const opportunity of publicOpportunities) {
         if(performance.now()-municipalStart>10)break;
-        // The production planner owns farm leases, shared towers and emergency outdoor fields.
-        if(opportunity.type==='farm')continue;
+        // Shared agricultural premises use one planner, including fiber and
+        // medicinal crops, so this fallback cannot bypass existing floors.
+        if(opportunity.type==='farm'||opportunity.type==='farm_tower'||AGRICULTURAL_BUSINESSES.has(opportunity.type))continue;
         if(ESSENTIAL_SERVICES.has(opportunity.type))continue;
         if(needs.crisis && !foodPriority(opportunity) && !['farm','bakery','kitchen','market','greengrocer','mill'].includes(opportunity.type))continue;
         // Open-air farming does not consume a masonry construction slot.
@@ -771,20 +804,23 @@ export class CityEconomy {
     } finally {finishSiteSearch();nextStage(null);}
   }
   buySeeds(b) {
-    if (!['farm','forestry'].includes(b.type) || !b.active || b.seedStock >= 8) return;
+    if (!['farm','forestry','herb_farm','rubber_grove'].includes(b.type) || !b.active) return;
+    b.seedStock??=0;if(b.seedStock>=8)return;
     if(b.type==='farm'&&b.crop?.startsWith('muda_')&&(b.inventory[b.crop]||0)>0){const n=Math.min(8-b.seedStock,b.inventory[b.crop]);b.inventory[b.crop]-=n;b.seedStock+=n;this.consumed[b.crop]+=n;this.produced.sementes+=n;this.recordGoods('cuttings-to-seedstock',b.crop,n,b.id,null);return;}
     const qty = Math.min(24 - b.seedStock, Math.floor(b.balance / this.goods.sementes.price), inventoryFree(b), Math.max(0, 12 - b.seedStock));
     const cost = qty * this.goods.sementes.price;
     if (qty > 0 && this.city.transfer(b.accountId, 'supplier', cost, 'Compra de sementes',{good:'sementes',quantity:qty})) { b.seedStock += qty; this.initialStock.sementes += qty; b.totalExpenses += cost; }
   }
   recordGoods(kind, good, quantity, from, to, details = {}) {
+    const city=this.city,source=city.building(from),destination=city.building(to);
+    const sourceLots=source?city.resources?.reconcileLots(source,good):null;
+    if(sourceLots?.length&&!Object.hasOwn(details,'sourceLots'))details={...details,sourceLots};
     this.goodsLedger.push({ minute: this.city.minute, kind, good, quantity, from, to, ...details });
     if (this.goodsLedger.length > 2000) this.goodsLedger.shift();
-    const city=this.city,source=city.building(from),destination=city.building(to);
     const project=typeof to==='string' && to.startsWith('project:')?city.development.projects.find(p=>p.id===to):null;
     const previous=city.history.lastGoodsEvent.get(`${from}:${good}`);
     const inputEvents=kind==='production' && destination ? destination.lastInputEventIds||[] : [];
-    const entry=city.history.record('production',`${GOODS[good]?.label||good}: ${quantity} unidades / ${kind}${source?' / '+source.entity.properties.name:''}${destination?' → '+destination.entity.properties.name:''}.`,[source?.accountId,destination?.accountId,project?.accountId],
+    const entry=city.history.record('production',`${this.goods[good]?.label||good}: ${quantity} unidades / ${kind}${source?' / '+source.entity.properties.name:''}${destination?' → '+destination.entity.properties.name:''}.`,[source?.accountId,destination?.accountId,project?.accountId],
       {action:kind,good,quantity,fromBuildingId:source?.id,toBuildingId:destination?.id,buildingIds:[source?.id,destination?.id].filter(id=>id!=null),projectId:project?.id,relatedEventIds:[previous,...inputEvents].filter(id=>id!=null),...details});
     if(from!=null)city.history.lastGoodsEvent.set(`${from}:${good}`,entry.id);
     if(to!=null)city.history.lastGoodsEvent.set(`${to}:${good}`,entry.id);
@@ -792,7 +828,7 @@ export class CityEconomy {
     return entry;
   }
   transferGoods(seller, buyer, good, quantity, unitPrice, {reserveBalance=0,partial=false} = {}) {
-    if (!GOODS[good]) return false;
+    if (!this.goods[good]) return false;
     const pendingBodies=this.city.justice?.bodies||[],funeralPriority=buyer?.type==='iml'&&pendingBodies.some(body=>['waiting','transporting','autopsy'].includes(body.status))||buyer?.type==='crematorium'&&pendingBodies.some(body=>['cremation-wait','cremation-transporting','cremating'].includes(body.status));
     const options=['townhall','popular_refectory'].includes(buyer.type)?{purpose:'public-meals'}:good==='girassol'&&buyer.type==='mill'?{purpose:'lighting-input'}:funeralPriority?{purpose:'funeral-procedure'}:{};
     const broker=this.businesses.find(b=>b.type==='domestic_trader'&&b.active&&!b.entity.destroyed&&b.accountId!==seller.accountId&&b.accountId!==buyer.accountId);
@@ -808,7 +844,9 @@ export class CityEconomy {
   }
 
   trade() {
-    const businesses = this.businesses,importDepot=ensureImportDepot(this.city),goodKeys=Object.keys(GOODS);
+    const businesses = this.businesses,importDepot=ensureImportDepot(this.city);
+    for(const b of businesses)this.requestProductionResources(b);
+    const goodKeys=Object.keys(this.goods);
     const composting=[];
     for(const b of businesses)if(b.type==='composting'&&b.inventory.adubo>0)composting.push(b);
     if(composting.length){
@@ -823,7 +861,7 @@ export class CityEconomy {
     const businessSet=new Set(businesses);
     for(const b of businesses){
       if(retailTypes.has(b.type)||b.type==='mill'||INDUSTRIES[b.type])buyers.push(b);
-      const outputs=b.type==='farm'?[b.crop]:b.type==='mill'?['oleo']:b.type==='bakery'?['pao']:Object.keys(INDUSTRIES[b.type]?.outputs||{});
+      const outputs=b.type==='farm'?[b.crop]:b.type==='mill'?['oleo']:b.type==='bakery'?['pao']:Object.keys({...INDUSTRIES[b.type]?.outputs,...b.resourceOutputs});
       for(const good of outputs){
         available[good]=(available[good]||0)+(b.inventory[good]||0);
         if(b.active&&!b.entity.destroyed)localMakers.add(good);
@@ -833,12 +871,12 @@ export class CityEconomy {
       else if(b.type==='mill'){if(b.inventory.oleo>0)addSeller('oleo',b);}
       else if(b.type==='kitchen'){for(const g of goodKeys)if(MEAL_COMPONENTS[g]&&b.inventory[g]>0)addSeller(g,b);}
       else if(b.type==='import_exporter'){for(const g of goodKeys)if(b.inventory[g]>0)addSeller(g,b);}
-      else{const out=INDUSTRIES[b.type]?.outputs;if(out)for(const g of Object.keys(out))if(b.inventory[g]>0)addSeller(g,b);}
+      else{const out={...INDUSTRIES[b.type]?.outputs,...b.resourceOutputs};for(const g of Object.keys(out))if(b.inventory[g]>0)addSeller(g,b);}
     }
     for(const b of this.city.buildings){
       if(b.active&&!b.entity.destroyed&&(civicSpec(b)||justiceServiceSpec(b))&&!businessSet.has(b))buyers.push(b);
     }
-    for(const b of buyers)for(const [good,n]of Object.entries(this.city.vehicles.recipeFor(b)?.inputs||(b.type==='library'?{livros:1}:(civicSpec(b)||justiceServiceSpec(b))?.inputs)||(b.type==='paper_mill'?paperMillInputs(this.city,b):INDUSTRIES[b.type]?.inputs)||{}))batchDemand[good]=(batchDemand[good]||0)+Math.max(0,(b.type==='boat_shop'?1:n*6)-b.inventory[good]-(b.incoming[good]||0)-(b.worldIncoming?.[good]||0)-(b.importIncoming?.[good]||0));
+    for(const b of buyers)for(const [good,n]of Object.entries(this.recipeInputs(b)))batchDemand[good]=(batchDemand[good]||0)+Math.max(0,(b.type==='boat_shop'?1:n*6)-(b.inventory[good]||0)-(b.incoming[good]||0)-(b.worldIncoming?.[good]||0)-(b.importIncoming?.[good]||0));
     let activeAgreements=null;
     if(this.supplyAgreements.length){
       activeAgreements=new Map();
@@ -853,12 +891,13 @@ export class CityEconomy {
       if(totalBuyers>30&&bi>0&&performance.now()-tradeStart>16){this.tradeCursor=(bi+offset)%totalBuyers;break;}
       const buyer=buyers[(bi+offset)%totalBuyers];
       const buyerPerson=this.city.relationships.businessPerson(buyer);
-      const buyerInputs=this.city.vehicles.recipeFor(buyer)?.inputs||(buyer.type==='library'?{livros:1}:(civicSpec(buyer)||justiceServiceSpec(buyer))?.inputs)||(buyer.type==='paper_mill'?paperMillInputs(this.city,buyer):INDUSTRIES[buyer.type]?.inputs);
+      const buyerInputs=this.recipeInputs(buyer);
       const isRetail=['market','greengrocer','bakery','restaurant'].includes(buyer.type);
       const retailAssort=(buyer.type==='market'||buyer.type==='greengrocer')?this.retailAssortment(buyer):null;
       for (const good of goodKeys) {
         if(totalBuyers>30&&performance.now()-tradeStart>16){this.tradeCursor=(bi+offset)%totalBuyers;tradeTimedOut=true;break;}
         if(!this.accepts(buyer, good))continue;
+        if(this.city.resources?.definitions[good]?.resource)continue;
         if(good==='lixo' && buyer.type==='composting')continue;
         const batch=buyerInputs?.[good];
         const scarce=batch&&(available[good]||0)<(batchDemand[good]||0);
@@ -1039,6 +1078,7 @@ export class CityEconomy {
   }
   farmWork(b,c){
     if(!c||c.entity.destroyed||isVerticalFarm(b)&&!canFarmVertically(b.crop))return false;
+    if(b.farmRelocationProjectId)return false;
     if(this.city.substances&&!this.city.substances.canFarm(b))return false;
     b.lastSubstanceGrowerSkill=c.skills.agriculture;if(b.substanceIllegalCultivation)c.lastSubstanceCrime={kind:'substanceCultivation',good:b.crop,minute:this.city.minute,buildingId:b.id};
     this.buySeeds(b);
@@ -1047,7 +1087,7 @@ export class CityEconomy {
       if(b.crop==='girassol'&&field.sunflowerBoostVersion!==1){field.yield=Math.max(1,Math.floor((field.yield||field.area||12)*4));field.requiredLabor=Math.max(1,Math.ceil((field.requiredLabor||ECONOMY_RULES.farmLabor)*.65));field.sunflowerBoostVersion=1;}
       const area=field.area||12,units=field.unitIds?field.unitIds.map(id=>this.city.units.get(id)).filter(Boolean):cells.slice(offset,offset+area);offset+=area;if(!units.length)continue;
       const required=field.requiredLabor||ECONOMY_RULES.farmLabor,quota=required/units.length;
-      if(field.plantedAt===null&&(b.seedStock<Math.ceil(area/3)||b.inventory[b.crop]>=Math.max(36,b.fields.length*18)))continue;
+      if(field.plantedAt===null&&(b.farmRelocationWaiting||b.seedStock<Math.ceil(area/3)||b.inventory[b.crop]>=Math.max(36,b.fields.length*18)))continue;
       field.cellLabor??=units.map(()=>Math.min(quota,(field.labor||0)/units.length));field.harvestedCells??=units.map(()=>false);
       const mature=field.plantedAt!==null&&(this.city.minute-field.plantedAt)*(field.growthMultiplier||1)>=CROPS[b.crop].grow&&field.labor>=required;
       for(let index=0;index<units.length;index++){
@@ -1120,6 +1160,7 @@ export class CityEconomy {
     if(['fiber_farm','herb_farm'].includes(b.type) && this.city.minute<(b.replantingAt||0)+180) return false;
     if(b.type==='research_institute')return false;
     if(b.type==='bank') return this.city.bank.loans.some(l=>l.bankId===b.id && l.remaining>0) || [...this.city.bank.deposits.values()].some(a=>a.bankId===b.id);
+    spec={...spec,inputs:this.city.resources?.industryInputs(b,spec.inputs)||spec.inputs};
     if (!Object.entries(spec.inputs).every(([g,n])=>b.inventory[g]>=n)) return false;
     const net=Object.values(spec.outputs).reduce((n,v)=>n+v,0)-Object.values(spec.inputs).reduce((n,v)=>n+v,0);
     if(inventoryFree(b)<Math.max(0,net) || Object.entries(spec.outputs).some(([g])=>b.inventory[g]>=(b.type==='paintworks'&&b.paintColorOrders?.length?180:48))) return false;
@@ -1140,6 +1181,7 @@ export class CityEconomy {
     if(b.productionLabor<spec.labor)return true;
     b.productionLabor-=spec.labor;
     const sourceFarmId=this.city.substances?.captureRecipeSources(b,spec),substanceQuality=this.city.substances?.recipeQuality(b,c,spec);this.city.substances?.consumedInputs(b,spec);
+    this.city.resources?.recordProduction(b,spec.inputs,spec.outputs,c);
     for(const [g,n] of Object.entries(spec.inputs)){this.city.paint.discard(b,g,n);b.inventory[g]-=n;this.city.vehicles.discardComponents(b,g,n);this.consumed[g]+=n;if(g==='lixo')b.wasteProcessed=(b.wasteProcessed||0)+n;this.recordGoods('recipe-input',g,n,b.id,null);}
     for(const [g,n] of Object.entries(spec.outputs)){b.inventory[g]+=n;this.produced[g]+=n;if(b.type==='composting')b.compostProduced=(b.compostProduced||0)+n;this.recordGoods('production',g,n,null,b.id);}
     this.city.substances?.produced(b,spec,substanceQuality,sourceFarmId);
@@ -1241,9 +1283,11 @@ export class CityEconomy {
   productionWork(b, c) {
     const gig=c&&this.city.gigs?.get(c.informalJobId),contractor=!!(gig&&gig.serviceEffect==='production'&&gig.workerId===c.id&&gig.buildingId===b.id&&gig.status==='working'&&(c.task==='informal-service'||b.constructionKind==='open-air'&&c.task==='informal-frontage'));
     if(!c||!contractor&&(!['work','manage'].includes(c.task)||c.jobId!==b.id&&c.id!==b.ownerId&&!c.businessIds?.includes(b.id)))return false;
+    if(b.type!=='botanical_processor'){const extraction=this.city.extraction?.work(b,c);if(extraction!==undefined)return extraction;}
     if(['builder','cycle_workshop'].includes(b.type)&&this.city.paint.work(b,c))return true;
     if(b.type==='fishery')return fishingWork(this.city,b,c);
     if(!['farm','quarry','iron_mine','bauxite_mine','forestry'].includes(b.type)&&!c.mechanicJob&&!workCellReady(this.city,c,b))return false;
+    if(b.type==='botanical_processor')return this.city.extraction?.work(b,c)||false;
     if(b.type==='kitchen')return kitchenWork(this,b,c);
     if (INDUSTRIES[b.type]) return this.industrialWork(b,c,INDUSTRIES[b.type]);
     if (b.type === 'mill') {

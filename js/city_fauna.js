@@ -598,6 +598,21 @@ export class CityFauna {
     }
   }
 
+  // Every extracted part and scavenger bite spends the same finite carcass.
+  carcassPartAvailable(animal,part){
+    if(!animal?.dead||animal.entity?.destroyed||!(animal.carcassFood>0))return 0;
+    const spec=ANIMAL_SPECIES[animal.species]||{},size=spec.size||.5;
+    const maximum=Math.max(1,Math.round(size*(part==='fat'?3:part==='hide'?2:5)));
+    const cost=(animal.carcassMaxFood||100)/Math.max(1,Math.round(size*10));
+    return Math.max(0,Math.min(maximum-(animal.extractedParts?.[part]||0),Math.floor((animal.carcassFood+1e-9)/cost)));
+  }
+  takeCarcassPart(animal,part,quantity){
+    if(!Number.isSafeInteger(quantity)||quantity<1)return 0;
+    const q=Math.min(quantity,this.carcassPartAvailable(animal,part));if(!q)return 0;
+    const size=ANIMAL_SPECIES[animal.species]?.size||.5,cost=(animal.carcassMaxFood||100)/Math.max(1,Math.round(size*10));
+    animal.extractedParts??={};animal.extractedParts[part]=(animal.extractedParts[part]||0)+q;animal.carcassFood=Math.max(0,animal.carcassFood-q*cost);return q;
+  }
+
   findCarcass(eater, maxDist = 24) {
     let closest = null, bestDist = maxDist, isHuman = false;
     for (const a of this.animals.values()) {
@@ -948,6 +963,14 @@ export class CityFauna {
     animal.stateTimer = 1.2 + Math.random() * 1.8;
   }
 
+  advanceHerdedAnimal(animal,dt){
+    if(animal.herdedById==null||animal.dead)return false;
+    const worker=this.city.society?.citizen(animal.herdedById);if(!worker||worker.entity.destroyed||worker.resourceJob?.sourceId!==animal.id){animal.herdedById=null;return false;}
+    const dx=worker.entity.x-animal.x,dy=worker.entity.y-animal.y,distance=Math.hypot(dx,dy);animal.action='Acompanhando trabalhador até o criadouro';animal.state='walk';animal.targetX=null;animal.targetY=null;
+    if(distance>.8){const speed=Math.max(1.6,ANIMAL_SPECIES[animal.species]?.speed||1),step=Math.min(distance-.8,speed*dt),x=animal.x+dx/distance*step,y=animal.y+dy/distance*step;if(!this.city.walkable||this.city.walkable(Math.floor(x),Math.floor(y))){animal.x=x;animal.y=y;animal.entity.x=x;animal.entity.y=y;animal.angle=Math.atan2(dx,dy);}}
+    return true;
+  }
+
   update(dt = 0.016) {
     if (!dt || dt <= 0) return;
     const stepDt = Math.min(0.25, dt);
@@ -963,6 +986,7 @@ export class CityFauna {
         continue;
       }
       const spec = ANIMAL_SPECIES[animal.species];
+      if(this.advanceHerdedAnimal(animal,stepDt))continue;
       if (animal.riderId != null) {
         const rider = this.city.society?.citizen?.(animal.riderId) || this.city.citizens?.find(c => c.id === animal.riderId);
         if (!rider || rider.dead || rider.entity?.destroyed || rider.ridingAnimalId !== animal.id) {
@@ -1210,11 +1234,9 @@ export class CityFauna {
     if (target.health <= 0) {
       this.markDead(target, 'Abatido', this.city.minute);
       const spec = ANIMAL_SPECIES[target.species];
-      const bag = lodge?.inventory || (hunter.inventory ??= {});
-      for (const [good, qty] of Object.entries(spec?.products || {})) {
-        bag[good] = (bag[good] || 0) + qty;
-      }
-      return { status: 'harvested', animal: target, products: spec?.products || {} };
+      // The kill leaves a carcass. Products require physical butchery/carrying;
+      // milk, eggs and wool are recurring live-animal products, never death loot.
+      return { status: 'carcass', animal: target, products: Object.fromEntries(Object.entries(spec?.products||{}).filter(([good])=>!['leite','ovos','la'].includes(good))) };
     }
     return { status: 'wounded', animal: target, health: target.health };
   }
@@ -1330,6 +1352,7 @@ export class CityFauna {
       } else if (animal.hunger > 50 && animal.health < 100) {
         animal.health = Math.min(100, animal.health + 0.5);
       }
+      if(animal.herdedById!=null&&this.advanceHerdedAnimal(animal,0))continue;
       if (animal.stateTimer <= 0 || animal.thinkTimer == null) {
         this.decideBehavior(animal, isNight);
       }

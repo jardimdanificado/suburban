@@ -47,7 +47,7 @@ export class CityLogistics {
     while(s.quantity>limit){const quantity=limit,unitCost=s.cost/s.quantity,cost=Math.round(unitCost*quantity),fee=Math.floor(s.fee*quantity/s.quantity),serviceFees=(s.serviceFees||[]).map(f=>({...f,amount:Math.floor(f.amount*quantity/s.quantity)})),serviceFee=serviceFees.length?serviceFees.reduce((n,f)=>n+f.amount,0):Math.floor((s.serviceFee||0)*quantity/s.quantity),id=this.nextId++,accountId=`shipment:${id}`;
       const part={...s,id,accountId,name:`Frete ${id}`,balance:0,quantity,cost,fee,serviceFee,serviceFees,driverId:null,status:'waiting',position:{...s.position},incoming:{},inventory:{...s.inventory},componentLots:{},inventoryCapacity:limit};part.inventory[s.good]=quantity;
       this.city.accounts.set(accountId,part);if(!this.city.transfer(s.accountId,accountId,cost+fee+serviceFee,'Divisão de carga: equipamento indisponível')){this.city.accounts.delete(accountId);break;}
-      part.substanceLots={};this.city.substances?.moveLots(s,part,s.good,quantity);if(s.good==='tinta')part.paintLots=[];this.city.paint.move(s,part,s.good,quantity);s.quantity-=quantity;s.cost-=cost;s.fee-=fee;s.serviceFee-=serviceFee;s.serviceFees=(s.serviceFees||[]).map((f,i)=>({...f,amount:f.amount-serviceFees[i].amount}));s.inventory[s.good]=s.quantity;if(s.importDepotClaim){part.importDepotClaim={...s.importDepotClaim,quantity};s.importDepotClaim.quantity=s.quantity;}if(s.good==='roupas'){part.garments=[];moveGarments(s,part,quantity);}this.city.publications.moveStock(s,part,s.good,quantity);this.city.vehicles.moveStock(s,part,s.good,quantity);this.shipments.push(part);
+      part.substanceLots={};part.resourceLots={};this.city.resources?.moveLots(s,part,s.good,quantity);this.city.substances?.moveLots(s,part,s.good,quantity);if(s.good==='tinta')part.paintLots=[];this.city.paint.move(s,part,s.good,quantity);s.quantity-=quantity;s.cost-=cost;s.fee-=fee;s.serviceFee-=serviceFee;s.serviceFees=(s.serviceFees||[]).map((f,i)=>({...f,amount:f.amount-serviceFees[i].amount}));s.inventory[s.good]=s.quantity;if(s.importDepotClaim){part.importDepotClaim={...s.importDepotClaim,quantity};s.importDepotClaim.quantity=s.quantity;}if(s.good==='roupas'){part.garments=[];moveGarments(s,part,quantity);}this.city.publications.moveStock(s,part,s.good,quantity);this.city.vehicles.moveStock(s,part,s.good,quantity);this.shipments.push(part);
     }
   }
   rebalanceWaiting() {
@@ -76,6 +76,7 @@ export class CityLogistics {
   pendingTo(holder, good) { return holder.incoming?.[good] || 0; }
   publicOrder(s){return s.payerAccountId==='treasury'||s.buyer.accountId==='treasury'||s.buyer.municipal;}
   order(seller, buyer, good, quantity, unitPrice, { payerAccountId = buyer?.accountId, purpose = 'trade', serviceFee = 0, serviceAccountId = null, serviceFees = [], requireCarrier = false,garmentIds=null,reserveBalance=0 } = {}) {
+    if(seller?.farmRelocationWaiting||seller?.farmRelocationProjectId||buyer?.farmRelocationWaiting||buyer?.farmRelocationProjectId)return false;
     if(purpose==='trade'&&Number.isSafeInteger(seller?.playerPrices?.[good])&&seller.playerPrices[good]>0)unitPrice=seller.playerPrices[good];
     const city = this.city;
     const directDepotArrival=!!seller?.externalImport&&!!seller?.door&&!!buyer?.importDepot&&!!buyer?.door&&Math.hypot(seller.door.x-buyer.door.x,seller.door.y-buyer.door.y)<.01;
@@ -108,7 +109,7 @@ export class CityLogistics {
     if (!city.transfer(payerAccountId, accountId, cost + fee + serviceFee, 'Reserva de compra e frete',{shipmentId:id,purpose,good,essential:purpose==='public-meals'})) { city.accounts.delete(accountId); return false; }
     if(good==='roupas')moveGarments(seller,s,quantity,garmentIds);
     city.publications.moveStock(seller,s,good,quantity);city.vehicles.moveStock(seller,s,good,quantity);city.paint.move(seller,s,good,quantity);
-    city.substances?.moveLots(seller,s,good,quantity);
+    city.substances?.moveLots(seller,s,good,quantity);city.resources?.moveLots(seller,s,good,quantity);
     seller.inventory[good] -= quantity; buyer.incoming[good] = (buyer.incoming[good] || 0) + quantity;
     // Until pickup the reserved cargo stays at the supplier's entrance.
     s.position = { ...seller.door }; this.shipments.push(s);
@@ -166,8 +167,8 @@ export class CityLogistics {
     s.buyer.incoming[s.good] = Math.max(0, (s.buyer.incoming[s.good] || 0) - s.quantity);
     const hall = this.city.buildings.find(b => b.type === 'townhall' && !b.entity.destroyed);
     const destination = !s.seller.entity?.destroyed && inventoryFree(s.seller) >= s.quantity ? s.seller : hall;
-    if (destination && inventoryFree(destination) >= s.quantity) {this.city.substances?.moveLots(s,destination,s.good,s.quantity);destination.inventory[s.good] += s.quantity;if(s.good==='roupas')moveGarments(s,destination,s.quantity);this.city.publications.moveStock(s,destination,s.good,s.quantity);this.city.vehicles.moveStock(s,destination,s.good,s.quantity);this.city.paint.move(s,destination,s.good,s.quantity);}
-    else {this.city.economy.lost[s.good] += s.quantity;this.city.publications.loseStock(s,s.good,s.quantity);this.city.vehicles.loseStock(s,s.good,s.quantity);}
+    if (destination && inventoryFree(destination) >= s.quantity) {this.city.substances?.moveLots(s,destination,s.good,s.quantity);this.city.resources?.moveLots(s,destination,s.good,s.quantity);destination.inventory[s.good] += s.quantity;if(s.good==='roupas')moveGarments(s,destination,s.quantity);this.city.publications.moveStock(s,destination,s.good,s.quantity);this.city.vehicles.moveStock(s,destination,s.good,s.quantity);this.city.paint.move(s,destination,s.good,s.quantity);}
+    else {this.city.resources?.takeLots(s,s.good,s.quantity);this.city.economy.lost[s.good] += s.quantity;this.city.publications.loseStock(s,s.good,s.quantity);this.city.vehicles.loseStock(s,s.good,s.quantity);}
     s.inventory[s.good] = 0;
     const buyerAccount = this.city.accounts.get(s.payerAccountId || s.buyer.accountId);
     const refund = buyerAccount && !buyerAccount.entity?.destroyed ? (s.payerAccountId || s.buyer.accountId) : this.city.economy.citizen(buyerAccount?.ownerId)?.accountId || 'treasury';
@@ -315,7 +316,7 @@ export class CityLogistics {
         if (inventoryFree(s.buyer) < s.quantity) { s.buyer.incoming[s.good] += s.quantity; s.status = 'waiting-space'; continue; }
         if(s.good==='roupas'){if(s.purpose==='liquidated-party-caps')for(const g of s.garments||[]){g.ownerHistory??=[];g.ownerHistory.push({ownerId:s.buyer.accountId,ownerName:s.buyer.entity.properties.name,minute:city.minute,event:'compra de boné de partido liquidado'});g.formerPartyId=g.liquidatedPartyId;delete g.liquidatedPartyId;}moveGarments(s,s.buyer,s.quantity);}
         city.publications.moveStock(s,s.buyer,s.good,s.quantity);city.vehicles.moveStock(s,s.buyer,s.good,s.quantity);city.paint.move(s,s.buyer,s.good,s.quantity);
-        city.substances?.moveLots(s,s.buyer,s.good,s.quantity);
+        city.substances?.moveLots(s,s.buyer,s.good,s.quantity);city.resources?.moveLots(s,s.buyer,s.good,s.quantity);
         const previousStock=s.buyer.inventory[s.good]||0;s.buyer.inventory[s.good] += s.quantity; s.inventory[s.good] = 0;
         if(s.imported&&s.importClaimBuyerId){const claimant=city.building(s.importClaimBuyerId);if(claimant){claimant.importIncoming??={};claimant.importIncoming[s.good]=Math.max(0,(claimant.importIncoming[s.good]||0)-s.quantity);const claims=s.buyer.claims??{},claim=claims[claimant.id]??={};claim[s.good]=(claim[s.good]||0)+s.quantity;claims[claimant.id]=claim;s.buyer.claims=claims;}}
         if(s.buyer.lampPost) {s.buyer.inventory.oleo--;s.buyer.lampPost.fuel+=48;s.buyer.lampPost.lit=(city.hour<6||city.hour>=18);s.buyer.lampPost.supplyStatus='Abastecido';city.economy.consumed.oleo++;city.economy.recordGoods('lamp-refill','oleo',1,s.seller.id,s.buyer.lampPost.id);}

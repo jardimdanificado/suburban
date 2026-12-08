@@ -1,3 +1,5 @@
+import {CityResourceCatalog} from './city_resource_catalog.js';
+import {CityResourceExtraction} from './city_resource_extraction.js';
 import {mayorDecisionBlocked} from './city_mayor_decisions.js';
 import {advanceBarberVisit,cancelInvalidBarberVisit} from './city_barber.js';
 import {mayorAction, updateMayorCampaign, mayorMode} from './city_mayor_campaign.js';
@@ -241,6 +243,8 @@ export class CitySimulation {
     this.life = new CityLife(this);
     this.justice = new CityJustice(this);
     this.economy = new CityEconomy(this);
+    this.resources=new CityResourceCatalog(this);
+    this.extraction=new CityResourceExtraction(this);
     this.worldPort={id:'world-port',cityId:null,name:'Porto municipal',type:'world_port',accountId:'world-port',active:true,ownerId:null,x:world.spawnCenter?.x??0,y:world.spawnCenter?.y??0,door:{x:world.spawnCenter?.x??0,y:world.spawnCenter?.y??0},entity:{id:'world-port',destroyed:false,properties:{name:'Porto municipal'}},inventory:Object.fromEntries(Object.keys(this.economy.goods).map(good=>[good,0])),inventoryCapacity:100000,incoming:{},reservations:{},receipts:{},importReservations:{},payments:{},freightReceipts:{},passengerPayments:{}};
     this.accounts.set(this.worldPort.accountId,{name:'Porto municipal',balance:0,worldPort:true});
     this.buildingTypes = BUILDING_TYPES;
@@ -1745,6 +1749,7 @@ export class CitySimulation {
     measureCivic('campaignMaterials',()=>this.politics.campaigns.getMaterials().minute());
     measureCivic('vehicles',()=>this.vehicles.minute());
     measureCivic('fauna',()=>this.fauna?.updateMinute());
+    measureCivic('extraction',()=>{this.extraction?.minute();});
     const civicMs=performance.now()-profileMark;profileMark=performance.now();
     if (this.minute % 1440 === 0) { this.society.daily(); this.dailyEconomy(); }
     if (this.minute % 60 === 0) this.flushPayroll();

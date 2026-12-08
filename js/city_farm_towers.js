@@ -1,38 +1,77 @@
 import {canFarmVertically,farmFootprintAllowed} from './city_farm_layout.js';
-import {officeFloors,rentOffice,createMunicipalOffice,setupOfficeTower,ownsOfficeTower} from './city_offices.js?v=office-demand-rollout-1';
+import {officeFloors,rentOffice,createMunicipalOffice,setupOfficeTower,ownsOfficeTower,AGRICULTURAL_BUSINESSES} from './city_offices.js?v=office-demand-rollout-1';
+import {businessStartupCapital} from './city_business_startup.js';
 import {economicPolicy} from './city_economic_policies.js';
 import {buildingInteriorEntrance} from './city_building_geometry.js';
 import {finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
 const ownsFarm=(city,farm,accountId)=>farm.units.length&&farm.units.every(u=>u.ownerId===accountId||accountId==='treasury'&&city.fiscal.municipal(farm)&&!farm.equityShares?.some(s=>s.accountId!=='treasury')&&u.ownerId===farm.accountId);
 
-export function farmFloorStartupCost(city,tower,row,founder){
+export function farmFloorStartupCost(city,tower,row,founder,type='farm'){
  const own=ownsOfficeTower(tower,founder),rent=own?0:Math.max(city.currency.price(100),Math.round(row.rent*(tower.municipal?1-economicPolicy(city,'municipalRentDiscount'):1)));
- return rent+city.currency.price(20000);
+ return rent+businessStartupCapital(city,type);
 }
 export function rentFarmFloor(city,towerId,floor,founderId,crop){
  return rentOffice(city,towerId,floor,'farm',founderId,crop);
 }
-function availableFarmFloors(city,founder){
- return city.economy.businesses.filter(tower=>tower.type==='farm_tower').flatMap(tower=>officeFloors(city,tower).filter(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent)).map(row=>({tower,row,own:ownsOfficeTower(tower,founder),cost:farmFloorStartupCost(city,tower,row,founder)})));
+function availableFarmFloors(city,founder,type='farm'){
+ return city.economy.businesses.filter(tower=>tower.type==='farm_tower').flatMap(tower=>officeFloors(city,tower).filter(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent)).map(row=>({tower,row,own:ownsOfficeTower(tower,founder),cost:farmFloorStartupCost(city,tower,row,founder,type)})));
 }
-export function farmStartupCost(city,founder,crop){
- if(!canFarmVertically(crop))return Infinity;
- return availableFarmFloors(city,founder).reduce((best,floor)=>Math.min(best,floor.cost),Infinity);
+export function farmStartupCost(city,founder,crop,type='farm'){
+ if(!(type==='farm'?canFarmVertically(crop):AGRICULTURAL_BUSINESSES.has(type)))return Infinity;
+ return availableFarmFloors(city,founder,type).reduce((best,floor)=>Math.min(best,floor.cost),Infinity);
 }
-export function rentAvailableFarmFloor(city,founder,crop){
- if(!canFarmVertically(crop))return null;
- const floors=availableFarmFloors(city,founder).sort((a,b)=>Number(b.own)-Number(a.own)||a.cost-b.cost);
+export function rentAvailableFarmFloor(city,founder,crop,type='farm'){
+ if(!(type==='farm'?canFarmVertically(crop):AGRICULTURAL_BUSINESSES.has(type)))return null;
+ const floors=availableFarmFloors(city,founder,type).sort((a,b)=>Number(b.own)-Number(a.own)||a.cost-b.cost);
  for(const {tower,row,cost}of floors){
   if(founder.balance<cost)continue;
-  const farm=rentFarmFloor(city,tower.id,row.floor,founder.id,crop);if(farm)return farm;
+  const farm=rentOffice(city,tower.id,row.floor,type,founder.id,crop);if(farm)return farm;
  }
  return null;
 }
 export function createPublicFarmFloor(city,crop,budget=city.currency.price(100000),options={}){
- if(!canFarmVertically(crop)||city.treasury<city.welfare.conditions().reserve+budget)return null;
+ const type=options.type||'farm';
+ if(!(type==='farm'?canFarmVertically(crop):AGRICULTURAL_BUSINESSES.has(type))||city.treasury<city.welfare.conditions().reserve+budget)return null;
  for(const tower of city.economy.businesses.filter(t=>t.type==='farm_tower').sort((a,b)=>Number(!!b.municipal)-Number(!!a.municipal)||a.id-b.id)){
   const row=officeFloors(city,tower).find(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent));
-  if(row){const farm=createMunicipalOffice(city,tower,row.floor,'farm',budget,crop,options);if(farm)return farm;}
+  if(row){const farm=createMunicipalOffice(city,tower,row.floor,type,budget,crop,options);if(farm)return farm;}
+ }
+ return null;
+}
+function farmTowerExpansionAccount(city,tower){
+ const owner=city.society.citizen(tower.ownerId);
+ if(city.fiscal.municipal(tower))return city.mayorCampaign?.mode!=='play'&&!tower.equityShares?.some(s=>s.accountId!=='treasury')&&ownsFarm(city,tower,'treasury')?'treasury':null;
+ if(!owner||owner.playerManaged||owner.playerControlled||!city.politics.canOwnBusiness(owner))return null;
+ if(tower.units.every(u=>u.ownerId===tower.accountId))return tower.accountId;
+ return tower.units.every(u=>u.ownerId===owner.accountId)?owner.accountId:null;
+}
+/** Existing shared farms keep their parcel until its vertical capacity is used. */
+export function farmTowerCanExpand(city,tower){
+ return !!tower&&tower.type==='farm_tower'&&tower.active&&!tower.entity.destroyed&&tower.constructionKind==='building'&&tower.units.length>0&&tower.floors<Math.min(12,Math.max(2,Math.min(tower.width,tower.depth)*2))&&farmTowerExpansionAccount(city,tower)!==null;
+}
+/** Finance real new floors before another farm building consumes a parcel. */
+export function investFarmTowerExpansion(city,rules,{essentialChain=false}={}){
+ const development=city.development,towers=city.economy.businesses.filter(t=>t.type==='farm_tower');
+ if(development.projects.some(p=>p.type==='farm_tower'&&!p.cancelled&&p.status!=='completed'))return null;
+ if(towers.some(t=>officeFloors(city,t).some(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent))))return null;
+ for(const tower of towers.filter(t=>farmTowerCanExpand(city,t)).sort((a,b)=>b.floors-a.floors||(a.foundedAt||0)-(b.foundedAt||0)||a.id-b.id)){
+  const accountId=farmTowerExpansionAccount(city,tower),payer=city.accounts.get(accountId),owner=city.society.citizen(tower.ownerId);
+  const reserve=accountId==='treasury'?city.fiscal.reserve():accountId===tower.accountId?city.fiscal.businessReserve(tower):Math.max(city.currency.price(20000),city.welfare.subsistenceFloor(owner));
+  const maxFloors=Math.min(3,12-tower.floors,Math.max(2,Math.min(tower.width,tower.depth)*2)-tower.floors);
+  for(let floors=maxFloors;floors>=1;floors--){
+   const cells=tower.width*tower.depth*floors,ordinaryFee=cells*city.currency.price(rules.constructionFeePerCell),fee=accountId==='treasury'?Math.ceil(ordinaryFee*rules.municipalMultiplier):ordinaryFee;
+   const cost=fee+cells*rules.stonePerCell*city.economy.goods.pedra.price+city.currency.price(24000),essential=essentialChain||!!tower.essentialChain;
+   if(!payer||payer.balance<reserve+cost||accountId==='treasury'&&!city.fiscal.allows(cost,'Reserva do serviço de construção',{buildingId:tower.id,essentialChain:essential}))continue;
+   const project=development.beginExpansion(accountId,tower.id,{floors,essentialChain:essential});
+   if(!project)continue;
+   project.productionChain=true;
+   if(development.ensureMaterialBudget(project))return project;
+   // No materials were ordered yet; release this failed reservation in full.
+   project.cancelled=true;project.status='cancelled';
+   for(const id of [project.materialAccountId,project.feeAccountId])if(id)city.transfer(id,accountId,city.accounts.get(id)?.balance||0,'Estorno de ampliação agrícola não financiada',{projectId:project.id});
+   const lot=development.plots.find(p=>p.id===tower.plotId);if(lot?.projectId===project.id)lot.projectId=null;
+   return null;
+  }
  }
  return null;
 }

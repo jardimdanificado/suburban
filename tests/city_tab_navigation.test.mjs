@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CityDesktop, CITY_WINDOWS } from '../js/city_desktop.js';
 import { MapEditor } from '../js/map_editor.js';
 import { ManagementCanvasUI } from '../js/management_ui.js';
+import { UIPage } from '../js/city_ui_widgets.js';
 import { setup } from './helpers/city.mjs';
 
 function harness(width=1440) {
@@ -23,6 +24,14 @@ test('visible tabs switch content in the same module window',()=>{
   assert.equal(state.view(),'needs');assert.equal(h.desktop.active,state);
   h.click('ATIVIDADE');assert.equal(state.view(),'activity');
   assert.equal(h.desktop.manager.windows.length,count);
+});
+
+test('generic tab icons are measured and forwarded to the shared canvas tab renderer',()=>{
+  const calls=[],ui={width:400,ctx:{fillRect(){}},textWidth:text=>String(text).length*7,tab:(...args)=>calls.push(args)};
+  const page=new UIPage(ui,0,0,400,0,300);
+  page.links([{label:'Cidade',icon:'city',selected:true,click(){}}]);
+  assert.equal(calls.length,1);assert.equal(calls[0][6].icon,'city');
+  assert(calls[0][2]>=7*'Cidade'.length+40);
 });
 
 test('government sections and their subviews reuse the government window',()=>{

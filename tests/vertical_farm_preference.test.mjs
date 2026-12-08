@@ -32,10 +32,10 @@ test('the first shared farm gets a construction slot despite the normal factory 
  const project=city.development.projects.find(p=>p.type==='farm_tower');assert(project);assert.equal(project.kind,'building');assert.equal(project.width,8);assert.equal(project.depth,8);assert.equal(outdoor(city).length,0);
 });
 
-test('a prolonged food emergency cannot commission an outdoor field for every compatible crop',()=>{
+test('a prolonged food emergency waits for shared floors without commissioning outdoor fields',()=>{
  const city=fixture();backlog(city,3);city.development.projects[2].type='farm_tower';const needs=city.welfare.conditions();city.welfare.conditions=()=>({...needs,foodDays:.5,hungry:10});
- city.economy.demands=demand('alface');assert(investProductionPlan(city.economy));assert.equal(outdoor(city).length,1);
- city.economy.demands=demand('trigo');investProductionPlan(city.economy);assert.equal(outdoor(city).length,1);
+ city.economy.demands=demand('alface');investProductionPlan(city.economy);assert.equal(outdoor(city).length,0);
+ city.economy.demands=demand('trigo');investProductionPlan(city.economy);assert.equal(outdoor(city).length,0);
 });
 
 test('public farm works default to vertical growing and honor an explicit outdoor choice',()=>{

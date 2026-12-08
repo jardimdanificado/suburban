@@ -139,14 +139,17 @@ function tradeManualView(state, p, world, net) {
   p.heading('COMPRAR DE OUTRA CIDADE');
   const sellerOptions = sellers.map(city => [city.id, labelCity(city)]);
   state.selectControl(p, 'world:seller', sellerOptions, seller.id, id => { state.worldSeller = id; state.resetScroll(); });
-  const goods = Object.keys(GOODS).sort((a, b) => GOODS[a].label.localeCompare(GOODS[b].label));
-  const good = state.worldGood && GOODS[state.worldGood] ? state.worldGood : goods[0];
-  state.selectControl(p, 'world:good', goods.map(item => [item, GOODS[item].label]), good, id => { state.worldGood = id; state.resetScroll(); });
+  const catalog = state.city.economy.goods;
+  const goods = [...new Set([...Object.keys(catalog), ...Object.keys(seller.goods || {})])]
+    .sort((a, b) => (catalog[a]?.label || seller.goods?.[a]?.label || a)
+      .localeCompare(catalog[b]?.label || seller.goods?.[b]?.label || b));
+  const good = state.worldGood && (catalog[state.worldGood] || seller.goods?.[state.worldGood]) ? state.worldGood : goods[0];
+  state.selectControl(p, 'world:good', goods.map(item => [item, catalog[item]?.label || seller.goods?.[item]?.label || item]), good, id => { state.worldGood = id; state.resetScroll(); });
   const quantities = [5, 10, 20, 50, 100];
   state.selectControl(p, 'world:quantity', quantities.map(value => [value, `${value} unidades`]), state.worldQuantity, value => { state.worldQuantity = value; state.resetScroll(); });
   const factors = [[80, '80% do preço de tabela'], [90, '90% (sugestão)'], [100, '100%'], [120, '120%']];
   state.selectControl(p, 'world:price', factors, state.worldPriceFactor, value => { state.worldPriceFactor = value; state.resetScroll(); });
-  const unitPrice = Math.max(1, Math.ceil((GOODS[good]?.price || 1) * state.worldPriceFactor / 100));
+  const unitPrice = Math.max(1, Math.ceil((catalog[good]?.price || seller.goods?.[good]?.price || 1) * state.worldPriceFactor / 100));
   const total = unitPrice * state.worldQuantity, freightCost = freight(state.worldQuantity);
   p.kv('Preço combinado', `${amount(unitPrice)} / unidade`);
   p.kv('Carga + frete marítimo', `${amount(total)} + ${amount(freightCost)}`);

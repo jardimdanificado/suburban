@@ -16,6 +16,9 @@ export const INDUSTRIAL_GOODS = {...FISH_GOODS,...ANIMAL_GOODS,...SUBSTANCE_GOOD
 ].map(([id,label,price])=>[id,{label,price}]))};
 const industry = (label, inputs, outputs, labor, skill, impact, category='industry', use=null) => ({ label, inputs, outputs, labor, skill, impact, category, use, color: category==='food'?0xc6a363:category==='services'?0x87b7bc:0xa6a0ba, rent:90, price:80000, jobs:2 });
 export const INDUSTRIES = {
+  hunting_lodge:industry('Cooperativa de extração animal',{}, {},1,'care','Coleta e beneficia matérias-primas animais de espécies identificadas, respeitando carcaças e reservas reprodutivas.'),
+  livestock_ranch:industry('Criação de animais',{milho:2}, {},1,'care','Maneja animais reais, alimenta o rebanho e obtém leite, ovos, lã e matérias-primas identificadas.'),
+  botanical_processor:industry('Beneficiamento de recursos biológicos',{}, {},1,'maintenance','Processa partes vegetais e gorduras animais em insumos identificados para as cadeias produtivas.'),
   fishing_tackle:industry('Oficina de pesca',{madeira:1,fibras:2,ferro:1},{vara_pesca:2},18,'construction','Fabrica varas, linhas e anzóis com madeira, fibras e ferro.'),
   fishery:industry('Colônia de pescadores',{},Object.fromEntries(Object.keys(FISH_SPECIES).map(g=>[g,1])),6,'fishing','Pesca presencial de peixes reais na margem ou em canoas, respeitando a reserva reprodutiva.','food'),
   fishmonger:industry('Peixaria',Object.fromEntries(Object.keys(FISH_SPECIES).map(g=>[g,1])),{file_peixe:2},8,'baking','Limpa e beneficia cada espécie capturada; fornece filés para restaurantes e cozinhas.','food'),
@@ -68,7 +71,7 @@ export const INDUSTRIES = {
   fiber_farm: industry('Cultivo de fibras',{}, {fibras:4},45,'agriculture','Fibras renováveis para roupas e estofados.'),
   flagmaker:industry('Oficina de bandeiras e faixas',{tecido:3,madeira:1},{bandeiras:2,faixas:1},18,'maintenance','Costura tecido em bandeiras e faixas; a madeira sustenta os mastros de campanha.','industry'),
   paintworks:industry('Fábrica de tintas',{oleo:1,argila:2,ervas:1},{tinta:4},20,'maintenance','Tintas de óleo e pigmentos para fachadas e publicidade.','industry'),
-  weaving: industry('Tecelagem',{fibras:4},{tecido:3},20,'maintenance','Fornece tecido para confecções e marcenarias.'),
+  weaving: industry('Tecelagem',{fibras:4},{tecido:3},20,'maintenance','Tece fibras vegetais ou lã identificada para confecções, estofados e outras indústrias.'),
   newsroom: industry('Redação e gráfica de jornal',{papel:4},{jornais:1},20,'social','Jornais temáticos com média de quatro folhas, notícias preservadas e publicidade política paga.','services',{need:'leisure',boost:8}),
   clothing_store: industry('Loja de roupas',{roupas:1},{},1,'commerce','Revende peças de diferentes confecções, preservando marca, estilo, qualidade e durabilidade.','services',{need:'leisure',boost:0}),
   laundromat: industry('Lavanderia',{sabao:1},{},6,'cleaning','Lava roupas dos moradores e mantém a higiene pessoal em dia.','services',{need:'hygiene',boost:0}),
