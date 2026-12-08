@@ -85,19 +85,27 @@ export class WorldServer extends EventEmitter {
   }
 
   // ── Registry ─────────────────────────────────────────────────────────────
-  routes() {
+  routes(originCityId) {
     const routes = new Map();
     const known = [...this.cities.values()];
-    for (const origin of known) for (const destination of known) {
-      if (origin.cityId === destination.cityId || !origin.online || !destination.online) continue;
-      const id = `route:${origin.cityId}>${destination.cityId}`;
-      routes.set(id, { id, originCityId: origin.cityId, destinationCityId: destination.cityId, travelMinutes: ROUTE_TRAVEL_MINUTES, capacity: ROUTE_CAPACITY, freightPerUnit: ROUTE_FREIGHT_PER_UNIT });
+    // Most callers need one origin. Keep the full-map collision behavior for
+    // IDs containing the route separator, including their insertion order.
+    const scoped = originCityId !== undefined && known.every(city => !city.cityId.includes('>'));
+    for (const origin of known) {
+      if (scoped && origin.cityId !== originCityId) continue;
+      for (const destination of known) {
+        if (origin.cityId === destination.cityId || !origin.online || !destination.online) continue;
+        const id = `route:${origin.cityId}>${destination.cityId}`;
+        routes.set(id, { id, originCityId: origin.cityId, destinationCityId: destination.cityId, travelMinutes: ROUTE_TRAVEL_MINUTES, capacity: ROUTE_CAPACITY, freightPerUnit: ROUTE_FREIGHT_PER_UNIT });
+      }
     }
+    if (originCityId !== undefined && !scoped) for (const [id, route] of routes) if (route.originCityId !== originCityId) routes.delete(id);
     return routes;
   }
 
   routeFor(originCityId, destinationCityId) {
-    return this.routes().get(`route:${originCityId}>${destinationCityId}`) || null;
+    const scoped = typeof originCityId === 'string' && typeof destinationCityId === 'string' && !originCityId.includes('>') && !destinationCityId.includes('>');
+    return this.routes(scoped ? originCityId : undefined).get(`route:${originCityId}>${destinationCityId}`) || null;
   }
 
   cityDirectory(city) {
@@ -634,7 +642,7 @@ export class WorldServer extends EventEmitter {
       if (!origin?.online) continue;
       const day = Math.floor((origin.minute ?? 0) / 1440);
       if (this.autonomousMigrationDays.get(origin.cityId) === day) continue;
-      const destinations = [...this.routes().values()].filter(route => route.originCityId === origin.cityId && this.cities.get(route.destinationCityId)?.online);
+      const destinations = [...this.routes(origin.cityId).values()].filter(route => this.cities.get(route.destinationCityId)?.online);
       if (!destinations.length) continue;
       // Uma rodada por dia de origem, como no master: avalia todos os
       // destinos, escolhe o morador com a melhor oportunidade e embarca um.

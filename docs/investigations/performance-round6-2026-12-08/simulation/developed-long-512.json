@@ -1,0 +1,1065 @@
+{
+  "node": "v24.21.0",
+  "initial": {
+    "minute": 5520,
+    "population": 512,
+    "buildings": 25,
+    "jobs": 206,
+    "active": 19,
+    "ads": 1,
+    "art": 111,
+    "missions": 0
+  },
+  "minutes": 1440,
+  "wallMs": 52737.163633000004,
+  "threadCpuMs": 52678.808,
+  "p50": 33.13982599999872,
+  "p95": 61.18214799999987,
+  "max": 334.7878010000004,
+  "phaseTotals": {
+    "totalMs": 45963.89502999991,
+    "reconcileMs": 708.1256119999516,
+    "servicesMs": 1153.098849999983,
+    "civicMs": 3856.072964999931,
+    "setupMs": 146.58298700008345,
+    "citizenMs": 23840.59464699983,
+    "interiorMs": 6359.862491000088,
+    "societyMs": 6186.220097999849,
+    "moverSetupMs": 452.14895800000977
+  },
+  "phasePeaks": {
+    "totalMs": {
+      "ms": 304.72511100000065,
+      "minute": 5521
+    },
+    "reconcileMs": {
+      "ms": 8.602558999999928,
+      "minute": 5521
+    },
+    "servicesMs": {
+      "ms": 30.961686000000554,
+      "minute": 5521
+    },
+    "civicMs": {
+      "ms": 57.18666699999994,
+      "minute": 5521
+    },
+    "setupMs": {
+      "ms": 100.42211999999927,
+      "minute": 5760
+    },
+    "citizenMs": {
+      "ms": 119.57937399999992,
+      "minute": 5521
+    },
+    "interiorMs": {
+      "ms": 19.132878999999775,
+      "minute": 5521
+    },
+    "societyMs": {
+      "ms": 73.51004100000137,
+      "minute": 6240
+    },
+    "moverSetupMs": {
+      "ms": 2.152159000004758,
+      "minute": 6543
+    }
+  },
+  "topStepRows": [
+    {
+      "minute": 5521,
+      "totalMs": 304.72511100000065,
+      "reconcileMs": 8.602558999999928,
+      "servicesMs": 30.961686000000554,
+      "civicMs": 57.18666699999994,
+      "setupMs": 0.19800099999974918,
+      "citizenMs": 119.57937399999992,
+      "interiorMs": 19.132878999999775,
+      "societyMs": 16.47206599999936,
+      "moverSetupMs": 0.4731740000006539
+    },
+    {
+      "minute": 5760,
+      "totalMs": 205.48421699999926,
+      "reconcileMs": 0.3654100000003382,
+      "servicesMs": 3.5482859999992797,
+      "civicMs": 12.550967000001037,
+      "setupMs": 100.42211999999927,
+      "citizenMs": 32.40390900000057,
+      "interiorMs": 7.238419999999678,
+      "societyMs": 3.605416000000332,
+      "moverSetupMs": 0.5760499999996682
+    },
+    {
+      "minute": 5580,
+      "totalMs": 163.39967799999977,
+      "reconcileMs": 0.4229589999995369,
+      "servicesMs": 8.231981999999334,
+      "civicMs": 26.28923500000019,
+      "setupMs": 0.312050000000454,
+      "citizenMs": 51.97559999999976,
+      "interiorMs": 16.946497000000818,
+      "societyMs": 6.048672999999326,
+      "moverSetupMs": 0.44167600000037055
+    },
+    {
+      "minute": 5892,
+      "totalMs": 160.32407800000146,
+      "reconcileMs": 0.46688900000299327,
+      "servicesMs": 0.720552000002499,
+      "civicMs": 1.699099000001297,
+      "setupMs": 0.002793999999994412,
+      "citizenMs": 12.439289999998437,
+      "interiorMs": 3.3105460000006133,
+      "societyMs": 2.5865709999998217,
+      "moverSetupMs": 0.2929149999981746
+    },
+    {
+      "minute": 6600,
+      "totalMs": 156.92511200000445,
+      "reconcileMs": 0.4868639999986044,
+      "servicesMs": 4.254031999997096,
+      "civicMs": 11.760153000002902,
+      "setupMs": 3.3548960000043735,
+      "citizenMs": 47.10759400000097,
+      "interiorMs": 11.984413999998651,
+      "societyMs": 47.0566089999993,
+      "moverSetupMs": 0.4934980000034557
+    },
+    {
+      "minute": 6240,
+      "totalMs": 152.58049599999867,
+      "reconcileMs": 0.45885699999780627,
+      "servicesMs": 4.4162040000010165,
+      "civicMs": 12.995505999999295,
+      "setupMs": 0.9747050000005402,
+      "citizenMs": 31.078740000000835,
+      "interiorMs": 7.266984999998385,
+      "societyMs": 73.51004100000137,
+      "moverSetupMs": 0.32818399999814574
+    },
+    {
+      "minute": 6540,
+      "totalMs": 152.3924130000014,
+      "reconcileMs": 0.6722920000029262,
+      "servicesMs": 5.609022999997251,
+      "civicMs": 21.713582999997016,
+      "setupMs": 2.9077719999986584,
+      "citizenMs": 28.347318000000087,
+      "interiorMs": 7.319225999999617,
+      "societyMs": 60.19584899999609,
+      "moverSetupMs": 0.23662200000399025
+    },
+    {
+      "minute": 5531,
+      "totalMs": 145.77907199999936,
+      "reconcileMs": 0.6313649999992776,
+      "servicesMs": 0.8415170000007492,
+      "civicMs": 3.0384439999997994,
+      "setupMs": 0.005656999999700929,
+      "citizenMs": 27.028017000000546,
+      "interiorMs": 7.331447999999909,
+      "societyMs": 4.301733999999669,
+      "moverSetupMs": 0.41066700000010314
+    },
+    {
+      "minute": 6840,
+      "totalMs": 131.86396599999716,
+      "reconcileMs": 1.2726479999982985,
+      "servicesMs": 3.9806729999982053,
+      "civicMs": 18.82760199999757,
+      "setupMs": 2.949956000004022,
+      "citizenMs": 44.61928800000169,
+      "interiorMs": 8.793785000001662,
+      "societyMs": 15.962014999997336,
+      "moverSetupMs": 0.3532580000028247
+    },
+    {
+      "minute": 6842,
+      "totalMs": 128.88551500000176,
+      "reconcileMs": 1.0307880000036675,
+      "servicesMs": 2.6388130000050296,
+      "civicMs": 2.6798090000011143,
+      "setupMs": 0.005167999996047001,
+      "citizenMs": 23.563959000006435,
+      "interiorMs": 5.820503000002645,
+      "societyMs": 6.167544000003545,
+      "moverSetupMs": 0.3229460000002291
+    },
+    {
+      "minute": 6900,
+      "totalMs": 125.93157800000336,
+      "reconcileMs": 0.7332640000022366,
+      "servicesMs": 4.2521469999992405,
+      "civicMs": 15.976752000002307,
+      "setupMs": 0.8026860000027227,
+      "citizenMs": 45.539725999995426,
+      "interiorMs": 10.66937300000427,
+      "societyMs": 13.837023000000045,
+      "moverSetupMs": 0.24674899999808986
+    },
+    {
+      "minute": 5522,
+      "totalMs": 118.53468799999973,
+      "reconcileMs": 0.6878659999993033,
+      "servicesMs": 0.7744700000002922,
+      "civicMs": 7.132470999999896,
+      "setupMs": 0.012292999999772292,
+      "citizenMs": 32.6069379999999,
+      "interiorMs": 10.65470599999935,
+      "societyMs": 5.013068000000203,
+      "moverSetupMs": 0.4301530000002458
+    },
+    {
+      "minute": 6720,
+      "totalMs": 115.3074620000043,
+      "reconcileMs": 0.49957500000164146,
+      "servicesMs": 5.408788000000641,
+      "civicMs": 24.212643999999273,
+      "setupMs": 5.997758999998041,
+      "citizenMs": 27.05301999999938,
+      "interiorMs": 7.816007000001264,
+      "societyMs": 11.242001999999047,
+      "moverSetupMs": 0.27692100000422215
+    },
+    {
+      "minute": 6660,
+      "totalMs": 114.64005900000484,
+      "reconcileMs": 0.3226670000003651,
+      "servicesMs": 3.4584710000053747,
+      "civicMs": 13.319569999999658,
+      "setupMs": 2.66828600000008,
+      "citizenMs": 25.868510999993305,
+      "interiorMs": 6.63973999999871,
+      "societyMs": 33.23110900000029,
+      "moverSetupMs": 0.279435000004014
+    },
+    {
+      "minute": 6480,
+      "totalMs": 110.61245200000121,
+      "reconcileMs": 0.581080000003567,
+      "servicesMs": 3.6982349999962025,
+      "civicMs": 10.736559999997553,
+      "setupMs": 4.098565999993298,
+      "citizenMs": 33.16804299999785,
+      "interiorMs": 9.5262800000055,
+      "societyMs": 19.892611999996006,
+      "moverSetupMs": 0.4040320000058273
+    }
+  ],
+  "sampleTopSelf": [
+    {
+      "samples": 5603,
+      "fraction": 0.11546863407798202,
+      "functionName": "stepMinute",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1720,
+      "columnNumber": 12
+    },
+    {
+      "samples": 2335,
+      "fraction": 0.04812051768197181,
+      "functionName": "update",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1920,
+      "columnNumber": 8
+    },
+    {
+      "samples": 1106,
+      "fraction": 0.02279284477784189,
+      "functionName": "syncCitizenInterior",
+      "scriptId": "201",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "lineNumber": 160,
+      "columnNumber": 35
+    },
+    {
+      "samples": 802,
+      "fraction": 0.01652790371774792,
+      "functionName": "clothingMood",
+      "scriptId": "232",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "lineNumber": 211,
+      "columnNumber": 28
+    },
+    {
+      "samples": 801,
+      "fraction": 0.01650729535899761,
+      "functionName": "interiorRoute",
+      "scriptId": "206",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "lineNumber": 179,
+      "columnNumber": 29
+    },
+    {
+      "samples": 793,
+      "fraction": 0.016342428488995135,
+      "functionName": "syncCitizenInterior",
+      "scriptId": "201",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "lineNumber": 160,
+      "columnNumber": 35
+    },
+    {
+      "samples": 758,
+      "fraction": 0.015621135932734316,
+      "functionName": "deferFastForwardCitizen",
+      "scriptId": "352",
+      "url": "file:///home/jardel/repos/suburban/js/city_fast_forward.js?v=shared-crossings-1",
+      "lineNumber": 53,
+      "columnNumber": 39
+    },
+    {
+      "samples": 663,
+      "fraction": 0.01366334185145495,
+      "functionName": "advanceCitizenInterior",
+      "scriptId": "201",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "lineNumber": 109,
+      "columnNumber": 38
+    },
+    {
+      "samples": 636,
+      "fraction": 0.013106916165196604,
+      "functionName": "(garbage collector)",
+      "scriptId": "0",
+      "url": "",
+      "lineNumber": -1,
+      "columnNumber": -1
+    },
+    {
+      "samples": 588,
+      "fraction": 0.012117714945181766,
+      "functionName": "",
+      "scriptId": "362",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "lineNumber": 134,
+      "columnNumber": 38
+    },
+    {
+      "samples": 579,
+      "fraction": 0.011932239716428983,
+      "functionName": "performTask",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1393,
+      "columnNumber": 13
+    },
+    {
+      "samples": 577,
+      "fraction": 0.011891022998928365,
+      "functionName": "visitorAccess",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 45,
+      "columnNumber": 22
+    },
+    {
+      "samples": 576,
+      "fraction": 0.011870414640178056,
+      "functionName": "minute",
+      "scriptId": "358",
+      "url": "file:///home/jardel/repos/suburban/js/city_life.js?v=shared-crossings-1",
+      "lineNumber": 31,
+      "columnNumber": 8
+    },
+    {
+      "samples": 561,
+      "fraction": 0.01156128925892342,
+      "functionName": "choose",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 136,
+      "columnNumber": 8
+    },
+    {
+      "samples": 552,
+      "fraction": 0.011375814030170637,
+      "functionName": "findWalkNodes",
+      "scriptId": "206",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "lineNumber": 139,
+      "columnNumber": 22
+    },
+    {
+      "samples": 503,
+      "fraction": 0.01036600445140549,
+      "functionName": "advanceRecruitment",
+      "scriptId": "354",
+      "url": "file:///home/jardel/repos/suburban/js/city_employment.js?v=fast-speeds-1",
+      "lineNumber": 294,
+      "columnNumber": 34
+    },
+    {
+      "samples": 488,
+      "fraction": 0.010056879070150853,
+      "functionName": "surfaceOccupancyIndex",
+      "scriptId": "242",
+      "url": "file:///home/jardel/repos/suburban/js/city_surface_occupancy.js",
+      "lineNumber": 2,
+      "columnNumber": 37
+    },
+    {
+      "samples": 461,
+      "fraction": 0.009500453383892507,
+      "functionName": "interiorRoute",
+      "scriptId": "206",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "lineNumber": 179,
+      "columnNumber": 29
+    },
+    {
+      "samples": 443,
+      "fraction": 0.009129502926386942,
+      "functionName": "findWalkNodes",
+      "scriptId": "206",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "lineNumber": 139,
+      "columnNumber": 22
+    },
+    {
+      "samples": 428,
+      "fraction": 0.008820377545132306,
+      "functionName": "trackTicket",
+      "scriptId": "205",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "lineNumber": 31,
+      "columnNumber": 20
+    },
+    {
+      "samples": 406,
+      "fraction": 0.008366993652625505,
+      "functionName": "nearbyThreat",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 518,
+      "columnNumber": 14
+    },
+    {
+      "samples": 388,
+      "fraction": 0.00799604319511994,
+      "functionName": "residentStatus",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 56,
+      "columnNumber": 23
+    },
+    {
+      "samples": 366,
+      "fraction": 0.00754265930261314,
+      "functionName": "chooseTask",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1237,
+      "columnNumber": 12
+    },
+    {
+      "samples": 350,
+      "fraction": 0.007212925562608194,
+      "functionName": "cleanlinessMood",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 180,
+      "columnNumber": 31
+    },
+    {
+      "samples": 310,
+      "fraction": 0.006388591212595829,
+      "functionName": "queueService",
+      "scriptId": "205",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "lineNumber": 92,
+      "columnNumber": 28
+    },
+    {
+      "samples": 307,
+      "fraction": 0.006326766136344902,
+      "functionName": "isAdult",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 60,
+      "columnNumber": 9
+    },
+    {
+      "samples": 305,
+      "fraction": 0.0062855494188442836,
+      "functionName": "update",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 973,
+      "columnNumber": 8
+    },
+    {
+      "samples": 301,
+      "fraction": 0.0062031159838430465,
+      "functionName": "facilityChoices",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 25,
+      "columnNumber": 24
+    },
+    {
+      "samples": 297,
+      "fraction": 0.00612068254884181,
+      "functionName": "residentAccessStatus",
+      "scriptId": "257",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "lineNumber": 95,
+      "columnNumber": 22
+    },
+    {
+      "samples": 284,
+      "fraction": 0.005852773885087792,
+      "functionName": "",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round6-2026-12-08/simulation/profile-long-run.mjs",
+      "lineNumber": -1,
+      "columnNumber": -1
+    },
+    {
+      "samples": 279,
+      "fraction": 0.005749732091336246,
+      "functionName": "syncCitizen",
+      "scriptId": "188",
+      "url": "file:///home/jardel/repos/suburban/js/city_furniture.js?v=fast-speeds-1",
+      "lineNumber": 145,
+      "columnNumber": 12
+    },
+    {
+      "samples": 257,
+      "fraction": 0.005296348198829445,
+      "functionName": "findPrey",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 678,
+      "columnNumber": 10
+    },
+    {
+      "samples": 255,
+      "fraction": 0.005255131481328827,
+      "functionName": "getFaunaCitizenGrid",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 41,
+      "columnNumber": 28
+    },
+    {
+      "samples": 255,
+      "fraction": 0.005255131481328827,
+      "functionName": "",
+      "scriptId": "206",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "lineNumber": 230,
+      "columnNumber": 43
+    },
+    {
+      "samples": 247,
+      "fraction": 0.005090264611326354,
+      "functionName": "decideBehavior",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 719,
+      "columnNumber": 16
+    },
+    {
+      "samples": 245,
+      "fraction": 0.005049047893825736,
+      "functionName": "age",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 52,
+      "columnNumber": 5
+    },
+    {
+      "samples": 244,
+      "fraction": 0.005028439535075427,
+      "functionName": "householdFinance",
+      "scriptId": "143",
+      "url": "file:///home/jardel/repos/suburban/js/city_bank.js?v=econ-fix-7",
+      "lineNumber": 218,
+      "columnNumber": 18
+    },
+    {
+      "samples": 237,
+      "fraction": 0.004884181023823262,
+      "functionName": "cancelInvalidBarberVisit",
+      "scriptId": "308",
+      "url": "file:///home/jardel/repos/suburban/js/city_barber.js",
+      "lineNumber": 69,
+      "columnNumber": 40
+    },
+    {
+      "samples": 224,
+      "fraction": 0.004616272360069244,
+      "functionName": "pruneOrphanedNests",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 129,
+      "columnNumber": 20
+    },
+    {
+      "samples": 216,
+      "fraction": 0.004451405490066771,
+      "functionName": "getRelation",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 75,
+      "columnNumber": 13
+    },
+    {
+      "samples": 210,
+      "fraction": 0.004327755337564916,
+      "functionName": "updateMinute",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 149,
+      "columnNumber": 14
+    },
+    {
+      "samples": 209,
+      "fraction": 0.004307146978814607,
+      "functionName": "updateMinute",
+      "scriptId": "362",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "lineNumber": 302,
+      "columnNumber": 13
+    },
+    {
+      "samples": 209,
+      "fraction": 0.004307146978814607,
+      "functionName": "citizen",
+      "scriptId": "367",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "lineNumber": 42,
+      "columnNumber": 9
+    },
+    {
+      "samples": 208,
+      "fraction": 0.004286538620064298,
+      "functionName": "farmWork",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 1104,
+      "columnNumber": 10
+    },
+    {
+      "samples": 207,
+      "fraction": 0.004265930261313989,
+      "functionName": "add",
+      "scriptId": "242",
+      "url": "file:///home/jardel/repos/suburban/js/city_surface_occupancy.js",
+      "lineNumber": 10,
+      "columnNumber": 12
+    }
+  ],
+  "sampleTopInclusive": [
+    {
+      "samples": 48524,
+      "fraction": 1,
+      "functionName": "(root)",
+      "scriptId": "0",
+      "url": "",
+      "lineNumber": -1,
+      "columnNumber": -1
+    },
+    {
+      "samples": 47842,
+      "fraction": 0.9859450993322891,
+      "functionName": "",
+      "scriptId": "88",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-round6-2026-12-08/simulation/profile-long-run.mjs",
+      "lineNumber": -1,
+      "columnNumber": -1
+    },
+    {
+      "samples": 47551,
+      "fraction": 0.9799480669359493,
+      "functionName": "update",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1920,
+      "columnNumber": 8
+    },
+    {
+      "samples": 40708,
+      "fraction": 0.8389250680075839,
+      "functionName": "stepMinute",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1720,
+      "columnNumber": 12
+    },
+    {
+      "samples": 7542,
+      "fraction": 0.15542824169483144,
+      "functionName": "performTask",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1393,
+      "columnNumber": 13
+    },
+    {
+      "samples": 5396,
+      "fraction": 0.11120270381666804,
+      "functionName": "syncCitizenInterior",
+      "scriptId": "201",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "lineNumber": 160,
+      "columnNumber": 35
+    },
+    {
+      "samples": 4316,
+      "fraction": 0.08894567636633419,
+      "functionName": "chooseTask",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1237,
+      "columnNumber": 12
+    },
+    {
+      "samples": 3770,
+      "fraction": 0.0776935124886654,
+      "functionName": "updateMinute",
+      "scriptId": "362",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "lineNumber": 302,
+      "columnNumber": 13
+    },
+    {
+      "samples": 3746,
+      "fraction": 0.07719891187865799,
+      "functionName": "syncCitizenInterior",
+      "scriptId": "201",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "lineNumber": 160,
+      "columnNumber": 35
+    },
+    {
+      "samples": 3529,
+      "fraction": 0.0727268980298409,
+      "functionName": "measureCivic",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1743,
+      "columnNumber": 67
+    },
+    {
+      "samples": 3282,
+      "fraction": 0.06763663341851454,
+      "functionName": "queueService",
+      "scriptId": "205",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "lineNumber": 92,
+      "columnNumber": 28
+    },
+    {
+      "samples": 3252,
+      "fraction": 0.06701838265600528,
+      "functionName": "hourly",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 1350,
+      "columnNumber": 8
+    },
+    {
+      "samples": 2903,
+      "fraction": 0.059826065452147394,
+      "functionName": "choose",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 136,
+      "columnNumber": 8
+    },
+    {
+      "samples": 1925,
+      "fraction": 0.039671090594345065,
+      "functionName": "update",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 973,
+      "columnNumber": 8
+    },
+    {
+      "samples": 1740,
+      "fraction": 0.03585854422553788,
+      "functionName": "",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1745,
+      "columnNumber": 27
+    },
+    {
+      "samples": 1735,
+      "fraction": 0.03575550243178633,
+      "functionName": "updateMinute",
+      "scriptId": "356",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "lineNumber": 354,
+      "columnNumber": 14
+    },
+    {
+      "samples": 1728,
+      "fraction": 0.03561124392053417,
+      "functionName": "interiorRoute",
+      "scriptId": "206",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "lineNumber": 179,
+      "columnNumber": 29
+    },
+    {
+      "samples": 1679,
+      "fraction": 0.03460143434176902,
+      "functionName": "measure",
+      "scriptId": "356",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "lineNumber": 357,
+      "columnNumber": 63
+    },
+    {
+      "samples": 1367,
+      "fraction": 0.028171626411672573,
+      "functionName": "clothingMood",
+      "scriptId": "232",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "lineNumber": 211,
+      "columnNumber": 28
+    },
+    {
+      "samples": 1340,
+      "fraction": 0.027615200725414228,
+      "functionName": "queueService",
+      "scriptId": "205",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "lineNumber": 92,
+      "columnNumber": 28
+    },
+    {
+      "samples": 1135,
+      "fraction": 0.023390487181600857,
+      "functionName": "advertisementOrderValid",
+      "scriptId": "233",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising.js",
+      "lineNumber": 101,
+      "columnNumber": 39
+    },
+    {
+      "samples": 1079,
+      "fraction": 0.022236419091583547,
+      "functionName": "updateAdvertising",
+      "scriptId": "233",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising.js",
+      "lineNumber": 127,
+      "columnNumber": 33
+    },
+    {
+      "samples": 1069,
+      "fraction": 0.022030335504080456,
+      "functionName": "interiorRoute",
+      "scriptId": "206",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "lineNumber": 179,
+      "columnNumber": 29
+    },
+    {
+      "samples": 1046,
+      "fraction": 0.021556343252823344,
+      "functionName": "decideBehavior",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 719,
+      "columnNumber": 16
+    },
+    {
+      "samples": 1011,
+      "fraction": 0.020835050696562527,
+      "functionName": "advertisementSurfaceAvailable",
+      "scriptId": "236",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising_surfaces.js",
+      "lineNumber": 85,
+      "columnNumber": 45
+    },
+    {
+      "samples": 992,
+      "fraction": 0.02044349188030665,
+      "functionName": "deferFastForwardCitizen",
+      "scriptId": "352",
+      "url": "file:///home/jardel/repos/suburban/js/city_fast_forward.js?v=shared-crossings-1",
+      "lineNumber": 53,
+      "columnNumber": 39
+    },
+    {
+      "samples": 980,
+      "fraction": 0.020196191575302943,
+      "functionName": "candidates",
+      "scriptId": "362",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "lineNumber": 129,
+      "columnNumber": 11
+    },
+    {
+      "samples": 915,
+      "fraction": 0.01885664825653285,
+      "functionName": "advanceCitizenInterior",
+      "scriptId": "201",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "lineNumber": 109,
+      "columnNumber": 38
+    },
+    {
+      "samples": 914,
+      "fraction": 0.01883603989778254,
+      "functionName": "",
+      "scriptId": "346",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "lineNumber": 1750,
+      "columnNumber": 25
+    },
+    {
+      "samples": 910,
+      "fraction": 0.018753606462781305,
+      "functionName": "advanceRecruitment",
+      "scriptId": "354",
+      "url": "file:///home/jardel/repos/suburban/js/city_employment.js?v=fast-speeds-1",
+      "lineNumber": 294,
+      "columnNumber": 34
+    },
+    {
+      "samples": 855,
+      "fraction": 0.017620146731514304,
+      "functionName": "updateMinute",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 1318,
+      "columnNumber": 14
+    },
+    {
+      "samples": 825,
+      "fraction": 0.01700189596900503,
+      "functionName": "surfaceOccupancyIndex",
+      "scriptId": "242",
+      "url": "file:///home/jardel/repos/suburban/js/city_surface_occupancy.js",
+      "lineNumber": 2,
+      "columnNumber": 37
+    },
+    {
+      "samples": 787,
+      "fraction": 0.01621877833649328,
+      "functionName": "productionWork",
+      "scriptId": "365",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "lineNumber": 1308,
+      "columnNumber": 16
+    },
+    {
+      "samples": 783,
+      "fraction": 0.016136344901492045,
+      "functionName": "allowed",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 117,
+      "columnNumber": 9
+    },
+    {
+      "samples": 751,
+      "fraction": 0.015476877421482153,
+      "functionName": "",
+      "scriptId": "362",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "lineNumber": 134,
+      "columnNumber": 38
+    },
+    {
+      "samples": 749,
+      "fraction": 0.015435660703981535,
+      "functionName": "hourly",
+      "scriptId": "357",
+      "url": "file:///home/jardel/repos/suburban/js/city_welfare.js",
+      "lineNumber": 60,
+      "columnNumber": 8
+    },
+    {
+      "samples": 734,
+      "fraction": 0.015126535322726897,
+      "functionName": "visitorAccess",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 45,
+      "columnNumber": 22
+    },
+    {
+      "samples": 720,
+      "fraction": 0.01483801830022257,
+      "functionName": "activityRoomReady",
+      "scriptId": "201",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "lineNumber": 121,
+      "columnNumber": 33
+    },
+    {
+      "samples": 709,
+      "fraction": 0.014611326353969169,
+      "functionName": "decideBehavior",
+      "scriptId": "338",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "lineNumber": 719,
+      "columnNumber": 16
+    },
+    {
+      "samples": 704,
+      "fraction": 0.014508284560217624,
+      "functionName": "advertisementSurfaceExists",
+      "scriptId": "236",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising_surfaces.js",
+      "lineNumber": 137,
+      "columnNumber": 42
+    },
+    {
+      "samples": 675,
+      "fraction": 0.01391064215645866,
+      "functionName": "minute",
+      "scriptId": "358",
+      "url": "file:///home/jardel/repos/suburban/js/city_life.js?v=shared-crossings-1",
+      "lineNumber": 31,
+      "columnNumber": 8
+    },
+    {
+      "samples": 670,
+      "fraction": 0.013807600362707114,
+      "functionName": "hourly",
+      "scriptId": "301",
+      "url": "file:///home/jardel/repos/suburban/js/city_government.js?v=party-number-random-1",
+      "lineNumber": 438,
+      "columnNumber": 8
+    },
+    {
+      "samples": 644,
+      "fraction": 0.013271783035199077,
+      "functionName": "residentStatus",
+      "scriptId": "319",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "lineNumber": 56,
+      "columnNumber": 23
+    },
+    {
+      "samples": 640,
+      "fraction": 0.01318934960019784,
+      "functionName": "updateMinute",
+      "scriptId": "361",
+      "url": "file:///home/jardel/repos/suburban/js/city_logistics.js?v=ff2-speed-1",
+      "lineNumber": 232,
+      "columnNumber": 14
+    },
+    {
+      "samples": 636,
+      "fraction": 0.013106916165196604,
+      "functionName": "(garbage collector)",
+      "scriptId": "0",
+      "url": "",
+      "lineNumber": -1,
+      "columnNumber": -1
+    }
+  ],
+  "scope": "Restored developed city, real .25s updates with fastForward=true/fastForward2=false, matching the 32x worker tier, no renderer/worker/snapshot. Inspector adds diagnostic overhead; no wrappers. Sample counts locate work, wall weights are intentionally unused."
+}

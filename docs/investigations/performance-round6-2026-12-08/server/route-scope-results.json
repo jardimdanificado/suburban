@@ -1,0 +1,214 @@
+{
+  "node": "v24.21.0",
+  "scope": "Actual autonomous-migration pass, all online cities due for daily review. Requests immediately return no eligible resident; no network, sockets, disk, rendering, source simulation or hash in timing. Every destination/order and state are hashed after timing. ABBA ABBA after two warmups per source.",
+  "results": [
+    {
+      "count": 8,
+      "mode": "before",
+      "requests": 56,
+      "blocks": [
+        {
+          "wallMs": 0.2625329999999977,
+          "threadCpuMs": 0.306
+        },
+        {
+          "wallMs": 0.24954299999999563,
+          "threadCpuMs": 0
+        },
+        {
+          "wallMs": 0.26344100000000026,
+          "threadCpuMs": 0
+        },
+        {
+          "wallMs": 0.284951999999997,
+          "threadCpuMs": 0
+        }
+      ],
+      "wallMeanMs": 0.26511724999999764,
+      "threadCpuMeanMs": 0.0765,
+      "hash": "73afd674f6cd7eda851678b1e258a519d613399d407e067e30e450b312f5aacf"
+    },
+    {
+      "count": 8,
+      "mode": "after",
+      "requests": 56,
+      "blocks": [
+        {
+          "wallMs": 0.06767599999999874,
+          "threadCpuMs": 0
+        },
+        {
+          "wallMs": 0.05531400000000275,
+          "threadCpuMs": 0
+        },
+        {
+          "wallMs": 0.10888200000000126,
+          "threadCpuMs": 1
+        },
+        {
+          "wallMs": 0.08772100000000194,
+          "threadCpuMs": 0
+        }
+      ],
+      "wallMeanMs": 0.07989825000000117,
+      "threadCpuMeanMs": 0.25,
+      "hash": "73afd674f6cd7eda851678b1e258a519d613399d407e067e30e450b312f5aacf"
+    },
+    {
+      "count": 32,
+      "mode": "before",
+      "requests": 992,
+      "blocks": [
+        {
+          "wallMs": 6.896826000000004,
+          "threadCpuMs": 6.649
+        },
+        {
+          "wallMs": 7.1609650000000045,
+          "threadCpuMs": 6.899
+        },
+        {
+          "wallMs": 6.990414000000001,
+          "threadCpuMs": 7.215
+        },
+        {
+          "wallMs": 8.25754400000001,
+          "threadCpuMs": 7.929
+        }
+      ],
+      "wallMeanMs": 7.326437250000005,
+      "threadCpuMeanMs": 7.173,
+      "hash": "839e8e2dab637507a2e10adea4a69aa0342097ecb079cb1afc27cf3b9e432a97"
+    },
+    {
+      "count": 32,
+      "mode": "after",
+      "requests": 992,
+      "blocks": [
+        {
+          "wallMs": 0.4599050000000062,
+          "threadCpuMs": 0
+        },
+        {
+          "wallMs": 0.48602499999999793,
+          "threadCpuMs": 1
+        },
+        {
+          "wallMs": 0.42533300000000906,
+          "threadCpuMs": 0
+        },
+        {
+          "wallMs": 0.45278100000000165,
+          "threadCpuMs": 0.754
+        }
+      ],
+      "wallMeanMs": 0.4560110000000037,
+      "threadCpuMeanMs": 0.4385,
+      "hash": "839e8e2dab637507a2e10adea4a69aa0342097ecb079cb1afc27cf3b9e432a97"
+    },
+    {
+      "count": 64,
+      "mode": "before",
+      "requests": 4032,
+      "blocks": [
+        {
+          "wallMs": 63.83261900000002,
+          "threadCpuMs": 63.731
+        },
+        {
+          "wallMs": 53.43346300000002,
+          "threadCpuMs": 52.844
+        },
+        {
+          "wallMs": 50.036801999999966,
+          "threadCpuMs": 49.851
+        },
+        {
+          "wallMs": 51.986770999999976,
+          "threadCpuMs": 51.89
+        }
+      ],
+      "wallMeanMs": 54.822413749999996,
+      "threadCpuMeanMs": 54.57899999999999,
+      "hash": "0dcc0f71979869dfc5113feba58c8686d5ada54de0c0516ba775f5652e7dfe80"
+    },
+    {
+      "count": 64,
+      "mode": "after",
+      "requests": 4032,
+      "blocks": [
+        {
+          "wallMs": 3.062189999999987,
+          "threadCpuMs": 2.933
+        },
+        {
+          "wallMs": 1.6615939999999796,
+          "threadCpuMs": 2.004
+        },
+        {
+          "wallMs": 1.5472629999999867,
+          "threadCpuMs": 2.004
+        },
+        {
+          "wallMs": 1.5476130000000126,
+          "threadCpuMs": 2.002
+        }
+      ],
+      "wallMeanMs": 1.9546649999999914,
+      "threadCpuMeanMs": 2.2357499999999995,
+      "hash": "0dcc0f71979869dfc5113feba58c8686d5ada54de0c0516ba775f5652e7dfe80"
+    },
+    {
+      "count": 128,
+      "mode": "before",
+      "requests": 16256,
+      "blocks": [
+        {
+          "wallMs": 639.9805220000003,
+          "threadCpuMs": 637.354
+        },
+        {
+          "wallMs": 549.4104990000001,
+          "threadCpuMs": 544.914
+        },
+        {
+          "wallMs": 502.50125700000035,
+          "threadCpuMs": 500.45
+        },
+        {
+          "wallMs": 629.0482669999997,
+          "threadCpuMs": 628.071
+        }
+      ],
+      "wallMeanMs": 580.2351362500001,
+      "threadCpuMeanMs": 577.69725,
+      "hash": "23811cc64823b2eab6c25ee683646a31baa0b127cc06951eb1ab6858c11d37e1"
+    },
+    {
+      "count": 128,
+      "mode": "after",
+      "requests": 16256,
+      "blocks": [
+        {
+          "wallMs": 7.157194000000345,
+          "threadCpuMs": 6.993
+        },
+        {
+          "wallMs": 6.308832000000166,
+          "threadCpuMs": 6
+        },
+        {
+          "wallMs": 6.197085999999672,
+          "threadCpuMs": 6
+        },
+        {
+          "wallMs": 5.754151999999976,
+          "threadCpuMs": 5.998
+        }
+      ],
+      "wallMeanMs": 6.35431600000004,
+      "threadCpuMeanMs": 6.247750000000001,
+      "hash": "23811cc64823b2eab6c25ee683646a31baa0b127cc06951eb1ab6858c11d37e1"
+    }
+  ]
+}

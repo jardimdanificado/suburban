@@ -1,0 +1,293 @@
+✖ origin-scoped routes match the complete route map in order and values (3.033765ms)
+✖ route IDs with separators retain complete-map collision and lookup semantics (2.445073ms)
+✔ daily migration retains destination order and takes a new topology snapshot for each origin (2.218228ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 1
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13.423843
+
+✖ failing tests:
+
+test at tests/world_server_route_scope.test.mjs:11:1
+✖ origin-scoped routes match the complete route map in order and values (3.033765ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      [
+        'route:a>b',
+        {
+          capacity: 100,
+  ...
+      ],
+  +   [
+  +     'route:b>a',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a',
+  +       freightPerUnit: 1,
+  +       id: 'route:b>a',
+  +       originCityId: 'b',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:b>c',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'c',
+  +       freightPerUnit: 1,
+  +       id: 'route:b>c',
+  +       originCityId: 'b',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:c>a',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a',
+  +       freightPerUnit: 1,
+  +       id: 'route:c>a',
+  +       originCityId: 'c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:c>b',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'b',
+  +       freightPerUnit: 1,
+  +       id: 'route:c>b',
+  +       originCityId: 'c',
+  +       travelMinutes: 180
+  +     }
+  +   ]
+    ]
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/world_server_route_scope.test.mjs:15:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Array],
+    expected: [Array],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/world_server_route_scope.test.mjs:24:1
+✖ route IDs with separators retain complete-map collision and lookup semantics (2.445073ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  ... Skipped lines
+  
+    [
+      [
+  +     'route:a>b>c',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'c',
+  +       freightPerUnit: 1,
+  +       id: 'route:a>b>c',
+  +       originCityId: 'a>b',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+        'route:a>a>b',
+        {
+          capacity: 100,
+          destinationCityId: 'a>b',
+          freightPerUnit: 1,
+  ...
+      ],
+  +   [
+  +     'route:b>c>a',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a',
+  +       freightPerUnit: 1,
+  +       id: 'route:b>c>a',
+  +       originCityId: 'b>c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:b>c>a>b',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a>b',
+  +       freightPerUnit: 1,
+  +       id: 'route:b>c>a>b',
+  +       originCityId: 'b>c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:b>c>c',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'c',
+  +       freightPerUnit: 1,
+  +       id: 'route:b>c>c',
+  +       originCityId: 'b>c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:b>c>1',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: '1',
+  +       freightPerUnit: 1,
+  +       id: 'route:b>c>1',
+  +       originCityId: 'b>c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:a>b>a',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a',
+  +       freightPerUnit: 1,
+  +       id: 'route:a>b>a',
+  +       originCityId: 'a>b',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:a>b>b>c',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'b>c',
+  +       freightPerUnit: 1,
+  +       id: 'route:a>b>b>c',
+  +       originCityId: 'a>b',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:a>b>1',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: '1',
+  +       freightPerUnit: 1,
+  +       id: 'route:a>b>1',
+  +       originCityId: 'a>b',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:c>a',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a',
+  +       freightPerUnit: 1,
+  +       id: 'route:c>a',
+  +       originCityId: 'c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:c>b>c',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'b>c',
+  +       freightPerUnit: 1,
+  +       id: 'route:c>b>c',
+  +       originCityId: 'c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:c>a>b',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a>b',
+  +       freightPerUnit: 1,
+  +       id: 'route:c>a>b',
+  +       originCityId: 'c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:c>1',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: '1',
+  +       freightPerUnit: 1,
+  +       id: 'route:c>1',
+  +       originCityId: 'c',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:1>a',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a',
+  +       freightPerUnit: 1,
+  +       id: 'route:1>a',
+  +       originCityId: '1',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:1>b>c',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'b>c',
+  +       freightPerUnit: 1,
+  +       id: 'route:1>b>c',
+  +       originCityId: '1',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:1>a>b',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'a>b',
+  +       freightPerUnit: 1,
+  +       id: 'route:1>a>b',
+  +       originCityId: '1',
+  +       travelMinutes: 180
+  +     }
+  +   ],
+  +   [
+  +     'route:1>c',
+  +     {
+  +       capacity: 100,
+  +       destinationCityId: 'c',
+  +       freightPerUnit: 1,
+  +       id: 'route:1>c',
+  +       originCityId: '1',
+  +       travelMinutes: 180
+  +     }
+  +   ]
+    ]
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/world_server_route_scope.test.mjs:28:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Array],
+    expected: [Array],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

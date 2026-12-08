@@ -1,0 +1,29 @@
+✔ mundo online: mesmo cityId de sessão viva é rejeitado sem derrubar a primeira (2.457994ms)
+✔ mundo online: takeover válido quando a sessão anterior já morreu (0.351092ms)
+✔ mundo online: registro, diretório e rotas (0.501321ms)
+✔ mundo online: compra marítima completa com escrow e liquidação (6.983429ms)
+✔ mundo online: reserva recusada cancela sem efeitos (1.118997ms)
+✔ mundo online: cancelamento voluntário desfaz as reservas (1.111943ms)
+✔ mundo online: cidade offline retém a viagem e retoma ao reconectar (1.851981ms)
+✔ mundo online: migração individual via pacote versionado (4.186286ms)
+✔ mundo online: contrato diário gera compras recorrentes (2.531048ms)
+✔ mundo online: comércio regional autônomo casa oferta e demanda (1.3024ms)
+✔ mundo online: viagem única leva cargas mistas consolidadas (2.58734ms)
+✔ mundo online: migração autônoma diária sem intervenção do jogador (1.664667ms)
+✔ mundo online: política de migração pede candidatos à cidade de origem (1.314832ms)
+✔ mundo online: ledger sobrevive à reinicialização do servidor (3.353778ms)
+✔ mundo online: ledger persistido no disco em formato legível (1.200781ms)
+✔ origin-scoped routes match the complete route map in order and values (1.119416ms)
+✔ route IDs with separators retain complete-map collision and lookup semantics (3.380387ms)
+✔ daily migration retains destination order and takes a new topology snapshot for each origin (0.578845ms)
+✔ overlapping world ticks share one ordered cycle instead of multiplying requests (0.908216ms)
+✔ a rejected world cycle releases its slot and rejects every waiting caller (0.32539ms)
+✔ a slow real departure sends each crew and cargo command only once (0.500762ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88.396773

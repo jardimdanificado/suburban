@@ -1,0 +1,48 @@
+{
+  "scope": "28real worker deltas, clone only, no apply. FrozenPoint prototype has sameIDs/numeric coords. GC outside timing; sequential ABBA ABBA.",
+  "points": 62336,
+  "beforeJsonBytes": 44923437,
+  "afterJsonBytes": 44113069,
+  "results": [
+    {
+      "mode": "before",
+      "cpuMs": 5347.527,
+      "wallMs": 5482.412287
+    },
+    {
+      "mode": "after",
+      "cpuMs": 5372.887,
+      "wallMs": 5529.447245
+    },
+    {
+      "mode": "after",
+      "cpuMs": 5228.078,
+      "wallMs": 5375.183924000003
+    },
+    {
+      "mode": "before",
+      "cpuMs": 5214.761,
+      "wallMs": 5371.305149
+    },
+    {
+      "mode": "before",
+      "cpuMs": 5262.439,
+      "wallMs": 5419.0716250000005
+    },
+    {
+      "mode": "after",
+      "cpuMs": 5067.237,
+      "wallMs": 5234.709785999999
+    },
+    {
+      "mode": "after",
+      "cpuMs": 5161.347,
+      "wallMs": 5452.554022999997
+    },
+    {
+      "mode": "before",
+      "cpuMs": 5203.908,
+      "wallMs": 5366.176424000005
+    }
+  ]
+}
