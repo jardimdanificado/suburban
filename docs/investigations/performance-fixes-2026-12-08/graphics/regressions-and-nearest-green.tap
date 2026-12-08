@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: dirt roads use their natural ground while paved roads keep their material
+ok 1 - dirt roads use their natural ground while paved roads keep their material
+  ---
+  duration_ms: 8.039706
+  type: 'test'
+  ...
+# Subtest: permanent contacts and residue stop at dirt-road borders
+ok 2 - permanent contacts and residue stop at dirt-road borders
+  ---
+  duration_ms: 2.064997
+  type: 'test'
+  ...
+# Subtest: only trampled parts of dirt roads remain bare; natural grass still regrows and paving clears CPU wear
+ok 3 - only trampled parts of dirt roads remain bare; natural grass still regrows and paving clears CPU wear
+  ---
+  duration_ms: 1.206997
+  type: 'test'
+  ...
+# Subtest: sand from imaginary roads still transfers to shoes
+ok 4 - sand from imaginary roads still transfers to shoes
+  ---
+  duration_ms: 0.754007
+  type: 'test'
+  ...
+# Subtest: permanent contacts and residues use ordered codes without erasing earlier deposits
+ok 5 - permanent contacts and residues use ordered codes without erasing earlier deposits
+  ---
+  duration_ms: 5.017186
+  type: 'test'
+  ...
+# Subtest: OptionsPanel applies and migrates lightweight defaults on mobile devices
+ok 6 - OptionsPanel applies and migrates lightweight defaults on mobile devices
+  ---
+  duration_ms: 2.391504
+  type: 'test'
+  ...
+# Subtest: terrainZoomDetail reduces grass and coastal geometry in mobile mode
+ok 7 - terrainZoomDetail reduces grass and coastal geometry in mobile mode
+  ---
+  duration_ms: 0.359124
+  type: 'test'
+  ...
+# Subtest: resolveWorldSettings defaults to 256 population on mobile and 512 on desktop
+ok 8 - resolveWorldSettings defaults to 256 population on mobile and 512 on desktop
+  ---
+  duration_ms: 1.936
+  type: 'test'
+  ...
+# Subtest: one logical frame counts scene, effects, post processing and presentation and resets next frame
+ok 9 - one logical frame counts scene, effects, post processing and presentation and resets next frame
+  ---
+  duration_ms: 0.750724
+  type: 'test'
+  ...
+# Subtest: single-pass and invalid frames preserve their intended counter boundaries
+ok 10 - single-pass and invalid frames preserve their intended counter boundaries
+  ---
+  duration_ms: 0.52814
+  type: 'test'
+  ...
+# Subtest: terrain skips an invisible fade on a stalled frame and resumes fading at normal speed
+ok 11 - terrain skips an invisible fade on a stalled frame and resumes fading at normal speed
+  ---
+  duration_ms: 1.498375
+  type: 'test'
+  ...
+# Subtest: quality replacements retain old ground during a complementary dither fade
+ok 12 - quality replacements retain old ground during a complementary dither fade
+  ---
+  duration_ms: 0.723066
+  type: 'test'
+  ...
+# Subtest: a hidden or disabled replacement skips fading, and cancellation frees temporary materials
+ok 13 - a hidden or disabled replacement skips fading, and cancellation frees temporary materials
+  ---
+  duration_ms: 0.583873
+  type: 'test'
+  ...
+# Subtest: fade materials share userData instead of serializing shader textures
+ok 14 - fade materials share userData instead of serializing shader textures
+  ---
+  duration_ms: 0.420515
+  type: 'test'
+  ...
+# Subtest: successive fades reuse materials and live shader uniforms without changing source userData
+ok 15 - successive fades reuse materials and live shader uniforms without changing source userData
+  ---
+  duration_ms: 0.837606
+  type: 'test'
+  ...
+# Subtest: overlapping fades own distinct uniforms and idle storage stays bounded
+ok 16 - overlapping fades own distinct uniforms and idle storage stays bounded
+  ---
+  duration_ms: 2.555072
+  type: 'test'
+  ...
+# Subtest: reused fade materials invalidate their program after source material changes
+ok 17 - reused fade materials invalidate their program after source material changes
+  ---
+  duration_ms: 0.850248
+  type: 'test'
+  ...
+# Subtest: paused and empty running worlds keep all atlas samplers on the empty texture
+ok 18 - paused and empty running worlds keep all atlas samplers on the empty texture
+  ---
+  duration_ms: 1.13534
+  type: 'test'
+  ...
+# Subtest: regular, permanent and paint layers allocate independently at unchanged quality
+ok 19 - regular, permanent and paint layers allocate independently at unchanged quality
+  ---
+  duration_ms: 3.283307
+  type: 'test'
+  ...
+# Subtest: ordinary walking allocates only temporary marks; dirt roads additionally allocate permanent marks and can be paved
+ok 20 - ordinary walking allocates only temporary marks; dirt roads additionally allocate permanent marks and can be paved
+  ---
+  duration_ms: 2.96071
+  type: 'test'
+  ...
+# Subtest: paint erasure cannot allocate an empty layer and still clears an existing paint atlas
+ok 21 - paint erasure cannot allocate an empty layer and still clears an existing paint atlas
+  ---
+  duration_ms: 2.592228
+  type: 'test'
+  ...
+# Subtest: switching worlds and clearing retire only allocated layers and restore empty uniforms
+ok 22 - switching worlds and clearing retire only allocated layers and restore empty uniforms
+  ---
+  duration_ms: 0.890616
+  type: 'test'
+  ...
+# Subtest: lazy layers preserve device texture limits and WebGL1 RGBA fallback
+ok 23 - lazy layers preserve device texture limits and WebGL1 RGBA fallback
+  ---
+  duration_ms: 0.908285
+  type: 'test'
+  ...
+# Subtest: every grass tile has 100 unique roots, independent of chunk boundaries
+ok 24 - every grass tile has 100 unique roots, independent of chunk boundaries
+  ---
+  duration_ms: 3.188463
+  type: 'test'
+  ...
+# Subtest: roots follow the exact sloped surface and never grow on vertical walls
+ok 25 - roots follow the exact sloped surface and never grow on vertical walls
+  ---
+  duration_ms: 0.670266
+  type: 'test'
+  ...
+# Subtest: grass shader moves leaf tips, retains roots, and has no shells or random cutouts
+ok 26 - grass shader moves leaf tips, retains roots, and has no shells or random cutouts
+  ---
+  duration_ms: 0.851156
+  type: 'test'
+  ...
+# Subtest: grass inherits the tile texture and tint, with darker shading
+ok 27 - grass inherits the tile texture and tint, with darker shading
+  ---
+  duration_ms: 0.521574
+  type: 'test'
+  ...
+# Subtest: grass wind holds seeded canopy poses using simulation ticks, without continuous-time sway
+ok 28 - grass wind holds seeded canopy poses using simulation ticks, without continuous-time sway
+  ---
+  duration_ms: 0.363105
+  type: 'test'
+  ...
+# Subtest: each angular blade has only one triangle, two fixed roots and a sharp offset tip
+ok 29 - each angular blade has only one triangle, two fixed roots and a sharp offset tip
+  ---
+  duration_ms: 0.258971
+  type: 'test'
+  ...
+# Subtest: batched blades preserve triangle order, per-blade attributes and world bounds
+ok 30 - batched blades preserve triangle order, per-blade attributes and world bounds
+  ---
+  duration_ms: 1.514648
+  type: 'test'
+  ...
+# Subtest: large and empty fields keep their compact instance buffers
+ok 31 - large and empty fields keep their compact instance buffers
+  ---
+  duration_ms: 0.243746
+  type: 'test'
+  ...
+# Subtest: early root selection preserves the exact retained roots, shapes and shading
+ok 32 - early root selection preserves the exact retained roots, shapes and shading
+  ---
+  duration_ms: 3.190349
+  type: 'test'
+  ...
+# Subtest: faster root occupancy preserves original binary geometry, shades and exclusions
+ok 33 - faster root occupancy preserves original binary geometry, shades and exclusions
+  ---
+  duration_ms: 6.231935
+  type: 'test'
+  ...
+1..33
+# tests 33
+# suites 0
+# pass 33
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 151.400053

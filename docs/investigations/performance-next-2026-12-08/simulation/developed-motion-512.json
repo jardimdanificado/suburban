@@ -1,0 +1,65 @@
+{
+  "node": "v24.21.0",
+  "snapshot": "/tmp/suburban-developed-512/developed-state.json",
+  "minutes": 120,
+  "dt": 0.016666666666666666,
+  "updates": 1800,
+  "wallMs": 9108.500301999999,
+  "threadCpuMs": 9099.877,
+  "p50": 2.3817980000003445,
+  "p95": 28.42813500000011,
+  "max": 190.22075700000005,
+  "before": {
+    "minute": 5520,
+    "people": 512,
+    "buildings": 25,
+    "animals": 260,
+    "nests": 523,
+    "missingOwner": 435,
+    "deadOwner": 0,
+    "plants": 449,
+    "jobs": 206
+  },
+  "after": {
+    "minute": 5639,
+    "people": 512,
+    "buildings": 25,
+    "animals": 261,
+    "nests": 532,
+    "missingOwner": 448,
+    "deadOwner": 1,
+    "plants": 449,
+    "jobs": 206
+  },
+  "timers": {
+    "pruneNests": {
+      "calls": 1800,
+      "ms": 493.6726629999516,
+      "maxMs": 5.469132000000172
+    },
+    "fauna": {
+      "calls": 1800,
+      "ms": 1446.5355820000063,
+      "maxMs": 6.33795900000041
+    },
+    "sanitationChoices": {
+      "calls": 2814,
+      "ms": 393.921352999997,
+      "maxMs": 10.908023999999841
+    },
+    "gigs": {
+      "calls": 119,
+      "ms": 219.749308999998,
+      "maxMs": 7.094409000000269
+    },
+    "stepMinute": {
+      "calls": 119,
+      "ms": 4501.811373999995,
+      "maxMs": 183.45180699999992
+    }
+  },
+  "count": {
+    "treePerch": 816847
+  },
+  "limitation": "nested wall-time wrappers locate work; CPU total distinct. Real restored developed city; no renderer, snapshots or worker transport. Timed wrappers add overhead."
+}

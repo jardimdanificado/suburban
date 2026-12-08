@@ -1,0 +1,26 @@
+✔ resource provenance seals its own snapshot without freezing or sharing caller data (5.686335ms)
+✔ changing transactions do not rediscover consumed immutable lot history (64.839083ms)
+✔ appends preserve IDs, nested aliases, genealogy and old packet contents (6.279637ms)
+✔ archive replacement, detachment and unversioned checkpoints collect only unreachable records (3.236094ms)
+✔ reconciliation detects same-key replacement and untracked dictionary additions (1.799809ms)
+✔ legacy checkpoints and imported ancestors enter the archive and survive later appends (5.448456ms)
+✔ a legacy mirror can encode locally and still receive mutations through shared aliases (1.624088ms)
+✔ repeated worker queries do not inspect terminal extraction history (10.205623ms)
+✔ provider buckets preserve order, return independent arrays and follow replacement and append (1.127656ms)
+✔ real dispatch moves providers and removes completed or cancelled orders immediately (3.410349ms)
+✔ increasing an explicit completed request reopens it in original order within the minute (1.390818ms)
+✔ production resources cancel an obsolete order before another worker can take it (1.089873ms)
+✔ returning cargo reactivates a completed order without leaving a stale provider bucket (2.092234ms)
+✔ same-minute state deltas invalidate changed records and a rewritten array without rebinding (3.44478ms)
+✔ authoritative revisions skip unchanged discovery and synchronize stock, links, agendas and deletions after writes (1.602019ms)
+✔ unversioned discovery, explicit reconciliation and periodic reconciliation remain complete (1.308406ms)
+✔ revision cache flushes deferred journal payloads at their sending cadence (4.505041ms)
+✔ a background worker exports a complete state packet for saving (5455.100173ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6724.425432

@@ -1,0 +1,40 @@
+✔ compact ledger faithfully synchronizes appends, trimming, replacement and optional fields (1808.08447ms)
+✔ compact immutable social memories keep their exact fields and string contents (468.578937ms)
+✔ new biological goods do not create inventory slots in every citizen (0.76574ms)
+✔ authoritative adoption removes only zero biological quantities and keeps holder identities (0.294521ms)
+✔ birth, import and migration preserve real stock without seeding unrelated biological goods (598.724857ms)
+✔ resource provenance seals its own snapshot without freezing or sharing caller data (0.734521ms)
+✔ changing transactions do not rediscover consumed immutable lot history (19.864893ms)
+✔ appends preserve IDs, nested aliases, genealogy and old packet contents (1.557182ms)
+✔ archive replacement, detachment and unversioned checkpoints collect only unreachable records (1.464013ms)
+✔ reconciliation detects same-key replacement and untracked dictionary additions (0.826502ms)
+✔ legacy checkpoints and imported ancestors enter the archive and survive later appends (1.546705ms)
+✔ a legacy mirror can encode locally and still receive mutations through shared aliases (0.582337ms)
+✔ repeated worker queries do not inspect terminal extraction history (2.862725ms)
+✔ provider buckets preserve order, return independent arrays and follow replacement and append (0.187105ms)
+✔ real dispatch moves providers and removes completed or cancelled orders immediately (0.815537ms)
+✔ increasing an explicit completed request reopens it in original order within the minute (0.308699ms)
+✔ production resources cancel an obsolete order before another worker can take it (0.239696ms)
+✔ returning cargo reactivates a completed order without leaving a stale provider bucket (0.596515ms)
+✔ same-minute state deltas invalidate changed records and a rewritten array without rebinding (0.926655ms)
+✔ unchanged array references still synchronize changed children and retain reachable cycles (0.542598ms)
+✔ same-length replacement and ordering remove obsolete children while preserving special numeric values (0.396978ms)
+✔ independent senders can share a frozen object without confusing identities or inherited fields (0.58094ms)
+✔ schema patches preserve changed prefix values, appended fields and exact field order (0.485746ms)
+✔ shrinking and reordering a suffix preserves values and removes obsolete properties (0.257225ms)
+✔ cycles, shared references and local callbacks survive schema changes and re-encoding (4.829736ms)
+✔ legacy mode sends complete schema changes and can alternate with compact packets (0.581709ms)
+✔ new schema nodes use complete records and compact updates require a known baseline (0.603709ms)
+✔ worker initialization advertises only the graph feature supported by the active reader (280.78726ms)
+✔ authoritative revisions skip unchanged discovery and synchronize stock, links, agendas and deletions after writes (0.606572ms)
+✔ unversioned discovery, explicit reconciliation and periodic reconciliation remain complete (0.408362ms)
+✔ revision cache flushes deferred journal payloads at their sending cadence (0.526743ms)
+✔ a background worker exports a complete state packet for saving (1245.989422ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5045.801535

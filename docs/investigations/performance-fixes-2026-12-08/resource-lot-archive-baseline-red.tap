@@ -1,0 +1,65 @@
+✖ resource provenance seals its own snapshot without freezing or sharing caller data (2.185544ms)
+✖ changing transactions do not rediscover consumed immutable lot history (26.717512ms)
+✔ appends preserve IDs, nested aliases, genealogy and old packet contents (11.689898ms)
+✔ archive replacement, detachment and unversioned checkpoints collect only unreachable records (1.051251ms)
+✔ reconciliation detects same-key replacement and untracked dictionary additions (0.635416ms)
+✖ legacy checkpoints and imported ancestors enter the archive and survive later appends (1.664598ms)
+✔ a legacy mirror can encode locally and still receive mutations through shared aliases (0.604616ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 4
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 617.413342
+
+✖ failing tests:
+
+test at ../../../../tmp/suburban-perf-baseline-0Kdm4A/tests/resource_lot_archive.test.mjs:15:1
+✖ resource provenance seals its own snapshot without freezing or sharing caller data (2.185544ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  9 !== 1
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-perf-baseline-0Kdm4A/tests/resource_lot_archive.test.mjs:19:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 9,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../tmp/suburban-perf-baseline-0Kdm4A/tests/resource_lot_archive.test.mjs:24:1
+✖ changing transactions do not rediscover consumed immutable lot history (26.717512ms)
+  AssertionError [ERR_ASSERTION]: visited 2076 nodes in unchanged history
+      at TestContext.<anonymous> (file:///tmp/suburban-perf-baseline-0Kdm4A/tests/resource_lot_archive.test.mjs:29:2)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at ../../../../tmp/suburban-perf-baseline-0Kdm4A/tests/resource_lot_archive.test.mjs:73:1
+✖ legacy checkpoints and imported ancestors enter the archive and survive later appends (1.664598ms)
+  TypeError: restored.city.resources.sealProvenance is not a function
+      at TestContext.<anonymous> (file:///tmp/suburban-perf-baseline-0Kdm4A/tests/resource_lot_archive.test.mjs:78:26)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

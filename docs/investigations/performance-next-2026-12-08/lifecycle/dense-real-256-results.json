@@ -1,0 +1,60 @@
+{
+  "node": "v24.21.0",
+  "population": 256,
+  "requested": 467,
+  "definitions": 467,
+  "peopleZeroFields": 119552,
+  "naturalSources": {
+    "plants": 425,
+    "plantSpecies": 88,
+    "animals": 318,
+    "animalSpecies": 46,
+    "materials": 467
+  },
+  "initialSeed": 1337,
+  "preset": 1,
+  "map": 128,
+  "results": [
+    {
+      "sparse": false,
+      "iterations": 8,
+      "meanEncodeMs": 36.6705006250001,
+      "meanThreadCpuMs": 36.707,
+      "initialApplyMs": 213.93469400000004,
+      "initialJsonReferenceBytes": 9620784,
+      "graphNodes": 27411,
+      "visitedPerEncode": 24401
+    },
+    {
+      "sparse": true,
+      "iterations": 8,
+      "meanEncodeMs": 23.294671749999907,
+      "meanThreadCpuMs": 23.248875,
+      "initialApplyMs": 151.0211019999997,
+      "initialJsonReferenceBytes": 6082096,
+      "graphNodes": 27411,
+      "visitedPerEncode": 24401
+    },
+    {
+      "sparse": true,
+      "iterations": 8,
+      "meanEncodeMs": 26.2536637500001,
+      "meanThreadCpuMs": 26.353375,
+      "initialApplyMs": 98.31474399999979,
+      "initialJsonReferenceBytes": 6082096,
+      "graphNodes": 27411,
+      "visitedPerEncode": 24401
+    },
+    {
+      "sparse": false,
+      "iterations": 8,
+      "meanEncodeMs": 34.36989387499989,
+      "meanThreadCpuMs": 34.35425,
+      "initialApplyMs": 152.639185,
+      "initialJsonReferenceBytes": 9620784,
+      "graphNodes": 27411,
+      "visitedPerEncode": 24401
+    }
+  ],
+  "scenario": "Real generated city; explicitly catalogue only material kinds/species/parts returned from its existing physical sources. No demand/production or elapsed simulation. ABBA original inventories / remove zero bio keys only from citizens. Both have identical physical quantities. This demonstrates attainable catalogue cardinality, not observed autonomous demand. Sparse control violates current canStore/direct-arithmetic contract and is not a product patch. Other domain inventories remain dense. All measured deltas have zero nodes; advancing stateRevision models worker discovery after updates."
+}

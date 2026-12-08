@@ -34,3 +34,25 @@ test('decriminalization clears the current corruption conviction without erasing
 test('document analysis uses police skill to corroborate a weak initial complaint',()=>{
   const {justice,city,source}=fixture();source.evidence=.25;const record=justice.referCorruption(source);justice.updateInvestigations();city.minute+=180;justice.updateInvestigations();assert.ok(record.investigation.evidence[0].confidence>=.8);assert.equal(record.evidence[0].confidence,.25);assert.equal(source.proven,true);
 });
+
+test('ordinary cases without a corruption link do not consult the corruption catalogue',()=>{
+  const {justice,city}=fixture();let reads=0;
+  city.politics.corruption=Array.from({length:128},(_,index)=>({get id(){reads++;return index+1;},convictedIds:[]}));
+  const before=city.politics.corruption.map(row=>({...row}));reads=0;
+  for(const details of [undefined,{}, {corruptionCaseId:null}])justice.syncCorruptionOutcome({id:22,status:'convicted',chargedCitizenId:1,details});
+  assert.equal(reads,0,'absent links must return before looking up a source');
+  assert.deepEqual(city.politics.corruption.map(row=>({...row})),before);
+});
+
+test('linked outcomes preserve zero IDs, other convictions and reopening transitions',()=>{
+  const {justice,city,source}=fixture();source.id=0;source.convictedIds=[4];
+  const unrelated={id:9,convictedIds:[7],judicialStatus:'convicted'};city.politics.corruption.push(unrelated);
+  const before=structuredClone(unrelated),record={id:22,details:{corruptionCaseId:0},chargedCitizenId:1,status:'convicted',investigation:{status:'completed'}};
+  justice.syncCorruptionOutcome(record);justice.syncCorruptionOutcome(record);
+  assert.deepEqual(source.convictedIds,[4,1]);assert.equal(source.provenAt,city.minute);assert.equal(source.justiceCaseId,22);assert.equal(source.policeInvestigationStatus,'completed');
+  for(const status of ['acquitted','reported','convicted','decriminalized']){
+    record.status=status;justice.syncCorruptionOutcome(record);
+    assert.equal(source.judicialStatus,status);assert.deepEqual(source.convictedIds,status==='convicted'?[4,1]:[4]);
+  }
+  assert.deepEqual(unrelated,before);
+});

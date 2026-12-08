@@ -1,0 +1,70 @@
+{
+  "node": "v24.21.0",
+  "baselineRoot": "/tmp/suburban-perf-baseline-0Kdm4A",
+  "baselineCommit": "36d5cc3",
+  "population": 1024,
+  "materialDefinitionsFromPhysicalSources": 455,
+  "results": [
+    {
+      "label": "before",
+      "population": 1024,
+      "definitions": 455,
+      "zeroFields": 465920,
+      "registrationMs": 155.59853599999997,
+      "checkpointJsonReferenceBytes": 35343208,
+      "cloneMs": 348.9386850000001,
+      "applyAndBindMs": 469.2128869999997,
+      "iterations": 8,
+      "meanEncodeMs": 137.64974862500003,
+      "meanThreadCpuMs": 137.362875,
+      "normalizeMs": 160.24416999999994,
+      "semanticHash": "b2d782af85419142791ba333349382b89a27329a64c244c171b9cb45da1f772d"
+    },
+    {
+      "label": "after",
+      "population": 1024,
+      "definitions": 455,
+      "zeroFields": 0,
+      "registrationMs": 2.7536330000002636,
+      "checkpointJsonReferenceBytes": 21511016,
+      "cloneMs": 283.17520400000103,
+      "applyAndBindMs": 382.26793400000133,
+      "iterations": 8,
+      "meanEncodeMs": 87.81465100000014,
+      "meanThreadCpuMs": 87.347875,
+      "normalizeMs": 39.83573500000057,
+      "semanticHash": "b2d782af85419142791ba333349382b89a27329a64c244c171b9cb45da1f772d"
+    },
+    {
+      "label": "after",
+      "population": 1024,
+      "definitions": 455,
+      "zeroFields": 0,
+      "registrationMs": 2.387663999999859,
+      "checkpointJsonReferenceBytes": 21511016,
+      "cloneMs": 258.56717899999967,
+      "applyAndBindMs": 419.099236,
+      "iterations": 8,
+      "meanEncodeMs": 92.3004531249992,
+      "meanThreadCpuMs": 92.107875,
+      "normalizeMs": 49.13217100000111,
+      "semanticHash": "b2d782af85419142791ba333349382b89a27329a64c244c171b9cb45da1f772d"
+    },
+    {
+      "label": "before",
+      "population": 1024,
+      "definitions": 455,
+      "zeroFields": 465920,
+      "registrationMs": 153.18691599999875,
+      "checkpointJsonReferenceBytes": 35343208,
+      "cloneMs": 353.3817799999997,
+      "applyAndBindMs": 478.41126599999916,
+      "iterations": 8,
+      "meanEncodeMs": 147.38988700000027,
+      "meanThreadCpuMs": 147.29425,
+      "normalizeMs": 156.08288600000014,
+      "semanticHash": "b2d782af85419142791ba333349382b89a27329a64c244c171b9cb45da1f772d"
+    }
+  ],
+  "scope": "Real generated city seed1337 preset1 map128. Demand explicitly catalogs all actual material descriptions present in its plant/animal sources; no elapsed simulation. ABBA, identical current graph+bind in both versions, only registerGood restored from baseline. Clone/apply/bind, registration and one-time worker adoption compaction measured separately. Hashes compare physical quantities, non-resource inventories, goods definitions, total stocks and balances; zero biological slots intentionally differ. Not autonomous occurrence, FPS or peak RAM."
+}

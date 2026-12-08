@@ -1,0 +1,152 @@
+{
+  "scope": "Production target descriptors and calls with a fake WebGL renderer. Color payload calculation assumes standard UnsignedByte RGBA8/R8. Actual driver allocation, FPS and GPU time not measured.",
+  "environment": {
+    "node": "v24.21.0"
+  },
+  "cases": [
+    {
+      "isWebGL2": true,
+      "mapSize": 128,
+      "maxTextureSize": 16384,
+      "allocatedWhilePaused": 2,
+      "targets": [
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBAFormat (default)",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 67108864
+        },
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RedFormat",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 16777216
+        },
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBAFormat (default)",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 67108864
+        }
+      ],
+      "initialColorBytes": 83886080,
+      "afterFirstPaintColorBytes": 150994944,
+      "clearCalls": 3,
+      "paintDrawCalls": 1
+    },
+    {
+      "isWebGL2": true,
+      "mapSize": 256,
+      "maxTextureSize": 16384,
+      "allocatedWhilePaused": 2,
+      "targets": [
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBAFormat (default)",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 67108864
+        },
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RedFormat",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 16777216
+        },
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBAFormat (default)",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 67108864
+        }
+      ],
+      "initialColorBytes": 83886080,
+      "afterFirstPaintColorBytes": 150994944,
+      "clearCalls": 3,
+      "paintDrawCalls": 1
+    },
+    {
+      "isWebGL2": false,
+      "mapSize": 128,
+      "maxTextureSize": 16384,
+      "allocatedWhilePaused": 2,
+      "targets": [
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBAFormat (default)",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 67108864
+        },
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBAFormat",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 67108864
+        },
+        {
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBAFormat (default)",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 67108864
+        }
+      ],
+      "initialColorBytes": 134217728,
+      "afterFirstPaintColorBytes": 201326592,
+      "clearCalls": 3,
+      "paintDrawCalls": 1
+    },
+    {
+      "isWebGL2": true,
+      "mapSize": 128,
+      "maxTextureSize": 2048,
+      "allocatedWhilePaused": 2,
+      "targets": [
+        {
+          "width": 2048,
+          "height": 2048,
+          "format": "RGBAFormat (default)",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 16777216
+        },
+        {
+          "width": 2048,
+          "height": 2048,
+          "format": "RedFormat",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 4194304
+        },
+        {
+          "width": 2048,
+          "height": 2048,
+          "format": "RGBAFormat (default)",
+          "depthBuffer": false,
+          "stencilBuffer": false,
+          "colorBytes": 16777216
+        }
+      ],
+      "initialColorBytes": 20971520,
+      "afterFirstPaintColorBytes": 37748736,
+      "clearCalls": 3,
+      "paintDrawCalls": 1
+    }
+  ]
+}

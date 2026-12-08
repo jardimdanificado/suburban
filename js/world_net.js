@@ -279,7 +279,7 @@ export class WorldNetCoordinator {
 
   syncVessels() {
     const activeByRoute = new Map();
-    for (const transfer of this.rawTransfers.values()) {
+    for (const transfer of this.transfers.values()) {
       if (!['reserving', 'scheduled', 'in-transit'].includes(transfer.status)) continue;
       activeByRoute.set(`route:${transfer.originCityId}>${transfer.destinationCityId}`, transfer);
     }

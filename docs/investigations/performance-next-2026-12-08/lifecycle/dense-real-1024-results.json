@@ -1,0 +1,60 @@
+{
+  "node": "v24.21.0",
+  "population": 1024,
+  "requested": 467,
+  "definitions": 455,
+  "peopleZeroFields": 465920,
+  "naturalSources": {
+    "plants": 438,
+    "plantSpecies": 85,
+    "animals": 318,
+    "animalSpecies": 46,
+    "materials": 455
+  },
+  "initialSeed": 1337,
+  "preset": 1,
+  "map": 128,
+  "results": [
+    {
+      "sparse": false,
+      "iterations": 8,
+      "meanEncodeMs": 114.45327712499966,
+      "meanThreadCpuMs": 114.26625,
+      "initialApplyMs": 507.4983060000004,
+      "initialJsonReferenceBytes": 32348904,
+      "graphNodes": 83840,
+      "visitedPerEncode": 71725
+    },
+    {
+      "sparse": true,
+      "iterations": 8,
+      "meanEncodeMs": 69.35251362500014,
+      "meanThreadCpuMs": 69.3395,
+      "initialApplyMs": 423.4603079999997,
+      "initialJsonReferenceBytes": 18516712,
+      "graphNodes": 83840,
+      "visitedPerEncode": 71725
+    },
+    {
+      "sparse": true,
+      "iterations": 8,
+      "meanEncodeMs": 67.6703687500003,
+      "meanThreadCpuMs": 67.60675,
+      "initialApplyMs": 320.824063,
+      "initialJsonReferenceBytes": 18516712,
+      "graphNodes": 83840,
+      "visitedPerEncode": 71725
+    },
+    {
+      "sparse": false,
+      "iterations": 8,
+      "meanEncodeMs": 108.4594712500002,
+      "meanThreadCpuMs": 108.377375,
+      "initialApplyMs": 421.62124700000095,
+      "initialJsonReferenceBytes": 32348904,
+      "graphNodes": 83840,
+      "visitedPerEncode": 71725
+    }
+  ],
+  "scenario": "Real generated city; explicitly catalogue only material kinds/species/parts returned from its existing physical sources. No demand/production or elapsed simulation. ABBA original inventories / remove zero bio keys only from citizens. Both have identical physical quantities. This demonstrates attainable catalogue cardinality, not observed autonomous demand. Sparse control violates current canStore/direct-arithmetic contract and is not a product patch. Other domain inventories remain dense. All measured deltas have zero nodes; advancing stateRevision models worker discovery after updates."
+}

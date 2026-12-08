@@ -2,7 +2,7 @@ import {CITY_NEED_FIELDS} from './citizen_motion.js';
 import {bindEntityRegistry,resetEntityRegistry} from './city_entity_registry.js';
 export {CITY_NEED_FIELDS};
 import {CitySubstances} from './city_substances.js?v=economic-flow-7';
-import {CityResourceCatalog} from './city_resource_catalog.js';
+import {CityResourceCatalog,resourceLotJournal,invalidateResourceLotJournal} from './city_resource_catalog.js';
 import {CityResourceExtraction} from './city_resource_extraction.js';
 import {ensureExternalAccount} from './city_currency.js';
 import {ensureJusticeSkills} from './city_justice_skills.js';
@@ -79,7 +79,7 @@ const same = (a,b) => {if(!a||a.length!==b.length)return false;for(let i=0;i<a.l
 /** Incremental object graph transport. References (including cycles) retain their identity.
  * Only changed nodes cross the worker boundary; journals are not recopied every frame. */
 export class CityStateGraph {
-  constructor() { this.supportsFieldTailPatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new Map(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; }
+  constructor() { this.supportsFieldTailPatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new Map(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; this.mutableIds=null; this.resourceLotArchive=null; }
   ref(value) {
     if (value === null || typeof value !== 'object') return value;
     const id = this.ids.get(value);
@@ -92,6 +92,17 @@ export class CityStateGraph {
     const registry=Array.isArray(root.entities)?bindEntityRegistry(root.entities,root.city):null;
     registry?.flush();
     this.sendSequence=(this.sendSequence||0)+1;
+    const reconcileLots=reconcile||this.sendSequence%Math.max(1,reconcileEvery)===0;
+    const journal=stateRevision!==undefined&&root.city.resources instanceof CityResourceCatalog?resourceLotJournal(root.city.resources,{reconcile:reconcileLots}):null;
+    const archiveJournal=journal?.sealed&&journal.entries.length?journal:null;
+    // The wire format stays the ordinary object graph. Only sealed provenance
+    // owned by the current archive can bypass discovery and the mutable sweep.
+    // Releasing the archive restores normal reachability, including aliases.
+    if(this.resourceLotArchive?.journal!==archiveJournal){
+      this.mutableIds=archiveJournal?new Set(this.objects.keys()):null;
+      this.resourceLotArchive=archiveJournal?{journal:archiveJournal,count:0}:null;
+    }
+    const lotArchive=this.resourceLotArchive;
     let packedNeeds=null,needsSet=null,citizenSet=null,entitySet=null;
     if(packPositions){entitySet=new WeakSet();for(const citizen of root.city.citizens)entitySet.add(citizen.entity);}
     if(packNeeds){
@@ -104,7 +115,7 @@ export class CityStateGraph {
     // reconciliation also runs periodically, and exports use a fresh encoder.
     const encodingMode=`${packNeeds}:${packPositions}:${omitCitizenPaths}:${fieldTailPatches}:${historyEvery}`;
     this.lastEncodeVisited=0;
-    if(stateRevision!==undefined&&!reconcile&&this.revisionRoot===root&&this.stateRevision===stateRevision&&this.encodingMode===encodingMode&&this.entityRegistryRevision===registry?.revision&&!(this.deferredHistory&&this.sendSequence%historyEvery===0)&&this.sendSequence%Math.max(1,reconcileEvery)!==0){
+    if(stateRevision!==undefined&&!reconcile&&this.revisionRoot===root&&this.stateRevision===stateRevision&&this.encodingMode===encodingMode&&this.entityRegistryRevision===registry?.revision&&(!lotArchive||lotArchive.count===journal.entries.length)&&!(this.deferredHistory&&this.sendSequence%historyEvery===0)&&this.sendSequence%Math.max(1,reconcileEvery)!==0){
       return {rootId:this.ids.get(root),nodes,removed,histories,nextId:this.nextId,...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{})};
     }
     this.deferredHistory=false;
@@ -118,6 +129,15 @@ export class CityStateGraph {
     const denseLimit=1048576;
     const mark=(id,object)=>{if(id<marks.length)marks[id]=generation;else visited.set(object,generation);};
     const wasVisited=(id,object)=>id<marks.length?marks[id]===generation:visited.get(object)===generation;
+    const ownLotTree=(lot)=>{
+      const pending=[lot],seen=new WeakSet();
+      while(pending.length){
+        const value=pending.pop();if(value===null||typeof value!=='object'||seen.has(value))continue;
+        seen.add(value);const id=this.ids.get(value);
+        if(id!==undefined)this.mutableIds.delete(id);
+        for(const child of Object.values(value))if(child!==null&&typeof child==='object')pending.push(child);
+      }
+    };
     const map = root.city.world.map, mapRevision = root.city.world.revision;
     const visit = object => {
       if (object === null || typeof object !== 'object') return object;
@@ -130,9 +150,24 @@ export class CityStateGraph {
       const previous = this.previous.get(id);
       // Existing nodes already occupy this ID in objects. Reinsert only new or
       // reappearing nodes, avoiding a Map write for every edge on every snapshot.
-      if(!previous)this.objects.set(id, object);
+      if(!previous){this.objects.set(id, object);this.mutableIds?.add(id);}
       let kind, data, fields=false;
       if (previous?.kind === 'FrozenObject' || previous?.kind === 'FrozenArray' || previous?.kind === 'SocialMemory' || previous?.kind === 'SocialFact') return id;
+      if(lotArchive&&object===lotArchive.journal.lots){
+        const entries=lotArchive.journal.entries,start=lotArchive.count;
+        if(previous&&start===entries.length)return id;
+        const suffix=[];
+        for(let i=start;i<entries.length;i++){
+          const [key,lot]=entries[i];suffix.push(key,reference(lot));ownLotTree(lot);
+        }
+        const baseline=start?previous?.data:null,complete=baseline?baseline.concat(suffix):suffix;
+        if(!previous||previous.kind!=='Object'||!same(previous.data,complete)){
+          const tail=fieldTailPatches&&baseline&&suffix.length+8<complete.length;
+          nodes.push(tail?{id,kind:'Object',data:{keep:baseline.length,updates:[],fields:suffix},tailPatch:true}:{id,kind:'Object',data:complete});
+          this.previous.set(id,{kind:'Object',data:complete});
+        }
+        lotArchive.count=entries.length;return id;
+      }
       // Empty collections have no children to visit and cannot have changed
       // while both their previous and current lengths remain zero.
       if(previous?.data.length===0 && ((previous.kind==='Array'&&object.length===0)||(previous.kind==='Map'&&object.size===0)||(previous.kind==='Set'&&object.size===0)||(previous.kind==='Object'&&emptyPlainObject(object))))return id;
@@ -287,11 +322,15 @@ export class CityStateGraph {
     // at 10+ Hz in large cities. A revisioned full pass sweeps immediately,
     // since intervening unchanged encodes can skip discovery entirely.
     this.encodeCount=(this.encodeCount||0)+1;
-    if(stateRevision!==undefined||this.encodeCount%4===0)for(const [id,object] of this.objects)if(!wasVisited(id,object)) { removed.push(id); this.objects.delete(id); this.previous.delete(id); this.relationNodes.delete(id); this.ledgerCursors.delete(id); this.historyCursors.delete(id); }
+    if(stateRevision!==undefined||this.encodeCount%4===0){
+      const candidates=lotArchive?this.mutableIds:this.objects.keys();
+      for(const id of candidates){const object=this.objects.get(id);if(!wasVisited(id,object)){removed.push(id);this.objects.delete(id);this.mutableIds?.delete(id);this.previous.delete(id);this.relationNodes.delete(id);this.ledgerCursors.delete(id);this.historyCursors.delete(id);}}
+    }
     this.revisionRoot=root;this.stateRevision=stateRevision;this.encodingMode=encodingMode;this.entityRegistryRevision=registry?.revision;
     return { rootId, nodes, removed, histories, nextId: this.nextId, ...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{}) };
   }
   apply(packet) {
+    this.mutableIds=null;this.resourceLotArchive=null;
     for (const { id, kind, data } of packet.nodes) if (!this.objects.has(id)) {
       const object = kind === 'Array' || kind === 'FrozenArray' || kind === 'CityFeed' || kind === 'CityLedger' ? [] : kind === 'CityHistory' ? new CityHistory(null) : kind === 'Map' ? new Map() : kind === 'Set' ? new Set() :
         kind === 'Uint8Array' ? new Uint8Array(data.length) : Object.create(prototypes.get(kind) || Object.prototype);
@@ -378,6 +417,9 @@ export class CityStateGraph {
     this.nextId = Math.max(this.nextId, packet.nextId);
     this.mapRevision = root.city.world.revision;
     this.mapChildren = Array.isArray(root.city.world.map) ? root.city.world.map.map(row=>this.ids.get(row)) : [];
+    root.city.extraction?.invalidateOrderIndex?.();
+    const lots=root.city.resources?.lots,lotsId=lots&&this.ids.get(lots);
+    if(lotsId!==undefined&&packet.nodes.some(node=>node.id===lotsId))invalidateResourceLotJournal(root.city.resources);
     return root;
   }
 }

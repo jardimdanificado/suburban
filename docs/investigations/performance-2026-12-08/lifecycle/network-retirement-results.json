@@ -1,0 +1,43 @@
+{
+  "node": "v24.21.0",
+  "head": "36d5cc3",
+  "scenario": "Synthetic online lifecycle. Real transferUpdate/syncVessels; historical map preloaded to exclude quadratic setup from measured event latency. No network/browser/GPU.",
+  "samples": [
+    {
+      "completedBefore": 0,
+      "events": 100,
+      "elapsedMs": 1.6647359999999978,
+      "rawRetained": 100,
+      "activeTransfers": 0,
+      "visitsPerSyncAfter": 100,
+      "rawJsonReferenceBytes": 27581
+    },
+    {
+      "completedBefore": 1000,
+      "events": 100,
+      "elapsedMs": 6.742893000000002,
+      "rawRetained": 1100,
+      "activeTransfers": 0,
+      "visitsPerSyncAfter": 1100,
+      "rawJsonReferenceBytes": 305781
+    },
+    {
+      "completedBefore": 10000,
+      "events": 100,
+      "elapsedMs": 29.567570000000003,
+      "rawRetained": 10100,
+      "activeTransfers": 0,
+      "visitsPerSyncAfter": 10100,
+      "rawJsonReferenceBytes": 2825981
+    },
+    {
+      "completedBefore": 30000,
+      "events": 100,
+      "elapsedMs": 74.61656800000002,
+      "rawRetained": 30100,
+      "activeTransfers": 0,
+      "visitsPerSyncAfter": 30100,
+      "rawJsonReferenceBytes": 8465981
+    }
+  ]
+}

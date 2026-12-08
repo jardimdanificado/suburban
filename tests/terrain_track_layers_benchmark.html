@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Terrain track layer equivalence</title>
+<pre id="status">Running paired GPU pixels…</pre>
+<script type="module">
+const p=new URLSearchParams(location.search),THREE=await import(p.get('three')||'https://esm.sh/three@0.160.0');
+const roots=[p.get('before')||'/before/',p.get('after')||'/'],modules=await Promise.all(roots.map(root=>import(`${root}js/terrain_tracks.js`)));
+const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(128,128);renderer.setPixelRatio(1);document.body.append(renderer.domElement);
+const target=new THREE.WebGLRenderTarget(128,128,{depthBuffer:true,stencilBuffer:false}),camera=new THREE.OrthographicCamera(-8,8,8,-8,.1,30);
+camera.position.set(8,10,8);camera.up.set(0,0,-1);camera.lookAt(8,0,8);
+const stamp={x:8,z:8,width:2,length:3,angle:.3,kind:1},cases=[];let shaderErrors=0;renderer.debug.onShaderError=()=>shaderErrors++;
+function run(module,mode){
+ const uniforms=module.createTerrainTrackUniforms(THREE),tracks=new module.TerrainTracks(THREE,uniforms),world={width:16,height:16,revision:0,getTile:()=>0};
+ tracks.update(renderer,world,[],0);
+ if(['temporary','permanent','mixed','erased'].includes(mode))tracks.paint(renderer,[stamp]);
+ if(['permanent','mixed','erased'].includes(mode)){tracks.paint(renderer,[{...stamp,clip:[0,0,16,16],deposit:-.5}],tracks.permanentTarget,1);tracks.uniforms.terrainTrackTime.value=100;}
+ if(['paint-only','mixed','erased','paint-erased'].includes(mode))tracks.paintPaint(renderer,[{...stamp,paintColor:0xd41442,paintLoad:.8}]);
+ if(['erased','paint-erased'].includes(mode))tracks.erasePaint(renderer,[{x:8,y:8,radius:2}]);
+ if(mode==='erased')tracks.paint(renderer,[{...stamp,clip:[0,0,16,16]}],tracks.permanentTarget,2);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x1f2932);scene.add(new THREE.AmbientLight(0xffffff,3));
+ const geometry=new THREE.PlaneGeometry(16,16);geometry.rotateX(-Math.PI/2);geometry.translate(8,0,8);
+ const material=new THREE.MeshLambertMaterial({color:0x8d9964});module.addGrassTracksToMaterial(material,uniforms);scene.add(new THREE.Mesh(geometry,material));
+ renderer.setRenderTarget(target);renderer.render(scene,camera);
+ const pixels=new Uint8Array(128*128*4);renderer.readRenderTargetPixels(target,0,0,128,128,pixels);renderer.setRenderTarget(null);
+ const allocated=['target','permanentTarget','paintTarget'].filter(k=>tracks[k]).length;
+ tracks.clear();uniforms.terrainTrackMap.value.dispose();geometry.dispose();material.dispose();tracks.material.dispose();tracks.paintMaterial.dispose();
+ return {pixels,allocated};
+}
+try{
+ for(const mode of ['empty','temporary','permanent','paint-only','mixed','erased','paint-erased']){
+  const before=run(modules[0],mode),after=run(modules[1],mode);let differing=0,max=0;
+  for(let i=0;i<before.pixels.length;i++){const d=Math.abs(before.pixels[i]-after.pixels[i]);if(d)differing++;max=Math.max(max,d);}
+  let sum=0;for(const byte of before.pixels)sum+=byte;
+  cases.push({mode,beforeLayers:before.allocated,afterLayers:after.allocated,differingChannels:differing,maxChannelDifference:max,pixelByteSum:sum});
+ }
+ const counterResults=[];
+ for(const root of roots){
+  const source=await(await fetch(`${root}js/renderer_3d.js`)).text(),signature='  render(world, entities, time, dt, simSpeed = 1.0, visionCreature = null, visualizedGroupId = null) {';
+  const start=source.indexOf(signature),preamble=source.slice(start,source.indexOf('    this.mapWidth=world.width;',start));
+  const presentation=source.slice(source.indexOf('  presentPixels() {'),source.indexOf('\n  setMobilePerformanceMode('));
+  const Frame=new Function(`return class {${preamble}}${presentation}}`)(),view=new Frame(),scene=new THREE.Scene(),g=new THREE.PlaneGeometry(2,2),m=new THREE.MeshBasicMaterial();scene.add(new THREE.Mesh(g,m));
+  const camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);Object.assign(view,{width:128,height:128,profileFrame:false,renderer,pixelPresentationEnabled:true,presentationScene:scene,postCamera:camera});
+  renderer.info.autoReset=true;view.render({});renderer.render(scene,camera);view.presentPixels();
+  counterResults.push({root,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles});g.dispose();m.dispose();
+ }
+ const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
+ window.result={three:THREE.REVISION,renderer:debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),shaderErrors,cases,counterResults};
+ document.querySelector('#status').textContent=JSON.stringify(window.result,null,2);
+ if(shaderErrors||cases.some(c=>c.differingChannels)||new Set(cases.map(c=>c.pixelByteSum)).size<4)throw Error('Paired pixels changed or fixture has no visual variation');
+ if(counterResults[0].calls!==1||counterResults[0].triangles!==2||counterResults[1].calls!==2||counterResults[1].triangles!==4)throw Error('Logical frame counters differ from expected paired result');
+ window.done=true;
+}catch(error){window.error=error.stack||String(error);document.querySelector('#status').textContent=window.error;}
+</script>

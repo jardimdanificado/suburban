@@ -126,3 +126,31 @@ test('coordenador de rede: resolveCitizen local e falha elegante para remotos', 
   assert.equal(person.name, 'Zé');
   assert.equal(coordinator.resolveCitizen('city-2:99'), null);
 });
+
+test('navios usam apenas transferências ativas e preservam encerramentos para reconciliação', () => {
+  const city=makeCity(),coordinator=new WorldNetCoordinator({cityId:'city-1',cityGetter:()=>({city,world:{}})});
+  coordinator.attachCity(city,{},{});coordinator.setConnected(true,'ws://test');
+  const remote={cityId:'city-2',name:'Vila Nova',minute:200,port:{x:1,y:1}};
+  coordinator.cityOnline(remote);
+  const transfer=(id,status)=>({id,status,kind:'goods',originCityId:'city-1',destinationCityId:'city-2',routeId:'route:city-1>city-2',departureMinute:101,arrivalMinute:260,payload:{good:'trigo',quantity:10}});
+  for(let i=0;i<128;i++)coordinator.transferUpdate(transfer(`old-${i}`,i%2?'cancelled':'delivered'));
+  coordinator.transferUpdate(transfer('active','reserving'));
+  const vessel=()=>coordinator.vessels.get('vessel:route:city-1>city-2');
+  assert.equal(vessel().status,'at-sea');
+  coordinator.transferUpdate(transfer('active','scheduled'));assert.equal(vessel().status,'reserved');
+  coordinator.transferUpdate(transfer('active','in-transit'));assert.equal(vessel().status,'at-sea');
+  coordinator.prepareForRender('city-2');
+  assert.equal(coordinator.rawTransfers.get('active').departureMinute,101);
+  coordinator.cityOffline('city-2');assert.equal(coordinator.vessels.size,0);
+  coordinator.adoptWelcome({cities:[remote],transfers:[transfer('active','in-transit')]});
+  assert.equal(vessel().transferId,'active');assert.equal(vessel().status,'at-sea');
+  let historicalReads=0;const values=coordinator.rawTransfers.values;
+  coordinator.rawTransfers.values=function*(){for(const row of values.call(this)){historicalReads++;yield row;}};
+  coordinator.syncVessels();
+  assert.equal(vessel().transferId,'active');
+  const finished=transfer('active','delivered');coordinator.transferUpdate(finished);coordinator.transferUpdate(finished);
+  assert.equal(vessel().status,'idle');assert.equal(vessel().transferId,null);
+  assert.equal(coordinator.transfers.size,0);assert.equal(coordinator.rawTransfers.size,129);
+  assert.deepEqual(coordinator.rawTransfers.get('active'),finished);
+  assert.equal(historicalReads,0,'encerramentos históricos não participam da seleção dos navios');
+});

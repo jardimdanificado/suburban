@@ -64,9 +64,10 @@ test('permanent contacts and residues use ordered codes without erasing earlier 
     readRenderTargetPixels(){throw Error('GPU readback forbidden');},render(){passes.push({target:this.target,pass:tracks.material.uniforms.permanentPass.value,blending:tracks.material.blending});}};
   const world={width:4,height:4,getTile:()=>TILE_ROAD_GRASS},uniforms=createTerrainTrackUniforms(THREE),tracks=new TerrainTracks(THREE,uniforms);
   tracks.ensureWorld(renderer,world);
+  assert.equal(tracks.permanentTarget,null,'an untouched road layer stays empty');
+  tracks.paint(renderer,[stamp]);tracks.paint(renderer,permanentRoadContacts([stamp],world),tracks.permanentTarget,1);
   const permanent=tracks.permanentTarget;
   assert.equal(permanent.options.format,'red');assert.equal(uniforms.terrainPermanentTrackMap.value,permanent.texture);
-  tracks.paint(renderer,[stamp]);tracks.paint(renderer,permanentRoadContacts([stamp],world),permanent,1);
   tracks.paint(renderer,[{...stamp,deposit:-.5}]);
   tracks.paint(renderer,permanentRoadContacts([{...stamp,deposit:-.5}],world),permanent,1);
   assert.deepEqual(passes.map(pass=>pass.pass),[0,1,0,1]);assert.equal(passes[1].blending,THREE.CustomBlending);assert.equal(passes[3].blending,THREE.CustomBlending);

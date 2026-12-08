@@ -1,0 +1,28 @@
+--- js/renderer_3d.js
++++ js/renderer_3d.js
+@@ -8131,7 +8131,6 @@
+   render(world, entities, time, dt, simSpeed = 1.0, visionCreature = null, visualizedGroupId = null) {
+     if (!this.width || !this.height || !world) return;
+     const profileStart = this.profileFrame ? performance.now() : 0;
+-    const profileCitizenDetails = this.profileFrame && this.profileCitizenDetails === true;
+     // All render calls below belong to this logical frame, including atlas,
+     // portrait, shadow, post-processing and presentation passes.
+     this.renderer.info.autoReset=false;
+@@ -8401,7 +8400,7 @@
+         }
+         continue;
+       }
+-      const profileCitizenStart = profileCitizenDetails && e.properties.citizen ? performance.now() : 0;
++      const profileCitizenStart = this.profileFrame && e.properties.citizen ? performance.now() : 0;
+       const cityCitizen=e.properties.citizen,indoorLocation=citizenRenderIndoorLocation(cityCitizen);
+       const interiorPosition=citizenRenderIndoorPosition(cityCitizen);
+       if(indoorLocation&&!indoorCitizenVisibleFromOutside(this,indoorLocation,interiorPosition))continue;
+@@ -9832,7 +9831,7 @@
+       this.renderer.render(this.scene, activeCam);
+     }
+     this.presentPixels();
+-    if (this.profileFrame) this.frameProfile = {terrain:profileTerrain-profileStart,city:profileCity-profileTerrain,entities:profilePrepared-profileCity,entityLoop:profileEntityLoop-profileCity,entityRest:profilePrepared-profileEntityLoop,citizenDetails:profileCitizenDetails,citizenClass:profileCitizenDetails?profileCitizenClass:null,citizenSurface:profileCitizenDetails?profileCitizenSurface:null,citizenBody:profileCitizenDetails?profileCitizenBody:null,webgl:performance.now()-profilePrepared};
++    if (this.profileFrame) this.frameProfile = {terrain:profileTerrain-profileStart,city:profileCity-profileTerrain,entities:profilePrepared-profileCity,entityLoop:profileEntityLoop-profileCity,entityRest:profilePrepared-profileEntityLoop,citizenClass:profileCitizenClass,citizenSurface:profileCitizenSurface,citizenBody:profileCitizenBody,webgl:performance.now()-profilePrepared};
+   }
+ 
+   projectWorldToScreen(worldX, worldY, elevation = 0) {

@@ -1,0 +1,1861 @@
+{
+  "node": "v24.21.0",
+  "population": 512,
+  "seed": 1337,
+  "preset": 1,
+  "mapSize": 128,
+  "dt": 0.25,
+  "fastForward": true,
+  "warmup": 4320,
+  "duration": 720,
+  "warmupMs": 108530.529,
+  "wallMs": 176490.909621,
+  "threadCpuMs": 47458.029,
+  "p50": 59.01251699999557,
+  "p95": 1162.5346849999914,
+  "max": 6437.77622,
+  "marks": [
+    {
+      "label": "initial",
+      "minute": 480,
+      "people": 512,
+      "buildings": 8,
+      "units": 290,
+      "animals": 318,
+      "plants": 437,
+      "relations": 1204,
+      "cases": 0,
+      "statuses": {},
+      "shipments": 0,
+      "orders": 0,
+      "lots": 0
+    },
+    {
+      "label": "warmup",
+      "minute": 1200,
+      "people": 512,
+      "buildings": 11,
+      "units": 506,
+      "animals": 265,
+      "plants": 419,
+      "relations": 2942,
+      "cases": 131,
+      "statuses": {
+        "unreported": 131
+      },
+      "shipments": 58,
+      "orders": 0,
+      "lots": 0
+    },
+    {
+      "label": "warmup",
+      "minute": 1920,
+      "people": 512,
+      "buildings": 15,
+      "units": 822,
+      "animals": 248,
+      "plants": 391,
+      "relations": 3213,
+      "cases": 259,
+      "statuses": {
+        "unreported": 259
+      },
+      "shipments": 74,
+      "orders": 0,
+      "lots": 0
+    },
+    {
+      "label": "warmup",
+      "minute": 2640,
+      "people": 512,
+      "buildings": 15,
+      "units": 822,
+      "animals": 261,
+      "plants": 402,
+      "relations": 4223,
+      "cases": 412,
+      "statuses": {
+        "unreported": 412
+      },
+      "shipments": 104,
+      "orders": 0,
+      "lots": 0
+    },
+    {
+      "label": "warmup",
+      "minute": 3360,
+      "people": 512,
+      "buildings": 15,
+      "units": 822,
+      "animals": 228,
+      "plants": 425,
+      "relations": 4448,
+      "cases": 500,
+      "statuses": {
+        "unreported": 500
+      },
+      "shipments": 109,
+      "orders": 0,
+      "lots": 0
+    },
+    {
+      "label": "warmup",
+      "minute": 4080,
+      "people": 512,
+      "buildings": 20,
+      "units": 1138,
+      "animals": 262,
+      "plants": 429,
+      "relations": 5037,
+      "cases": 599,
+      "statuses": {
+        "unreported": 599
+      },
+      "shipments": 109,
+      "orders": 0,
+      "lots": 0
+    },
+    {
+      "label": "warmup",
+      "minute": 4800,
+      "people": 512,
+      "buildings": 20,
+      "units": 1138,
+      "animals": 247,
+      "plants": 448,
+      "relations": 5183,
+      "cases": 614,
+      "statuses": {
+        "unreported": 614
+      },
+      "shipments": 112,
+      "orders": 0,
+      "lots": 0
+    },
+    {
+      "label": "measured-start",
+      "minute": 4800,
+      "people": 512,
+      "buildings": 20,
+      "units": 1138,
+      "animals": 247,
+      "plants": 448,
+      "relations": 5183,
+      "cases": 614,
+      "statuses": {
+        "unreported": 614
+      },
+      "shipments": 112,
+      "orders": 0,
+      "lots": 0
+    },
+    {
+      "label": "measured-end",
+      "minute": 5520,
+      "people": 512,
+      "buildings": 25,
+      "units": 1602,
+      "animals": 260,
+      "plants": 449,
+      "relations": 5312,
+      "cases": 624,
+      "statuses": {
+        "unreported": 624
+      },
+      "shipments": 109,
+      "orders": 0,
+      "lots": 0
+    }
+  ],
+  "weightedWallTopSelf": [
+    {
+      "name": "(garbage collector)",
+      "url": "",
+      "line": 0,
+      "ms": 37321.848
+    },
+    {
+      "name": "stepMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1721,
+      "ms": 7322.76
+    },
+    {
+      "name": "update",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1921,
+      "ms": 3109.961
+    },
+    {
+      "name": "artworkReception",
+      "url": "file:///home/jardel/repos/suburban/js/city_art_narratives.js",
+      "line": 128,
+      "ms": 2853.556
+    },
+    {
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 303,
+      "ms": 2667.205
+    },
+    {
+      "name": "industrialWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1128,
+      "ms": 2419.91
+    },
+    {
+      "name": "transfer",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 309,
+      "ms": 2373.087
+    },
+    {
+      "name": "chooseTask",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1238,
+      "ms": 2192.753
+    },
+    {
+      "name": "tryChoice",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 162,
+      "ms": 2052.787
+    },
+    {
+      "name": "interiorRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 180,
+      "ms": 1962.464
+    },
+    {
+      "name": "(program)",
+      "url": "",
+      "line": 0,
+      "ms": 1818.366
+    },
+    {
+      "name": "patternSymbolBonus",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "line": 107,
+      "ms": 1707.746
+    },
+    {
+      "name": "interiorLayout",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 21,
+      "ms": 1592.363
+    },
+    {
+      "name": "washCitizenDirt",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 605,
+      "ms": 1560.353
+    },
+    {
+      "name": "facilityChoices",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 26,
+      "ms": 1401.755
+    },
+    {
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "line": 150,
+      "ms": 1321.482
+    },
+    {
+      "name": "addFloor",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "line": 37,
+      "ms": 1297.867
+    },
+    {
+      "name": "buildingInteriorEntrance",
+      "url": "file:///home/jardel/repos/suburban/js/city_building_geometry.js?v=banner-placement-2",
+      "line": 52,
+      "ms": 1258.211
+    },
+    {
+      "name": "conditions",
+      "url": "file:///home/jardel/repos/suburban/js/city_welfare.js",
+      "line": 8,
+      "ms": 1213.905
+    },
+    {
+      "name": "syncCitizen",
+      "url": "file:///home/jardel/repos/suburban/js/city_furniture.js?v=fast-speeds-1",
+      "line": 146,
+      "ms": 1191.878
+    },
+    {
+      "name": "createHullTerrain",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_towing.js?v=shared-crossings-1",
+      "line": 56,
+      "ms": 1185.214
+    },
+    {
+      "name": "gerarAnuncioComercial",
+      "url": "file:///home/jardel/repos/suburban/js/gerador_comercial.js",
+      "line": 300,
+      "ms": 1179.583
+    },
+    {
+      "name": "streetMarketMealOffer",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1226,
+      "ms": 1174.276
+    },
+    {
+      "name": "initializePair",
+      "url": "file:///home/jardel/repos/suburban/js/city_relationships.js?v=wardrobe-expansion-1",
+      "line": 49,
+      "ms": 1164.847
+    },
+    {
+      "name": "createHullTerrain",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_towing.js?v=shared-crossings-1",
+      "line": 56,
+      "ms": 1101.84
+    },
+    {
+      "name": "advertisementOwners",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising_surfaces.js",
+      "line": 161,
+      "ms": 1064.774
+    },
+    {
+      "name": "clothingMood",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "line": 212,
+      "ms": 1061.472
+    },
+    {
+      "name": "performTask",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1394,
+      "ms": 1033.423
+    },
+    {
+      "name": "minute",
+      "url": "file:///home/jardel/repos/suburban/js/city_life.js?v=shared-crossings-1",
+      "line": 32,
+      "ms": 1032.411
+    },
+    {
+      "name": "advanceCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 110,
+      "ms": 1032.235
+    },
+    {
+      "name": "makeSharedField",
+      "url": "file:///home/jardel/repos/suburban/js/city_terrain.js?v=minimal-settlement-2",
+      "line": 197,
+      "ms": 1032.045
+    },
+    {
+      "name": "structuredClone",
+      "url": "",
+      "line": 0,
+      "ms": 1022.233
+    },
+    {
+      "name": "occupiedGrid",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_crossings.js?v=shared-crossings-1",
+      "line": 11,
+      "ms": 1004.315
+    },
+    {
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161,
+      "ms": 955.58
+    },
+    {
+      "name": "advanceRecruitment",
+      "url": "file:///home/jardel/repos/suburban/js/city_employment.js?v=fast-speeds-1",
+      "line": 295,
+      "ms": 945.434
+    },
+    {
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161,
+      "ms": 944.07
+    },
+    {
+      "name": "watchProperty",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 31,
+      "ms": 905.284
+    },
+    {
+      "name": "post",
+      "url": "node:inspector",
+      "line": 115,
+      "ms": 847.011
+    },
+    {
+      "name": "dispatch",
+      "url": "",
+      "line": 0,
+      "ms": 818.687
+    },
+    {
+      "name": "productionWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1283,
+      "ms": 809.794
+    },
+    {
+      "name": "crimeRecord",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 1412,
+      "ms": 805.649
+    },
+    {
+      "name": "reserveService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 86,
+      "ms": 783.242
+    },
+    {
+      "name": "consider",
+      "url": "file:///home/jardel/repos/suburban/js/city_substances.js?v=economic-flow-7",
+      "line": 86,
+      "ms": 780.536
+    },
+    {
+      "name": "farmWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1079,
+      "ms": 749.065
+    },
+    {
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_towing.js?v=shared-crossings-1",
+      "line": 227,
+      "ms": 725.806
+    },
+    {
+      "name": "reserveService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 86,
+      "ms": 694.618
+    },
+    {
+      "name": "deferFastForwardCitizen",
+      "url": "file:///home/jardel/repos/suburban/js/city_fast_forward.js?v=shared-crossings-1",
+      "line": 54,
+      "ms": 673.229
+    },
+    {
+      "name": "validExisting",
+      "url": "file:///home/jardel/repos/suburban/js/city_nature.js?v=ff-growth-events-1",
+      "line": 140,
+      "ms": 661.055
+    },
+    {
+      "name": "treePerchSpot",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 170,
+      "ms": 656.404
+    },
+    {
+      "name": "requestStainCleaning",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 622,
+      "ms": 653.527
+    },
+    {
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 135,
+      "ms": 644.594
+    },
+    {
+      "name": "choose",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 137,
+      "ms": 644.39
+    },
+    {
+      "name": "now",
+      "url": "",
+      "line": 0,
+      "ms": 637.144
+    },
+    {
+      "name": "surfaceOccupancyIndex",
+      "url": "file:///home/jardel/repos/suburban/js/city_surface_occupancy.js",
+      "line": 3,
+      "ms": 632.398
+    },
+    {
+      "name": "work",
+      "url": "file:///home/jardel/repos/suburban/js/city_resource_extraction.js",
+      "line": 101,
+      "ms": 612.122
+    },
+    {
+      "name": "investInOfficeBusiness",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 645,
+      "ms": 610.171
+    },
+    {
+      "name": "tick",
+      "url": "file:///home/jardel/repos/suburban/js/world.js?v=terrain-generation-reset-1",
+      "line": 68,
+      "ms": 604.255
+    },
+    {
+      "name": "visitorAccess",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 46,
+      "ms": 586.666
+    },
+    {
+      "name": "updateMarket",
+      "url": "file:///home/jardel/repos/suburban/js/city_markets.js?v=market-one-pass-1",
+      "line": 104,
+      "ms": 585.949
+    },
+    {
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_graffiti_surfaces.js",
+      "line": 47,
+      "ms": 585.664
+    },
+    {
+      "name": "updateAdvertising",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising.js",
+      "line": 128,
+      "ms": 575.536
+    },
+    {
+      "name": "interiorRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 180,
+      "ms": 567.95
+    },
+    {
+      "name": "relocationSteps",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_relocation.js",
+      "line": 34,
+      "ms": 567.3
+    },
+    {
+      "name": "waitingTickets",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 27,
+      "ms": 567.011
+    },
+    {
+      "name": "furnitureInteraction",
+      "url": "file:///home/jardel/repos/suburban/js/city_furniture_catalog.js?v=fast-speeds-1",
+      "line": 87,
+      "ms": 533.203
+    },
+    {
+      "name": "tryTrip",
+      "url": "file:///home/jardel/repos/suburban/js/city_vehicles.js?v=event-dynamics-1",
+      "line": 417,
+      "ms": 510.405
+    },
+    {
+      "name": "routeToMeal",
+      "url": "file:///home/jardel/repos/suburban/js/city_work_meals.js?v=wardrobe-expansion-1",
+      "line": 73,
+      "ms": 497.402
+    },
+    {
+      "name": "registerService",
+      "url": "file:///home/jardel/repos/suburban/js/city_development.js?v=econ-fix-7",
+      "line": 55,
+      "ms": 494.726
+    },
+    {
+      "name": "makeSharedField",
+      "url": "file:///home/jardel/repos/suburban/js/city_terrain.js?v=minimal-settlement-2",
+      "line": 197,
+      "ms": 484.479
+    },
+    {
+      "name": "moveTowards",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 535,
+      "ms": 483.155
+    }
+  ],
+  "weightedWallTopTotal": [
+    {
+      "name": "(root)",
+      "url": "",
+      "line": 0,
+      "ms": 178156.118
+    },
+    {
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-next-2026-12-08/simulation/profile-developed.mjs",
+      "line": 0,
+      "ms": 139012.646
+    },
+    {
+      "name": "update",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1921,
+      "ms": 137024.479
+    },
+    {
+      "name": "stepMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1721,
+      "ms": 123560.324
+    },
+    {
+      "name": "(garbage collector)",
+      "url": "",
+      "line": 0,
+      "ms": 37321.848
+    },
+    {
+      "name": "performTask",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1394,
+      "ms": 31921.151
+    },
+    {
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 303,
+      "ms": 19480.849
+    },
+    {
+      "name": "hourly",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1325,
+      "ms": 15491.963
+    },
+    {
+      "name": "chooseTask",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1238,
+      "ms": 13380.67
+    },
+    {
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161,
+      "ms": 10854.392
+    },
+    {
+      "name": "measureCivic",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1744,
+      "ms": 9176.989
+    },
+    {
+      "name": "work",
+      "url": "file:///home/jardel/repos/suburban/js/city_development.js?v=econ-fix-7",
+      "line": 575,
+      "ms": 7218.558
+    },
+    {
+      "name": "complete",
+      "url": "file:///home/jardel/repos/suburban/js/city_development.js?v=econ-fix-7",
+      "line": 506,
+      "ms": 6982.97
+    },
+    {
+      "name": "choose",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 137,
+      "ms": 6720.87
+    },
+    {
+      "name": "updateAdvertising",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising.js",
+      "line": 128,
+      "ms": 6638.499
+    },
+    {
+      "name": "queueService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 93,
+      "ms": 6245.093
+    },
+    {
+      "name": "productionWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1283,
+      "ms": 6080.528
+    },
+    {
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1746,
+      "ms": 4846.366
+    },
+    {
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 355,
+      "ms": 4844.23
+    },
+    {
+      "name": "measure",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 358,
+      "ms": 4822.152
+    },
+    {
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "line": 150,
+      "ms": 4320.405
+    },
+    {
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161,
+      "ms": 4140.352
+    },
+    {
+      "name": "candidates",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 130,
+      "ms": 3978.797
+    },
+    {
+      "name": "payWage",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1589,
+      "ms": 3843.348
+    },
+    {
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 375,
+      "ms": 3771.525
+    },
+    {
+      "name": "reactToArt",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 1031,
+      "ms": 3739.624
+    },
+    {
+      "name": "clothingMood",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "line": 212,
+      "ms": 3682.511
+    },
+    {
+      "name": "advertisementOrderValid",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising.js",
+      "line": 102,
+      "ms": 3316.887
+    },
+    {
+      "name": "update",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 974,
+      "ms": 3272.678
+    },
+    {
+      "name": "industrialWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1128,
+      "ms": 3161.94
+    },
+    {
+      "name": "routeChoices",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 155,
+      "ms": 3141.522
+    },
+    {
+      "name": "tryChoice",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 162,
+      "ms": 3104.029
+    },
+    {
+      "name": "finishConversation",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "line": 132,
+      "ms": 2927.276
+    },
+    {
+      "name": "addBuilding",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 770,
+      "ms": 2891.857
+    },
+    {
+      "name": "artworkReception",
+      "url": "file:///home/jardel/repos/suburban/js/city_art_narratives.js",
+      "line": 128,
+      "ms": 2853.556
+    },
+    {
+      "name": "trade",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 846,
+      "ms": 2841.545
+    },
+    {
+      "name": "createAdvertisementOrder",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising.js",
+      "line": 78,
+      "ms": 2764.946
+    },
+    {
+      "name": "_findPath",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1056,
+      "ms": 2730.684
+    },
+    {
+      "name": "findPath",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1043,
+      "ms": 2730.684
+    },
+    {
+      "name": "transfer",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 309,
+      "ms": 2724.501
+    },
+    {
+      "name": "activityRoomReady",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 122,
+      "ms": 2683.694
+    },
+    {
+      "name": "findBoatPath",
+      "url": "file:///home/jardel/repos/suburban/js/city_water_transport.js?v=regional-supply-4",
+      "line": 60,
+      "ms": 2669.905
+    },
+    {
+      "name": "planBoatTrip",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_towing.js?v=shared-crossings-1",
+      "line": 218,
+      "ms": 2666.673
+    },
+    {
+      "name": "computeBoatTrip",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_towing.js?v=shared-crossings-1",
+      "line": 178,
+      "ms": 2652.546
+    },
+    {
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_logistics.js?v=ff2-speed-1",
+      "line": 233,
+      "ms": 2604.545
+    },
+    {
+      "name": "finishBuildingOccupants",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 325,
+      "ms": 2573.743
+    },
+    {
+      "name": "interiorRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 180,
+      "ms": 2564.135
+    },
+    {
+      "name": "interiorRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 180,
+      "ms": 2513.167
+    },
+    {
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1750,
+      "ms": 2419.36
+    },
+    {
+      "name": "minute",
+      "url": "file:///home/jardel/repos/suburban/js/city_vehicles.js?v=event-dynamics-1",
+      "line": 485,
+      "ms": 2413.838
+    },
+    {
+      "name": "measure",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 239,
+      "ms": 2381.205
+    },
+    {
+      "name": "hire",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 238,
+      "ms": 2381.205
+    },
+    {
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161,
+      "ms": 2319.691
+    },
+    {
+      "name": "appearance",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "line": 203,
+      "ms": 2238.878
+    },
+    {
+      "name": "dispatchBoatRelocations",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_relocation.js",
+      "line": 13,
+      "ms": 2136.666
+    },
+    {
+      "name": "garmentScore",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "line": 116,
+      "ms": 2131.518
+    },
+    {
+      "name": "order",
+      "url": "file:///home/jardel/repos/suburban/js/city_logistics.js?v=ff2-speed-1",
+      "line": 78,
+      "ms": 2102.064
+    },
+    {
+      "name": "transferGoods",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 830,
+      "ms": 2102.064
+    },
+    {
+      "name": "reserveService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 86,
+      "ms": 2067.553
+    },
+    {
+      "name": "interiorLayout",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 21,
+      "ms": 2024.668
+    },
+    {
+      "name": "relocationSteps",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_relocation.js",
+      "line": 34,
+      "ms": 1984.388
+    },
+    {
+      "name": "advertisementSurfaceExists",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising_surfaces.js",
+      "line": 138,
+      "ms": 1906.822
+    },
+    {
+      "name": "hourly",
+      "url": "file:///home/jardel/repos/suburban/js/city_government.js?v=party-number-random-1",
+      "line": 439,
+      "ms": 1872.26
+    },
+    {
+      "name": "advertisementSurfaceAvailable",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising_surfaces.js",
+      "line": 86,
+      "ms": 1823.73
+    },
+    {
+      "name": "(program)",
+      "url": "",
+      "line": 0,
+      "ms": 1818.366
+    },
+    {
+      "name": "patternSymbolBonus",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "line": 107,
+      "ms": 1768.054
+    },
+    {
+      "name": "post",
+      "url": "node:inspector",
+      "line": 115,
+      "ms": 1665.698
+    },
+    {
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-next-2026-12-08/simulation/profile-developed.mjs",
+      "line": 13,
+      "ms": 1665.698
+    },
+    {
+      "name": "post",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-next-2026-12-08/simulation/profile-developed.mjs",
+      "line": 13,
+      "ms": 1665.698
+    },
+    {
+      "name": "crossingRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_boat_towing.js?v=shared-crossings-1",
+      "line": 117,
+      "ms": 1602.63
+    }
+  ],
+  "samples": 44649,
+  "maxDeltaUs": 734847,
+  "sampleTopSelf": [
+    {
+      "samples": 6370,
+      "fraction": 0.14266836883244866,
+      "name": "(garbage collector)",
+      "url": "",
+      "line": 0
+    },
+    {
+      "samples": 4026,
+      "fraction": 0.090169992609017,
+      "name": "stepMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1721
+    },
+    {
+      "samples": 1677,
+      "fraction": 0.03755963179466505,
+      "name": "update",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1921
+    },
+    {
+      "samples": 826,
+      "fraction": 0.018499854420031804,
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161
+    },
+    {
+      "samples": 609,
+      "fraction": 0.013639723174091244,
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161
+    },
+    {
+      "samples": 606,
+      "fraction": 0.013572532419539072,
+      "name": "clothingMood",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "line": 212
+    },
+    {
+      "samples": 582,
+      "fraction": 0.013035006383121682,
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 135
+    },
+    {
+      "samples": 566,
+      "fraction": 0.012676655692176757,
+      "name": "interiorRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 180
+    },
+    {
+      "samples": 546,
+      "fraction": 0.012228717328495599,
+      "name": "deferFastForwardCitizen",
+      "url": "file:///home/jardel/repos/suburban/js/city_fast_forward.js?v=shared-crossings-1",
+      "line": 54
+    },
+    {
+      "samples": 501,
+      "fraction": 0.011220856010212995,
+      "name": "choose",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 137
+    },
+    {
+      "samples": 485,
+      "fraction": 0.010862505319268068,
+      "name": "visitorAccess",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 46
+    },
+    {
+      "samples": 446,
+      "fraction": 0.009989025510089811,
+      "name": "performTask",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1394
+    },
+    {
+      "samples": 428,
+      "fraction": 0.00958588098277677,
+      "name": "advanceCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 110
+    },
+    {
+      "samples": 420,
+      "fraction": 0.009406705637304306,
+      "name": "cleanlinessMood",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 181
+    },
+    {
+      "samples": 379,
+      "fraction": 0.008488431991757934,
+      "name": "surfaceOccupancyIndex",
+      "url": "file:///home/jardel/repos/suburban/js/city_surface_occupancy.js",
+      "line": 3
+    },
+    {
+      "samples": 364,
+      "fraction": 0.008152478218997066,
+      "name": "chooseTask",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1238
+    },
+    {
+      "samples": 342,
+      "fraction": 0.007659746018947792,
+      "name": "minute",
+      "url": "file:///home/jardel/repos/suburban/js/city_life.js?v=shared-crossings-1",
+      "line": 32
+    },
+    {
+      "samples": 339,
+      "fraction": 0.007592555264395619,
+      "name": "pruneOrphanedNests",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 130
+    },
+    {
+      "samples": 329,
+      "fraction": 0.007368586082555041,
+      "name": "nearbyThreat",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 519
+    },
+    {
+      "samples": 305,
+      "fraction": 0.006831060046137652,
+      "name": "findWalkNodes",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 140
+    },
+    {
+      "samples": 294,
+      "fraction": 0.006584693946113015,
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 303
+    },
+    {
+      "samples": 269,
+      "fraction": 0.006024770991511568,
+      "name": "decideBehavior",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 720
+    },
+    {
+      "samples": 266,
+      "fraction": 0.0059575802369593945,
+      "name": "trackTicket",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 32
+    },
+    {
+      "samples": 264,
+      "fraction": 0.005912786400591279,
+      "name": "facilityChoices",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 26
+    },
+    {
+      "samples": 259,
+      "fraction": 0.0058008018096709895,
+      "name": "productionWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1283
+    },
+    {
+      "samples": 258,
+      "fraction": 0.005778404891486931,
+      "name": "advanceRecruitment",
+      "url": "file:///home/jardel/repos/suburban/js/city_employment.js?v=fast-speeds-1",
+      "line": 295
+    },
+    {
+      "samples": 258,
+      "fraction": 0.005778404891486931,
+      "name": "update",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 974
+    },
+    {
+      "samples": 252,
+      "fraction": 0.0056440233823825845,
+      "name": "interiorRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 180
+    },
+    {
+      "samples": 243,
+      "fraction": 0.005442451118726063,
+      "name": "queueService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 93
+    },
+    {
+      "samples": 236,
+      "fraction": 0.005285672691437658,
+      "name": "transfer",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 309
+    },
+    {
+      "samples": 234,
+      "fraction": 0.005240878855069542,
+      "name": "farmWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1079
+    },
+    {
+      "samples": 232,
+      "fraction": 0.005196085018701426,
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "line": 150
+    },
+    {
+      "samples": 217,
+      "fraction": 0.004860131245940559,
+      "name": "age",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "line": 53
+    },
+    {
+      "samples": 217,
+      "fraction": 0.004860131245940559,
+      "name": "syncCitizen",
+      "url": "file:///home/jardel/repos/suburban/js/city_furniture.js?v=fast-speeds-1",
+      "line": 146
+    },
+    {
+      "samples": 210,
+      "fraction": 0.004703352818652153,
+      "name": "getRelation",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "line": 76
+    },
+    {
+      "samples": 206,
+      "fraction": 0.004613765145915922,
+      "name": "findWalkNodes",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 140
+    },
+    {
+      "samples": 202,
+      "fraction": 0.004524177473179691,
+      "name": "residentAccessStatus",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "line": 96
+    },
+    {
+      "samples": 202,
+      "fraction": 0.004524177473179691,
+      "name": "advertisementSurfaceAvailable",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising_surfaces.js",
+      "line": 86
+    },
+    {
+      "samples": 193,
+      "fraction": 0.00432260520952317,
+      "name": "getFaunaCitizenGrid",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 42
+    },
+    {
+      "samples": 193,
+      "fraction": 0.00432260520952317,
+      "name": "cancelInvalidBarberVisit",
+      "url": "file:///home/jardel/repos/suburban/js/city_barber.js",
+      "line": 70
+    },
+    {
+      "samples": 178,
+      "fraction": 0.003986651436762302,
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-next-2026-12-08/simulation/profile-developed.mjs",
+      "line": 0
+    },
+    {
+      "samples": 172,
+      "fraction": 0.003852269927657954,
+      "name": "artworkReception",
+      "url": "file:///home/jardel/repos/suburban/js/city_art_narratives.js",
+      "line": 128
+    },
+    {
+      "samples": 170,
+      "fraction": 0.0038074760912898387,
+      "name": "candidates",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 130
+    },
+    {
+      "samples": 161,
+      "fraction": 0.0036059038276333175,
+      "name": "residentAccessStatus",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "line": 96
+    },
+    {
+      "samples": 159,
+      "fraction": 0.003561109991265202,
+      "name": "minute",
+      "url": "file:///home/jardel/repos/suburban/js/city_vehicles.js?v=event-dynamics-1",
+      "line": 485
+    },
+    {
+      "samples": 159,
+      "fraction": 0.003561109991265202,
+      "name": "minute",
+      "url": "file:///home/jardel/repos/suburban/js/city_substances.js?v=economic-flow-7",
+      "line": 73
+    },
+    {
+      "samples": 151,
+      "fraction": 0.003381934645792739,
+      "name": "reserveService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 86
+    },
+    {
+      "samples": 150,
+      "fraction": 0.003359537727608681,
+      "name": "tryTrip",
+      "url": "file:///home/jardel/repos/suburban/js/city_vehicles.js?v=event-dynamics-1",
+      "line": 417
+    },
+    {
+      "samples": 148,
+      "fraction": 0.0033147438912405655,
+      "name": "industrialWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1128
+    },
+    {
+      "samples": 141,
+      "fraction": 0.00315796546395216,
+      "name": "needsMinuteAttention",
+      "url": "file:///home/jardel/repos/suburban/js/city_fast_forward.js?v=shared-crossings-1",
+      "line": 27
+    },
+    {
+      "samples": 141,
+      "fraction": 0.00315796546395216,
+      "name": "decideBehavior",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 720
+    },
+    {
+      "samples": 128,
+      "fraction": 0.0028668055275594077,
+      "name": "treePerchSpot",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 170
+    },
+    {
+      "samples": 128,
+      "fraction": 0.0028668055275594077,
+      "name": "queueService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 93
+    },
+    {
+      "samples": 128,
+      "fraction": 0.0028668055275594077,
+      "name": "bounds",
+      "url": "file:///home/jardel/repos/suburban/js/city_surface_occupancy.js",
+      "line": 5
+    },
+    {
+      "samples": 127,
+      "fraction": 0.0028444086093753498,
+      "name": "waitingTickets",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 27
+    },
+    {
+      "samples": 125,
+      "fraction": 0.0027996147730072344,
+      "name": "score",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 185
+    },
+    {
+      "samples": 122,
+      "fraction": 0.0027324240184550606,
+      "name": "reactToArt",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 1031
+    },
+    {
+      "samples": 120,
+      "fraction": 0.002687630182086945,
+      "name": "facilityChoiceIndex",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 11
+    },
+    {
+      "samples": 119,
+      "fraction": 0.002665233263902887,
+      "name": "add",
+      "url": "file:///home/jardel/repos/suburban/js/city_surface_occupancy.js",
+      "line": 11
+    },
+    {
+      "samples": 119,
+      "fraction": 0.002665233263902887,
+      "name": "residentStatus",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 57
+    }
+  ],
+  "sampleTopTotal": [
+    {
+      "samples": 44649,
+      "fraction": 1,
+      "name": "(root)",
+      "url": "",
+      "line": 0
+    },
+    {
+      "samples": 38186,
+      "fraction": 0.855248717776434,
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/docs/investigations/performance-next-2026-12-08/simulation/profile-developed.mjs",
+      "line": 0
+    },
+    {
+      "samples": 37975,
+      "fraction": 0.8505229680395977,
+      "name": "update",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1921
+    },
+    {
+      "samples": 32681,
+      "fraction": 0.7319536831731953,
+      "name": "stepMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1721
+    },
+    {
+      "samples": 7012,
+      "fraction": 0.15704719030661382,
+      "name": "performTask",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1394
+    },
+    {
+      "samples": 6370,
+      "fraction": 0.14266836883244866,
+      "name": "(garbage collector)",
+      "url": "",
+      "line": 0
+    },
+    {
+      "samples": 3947,
+      "fraction": 0.08840063607247643,
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161
+    },
+    {
+      "samples": 3843,
+      "fraction": 0.08607135658133441,
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 303
+    },
+    {
+      "samples": 3602,
+      "fraction": 0.08067369929897646,
+      "name": "chooseTask",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1238
+    },
+    {
+      "samples": 2499,
+      "fraction": 0.055969898541960626,
+      "name": "measureCivic",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1744
+    },
+    {
+      "samples": 2445,
+      "fraction": 0.0547604649600215,
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161
+    },
+    {
+      "samples": 2426,
+      "fraction": 0.0543349235145244,
+      "name": "hourly",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1325
+    },
+    {
+      "samples": 2372,
+      "fraction": 0.05312548993258528,
+      "name": "choose",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 137
+    },
+    {
+      "samples": 2151,
+      "fraction": 0.048175771013908485,
+      "name": "queueService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 93
+    },
+    {
+      "samples": 1745,
+      "fraction": 0.03908262223118099,
+      "name": "update",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 974
+    },
+    {
+      "samples": 1230,
+      "fraction": 0.027548209366391185,
+      "name": "productionWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1283
+    },
+    {
+      "samples": 1148,
+      "fraction": 0.025711662075298437,
+      "name": "clothingMood",
+      "url": "file:///home/jardel/repos/suburban/js/city_clothing.js?v=party-apparel-1",
+      "line": 212
+    },
+    {
+      "samples": 1111,
+      "fraction": 0.024882976102488297,
+      "name": "advertisementOrderValid",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising.js",
+      "line": 102
+    },
+    {
+      "samples": 1098,
+      "fraction": 0.024591816166095546,
+      "name": "candidates",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 130
+    },
+    {
+      "samples": 1005,
+      "fraction": 0.022508902774978162,
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1746
+    },
+    {
+      "samples": 1003,
+      "fraction": 0.022464108938610047,
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 355
+    },
+    {
+      "samples": 983,
+      "fraction": 0.02201617057492889,
+      "name": "measure",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 358
+    },
+    {
+      "samples": 974,
+      "fraction": 0.02181459831127237,
+      "name": "interiorRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 180
+    },
+    {
+      "samples": 928,
+      "fraction": 0.020784340074805705,
+      "name": "advertisementSurfaceAvailable",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising_surfaces.js",
+      "line": 86
+    },
+    {
+      "samples": 844,
+      "fraction": 0.018902998947344846,
+      "name": "decideBehavior",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 720
+    },
+    {
+      "samples": 789,
+      "fraction": 0.017671168447221663,
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1751
+    },
+    {
+      "samples": 751,
+      "fraction": 0.016820085556227462,
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_gigs.js?v=artwork-solid-wall-support-1",
+      "line": 135
+    },
+    {
+      "samples": 749,
+      "fraction": 0.016775291719859347,
+      "name": "queueService",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 93
+    },
+    {
+      "samples": 747,
+      "fraction": 0.016730497883491232,
+      "name": "updateAdvertising",
+      "url": "file:///home/jardel/repos/suburban/js/city_advertising.js",
+      "line": 128
+    },
+    {
+      "samples": 716,
+      "fraction": 0.016036193419785436,
+      "name": "deferFastForwardCitizen",
+      "url": "file:///home/jardel/repos/suburban/js/city_fast_forward.js?v=shared-crossings-1",
+      "line": 54
+    },
+    {
+      "samples": 691,
+      "fraction": 0.01547627046518399,
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 1319
+    },
+    {
+      "samples": 691,
+      "fraction": 0.01547627046518399,
+      "name": "surfaceOccupancyIndex",
+      "url": "file:///home/jardel/repos/suburban/js/city_surface_occupancy.js",
+      "line": 3
+    },
+    {
+      "samples": 603,
+      "fraction": 0.013505341664986898,
+      "name": "visitorAccess",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 46
+    },
+    {
+      "samples": 585,
+      "fraction": 0.013102197137673856,
+      "name": "decideBehavior",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 720
+    },
+    {
+      "samples": 574,
+      "fraction": 0.012855831037649219,
+      "name": "advanceCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 110
+    },
+    {
+      "samples": 550,
+      "fraction": 0.01231830500123183,
+      "name": "allowed",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 118
+    },
+    {
+      "samples": 538,
+      "fraction": 0.012049541983023136,
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_logistics.js?v=ff2-speed-1",
+      "line": 233
+    },
+    {
+      "samples": 534,
+      "fraction": 0.011959954310286904,
+      "name": "updateMinute",
+      "url": "file:///home/jardel/repos/suburban/js/city_society.js?v=ff2-speed-1",
+      "line": 150
+    },
+    {
+      "samples": 531,
+      "fraction": 0.011892763555734731,
+      "name": "hourly",
+      "url": "file:///home/jardel/repos/suburban/js/city_government.js?v=party-number-random-1",
+      "line": 439
+    },
+    {
+      "samples": 530,
+      "fraction": 0.011870366637550672,
+      "name": "farmWork",
+      "url": "file:///home/jardel/repos/suburban/js/city_economy.js?v=econ-fix-7",
+      "line": 1079
+    },
+    {
+      "samples": 520,
+      "fraction": 0.011646397455710094,
+      "name": "interiorRoute",
+      "url": "file:///home/jardel/repos/suburban/js/city_interior_layout.js?v=route-cache-512-index-1",
+      "line": 180
+    },
+    {
+      "samples": 520,
+      "fraction": 0.011646397455710094,
+      "name": "hourly",
+      "url": "file:///home/jardel/repos/suburban/js/city_welfare.js",
+      "line": 61
+    },
+    {
+      "samples": 512,
+      "fraction": 0.01146722211023763,
+      "name": "payWage",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1589
+    },
+    {
+      "samples": 502,
+      "fraction": 0.011243252928397052,
+      "name": "allowed",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 118
+    },
+    {
+      "samples": 492,
+      "fraction": 0.011019283746556474,
+      "name": "activityRoomReady",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 122
+    },
+    {
+      "samples": 474,
+      "fraction": 0.010616139219243433,
+      "name": "pruneOrphanedNests",
+      "url": "file:///home/jardel/repos/suburban/js/city_fauna.js?v=fauna-nest-2",
+      "line": 130
+    },
+    {
+      "samples": 472,
+      "fraction": 0.010571345382875316,
+      "name": "routeChoices",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 155
+    },
+    {
+      "samples": 458,
+      "fraction": 0.010257788528298506,
+      "name": "residentStatus",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 57
+    },
+    {
+      "samples": 454,
+      "fraction": 0.010168200855562274,
+      "name": "minute",
+      "url": "file:///home/jardel/repos/suburban/js/city_life.js?v=shared-crossings-1",
+      "line": 32
+    },
+    {
+      "samples": 447,
+      "fraction": 0.01001142242827387,
+      "name": "advanceRecruitment",
+      "url": "file:///home/jardel/repos/suburban/js/city_employment.js?v=fast-speeds-1",
+      "line": 295
+    },
+    {
+      "samples": 438,
+      "fraction": 0.00980985016461735,
+      "name": "tryChoice",
+      "url": "file:///home/jardel/repos/suburban/js/city_sanitation.js?v=ff2-speed-2",
+      "line": 162
+    },
+    {
+      "samples": 425,
+      "fraction": 0.009518690228224597,
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 1750
+    },
+    {
+      "samples": 421,
+      "fraction": 0.009429102555488365,
+      "name": "",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 375
+    },
+    {
+      "samples": 420,
+      "fraction": 0.009406705637304306,
+      "name": "minute",
+      "url": "file:///home/jardel/repos/suburban/js/city_vehicles.js?v=event-dynamics-1",
+      "line": 485
+    },
+    {
+      "samples": 420,
+      "fraction": 0.009406705637304306,
+      "name": "cleanlinessMood",
+      "url": "file:///home/jardel/repos/suburban/js/city_simulation.js?v=event-dynamics-1",
+      "line": 181
+    },
+    {
+      "samples": 418,
+      "fraction": 0.009361911800936191,
+      "name": "pruneQueue",
+      "url": "file:///home/jardel/repos/suburban/js/city_service_queue.js?v=fast-speeds-1",
+      "line": 34
+    },
+    {
+      "samples": 400,
+      "fraction": 0.00895876727362315,
+      "name": "syncCitizenInterior",
+      "url": "file:///home/jardel/repos/suburban/js/city_interiors.js?v=citizen-access-1",
+      "line": 161
+    },
+    {
+      "samples": 399,
+      "fraction": 0.008936370355439092,
+      "name": "residentAccessStatus",
+      "url": "file:///home/jardel/repos/suburban/js/city_housing.js?v=housing-reconcile-1",
+      "line": 96
+    },
+    {
+      "samples": 390,
+      "fraction": 0.008734798091782571,
+      "name": "reactToArt",
+      "url": "file:///home/jardel/repos/suburban/js/city_justice.js?v=econ-fix-7",
+      "line": 1031
+    },
+    {
+      "samples": 388,
+      "fraction": 0.008690004255414455,
+      "name": "syncCitizen",
+      "url": "file:///home/jardel/repos/suburban/js/city_furniture.js?v=fast-speeds-1",
+      "line": 146
+    }
+  ],
+  "limitations": "Host scheduling inflated wall time and V8 timeDeltas: measured176.49s wall vs47.46s threadCPU. Weighted timeDeltas are unsuitable for CPU attribution in this run; unweighted sample counts localize work, do not establish a speedup. No V8 phase diagnostics."
+}

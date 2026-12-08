@@ -1,0 +1,206 @@
+TAP version 13
+# Subtest: one logical frame counts scene, effects, post processing and presentation and resets next frame
+not ok 1 - one logical frame counts scene, effects, post processing and presentation and resets next frame
+  ---
+  duration_ms: 14.376123
+  type: 'test'
+  location: '/tmp/suburban-graphics-final-red-06ik7f5b/tests/render_frame_counters.test.mjs:15:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+    +   calls: 1,
+    +   triangles: 2
+    -   calls: 745,
+    -   triangles: 1455786
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    calls: 745
+    triangles: 1455786
+  actual:
+    calls: 1
+    triangles: 2
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-graphics-final-red-06ik7f5b/tests/render_frame_counters.test.mjs:18:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: single-pass and invalid frames preserve their intended counter boundaries
+ok 2 - single-pass and invalid frames preserve their intended counter boundaries
+  ---
+  duration_ms: 0.821682
+  type: 'test'
+  ...
+# Subtest: paused and empty running worlds keep all atlas samplers on the empty texture
+not ok 3 - paused and empty running worlds keep all atlas samplers on the empty texture
+  ---
+  duration_ms: 4.052049
+  type: 'test'
+  location: '/tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:14:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:18:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: regular, permanent and paint layers allocate independently at unchanged quality
+not ok 4 - regular, permanent and paint layers allocate independently at unchanged quality
+  ---
+  duration_ms: 1.560742
+  type: 'test'
+  location: '/tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:24:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:28:25)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: ordinary walking allocates only temporary marks; dirt roads additionally allocate permanent marks and can be paved
+not ok 5 - ordinary walking allocates only temporary marks; dirt roads additionally allocate permanent marks and can be paved
+  ---
+  duration_ms: 2.272286
+  type: 'test'
+  location: '/tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:42:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    recording initial position paints nothing
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:45:60)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: paint erasure cannot allocate an empty layer and still clears an existing paint atlas
+not ok 6 - paint erasure cannot allocate an empty layer and still clears an existing paint atlas
+  ---
+  duration_ms: 1.256444
+  type: 'test'
+  location: '/tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:58:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:60:64)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: switching worlds and clearing retire only allocated layers and restore empty uniforms
+not ok 7 - switching worlds and clearing retire only allocated layers and restore empty uniforms
+  ---
+  duration_ms: 1.854844
+  type: 'test'
+  location: '/tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:67:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    5 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 5
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:70:42)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: lazy layers preserve device texture limits and WebGL1 RGBA fallback
+not ok 8 - lazy layers preserve device texture limits and WebGL1 RGBA fallback
+  ---
+  duration_ms: 0.850597
+  type: 'test'
+  location: '/tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:75:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-graphics-final-red-06ik7f5b/tests/terrain_track_layers.test.mjs:77:51)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 1
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 91.96836

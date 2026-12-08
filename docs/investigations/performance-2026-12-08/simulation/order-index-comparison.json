@@ -1,0 +1,417 @@
+{
+  "node": "v24.21.0",
+  "baselineModule": "/tmp/suburban-order-index-baseline/js/city_resource_extraction.mjs",
+  "workload": "real extraction.work and pendingFor; 3 active orders of other providers plus synthetic terminal history; minute advances once per worker batch; no full-city or FPS claim",
+  "results": [
+    {
+      "variant": "before",
+      "count": 0,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 6.709510000000023,
+      "threadCpuMs": 7.998,
+      "msPerWorkerMinute": 0.11182516666666704,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "after",
+      "count": 0,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 4.479758000000061,
+      "threadCpuMs": 4.994,
+      "msPerWorkerMinute": 0.07466263333333435,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "after",
+      "count": 0,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 4.205980000000068,
+      "threadCpuMs": 5.002,
+      "msPerWorkerMinute": 0.0700996666666678,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "before",
+      "count": 0,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 7.164176000000111,
+      "threadCpuMs": 4.994,
+      "msPerWorkerMinute": 0.1194029333333352,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "before",
+      "count": 0,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 6.6521000000000186,
+      "threadCpuMs": 6.789,
+      "msPerWorkerMinute": 0.11086833333333364,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "after",
+      "count": 0,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 4.735447000000022,
+      "threadCpuMs": 4.994,
+      "msPerWorkerMinute": 0.07892411666666703,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "after",
+      "count": 0,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 4.921432999999979,
+      "threadCpuMs": 4.987,
+      "msPerWorkerMinute": 0.08202388333333298,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "before",
+      "count": 0,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 6.164538999999991,
+      "threadCpuMs": 6.102,
+      "msPerWorkerMinute": 0.10274231666666651,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "before",
+      "count": 512,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 103.52750600000002,
+      "threadCpuMs": 104.006,
+      "msPerWorkerMinute": 1.7254584333333336,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "after",
+      "count": 512,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 1.9097400000000562,
+      "threadCpuMs": 1.997,
+      "msPerWorkerMinute": 0.03182900000000093,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "after",
+      "count": 512,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 1.4853839999999536,
+      "threadCpuMs": 2.004,
+      "msPerWorkerMinute": 0.024756399999999228,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "before",
+      "count": 512,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 101.03780499999993,
+      "threadCpuMs": 100.961,
+      "msPerWorkerMinute": 1.6839634166666655,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "before",
+      "count": 512,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 411.04245600000013,
+      "threadCpuMs": 410.199,
+      "msPerWorkerMinute": 6.8507076000000025,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "after",
+      "count": 512,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 4.177693999999974,
+      "threadCpuMs": 4.002,
+      "msPerWorkerMinute": 0.0696282333333329,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "after",
+      "count": 512,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 4.814926000000014,
+      "threadCpuMs": 4.948,
+      "msPerWorkerMinute": 0.0802487666666669,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "before",
+      "count": 512,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 412.0758270000001,
+      "threadCpuMs": 411.149,
+      "msPerWorkerMinute": 6.867930450000002,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "before",
+      "count": 2048,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 400.043087,
+      "threadCpuMs": 399.899,
+      "msPerWorkerMinute": 6.6673847833333335,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "after",
+      "count": 2048,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 3.090964999999869,
+      "threadCpuMs": 3.002,
+      "msPerWorkerMinute": 0.05151608333333115,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "after",
+      "count": 2048,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 3.1514459999998508,
+      "threadCpuMs": 2.998,
+      "msPerWorkerMinute": 0.05252409999999751,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "before",
+      "count": 2048,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 404.6260699999998,
+      "threadCpuMs": 404.869,
+      "msPerWorkerMinute": 6.74376783333333,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "before",
+      "count": 2048,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 1612.8863900000001,
+      "threadCpuMs": 1611.846,
+      "msPerWorkerMinute": 26.881439833333335,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "after",
+      "count": 2048,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 5.806112999999641,
+      "threadCpuMs": 6.005,
+      "msPerWorkerMinute": 0.09676854999999401,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "after",
+      "count": 2048,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 6.500893999999789,
+      "threadCpuMs": 5.946,
+      "msPerWorkerMinute": 0.10834823333332982,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "before",
+      "count": 2048,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 1621.2870359999997,
+      "threadCpuMs": 1621.359,
+      "msPerWorkerMinute": 27.021450599999994,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "before",
+      "count": 8192,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 1727.14228,
+      "threadCpuMs": 1725.088,
+      "msPerWorkerMinute": 28.785704666666668,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "after",
+      "count": 8192,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 43.020605999998224,
+      "threadCpuMs": 34.009,
+      "msPerWorkerMinute": 0.7170100999999705,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "after",
+      "count": 8192,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 10.243476999999984,
+      "threadCpuMs": 10.001,
+      "msPerWorkerMinute": 0.1707246166666664,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "before",
+      "count": 8192,
+      "workers": 128,
+      "iterations": 60,
+      "wallMs": 1626.5930849999986,
+      "threadCpuMs": 1626.622,
+      "msPerWorkerMinute": 27.109884749999978,
+      "undefinedResults": 7680,
+      "checksum": "c5ba21d1652215ebf484a38c18e24b339e55898d1db2ee9a5db3e7a28fb9e0a1"
+    },
+    {
+      "variant": "before",
+      "count": 8192,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 6575.369772,
+      "threadCpuMs": 6573.062,
+      "msPerWorkerMinute": 109.5894962,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "after",
+      "count": 8192,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 16.422891000001982,
+      "threadCpuMs": 17,
+      "msPerWorkerMinute": 0.27371485000003304,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "after",
+      "count": 8192,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 17.321188999998412,
+      "threadCpuMs": 17.004,
+      "msPerWorkerMinute": 0.2886864833333069,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    },
+    {
+      "variant": "before",
+      "count": 8192,
+      "workers": 512,
+      "iterations": 60,
+      "wallMs": 6653.657347,
+      "threadCpuMs": 6651.473,
+      "msPerWorkerMinute": 110.89428911666667,
+      "undefinedResults": 30720,
+      "checksum": "96b8c48db734f6dbff932aacf464bf98fee6e52c37840321c154cbf1df21ec03"
+    }
+  ],
+  "comparisons": [
+    {
+      "count": 0,
+      "workers": 128,
+      "beforeCpuMsPerMinute": 0.10826666666666666,
+      "afterCpuMsPerMinute": 0.08329999999999999,
+      "sameChecksum": true
+    },
+    {
+      "count": 0,
+      "workers": 512,
+      "beforeCpuMsPerMinute": 0.10742499999999999,
+      "afterCpuMsPerMinute": 0.083175,
+      "sameChecksum": true
+    },
+    {
+      "count": 512,
+      "workers": 128,
+      "beforeCpuMsPerMinute": 1.7080583333333332,
+      "afterCpuMsPerMinute": 0.03334166666666667,
+      "sameChecksum": true
+    },
+    {
+      "count": 512,
+      "workers": 512,
+      "beforeCpuMsPerMinute": 6.844566666666667,
+      "afterCpuMsPerMinute": 0.07458333333333333,
+      "sameChecksum": true
+    },
+    {
+      "count": 2048,
+      "workers": 128,
+      "beforeCpuMsPerMinute": 6.7064,
+      "afterCpuMsPerMinute": 0.05,
+      "sameChecksum": true
+    },
+    {
+      "count": 2048,
+      "workers": 512,
+      "beforeCpuMsPerMinute": 26.943375,
+      "afterCpuMsPerMinute": 0.09959166666666666,
+      "sameChecksum": true
+    },
+    {
+      "count": 8192,
+      "workers": 128,
+      "beforeCpuMsPerMinute": 27.93091666666667,
+      "afterCpuMsPerMinute": 0.36674999999999996,
+      "sameChecksum": true
+    },
+    {
+      "count": 8192,
+      "workers": 512,
+      "beforeCpuMsPerMinute": 110.20445833333333,
+      "afterCpuMsPerMinute": 0.28336666666666666,
+      "sameChecksum": true
+    }
+  ]
+}

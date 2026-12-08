@@ -1,0 +1,179 @@
+TAP version 13
+# Subtest: dense displays use native output without increasing scene resolution
+not ok 1 - dense displays use native output without increasing scene resolution
+  ---
+  duration_ms: 6.007256
+  type: 'test'
+  location: '/tmp/suburban-perf-baseline-0Kdm4A/tests/pixel_presentation.test.mjs:17:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   786,
+    +   1702,
+    -   1032,
+    -   2234,
+        false
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 1032
+    1: 2234
+    2: false
+  actual:
+    0: 786
+    1: 1702
+    2: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-perf-baseline-0Kdm4A/tests/pixel_presentation.test.mjs:22:11)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.start (node:internal/test_runner/test:1262:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17)
+  ...
+# Subtest: desktop density retains existing low-resolution framebuffer and skips copy
+ok 2 - desktop density retains existing low-resolution framebuffer and skips copy
+  ---
+  duration_ms: 0.461161
+  type: 'test'
+  ...
+# Subtest: final copy preserves pixels and both camera paths route through it
+ok 3 - final copy preserves pixels and both camera paths route through it
+  ---
+  duration_ms: 1.210349
+  type: 'test'
+  ...
+# Subtest: footprints alternate left/right at fixed stride without depending on frame rate
+ok 4 - footprints alternate left/right at fixed stride without depending on frame rate
+  ---
+  duration_ms: 1.659917
+  type: 'test'
+  ...
+# Subtest: stationary entities, teleports and boarding never paint connecting lines
+ok 5 - stationary entities, teleports and boarding never paint connecting lines
+  ---
+  duration_ms: 0.401727
+  type: 'test'
+  ...
+# Subtest: carts produce two narrow wheel paths separated by the actual axle width
+not ok 6 - carts produce two narrow wheel paths separated by the actual axle width
+  ---
+  duration_ms: 1.244152
+  type: 'test'
+  location: '/tmp/suburban-perf-baseline-0Kdm4A/tests/terrain_tracks.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '3.76',
+    +   '4.24'
+    -   '3.67',
+    -   '4.33'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '3.67'
+    1: '4.33'
+  actual:
+    0: '3.76'
+    1: '4.24'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/suburban-perf-baseline-0Kdm4A/tests/terrain_tracks.test.mjs:23:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: wheel contacts rotate with the vehicle and sweep arcs when turning in place
+ok 7 - wheel contacts rotate with the vehicle and sweep arcs when turning in place
+  ---
+  duration_ms: 0.596165
+  type: 'test'
+  ...
+# Subtest: grass regrows and sand tracks vanish smoothly at their own deadlines
+ok 8 - grass regrows and sand tracks vanish smoothly at their own deadlines
+  ---
+  duration_ms: 0.462629
+  type: 'test'
+  ...
+# Subtest: sand preserves its existing material hook; grass shares the same timestamp atlas
+ok 9 - sand preserves its existing material hook; grass shares the same timestamp atlas
+  ---
+  duration_ms: 1.333898
+  type: 'test'
+  ...
+# Subtest: render tracking falls back to entity positions until a body transform exists, and freezes when paused
+ok 10 - render tracking falls back to entity positions until a body transform exists, and freezes when paused
+  ---
+  duration_ms: 3.471529
+  type: 'test'
+  ...
+# Subtest: sand carried per shoe fades over three contacts and water washes it off
+ok 11 - sand carried per shoe fades over three contacts and water washes it off
+  ---
+  duration_ms: 1.031695
+  type: 'test'
+  ...
+# Subtest: dragged hulls leave broad pointed contacts matching the canoe and reset when afloat
+ok 12 - dragged hulls leave broad pointed contacts matching the canoe and reset when afloat
+  ---
+  duration_ms: 1.996132
+  type: 'test'
+  ...
+# Subtest: CPU wear samples individual feet, follows regrowth and cleans expired entries with bounded work
+ok 13 - CPU wear samples individual feet, follows regrowth and cleans expired entries with bounded work
+  ---
+  duration_ms: 0.956825
+  type: 'test'
+  ...
+# Subtest: soil carried from worn grass is proportional; intact grass carries none and bare roads retain full pickup
+ok 14 - soil carried from worn grass is proportional; intact grass carries none and bare roads retain full pickup
+  ---
+  duration_ms: 0.588343
+  type: 'test'
+  ...
+# Subtest: longer residue and grass lifetimes leave sand footprint deadlines unchanged
+ok 15 - longer residue and grass lifetimes leave sand footprint deadlines unchanged
+  ---
+  duration_ms: 0.483511
+  type: 'test'
+  ...
+# Subtest: render pickup consults local wear for natural grass and imaginary dirt roads
+ok 16 - render pickup consults local wear for natural grass and imaginary dirt roads
+  ---
+  duration_ms: 1.590006
+  type: 'test'
+  ...
+# Subtest: tires and towed hulls carry sand and worn soil, then shed their load and wash clean
+ok 17 - tires and towed hulls carry sand and worn soil, then shed their load and wash clean
+  ---
+  duration_ms: 15.150803
+  type: 'test'
+  ...
+# Subtest: each tire keeps its own residue load and sheds by distance rather than contact count
+ok 18 - each tire keeps its own residue load and sheds by distance rather than contact count
+  ---
+  duration_ms: 0.907726
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 16
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 101.95496

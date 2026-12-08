@@ -350,20 +350,28 @@ export class TerrainTracks {
   ensureWorld(renderer,world){
     if(this.world===world&&this.width===world.width&&this.height===world.height)return;
     this.clear();this.world=world;this.width=world.width;this.height=world.height;
-    const T=this.THREE,limit=Math.min(4096,renderer.capabilities.maxTextureSize);
-    this.target=new T.WebGLRenderTarget(Math.min(limit,world.width*32),Math.min(limit,world.height*32),{
+    const limit=Math.min(4096,renderer.capabilities.maxTextureSize);
+    this.atlasWidth=Math.min(limit,world.width*32);this.atlasHeight=Math.min(limit,world.height*32);
+    this.uniforms.terrainTrackWorldSize.value.set(world.width,world.height);
+    this.uniforms.terrainTrackTexel.value.set(world.width/this.atlasWidth,world.height/this.atlasHeight);
+  }
+  ensureLayer(renderer,field){
+    if(this[field])return this[field];
+    const T=this.THREE,permanent=field==='permanentTarget';
+    // Empty layers keep sampling the shared transparent texel. Allocate the
+    // original full-density atlas only when that layer has something to draw.
+    const target=this[field]=new T.WebGLRenderTarget(this.atlasWidth,this.atlasHeight,{
+      format:permanent&&renderer.capabilities.isWebGL2?T.RedFormat:T.RGBAFormat,
       minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
-    this.permanentTarget=new T.WebGLRenderTarget(Math.min(limit,world.width*32),Math.min(limit,world.height*32),{
-      format:renderer.capabilities.isWebGL2?T.RedFormat:T.RGBAFormat,
-      minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
-    this.uniforms.terrainPermanentTrackMap.value=this.permanentTarget.texture;
-    this.uniforms.terrainTrackMap.value=this.target.texture;this.uniforms.terrainTrackWorldSize.value.set(world.width,world.height);
-    this.uniforms.terrainTrackTexel.value.set(world.width/this.target.width,world.height/this.target.height);
+    const uniform=permanent?'terrainPermanentTrackMap':field==='paintTarget'?'terrainPaintMap':'terrainTrackMap';
+    if(this.uniforms[uniform])this.uniforms[uniform].value=target.texture;
     const old=renderer.getRenderTarget(),color=renderer.getClearColor(new T.Color()).clone(),alpha=renderer.getClearAlpha();
-    renderer.setRenderTarget(this.permanentTarget);renderer.setClearColor(0,0);renderer.clear();renderer.setRenderTarget(this.target);renderer.clear();renderer.setClearColor(color,alpha);renderer.setRenderTarget(old);
+    renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.clear();renderer.setClearColor(color,alpha);renderer.setRenderTarget(old);
+    return target;
   }
   paintPaint(renderer,stamps){
-    if(!stamps.length||!this.target)return;
+    if(!stamps.length||!this.world)return;
+    const target=this.ensureLayer(renderer,'paintTarget');
     const T=this.THREE;
     if(!this.paintMesh||this.paintCapacity<stamps.length){
       if(this.paintMesh){this.paintScene.remove(this.paintMesh);this.paintMesh.geometry.dispose();}
@@ -381,18 +389,7 @@ export class TerrainTracks {
     shape.needsUpdate=info.needsUpdate=rgba.needsUpdate=true;this.paintMesh.geometry.instanceCount=stamps.length;
     const old=renderer.getRenderTarget(),autoClear=renderer.autoClear,shadowUpdate=renderer.shadowMap.autoUpdate,shadowNeedsUpdate=renderer.shadowMap.needsUpdate;
     renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;
-    if (!this.paintTarget) {
-      // Until the first deposit the terrain shaders sample the transparent 1x1 texture.
-      this.paintTarget = this.target.clone();
-      if (this.uniforms.terrainPaintMap) this.uniforms.terrainPaintMap.value = this.paintTarget.texture;
-      const color = renderer.getClearColor(new T.Color()).clone(), alpha = renderer.getClearAlpha();
-      renderer.setRenderTarget(this.paintTarget);
-      renderer.setClearColor(0, 0);
-      renderer.clear();
-      renderer.setClearColor(color, alpha);
-    } else {
-      renderer.setRenderTarget(this.paintTarget);
-    }
+    renderer.setRenderTarget(target);
     renderer.render(this.paintScene,this.camera);renderer.setRenderTarget(old);
     renderer.autoClear=autoClear;renderer.shadowMap.autoUpdate=shadowUpdate;renderer.shadowMap.needsUpdate=shadowNeedsUpdate;
   }
@@ -411,7 +408,10 @@ export class TerrainTracks {
     renderer.autoClear=autoClear;renderer.shadowMap.autoUpdate=shadowUpdate;renderer.shadowMap.needsUpdate=shadowNeedsUpdate;
   }
   paint(renderer,stamps,target=this.target,permanentPass=0){
-    if(!stamps.length)return;
+    if(!stamps.length||!this.world)return;
+    // Erasing an untouched permanent layer needs neither storage nor a draw.
+    if(!target&&permanentPass>1.5)return;
+    target??=this.ensureLayer(renderer,permanentPass?'permanentTarget':'target');
     const T=this.THREE;
     if(!this.mesh||this.capacity<stamps.length){
       if(this.mesh){this.scene.remove(this.mesh);this.mesh.geometry.dispose();}

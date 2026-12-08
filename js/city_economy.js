@@ -463,7 +463,7 @@ export class CityEconomy {
       const order=this.city.extraction?.orders.find(o=>o.buildingId===b.id&&o.good===good&&o.purpose==='production'&&!['completed','cancelled'].includes(o.status));
       const inTransit=order?this.city.logistics.shipments.filter(s=>order.shipmentIds.includes(s.id)&&!['delivered','cancelled'].includes(s.status)).reduce((n,s)=>n+s.quantity,0):0;
       const quantity=(order?.delivered||0)+inTransit+missing;
-      if(order){if(quantity>0)order.quantity=quantity;if(!missing&&!inTransit){order.status=quantity?'completed':'cancelled';order.completedAt=this.city.minute;if(!quantity)order.blockedReason='Estoque abastecido por outra entrega';}continue;}
+      if(order){if(quantity>0)order.quantity=quantity;if(!missing&&!inTransit){order.status=quantity?'completed':'cancelled';order.completedAt=this.city.minute;if(!quantity)order.blockedReason='Estoque abastecido por outra entrega';this.city.extraction.invalidateOrderIndex?.();}continue;}
       if(missing)this.city.extraction?.request({buildingId:b.id,good,quantity,purpose:'production'});
     }
   }

@@ -1482,7 +1482,8 @@ export class CityJustice {
     this.city.log(`A denúncia de corrupção #${source.id} foi encaminhada à polícia como caso #${record.id}.`,'justice',[],{kind:'corruption-referred-police',caseId:record.id,corruptionCaseId:source.id});return record;
   }
   syncCorruptionOutcome(record){
-    const source=this.city.politics?.corruption?.find(r=>r.id===record.details?.corruptionCaseId);if(!source)return;
+    const corruptionCaseId=record.details?.corruptionCaseId;if(corruptionCaseId==null)return;
+    const source=this.city.politics?.corruption?.find(r=>r.id===corruptionCaseId);if(!source)return;
     source.justiceCaseId=record.id;source.judicialStatus=record.status;source.policeInvestigationStatus=record.investigation?.status||'awaiting-police';source.convictedIds??=[];
     const defendant=record.chargedCitizenId;if(defendant==null)return;
     if(record.status==='convicted'){source.proven=true;source.provenAt??=this.city.minute;if(!source.convictedIds.includes(defendant))source.convictedIds.push(defendant);}else source.convictedIds=source.convictedIds.filter(id=>id!==defendant);

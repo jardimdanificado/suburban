@@ -1,0 +1,35 @@
+✔ material identity is stable, catalog discovery is lazy, and legacy fallback is not a source (7.670037ms)
+✔ specific wood demand routes a paid worker, cuts once, replants and carries before unload (7.873833ms)
+✔ concurrent botanical workers cannot claim one source and renewable stock has a cooldown (1.981466ms)
+✔ animal fat shares a finite carcass budget with meat, hides and scavengers (1.668927ms)
+✔ recurring animal products do not kill animals or produce meat and cannot repeat every work tick (1.389492ms)
+✔ processing consumes actual input and preserves parent lots (2.441511ms)
+✔ lot transfer manifests validate physical stock and replay without duplicating holdings (2.649149ms)
+✔ procedural goods use actual freight escrow, cancellation, save reload and planner demand (4148.001738ms)
+✔ herd growth consumes feed, records real parents and cannot repeat a birth after replay (1.716ms)
+✔ ranch demand physically domesticates existing animals, then preserves a mature breeding pair (3.784209ms)
+✔ interrupted extraction releases stale reservations and keeps carried material at its real location (1.985797ms)
+✔ intercity resource manifests contain the actual split lot, preserve genealogy and reject replay conflicts (2.548298ms)
+✔ ordinary sawmill demand extracts real identified timber and carries its ancestry into furniture (968.930896ms)
+✔ identified wool and botanical leaves feed textiles and soap without producing duplicate generic stock (692.988454ms)
+✔ commodity substitutes preserve generic supply and never relax species-specific formula inputs (659.593928ms)
+✔ save during raw-material freight preserves the selected input, escrow and ancestry through production (777.234954ms)
+✔ accelerated production notices an identified input arriving during a generic shortage wait (629.542214ms)
+✔ imported identified timber supplies an ordinary sawmill without a local extraction workplace (665.778301ms)
+✔ world demand follows the selected biological input without also ordering generic timber (619.628179ms)
+✔ production resource reservations are idempotent and shrink when independent freight supplies the input (647.608889ms)
+✔ repeated worker queries do not inspect terminal extraction history (5.623967ms)
+✔ provider buckets preserve order, return independent arrays and follow replacement and append (0.543854ms)
+✔ real dispatch moves providers and removes completed or cancelled orders immediately (1.03351ms)
+✔ increasing an explicit completed request reopens it in original order within the minute (0.621867ms)
+✔ production resources cancel an obsolete order before another worker can take it (0.865613ms)
+✔ returning cargo reactivates a completed order without leaving a stale provider bucket (0.740597ms)
+✔ same-minute state deltas invalidate changed records and a rewritten array without rebinding (3.518253ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10955.140827

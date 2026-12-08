@@ -1,0 +1,23 @@
+✔ dirt roads use their natural ground while paved roads keep their material (3.519792ms)
+✔ permanent contacts and residue stop at dirt-road borders (0.90221ms)
+✔ only trampled parts of dirt roads remain bare; natural grass still regrows and paving clears CPU wear (0.529537ms)
+✔ sand from imaginary roads still transfers to shoes (0.363454ms)
+✔ permanent contacts and residues use ordered codes without erasing earlier deposits (2.33263ms)
+✔ citizen detail requires the explicit option together with the profiler (0.596724ms)
+✔ profiler displays unavailable citizen measurements separately from measured zero (0.596165ms)
+✔ one logical frame counts scene, effects, post processing and presentation and resets next frame (0.525975ms)
+✔ single-pass and invalid frames preserve their intended counter boundaries (0.327206ms)
+✔ paused and empty running worlds keep all atlas samplers on the empty texture (0.84948ms)
+✔ regular, permanent and paint layers allocate independently at unchanged quality (1.712229ms)
+✔ ordinary walking allocates only temporary marks; dirt roads additionally allocate permanent marks and can be paved (1.406604ms)
+✔ paint erasure cannot allocate an empty layer and still clears an existing paint atlas (0.314844ms)
+✔ switching worlds and clearing retire only allocated layers and restore empty uniforms (0.305765ms)
+✔ lazy layers preserve device texture limits and WebGL1 RGBA fallback (0.347251ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 48.56939

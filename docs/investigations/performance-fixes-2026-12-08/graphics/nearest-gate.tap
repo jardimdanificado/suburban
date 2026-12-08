@@ -1,0 +1,295 @@
+TAP version 13
+# Subtest: dirt roads use their natural ground while paved roads keep their material
+ok 1 - dirt roads use their natural ground while paved roads keep their material
+  ---
+  duration_ms: 7.929003
+  type: 'test'
+  ...
+# Subtest: permanent contacts and residue stop at dirt-road borders
+ok 2 - permanent contacts and residue stop at dirt-road borders
+  ---
+  duration_ms: 2.008424
+  type: 'test'
+  ...
+# Subtest: only trampled parts of dirt roads remain bare; natural grass still regrows and paving clears CPU wear
+ok 3 - only trampled parts of dirt roads remain bare; natural grass still regrows and paving clears CPU wear
+  ---
+  duration_ms: 1.142812
+  type: 'test'
+  ...
+# Subtest: sand from imaginary roads still transfers to shoes
+ok 4 - sand from imaginary roads still transfers to shoes
+  ---
+  duration_ms: 0.920717
+  type: 'test'
+  ...
+# Subtest: permanent contacts and residues use ordered codes without erasing earlier deposits
+ok 5 - permanent contacts and residues use ordered codes without erasing earlier deposits
+  ---
+  duration_ms: 5.263234
+  type: 'test'
+  ...
+# Subtest: dense displays use native output without increasing scene resolution
+not ok 6 - dense displays use native output without increasing scene resolution
+  ---
+  duration_ms: 3.005756
+  type: 'test'
+  location: '/home/jardel/repos/suburban/tests/pixel_presentation.test.mjs:17:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   786,
+    +   1702,
+    -   1032,
+    -   2234,
+        false
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 1032
+    1: 2234
+    2: false
+  actual:
+    0: 786
+    1: 1702
+    2: false
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/pixel_presentation.test.mjs:22:11)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: desktop density retains existing low-resolution framebuffer and skips copy
+ok 7 - desktop density retains existing low-resolution framebuffer and skips copy
+  ---
+  duration_ms: 0.310165
+  type: 'test'
+  ...
+# Subtest: final copy preserves pixels and both camera paths route through it
+ok 8 - final copy preserves pixels and both camera paths route through it
+  ---
+  duration_ms: 1.168932
+  type: 'test'
+  ...
+# Subtest: one logical frame counts scene, effects, post processing and presentation and resets next frame
+ok 9 - one logical frame counts scene, effects, post processing and presentation and resets next frame
+  ---
+  duration_ms: 0.792
+  type: 'test'
+  ...
+# Subtest: single-pass and invalid frames preserve their intended counter boundaries
+ok 10 - single-pass and invalid frames preserve their intended counter boundaries
+  ---
+  duration_ms: 0.619491
+  type: 'test'
+  ...
+# Subtest: terrain skips an invisible fade on a stalled frame and resumes fading at normal speed
+ok 11 - terrain skips an invisible fade on a stalled frame and resumes fading at normal speed
+  ---
+  duration_ms: 2.017573
+  type: 'test'
+  ...
+# Subtest: quality replacements retain old ground during a complementary dither fade
+ok 12 - quality replacements retain old ground during a complementary dither fade
+  ---
+  duration_ms: 0.713079
+  type: 'test'
+  ...
+# Subtest: a hidden or disabled replacement skips fading, and cancellation frees temporary materials
+ok 13 - a hidden or disabled replacement skips fading, and cancellation frees temporary materials
+  ---
+  duration_ms: 0.578704
+  type: 'test'
+  ...
+# Subtest: fade materials share userData instead of serializing shader textures
+ok 14 - fade materials share userData instead of serializing shader textures
+  ---
+  duration_ms: 0.574864
+  type: 'test'
+  ...
+# Subtest: successive fades reuse materials and live shader uniforms without changing source userData
+ok 15 - successive fades reuse materials and live shader uniforms without changing source userData
+  ---
+  duration_ms: 0.779987
+  type: 'test'
+  ...
+# Subtest: overlapping fades own distinct uniforms and idle storage stays bounded
+ok 16 - overlapping fades own distinct uniforms and idle storage stays bounded
+  ---
+  duration_ms: 2.227376
+  type: 'test'
+  ...
+# Subtest: reused fade materials invalidate their program after source material changes
+ok 17 - reused fade materials invalidate their program after source material changes
+  ---
+  duration_ms: 0.676133
+  type: 'test'
+  ...
+# Subtest: paused and empty running worlds keep all atlas samplers on the empty texture
+ok 18 - paused and empty running worlds keep all atlas samplers on the empty texture
+  ---
+  duration_ms: 1.122907
+  type: 'test'
+  ...
+# Subtest: regular, permanent and paint layers allocate independently at unchanged quality
+ok 19 - regular, permanent and paint layers allocate independently at unchanged quality
+  ---
+  duration_ms: 3.349934
+  type: 'test'
+  ...
+# Subtest: ordinary walking allocates only temporary marks; dirt roads additionally allocate permanent marks and can be paved
+ok 20 - ordinary walking allocates only temporary marks; dirt roads additionally allocate permanent marks and can be paved
+  ---
+  duration_ms: 3.089636
+  type: 'test'
+  ...
+# Subtest: paint erasure cannot allocate an empty layer and still clears an existing paint atlas
+ok 21 - paint erasure cannot allocate an empty layer and still clears an existing paint atlas
+  ---
+  duration_ms: 0.704139
+  type: 'test'
+  ...
+# Subtest: switching worlds and clearing retire only allocated layers and restore empty uniforms
+ok 22 - switching worlds and clearing retire only allocated layers and restore empty uniforms
+  ---
+  duration_ms: 0.795073
+  type: 'test'
+  ...
+# Subtest: footprints alternate left/right at fixed stride without depending on frame rate
+ok 23 - footprints alternate left/right at fixed stride without depending on frame rate
+  ---
+  duration_ms: 0.995866
+  type: 'test'
+  ...
+# Subtest: stationary entities, teleports and boarding never paint connecting lines
+ok 24 - stationary entities, teleports and boarding never paint connecting lines
+  ---
+  duration_ms: 0.319593
+  type: 'test'
+  ...
+# Subtest: carts produce two narrow wheel paths separated by the actual axle width
+not ok 25 - carts produce two narrow wheel paths separated by the actual axle width
+  ---
+  duration_ms: 1.321326
+  type: 'test'
+  location: '/home/jardel/repos/suburban/tests/terrain_tracks.test.mjs:19:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '3.76',
+    +   '4.24'
+    -   '3.67',
+    -   '4.33'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '3.67'
+    1: '4.33'
+  actual:
+    0: '3.76'
+    1: '4.24'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/terrain_tracks.test.mjs:23:10)
+    Test.runInAsyncScope (node:async_hooks:227:14)
+    Test.run (node:internal/test_runner/test:1402:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+    Test.postRun (node:internal/test_runner/test:1542:19)
+    Test.run (node:internal/test_runner/test:1467:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+  ...
+# Subtest: wheel contacts rotate with the vehicle and sweep arcs when turning in place
+ok 26 - wheel contacts rotate with the vehicle and sweep arcs when turning in place
+  ---
+  duration_ms: 2.509185
+  type: 'test'
+  ...
+# Subtest: grass regrows and sand tracks vanish smoothly at their own deadlines
+ok 27 - grass regrows and sand tracks vanish smoothly at their own deadlines
+  ---
+  duration_ms: 0.378679
+  type: 'test'
+  ...
+# Subtest: sand preserves its existing material hook; grass shares the same timestamp atlas
+ok 28 - sand preserves its existing material hook; grass shares the same timestamp atlas
+  ---
+  duration_ms: 1.34577
+  type: 'test'
+  ...
+# Subtest: render tracking falls back to entity positions until a body transform exists, and freezes when paused
+ok 29 - render tracking falls back to entity positions until a body transform exists, and freezes when paused
+  ---
+  duration_ms: 1.110405
+  type: 'test'
+  ...
+# Subtest: sand carried per shoe fades over three contacts and water washes it off
+ok 30 - sand carried per shoe fades over three contacts and water washes it off
+  ---
+  duration_ms: 0.641422
+  type: 'test'
+  ...
+# Subtest: dragged hulls leave broad pointed contacts matching the canoe and reset when afloat
+ok 31 - dragged hulls leave broad pointed contacts matching the canoe and reset when afloat
+  ---
+  duration_ms: 1.514507
+  type: 'test'
+  ...
+# Subtest: CPU wear samples individual feet, follows regrowth and cleans expired entries with bounded work
+ok 32 - CPU wear samples individual feet, follows regrowth and cleans expired entries with bounded work
+  ---
+  duration_ms: 0.49678
+  type: 'test'
+  ...
+# Subtest: soil carried from worn grass is proportional; intact grass carries none and bare roads retain full pickup
+ok 33 - soil carried from worn grass is proportional; intact grass carries none and bare roads retain full pickup
+  ---
+  duration_ms: 0.493288
+  type: 'test'
+  ...
+# Subtest: longer residue and grass lifetimes leave sand footprint deadlines unchanged
+ok 34 - longer residue and grass lifetimes leave sand footprint deadlines unchanged
+  ---
+  duration_ms: 0.397676
+  type: 'test'
+  ...
+# Subtest: render pickup consults local wear for natural grass and imaginary dirt roads
+ok 35 - render pickup consults local wear for natural grass and imaginary dirt roads
+  ---
+  duration_ms: 1.345072
+  type: 'test'
+  ...
+# Subtest: tires and towed hulls carry sand and worn soil, then shed their load and wash clean
+ok 36 - tires and towed hulls carry sand and worn soil, then shed their load and wash clean
+  ---
+  duration_ms: 5.969258
+  type: 'test'
+  ...
+# Subtest: each tire keeps its own residue load and sheds by distance rather than contact count
+ok 37 - each tire keeps its own residue load and sheds by distance rather than contact count
+  ---
+  duration_ms: 1.123326
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 35
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 157.2102

@@ -1,0 +1,110 @@
+{
+  "node": "v24.21.0",
+  "fixture": "8192 closed non-corruption records; method syncCorruptionOutcome only; product corruption retention cap128; 100 warmed batches per timing",
+  "results": [
+    {
+      "cases": 8192,
+      "corruption": 0,
+      "guarded": false,
+      "iterations": 100,
+      "wallMs": 24.427463999999986,
+      "threadCpuMs": 23.158
+    },
+    {
+      "cases": 8192,
+      "corruption": 0,
+      "guarded": true,
+      "iterations": 100,
+      "wallMs": 15.254304999999988,
+      "threadCpuMs": 14.984
+    },
+    {
+      "cases": 8192,
+      "corruption": 0,
+      "guarded": true,
+      "iterations": 100,
+      "wallMs": 5.474225999999987,
+      "threadCpuMs": 4.995
+    },
+    {
+      "cases": 8192,
+      "corruption": 0,
+      "guarded": false,
+      "iterations": 100,
+      "wallMs": 19.73217699999998,
+      "threadCpuMs": 20.001
+    },
+    {
+      "cases": 8192,
+      "corruption": 32,
+      "guarded": false,
+      "iterations": 100,
+      "wallMs": 39.81935599999997,
+      "threadCpuMs": 39.983
+    },
+    {
+      "cases": 8192,
+      "corruption": 32,
+      "guarded": true,
+      "iterations": 100,
+      "wallMs": 5.072569999999928,
+      "threadCpuMs": 4.998
+    },
+    {
+      "cases": 8192,
+      "corruption": 32,
+      "guarded": true,
+      "iterations": 100,
+      "wallMs": 7.863286000000016,
+      "threadCpuMs": 7.99
+    },
+    {
+      "cases": 8192,
+      "corruption": 32,
+      "guarded": false,
+      "iterations": 100,
+      "wallMs": 34.9592429999999,
+      "threadCpuMs": 35.003
+    },
+    {
+      "cases": 8192,
+      "corruption": 128,
+      "guarded": false,
+      "iterations": 100,
+      "wallMs": 123.930073,
+      "threadCpuMs": 123.963
+    },
+    {
+      "cases": 8192,
+      "corruption": 128,
+      "guarded": true,
+      "iterations": 100,
+      "wallMs": 8.217521000000033,
+      "threadCpuMs": 8.001
+    },
+    {
+      "cases": 8192,
+      "corruption": 128,
+      "guarded": true,
+      "iterations": 100,
+      "wallMs": 10.198497999999972,
+      "threadCpuMs": 9.996
+    },
+    {
+      "cases": 8192,
+      "corruption": 128,
+      "guarded": false,
+      "iterations": 100,
+      "wallMs": 114.93270499999994,
+      "threadCpuMs": 114.939
+    }
+  ],
+  "counting": {
+    "cases": 8192,
+    "corruption": 128,
+    "predicateCalls": 1048576,
+    "expected": 1048576
+  },
+  "interpretation": "precise new avoidable mechanism; full justice backlog growth was already documented in performance-lod-32.md; no whole-simulation speedup claim",
+  "candidate": "runtime-only early guard for absent corruptionCaseId; product untouched"
+}

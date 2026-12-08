@@ -1,0 +1,180 @@
+{
+  "root": "/tmp/suburban-perf-baseline-0Kdm4A",
+  "node": "v24.21.0",
+  "scope": "Real TerrainTracks.update; fake WebGL boundary. Color payload derived from RGBA8/R8 descriptors. Draw hashes cover all submitted contact attributes, destination dimensions/format, blending and pass. No actual VRAM, GPU timing or FPS.",
+  "scenarios": [
+    {
+      "mode": "paused",
+      "frames": 120,
+      "allocatedLayers": 2,
+      "colorBytes": 83886080,
+      "clearCalls": 2,
+      "drawCalls": 0,
+      "drawChecksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "layers": [
+        {
+          "kind": "target",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        },
+        {
+          "kind": "permanentTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "R"
+        }
+      ]
+    },
+    {
+      "mode": "empty",
+      "frames": 120,
+      "allocatedLayers": 2,
+      "colorBytes": 83886080,
+      "clearCalls": 2,
+      "drawCalls": 0,
+      "drawChecksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "layers": [
+        {
+          "kind": "target",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        },
+        {
+          "kind": "permanentTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "R"
+        }
+      ]
+    },
+    {
+      "mode": "stationary",
+      "frames": 120,
+      "allocatedLayers": 2,
+      "colorBytes": 83886080,
+      "clearCalls": 2,
+      "drawCalls": 0,
+      "drawChecksum": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "layers": [
+        {
+          "kind": "target",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        },
+        {
+          "kind": "permanentTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "R"
+        }
+      ]
+    },
+    {
+      "mode": "temporary",
+      "frames": 120,
+      "allocatedLayers": 2,
+      "colorBytes": 83886080,
+      "clearCalls": 2,
+      "drawCalls": 16,
+      "drawChecksum": "1beac64d251435c905555986518692d89510d82d5c5139357b88c4a646109fa2",
+      "layers": [
+        {
+          "kind": "target",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        },
+        {
+          "kind": "permanentTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "R"
+        }
+      ]
+    },
+    {
+      "mode": "paint-only",
+      "frames": 120,
+      "allocatedLayers": 3,
+      "colorBytes": 150994944,
+      "clearCalls": 3,
+      "drawCalls": 1,
+      "drawChecksum": "aea53e6b453107c2ed23385f5d42fdc750f986c02dbfed8fb1857018ff839863",
+      "layers": [
+        {
+          "kind": "target",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        },
+        {
+          "kind": "permanentTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "R"
+        },
+        {
+          "kind": "paintTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        }
+      ]
+    },
+    {
+      "mode": "permanent",
+      "frames": 120,
+      "allocatedLayers": 2,
+      "colorBytes": 83886080,
+      "clearCalls": 2,
+      "drawCalls": 32,
+      "drawChecksum": "c8326ed4a5fe32e7f1c258de13044c16e929e286e34fcb5c70e32e58aadb032a",
+      "layers": [
+        {
+          "kind": "target",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        },
+        {
+          "kind": "permanentTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "R"
+        }
+      ]
+    },
+    {
+      "mode": "all-layers",
+      "frames": 120,
+      "allocatedLayers": 3,
+      "colorBytes": 150994944,
+      "clearCalls": 3,
+      "drawCalls": 33,
+      "drawChecksum": "0a0c0f79d7752f07066749b1170654720b3144de9fe335479b38483263738797",
+      "layers": [
+        {
+          "kind": "target",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        },
+        {
+          "kind": "permanentTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "R"
+        },
+        {
+          "kind": "paintTarget",
+          "width": 4096,
+          "height": 4096,
+          "format": "RGBA"
+        }
+      ]
+    }
+  ]
+}

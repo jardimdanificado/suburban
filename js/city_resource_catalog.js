@@ -9,6 +9,48 @@ const PARTS={wood:'Madeira',bark:'Casca',leaf:'Folhas',fruit:'Fruto',sap:'Seiva'
 const RECURRING={milk:'leite',eggs:'ovos',wool:'la'};
 const validQuantity=q=>Number.isSafeInteger(q)&&q>=0;
 const industrySourceCache=new WeakMap();
+// Provenance is an immutable record of production, not the remaining stock.
+// Keep append bookkeeping outside the graph; legacy dictionaries are admitted
+// once, and reconciliation can discover replacements made by old readers.
+const lotJournals=new WeakMap();
+function sealLotValue(value,seen=new WeakSet()){
+ if(value===null||typeof value!=='object')return typeof value!=='function';
+ if(seen.has(value))return true;
+ if(!Array.isArray(value)&&Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)return false;
+ seen.add(value);
+ for(const key of Object.keys(value)){
+  const descriptor=Object.getOwnPropertyDescriptor(value,key);
+  if(descriptor.get||descriptor.set||!sealLotValue(descriptor.value,seen))return false;
+ }
+ Object.freeze(value);return true;
+}
+export function invalidateResourceLotJournal(catalog){lotJournals.delete(catalog);}
+function frozenLotValue(value,seen=new WeakSet()){
+ if(value===null||typeof value!=='object')return typeof value!=='function';
+ if(seen.has(value))return true;
+ if(!Object.isFrozen(value)||!Array.isArray(value)&&Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)return false;
+ seen.add(value);
+ for(const key of Object.keys(value)){
+  const descriptor=Object.getOwnPropertyDescriptor(value,key);
+  if(descriptor.get||descriptor.set||!frozenLotValue(descriptor.value,seen))return false;
+ }
+ return true;
+}
+export function resourceLotJournal(catalog,{reconcile=false}={}){
+ let journal=lotJournals.get(catalog);
+ if(journal?.lots===catalog.lots&&!reconcile)return journal;
+ const entries=Object.entries(catalog.lots);
+ if(journal?.lots===catalog.lots&&entries.length===journal.entries.length&&entries.every(([key,lot],i)=>key===journal.entries[i][0]&&lot===journal.entries[i][1]))return journal;
+ journal={lots:catalog.lots,entries,sealed:true};
+ for(const [,lot]of entries)if(!frozenLotValue(lot))journal.sealed=false;
+ lotJournals.set(catalog,journal);return journal;
+}
+function appendLot(catalog,id,lot){
+ const journal=resourceLotJournal(catalog),replacing=Object.hasOwn(catalog.lots,id);
+ catalog.lots[id]=lot;
+ if(replacing){invalidateResourceLotJournal(catalog);return;}
+ journal.entries.push([id,lot]);if(!sealLotValue(lot))journal.sealed=false;
+}
 const inbound=(holder,good)=>(holder?.incoming?.[good]||0)+(holder?.worldIncoming?.[good]||0)+(holder?.importIncoming?.[good]||0);
 const industryCompatible=(good,material)=>material?.resource&&!material.processed&&(good==='madeira'?material.kind==='plant'&&material.part==='wood':good==='ervas'?material.kind==='plant'&&['leaf','bark'].includes(material.part):good==='fibras'?material.kind==='animal'&&material.part==='wool':false);
 const manifestHash=value=>{let hash=2166136261;for(const char of JSON.stringify(value))hash=Math.imul(hash^char.charCodeAt(0),16777619);return (hash>>>0).toString(36);};
@@ -17,6 +59,14 @@ export function resourceGood(kind,species,part){return `bio:${kind}:${species}:$
 /** The inventory owns units; these records own identity and provenance only. */
 export class CityResourceCatalog{
  constructor(city){this.city=city;this.schemaVersion=RESOURCE_SCHEMA_VERSION;this.definitions={};this.lots={};this.nextLotId=1;this.revision=0;this.receivedTransfers={};this.exportManifests={};}
+ // Only the new authoritative worker takes this ownership of a legacy save.
+ // A read mirror must remain able to apply deltas from a legacy writer.
+ sealProvenance(){for(const lot of Object.values(this.lots))sealLotValue(lot);invalidateResourceLotJournal(this);}
+ compactCitizenInventories(){
+  // Adopt old dense inventories once at worker initialization. Actual cargo,
+  // ordinary goods and the inventory objects themselves keep their identities.
+  for(const citizen of this.city.citizens||[])for(const [good,quantity]of Object.entries(citizen.inventory||{}))if(quantity===0&&this.definitions[good]?.resource===true)delete citizen.inventory[good];
+ }
  ensureState(){this.definitions??={};this.lots??={};this.receivedTransfers??={};this.exportManifests??={};this.nextLotId??=1;this.revision??=0;this.schemaVersion=RESOURCE_SCHEMA_VERSION;for(const [id,spec]of Object.entries(this.definitions))this.registerGood(id,spec);return this;}
  registerGood(id,spec={}){
   if(typeof id!=='string'||!id||!spec.label)return null;
@@ -26,7 +76,7 @@ export class CityResourceCatalog{
   const good=economy.goods[id]??={};Object.assign(good,definition);
   Object.defineProperty(good,'price',{configurable:true,enumerable:true,get:()=>this.city.currency.price(basePrice*(this.city.economy.market?.[id]?.multiplier||1)*(1+taxRate(this.city,taxCategory(id))))});
   for(const key of ['initialStock','produced','consumed','lost']){economy[key]??={};economy[key][id]??=0;}
-  if(fresh||catalogMissing)for(const holder of [...(this.city.buildings||[]),...(this.city.citizens||[]),...(this.city.logistics?.shipments||[]),this.city.worldPort,economy.importDepot,...(economy.externalImporters?.values?.()||[])])if(holder?.inventory){holder.inventory[id]??=0;holder.incoming??={};}
+  if(fresh||catalogMissing)for(const holder of [...(this.city.buildings||[]),...(definition.resource===true?[]:this.city.citizens||[]),...(this.city.logistics?.shipments||[]),this.city.worldPort,economy.importDepot,...(economy.externalImporters?.values?.()||[])])if(holder?.inventory){holder.inventory[id]??=0;holder.incoming??={};}
   if(fresh)this.revision++;return id;
  }
  describe(kind,species,part){
@@ -76,7 +126,7 @@ export class CityResourceCatalog{
   if(!holder||!validQuantity(quantity)||quantity===0)return null;
   if(!this.definitions[good]){const spec=INDUSTRIAL_GOODS[good];if(!spec||!this.city.economy.goods[good])return null;this.registerGood(good,{label:spec.label,basePrice:spec.price,resource:false,derived:true});}
   const id=`lot:${cityIdentity(this.city)}:${this.nextLotId++}`;
-  const lot={createdAt:this.city.minute,sourceKind:'unknown',quality:70,contamination:[],parents:[],...source,id,good,quantity};this.lots[id]=lot;
+  const lot={createdAt:this.city.minute,sourceKind:'unknown',quality:70,contamination:[],parents:[],...structuredClone(source),id,good,quantity};appendLot(this,id,lot);
   holder.resourceLots??={};(holder.resourceLots[good]??=[]).push({lotId:id,quantity});return lot;
  }
  /** The economy owns inventory accounting; only consume/create provenance here. */
@@ -126,7 +176,7 @@ export class CityResourceCatalog{
   for(const [good,rows]of Object.entries(manifest.holdings)){if(!manifest.definitions[good]||!Array.isArray(rows))return false;let total=0;for(const row of rows){const lot=manifest.lots[row.lotId];if(!lot||lot.id!==row.lotId||lot.good!==good||!validQuantity(row.quantity)||row.quantity<1||row.quantity>lot.quantity)return false;total+=row.quantity;}const existing=(holder.resourceLots?.[good]||[]).reduce((n,r)=>n+r.quantity,0);if(existing+total>(holder.inventory?.[good]||0))return false;}
   for(const [id,lot]of Object.entries(manifest.lots)){if(lot.id!==id||!lot.good||!validQuantity(lot.quantity)||lot.quantity<1)return false;const existing=this.lots[id];if(existing&&JSON.stringify(existing)!==JSON.stringify(lot))return false;}
   for(const [good,spec]of Object.entries(manifest.definitions))this.registerGood(good,spec);
-  for(const [id,lot]of Object.entries(manifest.lots))this.lots[id]??=JSON.parse(JSON.stringify(lot));
+  for(const [id,lot]of Object.entries(manifest.lots))if(!this.lots[id])appendLot(this,id,JSON.parse(JSON.stringify(lot)));
   holder.resourceLots??={};for(const [good,rows]of Object.entries(manifest.holdings)){const current=holder.resourceLots[good]??=[];for(const row of rows){const existing=current.find(r=>r.lotId===row.lotId);if(existing)existing.quantity+=row.quantity;else current.push({...row});}}
   this.receivedTransfers[transferId]={holderId:holder.id,signature,minute:this.city.minute};return true;
  }

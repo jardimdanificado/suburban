@@ -1,0 +1,56 @@
+{
+  "root": "/home/jardel/repos/suburban",
+  "node": "v24.21.0",
+  "scenario": "Real city at initial state, no simulation advancement. One existing plant changes visual scale/structureRevision, no entity/population/building count change. Real state graph and bridge, paused, no WebGL.",
+  "control": "Skip rebind by pre-acknowledging ONLY structureRevision in mirror. Experimental, not sufficient correctness proof for production.",
+  "results": [
+    {
+      "population": 256,
+      "skipBind": false,
+      "rounds": 20,
+      "bindsIncludingWarmup": 28,
+      "meanMs": 2.0918464500000256,
+      "meanThreadCpuMs": 2.0932500000000003,
+      "p50Ms": 1.6606849999998303,
+      "p95Ms": 7.857769000000189,
+      "samePeople": true,
+      "sameVegetation": true
+    },
+    {
+      "population": 256,
+      "skipBind": true,
+      "rounds": 20,
+      "bindsIncludingWarmup": 0,
+      "meanMs": 1.0228529000000208,
+      "meanThreadCpuMs": 1.00135,
+      "p50Ms": 0.9344059999998535,
+      "p95Ms": 1.9564629999999852,
+      "samePeople": true,
+      "sameVegetation": true
+    },
+    {
+      "population": 1024,
+      "skipBind": false,
+      "rounds": 20,
+      "bindsIncludingWarmup": 28,
+      "meanMs": 6.298866400000042,
+      "meanThreadCpuMs": 6.3974,
+      "p50Ms": 6.143026000000646,
+      "p95Ms": 8.876891999999316,
+      "samePeople": true,
+      "sameVegetation": true
+    },
+    {
+      "population": 1024,
+      "skipBind": true,
+      "rounds": 20,
+      "bindsIncludingWarmup": 0,
+      "meanMs": 4.26603584999998,
+      "meanThreadCpuMs": 4.19965,
+      "p50Ms": 4.127337999999327,
+      "p95Ms": 5.965769000000364,
+      "samePeople": true,
+      "sameVegetation": true
+    }
+  ]
+}

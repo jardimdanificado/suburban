@@ -1,0 +1,120 @@
+{
+  "node": "v24.21.0",
+  "population": 256,
+  "seed": 1337,
+  "preset": 1,
+  "mapSize": 128,
+  "minutes": 2880,
+  "stepSeconds": 0.25,
+  "fastForward": false,
+  "description": "real transferred state and autonomous rules, deterministic ambient RNG; no V8/phase profiler; wrappers time real justice/extraction/catalog calls. Initialization excluded. Not FPS.",
+  "wallMs": 33303.037439,
+  "threadCpuMs": 33263.31,
+  "maxUpdateMs": 111.16882000000032,
+  "maxUpdateMinute": 481,
+  "marks": [
+    {
+      "minute": 480,
+      "people": 256,
+      "buildings": 8,
+      "plants": 425,
+      "animals": 318,
+      "cases": 0,
+      "statuses": {},
+      "corruption": 0,
+      "lots": 0,
+      "definitions": 0,
+      "orders": 0,
+      "activeOrders": 0,
+      "retainedOrders": 0
+    },
+    {
+      "minute": 1200,
+      "people": 256,
+      "buildings": 12,
+      "plants": 417,
+      "animals": 260,
+      "cases": 59,
+      "statuses": {
+        "unreported": 59
+      },
+      "corruption": 0,
+      "lots": 0,
+      "definitions": 0,
+      "orders": 0,
+      "activeOrders": 0,
+      "retainedOrders": 0
+    },
+    {
+      "minute": 1920,
+      "people": 256,
+      "buildings": 13,
+      "plants": 414,
+      "animals": 247,
+      "cases": 108,
+      "statuses": {
+        "unreported": 108
+      },
+      "corruption": 1,
+      "lots": 0,
+      "definitions": 0,
+      "orders": 0,
+      "activeOrders": 0,
+      "retainedOrders": 0
+    },
+    {
+      "minute": 2640,
+      "people": 256,
+      "buildings": 19,
+      "plants": 420,
+      "animals": 253,
+      "cases": 128,
+      "statuses": {
+        "unreported": 128
+      },
+      "corruption": 1,
+      "lots": 0,
+      "definitions": 0,
+      "orders": 0,
+      "activeOrders": 0,
+      "retainedOrders": 0
+    },
+    {
+      "minute": 3360,
+      "people": 256,
+      "buildings": 19,
+      "plants": 427,
+      "animals": 252,
+      "cases": 144,
+      "statuses": {
+        "unreported": 144
+      },
+      "corruption": 1,
+      "lots": 0,
+      "definitions": 0,
+      "orders": 0,
+      "activeOrders": 0,
+      "retainedOrders": 0
+    }
+  ],
+  "timings": {
+    "justice": {
+      "calls": 2880,
+      "totalMs": 596.8568249999676,
+      "maxMs": 10.878611000000092,
+      "maxMinute": 2700
+    },
+    "extraction": {
+      "calls": 2880,
+      "totalMs": 74.38908300011462,
+      "maxMs": 0.3320250000001579,
+      "maxMinute": 481
+    },
+    "pendingFor": {
+      "calls": 15833,
+      "totalMs": 29.835262999953557,
+      "maxMs": 0.14156800000273506,
+      "maxMinute": 2100
+    }
+  }
+}

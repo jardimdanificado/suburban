@@ -1,0 +1,15 @@
+import {writeFileSync} from 'node:fs';
+import {CitySimulation} from '../../../../js/city_simulation.js';
+import {World} from '../../../../js/world.js';
+import {CityStateGraph,bindCityState} from '../../../../js/city_state.js';
+const population=Number(process.argv[2]||256),minutes=Number(process.argv[3]||2880),out=process.argv[4];
+let ambient=1337;Math.random=()=>((ambient=(Math.imul(ambient,1664525)+1013904223)>>>0)/4294967296);
+let nextId=1;const entities=[];
+const initial=new CitySimulation({world:new World(1,1337,128),population,seed:1337,createEntity:d=>{const e={id:nextId++,destroyed:false,...d};entities.push(e);return e;}});initial.initialize();
+const initialPacket=new CityStateGraph().encode({city:initial,entities,nextId}),state=new CityStateGraph().apply(structuredClone(initialPacket)),city=state.city;bindCityState(city);city.staggerInitialTaskDecisions();city.createEntity=d=>{const e={id:state.nextId++,destroyed:false,...d};state.entities.push(e);return e;};
+const timings={},marks=[];function meter(target,name,key){const orig=target[name];target[name]=function(...args){const at=performance.now();try{return orig.apply(this,args);}finally{const ms=performance.now()-at,r=timings[key]??={calls:0,totalMs:0,maxMs:0};r.calls++;r.totalMs+=ms;if(ms>r.maxMs){r.maxMs=ms;r.maxMinute=city.minute;}}};}
+meter(city.justice,'updateMinute','justice');meter(city.extraction,'minute','extraction');meter(city.resources,'availableMaterials','availableMaterials');meter(city.resources,'registerGood','registerGood');meter(city.extraction,'pendingFor','pendingFor');
+function mark(){const statuses={};for(const r of city.justice.cases)statuses[r.status]=(statuses[r.status]||0)+1;marks.push({minute:city.minute,people:city.citizens.length,buildings:city.buildings.length,plants:city.nature.plants.size,animals:city.fauna.animals.size,cases:city.justice.cases.length,statuses,corruption:city.politics.corruption.length,lots:Object.keys(city.resources.lots).length,definitions:Object.keys(city.resources.definitions).length,orders:city.extraction.orders.length,activeOrders:city.extraction.orders.filter(o=>!['completed','cancelled'].includes(o.status)).length,retainedOrders:city.extraction.orders.filter(o=>['completed','cancelled'].includes(o.status)).length});}
+mark();const start=performance.now(),cpuStart=process.threadCpuUsage();let maxUpdateMs=0,maxUpdateMinute=0;
+for(let i=0;i<minutes;i++){const at=performance.now();city.update(.25);const ms=performance.now()-at;if(ms>maxUpdateMs){maxUpdateMs=ms;maxUpdateMinute=city.minute;}if((i+1)%720===0)mark();}
+const cpu=process.threadCpuUsage(cpuStart),output={node:process.version,population,seed:1337,preset:1,mapSize:128,minutes,stepSeconds:.25,fastForward:false,description:'real transferred state and autonomous rules, deterministic ambient RNG; no V8/phase profiler; wrappers time real justice/extraction/catalog calls. Initialization excluded. Not FPS.',wallMs:performance.now()-start,threadCpuMs:(cpu.user+cpu.system)/1000,maxUpdateMs,maxUpdateMinute,marks,timings};if(out)writeFileSync(out,JSON.stringify(output,null,2));console.log(JSON.stringify(output));

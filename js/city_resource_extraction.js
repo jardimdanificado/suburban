@@ -6,13 +6,19 @@ import {workEfficiency} from './city_employment.js';
 const live=b=>b?.active&&!b.entity?.destroyed;
 const active=o=>!['completed','cancelled'].includes(o.status);
 const recurring={milk:'leite',eggs:'ovos',wool:'la'};
+// The authoritative order history is retained for provenance and request replay.
+// Worker queries use only active orders, in their original history order. Keep
+// this cache outside the transported graph; a minute audit also accepts legacy
+// fixtures that change order records directly between simulation minutes.
+const pendingOrderIndexes=new WeakMap();
 export function resourceProvider(material){return material?.processed?'botanical_processor':material?.kind==='plant'?(material.part==='wood'?'forestry':'herb_farm'):material?.renewable||ANIMAL_SPECIES[material?.species]?.category==='livestock'?'livestock_ranch':'hunting_lodge';}
 const matureAnimal=(animal,minute)=>animal.husbandryBornAt==null||minute-animal.husbandryBornAt>=7*1440;
 
 /** Orders are demand. Only paid field work creates units; ordinary freight moves them. */
 export class CityResourceExtraction{
  constructor(city){this.city=city;this.orders=[];this.recoveries=[];this.nextId=1;this.nextRecoveryId=1;this.revision=0;}
- ensureState(){this.orders??=[];this.recoveries??=[];this.nextId??=1;this.nextRecoveryId??=1;this.revision??=0;return this;}
+ ensureState(){this.orders??=[];this.recoveries??=[];this.nextId??=1;this.nextRecoveryId??=1;this.revision??=0;this.invalidateOrderIndex();return this;}
+ invalidateOrderIndex(){pendingOrderIndexes.delete(this);}
  request({buildingId,good,quantity,purpose='production',requestId=null}={}){
   if(!this.city.resources?.definitions?.[good]&&typeof good==='string'&&good.startsWith('bio:')){const [,kind,species,part]=good.split(':');this.city.resources?.material(kind,species,part);}
   const material=this.city.resources?.definitions?.[good],buyer=this.city.building(buildingId);
@@ -20,12 +26,22 @@ export class CityResourceExtraction{
   const existing=this.orders.find(o=>requestId?o.requestId===requestId:active(o)&&o.buildingId===buildingId&&o.good===good&&o.purpose===purpose);
   if(existing){
    if(existing.buildingId!==buildingId||existing.good!==good||existing.purpose!==purpose)return null;
-   if(quantity>existing.quantity){existing.quantity=quantity;if(existing.status==='completed'&&existing.delivered<quantity){existing.status='waiting-provider';existing.completedAt=null;this.revision++;}}
+   if(quantity>existing.quantity){existing.quantity=quantity;if(existing.status==='completed'&&existing.delivered<quantity){existing.status='waiting-provider';existing.completedAt=null;this.revision++;this.invalidateOrderIndex();}}
    return existing;
   }
-  const order={id:`extraction:${this.city.worldPort?.cityId||this.city.world?.worldId||this.city.worldId||`world-${this.city.world?.seed??this.city.initialSeed??1337}:local`}:${this.nextId++}`,requestId,buildingId,good,quantity,purpose,createdAt:this.city.minute,status:'waiting-provider',delivered:0,harvested:0,shipmentIds:[],sourceIds:[]};this.orders.push(order);this.revision++;return order;
+  const order={id:`extraction:${this.city.worldPort?.cityId||this.city.world?.worldId||this.city.worldId||`world-${this.city.world?.seed??this.city.initialSeed??1337}:local`}:${this.nextId++}`,requestId,buildingId,good,quantity,purpose,createdAt:this.city.minute,status:'waiting-provider',delivered:0,harvested:0,shipmentIds:[],sourceIds:[]};this.orders.push(order);this.revision++;this.invalidateOrderIndex();return order;
  }
- pendingFor(buildingId){return this.orders.filter(o=>active(o)&&o.providerId===buildingId);}
+ pendingFor(buildingId){
+  const orders=this.orders,minute=this.city.minute;
+  let index=pendingOrderIndexes.get(this);
+  if(!index||index.orders!==orders||index.length!==orders.length||index.minute!==minute){
+   index={orders,length:orders.length,minute,byProvider:new Map()};
+   for(const order of orders)if(active(order)){let rows=index.byProvider.get(order.providerId);if(!rows)index.byProvider.set(order.providerId,rows=[]);rows.push(order);}
+   pendingOrderIndexes.set(this,index);
+  }
+  // Match the old filter contract: callers receive their own mutable array.
+  return index.byProvider.get(buildingId)?.slice()||[];
+ }
  minute(){
   const city=this.city;this.ensureState();
   for(const c of city.citizens){const job=c.resourceJob;if(!job)continue;const provider=city.building(job.buildingId);if(c.entity.destroyed||!live(provider)||c.jobId!==provider.id&&c.id!==provider.ownerId&&!c.businessIds?.includes(provider.id)){this.release(c,'worker-unavailable',{recoverCargo:true});continue;}
@@ -35,13 +51,13 @@ export class CityResourceExtraction{
   if(city.minute%10)return;
   this.recoverCargo();
   for(const order of this.orders.filter(active)){
-   const buyer=city.building(order.buildingId),material=city.resources.definitions[order.good];if(!live(buyer)||!material){order.status='cancelled';continue;}
+   const buyer=city.building(order.buildingId),material=city.resources.definitions[order.good];if(!live(buyer)||!material){order.status='cancelled';this.invalidateOrderIndex();continue;}
    const shipments=order.shipmentIds.map(id=>city.logistics.shipments.find(s=>s.id===id)).filter(Boolean);
    order.deliveryReceipts??={};for(const shipment of shipments)if(shipment.status==='delivered')order.deliveryReceipts[shipment.id]=shipment.quantity;
    order.delivered=Object.values(order.deliveryReceipts).reduce((n,q)=>n+q,0)+(order.directDelivered||0);
-   if(order.delivered>=order.quantity){order.status='completed';order.completedAt=city.minute;this.revision++;continue;}
+   if(order.delivered>=order.quantity){order.status='completed';order.completedAt=city.minute;this.revision++;this.invalidateOrderIndex();continue;}
    const producerType=resourceProvider(material),providers=city.economy.businesses.filter(b=>live(b)&&b.type===producerType),provider=city.building(order.providerId);
-   if(!live(provider)){order.providerId=providers.sort((a,b)=>Math.hypot(a.door.x-buyer.door.x,a.door.y-buyer.door.y)-Math.hypot(b.door.x-buyer.door.x,b.door.y-buyer.door.y))[0]?.id??null;}
+   if(!live(provider)){const providerId=providers.sort((a,b)=>Math.hypot(a.door.x-buyer.door.x,a.door.y-buyer.door.y)-Math.hypot(b.door.x-buyer.door.x,b.door.y-buyer.door.y))[0]?.id??null;if(order.providerId!==providerId){order.providerId=providerId;this.invalidateOrderIndex();}}
    const inTransit=shipments.filter(s=>!['delivered','cancelled'].includes(s.status)).reduce((n,s)=>n+s.quantity,0),remaining=Math.max(0,order.quantity-order.delivered-inTransit);
    if(remaining<1){order.status='transporting';continue;}
    // Existing identified stock, including imports, can fulfill any production
@@ -105,7 +121,7 @@ export class CityResourceExtraction{
    if(!this.route(citizen,building.door,false))return true;
    const q=Math.min(job.quantity,inventoryFree(building));if(q<1){citizen.action='Aguardando espaço para matéria-prima';return false;}
    city.resources.moveLots(citizen,building,job.good,q);citizen.inventory[job.good]-=q;building.inventory[job.good]=(building.inventory[job.good]||0)+q;job.quantity-=q;city.economy.recordGoods('resource-unload',job.good,q,citizen.id,building.id,{extractionOrderId:order.id,sourceId:job.sourceId});
-   if(job.quantity<=0){citizen.resourceJob=null;order.status='awaiting-freight';this.revision++;}return true;
+   if(job.quantity<=0){citizen.resourceJob=null;if(!active(order))this.invalidateOrderIndex();order.status='awaiting-freight';this.revision++;}return true;
   }
   if(job.stage==='herd-return'){
    const animal=city.fauna.animals.get(job.sourceId);if(!animal||animal.dead||animal.entity.destroyed){this.release(citizen,'animal-unavailable');return false;}

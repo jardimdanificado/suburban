@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>Renderer CPU investigation</title>
+<div id="view" style="width:960px;height:640px"></div><pre id="status">Preparing…</pre>
+<script type="module">
+const {RCT3DRenderer}=await import('/js/renderer_3d.js?variant='+new URLSearchParams(location.search).get('variant'));
+import {setActiveEntities} from '/js/engine.js';
+import {World} from '/js/world.js';
+import {CitySimulation} from '/js/city_simulation.js';
+let random=1337;Math.random=()=>((random=(Math.imul(random,1664525)+1013904223)>>>0)/4294967296);
+const population=Number(new URLSearchParams(location.search).get('population'))||1024,entities=[];let nextId=1;
+try{
+ const world=new World(1,1337,128),city=new CitySimulation({world,population,seed:1337,startFoundingWorks:true,createEntity:data=>{const entity={id:nextId++,destroyed:false,...data};entities.push(entity);return entity;}});city.initialize();
+ const view=new RCT3DRenderer(document.querySelector('#view'));view.maxPresentationDpr=1;view.resize(960,640);view.setResolutionScale(.5);view.setCamera(world.spawnCenter.x,world.spawnCenter.y,1.2);view.cityDevelopment=city.development;view.cityLogistics=city.logistics;view.profileFrame=true;view.setPaused(true);
+ await view.cityCitizenModels.loading;await view.cityCitizenModels._clipChain;
+ if(!view.cityCitizenModels.ready)throw Error(view.cityCitizenModels.error);
+ const gpu=view.renderer,draw=gpu.render;gpu.render=()=>{};
+ const frame=()=>{setActiveEntities(entities);view.render(world,entities,0,1/60,0);};
+ for(let i=0;i<1600;i++){
+  frame();if(i>=30&&!view._terrainBuildJobs?.size&&!view.grassRootJobs?.running&&!view.grassRootJobs?.queue.length&&!view._terrainFades?.size)break;
+  if(i%4===0)await new Promise(resolve=>setTimeout(resolve,2));
+  if(i===1599)throw Error('Terrain warmup incomplete');
+ }
+ for(let i=0;i<100;i++)frame();
+ const shaderErrors=[];gpu.debug.onShaderError=(gl,p,v,f)=>shaderErrors.push(gl.getProgramInfoLog(p)+'\n'+gl.getShaderInfoLog(f));
+ window.context={city,world,view,entities,frame,gpu,draw,shaderErrors};
+ window.run=async(mode,frames=300)=>{
+  gpu.render=mode==='cpu'?()=>{}:draw;
+  const samples=[],parts=[];let max=0;const start=performance.now();
+  for(let i=0;i<frames;i++){
+   const at=performance.now();frame();
+   if(mode==='gpu'){const gl=gpu.getContext();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));}
+   const elapsed=performance.now()-at;samples.push(elapsed);max=Math.max(max,elapsed);parts.push({...view.frameProfile});
+   if(mode==='gpu')await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  const elapsed=performance.now()-start;samples.sort((a,b)=>a-b);
+  return {mode,population,frames,totalMs:elapsed,meanMs:elapsed/frames,p50Ms:samples[frames>>1],p95Ms:samples[Math.floor(frames*.95)],maxMs:max,parts:Object.fromEntries(Object.keys(parts[0]).map(key=>[key,parts.reduce((n,p)=>n+p[key],0)/frames])),drawCalls:gpu.info.render.calls,triangles:gpu.info.render.triangles,bodyInstances:[...view.cityCitizenModels.activeBatches].reduce((n,b)=>n+b.count,0),activeBodyBatches:view.cityCitizenModels.activeBatches.size,activeAccessoryBatches:view.cityCitizenModels.activeHeadwearBatches.size,terrainChunks:view.terrainChunks.size,shaderErrors:[...shaderErrors]};
+ };
+ window.ready={population,citizens:city.citizens.length,buildings:city.buildings.length,plants:city.nature.plants.size,entities:entities.length,models:view.cityCitizenModels.frames.size,terrainChunks:view.terrainChunks.size};
+ document.querySelector('#status').textContent=JSON.stringify(window.ready);
+}catch(error){window.error=error.stack||String(error);document.querySelector('#status').textContent=window.error;}
+</script>

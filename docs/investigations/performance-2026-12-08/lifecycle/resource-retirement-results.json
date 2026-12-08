@@ -1,0 +1,79 @@
+{
+  "node": "v24.21.0",
+  "head": "36d5cc3",
+  "scenario": "Synthetic subsystem lifecycle using real catalog methods, no pathfinding/rendering/full simulation. Changed revision on every encode represents active simulation; no profiler or GC time isolation. JSON is reference representation, not postMessage bytes.",
+  "samples": [
+    {
+      "cycles": 0,
+      "physicalUnits": 0,
+      "holdingRows": 0,
+      "lots": 0,
+      "graphObjects": 31,
+      "checkpointJsonBytes": 2541,
+      "meanVisited": 31,
+      "meanChangedNodes": 0,
+      "meanEncodeMs": 0.0674433333333108,
+      "medianEncodeMs": 0.056081999999946675,
+      "threadCpuMs": 0.999,
+      "control": {
+        "lots": 0,
+        "graphObjects": 31,
+        "meanEncodeMs": 0.04750366666666158
+      }
+    },
+    {
+      "cycles": 1000,
+      "physicalUnits": 0,
+      "holdingRows": 0,
+      "lots": 2000,
+      "graphObjects": 7035,
+      "checkpointJsonBytes": 752330,
+      "meanVisited": 7035,
+      "meanChangedNodes": 0,
+      "meanEncodeMs": 4.452111499999991,
+      "medianEncodeMs": 4.510976000000028,
+      "threadCpuMs": 52.882,
+      "control": {
+        "lots": 0,
+        "graphObjects": 35,
+        "meanEncodeMs": 0.05494183333333543
+      }
+    },
+    {
+      "cycles": 10000,
+      "physicalUnits": 0,
+      "holdingRows": 0,
+      "lots": 20000,
+      "graphObjects": 70035,
+      "checkpointJsonBytes": 7693610,
+      "meanVisited": 70035,
+      "meanChangedNodes": 0,
+      "meanEncodeMs": 42.293115666666665,
+      "medianEncodeMs": 42.5202569999999,
+      "threadCpuMs": 507.876,
+      "control": {
+        "lots": 0,
+        "graphObjects": 35,
+        "meanEncodeMs": 0.01226883333333717
+      }
+    },
+    {
+      "cycles": 30000,
+      "physicalUnits": 0,
+      "holdingRows": 0,
+      "lots": 60000,
+      "graphObjects": 210035,
+      "checkpointJsonBytes": 23433683,
+      "meanVisited": 210035,
+      "meanChangedNodes": 0,
+      "meanEncodeMs": 153.62279824999993,
+      "medianEncodeMs": 151.18589699999984,
+      "threadCpuMs": 1843.04,
+      "control": {
+        "lots": 0,
+        "graphObjects": 35,
+        "meanEncodeMs": 0.014305833333348042
+      }
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+{
+  "node": "v24.21.0",
+  "baseline": "/tmp/suburban-minor-baseline-w3_n129q",
+  "candidate": "/home/jardel/repos/suburban",
+  "baselineCommit": "36d5cc3",
+  "network": [
+    {
+      "history": 0,
+      "events": 100,
+      "rows": [
+        {
+          "label": "baseline",
+          "wallMs": 2.148176000000035,
+          "threadCpuMs": 4.005,
+          "checksum": "9525d683794bebb04072abb9157685cd719dfde4483e23bfb958d524084e233a"
+        },
+        {
+          "label": "candidate",
+          "wallMs": 0.8507359999999835,
+          "threadCpuMs": 0,
+          "checksum": "9525d683794bebb04072abb9157685cd719dfde4483e23bfb958d524084e233a"
+        },
+        {
+          "label": "candidate",
+          "wallMs": 0.8149069999999483,
+          "threadCpuMs": 0.996,
+          "checksum": "9525d683794bebb04072abb9157685cd719dfde4483e23bfb958d524084e233a"
+        },
+        {
+          "label": "baseline",
+          "wallMs": 1.1453960000000052,
+          "threadCpuMs": 1.999,
+          "checksum": "9525d683794bebb04072abb9157685cd719dfde4483e23bfb958d524084e233a"
+        }
+      ],
+      "counts": [
+        {
+          "label": "baseline",
+          "visits": {
+            "raw": 1,
+            "active": 0
+          }
+        },
+        {
+          "label": "candidate",
+          "visits": {
+            "raw": 0,
+            "active": 1
+          }
+        }
+      ]
+    },
+    {
+      "history": 1000,
+      "events": 100,
+      "rows": [
+        {
+          "label": "baseline",
+          "wallMs": 16.716844000000037,
+          "threadCpuMs": 14.502,
+          "checksum": "9926bfa6ac67f399e07c384ba24d34b7eb928b8a47baf4d00da9c82ee5b2e837"
+        },
+        {
+          "label": "candidate",
+          "wallMs": 0.8128810000000612,
+          "threadCpuMs": 1,
+          "checksum": "9926bfa6ac67f399e07c384ba24d34b7eb928b8a47baf4d00da9c82ee5b2e837"
+        },
+        {
+          "label": "candidate",
+          "wallMs": 0.8894279999999526,
+          "threadCpuMs": 0.996,
+          "checksum": "9926bfa6ac67f399e07c384ba24d34b7eb928b8a47baf4d00da9c82ee5b2e837"
+        },
+        {
+          "label": "baseline",
+          "wallMs": 8.597244000000046,
+          "threadCpuMs": 9.003,
+          "checksum": "9926bfa6ac67f399e07c384ba24d34b7eb928b8a47baf4d00da9c82ee5b2e837"
+        }
+      ],
+      "counts": [
+        {
+          "label": "baseline",
+          "visits": {
+            "raw": 1001,
+            "active": 0
+          }
+        },
+        {
+          "label": "candidate",
+          "visits": {
+            "raw": 0,
+            "active": 1
+          }
+        }
+      ]
+    },
+    {
+      "history": 10000,
+      "events": 100,
+      "rows": [
+        {
+          "label": "baseline",
+          "wallMs": 54.14510000000007,
+          "threadCpuMs": 54.681,
+          "checksum": "3f67ef7b239c1a7bdfe2a1ea167331b909453438f6de1af3afc540eea4a85179"
+        },
+        {
+          "label": "candidate",
+          "wallMs": 0.770277999999962,
+          "threadCpuMs": 1.004,
+          "checksum": "3f67ef7b239c1a7bdfe2a1ea167331b909453438f6de1af3afc540eea4a85179"
+        },
+        {
+          "label": "candidate",
+          "wallMs": 0.7644809999999325,
+          "threadCpuMs": 1.003,
+          "checksum": "3f67ef7b239c1a7bdfe2a1ea167331b909453438f6de1af3afc540eea4a85179"
+        },
+        {
+          "label": "baseline",
+          "wallMs": 36.48155800000018,
+          "threadCpuMs": 34.623,
+          "checksum": "3f67ef7b239c1a7bdfe2a1ea167331b909453438f6de1af3afc540eea4a85179"
+        }
+      ],
+      "counts": [
+        {
+          "label": "baseline",
+          "visits": {
+            "raw": 10001,
+            "active": 0
+          }
+        },
+        {
+          "label": "candidate",
+          "visits": {
+            "raw": 0,
+            "active": 1
+          }
+        }
+      ]
+    },
+    {
+      "history": 30000,
+      "events": 100,
+      "rows": [
+        {
+          "label": "baseline",
+          "wallMs": 111.05451599999992,
+          "threadCpuMs": 106.18,
+          "checksum": "c43d53a19d376249ab3a6b465b747936e29e2607cc4d72ba38514d9796abcfea"
+        },
+        {
+          "label": "candidate",
+          "wallMs": 0.5119359999998778,
+          "threadCpuMs": 0.999,
+          "checksum": "c43d53a19d376249ab3a6b465b747936e29e2607cc4d72ba38514d9796abcfea"
+        },
+        {
+          "label": "candidate",
+          "wallMs": 0.4841389999999137,
+          "threadCpuMs": 0,
+          "checksum": "c43d53a19d376249ab3a6b465b747936e29e2607cc4d72ba38514d9796abcfea"
+        },
+        {
+          "label": "baseline",
+          "wallMs": 119.63220499999989,
+          "threadCpuMs": 113.247,
+          "checksum": "c43d53a19d376249ab3a6b465b747936e29e2607cc4d72ba38514d9796abcfea"
+        }
+      ],
+      "counts": [
+        {
+          "label": "baseline",
+          "visits": {
+            "raw": 30001,
+            "active": 0
+          }
+        },
+        {
+          "label": "candidate",
+          "visits": {
+            "raw": 0,
+            "active": 1
+          }
+        }
+      ]
+    }
+  ],
+  "corruption": [
+    {
+      "label": "baseline",
+      "cases": 8192,
+      "catalogue": 128,
+      "batches": 100,
+      "wallMs": 291.78053199999977,
+      "threadCpuMs": 291.991,
+      "checksum": "35ded27bbe1ce04deb9dbfd3f83a1cbcfa70bba44df520f01ee65f6f808cb6b3"
+    },
+    {
+      "label": "candidate",
+      "cases": 8192,
+      "catalogue": 128,
+      "batches": 100,
+      "wallMs": 15.044914999999946,
+      "threadCpuMs": 15,
+      "checksum": "35ded27bbe1ce04deb9dbfd3f83a1cbcfa70bba44df520f01ee65f6f808cb6b3"
+    },
+    {
+      "label": "candidate",
+      "cases": 8192,
+      "catalogue": 128,
+      "batches": 100,
+      "wallMs": 4.842021000000386,
+      "threadCpuMs": 4.998,
+      "checksum": "35ded27bbe1ce04deb9dbfd3f83a1cbcfa70bba44df520f01ee65f6f808cb6b3"
+    },
+    {
+      "label": "baseline",
+      "cases": 8192,
+      "catalogue": 128,
+      "batches": 100,
+      "wallMs": 272.01951899999995,
+      "threadCpuMs": 271.964,
+      "checksum": "35ded27bbe1ce04deb9dbfd3f83a1cbcfa70bba44df520f01ee65f6f808cb6b3"
+    }
+  ],
+  "corruptionCounts": [
+    {
+      "label": "baseline",
+      "visits": 1048576
+    },
+    {
+      "label": "candidate",
+      "visits": 0
+    }
+  ],
+  "behavior": [
+    {
+      "label": "baseline",
+      "checksum": "b0815b048071062218b7354f914b2f24c833c400e8b2b51226f0911ce231e539"
+    },
+    {
+      "label": "candidate",
+      "checksum": "b0815b048071062218b7354f914b2f24c833c400e8b2b51226f0911ce231e539"
+    }
+  ],
+  "limits": "Synthetic isolated methods; setup, hashes and counters are outside timings. ABBA order, two samples per version. Network timer includes 100 completed transfer events with one active transfer, no sockets. Corruption timer is 100 batches of 8192 unrelated cases. Neither is FPS or full simulation throughput. Historical payloads remain retained intentionally by this patch."
+}

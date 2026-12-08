@@ -1,0 +1,45 @@
+✔ material identity is stable, catalog discovery is lazy, and legacy fallback is not a source (16.418911ms)
+✔ specific wood demand routes a paid worker, cuts once, replants and carries before unload (7.438024ms)
+✔ concurrent botanical workers cannot claim one source and renewable stock has a cooldown (1.746729ms)
+✔ animal fat shares a finite carcass budget with meat, hides and scavengers (1.435727ms)
+✔ recurring animal products do not kill animals or produce meat and cannot repeat every work tick (1.263707ms)
+✔ processing consumes actual input and preserves parent lots (2.907422ms)
+✔ lot transfer manifests validate physical stock and replay without duplicating holdings (2.919294ms)
+✔ procedural goods use actual freight escrow, cancellation, save reload and planner demand (3805.287285ms)
+✔ herd growth consumes feed, records real parents and cannot repeat a birth after replay (1.600203ms)
+✔ ranch demand physically domesticates existing animals, then preserves a mature breeding pair (3.637751ms)
+✔ interrupted extraction releases stale reservations and keeps carried material at its real location (1.907365ms)
+✔ intercity resource manifests contain the actual split lot, preserve genealogy and reject replay conflicts (2.131416ms)
+✔ ordinary sawmill demand extracts real identified timber and carries its ancestry into furniture (991.856567ms)
+✔ identified wool and botanical leaves feed textiles and soap without producing duplicate generic stock (680.924773ms)
+✔ commodity substitutes preserve generic supply and never relax species-specific formula inputs (645.960217ms)
+✔ save during raw-material freight preserves the selected input, escrow and ancestry through production (781.985277ms)
+✔ accelerated production notices an identified input arriving during a generic shortage wait (624.633142ms)
+✔ imported identified timber supplies an ordinary sawmill without a local extraction workplace (647.079283ms)
+✔ world demand follows the selected biological input without also ordering generic timber (611.029812ms)
+✔ production resource reservations are idempotent and shrink when independent freight supplies the input (632.717826ms)
+✔ resource provenance seals its own snapshot without freezing or sharing caller data (1.310292ms)
+✔ changing transactions do not rediscover consumed immutable lot history (41.010714ms)
+✔ appends preserve IDs, nested aliases, genealogy and old packet contents (3.219403ms)
+✔ archive replacement, detachment and unversioned checkpoints collect only unreachable records (6.08024ms)
+✔ reconciliation detects same-key replacement and untracked dictionary additions (1.380342ms)
+✔ legacy checkpoints and imported ancestors enter the archive and survive later appends (3.036488ms)
+✔ soap consumed by an ordinary service retires its holdings and retains provenance in the event (1.363581ms)
+✔ recording reconciles only outstanding excess after industrial consumption and logistics movement (0.790324ms)
+✔ schema patches preserve changed prefix values, appended fields and exact field order (1.488247ms)
+✔ shrinking and reordering a suffix preserves values and removes obsolete properties (0.622495ms)
+✔ cycles, shared references and local callbacks survive schema changes and re-encoding (11.094842ms)
+✔ legacy mode sends complete schema changes and can alternate with compact packets (0.913383ms)
+✔ new schema nodes use complete records and compact updates require a known baseline (0.850876ms)
+✔ worker initialization advertises only the graph feature supported by the active reader (640.276675ms)
+✔ authoritative revisions skip unchanged discovery and synchronize stock, links, agendas and deletions after writes (1.066895ms)
+✔ unversioned discovery, explicit reconciliation and periodic reconciliation remain complete (0.856953ms)
+✔ revision cache flushes deferred journal payloads at their sending cadence (1.400875ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11400.924488

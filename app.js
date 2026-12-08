@@ -174,6 +174,7 @@ let mobileFastFrames = 0;
 let lastUiPointerX = -1, lastUiPointerY = -1, lastUiRev = '';
 // Opt-in diagnostics, readable without exposing mutable simulation objects to the browser.
 const profiling = new URLSearchParams(window.location.search).has('profile');
+const profileCitizenDetails = profiling && urlParams.get('profileCitizenDetails') === '1';
 const PROFILER_STALL_THRESHOLD_MS=500;
 let lastProfilerStallLogAt=0;
 let lastLoggedWorkerPeakMs=0;
@@ -197,7 +198,7 @@ function formatPerformanceLines(value,prefix=''){
   for(const [key,item]of Object.entries(value||{})){
     const label=prefix?`${prefix}.${key}`:key;
     if(item&&typeof item==='object'&&!Array.isArray(item))lines.push(...formatPerformanceLines(item,label));
-    else lines.push(`${label}: ${typeof item==='number'?Number(item.toFixed(2)):String(item)}`);
+    else lines.push(`${label}: ${item===null?'n/d':typeof item==='number'?Number(item.toFixed(2)):String(item)}`);
   }
   return lines;
 }
@@ -863,7 +864,7 @@ function frame(now) {
   renderer.outlinedEntityId = openCreatureInfoEntityId({ gameUI, cityUI, city });
   renderer.cityDevelopment=city.development;
   renderer.cityLogistics=city.logistics;
-  renderer.profileFrame=profiling;renderer.render(world, entities, time.elapsed, renderDt, paused ? 0 : time.speed);
+  renderer.profileFrame=profiling;renderer.profileCitizenDetails=profileCitizenDetails;renderer.render(world, entities, time.elapsed, renderDt, paused ? 0 : time.speed);
   gameAudio.update(dt);
   const sceneEnded = profiling ? performance.now() : 0;
   const pointerX = mousePosition.x;
@@ -903,7 +904,7 @@ function frame(now) {
       const count=frameMetrics.count;
       const citizenModels=renderer3D.cityCitizenModels;
       const projectedCitizens=city.citizens.reduce((visible,c)=>visible+Number(renderer3D.projectWorldToScreen(c.entity.x,c.entity.y,renderer3D.getSurfaceElevation(world.map,c.entity.x,c.entity.y)+(c.bodyHeightCm||170)/200).visible),0);
-      const profile={seed:worldSettings.seed,preset:worldSettings.preset,fps:count*1000/(ended-frameMetrics.started),cpuMs:frameMetrics.cpu/count,maxCpuMs:frameMetrics.max,simulationMs:frameMetrics.simulation/count,indexMs:frameMetrics.index/count,sceneMs:frameMetrics.scene/count,uiMs:frameMetrics.ui/count,sceneParts:{terrainMs:frameMetrics.terrain/count,cityMs:frameMetrics.city/count,entitiesMs:frameMetrics.renderEntities/count,entityLoopMs:frameMetrics.entityLoop/count,entityRestMs:frameMetrics.entityRest/count,citizenClassMs:frameMetrics.citizenClass/count,citizenSurfaceMs:frameMetrics.citizenSurface/count,citizenBodyMs:frameMetrics.citizenBody/count,webglMs:frameMetrics.webgl/count},worker:profileWorkerMetrics(simulationBridge?.metrics),cityMeshStats:profileCityMeshes(renderer3D.cityMeshes),visibleEntities:renderer3D.lastInstVisibleCount,projectedCitizens,citizenBatches:renderer3D.cityCitizenBatches?.batches.size,batchedCitizens:[...(renderer3D.cityCitizenBatches?.batches.values()||[])].reduce((sum,b)=>sum+b.count,0),citizenModelBatches:citizenModels?.batches.size,citizenModelBatchesActive:citizenModels?.activeBatches.size,citizenModelInstances:[...(citizenModels?.activeBatches||[])].reduce((sum,b)=>sum+b.count,0),citizenAccessoryBatches:citizenModels?.headwearBatches.size,citizenAccessoryBatchesActive:citizenModels?.activeHeadwearBatches.size,citizenAccessoryInstances:[...(citizenModels?.activeHeadwearBatches||[])].reduce((sum,b)=>sum+b.count,0),drawCalls:renderer3D.renderer.info.render.calls,triangles:renderer3D.renderer.info.render.triangles,geometries:renderer3D.renderer.info.memory.geometries,entities:entities.length,minute:city.minute};
+      const profile={seed:worldSettings.seed,preset:worldSettings.preset,fps:count*1000/(ended-frameMetrics.started),cpuMs:frameMetrics.cpu/count,maxCpuMs:frameMetrics.max,simulationMs:frameMetrics.simulation/count,indexMs:frameMetrics.index/count,sceneMs:frameMetrics.scene/count,uiMs:frameMetrics.ui/count,sceneParts:{terrainMs:frameMetrics.terrain/count,cityMs:frameMetrics.city/count,entitiesMs:frameMetrics.renderEntities/count,entityLoopMs:frameMetrics.entityLoop/count,entityRestMs:frameMetrics.entityRest/count,citizenDetails:profileCitizenDetails?'enabled':'off (profileCitizenDetails=1)',citizenClassMs:profileCitizenDetails?frameMetrics.citizenClass/count:null,citizenSurfaceMs:profileCitizenDetails?frameMetrics.citizenSurface/count:null,citizenBodyMs:profileCitizenDetails?frameMetrics.citizenBody/count:null,webglMs:frameMetrics.webgl/count},worker:profileWorkerMetrics(simulationBridge?.metrics),cityMeshStats:profileCityMeshes(renderer3D.cityMeshes),visibleEntities:renderer3D.lastInstVisibleCount,projectedCitizens,citizenBatches:renderer3D.cityCitizenBatches?.batches.size,batchedCitizens:[...(renderer3D.cityCitizenBatches?.batches.values()||[])].reduce((sum,b)=>sum+b.count,0),citizenModelBatches:citizenModels?.batches.size,citizenModelBatchesActive:citizenModels?.activeBatches.size,citizenModelInstances:[...(citizenModels?.activeBatches||[])].reduce((sum,b)=>sum+b.count,0),citizenAccessoryBatches:citizenModels?.headwearBatches.size,citizenAccessoryBatchesActive:citizenModels?.activeHeadwearBatches.size,citizenAccessoryInstances:[...(citizenModels?.activeHeadwearBatches||[])].reduce((sum,b)=>sum+b.count,0),drawCalls:renderer3D.renderer.info.render.calls,triangles:renderer3D.renderer.info.render.triangles,geometries:renderer3D.renderer.info.memory.geometries,entities:entities.length,minute:city.minute};
       root.dataset.performance=JSON.stringify(profile);
       performanceOutput.textContent=formatPerformanceLines(profile).join('\n');
       const workerPeak=profile.worker?.maxUpdateMs||0;

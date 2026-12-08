@@ -1,0 +1,59 @@
+{
+  "scope": "Source-path assertions and real presentPixels method with a renderer stub. If supplied as argv[2], actual minified Three.js WebGLInfo is executed and per-render reset expression verified. City counts are synthetic. Does not measure GPU latency or FPS.",
+  "threeVerification": {
+    "path": "/tmp/suburban-three-0.160.0.mjs",
+    "url": "https://esm.sh/three@0.160.0/es2022/three.mjs",
+    "sha256": "7e6f410362c39c724ef05eabe2890712327ebd112602feb26e04ee1fc102f73e",
+    "webGLInfoSource": "function z_(r){let t={geometries:0,textures:0},e={frame:0,calls:0,triangles:0,points:0,lines:0};function n(s,a,o){switch(e.calls++,a){case r.TRIANGLES:e.triangles+=o*(s/3);break;case r.LINES:e.lines+=o*(s/2);break;case r.LINE_STRIP:e.lines+=o*(s-1);break;case r.LINE_LOOP:e.lines+=o*s;break;case r.POINTS:e.points+=o*s;break;default:console.error(\"THREE.WebGLInfo: Unknown draw mode:\",a);break}}function i(){e.calls=0,e.triangles=0,e.points=0,e.lines=0}return{memory:t,render:e,programs:null,autoReset:!0,reset:i,update:n}}",
+    "rendererResetExpression": "this.info.autoReset===!0&&this.info.reset()"
+  },
+  "cases": [
+    {
+      "autoReset": true,
+      "presentation": true,
+      "passes": [
+        "city (synthetic counts)",
+        "presentation"
+      ],
+      "beforePresentation": {
+        "calls": 740,
+        "triangles": 1455776
+      },
+      "reportedAfterPresentation": {
+        "calls": 1,
+        "triangles": 2
+      }
+    },
+    {
+      "autoReset": false,
+      "presentation": true,
+      "passes": [
+        "city (synthetic counts)",
+        "presentation"
+      ],
+      "beforePresentation": {
+        "calls": 740,
+        "triangles": 1455776
+      },
+      "reportedAfterPresentation": {
+        "calls": 741,
+        "triangles": 1455778
+      }
+    },
+    {
+      "autoReset": true,
+      "presentation": false,
+      "passes": [
+        "city (synthetic counts)"
+      ],
+      "beforePresentation": {
+        "calls": 740,
+        "triangles": 1455776
+      },
+      "reportedAfterPresentation": {
+        "calls": 740,
+        "triangles": 1455776
+      }
+    }
+  ]
+}

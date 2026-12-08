@@ -153,6 +153,8 @@ self.onmessage = ({ data }) => {
       motionAck=data.stateFeatures?.motionAck===true;awaitingMotionAck=false;
       fieldTailPatches=data.stateFeatures?.fieldTailPatches===true&&graph.supportsFieldTailPatches===true;
       state = graph.apply(data.packet); bindCityState(state.city);
+      state.city.resources.sealProvenance();
+      state.city.resources.compactCitizenInventories();
       entityRegistry=bindEntityRegistry(state.entities,state.city);
       for(const citizen of state.city.citizens)citizen.globalId??=`${cityId}:${citizen.id}`;
       state.city.staggerInitialTaskDecisions();

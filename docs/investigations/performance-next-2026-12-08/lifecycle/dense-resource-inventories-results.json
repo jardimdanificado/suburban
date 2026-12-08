@@ -1,0 +1,240 @@
+{
+  "node": "v24.21.0",
+  "head": "36d5cc3 plus current performance fixes",
+  "availableResourceDefinitions": 517,
+  "scenario": "Real material()/registerGood and state graph, synthetic citizens with one item each, no production/lots/simulation/rendering. Revisions advance; all measured deltas empty. Dense/sparse control shares city after deleting only zero bio fields. Sparse is not behavior equivalent under current inventory contract.",
+  "outputs": [
+    {
+      "population": 256,
+      "requestedDefinitions": 0,
+      "actualDefinitions": 0,
+      "inventoryKeys": 256,
+      "zeroResourceFields": 0,
+      "variants": [
+        {
+          "sparse": false,
+          "initialEncodeCloneMs": 4.756400999999983,
+          "initialApplyMs": 2.4656069999999772,
+          "initialJsonReferenceBytes": 54713,
+          "graphObjects": 790,
+          "meanEncodeMs": 0.4017516500000113,
+          "meanThreadCpuMs": 0.4003,
+          "inventorySlots": 1
+        },
+        {
+          "sparse": true,
+          "initialEncodeCloneMs": 2.8770419999999604,
+          "initialApplyMs": 1.6819869999999355,
+          "initialJsonReferenceBytes": 54713,
+          "graphObjects": 790,
+          "meanEncodeMs": 0.32140980000003194,
+          "meanThreadCpuMs": 0.3499,
+          "inventorySlots": 1
+        }
+      ]
+    },
+    {
+      "population": 256,
+      "requestedDefinitions": 32,
+      "actualDefinitions": 32,
+      "inventoryKeys": 8448,
+      "zeroResourceFields": 8192,
+      "variants": [
+        {
+          "sparse": false,
+          "initialEncodeCloneMs": 8.726669000000015,
+          "initialApplyMs": 6.1081799999999475,
+          "initialJsonReferenceBytes": 324764,
+          "graphObjects": 1111,
+          "meanEncodeMs": 1.1935911000000032,
+          "meanThreadCpuMs": 1.1994500000000001,
+          "inventorySlots": 33
+        },
+        {
+          "sparse": true,
+          "initialEncodeCloneMs": 2.8495940000000246,
+          "initialApplyMs": 1.706152999999972,
+          "initialJsonReferenceBytes": 91548,
+          "graphObjects": 1111,
+          "meanEncodeMs": 0.576005699999979,
+          "meanThreadCpuMs": 0.5502,
+          "inventorySlots": 1
+        }
+      ]
+    },
+    {
+      "population": 256,
+      "requestedDefinitions": 128,
+      "actualDefinitions": 128,
+      "inventoryKeys": 33024,
+      "zeroResourceFields": 32768,
+      "variants": [
+        {
+          "sparse": false,
+          "initialEncodeCloneMs": 10.752276000000052,
+          "initialApplyMs": 13.10041000000001,
+          "initialJsonReferenceBytes": 1083040,
+          "graphObjects": 1303,
+          "meanEncodeMs": 2.491968600000001,
+          "meanThreadCpuMs": 2.49925,
+          "inventorySlots": 129
+        },
+        {
+          "sparse": true,
+          "initialEncodeCloneMs": 4.1730870000000095,
+          "initialApplyMs": 2.6335060000000112,
+          "initialJsonReferenceBytes": 159392,
+          "graphObjects": 1303,
+          "meanEncodeMs": 1.2433039999999949,
+          "meanThreadCpuMs": 1.24925,
+          "inventorySlots": 1
+        }
+      ]
+    },
+    {
+      "population": 256,
+      "requestedDefinitions": 517,
+      "actualDefinitions": 517,
+      "inventoryKeys": 132608,
+      "zeroResourceFields": 132352,
+      "variants": [
+        {
+          "sparse": false,
+          "initialEncodeCloneMs": 29.930694000000017,
+          "initialApplyMs": 48.53117499999996,
+          "initialJsonReferenceBytes": 4379893,
+          "graphObjects": 2081,
+          "meanEncodeMs": 11.241273350000018,
+          "meanThreadCpuMs": 11.064350000000001,
+          "inventorySlots": 518
+        },
+        {
+          "sparse": true,
+          "initialEncodeCloneMs": 6.775722999999971,
+          "initialApplyMs": 4.240692999999965,
+          "initialJsonReferenceBytes": 446453,
+          "graphObjects": 2081,
+          "meanEncodeMs": 1.7881010999999603,
+          "meanThreadCpuMs": 1.7998999999999998,
+          "inventorySlots": 1
+        }
+      ]
+    },
+    {
+      "population": 1024,
+      "requestedDefinitions": 0,
+      "actualDefinitions": 0,
+      "inventoryKeys": 1024,
+      "zeroResourceFields": 0,
+      "variants": [
+        {
+          "sparse": false,
+          "initialEncodeCloneMs": 6.157905999999912,
+          "initialApplyMs": 2.1268069999998716,
+          "initialJsonReferenceBytes": 220234,
+          "graphObjects": 3094,
+          "meanEncodeMs": 1.0977479000000017,
+          "meanThreadCpuMs": 1.0997999999999999,
+          "inventorySlots": 1
+        },
+        {
+          "sparse": true,
+          "initialEncodeCloneMs": 5.4678049999999985,
+          "initialApplyMs": 2.045233000000053,
+          "initialJsonReferenceBytes": 220234,
+          "graphObjects": 3094,
+          "meanEncodeMs": 0.9757317499999999,
+          "meanThreadCpuMs": 0.9999,
+          "inventorySlots": 1
+        }
+      ]
+    },
+    {
+      "population": 1024,
+      "requestedDefinitions": 32,
+      "actualDefinitions": 32,
+      "inventoryKeys": 33792,
+      "zeroResourceFields": 32768,
+      "variants": [
+        {
+          "sparse": false,
+          "initialEncodeCloneMs": 13.962391999999909,
+          "initialApplyMs": 10.274981000000025,
+          "initialJsonReferenceBytes": 1234126,
+          "graphObjects": 4183,
+          "meanEncodeMs": 3.7102312499999925,
+          "meanThreadCpuMs": 3.7499499999999997,
+          "inventorySlots": 33
+        },
+        {
+          "sparse": true,
+          "initialEncodeCloneMs": 8.82772900000009,
+          "initialApplyMs": 3.2608899999997902,
+          "initialJsonReferenceBytes": 301262,
+          "graphObjects": 4183,
+          "meanEncodeMs": 1.848087749999945,
+          "meanThreadCpuMs": 1.8497,
+          "inventorySlots": 1
+        }
+      ]
+    },
+    {
+      "population": 1024,
+      "requestedDefinitions": 128,
+      "actualDefinitions": 128,
+      "inventoryKeys": 132096,
+      "zeroResourceFields": 131072,
+      "variants": [
+        {
+          "sparse": false,
+          "initialEncodeCloneMs": 28.147924999999987,
+          "initialApplyMs": 41.42524300000014,
+          "initialJsonReferenceBytes": 4063698,
+          "graphObjects": 4375,
+          "meanEncodeMs": 9.398894950000045,
+          "meanThreadCpuMs": 9.44725,
+          "inventorySlots": 129
+        },
+        {
+          "sparse": true,
+          "initialEncodeCloneMs": 9.568675999999869,
+          "initialApplyMs": 3.9148129999998673,
+          "initialJsonReferenceBytes": 369106,
+          "graphObjects": 4375,
+          "meanEncodeMs": 2.0883417000000235,
+          "meanThreadCpuMs": 2.10005,
+          "inventorySlots": 1
+        }
+      ]
+    },
+    {
+      "population": 1024,
+      "requestedDefinitions": 517,
+      "actualDefinitions": 517,
+      "inventoryKeys": 530432,
+      "zeroResourceFields": 529408,
+      "variants": [
+        {
+          "sparse": false,
+          "initialEncodeCloneMs": 109.77199900000005,
+          "initialApplyMs": 170.29094299999997,
+          "initialJsonReferenceBytes": 16389927,
+          "graphObjects": 5153,
+          "meanEncodeMs": 36.99842320000012,
+          "meanThreadCpuMs": 36.96315,
+          "inventorySlots": 518
+        },
+        {
+          "sparse": true,
+          "initialEncodeCloneMs": 12.969038000000182,
+          "initialApplyMs": 6.143449000000146,
+          "initialJsonReferenceBytes": 656167,
+          "graphObjects": 5153,
+          "meanEncodeMs": 3.4306809499999416,
+          "meanThreadCpuMs": 3.44885,
+          "inventorySlots": 1
+        }
+      ]
+    }
+  ]
+}

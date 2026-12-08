@@ -1,0 +1,238 @@
+{
+  "benchmark": {
+    "root": "/home/jardel/repos/suburban/",
+    "population": 512,
+    "speed": 1,
+    "cityMinutes": 240,
+    "ticks": 3750,
+    "ms": 18624.863916,
+    "threadCpuMs": 18583.428,
+    "cloneMs": 430.23084599999265,
+    "messageCounts": {
+      "motion": 525,
+      "state": 23,
+      "summary": 11
+    },
+    "p50": 2.395486000001256,
+    "p95": 19.12568100000135,
+    "max": 429.1673840000003,
+    "endMinute": 719,
+    "checksum": "0496b30af3cdec9b0b1c86fe7f80a595a4c004fba97d567d271fc5442b7bf8fa"
+  },
+  "command": "SUBURBAN_BENCH_CITY_MINUTES=240 node --cpu-prof scripts/benchmark-worker-packets.mjs",
+  "profileScope": "Full process including startup, initialization and final export. Benchmark timing excludes these phases. Samples locate remaining costs; no FPS conclusion.",
+  "profileSamples": 22446,
+  "profileWallMs": 23749.74,
+  "topSelf": [
+    {
+      "name": "update",
+      "file": "city_simulation.js?v=event-dynamics-1",
+      "line": 1921,
+      "samples": 2607,
+      "wallWeightedMs": 2859.809
+    },
+    {
+      "name": "visit",
+      "file": "city_state.js?v=event-dynamics-1",
+      "line": 142,
+      "samples": 2033,
+      "wallWeightedMs": 2152.128
+    },
+    {
+      "name": "update",
+      "file": "city_fauna.js?v=fauna-nest-2",
+      "line": 974,
+      "samples": 1047,
+      "wallWeightedMs": 1142.095
+    },
+    {
+      "name": "stepMinute",
+      "file": "city_simulation.js?v=event-dynamics-1",
+      "line": 1721,
+      "samples": 810,
+      "wallWeightedMs": 874.35
+    },
+    {
+      "name": "structuredClone",
+      "file": "js_transferable",
+      "line": 113,
+      "samples": 664,
+      "wallWeightedMs": 728.447
+    },
+    {
+      "name": "(garbage collector)",
+      "file": "",
+      "line": 0,
+      "samples": 605,
+      "wallWeightedMs": 668.943
+    },
+    {
+      "name": "reference",
+      "file": "city_state.js?v=event-dynamics-1",
+      "line": 312,
+      "samples": 568,
+      "wallWeightedMs": 617.236
+    },
+    {
+      "name": "",
+      "file": "city_sim_worker.js",
+      "line": 270,
+      "samples": 546,
+      "wallWeightedMs": 600.15
+    },
+    {
+      "name": "compileSourceTextModule",
+      "file": "utils",
+      "line": 317,
+      "samples": 416,
+      "wallWeightedMs": 452.631
+    },
+    {
+      "name": "isAdult",
+      "file": "city_society.js?v=ff2-speed-1",
+      "line": 61,
+      "samples": 375,
+      "wallWeightedMs": 408.982
+    },
+    {
+      "name": "packCitizenMotion",
+      "file": "citizen_motion.js",
+      "line": 8,
+      "samples": 305,
+      "wallWeightedMs": 336.323
+    },
+    {
+      "name": "apply",
+      "file": "city_state.js",
+      "line": 332,
+      "samples": 283,
+      "wallWeightedMs": 301.093
+    },
+    {
+      "name": "soilCitizen",
+      "file": "city_sanitation.js?v=ff2-speed-2",
+      "line": 576,
+      "samples": 259,
+      "wallWeightedMs": 280.448
+    },
+    {
+      "name": "advanceLocalBoatTrip",
+      "file": "city_boat_towing.js?v=shared-crossings-1",
+      "line": 287,
+      "samples": 253,
+      "wallWeightedMs": 273.834
+    },
+    {
+      "name": "get",
+      "file": "city_entity_registry.js",
+      "line": 16,
+      "samples": 249,
+      "wallWeightedMs": 274.26
+    },
+    {
+      "name": "construirIndice",
+      "file": "lexico_titulos.js",
+      "line": 31,
+      "samples": 247,
+      "wallWeightedMs": 281.579
+    },
+    {
+      "name": "advanceCitizenInterior",
+      "file": "city_interiors.js?v=citizen-access-1",
+      "line": 110,
+      "samples": 244,
+      "wallWeightedMs": 263.54
+    },
+    {
+      "name": "moveTowards",
+      "file": "city_fauna.js?v=fauna-nest-2",
+      "line": 535,
+      "samples": 235,
+      "wallWeightedMs": 258.057
+    },
+    {
+      "name": "pruneOrphanedNests",
+      "file": "city_fauna.js?v=fauna-nest-2",
+      "line": 130,
+      "samples": 218,
+      "wallWeightedMs": 237.835
+    },
+    {
+      "name": "findTerrainPath",
+      "file": "city_terrain.js?v=minimal-settlement-2",
+      "line": 321,
+      "samples": 215,
+      "wallWeightedMs": 232.701
+    },
+    {
+      "name": "world_gen_generate",
+      "file": "world_gen.js?v=terrain-generation-reset-2-map-default-128",
+      "line": 196,
+      "samples": 207,
+      "wallWeightedMs": 38.862
+    },
+    {
+      "name": "canOccupy",
+      "file": "city_fauna.js?v=fauna-nest-2",
+      "line": 320,
+      "samples": 198,
+      "wallWeightedMs": 213.895
+    },
+    {
+      "name": "washCitizenDirt",
+      "file": "city_sanitation.js?v=ff2-speed-2",
+      "line": 605,
+      "samples": 174,
+      "wallWeightedMs": 189.501
+    },
+    {
+      "name": "syncCitizenInterior",
+      "file": "city_interiors.js?v=citizen-access-1",
+      "line": 161,
+      "samples": 162,
+      "wallWeightedMs": 168.269
+    },
+    {
+      "name": "syncBoatTravelers",
+      "file": "city_vehicles.js?v=event-dynamics-1",
+      "line": 556,
+      "samples": 161,
+      "wallWeightedMs": 180.293
+    },
+    {
+      "name": "bodyMovementSpeedFactor",
+      "file": "city_body_metrics.js?v=citizen-access-1",
+      "line": 17,
+      "samples": 151,
+      "wallWeightedMs": 167.547
+    },
+    {
+      "name": "mobilityFactor",
+      "file": "city_justice.js?v=econ-fix-7",
+      "line": 777,
+      "samples": 137,
+      "wallWeightedMs": 150.836
+    },
+    {
+      "name": "integrarLexicoRestaurado",
+      "file": "vocabulario_restaurado.js",
+      "line": 7,
+      "samples": 125,
+      "wallWeightedMs": 135.648
+    },
+    {
+      "name": "identificarClasses",
+      "file": "vocabulario.js",
+      "line": 385415,
+      "samples": 106,
+      "wallWeightedMs": 115.786
+    },
+    {
+      "name": "catalogoSet",
+      "file": "vocabulario.js",
+      "line": 385278,
+      "samples": 105,
+      "wallWeightedMs": 112.645
+    }
+  ]
+}

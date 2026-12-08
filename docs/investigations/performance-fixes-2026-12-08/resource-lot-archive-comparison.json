@@ -1,0 +1,546 @@
+{
+  "node": "v24.21.0",
+  "baseline": "/tmp/suburban-perf-baseline-0Kdm4A",
+  "checkout": "/home/jardel/repos/suburban",
+  "cycles": 10000,
+  "lots": 20000,
+  "rounds": 32,
+  "reconcileEvery": 8,
+  "scope": "Synthetic production/consumption history, real restored graph, changing transaction and minute each sample. Full dictionary audits included every eight packets. Every mirror, append ancestry and fresh checkpoint checked; no WebGL or FPS.",
+  "results": [
+    {
+      "name": "before",
+      "checksum": "dd2b5a1686a6c3cf655eff2a29716e37d14a080fea3ae1200b5ee2d2e42312d6",
+      "objects": 70036,
+      "meanMs": 83.51706387500002,
+      "meanCpuMs": 83.42575,
+      "meanVisited": 70031,
+      "maxMs": 90.03298899999936,
+      "samples": [
+        {
+          "ms": 88.58762399999978,
+          "cpuMs": 88.93,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 79.93974100000014,
+          "cpuMs": 80.007,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 84.20697100000052,
+          "cpuMs": 84.004,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 81.86226100000022,
+          "cpuMs": 80.994,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": true
+        },
+        {
+          "ms": 80.16155600000002,
+          "cpuMs": 80.005,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 79.84245100000044,
+          "cpuMs": 79.999,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 80.52438200000051,
+          "cpuMs": 80.004,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 80.8522869999997,
+          "cpuMs": 80.989,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 80.61154299999998,
+          "cpuMs": 80.978,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 80.6915110000009,
+          "cpuMs": 79.981,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 81.35730800000056,
+          "cpuMs": 80.981,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 83.52147899999909,
+          "cpuMs": 83.007,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": true
+        },
+        {
+          "ms": 87.51618899999994,
+          "cpuMs": 87.938,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 90.03298899999936,
+          "cpuMs": 90.003,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 85.99113600000055,
+          "cpuMs": 85.983,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 88.86691900000005,
+          "cpuMs": 88.981,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 83.96657700000105,
+          "cpuMs": 84.002,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 86.82657699999982,
+          "cpuMs": 87.009,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 83.58412700000008,
+          "cpuMs": 83.981,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 83.0038859999986,
+          "cpuMs": 83.008,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": true
+        },
+        {
+          "ms": 82.03441999999995,
+          "cpuMs": 82,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 89.51567500000056,
+          "cpuMs": 89.987,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 87.79820800000016,
+          "cpuMs": 86.978,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 83.01918099999966,
+          "cpuMs": 83.006,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 84.73923099999956,
+          "cpuMs": 83.977,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 83.56345399999918,
+          "cpuMs": 83.975,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 82.40695199999936,
+          "cpuMs": 81.99,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 80.89614599999913,
+          "cpuMs": 81.001,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": true
+        },
+        {
+          "ms": 79.78595000000132,
+          "cpuMs": 78.981,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 85.50427200000013,
+          "cpuMs": 85.982,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 81.76231700000062,
+          "cpuMs": 80.961,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 79.57272399999965,
+          "cpuMs": 80.002,
+          "visited": 70031,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        }
+      ]
+    },
+    {
+      "name": "after",
+      "checksum": "dd2b5a1686a6c3cf655eff2a29716e37d14a080fea3ae1200b5ee2d2e42312d6",
+      "objects": 70036,
+      "meanMs": 2.352465125000066,
+      "meanCpuMs": 2.26890625,
+      "meanVisited": 31,
+      "maxMs": 21.142065000000002,
+      "samples": [
+        {
+          "ms": 0.14073000000007596,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.12473599999975704,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.14024200000039855,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 17.219640000000254,
+          "cpuMs": 17.001,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": true
+        },
+        {
+          "ms": 0.13311700000031124,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13172099999974307,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13318700000036188,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.12885800000003655,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13416499999948428,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13311699999940174,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13269800000125542,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 17.66166500000145,
+          "cpuMs": 18.004,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": true
+        },
+        {
+          "ms": 0.15686399999867717,
+          "cpuMs": 0.995,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.1273909999999887,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13646999999946274,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13227900000129011,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13172099999974307,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.12347899999986112,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.1304629999995086,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 21.142065000000002,
+          "cpuMs": 20.597,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": true
+        },
+        {
+          "ms": 0.14345399999911024,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.1367499999996653,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.13402599999972153,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.12515500000154134,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.16133300000001327,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.1250159999999596,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.1487620000007155,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 15.473539000000528,
+          "cpuMs": 15.007,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": true
+        },
+        {
+          "ms": 0.13220899999942048,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.1254349999999249,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.1509970000006433,
+          "cpuMs": 1.001,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        },
+        {
+          "ms": 0.1275999999998021,
+          "cpuMs": 0,
+          "visited": 31,
+          "nodes": 1,
+          "removed": 0,
+          "reconciliation": false
+        }
+      ]
+    }
+  ]
+}

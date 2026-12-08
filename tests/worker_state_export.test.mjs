@@ -11,6 +11,16 @@ test('a background worker exports a complete state packet for saving',{timeout:2
   let nextId=1;
   const entities=[],world=new World(1,1337,128),city=new CitySimulation({world,population:32,startFoundingWorks:true,createEntity:data=>{const entity={id:nextId++,destroyed:false,...data};entities.push(entity);return entity;}});
   city.initialize();
+  const holder=city.buildings.find(building=>building.type==='townhall'),lotId='lot:legacy:soap',parents=[{lotId:'lot:legacy:leaf',quantity:1}];
+  const legacyLot={id:lotId,good:'sabao',quantity:3,createdAt:city.minute,sourceKind:'production',parents,contamination:[{kind:'soil',amount:.2}]};
+  city.resources.registerGood('sabao',{label:'Sabão',basePrice:300,derived:true});
+  city.resources.lots[lotId]=legacyLot;
+  city.resources.lots['lot:legacy:leaf']={id:'lot:legacy:leaf',good:'sabao',quantity:1,parents:[],contamination:[],sourceKind:'legacy-source'};
+  holder.inventory.sabao=3;holder.resourceLots={sabao:[{lotId,quantity:3}]};
+  city.testProvenanceAlias=parents[0];
+  const biologicalGood=city.resources.material('plant','mango','leaf'),emptyCitizen=city.citizens[0],carryingCitizen=city.citizens[1];
+  Object.assign(emptyCitizen.inventory,{[biologicalGood]:0,sabao:0,'unknown:legacy':0});carryingCitizen.inventory[biologicalGood]=2;
+  assert.equal(Object.isFrozen(legacyLot),false);assert.equal(Object.isFrozen(parents[0]),false);
   const mirror=new CityStateGraph(),init=mirror.encode({city,entities,nextId});
   const worker=new Worker(new URL('./helpers/ff_worker.mjs',import.meta.url));t.after(()=>worker.terminate());
   let mirrorState=null;
@@ -50,4 +60,14 @@ test('a background worker exports a complete state packet for saving',{timeout:2
   assert.equal(totalBalances(saved),totalBalances(mirrorState.city));
   assert.equal(saved.ledger.length,mirrorState.city.ledger.length);
   assert.equal(saved.citizens.reduce((sum,person)=>sum+(person.needs.food||0),0),mirrorState.city.citizens.reduce((sum,person)=>sum+(person.needs.food||0),0));
+  for(const copy of [mirrorState.city,saved]){
+    const lot=copy.resources.lots[lotId],stored=copy.building(holder.id);
+    assert.deepEqual(lot,legacyLot);
+    assert.equal(copy.testProvenanceAlias,lot.parents[0],'worker adoption and save preserve nested aliases');
+    assert.deepEqual(copy.resources.lots['lot:legacy:leaf'],city.resources.lots['lot:legacy:leaf']);
+    assert.equal(stored.inventory.sabao,3);assert.deepEqual(stored.resourceLots.sabao,[{lotId,quantity:3}]);
+    const empty=copy.society.citizen(emptyCitizen.id),carrying=copy.society.citizen(carryingCitizen.id);
+    assert.equal(Object.hasOwn(empty.inventory,biologicalGood),false,'worker adoption compacts legacy resource zeros');
+    assert.equal(carrying.inventory[biologicalGood],2);assert.equal(empty.inventory.sabao,0);assert.equal(empty.inventory['unknown:legacy'],0);
+  }
 });
