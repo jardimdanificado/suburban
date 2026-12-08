@@ -1,0 +1,44 @@
+✔ small cities guarantee essential endpoints and lawful suppliers without prior market demand (1979.580823ms)
+✔ the guaranteed baseline reuses installed stages and replaces inactive suppliers without forcing expansion (508.747925ms)
+✖ municipality funds paper_mill with real capital when residents cannot invest (384.925705ms)
+✖ municipality funds weaving with real capital when residents cannot invest (356.896585ms)
+✔ essential research can use the last public floor while masonry and party reservations are full (345.421875ms)
+✔ municipality leases private office vacancy for essential research and pays the landlord (356.095506ms)
+✔ essential budgets bypass discretionary investment caps but preserve the municipal reserve (385.83434ms)
+✔ essential firms receive scarce working capital before ordinary municipal activities (334.329683ms)
+✔ a delayed essential supplier gets one extra non-agricultural slot beside unrelated construction (392.004746ms)
+✔ essential construction preserves its guarantee through funding and completion (331.206172ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 8
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5384.27847
+
+✖ failing tests:
+
+test at tests/essential_production.test.mjs:41:110
+✖ municipality funds paper_mill with real capital when residents cannot invest (384.925705ms)
+  Error: Could not create fixture business industrial_tower: Este espaço já pertence a um terreno cadastrado.
+      at ensureBusiness (file:///tmp/suburban-round3-baseline-AFbrM5/tests/helpers/city.mjs:76:24)
+      at TestContext.<anonymous> (file:///tmp/suburban-round3-baseline-AFbrM5/tests/essential_production.test.mjs:44:2)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests/essential_production.test.mjs:41:110
+✖ municipality funds weaving with real capital when residents cannot invest (356.896585ms)
+  Error: Could not create fixture business industrial_tower: Este espaço já pertence a um terreno cadastrado.
+      at ensureBusiness (file:///tmp/suburban-round3-baseline-AFbrM5/tests/helpers/city.mjs:76:24)
+      at TestContext.<anonymous> (file:///tmp/suburban-round3-baseline-AFbrM5/tests/essential_production.test.mjs:44:2)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)

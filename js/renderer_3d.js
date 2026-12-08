@@ -102,6 +102,9 @@ function indoorCitizenVisibleFromOutside(renderer,location,position=location?.po
 function citizenRenderIndoorLocation(citizen){
   return citizen?._renderInside===false?null:citizen?.indoorLocation;
 }
+function citizenHasUnresolvedIndoorPose(citizen){
+  return citizen?._renderInside===true&&!citizen?.indoorLocation;
+}
 function citizenRenderIndoorPosition(citizen){
   // An explicit compact exit must not fall back to the older graph position.
   return citizen?._renderIndoorPosition===undefined?citizen?.indoorLocation?.position:citizen._renderIndoorPosition;
@@ -6218,6 +6221,7 @@ export class RCT3DRenderer {
 
       const citizen=e.properties.citizen;
       if(citizen){
+        if(citizenHasUnresolvedIndoorPose(citizen))continue;
         const location=citizenRenderIndoorLocation(citizen),building=location&&this.cityDevelopment?.city?.building(location.buildingId);
         const point=citizenRenderIndoorPosition(citizen);
         if(location&&!indoorCitizenVisibleFromOutside(this,location,point))continue;
@@ -8404,6 +8408,7 @@ export class RCT3DRenderer {
       const profileCitizenStart = profileCitizenDetails && e.properties.citizen ? performance.now() : 0;
       const cityCitizen=e.properties.citizen,indoorLocation=citizenRenderIndoorLocation(cityCitizen);
       const interiorPosition=citizenRenderIndoorPosition(cityCitizen);
+      if(citizenHasUnresolvedIndoorPose(cityCitizen))continue;
       if(indoorLocation&&!indoorCitizenVisibleFromOutside(this,indoorLocation,interiorPosition))continue;
       const renderElevated=!!(cityCitizen&&!indoorLocation&&(interiorPosition?.z>0||cityCitizen.skybridgeZ>0)),renderAtInterior=!!(cityCitizen&&indoorLocation&&interiorPosition),renderX=renderElevated||renderAtInterior?(interiorPosition?.x??e.x):e.x,renderY=renderElevated||renderAtInterior?(interiorPosition?.y??e.y):e.y;
 

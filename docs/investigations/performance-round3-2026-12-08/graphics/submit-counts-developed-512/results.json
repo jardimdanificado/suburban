@@ -1,0 +1,2302 @@
+{
+  "environment": {
+    "node": "v24.21.0",
+    "chromium": "159.0.8154.6",
+    "renderer": "ANGLE SwiftShader"
+  },
+  "ready": {
+    "ready": {
+      "population": 512,
+      "minute": 5520,
+      "nests": 523,
+      "animals": 260,
+      "citizens": 512,
+      "buildings": 25,
+      "plants": 449,
+      "entities": 1865,
+      "models": 23,
+      "terrainChunks": 64
+    }
+  },
+  "setup": {
+    "nodes": 2401,
+    "visible": 2188,
+    "meshes": 1937,
+    "hiddenMeshes": 198,
+    "matrixAutoUpdate": 2401,
+    "types": {
+      "Scene": 1,
+      "AmbientLight": 1,
+      "DirectionalLight": 1,
+      "Object3D": 2,
+      "SpotLight": 1,
+      "PointLight": 1,
+      "Mesh": 1937,
+      "Group": 456,
+      "LineSegments": 1
+    }
+  },
+  "timings": [],
+  "clockCalls": [],
+  "cpu": {
+    "mode": "submit",
+    "population": 512,
+    "frames": 1,
+    "totalMs": 97.5,
+    "meanMs": 97.5,
+    "p50Ms": 97.5,
+    "p95Ms": 97.5,
+    "maxMs": 97.5,
+    "drawCalls": 0,
+    "triangles": 0,
+    "bodyInstances": 238,
+    "activeBodyBatches": 125,
+    "activeAccessoryBatches": 111,
+    "terrainChunks": 64,
+    "shaderErrors": []
+  },
+  "submissions": [
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 264
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 151
+    },
+    {
+      "key": [
+        "citizen-body",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 125
+    },
+    {
+      "key": [
+        "citizen-accessory",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 111
+    },
+    {
+      "key": [
+        "animal-body",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 102
+    },
+    {
+      "key": [
+        "citizen-clothes",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 65
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshStandardMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 52
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "c2d0a0"
+      ],
+      "count": 34
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "b1be92"
+      ],
+      "count": 34
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "eaeaea"
+      ],
+      "count": 31
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "terrain-blend-a",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 24
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "terrain-blend-b",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 23
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "dec078"
+      ],
+      "count": 22
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "terrain-blend-a",
+        "BufferGeometry",
+        "",
+        "c2d0a0"
+      ],
+      "count": 22
+    },
+    {
+      "key": [
+        "water",
+        "MeshStandardMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 22
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "terrain-blend-b",
+        "BufferGeometry",
+        "",
+        "c2d0a0"
+      ],
+      "count": 20
+    },
+    {
+      "key": [
+        "water",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "b3b3b3"
+      ],
+      "count": 20
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "9bd0d0"
+      ],
+      "count": 16
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "CylinderGeometry",
+        "",
+        "b5a780"
+      ],
+      "count": 14
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "PlaneGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 14
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshStandardMaterial",
+        "",
+        "PlaneGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 13
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 13
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshStandardMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 12
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "terrain-blend-b",
+        "BufferGeometry",
+        "",
+        "dec078"
+      ],
+      "count": 8
+    },
+    {
+      "key": [
+        "building:farm",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 7
+    },
+    {
+      "key": [
+        "terrain",
+        "MeshLambertMaterial",
+        "terrain-blend-a",
+        "BufferGeometry",
+        "",
+        "dec078"
+      ],
+      "count": 7
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshStandardMaterial",
+        "",
+        "ExtrudeGeometry",
+        "",
+        "a47a48"
+      ],
+      "count": 6
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 6
+    },
+    {
+      "key": [
+        "building:quarry",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 6
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "91bac3"
+      ],
+      "count": 6
+    },
+    {
+      "key": [
+        "other:Mesh",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 4
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 4
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshStandardMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 4
+    },
+    {
+      "key": [
+        "building:industrial_tower",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 4
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "CylinderGeometry",
+        "",
+        "76543a"
+      ],
+      "count": 4
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshStandardMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 3
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "26323a"
+      ],
+      "count": 3
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "928571"
+      ],
+      "count": 3
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 3
+    },
+    {
+      "key": [
+        "building:farm",
+        "MeshStandardMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 3
+    },
+    {
+      "key": [
+        "building:industrial_tower",
+        "MeshStandardMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 3
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "3e8226"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "other:Mesh",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "c69543"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "PlaneGeometry",
+        "",
+        "767676"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "ExtrudeGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:farm",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "d8d5c8"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:iron_mine",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:bauxite_mine",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:industrial_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:industrial_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "91bac3"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "91bac3"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "91bac3"
+      ],
+      "count": 2
+    },
+    {
+      "key": [
+        "other:Mesh",
+        "MeshLambertMaterial",
+        "",
+        "PlaneGeometry",
+        "",
+        "143746"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "CylinderGeometry",
+        "",
+        "583c1e"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "583c1e"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:clusia",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:jackfruit",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:tomate",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:grao_cafe",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:breadfruit",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:cubensis",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:ackee",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:coentro",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:guaimbe",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:sea_grape",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:agave",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:willow",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:allspice",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:alface",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:licuala_palm",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:quaresmeira",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:cebola",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:papaya",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:pau_ferro",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:oak",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:pau_brasil",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:cevada",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:buriti_palm",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:guava",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:arroz",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:lime",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:birch",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:lupulo",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:royal_palm",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:flor_cannabis",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:girassol",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:milho",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:tamarind",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:jabuticaba",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:amanita",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:jeriva_palm",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:folha_tabaco",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:soursop",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:avocado",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:mandioca",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:manaca_serra",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:mangrove",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:frangipani",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:sibipiruna",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:monstera",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:pine",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:cacao",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:flamboyant",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:feijao",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:areca_palm",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:tropical_almond",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:trombeta_anjo",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:maple",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:maca",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:cana",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:uva",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:peyote",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:trigo",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:pitanga",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "botanical:folha_coca",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "478d32"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "55923a"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-flat-top:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-cacheado-curto:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-penteado-tras:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-surfista:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-raspado:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-flat-top:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-penteado-tras:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-afro-curto:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-afro-curto:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-surfista:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-mullet:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-jheri-curl:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-black-power:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-social:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-coque:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-cacheado-curto:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-black-power:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-chanel:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-jheri-curl:open",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-social:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-mullet:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-chanel:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-hair",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "citizen-hair-coque:covered",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "SphereGeometry",
+        "",
+        "f0ce7d"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:2:glass:0",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "city-lamp-3:2:glass:0",
+        "e7c977"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:2:head:0",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "city-lamp-3:2:head:0",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:2:base:0",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "city-lamp-3:2:base:0",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:0:glass:0",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "city-lamp-3:0:glass:0",
+        "f1d99b"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:0:head:0",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "city-lamp-3:0:head:0",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:0:base:0",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "city-lamp-3:0:base:0",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:1:glass:0",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "city-lamp-3:1:glass:0",
+        "f1d99b"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:1:head:0",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "city-lamp-3:1:head:0",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:city-lamp-3:1:base:0",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "city-lamp-3:1:base:0",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "e7d3b7"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "26323a"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "928571"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "ExtrudeGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "ConeGeometry",
+        "",
+        "b5a57e"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:townhall",
+        "MeshLambertMaterial",
+        "",
+        "CylinderGeometry",
+        "",
+        "c8c6b4"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "dac8a8"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "26323a"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "928571"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshLambertMaterial",
+        "",
+        "ConeGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:office_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "453c3b"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:quarry",
+        "MeshLambertMaterial",
+        "",
+        "DodecahedronGeometry",
+        "",
+        "888b88"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:quarry",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "d8d5c8"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:quarry",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "87956d"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "e2cbb0"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:iron_mine",
+        "MeshLambertMaterial",
+        "",
+        "DodecahedronGeometry",
+        "",
+        "888b88"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:bauxite_mine",
+        "MeshLambertMaterial",
+        "",
+        "DodecahedronGeometry",
+        "",
+        "888b88"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "dac8a8"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "b77856"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:industrial_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "e6d9bd"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:industrial_tower",
+        "MeshLambertMaterial",
+        "",
+        "BufferGeometry",
+        "",
+        "26323a"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:industrial_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "928571"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:industrial_tower",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "493e39"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "e6d9bd"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "building:super_popular_housing",
+        "MeshLambertMaterial",
+        "",
+        "ConeGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Mesh",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "68756a"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Mesh",
+        "MeshLambertMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "ffffff"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "citizen-flies",
+        "MeshBasicMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "16181c"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "CylinderGeometry",
+        "",
+        "6b4b2a"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshLambertMaterial",
+        "",
+        "DodecahedronGeometry",
+        "",
+        "eee8d5"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "other:Group",
+        "MeshBasicMaterial",
+        "",
+        "BoxGeometry",
+        "",
+        "16181c"
+      ],
+      "count": 1
+    },
+    {
+      "key": [
+        "animal-shadow",
+        "MeshBasicMaterial",
+        "",
+        "CircleGeometry",
+        "",
+        "0b1014"
+      ],
+      "count": 1
+    }
+  ],
+  "errors": [],
+  "topSelf": [
+    {
+      "source": ":0 (program)",
+      "ms": 538.43,
+      "samples": 3
+    },
+    {
+      "source": ":0 bufferData",
+      "ms": 37.727,
+      "samples": 36
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 setFromBufferAttribute",
+      "ms": 5.502,
+      "samples": 5
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:41 c",
+      "ms": 5.365,
+      "samples": 7
+    },
+    {
+      "source": ":0 createBuffer",
+      "ms": 3.318,
+      "samples": 3
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:41 i",
+      "ms": 3.253,
+      "samples": 3
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 computeBoundingSphere",
+      "ms": 3.087,
+      "samples": 4
+    },
+    {
+      "source": ":0 (idle)",
+      "ms": 2.371,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 onUploadCallback",
+      "ms": 2.252,
+      "samples": 2
+    },
+    {
+      "source": ":0 getExtension",
+      "ms": 2.217,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3624 o",
+      "ms": 2.193,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/js/renderer_3d.js:8131 render",
+      "ms": 2.18,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3655 a",
+      "ms": 2.177,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 fromBufferAttribute",
+      "ms": 2.173,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/docs/investigations/performance-round3-2026-12-08/graphics/profile-render-submit.html?population=512&fixture=developed:25 frame",
+      "ms": 2.168,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3624 s",
+      "ms": 1.747,
+      "samples": 2
+    },
+    {
+      "source": ":0 bindBuffer",
+      "ms": 1.572,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3655 ex",
+      "ms": 1.142,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/js/city_economy.js?v=econ-fix-7:142 get businesses",
+      "ms": 1.111,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 updateMatrixWorld",
+      "ms": 1.107,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/js/renderer_3d.js:6864 rebuildTerrainIfNeeded",
+      "ms": 1.106,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/js/city_citizen_models.js?v=head-flag-crown-1:43 citizenAnimation",
+      "ms": 1.095,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 fromArray",
+      "ms": 1.088,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:41 intersectsSphere",
+      "ms": 1.088,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3655 c",
+      "ms": 1.087,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3683 ml",
+      "ms": 1.087,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/js/road_terrain_geometry.js?v=low-water-shore-4:79 terrainCornerHeight",
+      "ms": 1.084,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3683 Vt",
+      "ms": 1.081,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 getX",
+      "ms": 1.074,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3683 H",
+      "ms": 1.057,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3683 y",
+      "ms": 0.956,
+      "samples": 3
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3683 an",
+      "ms": 0.908,
+      "samples": 3
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 r",
+      "ms": 0.72,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3683 getMatrixAt",
+      "ms": 0.693,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 equals",
+      "ms": 0.665,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:41 intersectsObject",
+      "ms": 0.617,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3624 c",
+      "ms": 0.452,
+      "samples": 2
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 setFromRotationMatrix",
+      "ms": 0.233,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 set alphaTest",
+      "ms": 0.219,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3683 Go.setRenderTarget",
+      "ms": 0.193,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3655 l",
+      "ms": 0.131,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:3683 computeBoundingSphere",
+      "ms": 0.048,
+      "samples": 1
+    },
+    {
+      "source": "http://127.0.0.1:41297/three.mjs:2 hasEventListener",
+      "ms": 0.021,
+      "samples": 1
+    }
+  ]
+}

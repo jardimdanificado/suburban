@@ -6,7 +6,7 @@ const source=readFileSync(new URL('../js/renderer_3d.js',import.meta.url),'utf8'
 const start=source.indexOf('function indoorCitizenVisibleFromOutside('),end=source.indexOf('\nconst roadRailingLayouts=',start);
 assert(start>=0&&end>start);
 const visible=new Function('CITY_FLOOR_HEIGHT',`${source.slice(start,end)};return indoorCitizenVisibleFromOutside;`)(CITY_FLOOR_HEIGHT);
-const renderInterior=new Function(`${source.slice(start,end)};return {location:citizenRenderIndoorLocation,position:citizenRenderIndoorPosition};`)();
+const renderInterior=new Function(`${source.slice(start,end)};return {location:citizenRenderIndoorLocation,position:citizenRenderIndoorPosition,unresolved:citizenHasUnresolvedIndoorPose};`)();
 function fixture(){
  const building={id:1,entity:{destroyed:false}},unit={x:0,y:0,z:1},mesh={visible:true,userData:{windowCellKeys:new Set(['0,0,1']),balconyCellKeys:new Set()}},location={buildingId:1,unitId:2,floor:1,roomType:'bedroom'};
  const city={building:id=>id===1?building:null,units:new Map([[2,unit]])};
@@ -92,6 +92,13 @@ test('an explicit compact exit releases the old interior for drawing, picking an
  assert.equal(renderInterior.location(citizen),null);
  assert.equal(renderInterior.position(citizen),null,'null means outside, not an invitation to resurrect the older interior');
  assert.equal(renderInterior.position(undefined),undefined);
+});
+
+test('an indoor compact pose without its building snapshot is not treated as a street citizen',()=>{
+ const citizen={_renderInside:true,_renderIndoorPosition:{x:10,y:11,z:0},indoorLocation:null};
+ assert.equal(renderInterior.unresolved(citizen),true);
+ citizen._renderInside=false;assert.equal(renderInterior.unresolved(citizen),false,'an explicit exit is rendered outside');
+ citizen._renderInside=true;citizen.indoorLocation={buildingId:1};assert.equal(renderInterior.unresolved(citizen),false,'a synchronized interior retains normal window visibility');
 });
 
 test('raised house occupants follow the visible shell base, including occupied balconies',async()=>{

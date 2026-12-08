@@ -1,0 +1,30 @@
+{
+  "node": "v24.21.0",
+  "order": "AB",
+  "clockMode": "deterministic",
+  "scope": "One update at minute5653 per independently restored city, after132 regular updates. No profiler. Internal elapsed clock fixed at zero to make existing wall-time budgets deterministic; outer timings use the saved native clock. This is an equivalence control, not a natural frame or FPS measurement. Whole checkpoint fingerprint excludes only elapsed diagnostic records.",
+  "results": [
+    {
+      "variant": "before",
+      "sourceRoot": "/tmp/suburban-round3-baseline-AFbrM5",
+      "minute": 5653,
+      "wallMs": 624.1813010000005,
+      "threadCpuMs": 623.391,
+      "stateHash": "e927e9c96bbd7a87dd718c096725e332baec7cf9a14b9ec3ff58986bc6adfabb",
+      "businesses": 21,
+      "projects": 38,
+      "loans": 1388
+    },
+    {
+      "variant": "after",
+      "sourceRoot": "/home/jardel/repos/suburban",
+      "minute": 5653,
+      "wallMs": 478.2677279999989,
+      "threadCpuMs": 478.699,
+      "stateHash": "e927e9c96bbd7a87dd718c096725e332baec7cf9a14b9ec3ff58986bc6adfabb",
+      "businesses": 21,
+      "projects": 38,
+      "loans": 1388
+    }
+  ]
+}

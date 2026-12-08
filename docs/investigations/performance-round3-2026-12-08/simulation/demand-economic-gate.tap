@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: tests/city_advertising_demand.test.mjs
+ok 1 - tests/city_advertising_demand.test.mjs
+  ---
+  duration_ms: 5604.077756
+  type: 'test'
+  ...
+# Subtest: tests/economy.test.mjs
+not ok 2 - tests/economy.test.mjs
+  ---
+  duration_ms: 32399.87846
+  type: 'test'
+  location: '/home/jardel/repos/suburban/tests/economy.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: tests/essential_production.test.mjs
+not ok 3 - tests/essential_production.test.mjs
+  ---
+  duration_ms: 8500.747962
+  type: 'test'
+  location: '/home/jardel/repos/suburban/tests/essential_production.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: tests/office_retail.test.mjs
+ok 4 - tests/office_retail.test.mjs
+  ---
+  duration_ms: 8842.404762
+  type: 'test'
+  ...
+# Subtest: tests/production_flow.test.mjs
+not ok 5 - tests/production_flow.test.mjs
+  ---
+  duration_ms: 9484.653861
+  type: 'test'
+  location: '/home/jardel/repos/suburban/tests/production_flow.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 2
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32413.138245

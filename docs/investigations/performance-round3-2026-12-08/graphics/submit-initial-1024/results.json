@@ -1,0 +1,381 @@
+{
+  "environment": {
+    "node": "v24.21.0",
+    "chromium": "159.0.8154.6",
+    "renderer": "ANGLE SwiftShader"
+  },
+  "ready": {
+    "ready": {
+      "population": 1024,
+      "citizens": 1024,
+      "buildings": 8,
+      "plants": 438,
+      "entities": 1810,
+      "models": 12,
+      "terrainChunks": 64
+    }
+  },
+  "setup": {
+    "nodes": 1484,
+    "visible": 1314,
+    "meshes": 1258,
+    "hiddenMeshes": 161,
+    "matrixAutoUpdate": 1484,
+    "types": {
+      "Scene": 1,
+      "AmbientLight": 1,
+      "DirectionalLight": 1,
+      "Object3D": 2,
+      "SpotLight": 1,
+      "PointLight": 1,
+      "Mesh": 1258,
+      "Group": 218,
+      "LineSegments": 1
+    }
+  },
+  "timings": [
+    {
+      "mode": "cpu",
+      "population": 1024,
+      "frames": 300,
+      "totalMs": 3023,
+      "meanMs": 10.076666666666666,
+      "p50Ms": 9.799999997019768,
+      "p95Ms": 12.899999998509884,
+      "maxMs": 14.299999997019768,
+      "drawCalls": 0,
+      "triangles": 0,
+      "bodyInstances": 1024,
+      "activeBodyBatches": 37,
+      "activeAccessoryBatches": 19,
+      "terrainChunks": 64,
+      "shaderErrors": [],
+      "submitted": 0
+    },
+    {
+      "mode": "submit",
+      "population": 1024,
+      "frames": 300,
+      "totalMs": 4724.39999999851,
+      "meanMs": 15.747999999995033,
+      "p50Ms": 15.100000001490116,
+      "p95Ms": 21.80000000447035,
+      "maxMs": 32.19999999552965,
+      "drawCalls": 0,
+      "triangles": 0,
+      "bodyInstances": 1024,
+      "activeBodyBatches": 37,
+      "activeAccessoryBatches": 19,
+      "terrainChunks": 64,
+      "shaderErrors": [],
+      "submitted": 247756
+    },
+    {
+      "mode": "submit",
+      "population": 1024,
+      "frames": 300,
+      "totalMs": 4551.60000000149,
+      "meanMs": 15.172000000004967,
+      "p50Ms": 14.800000004470348,
+      "p95Ms": 18.399999998509884,
+      "maxMs": 23,
+      "drawCalls": 0,
+      "triangles": 0,
+      "bodyInstances": 1024,
+      "activeBodyBatches": 37,
+      "activeAccessoryBatches": 19,
+      "terrainChunks": 64,
+      "shaderErrors": [],
+      "submitted": 247756
+    },
+    {
+      "mode": "cpu",
+      "population": 1024,
+      "frames": 300,
+      "totalMs": 3850.7000000029802,
+      "meanMs": 12.8356666666766,
+      "p50Ms": 12.700000002980232,
+      "p95Ms": 15.299999997019768,
+      "maxMs": 19.299999997019768,
+      "drawCalls": 0,
+      "triangles": 0,
+      "bodyInstances": 1024,
+      "activeBodyBatches": 37,
+      "activeAccessoryBatches": 19,
+      "terrainChunks": 64,
+      "shaderErrors": [],
+      "submitted": 0
+    }
+  ],
+  "clockCalls": [],
+  "cpu": {
+    "mode": "submit",
+    "population": 1024,
+    "frames": 400,
+    "totalMs": 5738.39999999851,
+    "meanMs": 14.345999999996275,
+    "p50Ms": 13.899999998509884,
+    "p95Ms": 17,
+    "maxMs": 24.30000000447035,
+    "drawCalls": 0,
+    "triangles": 0,
+    "bodyInstances": 1024,
+    "activeBodyBatches": 37,
+    "activeAccessoryBatches": 19,
+    "terrainChunks": 64,
+    "shaderErrors": []
+  },
+  "errors": [],
+  "topSelf": [
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_models.js?v=head-flag-crown-1:910 add",
+      "ms": 1219.962,
+      "samples": 1111
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/renderer_3d.js:8131 render",
+      "ms": 937.158,
+      "samples": 886
+    },
+    {
+      "source": "http://127.0.0.1:40939/docs/investigations/performance-next-2026-12-08/graphics/profile-renderer.html?population=1024:16 frame",
+      "ms": 871.381,
+      "samples": 795
+    },
+    {
+      "source": ":0 (program)",
+      "ms": 506.383,
+      "samples": 8
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_models.js?v=head-flag-crown-1:545 appearanceFor",
+      "ms": 243.813,
+      "samples": 222
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:3683 an",
+      "ms": 230.349,
+      "samples": 207
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_hair_renderer.js:52 add",
+      "ms": 211.719,
+      "samples": 193
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:2 updateMatrixWorld",
+      "ms": 176.866,
+      "samples": 161
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_hair_renderer.js:5 hairWorldMatrix",
+      "ms": 115.077,
+      "samples": 105
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_models.js?v=head-flag-crown-1:43 citizenAnimation",
+      "ms": 111.937,
+      "samples": 102
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:2 multiplyMatrices",
+      "ms": 106.253,
+      "samples": 97
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/renderer_3d.js:9868 citizenVisibleInView",
+      "ms": 103.571,
+      "samples": 94
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_animal_models.js?v=fauna-scale-2:150 add",
+      "ms": 89.732,
+      "samples": 82
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:3624 s",
+      "ms": 81.514,
+      "samples": 73
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_hair.js:32 citizenHair",
+      "ms": 74.666,
+      "samples": 68
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:41 c",
+      "ms": 55.549,
+      "samples": 50
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_hair_renderer.js:42 frameFor",
+      "ms": 53.587,
+      "samples": 49
+    },
+    {
+      "source": ":0 now",
+      "ms": 47.843,
+      "samples": 49
+    },
+    {
+      "source": ":0 bufferSubData",
+      "ms": 45.146,
+      "samples": 41
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:2 applyMatrix4",
+      "ms": 43.1,
+      "samples": 39
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:2 toReference",
+      "ms": 41.511,
+      "samples": 38
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:3655 ex",
+      "ms": 40.586,
+      "samples": 37
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/cardboard_grass.js?v=batched-cutouts-1:8 syncCardboardGrass",
+      "ms": 39.427,
+      "samples": 36
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/renderer_3d.js:102 citizenRenderIndoorLocation",
+      "ms": 39.163,
+      "samples": 35
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/boat_flags.js:6 boatFlagIdentity",
+      "ms": 37.921,
+      "samples": 35
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/engine.js:9 setActiveEntities",
+      "ms": 36.078,
+      "samples": 33
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:3683 Zs",
+      "ms": 31.546,
+      "samples": 29
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/boat_flags.js:23 syncBoatFlags",
+      "ms": 31.413,
+      "samples": 31
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:3655 l",
+      "ms": 30.757,
+      "samples": 28
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_renderer_3d.js?v=stairs-height-1:983 syncCityBuildings",
+      "ms": 26.076,
+      "samples": 24
+    },
+    {
+      "source": ":0 (garbage collector)",
+      "ms": 25.08,
+      "samples": 23
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:2 fromBufferAttribute",
+      "ms": 24.598,
+      "samples": 23
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:3624 c",
+      "ms": 24.139,
+      "samples": 22
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/renderer_3d.js:6864 rebuildTerrainIfNeeded",
+      "ms": 23.97,
+      "samples": 25
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:2 computeVertexNormals",
+      "ms": 22.137,
+      "samples": 21
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/engine.js:47 getEntitiesInViewport",
+      "ms": 21.701,
+      "samples": 20
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/road_terrain_geometry.js?v=low-water-shore-4:79 terrainCornerHeight",
+      "ms": 20.82,
+      "samples": 19
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_models.js?v=head-flag-crown-1:901 citizenDirtVisual",
+      "ms": 19.864,
+      "samples": 18
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_models.js?v=head-flag-crown-1:1196 flushBatch",
+      "ms": 19.725,
+      "samples": 18
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/boat_sails.js:13 syncBoatSails",
+      "ms": 17.099,
+      "samples": 16
+    },
+    {
+      "source": ":0 bindBuffer",
+      "ms": 16.531,
+      "samples": 15
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_event_effect_triggers.js?v=event-dynamics-1:173 collect",
+      "ms": 16.268,
+      "samples": 15
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_mobility_renderer.js?v=harbor-boats-2:21 syncCityMobility",
+      "ms": 15.328,
+      "samples": 14
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:3683 gl",
+      "ms": 15.241,
+      "samples": 14
+    },
+    {
+      "source": "http://127.0.0.1:40939/three.mjs:2 getX",
+      "ms": 14.579,
+      "samples": 14
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/road_terrain_geometry.js?v=low-water-shore-4:215 terrainSurfaceElevation",
+      "ms": 13.159,
+      "samples": 12
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_watercraft_renderer.js?v=boats-land-tilt-1:132 syncCityWatercraft",
+      "ms": 11.391,
+      "samples": 11
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_citizen_models.js?v=head-flag-crown-1:102 citizenFrame",
+      "ms": 10.952,
+      "samples": 10
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_renderer_3d.js?v=stairs-height-1:1520 syncTownhallFlag",
+      "ms": 10.882,
+      "samples": 10
+    },
+    {
+      "source": "http://127.0.0.1:40939/js/city_construction_renderer.js?v=normal-maps-all-1:100 ",
+      "ms": 9.904,
+      "samples": 9
+    }
+  ]
+}

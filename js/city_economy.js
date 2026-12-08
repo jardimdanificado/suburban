@@ -65,6 +65,37 @@ function mealOptions(recipes){
   options=Object.entries(definitions).map(([good,details])=>({good,...details,entries:Object.entries(details.inputs)}));mealRecipeCache.set(recipes,options);return options;
 }
 const restaurantGoods=[...new Set(mealOptions(MEAL_RECIPES).filter(option=>!option.good.startsWith('single_')).flatMap(option=>Object.keys(option.inputs)))];
+// Derived locally, outside saved/synchronized state. Membership, order and
+// profile replacement invalidate totals; mutable legacy profiles are rescanned.
+const foodPreferenceTotalsCache=new WeakMap();
+const immutableFoodPreferences=new WeakMap();
+function foodPreferenceTotals(city,people){
+  const cached=foodPreferenceTotalsCache.get(city);
+  if(cached&&cached.people.length===people.length){
+    let unchanged=true;
+    for(let i=0;i<people.length;i++)if(cached.people[i]!==people[i]||cached.preferences[i]!==people[i].foodPreferences){unchanged=false;break;}
+    if(unchanged)return cached.totals;
+  }
+  const totals=new Map(),preferences=[];let cacheable=true;
+  for(const c of people){
+    const profile=c.foodPreferences;preferences.push(profile);if(!profile)continue;
+    const frozen=typeof profile==='object'&&Object.isFrozen(profile),known=frozen?immutableFoodPreferences.get(profile):false;
+    let immutable=known??true;
+    if(!frozen||known===false)cacheable=false;
+    for(const good of Object.keys(profile)){
+      // A frozen accessor can still return changing values. Cache only data
+      // profiles; legacy mutable preferences retain the complete scan.
+      const preference=profile[good];
+      if(frozen&&known===undefined&&(!Object.hasOwn(Object.getOwnPropertyDescriptor(profile,good),'value')||preference!==null&&(typeof preference==='object'||typeof preference==='function')))immutable=false;
+      if(preference>0)totals.set(good,(totals.get(good)||0)+preference);
+    }
+    if(frozen&&known===undefined)immutableFoodPreferences.set(profile,immutable);
+    if(!immutable)cacheable=false;
+  }
+  if(cacheable)foodPreferenceTotalsCache.set(city,{people,preferences,totals});
+  else foodPreferenceTotalsCache.delete(city);
+  return totals;
+}
 
 export class CityEconomy {
   constructor(city) {
@@ -336,7 +367,7 @@ export class CityEconomy {
     const barMenu=this.city.substances?.barMenuGoods?.()||ALCOHOL_DRINKS;
     for(const b of businesses)if(b.type==='bar')b.inputDemand=Object.fromEntries(barMenu.map(g=>[g,Math.max(0,6-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
     for(const b of this.city.buildings)if(b.active&&!b.entity.destroyed&&(civicSpec(b)||justiceServiceSpec(b)))b.inputDemand=Object.fromEntries(Object.entries(b.type==='library'?{livros:1}:(civicSpec(b)||justiceServiceSpec(b)).inputs).map(([g,n])=>[g,Math.max(0,n*6-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
-    const stockByGood = new Map(), inputDemandByGood = new Map(), totalInputDemandByGood = new Map(), foodPreferenceByGood = new Map();
+    const stockByGood = new Map(), inputDemandByGood = new Map(), totalInputDemandByGood = new Map();
     totalInputDemandByGood.set('roupas',companyUniformDemand(this.city));
     for (const b of businesses) {
       for (const [good, amount] of Object.entries(b.inventory)) stockByGood.set(good, (stockByGood.get(good) || 0) + Math.max(0,amount-(good==='roupas'?(b.garments||[]).filter(g=>g.uniformCompanyId!=null).length:0)));
@@ -346,15 +377,7 @@ export class CityEconomy {
       }
     }
     for(const b of this.city.buildings)if(b.active&&!b.entity.destroyed&&(civicSpec(b)||justiceServiceSpec(b)))for(const [g,n]of Object.entries(b.inputDemand||{})){totalInputDemandByGood.set(g,(totalInputDemandByGood.get(g)||0)+n);inputDemandByGood.set(g,(inputDemandByGood.get(g)||0)+n);}
-    // Read tastes in the same own-key order without allocating a pair for
-    // every resident and food on each demand review.
-    for (const c of activeCitizens) {
-      const preferences=c.foodPreferences;if(!preferences)continue;
-      for (const good of Object.keys(preferences)) {
-        const preference=preferences[good];
-        if(preference>0)foodPreferenceByGood.set(good,(foodPreferenceByGood.get(good)||0)+preference);
-      }
-    }
+    const foodPreferenceByGood=foodPreferenceTotals(this.city,activeCitizens);
     const oil=this.lightingSupplyReport=oilSupply(this),oilGap=Math.max(0,oil.oilRequired-oil.millPotential-oil.millPlanned);
     let publisherAudienceByGood;
     const publisherNeed=good=>{

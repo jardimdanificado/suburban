@@ -1,0 +1,85 @@
+[
+  {
+    "group": "economy",
+    "sameFailureNames": true,
+    "baseline": {
+      "failures": [
+        "farms preserve all twelve food and oil crops including sunflowers and cannot harvest without seeds, work and elapsed growth",
+        "a multi-day autonomous city conserves money and every harvested or baked good"
+      ],
+      "counts": [
+        "ℹ tests 12",
+        "ℹ pass 10",
+        "ℹ fail 2"
+      ]
+    },
+    "current": {
+      "failures": [
+        "farms preserve all twelve food and oil crops including sunflowers and cannot harvest without seeds, work and elapsed growth",
+        "a multi-day autonomous city conserves money and every harvested or baked good"
+      ],
+      "counts": [
+        "ℹ tests 12",
+        "ℹ pass 10",
+        "ℹ fail 2"
+      ]
+    },
+    "sameFailureMessages": false
+  },
+  {
+    "group": "essential",
+    "sameFailureNames": true,
+    "baseline": {
+      "failures": [
+        "municipality funds paper_mill with real capital when residents cannot invest",
+        "municipality funds weaving with real capital when residents cannot invest"
+      ],
+      "counts": [
+        "ℹ tests 10",
+        "ℹ pass 8",
+        "ℹ fail 2"
+      ]
+    },
+    "current": {
+      "failures": [
+        "municipality funds paper_mill with real capital when residents cannot invest",
+        "municipality funds weaving with real capital when residents cannot invest"
+      ],
+      "counts": [
+        "ℹ tests 10",
+        "ℹ pass 8",
+        "ℹ fail 2"
+      ]
+    },
+    "sameFailureMessages": true
+  },
+  {
+    "group": "production",
+    "sameFailureNames": true,
+    "baseline": {
+      "failures": [
+        "an occupied agricultural construction slot permits emergency outdoor food growing",
+        "remote farm vacancies reach applicants without skipping the physical interview",
+        "farm hiring follows crop output demand instead of filling every physical field position"
+      ],
+      "counts": [
+        "ℹ tests 13",
+        "ℹ pass 10",
+        "ℹ fail 3"
+      ]
+    },
+    "current": {
+      "failures": [
+        "an occupied agricultural construction slot permits emergency outdoor food growing",
+        "remote farm vacancies reach applicants without skipping the physical interview",
+        "farm hiring follows crop output demand instead of filling every physical field position"
+      ],
+      "counts": [
+        "ℹ tests 13",
+        "ℹ pass 10",
+        "ℹ fail 3"
+      ]
+    },
+    "sameFailureMessages": true
+  }
+]

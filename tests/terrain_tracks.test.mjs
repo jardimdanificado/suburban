@@ -60,6 +60,17 @@ test('render tracking falls back to entity positions until a body transform exis
   delete entity.properties.citizen.indoorLocation;entity.x+=.5;tracker.update({}, {}, [entity],.1,models);assert.equal(painted.length,0);
 });
 
+test('ground-floor indoor render poses do not leave tracks while the building snapshot catches up',async()=>{
+  const {TerrainTracks}=await import('../js/terrain_tracks.js');
+  const citizen={_renderInside:true,_renderIndoorPosition:{x:3,y:3,z:0}},entity={id:2,x:3,y:3,properties:{citizen}};
+  const painted=[];const tracker=Object.create(TerrainTracks.prototype);
+  Object.assign(tracker,{time:0,motion:new TerrainTrackMotion(),sandCarry:new SandCarry(),dirtCarry:new SandCarry(),uniforms:{terrainTrackTime:{value:0}},ensureWorld(){},paint(_renderer,stamps){painted.push(...stamps);}});
+  tracker.update({}, {}, [entity],.1);entity.x+=.5;tracker.update({}, {}, [entity],.1);
+  assert.equal(painted.length,0,'the interpolated indoor flag suppresses ground contacts even at z=0');
+  citizen.indoorLocation={buildingId:1};citizen._renderInside=false;tracker.update({}, {}, [entity],.1);entity.x+=.5;tracker.update({}, {}, [entity],.1);
+  assert(painted.length>0,'an explicit exit can leave tracks before the older building snapshot is replaced');
+});
+
 test('sand carried per shoe fades over three contacts and water washes it off',async()=>{
   const {SandCarry}=await import('../js/terrain_tracks.js');
   const carry=new SandCarry(),entity={},world={width:20,height:4,getTile(x){return x===0?3:x===8?2:8;}};

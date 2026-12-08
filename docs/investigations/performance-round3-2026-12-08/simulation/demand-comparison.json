@@ -1,0 +1,68 @@
+{
+  "node": "v24.21.0",
+  "scope": "Forced review only, independent restored copies of the same real state. Alternating ABBA ABBA blocks in one process; no profiler, simulation, rendering or transport during timing.",
+  "results": [
+    {
+      "name": "before",
+      "sourceRoot": "/tmp/suburban-round3-baseline-AFbrM5",
+      "minute": 5652,
+      "people": 512,
+      "blocks": [
+        {
+          "rounds": 16,
+          "wallMeanMs": 14.748329187499962,
+          "threadCpuMeanMs": 14.7233125
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 15.45162199999993,
+          "threadCpuMeanMs": 15.3839375
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 14.431956875000083,
+          "threadCpuMeanMs": 14.4315
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 12.619781062499897,
+          "threadCpuMeanMs": 12.622375
+        }
+      ],
+      "meanMs": 14.312922281249968,
+      "threadCpuMeanMs": 14.29028125,
+      "demandsHash": "19891886d8d025425ae5056a96973b114c50d6c6a8fbce64164db442c3e3913a"
+    },
+    {
+      "name": "after",
+      "sourceRoot": "/home/jardel/repos/suburban",
+      "minute": 5652,
+      "people": 512,
+      "blocks": [
+        {
+          "rounds": 16,
+          "wallMeanMs": 10.03460199999995,
+          "threadCpuMeanMs": 9.988625
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 9.372449999999958,
+          "threadCpuMeanMs": 9.3015
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 8.014879687499956,
+          "threadCpuMeanMs": 7.989875
+        },
+        {
+          "rounds": 16,
+          "wallMeanMs": 8.181211000000076,
+          "threadCpuMeanMs": 8.181875
+        }
+      ],
+      "meanMs": 8.900785671874985,
+      "threadCpuMeanMs": 8.86546875,
+      "demandsHash": "19891886d8d025425ae5056a96973b114c50d6c6a8fbce64164db442c3e3913a"
+    }
+  ]
+}

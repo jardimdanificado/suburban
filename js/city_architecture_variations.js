@@ -126,7 +126,7 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   if(gapStart>start)box(gapStart-start,height,depth,(start+gapStart)/2,y,z,color);
   if(gapEnd<end)box(end-gapEnd,height,depth,(gapEnd+end)/2,y,z,color);
  };
- if(!residential&&style.motif){
+ if(!residential&&b.type!=='jail'&&style.motif){
   box(b.width+.12,.11,.16,b.width/2,1.58,front+.08,trim);
   if(motif==='gingerbread')for(let i=0;i<Math.max(3,Math.floor(b.width*1.5));i++){const x=.12+i*(b.width-.24)/Math.max(2,Math.floor(b.width*1.5)-1);box(.07,.2,.07,x,1.8,front+.16,i%2?accent:roofColor);box(.19,.055,.08,x,1.92,front+.16,trim);}
   else if(motif==='chattel'||motif==='shotgun')for(let x=.4;x<b.width-.12;x+=.8){for(const side of [-1,1])box(.09,.48,.09,x+side*.29,1.05,front+.15,accent);box(.7,.07,.13,x,1.31,front+.17,trim);}
@@ -212,13 +212,13 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
    for(let floor=0;floor<b.floors;floor++)for(let x=.42;x<b.width-.1;x+=1.15){box(.1,.38,.08,x-.32,floor*CITY_FLOOR_HEIGHT+.92,front+.14,accent);box(.1,.38,.08,x+.32,floor*CITY_FLOOR_HEIGHT+.92,front+.14,accent);}
   }
   // Distinct horizontal floor bands leave the window openings unobstructed.
-  if(!colonialFacade&&(variant===2||variant===4))for(let floor=1;floor<b.floors;floor++)box(b.width+.1,.12,.16,b.width/2,floor*CITY_FLOOR_HEIGHT+.12,front+.045,variant===2?cream:roofColor);
-  if(!colonialFacade)for(let floor=0;floor<b.floors;floor++)for(let col=0;col<b.width;col++){
+  if(b.type!=='jail'&&!colonialFacade&&(variant===2||variant===4))for(let floor=1;floor<b.floors;floor++)box(b.width+.1,.12,.16,b.width/2,floor*CITY_FLOOR_HEIGHT+.12,front+.045,variant===2?cream:roofColor);
+  if(b.type!=='jail'&&!colonialFacade)for(let floor=0;floor<b.floors;floor++)for(let col=0;col<b.width;col++){
    const x=col+.5,y=floor*CITY_FLOOR_HEIGHT;if(!frontWindows.has(`${floor}:${col}`))continue;if(spaces.some(s=>s.kind==='balcony'&&s.floor===floor&&['front','back'].includes(s.side)&&Math.abs(s.doorAlong-x)<.1))continue;
-   if((col+variant)%3===0){box(.52,.12,.22,x,y+.62,front+.13,clay);box(.4,.18,.18,x,y+.76,front+.14,green);}
-   else if((col+variant)%4===0){const awning=box(.65,.08,.32,x,y+1.32,front+.16,variant%2?0xb97a60:0x90a6a0);if(awning)awning.rotation.x=.15;}
+   box(.48,.045,.09,x,y+.43,front+.1,trim);
+   if((col+variant)%3===0){box(.4,.08,.13,x,y+.6,front+.12,wood);box(.32,.08,.1,x,y+.69,front+.14,green);}
   }
-  if(!colonialFacade&&['gingerbread','island_cottage','shotgun','chattel_house','colonial_veranda','pastel_cottage','veranda_duplex','stilt_house','breezeway_house','coral_gable','wraparound_veranda','st_lucia_villa'].includes(b.architecture)){
+  if(b.type!=='jail'&&!colonialFacade&&['gingerbread','island_cottage','shotgun','chattel_house','colonial_veranda','pastel_cottage','veranda_duplex','stilt_house','breezeway_house','coral_gable','wraparound_veranda','st_lucia_villa'].includes(b.architecture)){
    const porchDepth=['shotgun','stilt_house','wraparound_veranda'].includes(b.architecture)?.78:.62,porchY=1.72,postXs=[.28,b.width-.28];
    box(b.width+.16,.12,porchDepth,b.width/2,porchY,front+porchDepth*.42,roofColor);
    for(const x of postXs)if(!frontDoorGap(x,.16)){box(.11,1.68,.11,x,.84,front+porchDepth*.75,wood);box(.2,.1,.2,x,1.7,front+porchDepth*.75,cream);}
@@ -230,7 +230,7 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
    }
    if(b.architecture==='gingerbread')for(let i=0;i<Math.min(7,b.width*2);i++)box(.07,.2,.07,.2+i*(b.width-.4)/Math.max(1,Math.min(7,b.width*2)-1),1.82,front+.31,i%2?0xe7cb9e:0xc47768);
   }
-  if(!colonialFacade&&b.architecture==='coastal_concrete'){
+  if(b.type!=='jail'&&!colonialFacade&&b.architecture==='coastal_concrete'){
    for(const x of [.12,b.width-.12])box(.12,.32,b.depth+.08,x,roof+.12,b.depth/2,cream);
    const cistern=new THREE.Mesh(new THREE.CylinderGeometry(.38,.4,.72,8),mat(0x879a91));cistern.position.set(b.width*.72,roof+.55,b.depth*.68);cistern.castShadow=true;root.add(cistern);
    for(let col=0;col<b.width;col+=2){box(.62,.72,.1,col+.5,.98,front+.15,variant%2?0x597e79:0x8c6555);box(.72,.09,.15,col+.5,1.38,front+.19,cream);}
@@ -238,10 +238,10 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   // Fifteen facade treatments add recognizable island details: shutters,
   // jalousie screens, painted brackets, breeze blocks and deep shade eaves.
   const facadePalette=[0x42847c,0xd4775e,0xe3bd63,0x657d9a,0xa45d54,0x71936c,0x9e7798,0xc78358,0x528d91,0xdda77e,0x6d7d54,0x8498a6,0xb75f56,0x5e8173,0xd0ad59];
-  if(!colonialFacade&&variant%3===0){for(let col=0;col<b.width;col++){const x=col+.5;for(let floor=0;floor<b.floors;floor++)if(frontWindows.has(`${floor}:${col}`)){box(.12,.5,.1,x-.34,floor*CITY_FLOOR_HEIGHT+.9,front+.14,facadePalette[variant]);box(.12,.5,.1,x+.34,floor*CITY_FLOOR_HEIGHT+.9,front+.14,facadePalette[(variant+3)%15]);}}}
-  else if(!colonialFacade&&variant%3===1){const count=Math.max(2,b.width*2);for(let i=0;i<count;i++){const x=.2+i*Math.max(.1,(b.width-.4)/(count-1));box(.075,.34,.07,x,1.08,front+.16,facadePalette[variant]);box(.23,.055,.12,x,1.29,front+.19,cream);}}
-  else if(!colonialFacade){for(const x of [.22,b.width-.22]){box(.14,1.25,.14,x,.62,front+.1,facadePalette[variant]);box(.34,.12,.2,x,1.28,front+.14,cream);}}
- if(style.roofKind==='flat'){
+  if(b.type!=='jail'&&!colonialFacade&&variant%3===0){for(let col=0;col<b.width;col++){const x=col+.5;for(let floor=0;floor<b.floors;floor++)if(frontWindows.has(`${floor}:${col}`)){box(.07,.42,.05,x-.31,floor*CITY_FLOOR_HEIGHT+.94,front+.12,roofColor);box(.07,.42,.05,x+.31,floor*CITY_FLOOR_HEIGHT+.94,front+.12,roofColor);}}}
+  else if(b.type!=='jail'&&!colonialFacade&&variant%3===1){const count=Math.max(2,b.width*2);for(let i=0;i<count;i++){const x=.2+i*Math.max(.1,(b.width-.4)/(count-1));box(.075,.34,.07,x,1.08,front+.16,facadePalette[variant]);box(.23,.055,.12,x,1.29,front+.19,cream);}}
+  else if(b.type!=='jail'&&!colonialFacade){for(const x of [.22,b.width-.22]){box(.14,1.25,.14,x,.62,front+.1,facadePalette[variant]);box(.34,.12,.2,x,1.28,front+.14,cream);}}
+ if(b.type!=='jail'&&style.roofKind==='flat'){
    // A sizable roof garden or shaded terrace, inside the roof footprint.
    const y=roof+.17;
    for(const z of [roofY+.12,roofY+roofDepth-.12])box(roofWidth-.2,.38,.1,roofX+roofWidth/2,y+.19,z,cream);
@@ -255,7 +255,7 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
     box(Math.max(.1,roofWidth-.8),.04,.04,roofX+roofWidth/2,y+1.1,roofY+roofDepth*.5,metal);
     for(let i=0;i<4;i++)box(.3,.5,.035,roofX+.65+i*Math.max(.28,(roofWidth-1.3)/3),y+.84,roofY+roofDepth*.5,[cream,0x9eb9c7,0xc7836d,0xe0c773][i]);
    }
-  }else{
+  }else if(b.type!=='jail'){
    // Brick chimneys and visible roof dormers differ by building, without
    // placing an extra room over the real attic.
    box(.35,1.05,.35,b.width*.24,roof+.72,b.depth*.35,clay);box(.46,.12,.46,b.width*.24,roof+1.26,b.depth*.35,metal);
@@ -326,14 +326,7 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
     box(.46,.38,.08,b.width/2,1.98,frontZ+porch*.48,accent,'metal');
     box(.28,.22,.1,b.width/2,1.98,frontZ+porch*.49,brass,'metal');
    }else if(b.type==='jail'){
-    // Fortified stone bastion: crenellated battlements + twin corner watchtowers + barred bays.
-    for(let i=0;i<Math.max(4,Math.floor(b.width*1.6));i++){const mx=.22+i*(b.width-.44)/Math.max(1,Math.floor(b.width*1.6)-1);box(.22,.28,.16,mx,roof+.14,b.depth+.02,light,'stone');box(.22,.28,.16,mx,roof+.14,-.02,light,'stone');}
-    for(const tx of [.36,b.width-.36]){
-     const tw=Math.min(.82,b.width*.24);
-     box(tw,1.05,tw,tx,roof+.52,b.depth*.28,light,'stone');
-     box(tw+.14,.12,tw+.14,tx,roof+1.08,b.depth*.28,accent,'metal');
-    }
-    for(let f=0;f<b.floors;f++)for(let i=0;i<Math.max(4,b.width*2);i++){const x=.24+i*(b.width-.48)/(Math.max(4,b.width*2)-1);box(.04,.64,.06,x,f*CITY_FLOOR_HEIGHT+1.0,b.depth+.12,metal,'metal');}
+    // Keep the custody facade simple; windows follow the building's real openings.
    }else if(b.type==='crematorium'){
     // Monumental stone chimney tower + memorial clerestory.
     const stackX=b.width*.74,stackZ=b.depth*.3;
@@ -374,20 +367,20 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   }
  }
  // Flower boxes belong to real windows and repeat with the floor composition.
- for(const {unit,side} of windowDetails){
+ if(b.type!=='jail')for(const {unit,side} of windowDetails){
   const design=buildingFloorDesign(b,unit.z);
-  if(unit.z===0||design.index!==2||(unit.x+unit.y+seed)%2!==0)continue;
+  if(unit.z===0||design.index!==2||(unit.x+unit.y+seed)%3!==0)continue;
   const y=unit.z*CITY_FLOOR_HEIGHT+.44,axisX=side==='front'||side==='back',sign=side==='front'||side==='right'?1:-1;
   const x=axisX?unit.x+.5:unit.x+(sign>0?1:0)+sign*.13,z=axisX?unit.y+(sign>0?1:0)+sign*.13:unit.y+.5;
-  box(axisX?.46:.2,.13,axisX?.2:.46,x,y,z,clay);
-  box(axisX?.38:.16,.16,axisX?.16:.38,x,y+.12,z,green);
+  box(axisX?.38:.14,.09,axisX?.14:.38,x,y,z,wood);
+  box(axisX?.3:.11,.09,axisX?.11:.3,x,y+.1,z,green);
  }
- if(motif==='portuguese_colonial'||motif==='dutch_colonial'){
+ if(b.type!=='jail'&&(motif==='portuguese_colonial'||motif==='dutch_colonial')){
   const dutch=motif==='dutch_colonial',colonialForm=dutch?style.dutchForm:style.colonialForm;
   // Preserve animated shutters, but replace their many scene nodes with a
   // handful of instanced batches per building facade.
   const shutterPanelMaterial=new THREE.MeshLambertMaterial({color:style.accent}),shutterSlatMaterial=new THREE.MeshLambertMaterial({color:style.trim});
-  const shutterGeometry={front:{glass:new THREE.BoxGeometry(.135,.66,.012),panel:new THREE.BoxGeometry(.2,.76,.045),slat:new THREE.BoxGeometry(.2,.035,.07)},side:{glass:new THREE.BoxGeometry(.012,.66,.135),panel:new THREE.BoxGeometry(.045,.76,.2),slat:new THREE.BoxGeometry(.07,.035,.2)}};
+  const shutterGeometry={front:{glass:new THREE.BoxGeometry(.135,.66,.012),panel:new THREE.BoxGeometry(.15,.7,.035),slat:new THREE.BoxGeometry(.15,.028,.05)},side:{glass:new THREE.BoxGeometry(.012,.66,.135),panel:new THREE.BoxGeometry(.035,.7,.15),slat:new THREE.BoxGeometry(.05,.028,.15)}};
   const shutterParts={front:[],side:[]},shutterMatrix=new THREE.Matrix4(),shutterPosition=new THREE.Vector3(),shutterQuaternion=new THREE.Quaternion(),shutterScale=new THREE.Vector3(1,1,1),shutterAxis=new THREE.Vector3(0,1,0);
   const makeShutterMaterial=(axis,parameters)=>{
    const material=new THREE.MeshLambertMaterial(parameters),baseProgramKey=material.customProgramCacheKey();
@@ -421,9 +414,9 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
     if(sourceIndex){for(let i=0;i<sourceIndex.count;i++)indices.push(vertexOffset+sourceIndex.getX(i));}
     else{for(let i=0;i<p.count;i++)indices.push(vertexOffset+i);}
    };
-   const front=axis==='front',panelCenter=front?[.1,0,.035]:[.035,0,.1],slatCenter=front?[.1,0,.065]:[.065,0,.1];
-   append(template.panel,panelCenter,style.accent);
-   for(let slat=0;slat<4;slat++)append(template.slat,[slatCenter[0],-.24+slat*.16,slatCenter[2]],style.trim);
+   const front=axis==='front',panelCenter=front?[.075,0,.027]:[.027,0,.075],slatCenter=front?[.075,0,.052]:[.052,0,.075];
+   append(template.panel,panelCenter,style.roof);
+   for(let slat=0;slat<4;slat++)append(template.slat,[slatCenter[0],-.22+slat*.145,slatCenter[2]],style.roof);
    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setIndex(indices);geometry.computeBoundingSphere();
    template.panel.dispose();template.slat.dispose();return geometry;
   };
@@ -449,35 +442,22 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   for(const {unit:u,side,openingBit,closed=false} of windowDetails){
    const expectedBit=({back:1,front:2,left:4,right:8})[side];
    if(!u.hasWindow||openingBit!==expectedBit)continue;
-   const floorY=u.z*CITY_FLOOR_HEIGHT,centerY=floorY+.96,windowStyle=buildingFloorDesign(b,u.z).windowStyle;
+   const floorY=u.z*CITY_FLOOR_HEIGHT,centerY=floorY+.96;
    if(side==='front'||side==='back'){
     const sign=side==='front'?1:-1,z=u.y+(sign>0?1:0)+sign*.055,x=u.x+.5;
     box(.05,.88,.14,x-.19,centerY,z+sign*.025,style.trim);box(.05,.88,.14,x+.19,centerY,z+sign*.025,style.trim);
     box(.42,.07,.15,x,floorY+1.46,z+sign*.02,style.trim);box(.42,.07,.15,x,floorY+.46,z+sign*.02,style.trim);
     for(const shutterSide of [-1,1])addShutter(x+shutterSide*.18,centerY,z+sign*.04,shutterSide,sign,'front',closed,u.z);
-    // Four head treatments add variety without covering the open glazing.
-    const hoodDepth=windowStyle===1?.32:windowStyle===3?.2:.25,hoodWidth=windowStyle===2?.54:.46;
-    if(windowStyle===1){const arch=new THREE.Mesh(new THREE.TorusGeometry(.2,.035,5,12,Math.PI),mat(style.trim));arch.position.set(x,floorY+1.4,z+sign*.09);root.add(arch);}
-    else if(windowStyle===2){box(.11,.14,.09,x-.27,floorY+1.53,z+sign*.08,style.accent);box(.11,.14,.09,x+.27,floorY+1.53,z+sign*.08,style.accent);}
-    else if(windowStyle===3)box(.58,.045,.1,x,floorY+1.63,z+sign*.07,style.accent);
-    if(windowStyle!==3){box(hoodWidth,.055,hoodDepth,x,floorY+1.55,z+sign*hoodDepth*.5,roofColor);for(const bracketSide of [-1,1])box(.04,windowStyle===2?.11:.15,hoodDepth*.55,x+bracketSide*hoodWidth*.38,floorY+1.45,z+sign*hoodDepth*.55,metal);}
-    if(colonialForm==='barroco')for(const direction of [-1,1]){const hood=box(.22,.045,.08,x+direction*.13,floorY+1.62,z+sign*.1,style.trim);hood.rotation.z=-direction*.42;}
-    if(colonialForm==='pombalino')box(.58,.04,.11,x,floorY+1.63,z+sign*.07,style.accent);
-    if(colonialForm==='quinta')cylinder(.075,.035,x,floorY+1.61,z+sign*.09,style.accent);
+    // A shallow lintel keeps the historic window trim consistent and clear.
+    box(.46,.045,.12,x,floorY+1.52,z+sign*.08,style.trim);
    }else{
     const sign=side==='right'?1:-1,x=u.x+(sign>0?1:0)+sign*.055,z=u.y+.5;
     box(.14,.88,.05,x+sign*.025,centerY,z-.19,style.trim);box(.14,.88,.05,x+sign*.025,centerY,z+.19,style.trim);
     box(.14,.07,.42,x+sign*.02,floorY+1.46,z,style.trim);box(.14,.07,.42,x+sign*.02,floorY+.46,z,style.trim);
     for(const shutterSide of [-1,1])addShutter(x+sign*.04,centerY,z+shutterSide*.18,shutterSide,sign,'side',closed,u.z);
-    const hoodDepth=windowStyle===1?.32:windowStyle===3?.2:.25,hoodWidth=windowStyle===2?.54:.46;
-    if(windowStyle===1){const arch=new THREE.Mesh(new THREE.TorusGeometry(.2,.035,5,12,Math.PI),mat(style.trim));arch.position.set(x+sign*.09,floorY+1.4,z);arch.rotation.y=sign*Math.PI/2;root.add(arch);}
-    else if(windowStyle===2){box(.09,.14,.11,x+sign*.08,floorY+1.53,z-.27,style.accent);box(.09,.14,.11,x+sign*.08,floorY+1.53,z+.27,style.accent);}
-    else if(windowStyle===3)box(.1,.045,.58,x+sign*.07,floorY+1.63,z,style.accent);
-    if(windowStyle!==3){box(hoodDepth,.055,hoodWidth,x+sign*hoodDepth*.5,floorY+1.55,z,roofColor);for(const bracketSide of [-1,1])box(hoodDepth*.55,windowStyle===2?.11:.15,.04,x+sign*hoodDepth*.55,floorY+1.45,z+bracketSide*hoodWidth*.38,metal);}
-    if(colonialForm==='barroco')for(const direction of [-1,1]){const hood=box(.08,.045,.22,x+sign*.1,floorY+1.62,z+direction*.13,style.trim);hood.rotation.z=-direction*.42;}
-    if(colonialForm==='quinta')cylinder(.075,.035,x+sign*.09,floorY+1.61,z,style.accent);
+    box(.12,.045,.46,x+sign*.08,floorY+1.52,z,style.trim);
    }
-   if(u.z===0&&(u.x+u.y)%2===0){
+   if(b.type!=='jail'&&u.z===0&&(u.x+u.y)%2===0){
     if(side==='front'||side==='back'){
      const sign=side==='front'?1:-1,z=u.y+(sign>0?1:0)+sign*.16,x=u.x+.5;
      box(.42,.035,.04,x,.51,z,metal);box(.42,.035,.04,x,.75,z,metal);

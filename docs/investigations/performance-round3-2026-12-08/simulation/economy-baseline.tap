@@ -1,0 +1,97 @@
+✔ initial public premises belong to the treasury or the municipal operator (2323.523249ms)
+✔ an explicitly funded developed fixture supports owners, firms and private tenants (627.536686ms)
+✔ the mayor is a citizen with a separate bank account and is replaced after departure (494.947011ms)
+✔ public residential listings support rentals and can be removed from sale (412.841191ms)
+✔ skills and social ties both influence the hiring decision; business owners prefer their firms (418.470747ms)
+✔ professions and conversations increase the appropriate skills only through practice (425.775026ms)
+✖ farms preserve all twelve food and oil crops including sunflowers and cannot harvest without seeds, work and elapsed growth (452.486799ms)
+✔ food moves from a real harvest to shops in exchange for money, then disappears on consumption (418.337839ms)
+✔ bakeries transform wheat instead of creating bread or restocking from an external food supplier (391.15408ms)
+✔ missing food inputs create explicit upstream investment demand (362.875348ms)
+✖ a multi-day autonomous city conserves money and every harvested or baked good (24279.645866ms)
+✔ operating accounts include seeds, wages, tax and service revenue exactly once (439.266405ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 10
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31110.198388
+
+✖ failing tests:
+
+test at tests/economy.test.mjs:68:1
+✖ farms preserve all twelve food and oil crops including sunflowers and cannot harvest without seeds, work and elapsed growth (452.486799ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   'coco',
+  +   'banana',
+  +   'manga',
+  +   'goiaba',
+  +   'jaca',
+  +   'fruta_pao',
+  +   'mamao',
+  +   'abacate',
+  +   'tamarindo',
+  +   'cacau',
+  +   'graviola',
+  +   'limao',
+  +   'pimenta_jamaica',
+  +   'uva_praia',
+  +   'amendoa',
+  +   'amora',
+  +   'coquinho',
+  +   'buriti',
+  +   'pitanga',
+  +   'jabuticaba',
+  +   'maracuja',
+      'arroz',
+      'alface',
+      'tomate',
+      'girassol',
+      'maca',
+  -   'goiaba',
+      'trigo',
+      'milho',
+      'mandioca',
+      'cebola',
+      'feijao',
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-round3-baseline-AFbrM5/tests/economy.test.mjs:70:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Array],
+    expected: [Array],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/economy.test.mjs:119:1
+✖ a multi-day autonomous city conserves money and every harvested or baked good (24279.645866ms)
+  AssertionError [ERR_ASSERTION]: panfletos
+  
+  18 !== 36
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-round3-baseline-AFbrM5/tests/economy.test.mjs:127:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 18,
+    expected: 36,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

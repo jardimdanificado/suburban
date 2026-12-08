@@ -1,0 +1,63 @@
+{
+  "node": "v24.21.0",
+  "snapshot": "/tmp/suburban-developed-512/developed-state.json",
+  "counts": {
+    "citizens": 512,
+    "animals": 260,
+    "indoorRows": 96595,
+    "totalRows": 174080,
+    "stationaryAnimalSteps": 56927,
+    "totalAnimalSteps": 88372
+  },
+  "results": [
+    {
+      "label": "before",
+      "packets": 300,
+      "receiveMs": 1347.3155949999727,
+      "interpolateMs": 1183.735962000037,
+      "totalMs": 2531.05155700001,
+      "cpuIncludingHashesMs": 3227.225,
+      "p95Ms": 11.317918000000645,
+      "trajectoryHash": "fa69511404ced4d5789db46b5489e8b89c97227af328893d234294fd4defe0f9",
+      "activeCitizenMotion": 330,
+      "animalMotion": 241
+    },
+    {
+      "label": "after",
+      "packets": 300,
+      "receiveMs": 1243.2083149999671,
+      "interpolateMs": 1061.09370700004,
+      "totalMs": 2304.302022000007,
+      "cpuIncludingHashesMs": 2911.994,
+      "p95Ms": 11.069143000000622,
+      "trajectoryHash": "fa69511404ced4d5789db46b5489e8b89c97227af328893d234294fd4defe0f9",
+      "activeCitizenMotion": 330,
+      "animalMotion": 241
+    },
+    {
+      "label": "after",
+      "packets": 300,
+      "receiveMs": 1560.318768999994,
+      "interpolateMs": 1675.1024109999998,
+      "totalMs": 3235.421179999994,
+      "cpuIncludingHashesMs": 3809.427,
+      "p95Ms": 23.30330799999865,
+      "trajectoryHash": "fa69511404ced4d5789db46b5489e8b89c97227af328893d234294fd4defe0f9",
+      "activeCitizenMotion": 330,
+      "animalMotion": 241
+    },
+    {
+      "label": "before",
+      "packets": 300,
+      "receiveMs": 1695.9711869999664,
+      "interpolateMs": 1716.5947690000612,
+      "totalMs": 3412.5659560000277,
+      "cpuIncludingHashesMs": 4084.171,
+      "p95Ms": 18.292616999999154,
+      "trajectoryHash": "fa69511404ced4d5789db46b5489e8b89c97227af328893d234294fd4defe0f9",
+      "activeCitizenMotion": 330,
+      "animalMotion": 241
+    }
+  ],
+  "scope": "Real developed city restored once, real simulation records packets then replay only bridge receive+six interpolate samples. Geometry/tasks otherwise frozen at start like between graph packets. ABBA. Timing excludes source simulation, cloning, hashing, initial graph; CPU statistic includes hashes and is diagnostic only. Candidate is isolated in /tmp, product unchanged. No GPU/FPS."
+}

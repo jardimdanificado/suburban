@@ -1,0 +1,12 @@
+✔ demand preference totals follow profile replacement and the ordered active population (3405.719356ms)
+✔ legacy and imported mutable preferences are read again after in-place writes (732.133141ms)
+✔ frozen accessors and nested coercions retain live legacy values (500.207106ms)
+✔ warm preference totals survive checkpoint restoration and later profile deltas (832.259685ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5481.303573

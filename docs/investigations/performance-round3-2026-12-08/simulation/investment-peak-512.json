@@ -1,0 +1,210 @@
+{
+  "node": "v24.21.0",
+  "wallMs": 189.63204600000063,
+  "threadCpuMs": 188.133,
+  "minute": 5653,
+  "step": {
+    "minute": 5653,
+    "totalMs": 180.13244599999962,
+    "reconcileMs": 0.3969780000006722,
+    "servicesMs": 0.4974789999996574,
+    "civicMs": 2.901835000000574,
+    "setupMs": 0.006703999999444932,
+    "citizenMs": 23.522541000000274,
+    "interiorMs": 4.4605530000008,
+    "societyMs": 3.3411359999990964,
+    "moverSetupMs": 0.284324000000197,
+    "civicDetail": {
+      "votingMs": 0.007262999999511521,
+      "justiceParts": {
+        "planFacilitiesMs": 0.004680000000007567,
+        "protestsMs": 0.001886000000013155,
+        "policePatrolsMs": 0.013827999999193707,
+        "bodiesMs": 0.002375000000029104,
+        "corpseExposureMs": 0.0028640000000450527,
+        "reportsMs": 0.2695869999988645,
+        "investigationsMs": 0.03331400000024587,
+        "externalPoliceReviewsMs": 0.15190500000062457,
+        "courtCasesMs": 0.47506000000066706,
+        "policeAuditsMs": 0.1377969999994093,
+        "restitutionMs": 0.13905400000112422,
+        "vehicleRecognitionMs": 0.003770999999687774,
+        "propertyFencingMs": 0.0018849999996746192,
+        "skybridgeArtMs": 0.0625080000008893,
+        "streetGraffitiSupportsMs": 0.020602999999027816
+      },
+      "justiceMs": 1.50375300000087,
+      "researchMs": 0.009497999999439344,
+      "councilMs": 0.15888900000027206,
+      "campaignMaterialsMs": 0.21154899999964982,
+      "vehiclesMs": 0.22377099999903294,
+      "faunaMs": 0.550838000001022,
+      "extractionMs": 0.08820999999988999
+    },
+    "citizenDetail": {
+      "lifeMinuteMs": 1.5235330000105023,
+      "urgentNeedMs": 0.7409449999922799,
+      "taskExecutionMs": 5.511871999995492,
+      "taskSuppliesRouteMs": 0.06781600000067556,
+      "taskChoiceMs": 5.085981999998694,
+      "taskToiletSearchMs": 3.006246999997529,
+      "taskHygieneSearchMs": 0.6407949999975244,
+      "vacancyDiscoveryMs": 0.28949200000351993,
+      "taskMarketCheckMs": 0.0906539999996312,
+      "blockedPositionRecoveryMs": 0.09652100000130304
+    },
+    "societyDetail": {
+      "conversationResolutionMs": 0.16224200000033306,
+      "conversationParts": {
+        "minute": 5653,
+        "completedCount": 0,
+        "practiceMs": 0,
+        "greetMs": 0,
+        "interactMs": 0,
+        "campaignMs": 0,
+        "updateBondMs": 0,
+        "prejudiceScanMs": 0,
+        "prejudiceActMs": 0,
+        "prejudiceActCount": 0,
+        "compatibilityMs": 0,
+        "otherGreetMs": 0
+      },
+      "minute": 5653,
+      "contactSearchMs": 0,
+      "birthResolutionMs": 0.004678999999669031
+    },
+    "societyParts": {
+      "recruitmentMs": 1.039238999999725,
+      "gigsMs": 1.3141340000001946,
+      "crowdDispersionMs": 0.6030790000004345,
+      "socialUpdateMs": 0.3229460000002291
+    },
+    "economyHourly": {
+      "phase": 13,
+      "ms": 144.68499599999996,
+      "businessInvestmentMs": 144.59322399999837,
+      "businessSearch": {
+        "siteSearch": {
+          "calls": 4,
+          "inspections": 2,
+          "pathSearches": 2,
+          "orientationHits": 2
+        },
+        "demandMs": 32.851448999999775,
+        "officeSearchMs": 30.657805000000735,
+        "developmentBanksMs": 0.24318700000003446,
+        "extractionInvestmentMs": 0.27133299999877636,
+        "initialServicesMs": 0.01683200000115903,
+        "civicInvestmentMs": 0.06572099999903003,
+        "oilInvestmentMs": 3.5440250000010565,
+        "productionDetail": {
+          "productionPlanMs": 0.6342279999989842,
+          "needsAndProjectsMs": 1.9811179999996966,
+          "pendingProjectsMs": 0.050355000001218286,
+          "chainPriorityMs": 1.4963499999994383,
+          "founderPoolMs": 1.7407930000008491,
+          "siteAndFoundersMs": 19.20125199999893
+        },
+        "productionPlanCacheHits": 1,
+        "productionInvestmentMs": 26.239156999999977,
+        "bootstrapMs": 0.0134089999992284,
+        "essentialServicesMs": 0.03946100000030128,
+        "refreshDemandMs": 18.741415999998935,
+        "privateFoundingMs": 30.716541000001598,
+        "municipalFoundingMs": 1.1206029999993916
+      }
+    },
+    "pathSearches": 38,
+    "pathSearchTotalMs": 0.6481230000008509,
+    "pathSearchWork": {
+      "groundCalls": 2,
+      "groundCacheHits": 0,
+      "aStarCalls": 2,
+      "sharedCalls": 0,
+      "destinationFields": 0,
+      "sourceFields": 0,
+      "fieldResets": 0,
+      "bridgeChecks": 0
+    },
+    "pathSearchMaxMs": 0.09784700000091107,
+    "pathSearchPeak": {
+      "start": {
+        "x": 37.137761499396376,
+        "y": 46.637301625544254
+      },
+      "goal": {
+        "x": 62.5,
+        "y": 75.5
+      }
+    }
+  },
+  "investment": {
+    "siteSearch": {
+      "calls": 4,
+      "inspections": 2,
+      "pathSearches": 2,
+      "orientationHits": 2
+    },
+    "demandMs": 32.851448999999775,
+    "officeSearchMs": 30.657805000000735,
+    "developmentBanksMs": 0.24318700000003446,
+    "extractionInvestmentMs": 0.27133299999877636,
+    "initialServicesMs": 0.01683200000115903,
+    "civicInvestmentMs": 0.06572099999903003,
+    "oilInvestmentMs": 3.5440250000010565,
+    "productionDetail": {
+      "productionPlanMs": 0.6342279999989842,
+      "needsAndProjectsMs": 1.9811179999996966,
+      "pendingProjectsMs": 0.050355000001218286,
+      "chainPriorityMs": 1.4963499999994383,
+      "founderPoolMs": 1.7407930000008491,
+      "siteAndFoundersMs": 19.20125199999893
+    },
+    "productionPlanCacheHits": 1,
+    "productionInvestmentMs": 26.239156999999977,
+    "bootstrapMs": 0.0134089999992284,
+    "essentialServicesMs": 0.03946100000030128,
+    "refreshDemandMs": 18.741415999998935,
+    "privateFoundingMs": 30.716541000001598,
+    "municipalFoundingMs": 1.1206029999993916
+  },
+  "times": {
+    "demand": {
+      "calls": 2,
+      "totalMs": 51.15677599999981,
+      "maxMs": 32.435473999999886
+    },
+    "officeInvest": {
+      "calls": 2,
+      "totalMs": 22.652108000000226,
+      "maxMs": 17.232984000000215
+    },
+    "lendForBusiness": {
+      "calls": 59,
+      "totalMs": 10.81645699999899,
+      "maxMs": 1.5472640000007232
+    },
+    "developmentBanks": {
+      "calls": 2,
+      "totalMs": 0.23997399999825575,
+      "maxMs": 0.2153199999993376
+    },
+    "serviceInvest": {
+      "calls": 3,
+      "totalMs": 0.28865400000177033,
+      "maxMs": 0.258481999999276
+    },
+    "foundBusiness": {
+      "calls": 27,
+      "totalMs": 12.73562199999651,
+      "maxMs": 9.336171999999351
+    }
+  },
+  "cardinalities": {
+    "people": 512,
+    "businesses": 21,
+    "projects": 38,
+    "loans": 753,
+    "deposits": 472
+  }
+}

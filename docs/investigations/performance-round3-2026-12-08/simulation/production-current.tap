@@ -1,0 +1,84 @@
+✖ an occupied agricultural construction slot permits emergency outdoor food growing (2920.457515ms)
+✔ full pipelines recover an unfunded factory before checking the limit on new buildings (926.852704ms)
+✔ hemp manufacturing identifies the dual crop farm as a missing upstream stage (826.770649ms)
+✔ a hemp ban switches fiber demand to ordinary fiber crops even with an existing hemp mill (505.383462ms)
+✔ a legal hemp crop can operate while cannabis remains prohibited (645.456629ms)
+✖ remote farm vacancies reach applicants without skipping the physical interview (532.057729ms)
+✖ farm hiring follows crop output demand instead of filling every physical field position (514.778999ms)
+✔ a funded unstaffed processor can compete with established farm wages within a shift (467.372349ms)
+✔ a contractor that loses most of its crew reacts while keeping its original wage ceiling (475.03247ms)
+✔ harvested crops prioritize their missing processing suppliers ahead of unrelated new industries (540.002663ms)
+✔ workers finish walking to their work cell before deciding that a stocked mill has no inputs (561.839165ms)
+✔ healthy employees do not leave their shift just to top up pocket supplies (378.645228ms)
+✔ production finances a shared agricultural tower even with fertile land available (383.876339ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 10
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9698.911311
+
+✖ failing tests:
+
+test at tests/production_flow.test.mjs:14:1
+✖ an occupied agricultural construction slot permits emergency outdoor food growing (2920.457515ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(investProductionPlan(city.economy))
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/production_flow.test.mjs:19:2)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/production_flow.test.mjs:48:1
+✖ remote farm vacancies reach applicants without skipping the physical interview (532.057729ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 584
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/production_flow.test.mjs:52:121)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 584,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/production_flow.test.mjs:55:1
+✖ farm hiring follows crop output demand instead of filling every physical field position (514.778999ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  7 !== 1
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/production_flow.test.mjs:58:35)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 7,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

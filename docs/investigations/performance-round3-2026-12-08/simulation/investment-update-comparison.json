@@ -1,0 +1,51 @@
+{
+  "node": "v24.21.0",
+  "order": "ABBA",
+  "scope": "One natural update at minute5653 per independently restored city, after132 regular updates. No profiler. Wall-clock budgets remain enabled. Whole checkpoint fingerprint excludes only elapsed diagnostic records.",
+  "results": [
+    {
+      "variant": "before",
+      "sourceRoot": "/tmp/suburban-round3-baseline-AFbrM5",
+      "minute": 5653,
+      "wallMs": 147.66211999999996,
+      "threadCpuMs": 146.912,
+      "stateHash": "e99fa1c39e3b74dff67552c090f6071fba17799fa0930f95e688106f62119a7a",
+      "businesses": 21,
+      "projects": 38,
+      "loans": 757
+    },
+    {
+      "variant": "after",
+      "sourceRoot": "/home/jardel/repos/suburban",
+      "minute": 5653,
+      "wallMs": 140.8986220000006,
+      "threadCpuMs": 139.376,
+      "stateHash": "a543c30c057442a8634f84d5fc005bfbb508743df802c20278fe7e178cadeba4",
+      "businesses": 21,
+      "projects": 38,
+      "loans": 755
+    },
+    {
+      "variant": "after",
+      "sourceRoot": "/home/jardel/repos/suburban",
+      "minute": 5653,
+      "wallMs": 127.04106500000125,
+      "threadCpuMs": 126.993,
+      "stateHash": "71deff8f3923a56ac9e509962a94b3ff78bb7653528f0551b7365d6f7f351ac3",
+      "businesses": 21,
+      "projects": 38,
+      "loans": 762
+    },
+    {
+      "variant": "before",
+      "sourceRoot": "/tmp/suburban-round3-baseline-AFbrM5",
+      "minute": 5653,
+      "wallMs": 137.65728799999852,
+      "threadCpuMs": 136.836,
+      "stateHash": "cbe4c7cabce1c116f0b03f56d16c6a20fabd3127dcb4d52712aff6eb3453bece",
+      "businesses": 21,
+      "projects": 38,
+      "loans": 765
+    }
+  ]
+}
