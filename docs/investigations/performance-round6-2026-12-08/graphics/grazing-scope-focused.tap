@@ -1,0 +1,42 @@
+✔ grass stays outside entire farms, active works and road works (4.403701ms)
+✔ finished or cancelled works release coverage; destroyed farms no longer exclude land (0.926934ms)
+✔ site masks use project dimensions and exact repair and lamp cells (0.91932ms)
+✔ finished buildings and paved open-air lots clear grass while parks retain their lawn (2.731492ms)
+✔ building coverage signature changes for construction, demolition and footprint resizing (0.446774ms)
+✔ quarries, iron mines and parks retain grass while farms and buildings exclude it (0.675155ms)
+✔ construction mask cache preserves exact coverage and follows in-place project and plot edits (0.967442ms)
+✔ local grazing candidates preserve the full-circle geometry at close and overview densities (59.588784ms)
+✔ non-finite grazing circles retain the original numeric comparison behavior (1.065568ms)
+✔ incremental generation sees circle changes between triangle steps (0.632552ms)
+✔ root callbacks retain their per-candidate circle mutations (0.258552ms)
+✔ progressive roots preserve exact geometry, share requests and reuse completed data (2.115772ms)
+✔ disposed chunks skip pending work and never receive completed roots (0.246051ms)
+✔ frame budgets yield and only local terrain keys invalidate completed roots (0.553632ms)
+✔ clearing a world drops pending callbacks and completed cache entries (0.658394ms)
+✔ visible grass preempts an already running background field without losing its progress (7.222216ms)
+✔ installation yields across budgets without losing a live field (0.319524ms)
+✔ worker replies install the exact transferred roots and clearing rejects stale replies (1.313575ms)
+✔ worker failure resumes the existing incremental generator (0.822521ms)
+✔ real worker preserves roots, prepared colors and meadow details through transfer (51.260352ms)
+✔ synchronous grass builds without worker data: {"terrainOptimizationsEnabled":false}, details=true (0.306533ms)
+✔ synchronous grass builds without worker data: {"terrainOptimizationsEnabled":false}, details=false (0.104692ms)
+✔ synchronous grass builds without worker data: {"_terrainSynchronousBuild":true}, details=true (0.076197ms)
+✔ synchronous grass builds without worker data: {"_terrainSynchronousBuild":true}, details=false (0.06586ms)
+✔ every grass tile has 100 unique roots, independent of chunk boundaries (0.818819ms)
+✔ roots follow the exact sloped surface and never grow on vertical walls (0.380286ms)
+✔ grass shader moves leaf tips, retains roots, and has no shells or random cutouts (0.433854ms)
+✔ grass inherits the tile texture and tint, with darker shading (0.215321ms)
+✔ grass wind holds seeded canopy poses using simulation ticks, without continuous-time sway (0.169225ms)
+✔ each angular blade has only one triangle, two fixed roots and a sharp offset tip (0.170343ms)
+✔ batched blades preserve triangle order, per-blade attributes and world bounds (0.786203ms)
+✔ large and empty fields keep their compact instance buffers (0.194159ms)
+✔ early root selection preserves the exact retained roots, shapes and shading (0.91506ms)
+✔ faster root occupancy preserves original binary geometry, shades and exclusions (0.545809ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 180.033552

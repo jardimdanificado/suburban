@@ -1,0 +1,75 @@
+{
+  "node": "v24.21.0",
+  "baseline": "8d18e67",
+  "fixture": {
+    "minute": 5520,
+    "people": 512,
+    "circles": 66,
+    "surfaces": 105,
+    "close": 42
+  },
+  "fingerprints": {
+    "before": {
+      "hash": "a09de35157ad0fd21aca73efadb836d531c8a6893b7ef289557387c4564b07e2",
+      "roots": 2209120
+    },
+    "after": {
+      "hash": "a09de35157ad0fd21aca73efadb836d531c8a6893b7ef289557387c4564b07e2",
+      "roots": 2209120
+    }
+  },
+  "rows": [
+    {
+      "mode": "before",
+      "wallMs": 599.1106659999996,
+      "cpuMs": 597.507
+    },
+    {
+      "mode": "after",
+      "wallMs": 415.4706500000002,
+      "cpuMs": 415.327
+    },
+    {
+      "mode": "after",
+      "wallMs": 420.02283500000067,
+      "cpuMs": 416.76
+    },
+    {
+      "mode": "before",
+      "wallMs": 584.4316360000003,
+      "cpuMs": 583.144
+    },
+    {
+      "mode": "before",
+      "wallMs": 586.7492489999995,
+      "cpuMs": 586.159
+    },
+    {
+      "mode": "after",
+      "wallMs": 414.10623100000066,
+      "cpuMs": 412.191
+    },
+    {
+      "mode": "after",
+      "wallMs": 407.2561990000004,
+      "cpuMs": 406.663
+    },
+    {
+      "mode": "before",
+      "wallMs": 595.7939040000001,
+      "cpuMs": 594.072
+    }
+  ],
+  "medians": {
+    "before": {
+      "wallMs": 591.2715764999998,
+      "cpuMs": 590.1155
+    },
+    "after": {
+      "wallMs": 414.78844050000043,
+      "cpuMs": 413.759
+    }
+  },
+  "cpuReductionPercent": 29.885081818728697,
+  "scope": "Actual captured terrain surfaces, overview and close root profiles. Includes candidate circle filtering and complete generation. No capture, hashing, rendering, tinting, simulation or transfer in timing; no FPS claim."
+}

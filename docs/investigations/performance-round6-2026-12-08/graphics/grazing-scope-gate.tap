@@ -1,0 +1,110 @@
+✔ animal catalog defines at least 20 wild and livestock species (1.679194ms)
+✔ all 24 species have grounded low-poly OBJ frames for every clip (771.907405ms)
+✔ CityFauna spawns wild animals in habitats and cows/oxen graze wild grass (25.697608ms)
+✔ shy animals flee nearby citizens and provoked predators react (0.873784ms)
+✔ CityAnimalModels loads OBJ frames and batches visible animals (999.901239ms)
+✖ ranches spawn livestock, feed restores hunger, and hunting harvests products (7.262725ms)
+✔ CitySimulationBridge smoothly interpolates animal motion between worker packets (130.475302ms)
+✔ animals die from starvation, decay, and omnivores forage (0.386152ms)
+✖ pastures preserve grass and grazed cells clear temporarily then regrow (0.925676ms)
+✔ all 24 species generate diffuse textures and tangent-space normal maps (760.41223ms)
+✔ wild animals can be tamed, traded, ridden as mounts, or kept as companions (0.946699ms)
+✖ circular grazing clears only a circle, arboreal animals climb trees, and 20+ birds nest on trees/balconies/fences/roofs (3.422781ms)
+✔ combat blood splatters street/walls/plants, soilCitizen tracks dirt types, and cleaner removes stains (1.743377ms)
+✔ washing pollutes water and open sea recovers faster than landlocked lakes (0.820915ms)
+✔ terrestrial species have distinct silhouettes and species-specific gaits (5.876375ms)
+✔ fish live in water, join the food chain, and sustainable reproduction prevents extinction (7.060185ms)
+✔ grass stays outside entire farms, active works and road works (1.711321ms)
+✔ finished or cancelled works release coverage; destroyed farms no longer exclude land (1.071225ms)
+✔ site masks use project dimensions and exact repair and lamp cells (0.918133ms)
+✔ finished buildings and paved open-air lots clear grass while parks retain their lawn (1.293181ms)
+✔ building coverage signature changes for construction, demolition and footprint resizing (0.341454ms)
+✔ quarries, iron mines and parks retain grass while farms and buildings exclude it (0.618234ms)
+✔ construction mask cache preserves exact coverage and follows in-place project and plot edits (0.843124ms)
+✔ local grazing candidates preserve the full-circle geometry at close and overview densities (50.2934ms)
+✔ non-finite grazing circles retain the original numeric comparison behavior (0.75247ms)
+✔ incremental generation sees circle changes between triangle steps (0.564038ms)
+✔ progressive roots preserve exact geometry, share requests and reuse completed data (1.569543ms)
+✔ disposed chunks skip pending work and never receive completed roots (0.204355ms)
+✔ frame budgets yield and only local terrain keys invalidate completed roots (0.465283ms)
+✔ clearing a world drops pending callbacks and completed cache entries (0.506419ms)
+✔ visible grass preempts an already running background field without losing its progress (5.497137ms)
+✔ installation yields across budgets without losing a live field (0.42247ms)
+✔ worker replies install the exact transferred roots and clearing rejects stale replies (1.418966ms)
+✔ worker failure resumes the existing incremental generator (0.662863ms)
+✔ real worker preserves roots, prepared colors and meadow details through transfer (55.231666ms)
+✔ synchronous grass builds without worker data: {"terrainOptimizationsEnabled":false}, details=true (0.257156ms)
+✔ synchronous grass builds without worker data: {"terrainOptimizationsEnabled":false}, details=false (0.076895ms)
+✔ synchronous grass builds without worker data: {"_terrainSynchronousBuild":true}, details=true (0.0572ms)
+✔ synchronous grass builds without worker data: {"_terrainSynchronousBuild":true}, details=false (0.051124ms)
+✔ every grass tile has 100 unique roots, independent of chunk boundaries (0.806317ms)
+✔ roots follow the exact sloped surface and never grow on vertical walls (0.35207ms)
+✔ grass shader moves leaf tips, retains roots, and has no shells or random cutouts (0.447473ms)
+✔ grass inherits the tile texture and tint, with darker shading (0.202261ms)
+✔ grass wind holds seeded canopy poses using simulation ticks, without continuous-time sway (0.153511ms)
+✔ each angular blade has only one triangle, two fixed roots and a sharp offset tip (0.154349ms)
+✔ batched blades preserve triangle order, per-blade attributes and world bounds (0.710286ms)
+✔ large and empty fields keep their compact instance buffers (0.119639ms)
+✔ early root selection preserves the exact retained roots, shapes and shading (0.658254ms)
+✔ faster root occupancy preserves original binary geometry, shades and exclusions (0.72174ms)
+ℹ tests 49
+ℹ suites 0
+ℹ pass 46
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3296.482685
+
+✖ failing tests:
+
+test at tests/fauna.test.mjs:173:1
+✖ ranches spawn livestock, feed restores hunger, and hunting harvests products (7.262725ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(INDUSTRIES.feed_mill && INDUSTRIES.cattle_ranch && INDUSTRIES.hunting_lodge && INDUSTRIES.tannery)
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/fauna.test.mjs:175:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/fauna.test.mjs:247:1
+✖ pastures preserve grass and grazed cells clear temporarily then regrow (0.925676ms)
+  AssertionError [ERR_ASSERTION]: pastures must keep grass
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/fauna.test.mjs:252:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/fauna.test.mjs:324:1
+✖ circular grazing clears only a circle, arboreal animals climb trees, and 20+ birds nest on trees/balconies/fences/roofs (3.422781ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(fence && Math.abs(fence.z - 0.8) < 0.01)
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/fauna.test.mjs:389:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

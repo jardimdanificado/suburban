@@ -33,6 +33,14 @@ export function* grassRootSteps(positions, colors, excludedCells = new Set(), {b
     const maxX = Math.ceil(Math.max(ax, bx, cx) * axis);
     const minZ = Math.floor(Math.min(az, bz, cz) * axis);
     const maxZ = Math.ceil(Math.max(az, bz, cz) * axis);
+    // Only circles touching this triangle's candidate lattice can graze a root.
+    // The lattice bounds include the barycentric edge tolerance and jitter.
+    // Custom root callbacks may change the circles before each candidate.
+    const localCircles=!acceptRoot&&excludedCircles?.length?excludedCircles.filter(p=>{
+      if(!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isFinite(p.r2))return true;
+      const dx=Math.max(minX/axis-p.x,0,p.x-maxX/axis),dz=Math.max(minZ/axis-p.z,0,p.z-maxZ/axis);
+      return dx*dx+dz*dz<=p.r2;
+    }):excludedCircles;
     for (let z = minZ; z < maxZ; z++) for (let x = minX; x < maxX; x++) {
       const px = (x + .15 + hash(x, z, 17) * .7) / axis;
       const pz = (z + .15 + hash(x, z, 31) * .7) / axis;
@@ -44,7 +52,7 @@ export function* grassRootSteps(positions, colors, excludedCells = new Set(), {b
       let row=occupied.get(z);
       if(row?.has(x))continue;
       if(excludedCells.size&&excludedCells.has(`${Math.floor(px)},${Math.floor(pz)}`))continue;
-      if(excludedCircles?.length){let grazed=false;for(let c=0;c<excludedCircles.length;c++){const p=excludedCircles[c],dx=px-p.x,dz=pz-p.z;if(dx*dx+dz*dz<=p.r2){grazed=true;break;}}if(grazed)continue;}
+      if(localCircles?.length){let grazed=false;for(let c=0;c<localCircles.length;c++){const p=localCircles[c],dx=px-p.x,dz=pz-p.z;if(dx*dx+dz*dz<=p.r2){grazed=true;break;}}if(grazed)continue;}
       if(!row){row=new Set();occupied.set(z,row);}
       row.add(x);
       const seed = hash(x, z, 71);

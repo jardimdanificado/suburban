@@ -1,0 +1,77 @@
+✔ animal catalog defines at least 20 wild and livestock species (1.646508ms)
+✔ all 24 species have grounded low-poly OBJ frames for every clip (764.171017ms)
+✔ CityFauna spawns wild animals in habitats and cows/oxen graze wild grass (17.75854ms)
+✔ shy animals flee nearby citizens and provoked predators react (0.778172ms)
+✔ CityAnimalModels loads OBJ frames and batches visible animals (1013.878504ms)
+✖ ranches spawn livestock, feed restores hunger, and hunting harvests products (4.726508ms)
+✔ CitySimulationBridge smoothly interpolates animal motion between worker packets (137.01056ms)
+✔ animals die from starvation, decay, and omnivores forage (0.341943ms)
+✖ pastures preserve grass and grazed cells clear temporarily then regrow (1.124584ms)
+✔ all 24 species generate diffuse textures and tangent-space normal maps (721.299092ms)
+✔ wild animals can be tamed, traded, ridden as mounts, or kept as companions (1.017447ms)
+✖ circular grazing clears only a circle, arboreal animals climb trees, and 20+ birds nest on trees/balconies/fences/roofs (8.176178ms)
+✔ combat blood splatters street/walls/plants, soilCitizen tracks dirt types, and cleaner removes stains (1.748546ms)
+✔ washing pollutes water and open sea recovers faster than landlocked lakes (0.849829ms)
+✔ terrestrial species have distinct silhouettes and species-specific gaits (6.53393ms)
+✔ fish live in water, join the food chain, and sustainable reproduction prevents extinction (7.185829ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 13
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3144.912175
+
+✖ failing tests:
+
+test at ../../../../tmp/suburban-round7-grass/fauna-baseline.test.mjs:173:1
+✖ ranches spawn livestock, feed restores hunger, and hunting harvests products (4.726508ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(INDUSTRIES.feed_mill && INDUSTRIES.cattle_ranch && INDUSTRIES.hunting_lodge && INDUSTRIES.tannery)
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-round7-grass/fauna-baseline.test.mjs:175:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at ../../../../tmp/suburban-round7-grass/fauna-baseline.test.mjs:247:1
+✖ pastures preserve grass and grazed cells clear temporarily then regrow (1.124584ms)
+  AssertionError [ERR_ASSERTION]: pastures must keep grass
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-round7-grass/fauna-baseline.test.mjs:252:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../tmp/suburban-round7-grass/fauna-baseline.test.mjs:324:1
+✖ circular grazing clears only a circle, arboreal animals climb trees, and 20+ birds nest on trees/balconies/fences/roofs (8.176178ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(fence && Math.abs(fence.z - 0.8) < 0.01)
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-round7-grass/fauna-baseline.test.mjs:389:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,695 @@
+{
+  "node": "v24.21.0",
+  "fixture": {
+    "minute": 5520,
+    "people": 512,
+    "circles": 66,
+    "surfaces": 105,
+    "close": 42
+  },
+  "fingerprints": {
+    "before": {
+      "hash": "a09de35157ad0fd21aca73efadb836d531c8a6893b7ef289557387c4564b07e2",
+      "roots": 2209120
+    },
+    "after": {
+      "hash": "a09de35157ad0fd21aca73efadb836d531c8a6893b7ef289557387c4564b07e2",
+      "roots": 2209120
+    }
+  },
+  "circleCounts": [
+    {
+      "key": "0,0",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "0,0",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "1,0",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "2,0",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "2,0",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "3,0",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "4,0",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "5,0",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "6,0",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "6,0",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 3
+    },
+    {
+      "key": "7,0",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "7,0",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "0,1",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "0,1",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "1,1",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "2,1",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 1
+    },
+    {
+      "key": "2,1",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,1",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "4,1",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "5,1",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "6,1",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "6,1",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "7,1",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "7,1",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "0,2",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "0,2",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "1,2",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "1,2",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "2,2",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "2,2",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,2",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,2",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "4,2",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "5,2",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "6,2",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "6,2",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 2
+    },
+    {
+      "key": "7,2",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "7,2",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "0,3",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "0,3",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "1,3",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "1,3",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "2,3",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "2,3",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,3",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,3",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "4,3",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "4,3",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "5,3",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "5,3",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "6,3",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "6,3",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 2
+    },
+    {
+      "key": "7,3",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "7,3",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "0,4",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "0,4",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "1,4",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "1,4",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 3
+    },
+    {
+      "key": "2,4",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "2,4",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,4",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,4",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "4,4",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "4,4",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "5,4",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "5,4",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "6,4",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 4
+    },
+    {
+      "key": "6,4",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 1
+    },
+    {
+      "key": "7,4",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "0,5",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "0,5",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 3
+    },
+    {
+      "key": "1,5",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "1,5",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "2,5",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "2,5",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,5",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "3,5",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "4,5",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "4,5",
+      "materialKey": "grassSoil9_2",
+      "axis": 24,
+      "circles": 0
+    },
+    {
+      "key": "6,5",
+      "materialKey": "grassSoil0_2",
+      "axis": 24,
+      "circles": 1
+    },
+    {
+      "key": "7,5",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "0,6",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "0,6",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "1,6",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "1,6",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "2,6",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 5
+    },
+    {
+      "key": "2,6",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "3,6",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 3
+    },
+    {
+      "key": "3,6",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "4,6",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "4,6",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "5,6",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "5,6",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "6,6",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 1
+    },
+    {
+      "key": "0,7",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "0,7",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "1,7",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 3
+    },
+    {
+      "key": "2,7",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 2
+    },
+    {
+      "key": "2,7",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "3,7",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "3,7",
+      "materialKey": "9",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "4,7",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "5,7",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 0
+    },
+    {
+      "key": "6,7",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 8
+    },
+    {
+      "key": "7,7",
+      "materialKey": "0",
+      "axis": 4,
+      "circles": 8
+    }
+  ],
+  "rows": [
+    {
+      "mode": "before",
+      "wallMs": 597.0406399999999,
+      "cpuMs": 594.461
+    },
+    {
+      "mode": "after",
+      "wallMs": 425.3591959999999,
+      "cpuMs": 423.918
+    },
+    {
+      "mode": "after",
+      "wallMs": 389.8420460000002,
+      "cpuMs": 388.043
+    },
+    {
+      "mode": "before",
+      "wallMs": 584.9350519999998,
+      "cpuMs": 584.344
+    },
+    {
+      "mode": "before",
+      "wallMs": 621.7944129999996,
+      "cpuMs": 618.973
+    },
+    {
+      "mode": "after",
+      "wallMs": 394.53530999999975,
+      "cpuMs": 393.024
+    },
+    {
+      "mode": "after",
+      "wallMs": 392.0091510000002,
+      "cpuMs": 390.516
+    },
+    {
+      "mode": "before",
+      "wallMs": 590.1619730000002,
+      "cpuMs": 587.251
+    }
+  ],
+  "scope": "CPU grass root generation from actual captured terrain surfaces, cached close/overview profiles; no rendering, simulation, encoding, hashing or capture in timing. Circle filtering is precomputed here; final implementation must include its cost."
+}
