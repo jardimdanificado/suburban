@@ -1,3 +1,4 @@
+import {updateEnvironmentalDirt} from './city_environment_dirt.js';
 import {CityResourceCatalog} from './city_resource_catalog.js';
 import {CityResourceExtraction} from './city_resource_extraction.js';
 import {mayorDecisionBlocked} from './city_mayor_decisions.js';
@@ -74,7 +75,7 @@ import { CityLife } from './city_life.js?v=shared-crossings-1';
 import { CityWorkMeals } from './city_work_meals.js?v=wardrobe-expansion-1';
 import { CityDevelopment, DEVELOPMENT_RULES } from './city_development.js?v=econ-fix-7';
 import { CityLogistics } from './city_logistics.js?v=ff2-speed-1';
-import { CityGigs } from './city_gigs.js?v=artwork-solid-wall-support-1';
+import { CityGigs } from './city_gigs.js?v=upper-wall-advertising-1';
 import { inventoryFree } from './city_inventory.js';
 import { CityEconomy, PUBLIC_TYPES, JOB_SKILL, ECONOMY_RULES } from './city_economy.js?v=econ-fix-7';
 import {CityEducation,SCHOOL_SPEC} from './city_education.js';
@@ -1944,12 +1945,13 @@ export class CitySimulation {
     }
     const movementSetupMs=performance.now()-profileMark;profileMark=performance.now();
     for(const c of this.citizens){
-      if(!c.climbing||!c.graffitiMission||c.entity.destroyed||c.dead||c.custody){if(c.climbing)c.climbing=null;continue;}
+      const installation=c.climbing?.owner==='installation'&&(c.informalJobId!=null||c.campaign?.type==='paid');
+      if(!c.climbing||!c.graffitiMission&&!installation||c.entity.destroyed||c.dead||c.custody){if(c.climbing){c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;}continue;}
       c.path=[];c.entity.x=c.climbing.x;c.entity.y=c.climbing.y;
       if(c.climbing.phase==='up'){c.climbing.z=Math.min(c.climbing.targetZ,c.climbing.z+dt*.42);c.climbing.dtMoved=true;}
       else if(c.climbing.phase==='down'){
         c.climbing.z=Math.max(0,c.climbing.z-dt*.55);c.climbing.dtMoved=true;
-        if(c.climbing.z<=0){const doneMsg=c.graffitiMission?.paintedAction;c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;c.graffitiMission=null;c.task=null;c.path=[];if(doneMsg)c.action=doneMsg;}
+        if(c.climbing.z<=0&&!installation){const doneMsg=c.graffitiMission?.paintedAction;c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;c.graffitiMission=null;c.task=null;c.path=[];if(doneMsg)c.action=doneMsg;}
       }
     }
     for (const c of movers) {
@@ -2019,6 +2021,7 @@ export class CitySimulation {
     const movementMs=performance.now()-profileMark;profileMark=performance.now();
     this.vehicles.update(dt);
     this.fauna?.update(dt);
+    updateEnvironmentalDirt(this,dt);
     this.lastUpdateProfile={minute:this.minute,totalMs:performance.now()-profileStart,minuteStepsMs,mobilityMs,movementSetupMs,movementMs,vehicleMs:performance.now()-profileMark,step:this.lastStepProfile};
   }
   goodsStock(good) {

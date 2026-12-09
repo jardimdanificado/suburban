@@ -1,3 +1,4 @@
+import {soilDirt,washDirt} from './city_dirt.js';
 import {activityRoomReady} from './city_interiors.js?v=citizen-access-1';
 import { inventoryFree } from './city_inventory.js';
 import { HOUSING_TYPES } from './city_housing.js?v=housing-reconcile-1';
@@ -574,50 +575,10 @@ export class CitySanitation {
     this.addStain({ kind: 'blood', scope: 'street', x, y, color: 0x8c1118, radius: 0.35 + Math.min(0.4, amount * 0.12), amount });
   }
   soilCitizen(c, kind = 'terra', amount = 4, color = null, zone = null) {
-    if (!c || c.dead || c.entity?.destroyed) return;
-    c.dirtSources ??= { sangue: 0, tinta: 0, barro: 0, bosta: 0, terra: 0 };
-    c.dirtSources[kind] = Math.min(100, (c.dirtSources[kind] || 0) + amount);
-    if (kind === 'tinta' && color != null) c.dirtTintColor = color;
-    c.dirtZones ??= { feet: 0, legs: 0, arms: 0, head: 0, seat: 0, back: 0, side: 0, torso: 0 };
-    const z = zone === 'cabeça' ? 'head' : (zone === 'braço' || zone === 'mão') ? 'arms' : zone === 'perna' ? 'legs' : zone === 'costas' ? 'back' : zone;
-    if (z === 'feet') {
-      const prev = c.dirtZones.feet || 0;
-      const next = prev + amount * 1.4;
-      c.dirtZones.feet = Math.min(100, next);
-      if (next > 35) {
-        const legNext = (c.dirtZones.legs || 0) + (next - Math.max(35, prev)) * 0.85;
-        c.dirtZones.legs = Math.min(100, legNext);
-        if (legNext > 55) c.dirtZones.torso = Math.min(100, (c.dirtZones.torso || 0) + (legNext - 55) * 0.5);
-      }
-    } else if (z && z in c.dirtZones) {
-      c.dirtZones[z] = Math.min(100, (c.dirtZones[z] || 0) + amount * 1.3);
-    } else {
-      c.dirtZones.torso = Math.min(100, (c.dirtZones.torso || 0) + amount * 0.7);
-      c.dirtZones.legs = Math.min(100, (c.dirtZones.legs || 0) + amount * 0.7);
-    }
-    const heavy = kind === 'sangue' || kind === 'bosta' || kind === 'tinta';
-    if (c.needs && Number.isFinite(c.needs.hygiene)) {
-      c.needs.hygiene = Math.max(0, c.needs.hygiene - amount * (heavy ? 0.25 : 0.08));
-    }
-    const g = c.wardrobe?.[c.wearingIndex];
-    if (g) g.dirt = Math.min(100, (g.dirt || 0) + amount * (heavy ? 0.35 : 0.15));
+    return soilDirt(c,kind,amount,color,zone);
   }
   washCitizenDirt(c, fraction = 1) {
-    if (!c) return;
-    const keep = Math.max(0, 1 - fraction);
-    if (c.dirtSources) {
-      for (const key of Object.keys(c.dirtSources)) {
-        c.dirtSources[key] = Number((c.dirtSources[key] * keep).toFixed(2));
-      }
-      if ((c.dirtSources.tinta || 0) <= 1) delete c.dirtTintColor;
-    }
-    if (c.dirtZones) {
-      for (const key of Object.keys(c.dirtZones)) {
-        c.dirtZones[key] = Number((c.dirtZones[key] * keep).toFixed(2));
-      }
-    }
-    const g = c.wardrobe?.[c.wearingIndex];
-    if (g && g.dirt > 0) g.dirt = Number((g.dirt * keep).toFixed(2));
+    return washDirt(c,fraction);
   }
   requestStainCleaning(stain) {
     if (!stain || stain.jobId || !this.stains.has(stain.id)) return null;

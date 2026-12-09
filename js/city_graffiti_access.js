@@ -1,19 +1,37 @@
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
 import {fitGraffitiToWall,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor} from './city_graffiti_surfaces.js';
 import {GRAFFITI_TILE_WIDTH} from './city_graffiti_size.js';
+import {surfaceElevation} from './city_terrain.js';
+import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
 
 const MAX_UPPER_WALL_TILES=12;
 const UPPER_WALL_SHAPES=[[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],[7,9],[9,7],[2,2],[3,3],[4,4],[5,5],[7,4],[7,7]];
 
+function upperWallOverlaps(support,reserved){
+ if(!reserved?.position||reserved.kind!=='facade-banner'&&reserved.surface!=='wall')return false;
+ if(support.key&&support.key===reserved.key)return true;
+ const angle=support.rotation||0,dx=reserved.position.x-support.position.x,dy=reserved.position.y-support.position.y;
+ return Math.abs(Math.sin(angle-(reserved.rotation||0)))<.01&&Math.abs(dx*Math.sin(angle)+dy*Math.cos(angle))<.16&&
+   Math.abs(dx*Math.cos(angle)-dy*Math.sin(angle))<((support.width||.86)+(reserved.width||1.68))/2-.01&&
+   Math.abs(support.position.z-(reserved.position.z||0))<((support.height||1.64)+(reserved.height||.72))/2-.01;
+}
+
 // Upper facades require an actual room. The painter reaches them by climbing the
 // exterior wall from its base, so no interior route is needed.
-export function upperGraffitiSurfaces(city,c,radius=4){
- return [...upperGraffitiSurfaceCandidates(city,c,radius)];
+export function upperGraffitiSurfaces(city,c,radius=4,options={}){
+ return [...upperGraffitiSurfaceCandidates(city,c,radius,options)];
 }
 
 // Route validation is expensive in tall buildings. Consumers choosing a single
 // surface can stop as soon as they find an accessible wall.
-export function* upperGraffitiSurfaceCandidates(city,c,radius=4){
+export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false}={}){
+ let occupancy=null;
+ const installationReserved=support=>{
+  if(ignoreOccupancy)return false;
+  occupancy??=surfaceOccupancyIndex(city);
+  for(const record of occupancy(support))if((record.kind==='job'||record.kind==='campaign')&&upperWallOverlaps(support,record.support))return true;
+  return false;
+ };
  for(const b of city.buildings){
   if(b.entity.destroyed||b.active===false||b.constructionKind==='open-air'||!b.door||Math.hypot(b.door.x-c.entity.x,b.door.y-c.entity.y)>radius)continue;
   const records=[];
@@ -25,16 +43,17 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4){
     const dx=[0,1,0,-1][side],dy=[-1,0,1,0][side],x=b.entity.x+unit.x+.5,y=b.entity.y+unit.y+.5;
     const position={x:x+dx*.525,y:y+dy*.525,z:0},wallBase={x:x+dx*.66,y:y+dy*.66},accessPoint={x:x+dx*.3,y:y+dy*.3,z:unit.z*CITY_FLOOR_HEIGHT};
     const key=`wall:${b.id}:${side}:${side%2?unit.y+.5:unit.x+.5}:${unit.z}`;
-    if(city.justice.art.some(p=>!p.entity.destroyed&&p.support?.key===key)||city.citizens.some(p=>p.graffitiMission?.surface?.key===key))continue;
+    if(!ignoreOccupancy&&(city.justice.art.some(p=>!p.entity.destroyed&&p.support?.key===key)||city.citizens.some(p=>p.graffitiMission?.surface?.key===key)))continue;
     if(!city.walkable(Math.floor(wallBase.x),Math.floor(wallBase.y)))continue;
     const support={kind:'street-graffiti',surface:'wall',key,buildingId:b.id,unitId:unit.id,floor:unit.z,side,position,accessPoint,approach:wallBase,rotation:[Math.PI,Math.PI/2,0,-Math.PI/2][side],width:GRAFFITI_TILE_WIDTH,height:1.64,tileWidth:1,tileHeight:1};
     if(graffitiWallHasWindow(b,support)||graffitiWallHasBalcony(b,support))continue;
     fitGraffitiToWall(city,support);
+    if(installationReserved(support))continue;
     records.push({support,unit,side,floor:unit.z,offset:side%2?unit.y+.5:unit.x+.5});
     yield support;
    }
   }
-  yield* mergedUpperWallSupports(b,records);
+  for(const support of mergedUpperWallSupports(b,records))if(!installationReserved(support))yield support;
  }
 }
 
@@ -92,8 +111,13 @@ export function climbingFallChance(floor){
 export function climbingFallDamage(height,floor){
  return Math.round(8+Math.max(0,height||0)*8+Math.max(1,floor||1)*6);
 }
-export function reachUpperGraffiti(city,c,mission){
- const support=mission.surface,dx=[0,1,0,-1][support.side]||0,dy=[-1,0,1,0][support.side]||0;
+export function clearWallClimbing(c){
+ c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;
+}
+export function reachUpperGraffiti(city,c,mission,{purpose='graffiti'}={}){
+ const support=mission.surface,side=typeof support.side==='string'?['north','east','south','west'].indexOf(support.side):support.side,
+   dx=[0,1,0,-1][side]||0,dy=[-1,0,1,0][side]||0,
+   activity=purpose==='advertisement'?'instalar publicidade':purpose==='campaign'?'instalar propaganda eleitoral':'pichar';
  const wallBase=support.approach||{x:support.position.x+dx*.14,y:support.position.y+dy*.14};
  if(!c.climbing){
   if(c.path.length)return false;
@@ -103,10 +127,10 @@ export function reachUpperGraffiti(city,c,mission){
    c.path=path.length?path:[wallBase];return false;
   }
   const floor=Math.max(1,support.floor||1);
-  const targetZ=Math.max(.5,floor*CITY_FLOOR_HEIGHT-.55);
-  c.climbing={phase:'up',targetZ,floor,z:0,x:wallBase.x,y:wallBase.y,facingX:support.position.x,facingY:support.position.y,lastMinute:city.minute,dtMoved:false};
+  const targetZ=Math.max(.5,purpose==='graffiti'?floor*CITY_FLOOR_HEIGHT-.55:support.position.z-surfaceElevation(city.world,wallBase.x,wallBase.y)-1.45);
+  c.climbing={phase:'up',targetZ,floor,z:0,x:wallBase.x,y:wallBase.y,facingX:support.position.x,facingY:support.position.y,lastMinute:city.minute,dtMoved:false,...(purpose!=='graffiti'?{owner:'installation',purpose}:{})};
   c.path=[];c.facingTarget={x:support.position.x,y:support.position.y};
-  mission.status='climbing';c.action='Escalando a parede para pichar';return false;
+  mission.status='climbing';c.action=`Escalando a parede para ${activity}`;return false;
  }
  c.path=[];
  c.entity.x=c.climbing.x;c.entity.y=c.climbing.y;
@@ -121,16 +145,16 @@ export function reachUpperGraffiti(city,c,mission){
  const currentFloor=Math.max(1,Math.ceil(c.climbing.z/CITY_FLOOR_HEIGHT));
  if(c.climbing.z>0&&city.random()<climbingFallChance(currentFloor)){
   const fallHeight=c.climbing.z,damage=climbingFallDamage(fallHeight,currentFloor);
-  c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;
+  clearWallClimbing(c);
   c.needs.health=Math.max(0,(c.needs.health??100)-damage);
   if(c.needs.health<=0){c.dead=true;c.diedAt=city.minute;c.action='Morreu ao cair da parede';}
   else{c.unconsciousUntil=city.minute+10+currentFloor*4;c.action=`Caiu do ${currentFloor}º andar (-${damage} saúde)`;}
   city.sanitation?.soilCitizen?.(c,'sangue',5+currentFloor*3,null,'legs');
-  city.log?.(`${c.entity.properties.name} escorregou e caiu do ${currentFloor}º andar ao escalar para pichar (dano ${damage}).`,'justice',[c.id],{kind:'graffiti-fall',floor:currentFloor,damage,height:fallHeight});
+  city.log?.(`${c.entity.properties.name} escorregou e caiu do ${currentFloor}º andar ao escalar para ${activity} (dano ${damage}).`,purpose==='graffiti'?'justice':'work',[c.id],{kind:purpose==='graffiti'?'graffiti-fall':'wall-installation-fall',floor:currentFloor,damage,height:fallHeight,...(purpose!=='graffiti'?{purpose}:{})});
   mission.accessFailed=true;return false;
  }
  if(c.climbing.phase==='up'&&c.climbing.z>=c.climbing.targetZ){c.climbing.phase='painting';return true;}
- if(c.climbing.phase==='down'&&c.climbing.z<=.02){c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;return true;}
- c.action=c.climbing.phase==='down'?'Descendo da parede após pichar':`Escalando o ${currentFloor}º andar para pichar`;
+ if(c.climbing.phase==='down'&&c.climbing.z<=.02){clearWallClimbing(c);return true;}
+ c.action=c.climbing.phase==='down'?`Descendo da parede após ${activity}`:`Escalando o ${currentFloor}º andar para ${activity}`;
  return false;
 }

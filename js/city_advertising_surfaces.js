@@ -1,5 +1,6 @@
-import {buildingFacadeBannerSupport} from './city_building_geometry.js';
+import {CITY_FLOOR_HEIGHT,buildingFacadeBannerSupport} from './city_building_geometry.js';
 import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor,canPosterCoverArtwork} from './city_graffiti_surfaces.js';
+import {upperGraffitiSurfaceCandidates} from './city_graffiti_access.js';
 import {surfaceElevation,terrainWalkable,isRoadAt} from './city_terrain.js';
 import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
 
@@ -33,20 +34,25 @@ function benchSurface(city,bench){
     benchAnchor:{x:bench.x,y:bench.y,angle}};
 }
 
-function facadeSurface(city,building,{checkApproach=true,placement=null}={}){
+function facadeSurface(city,building,{checkApproach=true,placement=null,floor=placement?.floor??0}={}){
   if(!live(building)||building.constructionKind==='open-air'||!building.width||!building.depth)return null;
+  if(!Number.isInteger(floor)||floor<0||floor>=(building.floors||1))return null;
   // Building dimensions and its doorway already use world coordinates. The
   // placement helper must not rotate that footprint a second time.
   const banner=placement||buildingFacadeBannerSupport({...building,rotation:0},{isRoadAt:(x,y)=>isRoadAt(city.world,x,y)});
   if(!banner)return null;
   const side=SIDES.indexOf(banner.side),normal={x:Math.sin(banner.rotation),y:Math.cos(banner.rotation)},
     approach={x:banner.position.x+normal.x*.55,y:banner.position.y+normal.y*.55},
-    position={...banner.position,z:(building.terrain?.base??surfaceElevation(city.world,banner.position.x,banner.position.y))+1.59},
+    position={...banner.position,z:(building.terrain?.base??surfaceElevation(city.world,banner.position.x,banner.position.y))+floor*CITY_FLOOR_HEIGHT+1.59},
     horizontal=side%2===0,along=horizontal?position.x-building.entity.x:position.y-building.entity.y,
-    unitIds=(building.units||[]).filter(unit=>unit.z===0&&(horizontal?(side===0?unit.y===0:unit.y===building.depth-1):(side===1?unit.x===building.width-1:unit.x===0))&&Math.abs((horizontal?unit.x:unit.y)+.5-along)<1.34).map(unit=>unit.id),
-    wall={kind:'street-graffiti',surface:'wall',side,position,approach,unitIds};
+    units=(building.units||[]).filter(unit=>unit.z===floor&&(horizontal?(side===0?unit.y===0:unit.y===building.depth-1):(side===1?unit.x===building.width-1:unit.x===0))&&Math.abs((horizontal?unit.x:unit.y)+.5-along)<1.34),
+    unitIds=units.map(unit=>unit.id),wall={kind:'street-graffiti',surface:'wall',side,floor,position,approach,unitIds};
+  if(floor>0){
+    for(let offset=Math.max(0,Math.floor(along-.84));offset<Math.min(horizontal?building.width:building.depth,Math.ceil(along+.84));offset++)if(!units.some(unit=>(horizontal?unit.x:unit.y)===offset))return null;
+  }
   if(checkApproach&&!walkable(city,approach)||graffitiWallHasWindow(building,wall)||graffitiWallHasBalcony(building,wall)||graffitiWallHasDoor(building,wall))return null;
-  return {...banner,key:`advertisement:facade:${building.id}:${banner.side}`,position,approach,width:1.68,height:.72,unitIds,buildingAnchor:footprint(building)};
+  return {...banner,key:`advertisement:facade:${building.id}:${banner.side}${floor?`:${floor}`:''}`,position,approach,width:1.68,height:.72,unitIds,buildingAnchor:footprint(building),
+    ...(floor?{floor,accessPoint:{x:position.x-normal.x*.225,y:position.y-normal.y*.225,z:floor*CITY_FLOOR_HEIGHT}}:{})};
 }
 
 function signSurface(city,building){
@@ -104,15 +110,29 @@ function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,area
   const supports=[];
   let occupancy=null;
   const nearbyOccupancy=support=>(occupancy??=surfaceOccupancyIndex(city))(support);
+  // The street graffiti search also reserves distance around an artwork's
+  // anchor. An installation on another floor does not occupy that ground wall.
+  const groundOccupancy=support=>[...nearbyOccupancy(support)].filter(({support:reserved})=>{
+    const occupied=occupiedSupport(city,reserved);
+    return support.surface!=='wall'||!occupied?.position||occupied.key===support.key||
+      Math.abs((support.position.z||0)-(occupied.position.z||0))<((support.height||.86)+(occupied.height||.72))/2-.01;
+  });
   const add=support=>{
     if(!support||!walkable(city,support.approach)||Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)>radius||!advertisementSurfaceAvailable(city,support,{format,occupancy:nearbyOccupancy}))return;
     if(support.buildingId!=null){const b=city.building(support.buildingId);if(b)support.buildingAnchor=footprint(b);}
     if(select)select(support,origin);else supports.push(support);
   };
   if(['wall','ground','retaining'].includes(surface)){
-    nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster',surface,groundRectangles:false,visit:add,occupancy:nearbyOccupancy});
+    nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster',surface,groundRectangles:false,visit:add,occupancy:groundOccupancy});
+    if(surface==='wall')for(const support of upperGraffitiSurfaceCandidates(city,{entity:origin},radius,{ignoreOccupancy:true})){
+      if((support.tileHeight||1)>1||!advertisementSurfaceExists(city,support))continue;
+      add({...support,unitIds:support.unitIds||[support.unitId]});
+    }
   }else if(surface==='bench')for(const bench of city.furniture?.benches||[])add(benchSurface(city,bench));
-  else if(surface==='facade'||surface==='sign')for(const building of city.buildings)if(building.active!==false)add(surface==='facade'?facadeSurface(city,building):signSurface(city,building));
+  else if(surface==='facade'||surface==='sign')for(const building of city.buildings)if(building.active!==false){
+    if(surface==='sign')add(signSurface(city,building));
+    else for(let floor=0;floor<(building.floors||1);floor++)add(facadeSurface(city,building,{floor}));
+  }
   return supports.sort((a,b)=>compareAdvertisementSurfaces(a,b,origin));
 }
 
@@ -139,6 +159,10 @@ export function advertisementSurfaceExists(city,support){
   if(!support?.position)return false;
   const building=support.buildingId!=null?city.building(support.buildingId):null;
   if(support.buildingId!=null&&(!live(building)||!sameFootprint(building,support.buildingAnchor)))return false;
+  if((support.floor??0)>0){
+    const ids=support.unitIds?.length?support.unitIds:support.unitId!=null?[support.unitId]:[];
+    if(!Number.isInteger(support.floor)||!ids.length||ids.some(id=>!building?.units?.some(unit=>unit.id===id&&unit.z===support.floor)))return false;
+  }
   if(support.surface==='bench'){
     const bench=(city.furniture?.benches||[]).find(b=>b.id===support.benchId),expected=bench&&benchSurface(city,bench);
     return !!expected&&['x','y','z'].every(axis=>Math.abs(expected.position[axis]-support.position[axis])<.01)&&Math.abs(expected.rotation-(support.rotation||0))<.01;
@@ -152,7 +176,9 @@ export function advertisementSurfaceExists(city,support){
     if(Math.abs((side%2?p.x:p.y)-boundary)>.01||along<0||along>length||support.unitIds?.some(id=>!building.units?.some(unit=>unit.id===id)))return false;
     // Road paving can change which facade the placement search prefers. An
     // installed banner keeps its original wall until that wall itself changes.
-    return !!facadeSurface(city,building,{checkApproach:false,placement:support});
+    const expected=facadeSurface(city,building,{checkApproach:false,placement:support});
+    return !!expected&&(!Number.isFinite(p.z)||Math.abs(p.z-expected.position.z)<.01)&&
+      (!(support.floor>0)||expected.unitIds.length===(support.unitIds?.length||0)&&expected.unitIds.every(id=>support.unitIds.includes(id)));
   }
   return ['wall','ground','retaining'].includes(support.surface)&&graffitiSurfaceExists(city,support);
 }

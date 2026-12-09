@@ -32,7 +32,14 @@ export function renderAdvertising(ui,p){
     p.note('Cartazes podem cobrir pinturas e pixos. A inclinação varia entre instalações.');
     ui.selectControl(p,'Inclinação do cartaz',[['auto','Variada'],['-12','−12°'],['-6','−6°'],['0','Alinhado'],['6','+6°'],['12','+12°']],ui.advertisingPosterAngle??'auto',value=>{ui.advertisingPosterAngle=value;});
   }
-  const supports=advertisementSurfaces(city,company,{surface,areaBuildingId,format}).slice(0,80),support=supports.find(s=>s.key===ui.advertisingSupportKey)||supports[0];
+  const available=advertisementSurfaces(city,company,{surface,areaBuildingId,format}),floors=[...new Set(available.map(s=>s.floor||0))].sort((a,b)=>a-b);
+  const floor=floors.includes(ui.advertisingFloor)?ui.advertisingFloor:floors[0]??0;
+  ui.advertisingFloor=floor;
+  if(['wall','facade'].includes(surface)&&floors.some(value=>value>0)){
+    ui.selectControl(p,'Andar',floors.map(value=>[String(value),value===0?'Térreo':`${value}º andar`]),String(floor),value=>{ui.advertisingFloor=Number(value);ui.advertisingSupportKey=null;});
+    p.note('Nos andares superiores, o instalador escala a parede para instalar e depois desce.');
+  }
+  const supports=available.filter(s=>(s.floor||0)===floor).slice(0,80),support=supports.find(s=>s.key===ui.advertisingSupportKey)||supports[0];
   ui.advertisingSupportKey=support?.key??null;
   if(support)ui.selectControl(p,'Local disponível',supports.map(s=>[s.key,`${advertisementSurfaceLabel(s)} · ${city.building(s.buildingId)?.entity.properties.name||'Espaço público'} (${Math.floor(s.position.x)}, ${Math.floor(s.position.y)})`]),support.key,value=>{ui.advertisingSupportKey=value;});
   else p.note(area?'Nenhuma superfície livre desse tipo na região selecionada.':'Nenhuma superfície livre desse tipo nas proximidades da empresa.');

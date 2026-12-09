@@ -66,6 +66,20 @@ test('wall posters offer varied or chosen tilt and send radians with the order',
   assert(h.notes.some(text=>text.includes('cobrir pinturas e pixos')));
 });
 
+test('advertising lets the user choose upper floors before the location list is capped',()=>{
+  const f=fixture();f.company.floors=9;
+  for(let z=1;z<9;z++)for(let y=0;y<4;y++)for(let x=0;x<4;x++)f.company.units.push({id:`room:${z}:${x}:${y}`,x,y,z,hasWindow:false,ownerId:f.owner.accountId});
+  const h=harness(f),floors=h.controls.get('Andar');assert(floors);
+  assert(floors.options.some(([key,label])=>key==='8'&&label==='8º andar'));
+  floors.change('8');h.draw();
+  assert.equal(h.controls.get('Andar').value,'8');
+  const local=h.controls.get('Local disponível');assert(local.options.length);
+  assert(local.options.every(([key])=>key.endsWith(':8')));
+  [...h.buttons].find(([label])=>label.startsWith('CONTRATAR INSTALAÇÃO'))[1]();
+  assert(f.calls[0].options.supportKey.endsWith(':8'));
+  f.company.floors=1;h.draw();assert.equal(h.ui.advertisingFloor,0);assert(!h.controls.has('Andar'));
+});
+
 test('a distant installation region changes available walls and accompanies the order payload',()=>{
   const f=fixture(),h=harness(f),near=h.ui.advertisingSupportKey,region=h.controls.get('Região da instalação');
   assert.equal(region.value,'');assert(region.options.some(([id,label])=>id===String(f.remote.id)&&label.includes('Prédio do outro bairro')&&label.includes('(82, 84)')));
@@ -119,12 +133,12 @@ test('detached advertising windows preserve draft and selected installation opti
   try{
     const f=fixture(),desktop=new CityDesktop({city:f.city,root:{append(){}},select(){},camera(){},initialModule:null});
     const source=desktop.openModule('urban-art');Object.assign(source,{views:{'urban-art':'advertising'},advertisingCompanyId:f.company.id,
-      advertisingSellerId:f.employee.id,advertisingDraftCompanyId:f.company.id,advertisingAreaBuildingId:f.remote.id,advertisingSurface:'sign',advertisingFormat:'graffiti',advertisingPosterAngle:'-12',advertisingSupportKey:'selected-sign'});
+      advertisingSellerId:f.employee.id,advertisingDraftCompanyId:f.company.id,advertisingAreaBuildingId:f.remote.id,advertisingSurface:'sign',advertisingFormat:'graffiti',advertisingFloor:3,advertisingPosterAngle:'-12',advertisingSupportKey:'selected-sign'});
     source.advertisingDraft.value='Texto comercial de teste';
     assert.equal(source.advertisingDraft.maxLength,1200);assert(source.inputs.includes(source.advertisingDraft));
     const detached=desktop.openPanel(source,{}, {separate:true});
     assert.notEqual(detached,source);assert.notEqual(detached.advertisingDraft,source.advertisingDraft);
-    for(const field of ['advertisingCompanyId','advertisingSellerId','advertisingDraftCompanyId','advertisingAreaBuildingId','advertisingSurface','advertisingFormat','advertisingPosterAngle','advertisingSupportKey'])assert.equal(detached[field],source[field],field);
+    for(const field of ['advertisingCompanyId','advertisingSellerId','advertisingDraftCompanyId','advertisingAreaBuildingId','advertisingSurface','advertisingFormat','advertisingFloor','advertisingPosterAngle','advertisingSupportKey'])assert.equal(detached[field],source[field],field);
     assert.equal(detached.advertisingDraft.value,source.advertisingDraft.value);
     source.remember();source.advertisingSurface='wall';source.advertisingAreaBuildingId=null;source.back();assert.equal(source.advertisingSurface,'sign');assert.equal(source.advertisingAreaBuildingId,f.remote.id);
     const direct=new CityUI({city:f.city,root:{append(){}},select(){},camera(){}});assert.equal(direct.advertisingDraft.value,'');

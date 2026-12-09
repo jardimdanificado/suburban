@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CityJustice} from '../js/city_justice.js';
-import {upperGraffitiSurfaces,upperGraffitiSurfaceCandidates} from '../js/city_graffiti_access.js';
+import {upperGraffitiSurfaces,upperGraffitiSurfaceCandidates,reachUpperGraffiti,clearWallClimbing} from '../js/city_graffiti_access.js';
 import {fitGraffitiToWall,graffitiSurfaceExists} from '../js/city_graffiti_surfaces.js';
+import {setup} from './helpers/city.mjs';
 
 function fixture(){
  const unit={id:10,buildingId:9,x:0,y:0,z:1,roomType:'circulation',hasWindow:false};
@@ -91,4 +92,80 @@ test('interruption during the climb cancels painting and clears the elevation',(
 test('single-floor buildings provide no upper targets',()=>{
  const {city,c,building}=fixture();building.floors=1;building.units=[];
  assert.deepEqual(upperGraffitiSurfaces(city,c),[]);
+});
+
+test('advertising can request upper wall geometry before applying its own occupancy rules',()=>{
+ const {city,c}=fixture(),support=upperGraffitiSurfaces(city,c).find(s=>s.side===0);
+ city.justice.art.push({support,entity:{destroyed:false}});
+ assert(!upperGraffitiSurfaces(city,c).some(s=>s.key===support.key));
+ assert(upperGraffitiSurfaces(city,c,4,{ignoreOccupancy:true}).some(s=>s.key===support.key));
+ assert([...upperGraffitiSurfaceCandidates(city,c,4,{ignoreOccupancy:true})].some(s=>s.key===support.key));
+});
+
+for(const kind of ['job','campaign'])test(`upper graffiti respects ${kind} reservations on their own floor`,()=>{
+ const {city,c,building,unit}=fixture();
+ building.units.push({...unit,id:11,z:2});
+ const all=upperGraffitiSurfaces(city,c),support=all.find(s=>s.side===0&&s.floor===1),above=all.find(s=>s.side===0&&s.floor===2&&s.tileHeight===1),
+   reserved={...support,key:'separate-reservation',width:.5,height:.5};
+ if(kind==='job')city.gigs.jobs.push({id:1,status:'working',artworkFacadeSupport:reserved});
+ else city.politics={campaigns:{materials:{missions:[{id:1,kind:'poster',status:'active',destination:{support:reserved}}]}}};
+ const available=upperGraffitiSurfaces(city,c);
+ assert(!available.some(s=>s.key===support.key),'a partial rectangle reservation blocks that wall');
+ assert(available.some(s=>s.key===above.key),'the same wall on another floor remains available');
+ assert(upperGraffitiSurfaces(city,c,4,{ignoreOccupancy:true}).some(s=>s.key===support.key),'advertising applies its own reservation rules');
+ reserved.key=support.key;reserved.position={...reserved.position,x:100};
+ assert(!upperGraffitiSurfaces(city,c).some(s=>s.key===support.key),'the reserved identity also blocks the wall');
+});
+
+test('merged upper graffiti cannot bridge a narrow installation reservation between tiles',()=>{
+ const {city,c,building,unit}=fixture();building.units.push({...unit,id:11,x:1});
+ const all=upperGraffitiSurfaces(city,c),merged=all.find(s=>s.side===0&&s.tileWidth===2),singles=all.filter(s=>s.side===0&&s.tileWidth===1);
+ assert(merged);assert.equal(singles.length,2);
+ city.gigs.jobs.push({id:1,status:'open',artworkFacadeSupport:{...merged,key:'between-tiles',width:.1,height:.2}});
+ const available=upperGraffitiSurfaces(city,c);
+ assert(singles.every(single=>available.some(s=>s.key===single.key)),'the reservation fits between the single wall tiles');
+ assert(!available.some(s=>s.key===merged.key),'a merged rectangle must check its complete wall span');
+});
+
+for(const purpose of ['advertisement','campaign'])test(`${purpose} installation climbs and descends without creating a graffiti mission`,()=>{
+ const {city,c}=fixture(),surface=upperGraffitiSurfaces(city,c).find(s=>s.side===0),access={surface};
+ Object.assign(c.entity,surface.approach);c.task=purpose==='campaign'?'campaign':'informal-art-installation';
+ assert.equal(reachUpperGraffiti(city,c,access,{purpose}),false);
+ assert.equal(c.climbing.owner,'installation');assert.equal(c.climbing.purpose,purpose);
+ assert.equal(c.graffitiMission,undefined);assert(!c.action.includes('pichar'));
+ for(let guard=0;guard<40&&c.climbing.phase!=='painting';guard++){city.minute++;reachUpperGraffiti(city,c,access,{purpose});}
+ assert.equal(c.climbing.phase,'painting');assert.equal(reachUpperGraffiti(city,c,access,{purpose}),true);
+ c.climbing.phase='down';
+ let returned=false;
+ for(let guard=0;guard<40&&!returned;guard++){city.minute++;returned=reachUpperGraffiti(city,c,access,{purpose});}
+ assert(returned);assert.equal(c.climbing,null);assert.equal(c.skybridgeZ,0);assert.equal(c.facingTarget,null);
+ assert.equal(c.task,purpose==='campaign'?'campaign':'informal-art-installation','the caller retains ownership of its contract');
+});
+
+test('a fall during advertising access reports installation failure and clears climbing',()=>{
+ const {city,c}=fixture(),surface=upperGraffitiSurfaces(city,c).find(s=>s.side===0),access={surface},events=[];
+ Object.assign(c.entity,surface.approach);city.log=(...args)=>events.push(args);city.random=()=>0;
+ reachUpperGraffiti(city,c,access,{purpose:'advertisement'});city.minute++;
+ assert.equal(reachUpperGraffiti(city,c,access,{purpose:'advertisement'}),false);
+ assert.equal(access.accessFailed,true);assert.equal(c.climbing,null);assert(c.unconsciousUntil>city.minute);
+ assert.equal(events[0][3].kind,'wall-installation-fall');assert(!events[0][0].includes('pichar'));
+ c.climbing={z:1};c.skybridgeZ=1;c.facingTarget={x:1,y:1};clearWallClimbing(c);
+ assert.equal(c.climbing,null);assert.equal(c.skybridgeZ,0);assert.equal(c.facingTarget,null);
+});
+
+test('simulation frames preserve installation climbing and let the contract finish the descent',()=>{
+ const city=setup({starter:true,population:24}),c=city.citizens.find(c=>!city.politics.officeHolder(c));
+ c.indoorLocation=null;c.custody=null;c.path=[];city.accumulator=0;
+ const surface={floor:2,side:0,position:{x:c.entity.x,y:c.entity.y-.2,z:4.5},approach:{x:c.entity.x,y:c.entity.y}};
+ for(const purpose of ['advertisement','campaign']){
+  const access={surface};c.task=purpose==='campaign'?'campaign':'informal-art-installation';
+  c.informalJobId=purpose==='advertisement'?999:null;c.campaign=purpose==='campaign'?{type:'paid',missionId:999}:null;
+  reachUpperGraffiti(city,c,access,{purpose});city.update(1/60);
+  assert(c.climbing?.z>0,'frame movement must preserve and advance a paid installation climb');
+  c.climbing.phase='down';c.climbing.z=.001;city.update(1/60);
+  assert.equal(c.climbing.phase,'down');assert.equal(c.climbing.z,0);
+  assert.equal(c.task,purpose==='campaign'?'campaign':'informal-art-installation');
+  assert.equal(reachUpperGraffiti(city,c,access,{purpose}),true);
+  assert.equal(c.climbing,null);assert.equal(c.skybridgeZ,0);
+ }
 });

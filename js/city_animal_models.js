@@ -1,6 +1,7 @@
 import { ANIMAL_CLIPS, ANIMAL_SPECIES, ANIMAL_SPECIES_IDS } from './animal_catalog.js?v=fauna-scale-2';
 import { createAnimalSpeciesTextures } from './animal_textures.js';
 import { parseCitizenOBJ } from './city_citizen_models.js';
+import {enableInstancedDirt,instancedDirtGeometry,setInstanceDirt,copyInstanceDirt,flushInstanceDirt} from './entity_dirt_renderer.js';
 
 function parseAnimalUVs(text) {
   const uvs = [], faceUVs = [];
@@ -74,6 +75,7 @@ export class CityAnimalModels {
     this.error = null;
     this.material = new THREE.MeshLambertMaterial({ color: 0xffffff });
     if (this.decorateMaterial) this.decorateMaterial(this.material);
+    enableInstancedDirt(THREE,this.material);
     this.matrix = new THREE.Matrix4();
     this.position = new THREE.Vector3();
     this.quaternion = new THREE.Quaternion();
@@ -94,6 +96,7 @@ export class CityAnimalModels {
       mat = this.material;
     }
     if (this.decorateMaterial && mat !== this.material) this.decorateMaterial(mat);
+    if(mat!==this.material)enableInstancedDirt(this.THREE,mat);
     this.speciesMaterials.set(species, mat);
     return mat;
   }
@@ -193,12 +196,14 @@ export class CityAnimalModels {
     this.activeBatches.add(batch);
     if (batch.count === batch.capacity) {
       const capacity = Math.max(16, batch.capacity * 2);
-      const mesh = new this.THREE.InstancedMesh(source, this.getMaterial(species), capacity);
+      const geometry=instancedDirtGeometry(this.THREE,source,capacity);
+      const mesh = new this.THREE.InstancedMesh(geometry, this.getMaterial(species), capacity);
       mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.castShadow = false;
       mesh.receiveShadow = false;
       if (batch.mesh) {
+        copyInstanceDirt(batch.mesh,mesh,batch.count);
         for (let i = 0; i < batch.count; i++) {
           batch.mesh.getMatrixAt(i, this.matrix);
           mesh.setMatrixAt(i, this.matrix);
@@ -206,6 +211,7 @@ export class CityAnimalModels {
           mesh.setColorAt(i, this.color);
         }
         this.group.remove(batch.mesh);
+        if(batch.mesh.geometry!==source)batch.mesh.geometry.dispose();
         batch.mesh.dispose();
       }
       this.group.add(mesh);
@@ -226,6 +232,7 @@ export class CityAnimalModels {
     batch.mesh.setMatrixAt(batch.count, this.matrix);
     this.color.setHex(this.THREE.DataTexture ? 0xffffff : (entity.properties.render?.color ?? spec.color ?? 0xd9d2c5));
     batch.mesh.setColorAt(batch.count, this.color);
+    setInstanceDirt(batch.mesh,batch.count,animal);
     batch.count++;
     if (options.outline) options.outline.add(source, this.matrix);
 
@@ -305,6 +312,7 @@ export class CityAnimalModels {
       batch.mesh.count = batch.count;
       batch.mesh.visible = batch.count > 0;
       if (batch.count > 0) {
+        flushInstanceDirt(batch.mesh);
         batch.mesh.instanceMatrix.needsUpdate = true;
         if (batch.mesh.instanceColor) batch.mesh.instanceColor.needsUpdate = true;
       }
@@ -325,6 +333,7 @@ export class CityAnimalModels {
     for (const batch of this.batches.values()) {
       if (batch.mesh) {
         this.group.remove(batch.mesh);
+        if(batch.mesh.geometry.attributes.instanceEntityDirt)batch.mesh.geometry.dispose();
         batch.mesh.dispose();
       }
     }

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {advertisementSurfaces,selectAdvertisementSurface,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners,advertisementSurfaceLabel} from '../js/city_advertising_surfaces.js';
 import {graffitiSurfaceVertices,nearbyGraffitiSurfaces} from '../js/city_graffiti_surfaces.js';
 import {surfaceElevation} from '../js/city_terrain.js';
+import {CITY_FLOOR_HEIGHT} from '../js/city_building_geometry.js';
+import {buildingLeisureSpaces} from '../js/city_balconies.js';
 
 function fixture(){
   const building={id:1,active:true,width:4,depth:4,floors:1,rotation:0,ownerId:7,accountId:'building:1',entity:{x:8,y:8},door:{x:10.5,y:12.5},units:[]};
@@ -13,6 +15,12 @@ function fixture(){
     furniture:{benches:[{id:3,x:5.5,y:6.5,angle:0,kind:'bench',seats:[null,null]}]}};
   const company={id:2,door:{x:5.5,y:4.5},entity:{x:4,y:3}};
   return {city,building,company,setTiles:fn=>{tiles=fn;}};
+}
+
+function upperFixture(){
+  const f=fixture(),{building}=f;building.floors=3;building.terrain={base:surfaceElevation(f.city.world,8,8)+.4};
+  building.units=Array.from({length:48},(_,i)=>({id:`room:${i}`,x:i%4,y:Math.floor(i/4)%4,z:Math.floor(i/16),roomType:'storage',ownerId:`citizen:${10+Math.floor(i/16)}`}));
+  return f;
 }
 
 test('advertisements offer facade, solid wall, bench and standalone sign with separate approach',()=>{
@@ -283,4 +291,84 @@ test('spatial occupancy includes large surfaces crossing cells and distant artwo
   assert(!nearbyGraffitiSurfaces(city,{entity:company.door},18,{surface:'wall'}).some(s=>s.key===support.key));
   city.justice.art=[{id:1,entity:{x:0,y:0},support:{...support,position:{x:0,y:0,z:0}}}];
   assert.equal(advertisementSurfaceAvailable(city,support),false,'support identity remains reserved after its position changes');
+});
+
+test('upper wall and facade advertisements keep each floor height, owner and stable identity',()=>{
+  const {city,company,building}=upperFixture();
+  for(const surface of ['wall','facade']){
+    const all=advertisementSurfaces(city,company,{surface,format:'poster'}),upper=all.filter(s=>s.floor>0);
+    assert(upper.some(s=>s.floor===1),surface);assert(upper.some(s=>s.floor===2),surface);
+    assert.equal(new Set(all.map(s=>s.key)).size,all.length);
+    for(const support of upper){
+      assert.equal(support.tileHeight||1,1,'an installation belongs to one floor');
+      assert.equal(support.position.z,building.terrain.base+support.floor*CITY_FLOOR_HEIGHT+(surface==='wall'?.9:1.59));
+      assert(support.unitIds.length>0);assert(support.unitIds.every(id=>building.units.some(unit=>unit.id===id&&unit.z===support.floor)));
+      assert.deepEqual(advertisementOwners(city,support),[{accountId:`citizen:${10+support.floor}`,share:1}]);
+      assert(city.walkable(Math.floor(support.approach.x),Math.floor(support.approach.y)));
+      assert(support.accessPoint);assert(advertisementSurfaceExists(city,support));
+      assert(advertisementSurfaceExists(city,JSON.parse(JSON.stringify(support))));
+    }
+    const groundKeys=all.filter(s=>!s.floor).map(s=>s.key);
+    building.floors=1;
+    assert.deepEqual(advertisementSurfaces(city,company,{surface,format:'poster'}).map(s=>s.key),groundKeys,'ground support keys survive the expansion');
+    building.floors=3;
+  }
+});
+
+test('upper installations reserve their own floor without hiding the same wall below',()=>{
+  for(const surface of ['wall','facade']){
+    const {city,company}=upperFixture(),all=advertisementSurfaces(city,company,{surface,format:'poster'}),
+      upper=all.find(s=>s.floor===1&&(surface==='facade'||s.tileWidth===1)&&all.some(below=>!below.floor&&below.side===s.side&&Math.abs(below.position.x-s.position.x)<.001&&Math.abs(below.position.y-s.position.y)<.001)),
+      below=all.find(s=>!s.floor&&s.side===upper.side&&Math.abs(s.position.x-upper.position.x)<.001&&Math.abs(s.position.y-upper.position.y)<.001);
+    assert(upper&&below,surface);
+    for(const kind of ['job','art','campaign']){
+      const reserved=structuredClone(upper);
+      if(kind==='job')city.gigs.jobs=[{id:91,status:'working',artworkFacadeSupport:reserved}];
+      if(kind==='art')city.justice.art=[{id:91,kind:'banner',entity:{x:upper.position.x,y:upper.position.y},support:reserved}];
+      if(kind==='campaign')city.politics={campaigns:{materials:{missions:[{id:91,kind:'poster',status:'active',destination:{support:reserved}}]}}};
+      const available=advertisementSurfaces(city,company,{surface,format:'poster'});
+      assert(!available.some(s=>s.key===upper.key),`${surface}: ${kind}`);
+      assert(available.some(s=>s.key===below.key),`${surface}: ${kind} leaves the lower floor available`);
+      city.gigs.jobs=[];city.justice.art=[];city.politics=null;
+    }
+  }
+});
+
+test('upper paper can cover paint and disappears after its wall, window or floor changes',()=>{
+  for(const surface of ['wall','facade']){
+    const {city,company,building}=upperFixture(),support=advertisementSurfaces(city,company,{surface,format:'poster'}).find(s=>s.floor===2&&(surface==='facade'||s.tileWidth===1));
+    const painted={...structuredClone(support),kind:'street-graffiti',surface:'wall',side:surface==='facade'?['north','east','south','west'].indexOf(support.side):support.side};
+    city.justice.art=[{id:92,kind:'painting',support:painted,entity:{x:support.position.x,y:support.position.y}}];
+    assert(advertisementSurfaces(city,company,{surface,format:'poster'}).some(s=>s.key===support.key),surface);
+    assert(!advertisementSurfaces(city,company,{surface,format:'banner'}).some(s=>s.key===support.key),surface);
+    city.justice.art=[];
+    const unit=building.units.find(unit=>unit.id===support.unitIds[0]);unit.hasWindow=true;unit.windowMask=[1,8,2,4][painted.side];
+    assert(!advertisementSurfaceExists(city,support),'a new window invalidates an upper wall');
+    assert(!advertisementSurfaces(city,company,{surface,format:'poster'}).some(s=>s.key===support.key));
+    unit.hasWindow=false;building.floors=2;
+    assert(!advertisementSurfaceExists(city,support),'removing the floor invalidates the installation');
+    building.floors=3;building.units=building.units.filter(unit=>unit.id!==support.unitIds[0]);
+    assert(!advertisementSurfaceExists(city,support),'removing a supporting room invalidates the installation');
+  }
+});
+
+test('upper floor discovery shares the occupancy index and excludes unsupported floor records',()=>{
+  const {city,company,building}=upperFixture();let reads=0;
+  city.citizens=Array.from({length:32},()=>({get graffitiMission(){reads++;return null;}}));
+  building.units.push({id:'stale-floor',x:0,y:0,z:8,roomType:'storage'});
+  const all=advertisementSurfaces(city,company,{surface:'wall',format:'poster'});
+  assert(all.some(s=>s.floor>0));assert(!all.some(s=>s.floor>=building.floors));
+  assert.equal(reads,32,'candidate count must not multiply citizen mission reads');
+});
+
+test('upper advertisements leave balcony doors and platforms clear',()=>{
+  const {city,company,building}=upperFixture(),before=advertisementSurfaces(city,company,{surface:'wall',format:'poster'});
+  building.type='residential';building.architecture='modern';building.layoutRevision=1;
+  for(const unit of building.units)unit.roomType='bedroom';
+  const balconies=buildingLeisureSpaces(building).filter(space=>space.kind==='balcony');assert(balconies.length);
+  for(const balcony of balconies){
+    const side=[1,8,2,4].indexOf(balcony.doorBit),support=before.find(s=>s.side===side&&s.unitIds.includes(balcony.unitId)&&s.tileWidth===1);assert(support);
+    assert(!advertisementSurfaceExists(city,support),'a new balcony invalidates the previous wall support');
+    assert(!advertisementSurfaces(city,company,{surface:'wall',format:'poster'}).some(s=>s.key===support.key));
+  }
 });

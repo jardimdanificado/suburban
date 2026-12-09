@@ -87,7 +87,9 @@ export function renderVehicleDust(particles,dt,field){
   const drag=Math.exp(-1.8*dt);
   for(const p of particles){
     p.age+=dt;if(p.age>=p.life)continue;
+    if(p.gravity)p.vh-=p.gravity*dt;
     p.x+=p.vx*dt;p.z+=p.vz*dt;p.h+=p.vh*dt;
+    if(p.floor!=null&&p.h<p.floor)continue;
     p.vx*=drag;p.vz*=drag;p.vh*=Math.exp(-.7*dt);
     particles[write++]=p;
     const t=p.age/p.life;

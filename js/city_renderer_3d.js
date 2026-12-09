@@ -14,6 +14,7 @@ import {syncCityFishing} from './city_fishing_renderer.js';
 import {addGroundDisplayPost} from './city_display_supports.js';
 import {syncLampBatches} from './city_lamp_batches.js?v=lamp-batches-1';
 import {furnitureModel} from './city_furniture_models.js?v=no-beach-towels-1';
+import {syncTreeDirt} from './entity_dirt_renderer.js';
 import {addBuildingDetails} from './city_building_details.js?v=carnival-retail-signs-1';
 import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
 import {syncConstructionSites} from './city_construction_renderer.js?v=normal-maps-all-1';
@@ -924,8 +925,8 @@ export function syncUrbanArt(renderer,THREE,city,world){
       group.position.set(0,0,0);group.visible=(piece.wearProgress||0)<1&&exists&&x>=(renderer.renderedMinTx??-Infinity)-2&&x<=(renderer.renderedMaxTx??Infinity)+2&&y>=(renderer.renderedMinTy??-Infinity)-2&&y<=(renderer.renderedMaxTy??Infinity)+2;
     }
     else if(support?.kind==='facade-banner'){
-      const building=city.building(support.buildingId),point=support.position;if(!building||building.entity.destroyed||!point){group.visible=false;continue;}
-      group.position.set(point.x,(building.terrain?.base??surfaceElevation(world,point.x,point.y))+.7,point.y);group.rotation.y=support.rotation??piece.rotation??0;
+      const building=city.building(support.buildingId),point=support.position;if(!building||building.entity.destroyed||!point||piece.commercial&&piece.companyId!=null&&!advertisementSurfaceExists(city,support)){group.visible=false;continue;}
+      group.position.set(point.x,(building.terrain?.base??surfaceElevation(world,point.x,point.y))+(support.floor||0)*CITY_FLOOR_HEIGHT+.7,point.y);group.rotation.y=support.rotation??piece.rotation??0;
       group.visible=point.x>=(renderer.renderedMinTx??-Infinity)-2&&point.x<=(renderer.renderedMaxTx??Infinity)+2&&point.y>=(renderer.renderedMinTy??-Infinity)-2&&point.y<=(renderer.renderedMaxTy??Infinity)+2;
     }
     else if(support?.kind==='skybridge'){
@@ -1296,6 +1297,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       group.userData.terrainRevision = world.revision || 0;
     }
     if(group.position.x!==entity.x||group.position.y!==b.terrain.base||group.position.z!==entity.y){group.position.set(entity.x,b.terrain.base,entity.y);renderer.cityMeshVisualRevision=(renderer.cityMeshVisualRevision||0)+1;}
+    syncTreeDirt(THREE,group,b,{height:1.4});
     group.userData.doorFrames.visible=false;group.userData.exteriorDoorFrames.visible=true;
     group.userData.supports.visible=false;group.userData.stairs.visible=false;
     const windowShutters=group.userData.portugueseWindowShutters||[],sleepingFloors=sleepingFloorsByBuilding.get(b.id)||EMPTY_FLOORS,shutterState=sleepingFloors.size?[...sleepingFloors].sort((a,b)=>a-b).join(','):'';
@@ -1510,6 +1512,7 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
     group.userData.terrainRevision = world.revision || 0;
   }
   group.position.set(entity.x, 0, entity.y);
+  syncTreeDirt(THREE,group,b,{height:1.4});
   if(b.type==='farm'&&group.userData.cropPlants){const minute=world.clock?Math.max(0,world.clock.day-1)*1440+world.clock.hour*60+world.clock.minute:0;if(group.userData.farmVisualMinute!==minute){syncFarmPlants(renderer,THREE,b,world,group.userData.cropPlants,minute);group.userData.farmVisualMinute=minute;}}
   const unit = renderer.selectedEntityId === entity.id ? b.units.find(u => u.id === renderer.selectedCityUnitId) : null;
   group.userData.highlight.visible = renderer.selectedEntityId === entity.id && !!unit;
@@ -1544,7 +1547,7 @@ function addFarmFence(THREE,group,b,world,style){
 }
 function syncStreetBenches(renderer,THREE,world){
  const furniture=renderer.cityDevelopment?.city?.furniture;if(!furniture)return;const meshes=renderer.streetBenchMeshes??=new Map(),active=new Set(furniture.benches.map(b=>b.id));for(const [id,g]of meshes)if(!active.has(id)){renderer.scene.remove(g);g.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});meshes.delete(id);}
- for(const b of furniture.benches){let g=meshes.get(b.id);if(g&&g.userData.colonialVersion!==5){renderer.scene.remove(g);g.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});meshes.delete(b.id);g=null;}if(!g){let styleHash=0;for(const char of String(b.id))styleHash=Math.imul(styleHash^char.charCodeAt(0),16777619);const style=(styleHash>>>0)%8;g=furnitureModel(THREE,{type:'bench',colonialStyle:style%4,variant:style});g.userData.colonialVersion=5;mergeStaticMeshes(THREE,g);renderer.scene.add(g);meshes.set(b.id,g);}if(g.userData.terrainRevision!==(world.revision||0)||g.position.x!==b.x||g.position.z!==b.y){g.position.set(b.x,surfaceElevation(world,b.x,b.y)+.02,b.y);g.userData.terrainRevision=world.revision||0;}g.rotation.y=b.angle;g.visible=b.x>=(renderer.renderedMinTx??0)&&b.x<=(renderer.renderedMaxTx??world.width)&&b.y>=(renderer.renderedMinTy??0)&&b.y<=(renderer.renderedMaxTy??world.height);}
+ for(const b of furniture.benches){let g=meshes.get(b.id);if(g&&g.userData.colonialVersion!==5){renderer.scene.remove(g);g.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});meshes.delete(b.id);g=null;}if(!g){let styleHash=0;for(const char of String(b.id))styleHash=Math.imul(styleHash^char.charCodeAt(0),16777619);const style=(styleHash>>>0)%8;g=furnitureModel(THREE,{type:'bench',colonialStyle:style%4,variant:style});g.userData.colonialVersion=5;mergeStaticMeshes(THREE,g);renderer.scene.add(g);meshes.set(b.id,g);}if(g.userData.terrainRevision!==(world.revision||0)||g.position.x!==b.x||g.position.z!==b.y){g.position.set(b.x,surfaceElevation(world,b.x,b.y)+.02,b.y);g.userData.terrainRevision=world.revision||0;}g.rotation.y=b.angle;g.visible=b.x>=(renderer.renderedMinTx??0)&&b.x<=(renderer.renderedMaxTx??world.width)&&b.y>=(renderer.renderedMinTy??0)&&b.y<=(renderer.renderedMaxTy??world.height);if(g.visible)syncTreeDirt(THREE,g,b,{height:.85});}
 }
 function syncBeachLeisureProps(renderer,THREE,world){
  const citizens=renderer.cityDevelopment?.city?.citizens||[],props=renderer.beachLeisureProps??=new Map(),active=new Map();

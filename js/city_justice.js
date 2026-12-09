@@ -380,7 +380,7 @@ export class CityJustice {
     const city=this.city,destroyedBuildings=(city.buildings||[]).reduce((total,building)=>total+(building.entity?.destroyed?1:0),0),rev=`${city.world?.revision||0}:${city.structureRevision||0}:${city.buildings?.length||0}:${destroyedBuildings}:${city.occupied?.size||0}:${this.artRevision||0}`;
     if(graffitiSupportRevisions.get(this)===rev)return;
     for(const piece of this.art){
-      if(piece.entity.destroyed||piece.support?.kind!=='street-graffiti')continue;
+      if(piece.entity.destroyed||piece.support?.kind!=='street-graffiti'&&!(piece.commercial&&piece.companyId!=null&&piece.support?.kind==='facade-banner'))continue;
       if(piece.commercial&&piece.companyId!=null){
         if(!advertisementSurfaceExists(city,piece.support)){piece.entity.destroyed=true;piece.destroyedAt=city.minute;piece.supportLostAt=city.minute;this.artRevision++;}
         continue;

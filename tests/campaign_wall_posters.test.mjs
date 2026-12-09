@@ -5,6 +5,7 @@ import {CityStateGraph,bindCityState} from '../js/city_state.js';
 import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
 import {renderMayorElection} from '../js/city_mayor_play.js';
 import {campaignPortraitPose,CAMPAIGN_PORTRAIT_POSES} from '../js/city_campaign_pose.js';
+import {wallPosterSupport} from '../js/city_wall_posters.js';
 
 function fixture({availableWorkers=1}={}){
   const city=setup({starter:true,funded:true,population:24});city.minute=8*60;
@@ -32,6 +33,88 @@ function plan(f){
 function arrive(c,point){c.entity.x=point.x;c.entity.y=point.y;c.path=[];}
 function pickUp(f,m){const c=f.city.society.citizen(m.workerId);arrive(c,f.site.door);f.materials.work(c);assert.equal(m.stage,'outreach');return c;}
 function install(f,m,c){arrive(c,m.destination);for(let i=0;i<12&&m.status==='active';i++){f.city.minute++;f.materials.work(c);}assert.equal(m.status,'completed',m.reason);return f.materials.decorations.find(d=>d.id===m.id);}
+function upperFixture(){
+  const f=fixture();
+  // The starter builder has an empty upper shell; give this fixture titled
+  // rooms on its first upper floor instead of attaching paper to that void.
+  for(const unit of f.site.units.filter(unit=>unit.z===0)){
+    const upper={...unit,id:`campaign-upper:${unit.id}`,z:1,hasWindow:false};
+    f.site.units.push(upper);f.city.units.set(upper.id,upper);
+  }
+  for(const unit of f.site.units){unit.hasWindow=false;if(unit.z===0)unit.ownerId='treasury';}
+  const m=plan(f);assert(m.destination.support.floor>0,'only the owners of upper floors authorize this campaign');
+  const c=pickUp(f,m);arrive(c,m.destination);f.city.random=()=>.5;
+  return {...f,m,c};
+}
+function advanceUpper(f,until){
+  for(let i=0;i<100&&!until();i++){f.city.minute++;f.materials.work(f.c);}
+  assert(until(),f.m.reason||'upper campaign installation did not advance');
+}
+
+test('a campaign poster climbs to its authorized floor, installs once and descends before freeing the worker',()=>{
+  const f=upperFixture(),{m,c,city,materials,owner}=f,balance=owner.balance,consumed=city.economy.consumed.panfletos,money=totalMoney(city);
+  materials.work(c);assert.equal(c.climbing.phase,'up');assert.equal(m.installationLabor,undefined);assert.equal(materials.decorations.length,0);
+  advanceUpper(f,()=>m.stage==='descending');
+  assert.equal(m.status,'active');assert.equal(c.task,'campaign');assert.equal(c.climbing.phase,'down');assert(c.climbing.z>0);
+  const d=materials.decorations.find(d=>d.id===m.id),piece=city.justice.art.find(a=>a.campaignDecorationId===m.id);
+  assert(d&&piece);assert.equal(d.support.floor,m.destination.support.floor);assert(d.support.position.z>1.8);
+  assert.equal(owner.balance-balance,m.destination.permissionFee);assert.equal(city.economy.consumed.panfletos,consumed+1);assert.equal(city.justice.cases.length,0);
+  advanceUpper(f,()=>m.status==='completed');
+  assert.equal(c.climbing,null);assert.equal(c.skybridgeZ,0);assert.equal(c.campaign,null);assert.equal(c.task,null);
+  assert.equal(m.installationLabor,12);assert.equal(materials.decorations.filter(d=>d.id===m.id).length,1);
+  assert.equal(owner.balance-balance,m.destination.permissionFee);assert.equal(city.economy.consumed.panfletos,consumed+1);assert.equal(totalMoney(city),money);
+});
+
+for(const reason of ['owner','custody'])test(`an ${reason} interruption during the climb clears the height without installing a campaign poster`,()=>{
+  const f=upperFixture(),{m,c,city,materials,owner}=f,balance=owner.balance,consumed=city.economy.consumed.panfletos;
+  materials.work(c);city.minute++;materials.work(c);assert(c.climbing.z>0);
+  if(reason==='owner')f.site.units.find(unit=>m.destination.support.unitIds.includes(unit.id)).ownerId='treasury';else c.custody=true;
+  materials.work(c);
+  assert.equal(m.status,'interrupted');assert.equal(c.climbing,null);assert.equal(c.skybridgeZ,0);assert.equal(c.campaign,null);
+  assert.equal(owner.balance,balance);assert.equal(city.economy.consumed.panfletos,consumed);assert.equal(materials.decorations.length,0);
+});
+
+test('falling during a campaign installation interrupts the climb before paying for permission or consuming paper',()=>{
+  const f=upperFixture(),{m,c,city,materials,owner}=f,balance=owner.balance,consumed=city.economy.consumed.panfletos,health=c.needs.health;
+  materials.work(c);city.random=()=>0;city.minute++;materials.work(c);
+  assert.equal(m.status,'interrupted');assert(c.needs.health<health);assert(c.unconsciousUntil>city.minute);
+  assert.equal(c.climbing,null);assert.equal(c.campaign,null);assert.equal(owner.balance,balance);
+  assert.equal(city.economy.consumed.panfletos,consumed);assert.equal(materials.decorations.length,0);assert.equal(city.justice.cases.length,0);
+});
+
+test('saving an installed campaign poster during descent resumes without a second sheet or permission payment',()=>{
+  const f=upperFixture();advanceUpper(f,()=>f.m.stage==='descending');
+  const restored=new CityStateGraph().apply(new CityStateGraph().encode({city:f.city})).city;
+  restored.world=f.city.world;bindCityState(restored);restored.random=()=>.5;
+  const materials=restored.politics.campaigns.materials,m=materials.missions.find(m=>m.id===f.m.id),c=restored.society.citizen(f.c.id),owner=restored.society.citizen(f.owner.id),balance=owner.balance,consumed=restored.economy.consumed.panfletos;
+  assert.equal(c.climbing.phase,'down');advanceUpper({city:restored,materials,m,c},()=>m.status==='completed');
+  assert.equal(c.climbing,null);assert.equal(owner.balance,balance);assert.equal(restored.economy.consumed.panfletos,consumed);
+  assert.equal(materials.decorations.filter(d=>d.id===m.id).length,1);assert.equal(m.installationLabor,12);
+});
+
+test('interrupting descent preserves the completed campaign installation and the worker new task',()=>{
+  const f=upperFixture();advanceUpper(f,()=>f.m.stage==='descending');
+  const {m,c,city,materials,owner}=f,balance=owner.balance,consumed=city.economy.consumed.panfletos;
+  c.custody=true;c.task='custody';materials.work(c);
+  assert.equal(m.status,'completed');assert.equal(c.climbing,null);assert.equal(c.campaign,null);assert.equal(c.task,'custody');
+  assert.equal(materials.decorations.filter(d=>d.id===m.id&&!d.entity.destroyed).length,1);
+  assert.equal(owner.balance,balance);assert.equal(city.economy.consumed.panfletos,consumed);assert.equal(f.n.lastPosterInterruptedAt,undefined);
+});
+
+test('legacy campaign banner repair preserves saved commercial facade advertisements on upper floors',()=>{
+  const f=upperFixture(),facade=advertisementSurfaces(f.city,f.site,{surface:'facade',format:'poster',radius:6}).find(s=>s.buildingId===f.site.id&&s.floor===1);assert(facade);
+  const pieces=[];
+  for(const format of ['poster','banner']){
+    const support=format==='poster'?wallPosterSupport(facade,23):structuredClone(facade),piece=f.city.justice.createArtwork({kind:'banner',message:'Anúncio no andar superior',creatorId:f.c.id,sponsorId:f.owner.id,buildingId:f.site.id,x:support.position.x,y:support.position.y,support,commercial:true,materialUsed:format==='poster'?'panfletos':'faixas'});
+    assert(piece);piece.companyId=f.site.id;pieces.push(piece);
+  }
+  const expected=pieces.map(piece=>structuredClone(piece.support)),restored=new CityStateGraph().apply(new CityStateGraph().encode({city:f.city})).city;
+  restored.world=f.city.world;bindCityState(restored);const materials=restored.politics.campaigns.materials;delete materials.bannerPlacementVersion;
+  materials.repairBannerPlacements();
+  for(let i=0;i<pieces.length;i++){
+    const piece=restored.justice.art.find(piece=>piece.id===pieces[i].id);assert.deepEqual(piece.support,expected[i]);assert.equal(piece.entity.destroyed,false);
+  }
+});
 
 test('campaign posters use one real pamphlet, walk to the wall and preserve candidate identity through saves',()=>{
   const f=fixture(),{city,materials,site,owner,candidate}=f,doc=city.publications.stock(site,'panfletos'),money=totalMoney(city),docs=city.publications.documents.size,stock=site.inventory.panfletos,consumed=city.economy.consumed.panfletos;

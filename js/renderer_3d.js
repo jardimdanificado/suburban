@@ -26,6 +26,7 @@ import {batchGrassBlades,createVolumetricGrassMaterial,createVolumetricGrassMesh
 import {syncSubstanceSmoke} from './city_substance_smoke.js?v=active-substance-effects-1';
 import {syncConstructionDust} from './city_construction_dust.js?v=grain-dust-8';
 import {syncMovementDust} from './city_movement_dust.js?v=ground-dust-5';
+import {syncTreeDirt} from './entity_dirt_renderer.js';
 import {syncCityFavoriteMarkers} from './city_activity_renderer.js?v=favorite-player-marker-5';
 import {FARM_TILES,baseTerrainTile} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {streetSurfaceTextures} from './street_surface_textures.js?v=ground-realism-2';
@@ -9267,6 +9268,7 @@ export class RCT3DRenderer {
           sprite.material.color.setHex(0xffffff); // Full bright
         }
 
+        if(e.properties?.playerItem)syncTreeDirt(THREE,sprite,e,{height:.48});
         if(e.properties?.citizen)this.cityCitizenBatches.add(sprite);
 
         }
@@ -9757,8 +9759,8 @@ export class RCT3DRenderer {
     const profilePrepared = this.profileFrame ? performance.now() : 0;
     if (!(this.mobilePerformanceMode && this.graphicOptions?.dust === false)) {
       this.terrainTracks.update(this.renderer,world,entities,dt*effectiveSpeed,this.cityCitizenModels,citizenRenderOffsets,this,this.cityDevelopment?.city);
-      syncMovementDust(THREE,this,world,entities,citizenRenderOffsets,dt*effectiveSpeed,false);
     }
+    syncMovementDust(THREE,this,world,entities,citizenRenderOffsets,dt*effectiveSpeed,this.graphicOptions?.dust!==false);
     const activeCam = this.isPerspectiveActive() ? this.fpCamera : this.camera;
     const simCity=this.cityDevelopment?.city;
     const blockerRev=`${simCity?.structureRevision||0}:${simCity?.buildings?.length||0}:${world?.revision||0}`;

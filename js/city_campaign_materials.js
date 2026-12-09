@@ -4,6 +4,7 @@ import {buildingFacadeBannerSupport} from './city_building_geometry.js?v=banner-
 import {planPropertyFlags,maintainPropertyFlags} from './city_campaign_property.js';
 import {advertisementSurfaces,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners} from './city_advertising_surfaces.js';
 import {wallPosterSupport} from './city_wall_posters.js';
+import {reachUpperGraffiti,clearWallClimbing} from './city_graffiti_access.js';
 import {initializeBodyMetrics} from './city_body_metrics.js';
 import {campaignPortraitPose} from './city_campaign_pose.js';
 import {availableAdvertisingPamphlets} from './city_advertising.js';
@@ -108,7 +109,7 @@ export class CityCampaignMaterials {
           const stock=shop=>(shop.inventory[good]||0)-pendingCampaignStock(this.missions,shop.id,good);
           const shop=(hq.door&&stock(hq)>=quantity&&(good!=='tinta'||city.paint.available(hq,party.flag.background)>=quantity)?hq:null)||city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&stock(b)>=quantity&&(good!=='tinta'||city.paint.available(b,party.flag.background)>=quantity)).sort((a,b)=>Math.hypot(a.door.x-worker.entity.x,a.door.y-worker.entity.y)-Math.hypot(b.door.x-worker.entity.x,b.door.y-worker.entity.y))[0];if(!shop||good==='panfletos'&&shop!==hq&&availableAdvertisingPamphlets(city)<quantity)continue;
           const unitPrice=shop===hq?0:good==='tinta'?city.paint.quote(shop,party.flag.background):Math.ceil(Math.max(city.economy.goods[good].price,shop.importedUnitPrice?.[good]||0,shop.importedUnitPrice?.[good]?shop.inventoryUnitCost?.[good]||0:0)),fee=city.currency.price(600),cost=unitPrice*quantity+fee+(destination.permissionFee||0);
-          const committed=this.missions.filter(m=>m.partyId===party.id&&['assigned','active'].includes(m.status)).reduce((total,m)=>total+(m.stage==='pickup'?(m.unitPrice||0)*m.quantity+(m.fee||0):0)+(m.destination.permissionFee||0),0);
+          const committed=this.missions.filter(m=>m.partyId===party.id&&['assigned','active'].includes(m.status)).reduce((total,m)=>total+(m.stage==='pickup'?(m.unitPrice||0)*m.quantity+(m.fee||0):0)+(m.materialConsumed?0:m.destination.permissionFee||0),0);
           if(city.politics.partyAccount(party).balance-committed<cost)continue;
           const path=city.findPath(worker.entity,shop.door);if(path===null)continue;
           const mission={id:this.nextId++,electionId:e.id,requestDay:city.day,candidateId:n.citizenId,candidateName:n.name,partyId:n.partyId,partyNumber:party.number,workerId:worker.id,shopId:shop.id,kind,good,quantity,unitPrice,fee,destination,status:'assigned',stage:'pickup',startedAt:city.minute,until:Math.min(e.voteAt,city.minute+240),paid:0,docIds:[]};
@@ -119,11 +120,16 @@ export class CityCampaignMaterials {
     }
     while(this.missions.length>128){const i=this.missions.findIndex(m=>!['assigned','active'].includes(m.status)&&!(m.kind!=='poster'&&m.requestDay===city.day));if(i<0)break;this.missions.splice(i,1);}
   }
-  release(c,reason){const mission=this.missions.find(m=>m.id===c.campaign?.missionId);if(mission&&['assigned','active'].includes(mission.status)){mission.status='interrupted';mission.reason=reason;mission.interruptedAt=this.city.minute;if(mission.kind==='poster'){const election=this.city.politics.active,nomination=election?.id===mission.electionId?election.candidates.find(n=>n.citizenId===mission.candidateId):null;if(nomination)nomination.lastPosterInterruptedAt=this.city.minute;}}c.campaign=null;if(c.task==='campaign'){c.task=null;c.path=[];c.targetId=null;}}
+  release(c,reason){const mission=this.missions.find(m=>m.id===c.campaign?.missionId);if(mission?.wallAccess&&c.climbing?.owner==='installation')clearWallClimbing(c);if(mission?.stage==='descending'&&mission.materialConsumed){this.completeInstallation(c,mission);return;}if(mission&&['assigned','active'].includes(mission.status)){mission.status='interrupted';mission.reason=reason;mission.interruptedAt=this.city.minute;if(mission.kind==='poster'){const election=this.city.politics.active,nomination=election?.id===mission.electionId?election.candidates.find(n=>n.citizenId===mission.candidateId):null;if(nomination)nomination.lastPosterInterruptedAt=this.city.minute;}}c.campaign=null;if(c.task==='campaign'){c.task=null;c.path=[];c.targetId=null;}}
+  completeInstallation(c,m){m.status='completed';m.completedAt=this.city.minute;c.campaign=null;if(c.task==='campaign'){c.task=null;c.path=[];c.targetId=null;if(!c.dead&&!c.custody&&(c.unconsciousUntil||0)<=this.city.minute)c.action='Serviço de campanha concluído';}}
   work(c){
     const city=this.city,e=city.politics.active,m=this.missions.find(m=>m.id===c.campaign?.missionId),n=e?.candidates.find(n=>n.citizenId===m?.candidateId),candidate=city.society.citizen(m?.candidateId);
-    if(!m||!n||!live(candidate)||e.id!==m.electionId||e.status!=='campaign'||city.minute>=m.until||city.urgentNeed(c)||Math.min(c.needs.food,c.needs.water,c.needs.energy,c.needs.toilet)<25){this.release(c,'Campanha encerrada ou trabalhador indisponível');return;}
+    if(!m||!n||!live(candidate)||e.id!==m.electionId||e.status!=='campaign'||city.minute>=m.until||!live(c)||c.dead||c.custody||(c.unconsciousUntil||0)>city.minute||city.urgentNeed(c)||Math.min(c.needs.food,c.needs.water,c.needs.energy,c.needs.toilet)<25){this.release(c,'Campanha encerrada ou trabalhador indisponível');return;}
     const party=city.politics.party(m.partyId);if(!party?.active){this.release(c,'Partido indisponível');return;}
+    if(m.stage==='descending'){
+      if(!reachUpperGraffiti(city,c,m.wallAccess,{purpose:'campaign'})){if(m.wallAccess.accessFailed)this.release(c,'A descida da parede foi interrompida');return;}
+      this.completeInstallation(c,m);return;
+    }
     if(m.kind==='poster'){
       const support=m.destination.support;
       if(!posterPermissionValid(city,m.destination)||!advertisementSurfaceExists(city,support)||!advertisementSurfaceAvailable(city,support,{format:'poster',campaignMissionId:m.id})||!city.walkable(Math.floor(m.destination.x),Math.floor(m.destination.y))){this.release(c,'A parede ou a autorização do cartaz deixou de ser válida');return;}
@@ -157,6 +163,10 @@ export class CityCampaignMaterials {
       }
       if((m.recipientIds?.length||0)>=6){m.status='completed';c.campaign=null;c.task=null;}return;
     }
+    if(m.kind==='poster'&&m.destination.support.floor>0){
+      m.wallAccess??={surface:m.destination.support};
+      if(!reachUpperGraffiti(city,c,m.wallAccess,{purpose:'campaign'})){if(m.wallAccess.accessFailed)this.release(c,'Não foi possível alcançar a parede do cartaz');return;}
+    }
     m.installationLabor=(m.installationLabor||0)+1;c.action=m.kind==='paint'?'Pintando fachada contratada':'Instalando propaganda contratada';if(m.installationLabor<(m.kind==='paint'?30:12))return;
     const building=city.building(m.destination.buildingId);
     if(building&&(m.kind==='poster'?!posterPermissionValid(city,m.destination):!building.active||building.entity.destroyed||!building.units.every(u=>u.ownerId===m.destination.ownerAccountId))){this.release(c,'A autorização do imóvel deixou de ser válida');return;}
@@ -173,7 +183,9 @@ export class CityCampaignMaterials {
     d.candidatePose={...campaignPortraitPose(d)};
     const point=m.kind==='poster'?d.support.position:m.destination;
     d.entity=city.createEntity({x:point.x,y:point.y,properties:{name:`${n.name} · ${party.number}`,campaignDecoration:d,render:{size:1,color:parseInt(d.color.slice(1),16)}}});this.decorations.push(d);city.justice?.registerCampaignDecoration(d,c.id);if(m.kind==='paint'){building.campaignPaint=d;building.geometryRevision=(building.geometryRevision||0)+1;}
-    city.politics.campaigns.event(e,`${c.entity.properties.name} concluiu propaganda de ${n.name}, número ${party.number}.`,'campaign-installation',[n.citizenId,c.id],{missionId:m.id,buildingId:building?.id,x:d.entity.x,y:d.entity.y,good:m.good,quantity:m.quantity});m.status='completed';m.completedAt=city.minute;c.campaign=null;c.task=null;c.action='Serviço de campanha concluído';
+    city.politics.campaigns.event(e,`${c.entity.properties.name} concluiu propaganda de ${n.name}, número ${party.number}.`,'campaign-installation',[n.citizenId,c.id],{missionId:m.id,buildingId:building?.id,x:d.entity.x,y:d.entity.y,good:m.good,quantity:m.quantity});
+    if(m.wallAccess&&c.climbing){m.stage='descending';c.climbing.phase='down';c.action='Descendo da parede após instalar propaganda';return;}
+    this.completeInstallation(c,m);
   }
   consumeMaterial(m){
     if(m.materialConsumed||m.kind==='pamphlet')return;
@@ -200,6 +212,6 @@ export class CityCampaignMaterials {
   repairBannerPlacements(){
     if(this.bannerPlacementVersion===1)return;this.bannerPlacementVersion=1;const city=this.city;
     for(const decoration of this.decorations){if(decoration.entity.destroyed||decoration.kind!=='banner'||!decoration.buildingId)continue;const building=city.building(decoration.buildingId);if(!building||building.entity.destroyed)continue;const support=buildingFacadeBannerSupport(building,{isRoadAt:(x,y)=>isRoadAt(city.world,x,y)});if(!support){decoration.entity.destroyed=true;continue;}decoration.support=support;decoration.rotation=Math.round(support.rotation/(Math.PI/2));decoration.entity.x=support.position.x;decoration.entity.y=support.position.y;}
-    let changed=false;for(const piece of city.justice?.art||[]){if(piece.entity.destroyed||piece.kind!=='banner'||!piece.buildingId||piece.support&&piece.support.kind!=='facade-banner')continue;const building=city.building(piece.buildingId);if(!building||building.entity.destroyed)continue;const support=buildingFacadeBannerSupport(building,{isRoadAt:(x,y)=>isRoadAt(city.world,x,y)});if(!support){piece.entity.destroyed=true;changed=true;continue;}piece.support=support;piece.x=support.position.x;piece.y=support.position.y;piece.rotation=support.rotation;piece.entity.x=piece.x;piece.entity.y=piece.y;changed=true;}if(changed)city.justice.artRevision++;
+    let changed=false;for(const piece of city.justice?.art||[]){if(piece.entity.destroyed||piece.kind!=='banner'||!piece.buildingId||piece.commercial&&piece.companyId!=null||piece.support?.paper||piece.support&&piece.support.kind!=='facade-banner')continue;const building=city.building(piece.buildingId);if(!building||building.entity.destroyed)continue;const support=buildingFacadeBannerSupport(building,{isRoadAt:(x,y)=>isRoadAt(city.world,x,y)});if(!support){piece.entity.destroyed=true;changed=true;continue;}piece.support=support;piece.x=support.position.x;piece.y=support.position.y;piece.rotation=support.rotation;piece.entity.x=piece.x;piece.entity.y=piece.y;changed=true;}if(changed)city.justice.artRevision++;
   }
 }

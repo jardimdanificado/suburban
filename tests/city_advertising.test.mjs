@@ -45,7 +45,81 @@ function finish(city,job){
   assert.equal(job.status,'completed',job.cancelReason||job.waitingReason);
   return city.justice.art.find(p=>p.id===job.artworkId);
 }
+function upperOrder(f,{surface='wall',format='poster'}={}){
+  f.site.floors=3;
+  for(let z=0;z<3;z++)for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    const unit={id:`${f.site.id}:${z}:${x}:${y}`,buildingId:f.site.id,x,y,z,ownerId:z===2?f.owner.accountId:f.seller.accountId,hasWindow:false};
+    f.site.units.push(unit);f.city.units.set(unit.id,unit);
+  }
+  f.city.random=()=>.5;
+  const support=advertisementSurfaces(f.city,f.company,{surface,format}).find(s=>s.buildingId===f.site.id&&s.floor===2&&(surface==='facade'||s.tileWidth===1));
+  assert(support,'an upper wall must be available');
+  const job=f.city.gigs.createAdvertisementOrder(f.company.id,{surface,format,supportKey:support.key});assert(job);
+  return job;
+}
 const totalMoney=city=>[...city.accounts.values()].reduce((n,a)=>n+a.balance,0);
+
+for(const [surface,format] of [['wall','poster'],['facade','poster'],['facade','banner'],['wall','graffiti']])test(`upper ${surface} ${format} climbs, installs once and descends without a crime`,()=>{
+  const f=fixture(),job=upperOrder(f,{surface,format}),money=totalMoney(f.city);
+  for(let i=0;i<20&&!f.installer.climbing;i++){
+    for(const c of f.city.citizens){const point=c.path.shift();if(point)Object.assign(c.entity,point);}
+    f.city.gigs.updateMinute();f.city.minute++;
+  }
+  assert.equal(f.installer.climbing?.phase,'up');assert.equal(job.progress,0);
+  assert.equal(f.supplier.inventory.panfletos,10);assert.equal(f.owner.balance,0);assert.equal(f.city.justice.art.length,0);
+  assert.equal(f.installer.graffitiMission,undefined);
+  const piece=finish(f.city,job);
+  assert.equal(piece.support.floor,2);assert(piece.support.position.z>3.6);
+  assert.equal(f.installer.climbing,null);assert.equal(f.installer.informalJobId,null);assert.equal(f.installer.task,null);
+  assert.equal(f.owner.balance,piece.permissionPaid);assert.equal(f.seller.balance,0,'owners of other floors do not receive the rent');
+  assert.equal(f.city.justice.cases.length,0);assert.equal(totalMoney(f.city),money);
+  assert.equal(f.city.economy.consumed[format==='poster'?'panfletos':format==='banner'?'faixas':'tinta'],1);
+  assert.equal(f.city.justice.art.length,1);assert.equal(f.city.gigs.completed,1);
+  f.city.justice.updateStreetGraffitiSupports();assert.equal(piece.entity.destroyed,false);assert(piece.support.position.z>3.6);
+  const balance=f.owner.balance;f.city.gigs.updateMinute();assert.equal(f.owner.balance,balance);
+  f.site.floors=1;f.city.structureRevision=1;f.city.justice.updateStreetGraffitiSupports();assert.equal(piece.entity.destroyed,true,'a removed floor cannot leave its advertisement suspended');
+});
+
+for(const change of ['owner','floor','fall','urgent'])test(`upper installation handles ${change} during climbing without consuming or paying permission`,()=>{
+  const f=fixture(),job=upperOrder(f);
+  for(let i=0;i<20&&!f.installer.climbing;i++){
+    for(const c of f.city.citizens){const point=c.path.shift();if(point)Object.assign(c.entity,point);}
+    f.city.gigs.updateMinute();f.city.minute++;
+  }
+  assert(f.installer.climbing);
+  if(change==='owner')for(const unit of f.site.units.filter(unit=>job.artworkFacadeSupport.unitIds.includes(unit.id)))unit.ownerId=f.seller.accountId;
+  if(change==='floor')f.site.floors=1;
+  if(change==='fall')f.city.random=()=>0;
+  if(change==='urgent')f.city.urgentNeed=()=>true;
+  f.city.gigs.updateMinute();
+  assert.equal(job.status,change==='urgent'?'open':'cancelled');assert.equal(f.installer.climbing,null);
+  assert.equal(f.installer.skybridgeZ,0);assert.equal(f.owner.balance,0);assert.equal(f.supplier.inventory.panfletos,10);assert.equal(f.city.justice.art.length,0);
+  if(change==='fall')assert(f.installer.needs.health<95);
+});
+
+for(const change of ['task','custody','death','fall','owner'])test(`an installed upper advertisement is settled once after ${change} during descent`,()=>{
+  const f=fixture();f.supplier.inventory.panfletos=1;
+  const job=upperOrder(f),money=totalMoney(f.city);
+  for(let i=0;i<50&&!job.wallAccess?.returning;i++){
+    for(const c of f.city.citizens){const point=c.path.shift();if(point)Object.assign(c.entity,point);}
+    f.city.gigs.updateMinute();f.city.minute++;
+  }
+  assert.equal(f.installer.climbing?.phase,'down');assert(job.artworkId);assert.equal(f.supplier.inventory.panfletos,0);
+  const permission=f.owner.balance;
+  f.city.minute+=((job.id-f.city.minute)%3+3)%3;
+  if(change==='task')f.installer.task='walk';
+  if(change==='custody'){f.installer.custody=true;f.installer.task='custody';f.installer.path=[{x:1.5,y:1.5}];}
+  if(change==='death')f.installer.dead=true;
+  if(change==='fall')f.city.random=()=>0;
+  if(change==='owner')for(const unit of f.site.units)unit.ownerId=f.seller.accountId;
+  for(let i=0;i<20&&job.status==='working';i++){f.city.gigs.updateMinute();f.city.minute++;}
+  assert.equal(job.status,'completed');assert.equal(f.installer.climbing,null);assert.equal(f.installer.informalJobId,null);
+  assert.equal(f.city.justice.art.length,1);assert.equal(f.city.gigs.completed,1);assert.equal(f.owner.balance,permission);
+  assert.equal(f.city.economy.consumed.panfletos,1);assert.equal(f.city.accounts.get(job.accountId).balance,0);assert.equal(totalMoney(f.city),money);
+  if(change==='task')assert.equal(f.installer.task,'walk');
+  if(change==='custody'){assert.equal(f.installer.task,'custody');assert.deepEqual(f.installer.path,[{x:1.5,y:1.5}]);}
+  const payment=f.installer.balance;f.city.gigs.updateMinute();assert.equal(f.installer.balance,payment);
+});
 
 test('an automatically selected support is revalidated before reserving company funds',()=>{
   for(const invalidate of [

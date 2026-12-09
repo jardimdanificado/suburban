@@ -4,7 +4,7 @@ import {mayorDecisionBlocked} from './city_mayor_decisions.js';
 import {packFishing} from './fishing_motion.js';
 import {packBoatRiders,packBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
 import {packCitizenMotion} from './citizen_motion.js';
-import { CityStateGraph, bindCityState } from './city_state.js?v=event-dynamics-1';
+import { CityStateGraph, bindCityState } from './city_state.js?v=upper-wall-advertising-1';
 import { FF_LOD_SPEED, FF2_SPEED, simulationStepSeconds } from './simulation_time.js?v=shared-clock-1';
 import { aquecerCatalogos } from './vocabulario.js';
 

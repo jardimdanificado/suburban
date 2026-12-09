@@ -1,6 +1,7 @@
 import {GIG_SERVICES,gigServiceLabel,createServiceOrder,serviceWork,finishService,postServiceDemand,settleServiceWages} from './city_gig_services.js';
 import {gardenPoint,plantGarden,migrateLegacyGardens} from './city_gardens.js';
 import {nearbyGraffitiSurfaces,graffitiSurfaceExists} from './city_graffiti_surfaces.js';
+import {reachUpperGraffiti,clearWallClimbing} from './city_graffiti_access.js';
 import {artworkNarrative} from './city_art_narratives.js';
 import {activityRoomReady} from './city_interiors.js?v=citizen-access-1';
 import {interiorRoute,interiorUsePoint} from './city_interior_layout.js?v=route-cache-512-index-1';
@@ -9,6 +10,7 @@ import {isRoadAt} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {buildingLeisureSpaces} from './city_balconies.js?v=sertanejo-house-styles-1';
 import {createAdvertisementOrder,advertisementOrderValid,advertisementFundsReady,finishAdvertisement,updateAdvertising,campaignPamphletReservations} from './city_advertising.js';
 import {gerarTituloArte} from './gerador_titulos_arte.js';
+import {washDirt} from './city_dirt.js';
 
 const ACTIVE=new Set(['open','working']);
 const INTERRUPTIBLE=new Set(['leisure','walk','social','sit','outdoor_leisure']);
@@ -132,7 +134,7 @@ export class CityGigs{
   if(job.kind==='art-installation'&&!this.artworkSupplier(job.artwork?.kind,job.artwork?.materialUsed)){job.waitingReason=`Aguardando ${job.artworkMaterial?.good||'material'} em estoque`;return [];}
   if(job.kind==='art-installation')job.waitingReason=null;
   const point=job.artworkSupport?b.door:['gardening','art-cleaning','art-installation','art-removal','public-cleaning'].includes(job.kind)?job.point:job.scope==='frontage'?this.frontagePoint(b):b.door;if(!point)return [];
-  const eligible=city.citizens.filter(c=>!c.playerControlled&&!c.playerManaged&&!c.entity.destroyed&&!c.dead&&!c.custody&&!city.politics.officeHolder(c)&&city.society.isAdult(c)&&(!GIG_SERVICES[job.kind]||(c.skills?.[GIG_SERVICES[job.kind].skill]||0)>=GIG_SERVICES[job.kind].minSkill)&&(!job.preferredArtistId||c.id===job.preferredArtistId)&&(!job.advertisement||!c.indoorLocation)&&(!job.artworkSupport||!c.indoorLocation||c.indoorLocation.buildingId===b.id)&&!c.role?.includes('councilor')&&(job.preferredArtistId===c.id||!c.jobId)&&(job.preferredArtistId===c.id||!(c.businessIds?.length))&&(!c.task||INTERRUPTIBLE.has(c.task))&&!c.path?.length&&!c.deliveryId&&!c.cleaningJobId&&!c.informalJobId&&!c.conversation&&!c.workMeal&&!c.mobilityTrip&&!c.ridingVehicleId&&!city.urgentNeed(c)&&c.needs.energy>25&&(job.kind!=='art-installation'||job.advertisement&&job.advertisement.format!=='graffiti'||(c.skills?.artistic||0)>0))
+  const eligible=city.citizens.filter(c=>!c.playerControlled&&!c.playerManaged&&!c.entity.destroyed&&!c.dead&&!c.custody&&!city.politics.officeHolder(c)&&city.society.isAdult(c)&&(!GIG_SERVICES[job.kind]||(c.skills?.[GIG_SERVICES[job.kind].skill]||0)>=GIG_SERVICES[job.kind].minSkill)&&(!job.preferredArtistId||c.id===job.preferredArtistId)&&(!job.advertisement||!c.indoorLocation&&(c.unconsciousUntil||0)<=city.minute)&&(!job.artworkSupport||!c.indoorLocation||c.indoorLocation.buildingId===b.id)&&!c.role?.includes('councilor')&&(job.preferredArtistId===c.id||!c.jobId)&&(job.preferredArtistId===c.id||!(c.businessIds?.length))&&(!c.task||INTERRUPTIBLE.has(c.task))&&!c.path?.length&&!c.deliveryId&&!c.cleaningJobId&&!c.informalJobId&&!c.conversation&&!c.workMeal&&!c.mobilityTrip&&!c.ridingVehicleId&&!city.urgentNeed(c)&&c.needs.energy>25&&(job.kind!=='art-installation'||job.advertisement&&job.advertisement.format!=='graffiti'||(c.skills?.artistic||0)>0))
    .sort((a,z)=>GIG_SERVICES[job.kind]?((z.skills?.[GIG_SERVICES[job.kind].skill]||0)-(a.skills?.[GIG_SERVICES[job.kind].skill]||0)||Math.hypot(a.entity.x-point.x,a.entity.y-point.y)-Math.hypot(z.entity.x-point.x,z.entity.y-point.y)||a.id-z.id):job.kind==='art-installation'?((z.skills?.artistic||0)-(a.skills?.artistic||0)||Math.hypot(a.entity.x-point.x,a.entity.y-point.y)-Math.hypot(z.entity.x-point.x,z.entity.y-point.y)||a.id-z.id):Math.hypot(a.entity.x-point.x,a.entity.y-point.y)-Math.hypot(z.entity.x-point.x,z.entity.y-point.y)||a.id-z.id);
   job.availableCandidatePool=eligible.length;if(!eligible.length)return [];
   // A posted gig previously ran A* once for every resident just to find one
@@ -164,6 +166,15 @@ export class CityGigs{
   return result;
  }
  release(job,c,{reopen=true}={}){
+  if(job.wallAccess){
+   if(c)clearWallClimbing(c);
+   if(job.wallAccess.returning&&job.artworkId&&c&&ACTIVE.has(job.status)){
+    const paid=this.city.transfer(job.accountId,c.accountId,this.city.accounts.get(job.accountId)?.balance||0,`Pagamento por bico de ${job.kind}`,{gigId:job.id,buildingId:job.buildingId,scope:job.scope});
+    this.completeJob(job,c,this.city.building(job.buildingId),paid,{keepTask:!c.task?.startsWith('informal-')});
+    job.wallAccess=null;job.workerId=null;this.city.furniture?.release(c);return;
+   }
+   job.wallAccess=null;
+  }
   if(c){if(c.informalJobId===job.id){c.task=null;c.targetId=null;c.action='';}this.city.furniture?.release(c);c.informalJobId=null;c.workCell=null;c.path=[];if(job.artworkSupport?.kind==='skybridge'&&(c.skybridgeZ>0||c.skybridgeTransit?.phase==='crossing'))this.city.justice.routeWorkerOffSkybridge(c);}
   job.workerId=null;if(reopen){job.status='open';if(!job.serviceEffect)job.progress=0;}
  }
@@ -178,6 +189,10 @@ export class CityGigs{
    const d=b.door,near=[...this.city.sanitation.streetFeces].filter(([key])=>{const [x,y]=key.split(',').map(Number);return Math.hypot(x+.5-d.x,y+.5-d.y)<=3;}).sort((a,z)=>z[1].amount-a[1].amount);
    if(near.length){const [key,pile]=near[0];if(pile.amount>1)pile.amount--;else this.city.sanitation.streetFeces.delete(key);this.city.sanitation.fecesRevision++;this.city.sanitation.cleanedFeces++;}
    if(near.length){b.inventory.fezes=(b.inventory.fezes||0)+1;this.city.economy.produced.fezes++;}
+   const remainingDirt=100-(b.frontageCleanliness??55);
+   const interiorCleanliness=b.cleanliness;
+   washDirt(b,remainingDirt>0?Math.min(1,35/remainingDirt):1);
+   b.cleanliness=interiorCleanliness;
    b.frontageCleanliness=Math.min(100,(b.frontageCleanliness??55)+35);
   }
  }
@@ -308,9 +323,10 @@ export class CityGigs{
   const dispatchInterval=city.fastForward?(city.fastForward2?12:6):3;
   let dispatchSearchBudget=city.fastForward?2:3;
   const dispatchStart=(this.dispatchCursor||0)%Math.max(1,this.jobs.length);this.dispatchCursor=(dispatchStart+dispatchSearchBudget)%Math.max(1,this.jobs.length);
-  for(let offset=0;offset<this.jobs.length;offset++){const job=this.jobs[(dispatchStart+offset)%this.jobs.length];if(!ACTIVE.has(job.status))continue;if(job.advertisement&&!advertisementOrderValid(this,job)){this.cancel(job,'anunciante, superfície ou proprietário mudou');continue;}if(!job.advertisement&&job.artworkFacadeSupport?.kind==='street-graffiti'&&!graffitiSurfaceExists(city,job.artworkFacadeSupport)){this.cancel(job,'parede removida antes de concluir a pintura');continue;}const b=city.building(job.buildingId);if(!b||b.entity.destroyed){this.cancel(job,'imóvel removido');continue;}if(job.serviceEffect&&(city.minute>=job.expiresAt||job.status==='working'&&city.minute-(job.lastProgressAt??job.startedAt)>120)){this.cancel(job,'demanda temporária expirada ou sem acesso ao serviço');continue;}if(job.artworkSupport?.kind==='skybridge'&&(!(city.skybridgeLinksForRevision?.()||[]).some(link=>link.id===job.artworkSupport.linkId)||!b.units.some(unit=>unit.id===job.artworkSupport.unitId))){this.cancel(job,'passarela ou acesso ao prédio removido');continue;}
+  for(let offset=0;offset<this.jobs.length;offset++){const job=this.jobs[(dispatchStart+offset)%this.jobs.length];if(!ACTIVE.has(job.status))continue;if(job.advertisement&&!(job.wallAccess?.returning&&job.artworkId)&&!advertisementOrderValid(this,job)){this.cancel(job,'anunciante, superfície ou proprietário mudou');continue;}if(!job.advertisement&&job.artworkFacadeSupport?.kind==='street-graffiti'&&!graffitiSurfaceExists(city,job.artworkFacadeSupport)){this.cancel(job,'parede removida antes de concluir a pintura');continue;}const b=city.building(job.buildingId);if(!b||b.entity.destroyed){this.cancel(job,'imóvel removido');continue;}if(job.serviceEffect&&(city.minute>=job.expiresAt||job.status==='working'&&city.minute-(job.lastProgressAt??job.startedAt)>120)){this.cancel(job,'demanda temporária expirada ou sem acesso ao serviço');continue;}if(job.artworkSupport?.kind==='skybridge'&&(!(city.skybridgeLinksForRevision?.()||[]).some(link=>link.id===job.artworkSupport.linkId)||!b.units.some(unit=>unit.id===job.artworkSupport.unitId))){this.cancel(job,'passarela ou acesso ao prédio removido');continue;}
    let worker=city.society.citizen(job.workerId);
-   if(worker&&(worker.entity.destroyed||worker.dead||worker.custody||(job.advertisement||job.serviceEffect)&&(worker.informalJobId!==job.id||!worker.task?.startsWith('informal-'))||city.urgentNeed(worker)&&!(job.artworkSupport?.kind==='skybridge'&&job.artworkSupport.phase==='returning'))){this.release(job,worker);worker=null;}
+   if(worker&&(worker.entity.destroyed||worker.dead||worker.custody||job.advertisement&&(worker.unconsciousUntil||0)>city.minute||(job.advertisement||job.serviceEffect)&&(worker.informalJobId!==job.id||!worker.task?.startsWith('informal-'))||city.urgentNeed(worker)&&!job.wallAccess?.returning&&!(job.artworkSupport?.kind==='skybridge'&&job.artworkSupport.phase==='returning'))){this.release(job,worker);worker=null;}
+   if(!ACTIVE.has(job.status))continue;
    if(!worker){if(city.hour<7||city.hour>=20||city.minute%dispatchInterval!==job.id%dispatchInterval||dispatchSearchBudget<=0)continue;dispatchSearchBudget--;const candidates=this.candidates(job);job.availableCandidates=job.availableCandidatePool??candidates.length;worker=candidates[0];if(!worker)continue;
     const goal=job.artworkSupport?b.door:['gardening','art-cleaning','art-installation','art-removal','public-cleaning'].includes(job.kind)?job.point:job.scope==='frontage'?this.frontagePoint(b):b.door;if(!goal)continue;const path=job.artworkSupport&&worker.indoorLocation?.buildingId===b.id?[]:city.findPath(worker.entity,goal);if(path===null)continue;
     job.workerId=worker.id;job.status='working';job.startedAt=city.minute;worker.informalJobId=job.id;city.furniture?.release(worker);worker.task=job.serviceEffect==='production'&&b.constructionKind==='open-air'?'informal-frontage':job.kind==='gardening'?'informal-gardening':job.artworkSupport?'informal-service':job.kind==='art-installation'?'informal-art-installation':job.scope==='interior'?'informal-service':'informal-frontage';worker.targetId=job.artworkSupport||job.scope==='interior'?b.id:null;worker.path=path;worker.servicePaid=null;const label=job.kind==='repair'?'um reparo':job.kind==='gardening'?'um serviço de jardinagem':job.kind==='art-installation'?'uma instalação artística':job.kind==='art-removal'?'uma retirada de obra de arte':job.kind==='art-cleaning'?'uma limpeza de arte':job.kind==='public-cleaning'?'uma faxina pública':'uma faxina';city.history.record('service',`${worker.entity.properties.name} aceitou ${label} em ${b.entity.properties.name}.`,[job.payerAccountId,worker.accountId,b.accountId],{kind:'gig-accepted',gigId:job.id,buildingId:b.id,citizenIds:[worker.id],scope:job.scope,service:job.kind,amount:job.fee,minute:city.minute});city.log(`${worker.entity.properties.name} aceitou o bico #${job.id}.`,'work',[worker.id],{kind:'gig-accepted',gigId:job.id,buildingId:b.id,service:job.kind,amount:job.fee});
@@ -333,10 +349,17 @@ export class CityGigs{
    }else{
     const goal=this.frontagePoint(b);if(!goal||Math.hypot(worker.entity.x-goal.x,worker.entity.y-goal.y)>.4||worker.path.length)continue;
    }
+   if(job.advertisement&&(job.artworkFacadeSupport.floor||0)>0){
+    const access=job.wallAccess??={surface:job.artworkFacadeSupport};
+    if(!reachUpperGraffiti(city,worker,access,{purpose:'advertisement'})){
+     if(access.accessFailed)this.cancel(job,'a escalada para instalar o anúncio foi interrompida');
+     continue;
+    }
+   }
    if(job.serviceEffect&&!serviceWork(this,job,b,worker))continue;
    job.lastProgressAt=city.minute;
    if(job.serviceEffect){job.contributions??={};job.contributions[worker.id]=(job.contributions[worker.id]||0)+1;}
-   if(job.artworkSupport?.phase!=='returning')job.progress+=job.kind==='art-installation'?Math.max(.5,1+(worker.skills?.artistic||0)/80):1;
+   if(job.artworkSupport?.phase!=='returning'&&!job.wallAccess?.returning)job.progress+=job.kind==='art-installation'?Math.max(.5,1+(worker.skills?.artistic||0)/80):1;
    if(job.kind==='art-cleaning'){const art=city.justice.art.find(a=>a.id===job.artId),layer=art?.layers?.find(l=>l.id===job.layerId);if(layer)layer.cleaningProgress=Math.min(1,job.progress/Math.max(1,job.required||18));}
    worker.action=GIG_SERVICES[job.kind]?`Prestando serviço: ${gigServiceLabel(job)}`:job.artworkSupport?.phase==='returning'?'Voltando pela passarela após o serviço':job.kind==='repair'?'Fazendo pequeno reparo':job.kind==='equipment-repair'?'Reparando equipamento do morador':job.kind==='household-care'?'Prestando cuidados domiciliares':job.kind==='gardening'?'Plantando no jardim':job.kind==='art-installation'?(job.advertisement?(job.advertisement.format==='graffiti'?'Pintando pichação publicitária':job.advertisement.format==='banner'?'Instalando faixa publicitária':'Colando anúncio'):'Criando arte urbana'):job.kind==='art-removal'?'Retirando obra de arte':job.kind==='art-cleaning'?'Limpando obra urbana':job.kind==='public-cleaning'?'Limpando via pública (programa ambiental)':job.scope==='frontage'?'Limpando a frente do imóvel':'Fazendo faxina informal';city.economy.practice(worker,GIG_SERVICES[job.kind]?.skill||(job.kind==='repair'?'construction':job.kind==='equipment-repair'?'maintenance':job.kind==='household-care'?'care':job.kind==='gardening'?'agriculture':job.kind==='art-installation'?'artistic':'cleaning'));
    if(job.progress<job.required)continue;
@@ -345,6 +368,9 @@ export class CityGigs{
     if(!this.consumeArtworkMaterial(job)){this.release(job,worker);job.waitingReason=`Aguardando material ou verba para ${job.artworkMaterial.good}`;continue;}
     const piece=city.justice.createArtwork({narrative:job.artwork.narrative,kind:job.artwork.kind,message:job.artwork.message,creatorId:worker.id,subjectId:job.artwork.subjectId,sponsorId:job.artwork.sponsorId,sponsorAccountId:job.payerAccountId,purpose:job.artwork.purpose,buildingId:job.advertisement?job.artworkFacadeSupport.buildingId??null:b.id,x:job.point.x,y:job.point.y,support:job.artworkSupport||job.artworkFacadeSupport,truth:job.artwork.truth,commercial:job.artwork.commercial,partyId:job.artwork.partyId,color:job.artwork.color?parseInt(String(job.artwork.color).replace('#',''),16):0xc9b979,materialUsed:job.artwork.materialUsed});
     if(!piece){this.cancel(job,'não foi possível instalar a obra encomendada');continue;}job.artworkId=piece.id;finishAdvertisement(this,job,piece);city.justice.registerArtworkDefamation(piece);
+   }
+   if(job.wallAccess&&!job.wallAccess.returning){
+    job.wallAccess.returning=true;worker.climbing.phase='down';worker.action='Descendo da parede após instalar o anúncio';continue;
    }
    if(job.artworkSupport?.kind==='skybridge'&&job.artworkSupport.phase!=='returning'){
     const support=job.artworkSupport,link=(city.skybridgeLinksForRevision?.()||[]).find(item=>item.id===support.linkId),point=support.endpoint==='end'?link?.end:link?.start;if(!link||!point){this.cancel(job,'conexão da passarela removida antes do retorno');continue;}
@@ -357,14 +383,20 @@ export class CityGigs{
    const paid=job.serviceEffect?settleServiceWages(this,job,true):city.transfer(job.accountId,worker.accountId,city.accounts.get(job.accountId)?.balance||0,`Pagamento por bico de ${job.kind||'faxina'}`,{gigId:job.id,buildingId:b.id,scope:job.scope});
    if(['art-cleaning','art-removal'].includes(job.kind)&&!paid){this.cancel(job,'pagamento da limpeza não concluído');continue;}
    if(job.kind==='art-removal'){const piece=city.justice.art.find(a=>a.id===job.artId);if(piece&&!piece.entity.destroyed){piece.entity.destroyed=true;piece.removedAt=city.minute;piece.removalJobId=job.id;city.justice.artRevision++;city.log(`Obra #${piece.id} retirada por equipe contratada.`, 'justice',[worker.id],{kind:'art-removed',artId:piece.id,gigId:job.id});}}
-   job.status='completed';job.completedAt=city.minute;job.completedBy=worker.id;if(job.kind==='art-cleaning')city.justice.finishArtworkCleaning(job);this.completed++;worker.informalJobId=null;worker.task=null;worker.targetId=null;worker.path=[];worker.workCell=null;
-   const label=gigServiceLabel(job);city.history.record('service',`${label} informal concluída em ${b.entity.properties.name}.`,[job.payerAccountId,worker.accountId,b.accountId],{kind:'gig-completed',gigId:job.id,buildingId:b.id,citizenIds:[worker.id],scope:job.scope,service:job.kind||'cleaning',amount:paid?job.fee:0,progress:job.progress});
-   city.log(`${worker.entity.properties.name} concluiu um bico de ${label} em ${b.entity.properties.name}.`,'work',[worker.id],{kind:'gig-completed',gigId:job.id,buildingId:b.id,accounts:[job.payerAccountId,worker.accountId],amount:job.fee,service:job.kind||'cleaning'});
+   this.completeJob(job,worker,b,paid);
   }
   if(this.jobs.length>256){const done=this.jobs.filter(j=>!ACTIVE.has(j.status));if(done.length>128)for(const job of done.slice(0,done.length-128))this.jobs.splice(this.jobs.indexOf(job),1);}
  }
+ completeJob(job,worker,b,paid,{keepTask=false}={}){
+  const city=this.city;
+  job.status='completed';job.completedAt=city.minute;job.completedBy=worker.id;if(job.kind==='art-cleaning')city.justice.finishArtworkCleaning(job);this.completed++;worker.informalJobId=null;worker.workCell=null;
+  if(!keepTask){worker.task=null;worker.targetId=null;worker.path=[];}
+  const label=gigServiceLabel(job);city.history.record('service',`${label} informal concluída em ${b?.entity.properties.name||'imóvel'}.`,[job.payerAccountId,worker.accountId,b?.accountId],{kind:'gig-completed',gigId:job.id,buildingId:job.buildingId,citizenIds:[worker.id],scope:job.scope,service:job.kind||'cleaning',amount:paid?job.fee:0,progress:job.progress});
+  city.log(`${worker.entity.properties.name} concluiu um bico de ${label} em ${b?.entity.properties.name||'imóvel'}.`,'work',[worker.id],{kind:'gig-completed',gigId:job.id,buildingId:job.buildingId,accounts:[job.payerAccountId,worker.accountId],amount:job.fee,service:job.kind||'cleaning'});
+ }
   cancel(job,reason='cancelado'){
   if(!ACTIVE.has(job.status))return;const worker=this.city.society.citizen(job.workerId);this.release(job,worker,{reopen:false});
+  if(job.status==='completed')return;
   if(job.serviceEffect)settleServiceWages(this,job);
   const amount=this.city.accounts.get(job.accountId)?.balance||0;if(amount)this.city.transfer(job.accountId,job.payerAccountId,amount,'Estorno de serviço informal',{gigId:job.id,buildingId:job.buildingId});
   job.status='cancelled';job.completedAt=this.city.minute;job.cancelReason=reason;const label=gigServiceLabel(job);this.city.history.record('service',`Bico de ${label} #${job.id} cancelado: ${reason}.`,[job.payerAccountId,job.accountId],{kind:'gig-cancelled',gigId:job.id,buildingId:job.buildingId,scope:job.scope,service:job.kind||'cleaning',minute:this.city.minute});this.city.log(`Bico de ${label} #${job.id} cancelado: ${reason}.`,'work',worker?[worker.id]:[],{kind:'gig-cancelled',gigId:job.id,buildingId:job.buildingId});

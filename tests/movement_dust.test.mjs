@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {syncMovementDust} from '../js/city_movement_dust.js';
 
-function harness({tile=8,vehicle=null}={}){
+function harness({tile=0,vehicle=null}={}){
   class Group{constructor(){this.children=[];this.visible=true;}add(child){this.children.push(child);}}
   class BufferAttribute{constructor(array,itemSize){this.array=array;this.itemSize=itemSize;this.needsUpdate=false;}}
   class BufferGeometry{constructor(){this.attributes={};}setAttribute(name,attribute){this.attributes[name]=attribute;}setDrawRange(start,count){this.drawRange={start,count};}getAttribute(name){return this.attributes[name];}}
@@ -19,12 +19,25 @@ function harness({tile=8,vehicle=null}={}){
   return {THREE,group,renderer,world,entity,step(distance,dt){entity.x+=distance;syncMovementDust(THREE,renderer,world,[entity],null,dt);},field(){return group.children[0].children[0];}};
 }
 
-test('land vehicles leave a grain trail at any speed on any land surface',()=>{
-  for(const tile of [0,3,8]){
+test('land vehicles scatter loose soil and sand from their wheel contacts',()=>{
+  for(const tile of [0,3]){
     const h=harness({tile,vehicle:'carrinho'});
     h.step(0,.1);assert.equal(h.field().geometry.drawRange.count,0);
     h.step(.1,.1);assert(h.field().geometry.drawRange.count>0);
   }
+});
+
+test('clean paving emits no dirt and carried grains stop at water',()=>{
+  const clean=harness({tile:8,vehicle:'bicicleta'});
+  clean.step(0,.1);clean.step(.4,.1);assert.equal(clean.field().geometry.drawRange.count,0);
+  const h=harness({tile:3,vehicle:'bicicleta'});
+  let tile=3;h.world.getTile=()=>tile;
+  h.step(0,.1);h.step(.1,.1);assert(h.field().geometry.drawRange.count>0);
+  tile=8;h.step(.1,.1);assert(h.field().geometry.drawRange.count>0);
+  tile=2;h.step(.1,.1);
+  // Let airborne grains expire before returning to clean pavement.
+  for(let i=0;i<14;i++)h.step(0,.1);
+  tile=8;h.step(.1,.1);assert.equal(h.field().geometry.drawRange.count,0);
 });
 
 test('people, boats and stopped vehicles leave no dust',()=>{
@@ -57,7 +70,7 @@ test('wheel dust follows displacement even when vehicle angle is stale',()=>{
   h.step(0,.1);h.step(.4,.1);
   const points=positions(h);
   for(let i=0;i<points.length;i+=3){
-    assert(points[i]<=h.entity.x+.25);
+    assert(points[i]<=h.entity.x+.7);
     assert(Math.abs(points[i+2]-h.entity.y)<.36);
     assert(points[i+1]>=1&&points[i+1]<1.1);
   }
@@ -89,7 +102,29 @@ test('dust uses vehicle coordinates rather than citizen crowd offsets',()=>{
   syncMovementDust(h.THREE,h.renderer,h.world,[h.entity],offsets,.1);
   const points=positions(h);
   assert(points.length>0);
-  for(let i=0;i<points.length;i+=3){assert(points[i]<6);assert(Math.abs(points[i+2]-5)<.1);}
+  for(let i=0;i<points.length;i+=3){assert(points[i]<6);assert(Math.abs(points[i+2]-5)<.7);}
+});
+
+test('wheel spray uses the color of paint on the road and expands in every direction',()=>{
+  const h=harness({tile:8,vehicle:'bicicleta'}),color=0xf02090;
+  const piece={entity:{x:5,y:5,destroyed:false},support:{kind:'street-graffiti',surface:'ground',position:{x:5,y:5},width:4,height:4},layers:[{color}],color};
+  h.renderer.cityDevelopment={city:{world:h.world,justice:{art:[piece]},sanitation:{stains:new Map(),streetFeces:new Map()}}};
+  h.step(0,.1);h.step(.4,.1);
+  const field=h.field(),colors=field.geometry.getAttribute('aColor').array;
+  assert(field.geometry.drawRange.count>0);
+  assert(Math.abs(colors[0]-240/255)<1e-6);assert(Math.abs(colors[1]-32/255)<1e-6);assert(Math.abs(colors[2]-144/255)<1e-6);
+  const before=positions(h);h.step(0,.1);const after=positions(h);
+  let east=false,west=false,north=false,south=false;
+  for(let i=0;i<before.length;i+=3){const dx=after[i]-before[i],dz=after[i+2]-before[i+2];east||=dx>0;west||=dx<0;north||=dz>0;south||=dz<0;}
+  assert(east&&west&&north&&south,'spray spreads to all four sides of the wheels');
+  assert.equal(piece.wearProgress,undefined,'rendering does not mutate the source or apply dirt');
+});
+
+test('heavy splashes fall back to the ground and disappear',async()=>{
+  const {renderVehicleDust}=await import('../js/vehicle_dust_field.js');
+  const grains=[{x:0,z:0,h:.05,vx:0,vz:0,vh:.1,gravity:4,floor:0,age:0,life:2,size:.04,color:[1,0,0],seed:0,opacity:1}];
+  renderVehicleDust(grains,.5,{begin(){},end(){},add(){}});
+  assert.equal(grains.length,0);
 });
 
 test('clouds expand, fade smoothly and expire without leftover particles',async()=>{

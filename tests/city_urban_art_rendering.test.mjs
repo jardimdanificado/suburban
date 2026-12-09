@@ -43,6 +43,18 @@ test('graffiti replaces decorative painting, flag and vase faces with its visibl
  }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
 });
 
+test('mounted facade banners retain their selected floor height while legacy banners stay at street level',()=>{
+ const originalDocument=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};
+ try{
+  const building={id:3,entity:{x:8,y:8},terrain:{base:2},floors:4},city={justice:{art:[]},building:()=>building};
+  city.justice.art=[0,2].map((floor,index)=>artwork(index+1,{kind:'facade-banner',buildingId:3,floor,position:{x:10,y:7.975,z:2+floor*1.8+1.59},rotation:Math.PI}));
+  const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,{getTile:()=>0});
+  const ground=renderer.urbanArtMeshes.get(1),upper=renderer.urbanArtMeshes.get(2);
+  assert.equal(ground.visible,true);assert.equal(upper.visible,true);
+  assert.equal(ground.xyz[1],2.7);assert.equal(upper.xyz[1],6.3);
+ }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
+});
+
 
 test('street graffiti renders directly on ground, walls and retaining faces without stands or relocation',()=>{
  const originalDocument=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};

@@ -10,6 +10,7 @@ import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
+import {syncTreeDirt} from './entity_dirt_renderer.js';
 
 const dockWood=0x735033,ropeColor=0xb49a6f;
 function nearestShore(world,origin){
@@ -144,6 +145,7 @@ export function syncCityWatercraft(renderer,THREE,city,world){
     if(!point||!Number.isFinite(point.x)||!Number.isFinite(point.y)){point=mooringPosition(world,berth,occupied,radius);if(point)renderer.vesselMoorings.set(`${portId}:${id}`,point);}
     if(!point)return;occupied.push({...point,radius});liveVessels.add(id);group.position.set(point.x,boatSurfaceY(renderer,world,point.x,point.y,group),point.y);group.rotation.y=Math.atan2(awayX,awayY);group.visible=true;
     group.userData.worldVesselSelection={key:id,vessel,transfer,route:coordinator.routes.get(vessel.routeId),phase:docking?'Atracado para embarque':'Aguardando em vaga de fundeio',x:point.x,y:point.y};
+    syncTreeDirt(THREE,group,local||vessel,{height:1});
   });
   for(const vessel of city.vehicles?.units?.values?.()||[]){if(vessel.scrapped||!vessel.boatClass||vessel.entity?.destroyed)continue;
     // A privately owned boat has one world-coordinator representation. Drawing
@@ -152,6 +154,7 @@ export function syncCityWatercraft(renderer,THREE,city,world){
     const worldRepresentation=[...(coordinator?.vessels?.values?.()||[])].find(item=>item.homeCityId===(port?.cityId||city.id)&&item.localVehicleId===vessel.id);
     if(hideLocalBoat(worldRepresentation,liveVessels,vessel.driverId))continue;
     const id=`city-vehicle:${vessel.id}`,group=boatVisual(renderer,THREE,id,vessel.boatClass),passenger=Number.isSafeInteger(vessel.transportCitizenId)?city.society?.citizen(vessel.transportCitizenId):null,carried=passenger?.ridingVehicleId?city.vehicles?.units?.get(passenger.ridingVehicleId):null;if(carried?.ferrying){group.userData.carriedCycle??=makeCarriedCycle(THREE,carried.good);group.userData.carriedCycle.visible=true;}else if(group.userData.carriedCycle)group.userData.carriedCycle.visible=false;group.userData.flagVessel=vessel;const x=vessel.entity?.x??vessel.x,y=vessel.entity?.y??vessel.y;liveVessels.add(id);placeBoatOnSurface(renderer,world,x,y,vessel.angle||0,group,vessel.boatClass);group.visible=true;
+    syncTreeDirt(THREE,group,vessel,{height:1});
     const towBike=vessel.towedByVehicleId&&city.vehicles.units.get(vessel.towedByVehicleId);
     if(towBike){
       group.userData.towline??=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:ropeColor}));
@@ -168,6 +171,7 @@ export function syncCityWatercraft(renderer,THREE,city,world){
     const route=edgeRoute(renderer,coordinator,city,world,cityId);if(!route)continue;const berthBusy=!atOrigin&&coordinator.ports.get(portId)?.dockedVesselId&&coordinator.ports.get(portId).dockedVesselId!==transfer.vesselId;const localProgress=atOrigin?progress*2:(progress-.5)*2,points=atOrigin?route:route.slice().reverse(),position=berthBusy&&progress>=.95?mooringPosition(world,berth,occupied,2):routePoint(points,localProgress);if(!position)continue;position.angle??=0;if(berthBusy)occupied.push({...position,radius:2});
     const vessel=coordinator.vessels.get(transfer.vesselId),kind=BOAT_CLASSES[vessel?.classId]?vessel.classId:'cargo',id=`voyage:${transfer.id}`,group=boatVisual(renderer,THREE,id,kind);group.userData.worldVesselSelection={key:id,vessel,transfer,route,phase:atOrigin?'saindo da cidade':'chegando à cidade',x:position.x,y:position.y};
     liveVessels.add(id);group.position.set(position.x,boatSurfaceY(renderer,world,position.x,position.y,group),position.y);group.rotation.y=position.angle;group.visible=true;
+    syncTreeDirt(THREE,group,vessel,{height:1});
   }
   for(const vessel of coordinator?.vessels?.values?.()||[]){
     if(vessel.status!=='returning'||!Number.isFinite(vessel.returnMinute))continue;
@@ -177,6 +181,7 @@ export function syncCityWatercraft(renderer,THREE,city,world){
     const points=edgeRoute(renderer,coordinator,city,world,cityId);if(!points)continue;const localProgress=atDestination?progress*2:(progress-.5)*2,travelPath=atDestination?points:points.slice().reverse(),position=routePoint(travelPath,localProgress);if(!position)continue;
     const kind=BOAT_CLASSES[vessel.classId]?vessel.classId:'cargo',id=`return:${vessel.id}`,group=boatVisual(renderer,THREE,id,kind);const returningTrip=coordinator.transfers.get(vessel.lastTransferId);group.userData.worldVesselSelection={key:id,vessel,transfer:returningTrip,route,phase:atDestination?'retornando ao porto de origem':'retornando do mar',x:position.x,y:position.y};
     liveVessels.add(id);group.position.set(position.x,boatSurfaceY(renderer,world,position.x,position.y,group),position.y);group.rotation.y=position.angle;group.visible=true;
+    syncTreeDirt(THREE,group,vessel,{height:1});
   }
   for(const[id,group]of renderer.portVesselVisuals){if(!liveVessels.has(id)){disposeGroup(renderer,group);renderer.portVesselVisuals.delete(id);continue;}group.userData.selectionRing&&(group.userData.selectionRing.visible=renderer.selectedEntityId===`world-vessel:${id}`);}
   renderer.boatCitizenVisuals??=new Map();

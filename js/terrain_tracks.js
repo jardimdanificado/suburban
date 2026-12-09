@@ -504,12 +504,8 @@ export class TerrainTracks {
         p.wearProgress=Math.min(1,(p.wearProgress||0)+(Math.abs(stamp.kind)===1?.025:.045));
         p._smudgeSteps=(p._smudgeSteps||0)+1;
         if(p._smudgeSteps===1||p._smudgeSteps%4===0||p.wearProgress>=1){p.smudgeRevision=(p.smudgeRevision||0)+1;if(p.wearProgress>=1)this._groundSourceCache=null;}
-        if(citizen)city?.sanitation?.soilCitizen?.(citizen,'tinta',3.0,item.inkColor,'feet');
-      }else if(item.dirtKind&&citizen){
-        city?.sanitation?.soilCitizen?.(citizen,item.dirtKind,item.dirtKind==='bosta'?1.5:1.2,null,'feet');
       }
     };
-    this._mudStainCooldown??=new Map();
     this._seatedFootCooldown??=new WeakMap();
     for(const entity of entities){
       const citizen=entity.properties?.citizen,vehicle=entity.properties?.cityVehicle,animal=entity.properties?.cityAnimal;
@@ -542,24 +538,6 @@ export class TerrainTracks {
       const dirtDeposits=this.dirtCarry.contacts(entity,contacts,world,[TILE_ROAD_GRASS,TILE_ROAD_HILL,TILE_FLOOR,TILE_HILL],'dirt',
         stamp=>this.grassWear.coverage(stamp,world,this.time));
       stamps.push(...dirtDeposits);
-      if(dirtDeposits.length&&city?.sanitation?.addStain){
-        for(const d of dirtDeposits){
-          const tx=Math.floor(d.x),tz=Math.floor(d.z),ck=`${tx},${tz}`;
-          const last=this._mudStainCooldown.get(ck)??-Infinity;
-          if(this.time-last>20){
-            const tile=world.getTile?world.getTile(tx,tz):world.map?.[tz*world.width+tx];
-            if(isDirtRoad(tile)||tile===TILE_ROAD_GRASS||tile===TILE_ROAD_HILL){
-              this._mudStainCooldown.set(ck,this.time);
-              city.sanitation.addStain({kind:'mud',scope:'street',x:d.x,y:d.z,radius:.45,amount:.5});
-            }
-          }
-        }
-      }
-      if(citizen&&contacts.length){
-        const tx=Math.floor(x),tz=Math.floor(z),tile=world.getTile?world.getTile(tx,tz):world.map?.[tz*world.width+tx];
-        if(dirtDeposits.length&&(citizen.dirtSources?.barro||0)<40)city?.sanitation?.soilCitizen?.(citizen,'barro',.025,null,'feet');
-        else if((tile===TILE_ROAD_GRASS||tile===TILE_ROAD_HILL||tile===TILE_HILL)&&(citizen.dirtSources?.terra||0)<35)city?.sanitation?.soilCitizen?.(citizen,'terra',.01,null,'feet');
-      }
       if(groundSources.size||this.paintCarry.history.has(entity)){
         paintStamps.push(...this.paintCarry.contacts(entity,contacts,world,groundSources,(item,u,v,stamp)=>onStepGroundSource(item,u,v,stamp,citizen)));
       }

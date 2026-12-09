@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sujeira e respingos · Suburban</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#d7dfd9;color:#263e38;font:14px system-ui,sans-serif}canvas{display:block}header{position:absolute;top:20px;left:24px;right:24px;z-index:2;pointer-events:none}h1{font-size:25px;letter-spacing:-.5px;margin:0 0 5px}p{margin:0;color:#536c60;max-width:650px;line-height:1.5}.controls{display:flex;gap:8px;margin-top:13px;pointer-events:auto}button{border:1px solid #aabeb2;border-radius:6px;background:#f8faf4;padding:8px 13px;color:#284638;cursor:pointer;font:inherit}button:hover{background:#fff}#status{position:absolute;bottom:18px;left:24px;padding:9px 12px;background:#fbfcf4e8;border:1px solid #c0cdbf;border-radius:6px;font-size:12px;white-space:pre-wrap}#status.error{color:#9e352c}aside{position:absolute;right:24px;bottom:18px;padding:9px 12px;color:#536c60;font-size:12px;background:#fbfcf4dd;border-radius:6px}
+</style>
+<header><h1>Sujeira e respingos</h1><p>Compare pessoas, animais e bicicletas. Areia, barro, tinta e sangue deixam manchas com cores próprias.</p><div class="controls"><button id="wash">Lavar todos</button><button id="soil">Sujar novamente</button><button id="pause">Pausar bicicleta</button></div></header>
+<div id="status" role="status">Carregando os modelos…</div><aside>Rodas espalham o material encontrado no caminho.</aside>
+<script type="module">
+import * as THREE from 'https://esm.sh/three@0.160.0';
+import {CityCitizenModels} from '../js/city_citizen_models.js';
+import {CityAnimalModels} from '../js/city_animal_models.js';
+import {syncCityMobility} from '../js/city_mobility_renderer.js';
+import {syncCityWatercraft} from '../js/city_watercraft_renderer.js';
+import {furnitureModel} from '../js/city_furniture_models.js';
+import {syncTreeDirt} from '../js/entity_dirt_renderer.js';
+import {syncMovementDust} from '../js/city_movement_dust.js';
+import {soilDirt,washDirt,dirtVisual} from '../js/city_dirt.js';
+import {TILE_SAND,TILE_ROAD_GRASS_STONE as TILE_ROAD,TILE_FLOOR} from '../js/world_gen.js';
+
+const status=document.querySelector('#status');
+const preview=window.environmentDirtPreview={ready:false,shaderErrors:0,errors:[],frames:0,people:[],animals:[],vehicles:[]};
+function fail(error){preview.errors.push(error.stack||String(error));status.className='error';status.textContent=error.stack||String(error);console.error(error);}
+addEventListener('error',event=>fail(event.error||event.message));addEventListener('unhandledrejection',event=>fail(event.reason));
+try{
+ const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.append(renderer.domElement);
+ renderer.debug.onShaderError=(gl,program,vs,fs)=>{preview.shaderErrors++;status.className='error';status.textContent=`Erro de shader (${preview.shaderErrors})`;console.error('Shader error',gl.getProgramInfoLog(program),gl.getShaderInfoLog(vs),gl.getShaderInfoLog(fs));};
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xd7dfd9);scene.add(new THREE.HemisphereLight(0xf5f8ff,0x7a806a,2.2));const sun=new THREE.DirectionalLight(0xffefdb,2.5);sun.position.set(-3,9,8);scene.add(sun);
+ const group=new THREE.Group();scene.add(group);const models=new CityCitizenModels(THREE,group,{lazySecondaryClips:true}),animals=new CityAnimalModels(THREE,group);
+ const world={width:20,height:20,map:new Uint8Array(400).fill(TILE_ROAD),getTile(x,z){return z>=10&&z<=12?(x<4?TILE_SAND:x>=7?TILE_FLOOR:TILE_ROAD):TILE_ROAD;},getElevation:()=>0};
+ const city={world,citizens:[],buildings:[],furniture:{benches:[]},fauna:{animals:new Map()},vehicles:{units:new Map()},sanitation:{stains:new Map([[1,{kind:'mud',scope:'street',x:8.5,y:11.2,radius:2,amount:12,color:0x695038}]]),streetFeces:new Map()},justice:{art:[{id:1,entity:{x:5.5,y:11.2,destroyed:false},support:{kind:'street-graffiti',surface:'ground',position:{x:5.5,y:11.2},width:2,height:2},layers:[{color:0x217da5}]}]}};
+ const view={scene,entityGroup:group,renderer,sunLight:sun,ambientLight:{color:new THREE.Color(0xe2ebdf),intensity:1.4},cityDevelopment:{city},currentMap:world.map,getSurfaceElevation:()=>0};
+ const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,120);camera.position.set(12,12,22);camera.lookAt(5.5,.2,5.3);
+ Object.assign(preview,{renderer,scene,camera,models,animalModels:animals,city,world,view});
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(12,.1,13),new THREE.MeshLambertMaterial({color:0xc7d2c6}));floor.position.set(4.6,-.08,5.8);scene.add(floor);
+ function plane(x,z,w,d,color){const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshLambertMaterial({color}));mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.001,z);scene.add(mesh);return mesh;}
+ function label(text,x,z,size=.28,color='#466253'){
+  const canvas=document.createElement('canvas');canvas.width=768;canvas.height=100;const ctx=canvas.getContext('2d');ctx.font='500 40px system-ui';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(text,384,64);const texture=new THREE.CanvasTexture(canvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));sprite.scale.set(size*7.68,size,1);sprite.position.set(x,.08,z);scene.add(sprite);return sprite;
+ }
+ const variants=[{label:'Limpo',kind:null,color:0xd3ddcf},{label:'Areia',kind:'areia',color:0xd8c49c},{label:'Barro',kind:'barro',color:0xb29c7b},{label:'Tinta',kind:'tinta',color:0x9dbdc0,ink:0x217da5},{label:'Sangue',kind:'sangue',color:0xc6a39a}];
+ let id=1;const subjects=[];
+ for(const [i,variant]of variants.entries()){
+  const x=i*2.25;label(variant.label,x,0,.31);for(const z of [2,4.8,7.6])plane(x,z,1.9,2.1,variant.color);
+  const c={id:id++,needs:{hygiene:100},bodyHeightCm:170,bodyWeightKg:65,task:null,path:[],wardrobe:[{piece:'camiseta',color:'#e5d9be',condition:100,dirt:0},{piece:'calça',color:'#687c8b',condition:100,dirt:0}],wearingIndex:0,lowerWearIndex:1,footwearIndex:-1,headwearIndex:-1,handwearIndex:-1};
+  const person={id:c.id,x,y:2,properties:{citizen:c,render:{color:0xbc8b69,size:1}}};c.entity=person;preview.people.push(person);city.citizens.push(c);subjects.push({subject:c,variant});
+  const a={id:id++,species:'ovelha',state:'idle',altitude:0,angle:-.55,health:100},animal={id:a.id,x,y:4.8,properties:{cityAnimal:a,render:{color:0xf0ece1,size:.78}}};a.entity=animal;preview.animals.push(animal);city.fauna.animals.set(a.id,a);subjects.push({subject:a,variant});
+  const v={id:id++,good:'bicicleta',angle:-.55,color:0xe5d9be,active:true,condition:100,x,y:7.6},bike={id:v.id,x,y:v.y,altitude:0,properties:{cityVehicle:v,render:{color:v.color}}};v.entity=bike;preview.vehicles.push(bike);city.vehicles.units.set(v.id,v);subjects.push({subject:v,variant});
+ }
+ label('Pessoas',-1.15,2,.24);label('Animais',-1.15,4.8,.24);label('Bicicletas',-1.15,7.6,.24);
+ plane(2,11.2,4,2,0xd6bf87);plane(5.5,11.2,3,2,0x648e9a);plane(8.5,11.2,3,2,0x957a55);label('Areia',2,12.4,.25);label('Tinta',5.5,12.4,.25);label('Terra / barro',8.5,12.4,.25);
+ const moving={id:id++,good:'bicicleta',driverId:999,angle:Math.PI/2,color:0x46766d,active:true,condition:100,x:1,y:11.2},movingEntity={id:moving.id,x:moving.x,y:moving.y,properties:{cityVehicle:moving,render:{color:moving.color}}};moving.entity=movingEntity;city.vehicles.units.set(moving.id,moving);
+ const vehicles=[...preview.vehicles,movingEntity];preview.movingBike=movingEntity;
+ const benchState={id:'preview-bench',type:'bench',x:11.6,y:3.6},bench=furnitureModel(THREE,{...benchState,colonialStyle:0});bench.position.set(11.6,0,3.6);scene.add(bench);subjects.push({subject:benchState,variant:variants[3]});label('Banco',11.6,4.3,.25);
+ const facadeState={},facade=new THREE.Group();facade.position.set(11.6,0,.8);const wall=new THREE.Mesh(new THREE.BoxGeometry(1.2,1.3,.18),new THREE.MeshLambertMaterial({color:0xe9ddbf}));wall.position.y=.65;facade.add(wall);scene.add(facade);subjects.push({subject:facadeState,variant:variants[2]});label('Parede',11.6,1.65,.25);
+ const boat={id:id++,good:'canoe',boatClass:'canoe',active:true,x:11.6,y:7.7,angle:.2};city.vehicles.units.set(boat.id,boat);subjects.push({subject:boat,variant:variants[4]});label('Barco',11.6,9.1,.25);
+ Object.assign(preview,{bench,benchState,facade,facadeState,boat});
+ function soil(){for(const {subject,variant}of subjects){washDirt(subject,1);if(subject.needs)subject.needs.hygiene=100;if(variant.kind){soilDirt(subject,variant.kind,65,variant.ink??null,'feet');soilDirt(subject,variant.kind,30,variant.ink??null,'torso');}}}
+ soil();document.querySelector('#soil').onclick=soil;document.querySelector('#wash').onclick=()=>{for(const {subject}of subjects){washDirt(subject,1);if(subject.needs)subject.needs.hygiene=100;}};
+ let paused=false;document.querySelector('#pause').onclick=event=>{paused=!paused;event.target.textContent=paused?'Continuar bicicleta':'Pausar bicicleta';};
+ await Promise.all([models.loading,animals.loading]);if(!models.ready)throw models.error||Error('Falha nos modelos humanos');if(!animals.ready)throw animals.error||Error('Falha nos modelos animais');
+ let previous=performance.now(),time=0;
+ function draw(now){const dt=Math.max(0,Math.min(.05,(now-previous)/1000));previous=now;if(!paused)time+=dt;
+  movingEntity.x=1+(time*2)%8.5;moving.x=movingEntity.x;models.begin(0,0);for(const e of preview.people)models.add(e,0,{perspective:true});models.end();animals.begin(dt,paused?0:1);for(const e of preview.animals)animals.add(e,0,{perspective:true});animals.end();syncCityMobility(view,THREE,vehicles,world);syncTreeDirt(THREE,bench,benchState,{height:.8});syncTreeDirt(THREE,facade,facadeState,{height:1.3});syncCityWatercraft(view,THREE,city,world);syncMovementDust(THREE,view,world,vehicles,null,paused?0:dt,true);renderer.render(scene,camera);preview.frames++;
+  preview.ready=true;document.body.dataset.ready='true';if(!preview.shaderErrors&&!preview.errors.length)status.textContent=`${preview.people.length} pessoas · ${preview.animals.length} animais · ${vehicles.length} bicicletas · shaders OK`;
+  preview.dirtLevels=subjects.map(({subject})=>dirtVisual(subject).level);requestAnimationFrame(draw);
+ }
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});requestAnimationFrame(draw);
+}catch(error){fail(error);}
+</script>
+</html>

@@ -46,6 +46,7 @@ export const VEHICLE_RECIPES=Object.freeze({
   cargo:{casco_naval:9,ferragens_navais:6,mastros:3,velas:3,cordas:6},
 });
 const parts=new Set([...Object.values(VEHICLE_RECIPES).flatMap(r=>Object.keys(r)),'pecas']);
+const vehicleDirtState=v=>({...Object.fromEntries(['dirtSources','dirtZones','dirtContactLoads'].filter(k=>v[k]).map(k=>[k,structuredClone(v[k])])),...(v.dirtTintColor!=null?{dirtTintColor:v.dirtTintColor}:{})});
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 
 /** Human-powered mobility, component provenance, real trips and repairs. */
@@ -75,7 +76,7 @@ export class CityVehicles {
   }
   personalMobilityAssets(accountId){
     const allowed=new Set(['bicicleta','bicicleta_carga','patinete','patins','skate']);
-    return [...this.units.values()].filter(v=>v.active&&!v.scrapped&&v.ownerAccountId===accountId&&allowed.has(v.good)).map(v=>({vehicleId:v.id,good:v.good,color:v.color,condition:v.condition,distance:v.distance,model:(()=>{const m=this.model(v);return m?{brand:m.brand,name:m.name,components:structuredClone(m.components||[])}:null;})()}));
+    return [...this.units.values()].filter(v=>v.active&&!v.scrapped&&v.ownerAccountId===accountId&&allowed.has(v.good)).map(v=>({vehicleId:v.id,good:v.good,color:v.color,condition:v.condition,distance:v.distance,...vehicleDirtState(v),model:(()=>{const m=this.model(v);return m?{brand:m.brand,name:m.name,components:structuredClone(m.components||[])}:null;})()}));
   }
   reserveWorldMigrationAssets(transferId,accountId){
     const assets=[...this.units.values()].filter(v=>v.ownerAccountId===accountId&&['bicicleta','bicicleta_carga','patinete','patins','skate'].includes(v.good)&&v.active&&!v.scrapped);
@@ -85,12 +86,12 @@ export class CityVehicles {
   }
   cancelWorldMigrationAssets(transferId){for(const v of this.units.values())if(v.worldMigrationPending===transferId)delete v.worldMigrationPending;return true;}
   departWorldMigrationAssets(transferId,accountId){
-    const assets=[];for(const v of [...this.units.values()])if(v.worldMigrationPending===transferId&&v.ownerAccountId===accountId){assets.push({vehicleId:v.id,good:v.good,color:v.color,condition:v.condition,distance:v.distance,model:(()=>{const m=this.model(v);return m?{brand:m.brand,name:m.name,components:structuredClone(m.components||[])}:null;})()});v.scrapped=true;v.active=false;v.worldMigrationPending=null;if(v.entity)v.entity.destroyed=true;this.units.delete(v.id);this.activeCount=Math.max(0,this.activeCount-1);}
+    const assets=[];for(const v of [...this.units.values()])if(v.worldMigrationPending===transferId&&v.ownerAccountId===accountId){assets.push({vehicleId:v.id,good:v.good,color:v.color,condition:v.condition,distance:v.distance,...vehicleDirtState(v),model:(()=>{const m=this.model(v);return m?{brand:m.brand,name:m.name,components:structuredClone(m.components||[])}:null;})()});v.scrapped=true;v.active=false;v.worldMigrationPending=null;if(v.entity)v.entity.destroyed=true;this.units.delete(v.id);this.activeCount=Math.max(0,this.activeCount-1);}
     return assets;
   }
   receiveWorldMigrationAssets(accountId,assets,transferId){
     if(!Array.isArray(assets))return false;const city=this.city,position=city.world.spawnCenter||{x:0,y:0};
-    for(const asset of assets){if(!['bicicleta','bicicleta_carga','patinete','patins','skate'].includes(asset.good))return false;const signature=`migrated:${asset.model?.brand||'Mobilidade'}:${asset.model?.name||asset.good}`;let model=this.models.get(signature);if(!model){model={id:this.nextModelId++,signature,kind:asset.good,manufacturerId:null,brand:asset.model?.brand||'Bem pessoal',name:asset.model?.name||VEHICLE_SPECS[asset.good].label,components:structuredClone(asset.model?.components||[]),initial:true,migrated:true,createdAt:city.minute};this.models.set(signature,model);}const id=this.nextId++,v={id,good:asset.good,modelId:model.id,manufacturerId:null,holderAccountId:null,ownerAccountId:accountId,active:true,status:'Estacionado após mudança',scrapped:false,condition:Math.max(20,Math.min(100,asset.condition||100)),color:asset.color,distance:asset.distance||0,passengerIds:[],driverId:null,journey:null,migratedAt:city.minute,migrationTransferId:transferId,pickLength:asset.good==='bicicleta_carga'?2.5:1.7,pickWidth:asset.good==='bicicleta_carga'?1.2:.75,pickHeight:asset.good==='bicicleta_carga'?1.8:1.3};v.x=position.x+.5;v.y=position.y+.5;v.altitude=surfaceElevation(city.world,v.x,v.y);v.entity=city.createEntity({x:v.x,y:v.y,altitude:v.altitude,properties:{name:`${model.brand} · ${model.name}`,cityVehicle:v,render:{color:v.color}}});this.units.set(id,v);this.activeCount++;}
+    for(const asset of assets){if(!['bicicleta','bicicleta_carga','patinete','patins','skate'].includes(asset.good))return false;const signature=`migrated:${asset.model?.brand||'Mobilidade'}:${asset.model?.name||asset.good}`;let model=this.models.get(signature);if(!model){model={id:this.nextModelId++,signature,kind:asset.good,manufacturerId:null,brand:asset.model?.brand||'Bem pessoal',name:asset.model?.name||VEHICLE_SPECS[asset.good].label,components:structuredClone(asset.model?.components||[]),initial:true,migrated:true,createdAt:city.minute};this.models.set(signature,model);}const id=this.nextId++,v={id,good:asset.good,modelId:model.id,manufacturerId:null,holderAccountId:null,ownerAccountId:accountId,active:true,status:'Estacionado após mudança',scrapped:false,condition:Math.max(20,Math.min(100,asset.condition||100)),color:asset.color,distance:asset.distance||0,...vehicleDirtState(asset),passengerIds:[],driverId:null,journey:null,migratedAt:city.minute,migrationTransferId:transferId,pickLength:asset.good==='bicicleta_carga'?2.5:1.7,pickWidth:asset.good==='bicicleta_carga'?1.2:.75,pickHeight:asset.good==='bicicleta_carga'?1.8:1.3};v.x=position.x+.5;v.y=position.y+.5;v.altitude=surfaceElevation(city.world,v.x,v.y);v.entity=city.createEntity({x:v.x,y:v.y,altitude:v.altitude,properties:{name:`${model.brand} · ${model.name}`,cityVehicle:v,render:{color:v.color}}});this.units.set(id,v);this.activeCount++;}
     return true;
   }
   ensureHarborEdgeRoute(port){
