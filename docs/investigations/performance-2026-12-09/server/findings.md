@@ -2,7 +2,8 @@
 
 Escopo: servidor do mundo, transporte e recepção do cliente. Estes mecanismos
 afetam partidas online e não explicam FPS de uma partida inteiramente offline.
-Nenhum arquivo de produção foi alterado.
+As medições abaixo registram os mecanismos encontrados antes das correções; o
+estado de cada item após a investigação está em "Correções subsequentes".
 
 ## 1. Uma carga pendente reexecuta a liquidação das cargas já concluídas
 
@@ -102,3 +103,38 @@ As asserções dos probes validam contagens, ausência de mutação no cenário 
 comandos e conteúdo final por chave no cenário de recepção. Não foi executada
 a suíte integral, pois o trabalho acrescenta somente diagnóstico. Os três
 scripts passaram pela verificação de sintaxe do Node.
+
+## Correções subsequentes
+
+As cargas confirmadas e os comandos terminais foram corrigidos na rodada
+anterior, conforme `performance-fixes-2026-12-09.md`. Um custo restante estava
+no retry da carga ainda pendente: o servidor publicava novamente o progresso
+parcial mesmo sem mudança. Cada recepção chamava `transferUpdate`, que reconstrói
+todos os navios para todas as rotas. `server/world_server.mjs` agora publica
+somente quando `deliveredShipments` muda; as RPCs e as tentativas de finalização
+continuam intactas.
+
+O teste atualizado verifica que progresso novo é publicado uma vez, tentativas
+sem avanço não são publicadas, e o retry ainda conclui depois que a carga
+pendente fica disponível. O probe [`partial-delivery-rpc.mjs`](./partial-delivery-rpc.mjs)
+agora mostra 58 RPCs e um broadcast nas oito tentativas, sem repetições de
+cargas confirmadas. O ABBA em
+[`compare-partial-delivery-broadcast.mjs`](./compare-partial-delivery-broadcast.mjs)
+mede o loop real do servidor e `WorldNetCoordinator.syncVessels` com 256 cidades,
+65.280 rotas e uma carga permanentemente pendente. A CPU média do cliente caiu
+de **516,7 ms para 84,6 ms (83,6%)**; cada tentativa sem progresso deixou de
+criar 65.280 objetos de navio. Os hashes de estado final coincidem nos quatro
+blocos e a quantidade de RPCs é igual. É um cenário online sintético, sem rede,
+simulação, renderização ou GPU; o percentual não se aplica ao jogo inteiro.
+
+O primeiro item desta investigação, a recomposição de rotas por cidade durante
+o welcome, também foi corrigido na rodada anterior. Ambos permanecem aqui como
+causas históricas, não como trabalho pendente.
+
+Reprodução da comparação ABBA a partir da baseline registrada:
+
+```sh
+mkdir -p /tmp/suburban-partial-baseline
+git archive 11c5666431b82a2d5efb8862dd22b065dd05933b | tar -x -C /tmp/suburban-partial-baseline
+node docs/investigations/performance-2026-12-09/server/compare-partial-delivery-broadcast.mjs /tmp/suburban-partial-baseline/server/world_server.mjs docs/investigations/performance-2026-12-09/server/partial-delivery-broadcast-results.json
+```

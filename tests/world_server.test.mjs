@@ -36,6 +36,7 @@ test('partial goods deliveries confirm legacy shipments once and persist termina
   const dataDir=mkdtempSync(join(tmpdir(),'world-delivery-confirmed-'));
   try{
     let world=new WorldServer({dataDir}),pending=true;
+    let publications=0;world.on('transfer',()=>publications++);
     const shipments=Array.from({length:3},(_,i)=>({id:`shipment-${i}`,manifest:{good:'pao',quantity:1,amount:2,goodsAmount:1,freightAmount:1,payerAccountId:'buyer',sellerAccountId:'seller',destinationBuildingId:1,delivered:i<2}}));
     const transfer={id:'partial',kind:'goods',status:'in-transit',originCityId:'seller',destinationCityId:'buyer',arrivalMinute:10,payload:{shipments}};
     world.transfers.set(transfer.id,transfer);
@@ -47,11 +48,14 @@ test('partial goods deliveries confirm legacy shipments once and persist termina
     connect();await world._deliverDueTransfers();
     assert.equal(calls.length,14,'two legacy deliveries are confirmed by all six operations');
     assert.equal(transfer.payload.deliveredShipments,2);
+    assert.equal(publications,1,'confirmed progress is published once');
     assert(shipments.slice(0,2).every(s=>s.manifest.deliveryConfirmed===true));
-    calls.length=0;await world._deliverDueTransfers();
+    calls.length=0;publications=0;await world._deliverDueTransfers();
     assert.deepEqual(calls.map(c=>c.method),['receiveWorldImport','deliverWorldImport']);
-    world.flushLedger();world=new WorldServer({dataDir});connect();calls.length=0;
+    assert.equal(publications,0,'a retry without progress is not broadcast');
+    world.flushLedger();world=new WorldServer({dataDir});connect();publications=0;world.on('transfer',()=>publications++);calls.length=0;
     await world._deliverDueTransfers();assert.equal(calls.length,2,'confirmed shipments remain terminal after restore');
+    assert.equal(publications,0,'restored no-progress retries are not broadcast');
     pending=false;calls.length=0;await world._deliverDueTransfers();
     assert.equal(calls.length,6);assert.equal(world.transfers.size,0);assert.equal(world.history[0].status,'delivered');
     assert(world.history[0].payload.shipments.every(s=>s.manifest.deliveryConfirmed===true));
@@ -62,6 +66,7 @@ test('partial goods deliveries confirm legacy shipments once and persist termina
 test('goods delivery retries failed export completion and payment finalization before confirming',async()=>{
   for(const failingMethod of ['completeWorldExport','finalizeWorldPayment']){
     const world=new WorldServer(),calls=[];
+    let publications=0;world.on('transfer',()=>publications++);
     for(const cityId of ['seller','buyer'])world.cities.set(cityId,{cityId,online:true,minute:100});
     const manifest={good:'pao',quantity:1,amount:2,goodsAmount:1,freightAmount:1,payerAccountId:'buyer',sellerAccountId:'seller',destinationBuildingId:1,delivered:true};
     const transfer={id:'partial',kind:'goods',status:'in-transit',originCityId:'seller',destinationCityId:'buyer',arrivalMinute:10,payload:{shipments:[{id:'shipment',manifest}]}};
@@ -69,6 +74,7 @@ test('goods delivery retries failed export completion and payment finalization b
     world.request=async(cityId,method)=>{calls.push(method);return {ok:!(failing&&method===failingMethod)};};
     await world._deliverDueTransfers();
     assert.equal(transfer.status,'in-transit');assert.equal(manifest.deliveryConfirmed,undefined);assert.equal(transfer.payload.deliveredShipments,0);
+    assert.equal(publications,0,'a failed finalization without confirmed loads is not published as progress');
     if(failingMethod==='completeWorldExport')assert(!calls.includes('finalizeWorldPayment'));
     failing=false;calls.length=0;await world._deliverDueTransfers();
     assert.equal(calls.length,6);assert.equal(manifest.deliveryConfirmed,true);assert.equal(transfer.status,'delivered');

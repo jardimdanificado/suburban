@@ -4,25 +4,43 @@
   "completedShipments": 7,
   "pendingShipments": 1,
   "polls": 8,
-  "rpcPerPoll": [
-    44,
-    44,
-    44,
-    44,
-    44,
-    44,
-    44,
-    44
+  "pollResults": [
+    {
+      "rpc": 44,
+      "broadcasts": 1
+    },
+    {
+      "rpc": 2,
+      "broadcasts": 0
+    },
+    {
+      "rpc": 2,
+      "broadcasts": 0
+    },
+    {
+      "rpc": 2,
+      "broadcasts": 0
+    },
+    {
+      "rpc": 2,
+      "broadcasts": 0
+    },
+    {
+      "rpc": 2,
+      "broadcasts": 0
+    },
+    {
+      "rpc": 2,
+      "broadcasts": 0
+    },
+    {
+      "rpc": 2,
+      "broadcasts": 0
+    }
   ],
-  "totalRpc": 352,
-  "repeatedCompletedRpc": 336,
-  "methods": {
-    "receiveWorldImport": 56,
-    "deliverWorldImport": 56,
-    "receiveWorldPayment": 56,
-    "settleWorldPayment": 56,
-    "completeWorldExport": 56,
-    "finalizeWorldPayment": 56
-  },
+  "totalRpc": 58,
+  "broadcasts": 1,
+  "avoidedNoProgressBroadcasts": 7,
+  "repeatedCompletedRpc": 0,
   "finalStatus": "in-transit"
 }

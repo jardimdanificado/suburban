@@ -527,6 +527,10 @@ if (vCitizenDirt.a > 0.05) {
     const ar=zones?Math.min(1,(zones.arms||0)/60):0,hd=zones?Math.min(1,(zones.head||0)/60):0,st=zones?Math.min(1,(zones.seat||0)/60):0;
     const bk=zones?Math.min(1,(zones.back||0)/60):0,sd=zones?Math.min(1,(zones.side||0)/60):0,tr=zones?Math.min(1,(zones.torso||0)/70):0;
     const gn=level01>.15?Math.min(1,(level01-.15)*1.05):0;
+    const sameDirt=a[o]===Math.fround(color.r)&&a[o+1]===Math.fround(color.g)&&a[o+2]===Math.fround(color.b)&&a[o+3]===Math.fround(level01);
+    const sameZoneA=!za||za[o]===Math.fround(f)&&za[o+1]===Math.fround(ar)&&za[o+2]===Math.fround(hd)&&za[o+3]===Math.fround(st);
+    const sameZoneB=!zb||zb[o]===Math.fround(bk)&&zb[o+1]===Math.fround(sd)&&zb[o+2]===Math.fround(tr)&&zb[o+3]===Math.fround(gn);
+    if(sameDirt&&sameZoneA&&sameZoneB)return;
     a[o]=color.r;a[o+1]=color.g;a[o+2]=color.b;a[o+3]=level01;mesh.userData.instanceDirtDirty=true;
     if(za){za[o]=f;za[o+1]=ar;za[o+2]=hd;za[o+3]=st;}
     if(zb){zb[o]=bk;zb[o+1]=sd;zb[o+2]=tr;zb[o+3]=gn;}

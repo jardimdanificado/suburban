@@ -38,6 +38,22 @@ for(let i=0;i<warmupMinutes;i++)city.update(.25);
 city.profileDiagnostics=diagnostics;city.fastForward=(speed>=FF_LOD_SPEED||process.env.SUBURBAN_BENCH_FF==='1')&&process.env.SUBURBAN_BENCH_FF!=='0';city.fastForward2=speed>=128;
 const startMinute=city.minute,dailyEnabled=process.env.SUBURBAN_BENCH_DAILY==='1',daily=Array.from({length:Math.ceil(cityMinutes/1440)},(_,day)=>({day:day+1,minutes:0,updates:0,ms:0,samples:[],population:null,buildings:null,relations:null,phaseTotals:{}}));
 const phaseTotals={},phasePeaks={};
+const gigProfile=process.env.SUBURBAN_BENCH_GIG_PROFILE==='1'?{totals:{updateMs:0,candidateMs:0,updateCalls:0,candidateCalls:0,citizenScans:0,jobCountTotal:0,activeJobCountTotal:0},daily:daily.map(day=>({day:day.day,updateMs:0,candidateMs:0,updateCalls:0,candidateCalls:0,citizenScans:0,jobCountTotal:0,activeJobCountTotal:0,maxJobs:0}))}:null;
+if(gigProfile){
+  const gigs=city.gigs,originalUpdate=gigs.updateMinute,originalCandidates=gigs.candidates;
+  const currentDay=()=>Math.min(gigProfile.daily.length-1,Math.max(0,Math.ceil(Math.max(0,city.minute-startMinute)/1440)-1));
+  gigs.candidates=function(job){
+    const started=wallClock.now(),result=originalCandidates.call(this,job),elapsed=wallClock.now()-started,day=gigProfile.daily[currentDay()];
+    gigProfile.totals.candidateMs+=elapsed;gigProfile.totals.candidateCalls++;gigProfile.totals.citizenScans+=city.citizens.length;
+    day.candidateMs+=elapsed;day.candidateCalls++;day.citizenScans+=city.citizens.length;return result;
+  };
+  gigs.updateMinute=function(){
+    const started=wallClock.now(),jobs=this.jobs.length,active=this.jobs.reduce((count,job)=>count+(['open','working'].includes(job.status)?1:0),0),day=gigProfile.daily[currentDay()];
+    const result=originalUpdate.call(this),elapsed=wallClock.now()-started;
+    gigProfile.totals.updateMs+=elapsed;gigProfile.totals.updateCalls++;gigProfile.totals.jobCountTotal+=jobs;gigProfile.totals.activeJobCountTotal+=active;
+    day.updateMs+=elapsed;day.updateCalls++;day.jobCountTotal+=jobs;day.activeJobCountTotal+=active;day.maxJobs=Math.max(day.maxJobs,jobs);return result;
+  };
+}
 function captureProfile(profile,prefix=''){
   if(!profile||typeof profile!=='object')return;
   for(const [key,value] of Object.entries(profile)){
@@ -63,4 +79,4 @@ const checksum=createHash('sha256').update(JSON.stringify(observed)).digest('hex
 const wildlifeRecord=({entity,...record})=>({...record,entity:{x:entity?.x,y:entity?.y,destroyed:entity?.destroyed}});
 const wildlifeChecksum=createHash('sha256').update(JSON.stringify({animals:[...city.fauna.animals.values()].map(wildlifeRecord),nests:[...city.fauna.nests.values()].map(wildlifeRecord),grazedTiles:[...city.fauna.grazedTiles],grazeRevision:city.fauna.grazeRevision,nextAnimalId:city.fauna.nextAnimalId,nextNestId:city.fauna.nextNestId,reproduceTimer:city.fauna.reproduceTimer})).digest('hex');
 const dailySummary=dailyEnabled?daily.map(day=>{day.samples.sort((a,b)=>a-b);return{day:day.day,minutes:day.minutes,updates:day.updates,ms:day.ms,p50:day.samples[Math.floor(day.samples.length*.5)],p95:day.samples[Math.floor(day.samples.length*.95)],population:day.population,buildings:day.buildings,relations:day.relations,...(diagnostics?{phaseTotals:day.phaseTotals}:{})};}):null;
-console.log(JSON.stringify({root,seed,preset,mapSize,population,speed,dt,cityMinutes,warmupMinutes,settlementPreset,startFoundingWorks,controlled,startMinute,endMinute:city.minute,...(diagnostics?{phaseTotals,phasePeaks}:{}),...(dailyEnabled?{daily:dailySummary}:{}),updates:times.length,ms,cpuMs,threadCpuMs,effectiveSpeed:(city.minute-startMinute)/4/(ms/1000),p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)],max:times.at(-1),checksum,wildlifeChecksum}));
+console.log(JSON.stringify({root,seed,preset,mapSize,population,speed,dt,cityMinutes,warmupMinutes,settlementPreset,startFoundingWorks,controlled,startMinute,endMinute:city.minute,...(diagnostics?{phaseTotals,phasePeaks}:{}),...(dailyEnabled?{daily:dailySummary}:{}),...(gigProfile?{gigProfile:{totals:gigProfile.totals,daily:gigProfile.daily.map(day=>({...day,avgJobs:day.updateCalls?day.jobCountTotal/day.updateCalls:0,avgActiveJobs:day.updateCalls?day.activeJobCountTotal/day.updateCalls:0}))}}:{}),updates:times.length,ms,cpuMs,threadCpuMs,effectiveSpeed:(city.minute-startMinute)/4/(ms/1000),p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)],max:times.at(-1),checksum,wildlifeChecksum}));

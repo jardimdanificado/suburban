@@ -1,6 +1,6 @@
 # Novas causas de custo e travamento — 9 de dezembro de 2026
 
-Baseline: `cdd1e33d81edb60630a8b7451a186f24a9792c59`. Investigação de simulação, renderização, ciclo de vida, transporte de estado e online, cruzada com os relatórios de performance existentes. Não encontrei estes mecanismos específicos medidos nos relatórios anteriores. Isso não permite afirmar que nunca tenham sido discutidos fora do repositório.
+Baseline: `cdd1e33d81edb60630a8b7451a186f24a9792c59`. Investigação de simulação, renderização, ciclo de vida, transporte de estado e online, cruzada com os relatórios de performance existentes. Não encontrei estes mecanismos específicos medidos nos relatórios anteriores. Isso não permite afirmar que nunca tenham sido discutidos fora do repositório. No momento desta investigação, somente documentação e probes haviam sido adicionados; as correções posteriores estão em [`performance-fixes-2026-12-09.md`](./performance-fixes-2026-12-09.md). Os itens desta página descrevem causas históricas, não uma lista atual de bugs pendentes.
 
 **O alvo recorrente mais forte é a passagem global de sujeira física: respondeu por 25–32% da CPU da simulação nos dois cenários instrumentados de 512 moradores.** Há também reconstrução de grafites fora da tela, retenção/reprocessamento de uma fila de efeitos e dois multiplicadores de trabalho no online. Os mecanismos estão reproduzidos; a frequência e o impacto na partida do usuário dependem do cenário.
 

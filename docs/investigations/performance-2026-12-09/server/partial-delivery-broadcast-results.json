@@ -1,0 +1,59 @@
+{
+  "node": "v24.21.0",
+  "baselineCommit": "11c5666431b82a2d5efb8862dd22b065dd05933b",
+  "order": "ABBA",
+  "cityCount": 256,
+  "completedShipments": 7,
+  "pendingShipments": 1,
+  "retries": 8,
+  "baselineMeanThreadCpuMs": 516.6560000000001,
+  "candidateMeanThreadCpuMs": 84.6485,
+  "reductionPercent": 83.61608110619058,
+  "rows": [
+    {
+      "label": "before-1",
+      "routes": 65280,
+      "syncs": 8,
+      "publications": 8,
+      "rpc": 16,
+      "createdVesselRecords": 522240,
+      "wallMs": 503.2930140000001,
+      "threadCpuMs": 502.492,
+      "stateHash": "ee3dd71e0040ca5b63311117d179dca7123b46e35ced4c9611a11b51926aac74"
+    },
+    {
+      "label": "after-1",
+      "routes": 65280,
+      "syncs": 1,
+      "publications": 1,
+      "rpc": 16,
+      "createdVesselRecords": 65280,
+      "wallMs": 95.22041600000011,
+      "threadCpuMs": 87.938,
+      "stateHash": "ee3dd71e0040ca5b63311117d179dca7123b46e35ced4c9611a11b51926aac74"
+    },
+    {
+      "label": "after-2",
+      "routes": 65280,
+      "syncs": 1,
+      "publications": 1,
+      "rpc": 16,
+      "createdVesselRecords": 65280,
+      "wallMs": 87.78337199999987,
+      "threadCpuMs": 81.359,
+      "stateHash": "ee3dd71e0040ca5b63311117d179dca7123b46e35ced4c9611a11b51926aac74"
+    },
+    {
+      "label": "before-2",
+      "routes": 65280,
+      "syncs": 8,
+      "publications": 8,
+      "rpc": 16,
+      "createdVesselRecords": 522240,
+      "wallMs": 531.8209220000003,
+      "threadCpuMs": 530.82,
+      "stateHash": "ee3dd71e0040ca5b63311117d179dca7123b46e35ced4c9611a11b51926aac74"
+    }
+  ],
+  "scope": "Real WorldServer delivery loop and WorldNetCoordinator.transferUpdate/syncVessels; synthetic online 256-city route directory; RPC responses immediate with one shipment permanently waiting; setup and final state hashing outside timers; CPU excludes network, simulation, render and GPU."
+}

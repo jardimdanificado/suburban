@@ -438,8 +438,10 @@ export class WorldServer extends EventEmitter {
             this.saveLedger();
           }
           if (!delivered) {
-            transfer.payload.deliveredShipments = (transfer.payload.shipments || []).filter(s => s.manifest.deliveryConfirmed === true).length;
-            this._publishTransfer(transfer); // progresso parcial visível na UI
+            const deliveredShipments = (transfer.payload.shipments || []).filter(s => s.manifest.deliveryConfirmed === true).length;
+            const progressChanged = (transfer.payload.deliveredShipments ?? 0) !== deliveredShipments;
+            transfer.payload.deliveredShipments = deliveredShipments;
+            if (progressChanged) this._publishTransfer(transfer);
             continue;
           }
           if (payload.crewReserved) await this.request(origin.cityId, 'returnWorldBoatCrew', [payload.crewTransferId]);
