@@ -79,7 +79,7 @@ const same = (a,b) => {if(!a||a.length!==b.length)return false;for(let i=0;i<a.l
 /** Incremental object graph transport. References (including cycles) retain their identity.
  * Only changed nodes cross the worker boundary; journals are not recopied every frame. */
 export class CityStateGraph {
-  constructor() { this.supportsFieldTailPatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new Map(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; this.mutableIds=null; this.resourceLotArchive=null; }
+  constructor() { this.supportsFieldTailPatches=true; this.supportsTerrainEraseBatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new Map(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; this.mutableIds=null; this.resourceLotArchive=null; }
   ref(value) {
     if (value === null || typeof value !== 'object') return value;
     const id = this.ids.get(value);
@@ -87,7 +87,7 @@ export class CityStateGraph {
     return { ref: id };
   }
   value(value) { return value && typeof value === 'object' && 'ref' in value ? this.objects.get(value.ref) : value; }
-  encode(root,{packNeeds=false,packPositions=false,omitCitizenPaths=false,fieldTailPatches=false,historyEvery=1,stateRevision,reconcile=false,reconcileEvery=64}={}) {
+  encode(root,{packNeeds=false,packPositions=false,omitCitizenPaths=false,omitTerrainErases=false,fieldTailPatches=false,historyEvery=1,stateRevision,reconcile=false,reconcileEvery=64}={}) {
     const nodes=[],removed=[],histories=[];
     const registry=Array.isArray(root.entities)?bindEntityRegistry(root.entities,root.city):null;
     registry?.flush();
@@ -113,7 +113,7 @@ export class CityStateGraph {
     // before every simulation step or command that may write to the graph.
     // Callers without that contract retain the complete discovery path. A full
     // reconciliation also runs periodically, and exports use a fresh encoder.
-    const encodingMode=`${packNeeds}:${packPositions}:${omitCitizenPaths}:${fieldTailPatches}:${historyEvery}`;
+    const encodingMode=`${packNeeds}:${packPositions}:${omitCitizenPaths}:${omitTerrainErases}:${fieldTailPatches}:${historyEvery}`;
     this.lastEncodeVisited=0;
     if(stateRevision!==undefined&&!reconcile&&this.revisionRoot===root&&this.stateRevision===stateRevision&&this.encodingMode===encodingMode&&this.entityRegistryRevision===registry?.revision&&(!lotArchive||lotArchive.count===journal.entries.length)&&!(this.deferredHistory&&this.sendSequence%historyEvery===0)&&this.sendSequence%Math.max(1,reconcileEvery)!==0){
       return {rootId:this.ids.get(root),nodes,removed,histories,nextId:this.nextId,...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{})};
@@ -240,7 +240,11 @@ export class CityStateGraph {
       }
       else if (Array.isArray(object)) {
         kind = 'Array';
-        const len = object.length, prevData = previous?.kind === 'Array' && previous.data.length === len ? previous.data : null;
+        // Negotiated worker effects travel in acknowledged batches. Keep an
+        // empty ordinary array on the graph so legacy readers and full saves
+        // retain the existing shape without walking already delivered effects.
+        const batchedErases=omitTerrainErases&&object===root.city.sanitation?.pendingTerrainErases;
+        const len = batchedErases?0:object.length, prevData = previous?.kind === 'Array' && previous.data.length === len ? previous.data : null;
         if (prevData) {
           let changed = false; data = null;
           for (let i = 0; i < len; i++) {
@@ -249,7 +253,7 @@ export class CityStateGraph {
             if (changed) data.push(rv);
           }
           if (!changed) return id;
-        } else { data = object.map(reference); }
+        } else { data = batchedErases?[]:object.map(reference); }
       }
       else {
         kind = object.constructor?.name || 'Object';fields=true;

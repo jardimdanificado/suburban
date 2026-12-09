@@ -1,0 +1,65 @@
+{
+  "node": "v24.21.0",
+  "scope": "Baseline uses real queueService with immediate admission and no waiting. No-watch control disables only watchProperty in an isolated copy and is not a proposed fix. Natural counts instrument Object.defineProperty and include overhead; they are not a total gain measurement. V8 layout requires --allow-natives-syntax.",
+  "rows": [
+    {
+      "name": "baseline",
+      "calls": 102400,
+      "cpuMs": 1059.857,
+      "wallMs": 1064.0818370000002,
+      "retainedTickets": 0,
+      "fastPeople": 0,
+      "fastEntities": 0
+    },
+    {
+      "name": "no-watch-control",
+      "calls": 102400,
+      "cpuMs": 388.765,
+      "wallMs": 388.4385860000002,
+      "retainedTickets": 0,
+      "fastPeople": 512,
+      "fastEntities": 512
+    },
+    {
+      "name": "no-watch-control",
+      "calls": 102400,
+      "cpuMs": 390.79,
+      "wallMs": 390.8828160000003,
+      "retainedTickets": 0,
+      "fastPeople": 512,
+      "fastEntities": 512
+    },
+    {
+      "name": "baseline",
+      "calls": 102400,
+      "cpuMs": 1010.928,
+      "wallMs": 1012.3071559999998,
+      "retainedTickets": 0,
+      "fastPeople": 0,
+      "fastEntities": 0
+    }
+  ],
+  "natural": {
+    "before": {
+      "minute": 5520,
+      "population": 512,
+      "fastCitizens": 0,
+      "fastEntities": 512
+    },
+    "steps": 240,
+    "wallMs": 8540.787185,
+    "cpuMs": 8519.673,
+    "counts": {
+      "citizenAccessor": 10860,
+      "citizenRestored": 10677,
+      "entityAccessor": 3620,
+      "entityRestored": 3559
+    },
+    "after": {
+      "minute": 5760,
+      "fastCitizens": 0,
+      "fastEntities": 203,
+      "activeWatchedCitizens": 61
+    }
+  }
+}

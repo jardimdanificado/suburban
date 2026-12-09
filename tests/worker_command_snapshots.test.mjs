@@ -76,6 +76,48 @@ test('worker queries and export waits do not walk or transfer the city graph',{t
   }
 });
 
+test('settled goods commands return results without redundant state snapshots, including mismatched retries',{timeout:20000},async t=>{
+  const f=await fixture(t,city=>{
+    const port=city.worldPort,building=city.buildings.find(b=>b.type==='townhall');
+    port.receipts.finished={transferId:'finished',good:'pao',quantity:1,status:'delivered',buildingId:building.id};
+    port.importReservations.finished={transferId:'finished',good:'pao',quantity:1,status:'delivered',buildingId:building.id,demandReleased:true};
+    port.payments.finished={transferId:'finished',payerAccountId:'buyer',amount:2,status:'settled',sellerAccountId:building.accountId,goodsAmount:1,freightAmount:1};
+  });
+  const building=f.building;
+  for(const [path,args,ok] of [
+    ['receiveWorldImport',['finished','pao',1],true],
+    ['receiveWorldImport',['finished','pao',2],false],
+    ['deliverWorldImport',['finished',building.id],true],
+    ['deliverWorldImport',['finished',-1],false],
+    ['receiveWorldPayment',['finished','buyer',2],true],
+    ['receiveWorldPayment',['finished','buyer',3],false],
+    ['settleWorldPayment',['finished',building.accountId,1,1,null],true],
+    ['settleWorldPayment',['finished','absent',1,1,null],false],
+    ['finalizeWorldPayment',['finished'],true],
+  ]){
+    const r=await f.command(path,args);
+    assert.equal(r.result.ok,ok,`${path} result`);assert.equal(r.states.length,0,`${path} must not force an unchanged graph`);
+    assert.equal(r.state.city.worldPort.receipts.finished.status,'delivered');
+    assert.equal(r.state.city.worldPort.payments.finished.status,'settled');
+  }
+});
+
+test('goods commands still synchronize new receipts, failed local-delivery mutations, and payment finalization',{timeout:20000},async t=>{
+  const f=await fixture(t,city=>{
+    city.worldPort.importReservations.new={transferId:'new',buildingId:city.buildings.find(b=>b.type==='townhall').id,good:'pao',quantity:1,status:'reserved',demandReleased:false};
+    city.worldPort.payments.unfinished={transferId:'unfinished',payerAccountId:'buyer',amount:2,status:'reserved'};
+  });
+  const receipt=await f.command('receiveWorldImport',['new','pao',1]);
+  assert.equal(receipt.result.ok,true);assert.equal(receipt.states.length,1);assert.equal(receipt.state.city.worldPort.receipts.new.status,'received');
+  const local=await f.command('deliverWorldImport',['new',f.building.id]);
+  assert.equal(local.result.ok,false);assert.equal(local.states.length,1,'a queued local shipment changes state before returning false');
+  assert.equal(local.state.city.worldPort.receipts.new.status,'local-delivery');
+  const payment=await f.command('receiveWorldPayment',['new','buyer',2]);
+  assert.equal(payment.result.ok,true);assert.equal(payment.states.length,1);assert.equal(payment.state.city.worldPort.payments.new.status,'reserved');
+  const finalized=await f.command('finalizeWorldPayment',['unfinished']);
+  assert.equal(finalized.result.ok,true);assert.equal(finalized.states.length,1);assert.equal(finalized.state.city.worldPort.payments.unfinished.status,'settled');
+});
+
 test('worker advertising contracts reserve money in authoritative state and synchronize the installation',{timeout:20000},async t=>{
   let companyId,supportKey,areaBuildingId,before;
   const f=await fixture(t,city=>{

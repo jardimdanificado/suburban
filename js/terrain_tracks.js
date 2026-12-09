@@ -435,10 +435,14 @@ export class TerrainTracks {
     this.material.uniforms.permanentPass.value=0;this.material.blending=T.NoBlending;
     renderer.autoClear=autoClear;renderer.shadowMap.autoUpdate=shadowUpdate;renderer.shadowMap.needsUpdate=shadowNeedsUpdate;
   }
+  flushErases(renderer,city){
+    const queue=city?.sanitation?.pendingTerrainErases;
+    if(queue?.length&&this.erasePaint)this.erasePaint(renderer,queue.splice(0,64));
+  }
   update(renderer,world,entities,dt,models,offsets,bounds,city=null){
     this.sandCarry ||= new SandCarry();this.dirtCarry ||= new SandCarry();this.paintCarry ||= new PaintCarry();this.grassWear ||= new GrassWear();
     this.ensureWorld(renderer,world);this.time+=Math.max(0,dt);this.uniforms.terrainTrackTime.value=this.time;
-    if(dt<=0)return;
+    if(dt<=0){this.flushErases(renderer,city);return;}
     const artList=city?.justice?.art;
     const artRev=artList?.length?`${city.justice.artRevision||0}:${artList.length}`:'0';
     const stains=city?.sanitation?.stains,feces=city?.sanitation?.streetFeces;
@@ -546,10 +550,7 @@ export class TerrainTracks {
     this.grassWear.prune(this.time,256,world);
     this.paint(renderer,stamps);
     if(paintStamps.length&&this.paintPaint)this.paintPaint(renderer,paintStamps);
-    if(city?.sanitation?.pendingTerrainErases?.length&&this.erasePaint){
-      const erases=city.sanitation.pendingTerrainErases.splice(0,64);
-      this.erasePaint(renderer,erases);
-    }
+    this.flushErases(renderer,city);
     const permanent=permanentRoadContacts(stamps,world);
     this.permanentRoadTiles??=new Map();
     for(const stamp of permanent){const [x,z]=stamp.clip;this.permanentRoadTiles.set(z*world.width+x,{x,z});}

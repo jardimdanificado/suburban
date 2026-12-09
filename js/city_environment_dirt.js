@@ -28,10 +28,13 @@ function sourceIndex(city){
 
 /** Prevalent loose material at one ground contact. Clean paving has none. */
 export function groundDirtAt(city,x,y){
+  return contactDirtAt(city,x,y,null);
+}
+function contactDirtAt(city,x,y,sources){
   const world=city?.world;if(!world)return null;
   const tile=tileAt(world,Math.floor(x),Math.floor(y));if(tile===TILE_WATER||tile===TILE_VOID)return null;
   let best=null;
-  for(const source of sourceIndex(city).get(key(x,y))||[]){if(Math.abs(x-source.x)>source.width/2||Math.abs(y-source.y)>source.height/2)continue;if(!best||source.priority>best.priority||source.priority===best.priority&&source.amount>best.amount)best=source;}
+  for(const source of (sources||sourceIndex(city)).get(key(x,y))||[]){if(Math.abs(x-source.x)>source.width/2||Math.abs(y-source.y)>source.height/2)continue;if(!best||source.priority>best.priority||source.priority===best.priority&&source.amount>best.amount)best=source;}
   if(best)return {kind:best.kind,color:best.color,amount:best.amount};
   if(tile===TILE_SAND||tile===TILE_ROAD_SAND)return {kind:'areia',color:DIRT_COLORS.areia,amount:.55};
   if(tile===TILE_ROAD_GRASS||tile===TILE_ROAD_HILL||FARM_TILES.has(tile))return {kind:'barro',color:DIRT_COLORS.barro,amount:.65};
@@ -41,6 +44,16 @@ export function groundDirtAt(city,x,y){
 
 function groundHeight(city,x,y){return surfaceElevation(city.world,x,y);}
 function subjectHeight(city,subject,type,x,y){const ground=groundHeight(city,x,y);return type==='animal'?ground+(subject.altitude||0):Number.isFinite(subject.entity?.altitude)?subject.entity.altitude:Number.isFinite(subject.altitude)?subject.altitude:ground;}
+function aboveGround(city,subject,type,x,y){
+  // Fauna altitude is relative to the surface; the other subjects only need a
+  // terrain sample when they have an explicit absolute altitude.
+  if(type==='animal'){
+    if(!subject.altitude)return false;
+    const ground=groundHeight(city,x,y);return Math.abs(ground+(subject.altitude||0)-ground)>.65;
+  }
+  const height=Number.isFinite(subject.entity?.altitude)?subject.entity.altitude:subject.altitude;
+  return Number.isFinite(height)&&Math.abs(height-groundHeight(city,x,y))>.65;
+}
 function outdoors(subject,type){
   if(subject.destroyed||subject.dead||subject.entity?.destroyed||subject.indoorLocation||subject.skybridgeZ>0||subject.climbing?.z>.12)return false;
   if(type==='animal')return !(subject.altitude>.12);
@@ -116,15 +129,20 @@ function contactsFor(state,entity,subject,type,x,y,dt){
 export function updateEnvironmentalDirt(city,dt){
   if(!(dt>0)||!Number.isFinite(dt)||!city?.world)return;
   let state=local.get(city);if(!state)local.set(city,state={time:0,motion:new TerrainTrackMotion(),deposited:new Map()});state.time+=dt;
-  let index=null;const pendingDeposits=new Map();
+  let index=null,sources=null;const pendingDeposits=new Map();
   const update=(subject,type)=>{
     const entity=subject.entity||subject;if(!entity||!Number.isFinite(entity.x)||!Number.isFinite(entity.y))return;
-    const x=entity.x,y=entity.y,tile=tileAt(city.world,Math.floor(x),Math.floor(y));
-    if(type==='vehicle'&&subject.boatClass&&!subject.scrapped&&!subject.ferrying&&tile===TILE_WATER){rinse(city,subject,x,y,Math.min(1,dt*1.2));state.motion.reset(entity);return;}
+    const x=entity.x,y=entity.y;
+    // Afloat boats wash even while stationary. Other ineligible subjects do
+    // not need a terrain lookup, but must still discard their contact history.
+    const afloat=type==='vehicle'&&subject.boatClass&&!subject.scrapped&&!subject.ferrying;
+    let tile=afloat?tileAt(city.world,Math.floor(x),Math.floor(y)):null;
+    if(afloat&&tile===TILE_WATER){rinse(city,subject,x,y,Math.min(1,dt*1.2));state.motion.reset(entity);return;}
     if(!outdoors(subject,type)||type==='citizen'&&(subject.ridingVehicleId||subject.ridingAnimalId||subject.boatClass||subject.seated||subject.furnitureUse?.pose==='lying')){state.motion.reset(entity);return;}
+    tile??=tileAt(city.world,Math.floor(x),Math.floor(y));
     const previous=state.motion.history.get(entity),travel=previous?Math.hypot(x-previous.x,y-previous.z):0;
     if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){previous.time=state.time;return;}
-    if(Math.abs(subjectHeight(city,subject,type,x,y)-groundHeight(city,x,y))>.65){state.motion.reset(entity);return;}
+    if(aboveGround(city,subject,type,x,y)){state.motion.reset(entity);return;}
     if(tile===TILE_WATER){rinse(city,subject,x,y,Math.min(1,travel*1.2+dt*.3),type!=='citizen'||!subject.swimming);state.motion.move(entity,{x,z:y,angle:subject.angle||0,vehicle:type==='vehicle'?subject.good:null},state.time);return;}
     const stamps=contactsFor(state,entity,subject,type,x,y,dt);if(!stamps.length)return;
     let lastX=previous?.x??x,lastY=previous?.z??y;
@@ -132,7 +150,7 @@ export function updateEnvironmentalDirt(city,dt){
       if(tileAt(city.world,Math.floor(stamp.x),Math.floor(stamp.z))===TILE_WATER){rinse(city,subject,stamp.x,stamp.z,1);continue;}
       const walking=Math.abs(stamp.kind)===1,contact=walking?(stamp.kind<0?'left':'right'):`wheel:${stamp.carryContact??0}`,distance=walking?(type==='animal'?animalTrackProfile(subject.species).stride:.25):(stamp.carryDistance||Math.hypot(stamp.x-lastX,stamp.z-lastY));
       lastX=stamp.x;lastY=stamp.z;
-      const source=groundDirtAt(city,stamp.x,stamp.z);let loads=subject.dirtContactLoads;
+      const source=contactDirtAt(city,stamp.x,stamp.z,sources??=sourceIndex(city));let loads=subject.dirtContactLoads;
       if(!source&&!loads)continue;
       loads??=subject.dirtContactLoads={};const old=loads[contact];
       if(source){

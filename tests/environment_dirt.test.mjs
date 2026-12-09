@@ -117,6 +117,33 @@ test('ordinary graph snapshots retain animal/vehicle/object dirt and wheel charg
   soilDirt(vehicle,'tinta',20,0x223344,'side');receiver.apply(structuredClone(sender.encode({city})));assert.equal(copy.vehicles.units.get(2).dirtTintColor,0x223344);
 });
 
+test('contact history resets across interiors, raised poses and teleports before ground contact resumes',()=>{
+  for(const transition of ['indoor','height','teleport']){
+    const {city}=fixture();city.fauna.animals.clear();city.vehicles.units.clear();
+    const citizen=person(1,5,5);city.citizens.push(citizen);updateEnvironmentalDirt(city,.1);
+    citizen.entity.y+=.5;updateEnvironmentalDirt(city,.1);assert(citizen.dirtSources.barro>0);
+    const before=citizen.dirtSources.barro;
+    if(transition==='indoor')citizen.indoorLocation={buildingId:1};
+    if(transition==='height')citizen.entity.altitude=10;
+    citizen.entity.y+=transition==='teleport'?10:.5;updateEnvironmentalDirt(city,.1);
+    assert.equal(citizen.dirtSources.barro,before,transition);
+    delete citizen.indoorLocation;delete citizen.entity.altitude;
+    citizen.entity.y+=.5;updateEnvironmentalDirt(city,.1);
+    if(transition!=='teleport')assert.equal(citizen.dirtSources.barro,before,'return to ground starts new history');
+    citizen.entity.y+=.5;updateEnvironmentalDirt(city,.1);assert(citizen.dirtSources.barro>before,transition);
+  }
+});
+
+test('relative fauna height and absolute citizen height retain the surface contact cutoff',()=>{
+  const {city,animal,move}=fixture();city.vehicles.units.clear();
+  animal.altitude=-1;updateEnvironmentalDirt(city,.1);move(animal,0,.5);assert.equal(animal.dirtSources,undefined);
+  animal.altitude=0;move(animal,0,.5);assert.equal(animal.dirtSources,undefined);move(animal,0,.5);assert(animal.dirtSources.barro>0);
+  const citizen=person(1,5,5);citizen.altitude=10;city.citizens.push(citizen);updateEnvironmentalDirt(city,.1);
+  citizen.entity.y+=.5;updateEnvironmentalDirt(city,.1);assert.equal(citizen.dirtSources,undefined);
+  delete citizen.altitude;citizen.entity.y+=.5;updateEnvironmentalDirt(city,.1);assert.equal(citizen.dirtSources,undefined);
+  citizen.entity.y+=.5;updateEnvironmentalDirt(city,.1);assert(citizen.dirtSources.barro>0);
+});
+
 test('shared wash clears existing cleanliness and preserves the established human zone/wardrobe effects',()=>{
   const c=person(1,0,0);soilDirt(c,'sangue',12,null,'braço');assert(Math.abs(c.dirtZones.arms-15.6)<1e-10);assert.equal(c.needs.hygiene,97);assert(Math.abs(c.wardrobe[0].dirt-4.2)<1e-10);
   const object={cleanliness:100};soilDirt(object,'barro',20);assert.equal(object.cleanliness,80);washDirt(object,.5);assert.equal(object.cleanliness,90);assert.equal(object.dirtSources.barro,10);assert.equal(dirtVisual({dirtSources:{areia:50}}).hex,DIRT_COLORS.areia);

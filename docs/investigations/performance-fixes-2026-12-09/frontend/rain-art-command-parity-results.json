@@ -1,0 +1,85 @@
+{
+  "node": "v24.21.0",
+  "baseline": "cdd1e33",
+  "scope": "Deterministic Canvas command traces with synthetic image-data inputs plus real Three geometry. Does not prove actual browser raster pixels or frame times.",
+  "rows": [
+    {
+      "count": 32,
+      "baselineOffscreenCanvasAllocations": 288,
+      "fixedOffscreenCanvasAllocations": 0,
+      "cameraConvergenceFrames": 27,
+      "stages": [
+        {
+          "wear": 0.13,
+          "frames": 30
+        },
+        {
+          "wear": 0.26,
+          "frames": 32
+        },
+        {
+          "wear": 0.51,
+          "frames": 32
+        },
+        {
+          "wear": 0.9,
+          "frames": 32
+        }
+      ],
+      "finalSignatureSha256": "06c8f64ea5b48e85b823eacd6ddbdaf67f3e9ff7e4eba0586aedb5c588584c74",
+      "drawingCommandsAndGeometryEqual": true
+    },
+    {
+      "count": 128,
+      "baselineOffscreenCanvasAllocations": 1152,
+      "fixedOffscreenCanvasAllocations": 0,
+      "cameraConvergenceFrames": 98,
+      "stages": [
+        {
+          "wear": 0.13,
+          "frames": 104
+        },
+        {
+          "wear": 0.26,
+          "frames": 112
+        },
+        {
+          "wear": 0.51,
+          "frames": 68
+        },
+        {
+          "wear": 0.9,
+          "frames": 66
+        }
+      ],
+      "finalSignatureSha256": "a0a05c535352b506d385d47712602a03888d18319cc0d8c832c36a846f2b2073",
+      "drawingCommandsAndGeometryEqual": true
+    },
+    {
+      "count": 512,
+      "baselineOffscreenCanvasAllocations": 4608,
+      "fixedOffscreenCanvasAllocations": 0,
+      "cameraConvergenceFrames": 256,
+      "stages": [
+        {
+          "wear": 0.13,
+          "frames": 260
+        },
+        {
+          "wear": 0.26,
+          "frames": 263
+        },
+        {
+          "wear": 0.51,
+          "frames": 269
+        },
+        {
+          "wear": 0.9,
+          "frames": 266
+        }
+      ],
+      "finalSignatureSha256": "ea4367dd4fc92a7c7fc626340f94dcaf6fe5eac9ceb8e7d3675286603586ec91",
+      "drawingCommandsAndGeometryEqual": true
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+✖ urban artworks render at their physical interior and skybridge supports (5.678581ms)
+✔ graffiti replaces decorative painting, flag and vase faces with its visible message (6.912954ms)
+✔ mounted facade banners retain their selected floor height while legacy banners stay at street level (1.868113ms)
+✖ street graffiti renders directly on ground, walls and retaining faces without stands or relocation (24.69509ms)
+✔ wall painting keeps its generated art transparent and removes flag background pixels (4.114626ms)
+✖ wall paintings share wall geometry without a frame and can receive a visible graffiti layer (29.865087ms)
+✔ graffiti uses white on retaining walls, pavement and dark facades, preserving paint on light walls (0.443143ms)
+✔ advertisement previews and installed faces preserve logo, offer and seller independently of the host property (10.433022ms)
+✔ bench advertisements use the existing backrest and standalone signs have posts reaching the ground (4.806264ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 6
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 105.806316
+
+✖ failing tests:
+
+test at tests/.city_urban_art_rendering_baseline.test.mjs:20:1
+✖ urban artworks render at their physical interior and skybridge supports (5.678581ms)
+  TypeError: Cannot read properties of undefined (reading 'filter')
+      at sideCandidates (file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:12:58)
+      at file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:44:65
+      at Array.from (<anonymous>)
+      at buildingLeisureSpaces (file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:44:21)
+      at artworkWallExists (file:///home/jardel/repos/suburban/js/.urban_art_renderer_baseline.mjs:383:6)
+      at syncUrbanArt (file:///home/jardel/repos/suburban/js/.urban_art_renderer_baseline.mjs:874:11)
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/.city_urban_art_rendering_baseline.test.mjs:26:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+
+test at tests/.city_urban_art_rendering_baseline.test.mjs:59:1
+✖ street graffiti renders directly on ground, walls and retaining faces without stands or relocation (24.69509ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/.city_urban_art_rendering_baseline.test.mjs:68:145)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/.city_urban_art_rendering_baseline.test.mjs:79:1
+✖ wall paintings share wall geometry without a frame and can receive a visible graffiti layer (29.865087ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" not to be reference-equal to "expected":
+  
+  Group {
+    children: [
+      Mesh {
+        frustumCulled: false,
+        geometry: BufferGeometry {
+          args: [],
+          attributes: {
+            position: Attribute {
+              array: [
+                5.86,
+                1.1800000000000002,
+                3.975,
+                4.14,
+                1.1800000000000002,
+                3.975,
+                4.14,
+                2.82,
+                3.975,
+                5.86,
+                2.82,
+                3.975
+              ],
+              itemSize: 3
+            },
+            uv: Attribute {
+              array: [
+                0,
+                0,
+                1,
+                0,
+                1,
+                1,
+                0,
+                1
+              ],
+              itemSize: 2
+            }
+          },
+          index: [
+            0,
+            1,
+            2,
+            0,
+            2,
+            3
+          ]
+  ...
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/.city_urban_art_rendering_baseline.test.mjs:88:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Group],
+    expected: [Group],
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }

@@ -1,0 +1,854 @@
+{
+  "node": "v24.21.0",
+  "delivery": [
+    {
+      "mode": "legacy",
+      "cleanups": 512,
+      "consumed": 131328,
+      "repeated": 130816,
+      "authorityRetained": 512
+    },
+    {
+      "mode": "fixed",
+      "cleanups": 512,
+      "consumed": 512,
+      "repeated": 0,
+      "authorityRetained": 0
+    }
+  ],
+  "scaling": [
+    {
+      "count": 0,
+      "mode": "legacy",
+      "meanCpuMs": 0,
+      "visited": 11,
+      "samples": [
+        {
+          "cpuMs": 3.873,
+          "wallMs": 0.0724249999998392,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02772699999991346,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.022977999999966414,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.015294999999923675,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.024235000000089713,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.015155000000049768,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.013339999999971042,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011453999999957887,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011453999999957887,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011453999999957887,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01194300000020121,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011453000000074098,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.010475999999925989,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011453999999957887,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01194300000020121,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011942999999973836,
+          "visited": 11,
+          "changedNodes": 0
+        }
+      ]
+    },
+    {
+      "count": 0,
+      "mode": "fixed",
+      "meanCpuMs": 0.08308333333333333,
+      "visited": 11,
+      "samples": [
+        {
+          "cpuMs": 0,
+          "wallMs": 0.016202999999904932,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.012502000000040425,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.04958800000008523,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.014735999999857086,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.016832000000022163,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.013827999999875829,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01753000000007887,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.014946000000009008,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.015014999999948486,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.015713999999888983,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0.997,
+          "wallMs": 0.03575799999998708,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.016342000000122425,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.016133000000081665,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01662199999987024,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01766999999995278,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.016272999999955573,
+          "visited": 11,
+          "changedNodes": 0
+        }
+      ]
+    },
+    {
+      "count": 1000,
+      "mode": "legacy",
+      "meanCpuMs": 1.0832499999999998,
+      "visited": 1011,
+      "samples": [
+        {
+          "cpuMs": 5.001,
+          "wallMs": 4.595480999999836,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 2.998,
+          "wallMs": 3.4977859999999055,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 3.999,
+          "wallMs": 3.6714810000000853,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 3.001,
+          "wallMs": 3.224638000000141,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1.998,
+          "wallMs": 1.742328999999927,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1.001,
+          "wallMs": 1.073178999999982,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1.001,
+          "wallMs": 1.1517519999999877,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1.003,
+          "wallMs": 0.9568940000001476,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0.995,
+          "wallMs": 0.9858090000000175,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1,
+          "wallMs": 0.9707229999999072,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1.003,
+          "wallMs": 1.0350470000000769,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0.996,
+          "wallMs": 0.9559859999999389,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1.001,
+          "wallMs": 0.9849000000001524,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0.999,
+          "wallMs": 1.0326720000000478,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1.004,
+          "wallMs": 1.0488749999999527,
+          "visited": 1011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0.998,
+          "wallMs": 1.0211480000000392,
+          "visited": 1011,
+          "changedNodes": 0
+        }
+      ]
+    },
+    {
+      "count": 1000,
+      "mode": "fixed",
+      "meanCpuMs": 0.08333333333333333,
+      "visited": 11,
+      "samples": [
+        {
+          "cpuMs": 0,
+          "wallMs": 0.014108000000078391,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011524000000008527,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.012710999999853811,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01054599999997663,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01040699999998651,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01054599999997663,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.010964999999941938,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 1,
+          "wallMs": 0.030101999999942564,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.010477000000037151,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.009498000000121465,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011453999999957887,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.010127000000011321,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.010475999999925989,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.010127000000011321,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011244000000033338,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.01061600000002727,
+          "visited": 11,
+          "changedNodes": 0
+        }
+      ]
+    },
+    {
+      "count": 10000,
+      "mode": "legacy",
+      "meanCpuMs": 9.167083333333332,
+      "visited": 10011,
+      "samples": [
+        {
+          "cpuMs": 13.003,
+          "wallMs": 12.472659000000021,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 11.001,
+          "wallMs": 10.953612999999905,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 11.995,
+          "wallMs": 12.064716999999973,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 10.005,
+          "wallMs": 10.744509000000107,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 9.994,
+          "wallMs": 9.467184000000088,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 8.005,
+          "wallMs": 8.333521000000019,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 16.02,
+          "wallMs": 19.91828899999996,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 10.006,
+          "wallMs": 9.680687999999918,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 8.993,
+          "wallMs": 9.391963999999916,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 10.007,
+          "wallMs": 9.465437000000065,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 10.981,
+          "wallMs": 10.976380999999947,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 7,
+          "wallMs": 7.1969259999998485,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 6.999,
+          "wallMs": 7.00297599999999,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 7.003,
+          "wallMs": 6.9668689999998605,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 7.994,
+          "wallMs": 7.897712000000183,
+          "visited": 10011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 7.003,
+          "wallMs": 7.021414999999934,
+          "visited": 10011,
+          "changedNodes": 0
+        }
+      ]
+    },
+    {
+      "count": 10000,
+      "mode": "fixed",
+      "meanCpuMs": 0.083,
+      "visited": 11,
+      "samples": [
+        {
+          "cpuMs": 0,
+          "wallMs": 0.2227930000001379,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02814600000010614,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.026260000000092987,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02395499999988715,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.023885000000063883,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02353599999992184,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02381599999989703,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.023397000000159096,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.023466999999982363,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.023396999999931722,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.024373999999852458,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.023327000000108455,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0.996,
+          "wallMs": 0.037714000000050873,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.023396999999931722,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02402499999993779,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.023116999999956533,
+          "visited": 11,
+          "changedNodes": 0
+        }
+      ]
+    },
+    {
+      "count": 50000,
+      "mode": "legacy",
+      "meanCpuMs": 45.91558333333333,
+      "visited": 50011,
+      "samples": [
+        {
+          "cpuMs": 50.837,
+          "wallMs": 58.883038999999826,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 41.999,
+          "wallMs": 42.452829000000065,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 48.005,
+          "wallMs": 47.79414299999985,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 54.883,
+          "wallMs": 54.77679699999999,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 39.994,
+          "wallMs": 40.80792900000006,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 43.005,
+          "wallMs": 42.39863300000002,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 47.994,
+          "wallMs": 48.48983300000009,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 44.001,
+          "wallMs": 43.86452899999995,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 45.005,
+          "wallMs": 44.4022359999999,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 46.988,
+          "wallMs": 47.733521999999994,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 53.001,
+          "wallMs": 52.97936299999992,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 47.999,
+          "wallMs": 48.07378800000015,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 48,
+          "wallMs": 47.79484199999979,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 46.999,
+          "wallMs": 46.7944379999999,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 47.001,
+          "wallMs": 46.651262999999744,
+          "visited": 50011,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 41,
+          "wallMs": 41.51674800000001,
+          "visited": 50011,
+          "changedNodes": 0
+        }
+      ]
+    },
+    {
+      "count": 50000,
+      "mode": "fixed",
+      "meanCpuMs": 0,
+      "visited": 11,
+      "samples": [
+        {
+          "cpuMs": 0,
+          "wallMs": 0.011942999999973836,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.008521000000200729,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.009079999999812571,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.008240999999998166,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.008031999999730033,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.008031999999730033,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.008659999999963475,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.00796200000013414,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.008102000000235421,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.0077519999999822176,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.00796200000013414,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.008171999999831314,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.007613000000219472,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.007961999999679392,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.00852000000031694,
+          "visited": 11,
+          "changedNodes": 0
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.008101000000351632,
+          "visited": 11,
+          "changedNodes": 0
+        }
+      ]
+    }
+  ],
+  "scope": "Same real addStain/cleanPublic producers and graph encoder/apply. Delivery loop models the acknowledged prefix; actual worker/bridge, interrupted observation, saves and legacy negotiation are covered by terrain_erase_delivery.test.mjs. CPU excludes WebGL and bridge overhead. Pending undelivered effects remain exportable and are not discarded."
+}

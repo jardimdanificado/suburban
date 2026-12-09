@@ -1,0 +1,19 @@
+{
+  "node": "v24.21.0",
+  "baseline": "cdd1e33d81edb60630a8b7451a186f24a9792c59",
+  "variant": "after",
+  "population": 1024,
+  "rounds": 8,
+  "commands": 48,
+  "wallMs": 0.6434469999999237,
+  "threadCpuMs": 0.994,
+  "encodes": 0,
+  "states": 0,
+  "changedNodes": 0,
+  "encodeMs": 0,
+  "applyMs": 0,
+  "cloneMs": 0.2760789999974804,
+  "beforeHash": "94e667a2c102721dafcc6575734a1a0a15daac2e1fc2cb2f7fa373f4694800ec",
+  "afterHash": "94e667a2c102721dafcc6575734a1a0a15daac2e1fc2cb2f7fa373f4694800ec",
+  "limits": "synthetic settled reservations, paused city, immediate ACK; no simulation, network, render, or FPS; CPU includes clone/apply; only worker handler differs between variants"
+}

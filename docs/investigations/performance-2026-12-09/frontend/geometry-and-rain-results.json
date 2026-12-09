@@ -1,0 +1,39 @@
+{
+  "node": "v24.21.0",
+  "animal": {
+    "loadMs": 2381.5417749999997,
+    "frames": 832,
+    "sourceStats": {
+      "buffers": 2496,
+      "bytes": 27058176
+    },
+    "clonedStats": {
+      "buffers": 4992,
+      "bytes": 37630976
+    },
+    "retainedStats": {
+      "buffers": 7488,
+      "bytes": 64689152
+    },
+    "scope": "All actual animation sources cloned once, capacity16. Catalogue ceiling, not observed concurrently visible fauna."
+  },
+  "rain": [
+    {
+      "intensity": 0,
+      "buildings": 25,
+      "drops": 0,
+      "rebuildMs": 0.29837684999997693,
+      "stableMs": 0.002749644999999873,
+      "pausedPositionUploads": 1000
+    },
+    {
+      "intensity": 1,
+      "buildings": 25,
+      "drops": 720,
+      "rebuildMs": 2.2403840750000428,
+      "stableMs": 0.01961264100000062,
+      "pausedPositionUploads": 1000
+    }
+  ],
+  "scope": "Node CPU and exact typed-array payload. Real Three r160. No WebGL submission/GPU/FPS measurements. Rain uses restored actual 512-citizen city, forces structural revisions for rebuild diagnostic."
+}

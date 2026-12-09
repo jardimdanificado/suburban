@@ -1,0 +1,207 @@
+{
+  "node": "v24.21.0",
+  "kind": "synthetic online welcome; CPU only, no network/GPU/FPS",
+  "control": "defer intermediate recompute; final keyed contents preserved; vessel Map insertion order differs",
+  "runs": [
+    {
+      "count": 8,
+      "batched": false,
+      "wallMs": 1.5326640000000111,
+      "threadCpuMs": 1.982,
+      "recomputeCalls": 8,
+      "allocatedRouteRecords": 224,
+      "stateHash": "97ea7a99ecc1043a31d42ccf808a8e086cda319bb9f6dcda7b03831d10d4bee7",
+      "vesselOrderHash": "da4bb5f8a44844918b53edd0965773dac363458cb88874504e768a0ddaf08576"
+    },
+    {
+      "count": 8,
+      "batched": true,
+      "wallMs": 0.11775199999999586,
+      "threadCpuMs": 0,
+      "recomputeCalls": 8,
+      "allocatedRouteRecords": 56,
+      "stateHash": "97ea7a99ecc1043a31d42ccf808a8e086cda319bb9f6dcda7b03831d10d4bee7",
+      "vesselOrderHash": "49ca343bebb472e9f9abd7865d31de4159412011a36d164c0722bd28926f1a91"
+    },
+    {
+      "count": 8,
+      "batched": true,
+      "wallMs": 0.15239300000000355,
+      "threadCpuMs": 0.998,
+      "recomputeCalls": 8,
+      "allocatedRouteRecords": 56,
+      "stateHash": "97ea7a99ecc1043a31d42ccf808a8e086cda319bb9f6dcda7b03831d10d4bee7",
+      "vesselOrderHash": "49ca343bebb472e9f9abd7865d31de4159412011a36d164c0722bd28926f1a91"
+    },
+    {
+      "count": 8,
+      "batched": false,
+      "wallMs": 0.38405600000000106,
+      "threadCpuMs": 0.999,
+      "recomputeCalls": 8,
+      "allocatedRouteRecords": 224,
+      "stateHash": "97ea7a99ecc1043a31d42ccf808a8e086cda319bb9f6dcda7b03831d10d4bee7",
+      "vesselOrderHash": "da4bb5f8a44844918b53edd0965773dac363458cb88874504e768a0ddaf08576"
+    },
+    {
+      "count": 32,
+      "batched": false,
+      "wallMs": 20.13498299999999,
+      "threadCpuMs": 19.866,
+      "recomputeCalls": 32,
+      "allocatedRouteRecords": 11904,
+      "stateHash": "22329c4561bc293661f02a5a8c9536c2e313e773989a3e3cf7ba8c46ecd8780f",
+      "vesselOrderHash": "221093fe7b171f9182e7b531a6e8dc3399ddcd8acaccfee5e36f3fe4f7cc1f52"
+    },
+    {
+      "count": 32,
+      "batched": true,
+      "wallMs": 1.172772000000009,
+      "threadCpuMs": 1.001,
+      "recomputeCalls": 32,
+      "allocatedRouteRecords": 992,
+      "stateHash": "22329c4561bc293661f02a5a8c9536c2e313e773989a3e3cf7ba8c46ecd8780f",
+      "vesselOrderHash": "1c06adf64204eba439a9ade9b27cc5dd1acf54d89d00a6be4ee6641c91145814"
+    },
+    {
+      "count": 32,
+      "batched": true,
+      "wallMs": 2.4700009999999963,
+      "threadCpuMs": 2.916,
+      "recomputeCalls": 32,
+      "allocatedRouteRecords": 992,
+      "stateHash": "22329c4561bc293661f02a5a8c9536c2e313e773989a3e3cf7ba8c46ecd8780f",
+      "vesselOrderHash": "1c06adf64204eba439a9ade9b27cc5dd1acf54d89d00a6be4ee6641c91145814"
+    },
+    {
+      "count": 32,
+      "batched": false,
+      "wallMs": 17.201236999999992,
+      "threadCpuMs": 16.908,
+      "recomputeCalls": 32,
+      "allocatedRouteRecords": 11904,
+      "stateHash": "22329c4561bc293661f02a5a8c9536c2e313e773989a3e3cf7ba8c46ecd8780f",
+      "vesselOrderHash": "221093fe7b171f9182e7b531a6e8dc3399ddcd8acaccfee5e36f3fe4f7cc1f52"
+    },
+    {
+      "count": 64,
+      "batched": false,
+      "wallMs": 116.44412799999998,
+      "threadCpuMs": 115.028,
+      "recomputeCalls": 64,
+      "allocatedRouteRecords": 91392,
+      "stateHash": "14ce7dd63df50773e2afc77a7bb721451b40ba1fccb093ad12befa38694ee930",
+      "vesselOrderHash": "f2ed3510abf7597ddc8faa44173530f7adbf44b87179063f21c7bbe821f120da"
+    },
+    {
+      "count": 64,
+      "batched": true,
+      "wallMs": 9.186271999999974,
+      "threadCpuMs": 9.005,
+      "recomputeCalls": 64,
+      "allocatedRouteRecords": 4032,
+      "stateHash": "14ce7dd63df50773e2afc77a7bb721451b40ba1fccb093ad12befa38694ee930",
+      "vesselOrderHash": "888d4978a4f8d96c53c8aea092cd2bd98328048764b54a21875882836b4415f3"
+    },
+    {
+      "count": 64,
+      "batched": true,
+      "wallMs": 10.225297000000012,
+      "threadCpuMs": 8.987,
+      "recomputeCalls": 64,
+      "allocatedRouteRecords": 4032,
+      "stateHash": "14ce7dd63df50773e2afc77a7bb721451b40ba1fccb093ad12befa38694ee930",
+      "vesselOrderHash": "888d4978a4f8d96c53c8aea092cd2bd98328048764b54a21875882836b4415f3"
+    },
+    {
+      "count": 64,
+      "batched": false,
+      "wallMs": 122.76977700000003,
+      "threadCpuMs": 120.305,
+      "recomputeCalls": 64,
+      "allocatedRouteRecords": 91392,
+      "stateHash": "14ce7dd63df50773e2afc77a7bb721451b40ba1fccb093ad12befa38694ee930",
+      "vesselOrderHash": "f2ed3510abf7597ddc8faa44173530f7adbf44b87179063f21c7bbe821f120da"
+    },
+    {
+      "count": 128,
+      "batched": false,
+      "wallMs": 1194.15022,
+      "threadCpuMs": 1188.123,
+      "recomputeCalls": 128,
+      "allocatedRouteRecords": 715264,
+      "stateHash": "5fe157a8e4e7e737b32c6152836d04aed655dab9899b3bd0a5739b6218302965",
+      "vesselOrderHash": "832a0a14060a67694f744039793f8e560a6fc5616156904d7ebdb6e806cd6880"
+    },
+    {
+      "count": 128,
+      "batched": true,
+      "wallMs": 36.82630900000004,
+      "threadCpuMs": 35.983,
+      "recomputeCalls": 128,
+      "allocatedRouteRecords": 16256,
+      "stateHash": "5fe157a8e4e7e737b32c6152836d04aed655dab9899b3bd0a5739b6218302965",
+      "vesselOrderHash": "0d3fcd2428c8bdb9b961dbe7f8b06a33b6b9ab8c76e0479dc0d244688410cef9"
+    },
+    {
+      "count": 128,
+      "batched": true,
+      "wallMs": 24.005996000000096,
+      "threadCpuMs": 24.003,
+      "recomputeCalls": 128,
+      "allocatedRouteRecords": 16256,
+      "stateHash": "5fe157a8e4e7e737b32c6152836d04aed655dab9899b3bd0a5739b6218302965",
+      "vesselOrderHash": "0d3fcd2428c8bdb9b961dbe7f8b06a33b6b9ab8c76e0479dc0d244688410cef9"
+    },
+    {
+      "count": 128,
+      "batched": false,
+      "wallMs": 1082.0362400000001,
+      "threadCpuMs": 1075.864,
+      "recomputeCalls": 128,
+      "allocatedRouteRecords": 715264,
+      "stateHash": "5fe157a8e4e7e737b32c6152836d04aed655dab9899b3bd0a5739b6218302965",
+      "vesselOrderHash": "832a0a14060a67694f744039793f8e560a6fc5616156904d7ebdb6e806cd6880"
+    },
+    {
+      "count": 256,
+      "batched": false,
+      "wallMs": 8452.901157,
+      "threadCpuMs": 8408.922,
+      "recomputeCalls": 256,
+      "allocatedRouteRecords": 5657600,
+      "stateHash": "c8b2529619895c315ad5ea816a151b7ab57f788f4fe8e560830ee8f011653166",
+      "vesselOrderHash": "0ed407cac48164833dd714aaccd036abd08a4d099a4f8702b471d195175705de"
+    },
+    {
+      "count": 256,
+      "batched": true,
+      "wallMs": 87.15709600000082,
+      "threadCpuMs": 86.901,
+      "recomputeCalls": 256,
+      "allocatedRouteRecords": 65280,
+      "stateHash": "c8b2529619895c315ad5ea816a151b7ab57f788f4fe8e560830ee8f011653166",
+      "vesselOrderHash": "a0e73838b91ebd98ebcef62daaff5a71d6a6c08a94115fee5ac630ce11156e17"
+    },
+    {
+      "count": 256,
+      "batched": true,
+      "wallMs": 126.73311999999896,
+      "threadCpuMs": 120.679,
+      "recomputeCalls": 256,
+      "allocatedRouteRecords": 65280,
+      "stateHash": "c8b2529619895c315ad5ea816a151b7ab57f788f4fe8e560830ee8f011653166",
+      "vesselOrderHash": "a0e73838b91ebd98ebcef62daaff5a71d6a6c08a94115fee5ac630ce11156e17"
+    },
+    {
+      "count": 256,
+      "batched": false,
+      "wallMs": 6184.861593,
+      "threadCpuMs": 6115.419,
+      "recomputeCalls": 256,
+      "allocatedRouteRecords": 5657600,
+      "stateHash": "c8b2529619895c315ad5ea816a151b7ab57f788f4fe8e560830ee8f011653166",
+      "vesselOrderHash": "0ed407cac48164833dd714aaccd036abd08a4d099a4f8702b471d195175705de"
+    }
+  ]
+}

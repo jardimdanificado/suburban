@@ -1728,6 +1728,7 @@ export class CitySimulation {
     this._pathSearchProfile=this.profileDiagnostics?{minute:this.minute,searches:0,totalMs:0,maxMs:0,start:null,goal:null}:null;
     this.minute++;
     updateCityWeather(this);
+    const weatherMs=performance.now()-profileMark;profileMark=performance.now();
     beginFastForwardMinute(this);
     if(this.fastForward)this.nature.updateGrowthMinute?.();
     this.indexFamilies();
@@ -1911,7 +1912,7 @@ export class CitySimulation {
       else this.economy.hourly(phase);
     }
     this.history.captureFavoriteActivities();
-    this.lastStepProfile={minute:this.minute,totalMs:performance.now()-profileStart,reconcileMs,servicesMs,civicMs,setupMs,citizenMs,interiorMs,societyMs,moverSetupMs,...(civicDetail?{civicDetail}:{}),...(citizenDetail?{citizenDetail}:{}),...(this.profileDiagnostics?{societyDetail:this.society.lastUpdateProfile,societyParts,...(this.gigs.lastSpontaneousArtworkProfile?{spontaneousArtwork:this.gigs.lastSpontaneousArtworkProfile}:{})}:{}),...(economyHourly?{economyHourly}:{}),...(this._pathSearchProfile?{pathSearches:this._pathSearchProfile.searches,pathSearchTotalMs:this._pathSearchProfile.totalMs,pathSearchWork:Object.fromEntries(['groundCalls','groundCacheHits','aStarCalls','sharedCalls','destinationFields','sourceFields','fieldResets','bridgeChecks'].map(key=>[key,this._pathSearchProfile[key]||0])),pathSearchMaxMs:this._pathSearchProfile.maxMs,pathSearchPeak:this._pathSearchProfile.maxMs?{start:this._pathSearchProfile.start,goal:this._pathSearchProfile.goal}:null}:{})};
+    this.lastStepProfile={minute:this.minute,totalMs:performance.now()-profileStart,weatherMs,reconcileMs,servicesMs,civicMs,setupMs,citizenMs,interiorMs,societyMs,moverSetupMs,...(civicDetail?{civicDetail}:{}),...(citizenDetail?{citizenDetail}:{}),...(this.profileDiagnostics?{societyDetail:this.society.lastUpdateProfile,societyParts,...(this.gigs.lastSpontaneousArtworkProfile?{spontaneousArtwork:this.gigs.lastSpontaneousArtworkProfile}:{})}:{}),...(economyHourly?{economyHourly}:{}),...(this._pathSearchProfile?{pathSearches:this._pathSearchProfile.searches,pathSearchTotalMs:this._pathSearchProfile.totalMs,pathSearchWork:Object.fromEntries(['groundCalls','groundCacheHits','aStarCalls','sharedCalls','destinationFields','sourceFields','fieldResets','bridgeChecks'].map(key=>[key,this._pathSearchProfile[key]||0])),pathSearchMaxMs:this._pathSearchProfile.maxMs,pathSearchPeak:this._pathSearchProfile.maxMs?{start:this._pathSearchProfile.start,goal:this._pathSearchProfile.goal}:null}:{})};
     updateMayorCampaign(this);
     this.syncClock();
   }
@@ -2023,9 +2024,12 @@ export class CitySimulation {
     }
     const movementMs=performance.now()-profileMark;profileMark=performance.now();
     this.vehicles.update(dt);
+    const vehicleMs=performance.now()-profileMark;profileMark=performance.now();
     this.fauna?.update(dt);
+    const faunaMs=performance.now()-profileMark;profileMark=performance.now();
     updateEnvironmentalDirt(this,dt);
-    this.lastUpdateProfile={minute:this.minute,totalMs:performance.now()-profileStart,minuteStepsMs,mobilityMs,movementSetupMs,movementMs,vehicleMs:performance.now()-profileMark,step:this.lastStepProfile};
+    const environmentDirtMs=performance.now()-profileMark;
+    this.lastUpdateProfile={minute:this.minute,totalMs:performance.now()-profileStart,minuteStepsMs,mobilityMs,movementSetupMs,movementMs,vehicleMs,faunaMs,environmentDirtMs,step:this.lastStepProfile};
   }
   goodsStock(good) {
     const playerStored=(this.playerGroundItems||[]).reduce((n,e)=>n+(!e.destroyed&&e.properties.playerItem.good===good?e.properties.item.quantity:0),0)+this.citizens.reduce((n,c)=>n+(c.playerEquipped?.[good]?1:0),0)+(good==='moveis'?[...this.units.values()].reduce((n,u)=>n+(u.playerFurniture?.length||0),0):0);

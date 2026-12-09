@@ -54,6 +54,57 @@ test('coordenador de rede: registro, diretório e rotas derivadas', () => {
   assert.equal(coordinator.vessels.size, 0);
 });
 
+test('welcome builds the directory once and preserves complete legacy state and vessel order',()=>{
+  const make=()=>{
+    const city=makeCity(),coordinator=new WorldNetCoordinator({cityId:'city-1',cityGetter:()=>({city,world:{}})});
+    coordinator.attachCity(city,{},{});coordinator.setConnected(true,'ws://test');
+    for(const cityId of ['city-old','city-return','city-kept'])coordinator.cityOnline({cityId,name:cityId,port:{x:1,y:2}});
+    coordinator.cityOffline('city-return');
+    return coordinator;
+  };
+  const legacyWelcome=function(welcome){
+    for(const city of welcome.cities||[])this.cityOnline(city);
+    for(const transfer of welcome.transfers||[])this.transferUpdate(transfer);
+    for(const contract of welcome.contracts||[])this.contractUpdate(contract);
+    for(const policy of welcome.policies||[])this.policyUpdate(policy);
+    if(welcome.self){const own=this.own;if(own){own.online=true;own.summary=own.summary||welcome.self.summary;}}
+    this.recompute();
+  };
+  const snapshot=c=>JSON.parse(JSON.stringify(Object.fromEntries(['cities','routes','ports','vessels','transfers','rawTransfers','contracts','policies'].map(key=>[key,[...c[key]]]))));
+  for(const disconnect of [false,true]){
+    const actual=make(),expected=make();
+    if(disconnect){actual.setConnected(false,null);expected.setConnected(false,null);}
+    const welcome={cities:[
+      {cityId:'city-new',name:'New',port:{x:3,y:4}},
+      {cityId:'city-return',name:'Return',port:{x:5,y:6}},
+      {cityId:'city-1'},
+      {cityId:'city-new',name:'Updated',port:{x:7,y:8}},
+    ],self:{summary:{population:40}},transfers:[
+      {id:'cargo',status:'in-transit',originCityId:'city-return',destinationCityId:'city-new'},
+      {id:'done',status:'delivered',originCityId:'city-1',destinationCityId:'city-kept'},
+    ],contracts:[{id:'contract'}],policies:[{id:'policy'}]};
+    let rebuilds=0,syncs=0;const vessels=actual.vessels,recompute=actual.recompute.bind(actual),sync=actual.syncVessels.bind(actual);
+    actual.recompute=()=>{rebuilds++;recompute();};actual.syncVessels=()=>{syncs++;sync();};
+    actual.adoptWelcome(welcome);legacyWelcome.call(expected,welcome);
+    assert.deepEqual(snapshot(actual),snapshot(expected));
+    assert.equal(actual.vessels,vessels,'welcome preserves the vessel Map retained by consumers');
+    assert.equal(rebuilds,1);assert.equal(syncs,1);
+    // A repeated welcome and a self-only welcome retain the same order too.
+    for(const repeat of [welcome,{self:{summary:{population:99}},transfers:welcome.transfers}]){
+      actual.adoptWelcome(repeat);legacyWelcome.call(expected,repeat);assert.deepEqual(snapshot(actual),snapshot(expected));
+    }
+  }
+});
+
+test('welcome retains route collision behavior for city IDs containing the separator',()=>{
+  const actual=new WorldNetCoordinator({cityId:'own',cityGetter:()=>null}),expected=new WorldNetCoordinator({cityId:'own',cityGetter:()=>null});
+  const cities=['a','b>c','a>b','c'].map(cityId=>({cityId,name:cityId,port:{x:1,y:2}}));
+  let rebuilds=0;const recompute=actual.recompute.bind(actual);actual.recompute=()=>{rebuilds++;recompute();};
+  actual.adoptWelcome({cities});for(const city of cities)expected.cityOnline(city);expected.recompute();
+  for(const key of ['cities','routes','ports','vessels'])assert.deepEqual([...actual[key]],[...expected[key]]);
+  assert.equal(rebuilds,cities.length+1);
+});
+
 test('resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios',()=>{
   const city=makeCity(),coordinator=new WorldNetCoordinator({cityId:'city-1',cityGetter:()=>({city,world:{}})});
   coordinator.attachCity(city,{},{});coordinator.setConnected(true,'ws://test');

@@ -417,6 +417,10 @@ export class WorldServer extends EventEmitter {
           let delivered = true;
           for (const shipment of transfer.payload.shipments || []) {
             const m = shipment.manifest;
+            // Older ledgers only recorded `delivered`, even if a finalization
+            // failed. Confirm those once; new confirmations survive retries
+            // and restarts while another shipment awaits its local delivery.
+            if (m.deliveryConfirmed === true) continue;
             const received = await this.request(destination.cityId, 'receiveWorldImport', [shipment.id, m.good, m.quantity]);
             if (!received.ok) { delivered = false; continue; }
             const deliveredShipment = await this.request(destination.cityId, 'deliverWorldImport', [shipment.id, m.destinationBuildingId ?? null]);
@@ -425,12 +429,16 @@ export class WorldServer extends EventEmitter {
             if (!income.ok) { delivered = false; continue; }
             const settlement = await this.request(origin.cityId, 'settleWorldPayment', [shipment.id, m.sellerAccountId, m.goodsAmount, m.freightAmount, null]);
             if (!settlement.ok) { delivered = false; continue; }
-            await this.request(origin.cityId, 'completeWorldExport', [shipment.id]);
-            await this.request(destination.cityId, 'finalizeWorldPayment', [shipment.id]);
+            const completion = await this.request(origin.cityId, 'completeWorldExport', [shipment.id]);
+            if (!completion.ok) { delivered = false; continue; }
+            const finalization = await this.request(destination.cityId, 'finalizeWorldPayment', [shipment.id]);
+            if (!finalization.ok) { delivered = false; continue; }
             m.delivered = true;
+            m.deliveryConfirmed = true;
+            this.saveLedger();
           }
           if (!delivered) {
-            transfer.payload.deliveredShipments = (transfer.payload.shipments || []).filter(s => s.manifest.delivered).length;
+            transfer.payload.deliveredShipments = (transfer.payload.shipments || []).filter(s => s.manifest.deliveryConfirmed === true).length;
             this._publishTransfer(transfer); // progresso parcial visível na UI
             continue;
           }

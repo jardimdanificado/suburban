@@ -1,0 +1,448 @@
+{
+  "node": "v24.21.0",
+  "head": "cdd1e33",
+  "scope": "Synthetic repeated real public cleanup. Real encoder/apply. No claim of cleanup frequency, end-to-end FPS or GPU time.",
+  "replay": {
+    "cleanups": 512,
+    "workerQueue": 512,
+    "mirrorQueue": 0,
+    "processed": 131328,
+    "repeated": 130816,
+    "drainFrames": 2304,
+    "unchangedPacketNodes": 0
+  },
+  "scaling": [
+    {
+      "count": 0,
+      "liveStains": 0,
+      "retainedObjects": 12,
+      "meanCpuMs": 0.08341666666666665,
+      "unchangedVisited": 11,
+      "unchangedChangedNodes": 0,
+      "appendQueueEntries": 1,
+      "appendJsonBytes": 248,
+      "samples": [
+        {
+          "cpuMs": 0,
+          "wallMs": 0.20170099999995728,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.057688999999982116,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.033314999999902284,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.032895999999936976,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.04546699999991688,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.03596900000002279,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.029892000000018015,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02863500000012209,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02814600000010614,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.02821599999992941,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.03617800000006355,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.036665999999968335,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 1.001,
+          "wallMs": 0.06474299999990762,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.03240600000003724,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.028145999999878768,
+          "nodes": 0,
+          "visited": 11
+        },
+        {
+          "cpuMs": 0,
+          "wallMs": 0.028634999999894717,
+          "nodes": 0,
+          "visited": 11
+        }
+      ]
+    },
+    {
+      "count": 1000,
+      "liveStains": 0,
+      "retainedObjects": 1012,
+      "meanCpuMs": 1.3333333333333333,
+      "unchangedVisited": 1011,
+      "unchangedChangedNodes": 0,
+      "appendQueueEntries": 1001,
+      "appendJsonBytes": 7188,
+      "samples": [
+        {
+          "cpuMs": 4,
+          "wallMs": 4.094156000000112,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 4,
+          "wallMs": 3.9288409999999203,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 2.002,
+          "wallMs": 2.148661999999831,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1.997,
+          "wallMs": 1.5209299999999075,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1.001,
+          "wallMs": 1.5907710000001316,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1.999,
+          "wallMs": 1.3257240000000365,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 0.996,
+          "wallMs": 1.0384679999999662,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1,
+          "wallMs": 0.9612230000000181,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1.002,
+          "wallMs": 0.9492110000001048,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1.002,
+          "wallMs": 1.005433000000039,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 0.996,
+          "wallMs": 1.1590140000000702,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1.004,
+          "wallMs": 1.6511829999999463,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1,
+          "wallMs": 1.7737549999999374,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 3.004,
+          "wallMs": 2.430260999999973,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1.993,
+          "wallMs": 1.9158820000000105,
+          "nodes": 0,
+          "visited": 1011
+        },
+        {
+          "cpuMs": 1.003,
+          "wallMs": 1.7270300000000134,
+          "nodes": 0,
+          "visited": 1011
+        }
+      ]
+    },
+    {
+      "count": 10000,
+      "liveStains": 0,
+      "retainedObjects": 10012,
+      "meanCpuMs": 12.2495,
+      "unchangedVisited": 10011,
+      "unchangedChangedNodes": 0,
+      "appendQueueEntries": 10001,
+      "appendJsonBytes": 79205,
+      "samples": [
+        {
+          "cpuMs": 17.002,
+          "wallMs": 16.922082000000046,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 16.999,
+          "wallMs": 16.867955000000165,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 17.001,
+          "wallMs": 17.065256999999974,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 31.005,
+          "wallMs": 31.297408000000132,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 16.996,
+          "wallMs": 17.247470999999905,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 13.997,
+          "wallMs": 14.112024999999903,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 12.998,
+          "wallMs": 12.653463000000102,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 18.006,
+          "wallMs": 18.18788299999983,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 11.996,
+          "wallMs": 12.411184000000048,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 13,
+          "wallMs": 12.396727000000055,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 9.004,
+          "wallMs": 9.203870999999936,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 9,
+          "wallMs": 9.152746999999863,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 9.998,
+          "wallMs": 9.634022999999843,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 11.009,
+          "wallMs": 11.131904000000077,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 9.989,
+          "wallMs": 10.64196899999979,
+          "nodes": 0,
+          "visited": 10011
+        },
+        {
+          "cpuMs": 11.001,
+          "wallMs": 11.074075999999877,
+          "nodes": 0,
+          "visited": 10011
+        }
+      ]
+    },
+    {
+      "count": 50000,
+      "liveStains": 0,
+      "retainedObjects": 50012,
+      "meanCpuMs": 57.98641666666666,
+      "unchangedVisited": 50011,
+      "unchangedChangedNodes": 0,
+      "appendQueueEntries": 50001,
+      "appendJsonBytes": 439206,
+      "samples": [
+        {
+          "cpuMs": 71.999,
+          "wallMs": 71.71403900000018,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 46.003,
+          "wallMs": 46.15324099999998,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 56.962,
+          "wallMs": 57.44040300000006,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 61.003,
+          "wallMs": 60.190464999999676,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 57.995,
+          "wallMs": 58.65116799999987,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 74.73,
+          "wallMs": 74.89439399999992,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 50,
+          "wallMs": 50.07607599999983,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 56.002,
+          "wallMs": 55.86988500000007,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 53.997,
+          "wallMs": 54.028733999999986,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 52.972,
+          "wallMs": 52.9415170000002,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 62,
+          "wallMs": 62.23841700000003,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 62.006,
+          "wallMs": 62.09342699999979,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 60.001,
+          "wallMs": 59.431082999999944,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 65.136,
+          "wallMs": 65.88230700000031,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 49.999,
+          "wallMs": 49.89840000000004,
+          "nodes": 0,
+          "visited": 50011
+        },
+        {
+          "cpuMs": 50.999,
+          "wallMs": 51.165039000000434,
+          "nodes": 0,
+          "visited": 50011
+        }
+      ]
+    }
+  ]
+}

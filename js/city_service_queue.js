@@ -83,17 +83,19 @@ function slots(city,b){
  }
  slotCaches.set(b,{key,points});return points;
 }
-export function reserveService(city,c,b,kind,resource){
+export function reserveService(city,c,b,kind,resource,track=true){
  const entrance=b.officeTenantOf?city.building(b.officeTenantOf)||b:b;entrance.serviceQueue??=[];
  const state=queueStates.get(entrance);let ticket;for(const candidate of ticketsByPerson.get(c)||[]){const info=ticketInfo.get(candidate);if(info?.entrance===entrance&&candidate.buildingId===b.id&&candidate.kind===kind&&candidate.resource===resource){ticket=candidate;break;}}
  if(!ticket&&!state?.initialized)ticket=entrance.serviceQueue.find(q=>q.citizenId===c.id&&q.buildingId===b.id&&q.kind===kind&&q.resource===resource);
- if(!ticket){ticket={citizenId:c.id,buildingId:b.id,kind,resource,joinedAt:city.minute,sequence:entrance.nextServiceTicket=(entrance.nextServiceTicket||0)+1,slot:null};Object.defineProperties(ticket,{person:{value:c},queueKind:{value:queueKind(kind)}});entrance.serviceQueue.push(ticket);if(state?.queue===entrance.serviceQueue){state.initialized=true;trackTicket(city,entrance,ticket);queueChanged(entrance);}c.serviceQueue={buildingId:b.id,kind,resource,sequence:ticket.sequence};}
+ if(!ticket){ticket={citizenId:c.id,buildingId:b.id,kind,resource,joinedAt:city.minute,sequence:entrance.nextServiceTicket=(entrance.nextServiceTicket||0)+1,slot:null};Object.defineProperties(ticket,{person:{value:c},queueKind:{value:queueKind(kind)}});entrance.serviceQueue.push(ticket);if(state?.queue===entrance.serviceQueue){state.initialized=true;if(track)trackTicket(city,entrance,ticket);queueChanged(entrance);}c.serviceQueue={buildingId:b.id,kind,resource,sequence:ticket.sequence};}
  return ticket;
 }
 export function queueService(city,c,b,kind,resource,ready,room=null,roomKind=null){
  const entrance=b.officeTenantOf?city.building(b.officeTenantOf)||b:b;entrance.serviceQueue??=[];
  pruneQueue(city,entrance);
- const ticket=reserveService(city,c,b,kind,resource);
+ // Install invalidation watchers only if this call leaves a ticket waiting.
+ // Immediate service still reserves a sequence and runs the admission effects.
+ const ticket=reserveService(city,c,b,kind,resource,false);
  const activeGroup=serviceGroup(queueStates.get(entrance),b.id,kind,resource),oldest=activeGroup?.values().next().value;
  const older=!!oldest&&oldest.sequence<ticket.sequence;
  let inside=c.indoorLocation?.buildingId===b.id&&!c.indoorLocation.exiting;
@@ -108,9 +110,10 @@ export function queueService(city,c,b,kind,resource,ready,room=null,roomKind=nul
   const approach=entrance.door||b.door;
   // Open-air activity cells are reached outdoors. Requiring another visit to
   // the entrance here would send an admitted person back from the real cell.
-  if(entrance.constructionKind!=='open-air'&&!inside&&Math.hypot(c.entity.x-approach.x,c.entity.y-approach.y)>.75){if(!wasAdmitted||!c.path.length){const route=city.findPath(c.entity,approach);if(route!==null)c.path=route;}c.action='Indo ao atendimento';return false;}
+  if(entrance.constructionKind!=='open-air'&&!inside&&Math.hypot(c.entity.x-approach.x,c.entity.y-approach.y)>.75){trackTicket(city,entrance,ticket);if(!wasAdmitted||!c.path.length){const route=city.findPath(c.entity,approach);if(route!==null)c.path=route;}c.action='Indo ao atendimento';return false;}
   removeTicket(entrance,ticket);c.serviceQueue=null;c.facingTarget=null;return true;
  }
+ trackTicket(city,entrance,ticket);
  // A queue can outlast its service capacity; a critically urgent person must
  // eventually leave it instead of waiting forever at zero need.
  if(kind==='toilet'&&c.needs.toilet<10&&city.minute-ticket.joinedAt>=90){removeTicket(entrance,ticket);c.serviceQueue=null;c.facingTarget=null;city.sanitation.emergencyRelief(c);return false;}

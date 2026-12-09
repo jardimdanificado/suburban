@@ -226,22 +226,54 @@ export class WorldNetCoordinator {
   }
 
   adoptWelcome(welcome) {
-    for (const city of welcome.cities || []) this.cityOnline(city);
-    for (const transfer of welcome.transfers || []) this.transferUpdate(transfer);
+    const cities = welcome.cities || [];
+    // Route IDs containing the separator can collide. Keep their historical
+    // incremental semantics; ordinary directories need only one graph build.
+    const batch = [...this.cities.keys(), ...cities.map(city => city.cityId)].every(id => !id.includes('>'));
+    let retainedVessels, activation;
+    if (batch && cities.length) {
+      activation = new Map([...this.cities.values()].filter(city => city.online).map(city => [city.id, 0]));
+      for (let i = 0; i < cities.length; i++) {
+        this.cityOnline(cities[i], false);
+        const city = this.cities.get(cities[i].cityId);
+        if (city?.online && !activation.has(city.id)) activation.set(city.id, i);
+      }
+      // syncVessels preserves Map insertion order across graph rebuilds. Keep
+      // vessels present at the first historical build, then insert new pairs
+      // by the welcome item that first made both endpoints online.
+      retainedVessels = [...this.vessels.keys()].filter(id => {
+        if (!id.startsWith('vessel:route:')) return false;
+        const [origin, destination] = id.slice('vessel:route:'.length).split('>');
+        return origin !== destination && activation.get(origin) === 0 && activation.get(destination) === 0;
+      });
+    } else for (const city of cities) this.cityOnline(city);
+    for (const transfer of welcome.transfers || []) this.transferUpdate(transfer, !batch);
     for (const contract of welcome.contracts || []) this.contractUpdate(contract);
     for (const policy of welcome.policies || []) this.policyUpdate(policy);
     const self = welcome.self;
     if (self) { const own = this.own; if (own) { own.online = true; own.summary = own.summary || self.summary; } }
     this.recompute();
+    if (retainedVessels) {
+      const retained = new Set(retainedVessels), additions = [];
+      for (const [id, route] of this.routes) {
+        const vesselId = `vessel:${id}`;
+        if (retained.has(vesselId)) continue;
+        const stage = Math.max(activation.get(route.originCityId) ?? cities.length, activation.get(route.destinationCityId) ?? cities.length);
+        (additions[stage] ??= []).push(vesselId);
+      }
+      const ordered = [...retainedVessels, ...additions.flat()].map(id => [id, this.vessels.get(id)]);
+      this.vessels.clear();
+      for (const [id, vessel] of ordered) this.vessels.set(id, vessel);
+    }
   }
 
-  cityOnline(city) {
-    if (city.cityId === this.cityId) { const own = this.own; if (own) own.online = true; this.recompute(); return; }
+  cityOnline(city, rebuild = true) {
+    if (city.cityId === this.cityId) { const own = this.own; if (own) own.online = true; if (rebuild) this.recompute(); return; }
     this.cities.set(city.cityId, {
       id: city.cityId, city: null, world: null, online: true,
       metadata: { name: city.name }, summary: city.summary, port: city.port, goods: city.goods, minute: city.minute,
     });
-    this.recompute();
+    if (rebuild) this.recompute();
   }
 
   cityOffline(cityId) {
@@ -303,12 +335,12 @@ export class WorldNetCoordinator {
     for (const id of [...this.vessels.keys()]) if (!this.routes.has(id.slice('vessel:'.length))) this.vessels.delete(id);
   }
 
-  transferUpdate(transfer) {
+  transferUpdate(transfer, rebuild = true) {
     if (!transfer?.id) return;
     this.rawTransfers.set(transfer.id, transfer);
     if (['delivered', 'cancelled'].includes(transfer.status)) this.transfers.delete(transfer.id);
     else this.transfers.set(transfer.id, structuredClone(transfer));
-    this.syncVessels();
+    if (rebuild) this.syncVessels();
   }
 
   contractUpdate(contract) { if (contract?.id) this.contracts.set(contract.id, contract); }

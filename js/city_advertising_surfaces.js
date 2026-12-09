@@ -92,7 +92,7 @@ function occupiedSupport(city,support){
 export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=null,format=null,campaignMissionId=null,occupancy=null}={}){
   if(!support?.position)return false;
   const poster=format==='poster'||format==null&&!!support.paper;
-  for(const {kind,value,support:reserved} of (occupancy||surfaceOccupancyIndex(city))(support)){
+  for(const {kind,value,support:reserved} of (occupancy||surfaceOccupancyIndex(city,support))(support)){
     if(kind==='art'&&value.id!==artId&&!(poster&&canPosterCoverArtwork(value,support))&&overlaps(support,occupiedSupport(city,reserved)))return false;
     if(kind==='graffiti'&&overlaps(support,reserved))return false;
     if(kind==='campaign'&&value.id!==campaignMissionId&&overlaps(support,reserved))return false;

@@ -1,0 +1,49 @@
+{
+  "node": "v24.21.0",
+  "fixture": "/tmp/suburban-developed-512/developed-state.json",
+  "initial": {
+    "minute": 5520,
+    "population": 512,
+    "art": 111,
+    "jobs": 206,
+    "activeAds": 1
+  },
+  "rows": [
+    {
+      "name": "baseline",
+      "calls": 10000,
+      "cpuMs": 2106.406,
+      "wallMs": 2107.388807,
+      "valid": 10000
+    },
+    {
+      "name": "shared-index-control",
+      "calls": 10000,
+      "cpuMs": 104.982,
+      "wallMs": 105.54500399999961,
+      "valid": 10000
+    },
+    {
+      "name": "shared-index-control",
+      "calls": 10000,
+      "cpuMs": 80.888,
+      "wallMs": 81.18735800000013,
+      "valid": 10000
+    },
+    {
+      "name": "baseline",
+      "calls": 10000,
+      "cpuMs": 2124.969,
+      "wallMs": 2127.9009320000005,
+      "valid": 10000
+    }
+  ],
+  "natural": {
+    "minutes": 240,
+    "occupancyBuilds": 251,
+    "advertisementValidations": 240,
+    "otherBuilds": 11,
+    "activeAdsMinuteSum": 240
+  },
+  "scope": "Replay reuses the same immutable state, no time passes during ABBA. Shared control excludes index construction cost and is a ceiling; real scheduler can mutate occupancy between calls. Natural stack counts are diagnostic and untimed. No whole-game speedup claim."
+}

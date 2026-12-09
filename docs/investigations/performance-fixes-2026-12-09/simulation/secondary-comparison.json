@@ -1,0 +1,76 @@
+{
+  "node": "v24.21.0",
+  "baseline": "cdd1e33",
+  "queue": [
+    {
+      "name": "before",
+      "calls": 102400,
+      "cpuMs": 762.852,
+      "wallMs": 770.039887,
+      "watcherInstalls": 409600,
+      "hash": "72cab634f1b066487890ed5c0dbb6f878f7060f493eaa3dc4dd562b7053db74e"
+    },
+    {
+      "name": "after",
+      "calls": 102400,
+      "cpuMs": 98.833,
+      "wallMs": 99.56599200000005,
+      "watcherInstalls": 0,
+      "hash": "72cab634f1b066487890ed5c0dbb6f878f7060f493eaa3dc4dd562b7053db74e"
+    },
+    {
+      "name": "after",
+      "calls": 102400,
+      "cpuMs": 89.944,
+      "wallMs": 90.71585299999992,
+      "watcherInstalls": 0,
+      "hash": "72cab634f1b066487890ed5c0dbb6f878f7060f493eaa3dc4dd562b7053db74e"
+    },
+    {
+      "name": "before",
+      "calls": 102400,
+      "cpuMs": 546.233,
+      "wallMs": 547.4870679999999,
+      "watcherInstalls": 409600,
+      "hash": "72cab634f1b066487890ed5c0dbb6f878f7060f493eaa3dc4dd562b7053db74e"
+    }
+  ],
+  "advertisements": [
+    {
+      "name": "before",
+      "calls": 10000,
+      "cpuMs": 950.722,
+      "wallMs": 951.3308619999998,
+      "valid": 10000
+    },
+    {
+      "name": "after",
+      "calls": 10000,
+      "cpuMs": 442.887,
+      "wallMs": 443.4520070000008,
+      "valid": 10000
+    },
+    {
+      "name": "after",
+      "calls": 10000,
+      "cpuMs": 433.96,
+      "wallMs": 433.9954349999998,
+      "valid": 10000
+    },
+    {
+      "name": "before",
+      "calls": 10000,
+      "cpuMs": 924.872,
+      "wallMs": 925.2333620000009,
+      "valid": 10000
+    }
+  ],
+  "fixture": {
+    "minute": 5520,
+    "population": 512,
+    "artworks": 111,
+    "jobs": 206,
+    "activeAdvertisements": 1
+  },
+  "scope": "Queue: 102400 immediate admissions per run after 25600 warmups; accessor installation count adds diagnostic overhead equally. Advertisement: immutable real developed state; single actual active ad validated10000times. Thread CPU, ABBA order, no claimed whole-game gain."
+}

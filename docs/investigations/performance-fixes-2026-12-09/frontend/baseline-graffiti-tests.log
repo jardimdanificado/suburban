@@ -1,0 +1,54 @@
+✔ pickGraffitiColor chooses non-disliked RGB colors biased toward tagger taste (6.723755ms)
+✔ graffitiInkColor preserves high-contrast custom colors and enforces contrast when too low (1.050342ms)
+✔ street graffiti renders all font styles including irregular mixed letter sizes (21.229079ms)
+✖ cleaning an active graffiti layer smears and fades pixels progressively (29.402598ms)
+✖ walking across ground graffiti smudges the paint and leaves colored footprints on shoes (19.0075ms)
+✔ long street graffiti messages condense to large uppercase text legible at 50% scale (27.294231ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 116.579046
+
+✖ failing tests:
+
+test at tests/.graffiti_styles_colors_baseline.test.mjs:183:1
+✖ cleaning an active graffiti layer smears and fades pixels progressively (29.402598ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  1 !== 2
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/.graffiti_styles_colors_baseline.test.mjs:235:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/.graffiti_styles_colors_baseline.test.mjs:243:1
+✖ walking across ground graffiti smudges the paint and leaves colored footprints on shoes (19.0075ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(soiled.length >= 1 && soiled.every(s => s.kind === 'tinta' && s.zone === 'feet' && s.color === 0x33ddff))
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/.graffiti_styles_colors_baseline.test.mjs:285:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

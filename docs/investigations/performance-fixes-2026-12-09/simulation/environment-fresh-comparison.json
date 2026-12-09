@@ -1,0 +1,56 @@
+{
+  "node": "v24.21.0",
+  "input": "fresh",
+  "baseline": "cdd1e33",
+  "rows": [
+    {
+      "label": "before",
+      "steps": 1800,
+      "startMinute": 480,
+      "endMinute": 599,
+      "cpuMs": 10752.689,
+      "wallMs": 10770.83276,
+      "dirtCpuMs": 3453.056000000006,
+      "dirtWallMs": 3486.5361559999965,
+      "dirtHash": "8907ff75bde690850142dfb887e249648f50783cd3d4c08101facb560ee2cb2f",
+      "stateHash": "bc04612e4a0554b872087ddc7fc1992cfdbd7d92b4ed04e043daba181fcea9ea"
+    },
+    {
+      "label": "after",
+      "steps": 1800,
+      "startMinute": 480,
+      "endMinute": 599,
+      "cpuMs": 7628.228,
+      "wallMs": 7639.601909999998,
+      "dirtCpuMs": 2198.5050000000024,
+      "dirtWallMs": 2217.1534139999676,
+      "dirtHash": "8907ff75bde690850142dfb887e249648f50783cd3d4c08101facb560ee2cb2f",
+      "stateHash": "bc04612e4a0554b872087ddc7fc1992cfdbd7d92b4ed04e043daba181fcea9ea"
+    },
+    {
+      "label": "after",
+      "steps": 1800,
+      "startMinute": 480,
+      "endMinute": 599,
+      "cpuMs": 8829.351,
+      "wallMs": 8839.050397000003,
+      "dirtCpuMs": 2657.665999999999,
+      "dirtWallMs": 2665.8967020000528,
+      "dirtHash": "8907ff75bde690850142dfb887e249648f50783cd3d4c08101facb560ee2cb2f",
+      "stateHash": "bc04612e4a0554b872087ddc7fc1992cfdbd7d92b4ed04e043daba181fcea9ea"
+    },
+    {
+      "label": "before",
+      "steps": 1800,
+      "startMinute": 480,
+      "endMinute": 599,
+      "cpuMs": 8287.901,
+      "wallMs": 8304.197059999999,
+      "dirtCpuMs": 2818.0419999999995,
+      "dirtWallMs": 2841.0435659999057,
+      "dirtHash": "8907ff75bde690850142dfb887e249648f50783cd3d4c08101facb560ee2cb2f",
+      "stateHash": "bc04612e4a0554b872087ddc7fc1992cfdbd7d92b4ed04e043daba181fcea9ea"
+    }
+  ],
+  "scope": "Same restored state, seeded Math.random, same simulation update/stepMinute, only environmental dirt implementation differs. Profile fields nulled before full state hashing. Thread CPU includes timers; fresh and developed loads are 1x simulation without browser/transport."
+}

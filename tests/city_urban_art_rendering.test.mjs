@@ -5,6 +5,7 @@ import {syncUrbanArt,drawWallPainting,graffitiInkColor,drawArtworkPreview} from 
 import {advertisementIdentity} from '../js/city_advertisement_identity.js';
 import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
 import {surfaceElevation} from '../js/city_terrain.js';
+import {updateCityWeather,weatherAtMinute} from '../js/city_weather.js';
 
 class Group{constructor(){this.children=[];this.userData={};this.position={set:(...v)=>this.xyz=v};this.rotation={y:0};this.visible=true;}add(o){this.children.push(o);}traverse(f){f(this);for(const o of this.children)o.traverse?.(f);}}
 class Mesh{constructor(geometry,material){this.geometry=geometry;this.material=material;this.position={set:(...v)=>this.xyz=v};this.isMesh=true;}traverse(f){f(this);}}
@@ -17,13 +18,67 @@ const THREE={Group,Mesh,BufferGeometry,Float32BufferAttribute:Attribute,BoxGeome
 function fakeCanvas(){const canvas={width:0,height:0},ctx={canvas,font:'12px sans-serif',textAlign:'center',textBaseline:'middle',direction:'ltr',fillStyle:'#fff',fillRect(){},strokeRect(){},fillText(){},getTransform(){return{transformPoint:p=>p};},measureText(text){return {width:String(text).length*10};},getImageData(x,y,width,height){return{data:new Uint8ClampedArray(width*height*4)};},putImageData(){},drawImage(){},rect(){},clip(){},ellipse(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},arc(){},closePath(){},stroke(){},fill(){},save(){},restore(){},translate(){},rotate(){}};canvas.getContext=()=>ctx;return canvas;}
 function artwork(id,support){return {id,kind:'banner',message:`Obra ${id}`,color:0x445566,entity:{x:8+id,y:10,destroyed:false},x:8+id,y:10,buildingId:support.buildingId,rotation:0,layers:[{id:1,message:`Obra ${id}`,color:0x445566}],support};}
 
+test('rain defers offscreen graffiti canvases and visible rebuilds converge while paused',()=>{
+ const originalDocument=globalThis.document;let canvases=0;
+ globalThis.document={createElement:()=>{canvases++;return fakeCanvas();}};
+ try{
+  const world={width:128,height:128,revision:0,getTile:()=>8};
+  const city={world,minute:0,initialSeed:1337,buildings:[],building:()=>null,walkable:()=>true,justice:{art:[],artRevision:0}};
+  for(let i=0;i<12;i++){
+   const x=30+i,y=30;
+   city.justice.art.push({id:i+1,kind:'graffiti',message:'A RUA VIVE',color:0x222128,entity:{x,y,destroyed:false},layers:[],flagArtworkCleanupVersion:1,support:{kind:'street-graffiti',surface:'ground',position:{x,y,z:surfaceElevation(world,x,y)},tileX:x,tileY:y,tileWidth:1,tileHeight:1,width:.86,height:.86}});
+  }
+  const renderer={scene:{add(){},remove(){}},renderedMinTx:28,renderedMaxTx:50,renderedMinTy:28,renderedMaxTy:32};
+  const settle=()=>{for(let i=0;i<20;i++){syncUrbanArt(renderer,THREE,city,world);if(!renderer._urbanArtPending.size)return;}assert.fail('rebuild queue did not converge');};
+  settle();assert.equal(renderer.urbanArtMeshes.size,12);
+  const oldMeshes=new Map(renderer.urbanArtMeshes);
+  renderer.renderedMinTx=0;renderer.renderedMaxTx=10;renderer.renderedMinTy=0;renderer.renderedMaxTy=10;
+  syncUrbanArt(renderer,THREE,city,world);
+  while(weatherAtMinute(city.initialSeed,city.minute).rain<.1)city.minute+=5;
+  updateCityWeather(city);assert(city.justice.art.every(piece=>piece.rainWear>0));
+  canvases=0;syncUrbanArt(renderer,THREE,city,world);
+  assert.equal(canvases,0,'offscreen rainfall must not allocate canvases');
+  for(const [id,group]of renderer.urbanArtMeshes){assert.equal(group,oldMeshes.get(id));assert.equal(group.visible,false);}
+  assert.equal(renderer._urbanArtPending.size,0,'offscreen work must not force polling every frame');
+  renderer.renderedMinTx=28;renderer.renderedMaxTx=50;renderer.renderedMinTy=28;renderer.renderedMaxTy=32;
+  syncUrbanArt(renderer,THREE,city,world);
+  const rebuilt=[...renderer.urbanArtMeshes].filter(([id,group])=>group!==oldMeshes.get(id)).length;
+  assert(rebuilt>0&&rebuilt<=4,'one frame must have a bounded rebuild count');
+  assert(renderer._urbanArtPending.size>0);
+  settle();
+  for(const [id,group]of renderer.urbanArtMeshes){assert.notEqual(group,oldMeshes.get(id));assert.equal(group.visible,true);}
+  const settledCanvases=canvases;syncUrbanArt(renderer,THREE,city,world);assert.equal(canvases,settledCanvases,'a settled paused frame must reuse its canvases');
+ }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
+});
+
+test('removed graffiti leaves the deferred rebuild queue without creating a mesh',()=>{
+ const originalDocument=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};
+ try{
+  const world={width:32,height:32,revision:0,getTile:()=>8},city={world,buildings:[],building:()=>null,justice:{art:[],artRevision:0}};
+  for(let i=0;i<8;i++){const x=10+i,y=10;city.justice.art.push({id:i+1,kind:'graffiti',message:'RUA',color:0x222128,entity:{x,y,destroyed:false},layers:[],flagArtworkCleanupVersion:1,support:{kind:'street-graffiti',surface:'ground',position:{x,y,z:surfaceElevation(world,x,y)},tileX:x,tileY:y,tileWidth:1,tileHeight:1,width:.86,height:.86}});}
+  const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,world);
+  const removedId=[...renderer._urbanArtPending][0];assert(removedId);
+  city.justice.art.find(piece=>piece.id===removedId).entity.destroyed=true;city.justice.artRevision++;
+  for(let i=0;i<12&&renderer._urbanArtPending.size;i++)syncUrbanArt(renderer,THREE,city,world);
+  assert.equal(renderer._urbanArtPending.size,0);assert.equal(renderer.urbanArtMeshes.has(removedId),false);
+ }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
+});
+
+function settleUrbanArt(renderer,city,world){
+ for(let frame=0;frame<100;frame++){
+  syncUrbanArt(renderer,THREE,city,world);
+  if(!renderer._urbanArtPending?.size)return;
+ }
+ assert.fail('visible artwork must finish rebuilding without simulation updates');
+}
+
 test('urban artworks render at their physical interior and skybridge supports',()=>{
  const originalDocument=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};
  try{
   const building={id:3,entity:{x:8,y:9,destroyed:false},terrain:{base:2},floors:2},unit={id:30,buildingId:3,x:1,y:1,z:1};
   const interior=artwork(1,{kind:'interior-wall',buildingId:3,unitId:30,floor:1,side:'north'}),linkArt=artwork(2,{kind:'skybridge',buildingId:3,linkId:'bridge:3:4',position:{z:1.8}}),city={justice:{art:[interior,linkArt]},building:id=>id===3?building:null,units:new Map([[30,unit]]),skybridgeLinksForRevision:()=>[{id:'bridge:3:4',axis:'x',height:1.8}]};
   const renderer={scene:{children:[],add(o){this.children.push(o);},remove(o){this.children=this.children.filter(item=>item!==o);}},cityInteriorView:{buildingId:3,floor:1},renderedMinTx:0,renderedMaxTx:32,renderedMinTy:0,renderedMaxTy:32};
-  syncUrbanArt(renderer,THREE,city,{getTile:()=>0});
+  settleUrbanArt(renderer,city,{getTile:()=>0});
   const inside=renderer.urbanArtMeshes.get(interior.id),elevated=renderer.urbanArtMeshes.get(linkArt.id);
   assert(inside&&elevated,'both artworks must produce scene objects');assert.equal(inside.visible,true);assert.equal(elevated.visible,true);
   assert.deepEqual(inside.xyz,[9.5,3.84,10.08]);assert.deepEqual(elevated.xyz,[10,3.8,10]);
@@ -38,7 +93,7 @@ test('graffiti replaces decorative painting, flag and vase faces with its visibl
  try{
   const pieces=['painting','flags','vase'].map((kind,index)=>({...artwork(index+1,{kind:'facade-banner',buildingId:3,position:{x:10+index,y:10},rotation:0}),kind,layers:[{id:1,kind:'graffiti',message:'Meu pixo',color:0xb64335}]}));
   const city={justice:{art:pieces},building:()=>({entity:{destroyed:false},terrain:{base:0}})},renderer={scene:{add(){},remove(){}}};
-  syncUrbanArt(renderer,THREE,city,{getTile:()=>0});
+  settleUrbanArt(renderer,city,{getTile:()=>0});
   for(const piece of pieces){const group=renderer.urbanArtMeshes.get(piece.id);assert.equal(group.visible,true);assert(group.children.some(child=>child.material?.options?.map?.canvas.paints.includes('#b64335')),`${piece.kind} must display the graffiti face`);}
  }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
 });
@@ -48,7 +103,7 @@ test('mounted facade banners retain their selected floor height while legacy ban
  try{
   const building={id:3,entity:{x:8,y:8},terrain:{base:2},floors:4},city={justice:{art:[]},building:()=>building};
   city.justice.art=[0,2].map((floor,index)=>artwork(index+1,{kind:'facade-banner',buildingId:3,floor,position:{x:10,y:7.975,z:2+floor*1.8+1.59},rotation:Math.PI}));
-  const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,{getTile:()=>0});
+  const renderer={scene:{add(){},remove(){}}};settleUrbanArt(renderer,city,{getTile:()=>0});
   const ground=renderer.urbanArtMeshes.get(1),upper=renderer.urbanArtMeshes.get(2);
   assert.equal(ground.visible,true);assert.equal(upper.visible,true);
   assert.equal(ground.xyz[1],2.7);assert.equal(upper.xyz[1],6.3);
@@ -63,9 +118,9 @@ test('street graffiti renders directly on ground, walls and retaining faces with
   const city={world,buildings:[building],justice:{art:[]},building:id=>id===3?building:null,walkable:()=>true};
   const supports=nearbyGraffitiSurfaces(city,{entity:{x:5.5,y:2.5}}),chosen=['ground','wall','retaining'].map(type=>supports.find(s=>s.surface===type));assert(chosen.every(Boolean));
   city.justice.art=chosen.map((support,index)=>({id:index+1,kind:'graffiti',message:'A RUA É NOSSA',color:0x222128,entity:{x:support.position.x,y:support.position.y},support,layers:[],buildingId:support.buildingId??null}));
-  const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,world);
+  const renderer={scene:{add(){},remove(){}}};settleUrbanArt(renderer,city,world);
   for(const piece of city.justice.art){const group=renderer.urbanArtMeshes.get(piece.id);assert.equal(group.visible,true);assert.deepEqual(group.xyz,[0,0,0]);assert.equal(group.children.length,1,'paint must not produce a stand or backing board');const mesh=group.children[0];assert.deepEqual(mesh.geometry.attributes.position.array,graffitiSurfaceVertices(world,piece.support));assert.equal(mesh.material.options.transparent,true);assert.equal(mesh.material.options.depthWrite,false);assert.equal(piece.entity.x,piece.support.position.x);}
-  building.entity.destroyed=true;syncUrbanArt(renderer,THREE,city,world);const wall=city.justice.art.find(p=>p.support.surface==='wall');assert.equal(renderer.urbanArtMeshes.get(wall.id).visible,false);
+  building.entity.destroyed=true;settleUrbanArt(renderer,city,world);const wall=city.justice.art.find(p=>p.support.surface==='wall');assert.equal(renderer.urbanArtMeshes.get(wall.id).visible,false);
  }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
 });
 
@@ -82,9 +137,9 @@ test('wall paintings share wall geometry without a frame and can receive a visib
   const building={id:3,width:2,depth:2,entity:{x:4,y:4}},world={width:16,height:16,getTile:()=>0},city={world,buildings:[building],justice:{art:[]},building:()=>building,walkable:()=>true};
   const support=nearbyGraffitiSurfaces(city,{entity:{x:4.5,y:3.5}}).find(s=>s.surface==='wall');
   const piece={id:1,kind:'painting',message:'Mural',entity:{x:support.position.x,y:support.position.y},support,layers:[]};city.justice.art=[piece];
-  const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,world);
+  const renderer={scene:{add(){},remove(){}}};settleUrbanArt(renderer,city,world);
   const group=renderer.urbanArtMeshes.get(1);assert.equal(group.children.length,1);assert.equal(group.children[0].material.options.transparent,true);
-  piece.layers.push({kind:'graffiti',message:'Pixo sobre mural',color:0x222128});syncUrbanArt(renderer,THREE,city,world);
+  piece.layers.push({kind:'graffiti',message:'Pixo sobre mural',color:0x222128});settleUrbanArt(renderer,city,world);
   assert.notEqual(renderer.urbanArtMeshes.get(1),group);assert.equal(renderer.urbanArtMeshes.get(1).children.length,1);
  }finally{globalThis.document=original;}
 });
@@ -112,9 +167,9 @@ test('advertisement previews and installed faces preserve logo, offer and seller
   const preview=fakeCanvas();preview.texts=[];preview.getContext('2d').fillText=text=>preview.texts.push(String(text));
   drawArtworkPreview(preview.getContext('2d'),pieces[0]);
   assert(preview.texts.includes('Mercado Aurora'));assert(preview.texts.includes('Vendedor: Bia Vendas'));assert(preview.texts.join(' ').includes('R$ 2,50'));
-  city.justice.art=pieces;const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,world);
+  city.justice.art=pieces;const renderer={scene:{add(){},remove(){}}};settleUrbanArt(renderer,city,world);
   for(const piece of pieces){const group=renderer.urbanArtMeshes.get(piece.id),card=group.children.map(child=>child.material?.options?.map?.canvas).find(canvas=>canvas?.texts.includes('Vendedor: Bia Vendas'));assert(card,`seller must appear on ${piece.support.kind}`);assert(card.paints.includes('#123456'),'company logo must be painted');assert(card.texts.join(' ').includes('R$ 2,50'));}
-  pieces[0].layers.push({kind:'graffiti',message:'Mensagem sobreposta',color:0x222128});city.justice.artRevision=1;syncUrbanArt(renderer,THREE,city,world);
+  pieces[0].layers.push({kind:'graffiti',message:'Mensagem sobreposta',color:0x222128});city.justice.artRevision=1;settleUrbanArt(renderer,city,world);
   const replacement=renderer.urbanArtMeshes.get(pieces[0].id).children[0].material.options.map.canvas;
   assert(!replacement.texts.includes('Vendedor: Bia Vendas'),'vandalism must replace the commercial face');
  }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
@@ -130,7 +185,7 @@ test('bench advertisements use the existing backrest and standalone signs have p
     const support=advertisementSurfaces(city,company,{surface})[0];assert(support,surface);
     return {id:index+1,kind:'banner',companyId:2,companyName:'Aurora',companyLogo:logo,commercial:true,message:'Oferta local',support,layers:[],color:0x123456,entity:{x:support.position.x,y:support.position.y}};
   });
-  const renderer={scene:{add(){},remove(){}}};syncUrbanArt(renderer,THREE,city,world);
+  const renderer={scene:{add(){},remove(){}}};settleUrbanArt(renderer,city,world);
   const bench=renderer.urbanArtMeshes.get(1),sign=renderer.urbanArtMeshes.get(2),support=city.justice.art[1].support;
   assert.equal(bench.visible,true);assert.equal(bench.children.length,1,'the physical bench already supplies its support');
   assert.equal(sign.visible,true);assert.equal(sign.children.length,3,'sign has two posts and one printed face');

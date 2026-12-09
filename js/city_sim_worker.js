@@ -9,7 +9,7 @@ import { FF_LOD_SPEED, FF2_SPEED, simulationStepSeconds } from './simulation_tim
 import { aquecerCatalogos } from './vocabulario.js';
 
 const graph = new CityStateGraph();
-let fieldTailPatches=false, motionAck=false, awaitingMotionAck=false;
+let fieldTailPatches=false, motionAck=false, awaitingMotionAck=false, terrainEraseBatches=false, terrainEraseCount=0, terrainErasesInState=false;
 let state, entityRegistry, stateRevision=0, paused = false, speed = 1, lastTime = performance.now(), accumulator = 0;
 let cityId = 'city-1', observed=true;
 let tick = 0, elapsed = 0, awaitingAck = false, lastSnapshot = 0, lastMotion = 0, lastSummary=0, lastSnapshotCost = 0, dirty = false, forceSnapshotPending = false, syncSnapshotPending = false;
@@ -99,6 +99,18 @@ function recordProfile(profile,prefix=''){
   }
 }
 function workerMetrics(includeProfile=false){return{lastUpdateMs,maxUpdateMs,maxUpdateMinute,...(includeProfile?{maxUpdateProfile,phasePeaks}:{}),averageUpdateMs:updateCount?updateTotalMs/updateCount:0,maxSnapshotMs,maxSnapshotMinute};}
+function acceptTerrainErases(){
+  if(!terrainEraseCount)return;
+  state.city.sanitation.pendingTerrainErases.splice(0,terrainEraseCount);
+  terrainEraseCount=0;terrainErasesInState=false;stateRevision++;
+}
+function sendTerrainErases(){
+  if(!state||!terrainEraseBatches||!observed||terrainEraseCount)return;
+  const erases=state.city.sanitation.pendingTerrainErases.slice(0,256);
+  if(!erases.length)return;
+  postMessage({type:'terrain-erases',cityId,erases});
+  terrainEraseCount=erases.length;terrainErasesInState=false;
+}
 function snapshot(force = false, sync = false) {
   if (!state) return false;
   // A city nobody is viewing keeps its state in the worker. Periodic graphs
@@ -112,13 +124,15 @@ function snapshot(force = false, sync = false) {
   // object graph (measured: graph deltas cost ~8% more bytes and ~10% more
   // encode time than the packed array). The journal cadence, however, stays: it
   // trades the same bytes for lighter per-snapshot encoding and apply.
-  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,fieldTailPatches,historyEvery:sync?1:4,stateRevision}), {positions:motion,inside}=packCitizenMotion(state.city.citizens,false),vehicles = vehiclePositions(), animals = animalPositions();
+  const terrainErases=terrainEraseBatches&&!terrainEraseCount?state.city.sanitation.pendingTerrainErases.slice(0,256):null;
+  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,omitTerrainErases:terrainEraseBatches,fieldTailPatches,historyEvery:sync?1:4,stateRevision}), {positions:motion,inside}=packCitizenMotion(state.city.citizens,false),vehicles = vehiclePositions(), animals = animalPositions();
   lastSnapshotCost=performance.now()-started;
   if(lastSnapshotCost>maxSnapshotMs){maxSnapshotMs=lastSnapshotCost;maxSnapshotMinute=state.city.minute;}
   const checkpointIds=pendingCheckpointIds.splice(0);
   const transfer=[motion.buffer, inside.buffer, vehicles.buffer, animals.buffer];
   if(packet.packedNeeds)transfer.push(packet.packedNeeds.buffer);
-  postMessage({ type: 'state', cityId, packet, checkpointIds, positions: motion, boatRiders:packBoatRiders(state.city.citizens), boatTows:packBoatTows(state.city.citizens), fishing:packFishing(state.city.citizens), benchSeats:packBenchSeats(state.city.citizens), inside, vehicles, animals, tick, elapsed, sync, encodedWhileObserved: observed, workMs: lastSnapshotCost, workerMetrics:workerMetrics(true) }, transfer);
+  postMessage({ type: 'state', cityId, packet, checkpointIds, ...(terrainErases?{terrainErases}:{}), positions: motion, boatRiders:packBoatRiders(state.city.citizens), boatTows:packBoatTows(state.city.citizens), fishing:packFishing(state.city.citizens), benchSeats:packBenchSeats(state.city.citizens), inside, vehicles, animals, tick, elapsed, sync, encodedWhileObserved: observed, workMs: lastSnapshotCost, workerMetrics:workerMetrics(true) }, transfer);
+  if(terrainErases?.length){terrainEraseCount=terrainErases.length;terrainErasesInState=true;}
   awaitingAck = true; lastSnapshot = lastMotion = performance.now(); dirty = forceSnapshotPending = false;
   return true;
 }
@@ -152,7 +166,9 @@ self.onmessage = ({ data }) => {
       cityId = data.cityId || 'city-1';
       motionAck=data.stateFeatures?.motionAck===true;awaitingMotionAck=false;
       fieldTailPatches=data.stateFeatures?.fieldTailPatches===true&&graph.supportsFieldTailPatches===true;
+      terrainEraseBatches=data.stateFeatures?.terrainEraseBatches===true&&graph.supportsTerrainEraseBatches===true;terrainEraseCount=0;terrainErasesInState=false;
       state = graph.apply(data.packet); bindCityState(state.city);
+      state.city.sanitation.pendingTerrainErases??=[];
       state.city.resources.sealProvenance();
       state.city.resources.compactCitizenInventories();
       entityRegistry=bindEntityRegistry(state.entities,state.city);
@@ -195,9 +211,14 @@ self.onmessage = ({ data }) => {
       if(observationChanged&&observed){lastSnapshot=0;dirty=true;}
     } else if (data.type === 'motion-ack') {
       awaitingMotionAck=false;
+    } else if (data.type === 'terrain-erases-ack') {
+      if(!terrainErasesInState)acceptTerrainErases();
+      sendTerrainErases();
     } else if (data.type === 'ack') {
+      if(terrainErasesInState)acceptTerrainErases();
       awaitingAck = false;
       if (dirty) { const force=forceSnapshotPending, sync=syncSnapshotPending; forceSnapshotPending=false; syncSnapshotPending=false; snapshot(force,sync); }
+      sendTerrainErases();
     } else if (data.type === 'checkpoint' && state) {
       if(Number.isSafeInteger(data.id))pendingCheckpointIds.push(data.id);
       dirty = true;
@@ -223,6 +244,8 @@ self.onmessage = ({ data }) => {
       const tracksExportStatus=data.path==='departWorldExport'||data.path==='completeWorldExport';
       const exportId=tracksExportStatus?graph.value(data.args[0]):null;
       const exportStatusBefore=tracksExportStatus?state.city.worldPort.reservations[exportId]?.status:null;
+      const terminalId=graph.value(data.args[0]),port=state.city.worldPort;
+      const unchangedTerminalCommand=(data.path==='receiveWorldImport'||data.path==='deliverWorldImport')?port.receipts[terminalId]?.status==='delivered':['receiveWorldPayment','settleWorldPayment','finalizeWorldPayment'].includes(data.path)&&port.payments[terminalId]?.status==='settled';
       let result;
       if (data.path === 'world.setTile') result = state.city.world.setTile(...data.args);
       else if (data.path === 'destroy') {
@@ -247,10 +270,10 @@ self.onmessage = ({ data }) => {
       };
       const ok = result !== false && result !== null;
       postMessage({ type: 'result', cityId, id: data.id, ok, value:result, message: ok ? (data.path==='gigs.createServiceOrder'?`Bico #${result.id} contratado; pagamento reservado.`:data.path==='gigs.createAdvertisementOrder'?`Anúncio #${result.id} contratado. Pagamento reservado até a instalação.`:['politics.leaseHeadquarters','economy.rentOffice','economy.rentFarmFloor','economy.upgradeFarm','politics.intervene','economy.offerShares','economy.buyShares','economy.cancelShareOffer','politics.submitBill'].includes(data.path)?(result?.description||'Operação concluída.'):'') : errors[data.path] || state.city.lastError });
-      // A read or an unchanged export poll needs only its result. Keep any
+      // A read or an unchanged terminal poll needs only its result. Keep any
       // existing dirty/pending checkpoint flags; other commands retain their
       // snapshots, even when their return value reports failure.
-      if(data.path==='worldExportReservationInfo'||tracksExportStatus&&exportStatusBefore===state.city.worldPort.reservations[exportId]?.status)return;
+      if(data.path==='worldExportReservationInfo'||tracksExportStatus&&exportStatusBefore===state.city.worldPort.reservations[exportId]?.status||unchangedTerminalCommand)return;
       // Commands still answer immediately; the mirror of a background city
       // catches up on its next checkpoint instead of paying a graph transfer.
       dirty = true;
@@ -288,6 +311,7 @@ setInterval(() => {
     // Background cities may run for days without an observer snapshot. Their
     // active registry must still release retired representations every batch.
     entityRegistry?.flush();
+    sendTerrainErases();
     sendSummary();
     const snapshotDue = lastUpdateMs <= 12 || forceSnapshotPending || syncSnapshotPending || performance.now() - lastSnapshot >= stateInterval() * 1.5;
     if (dirty && !(snapshotDue && snapshot())) sendMotion();

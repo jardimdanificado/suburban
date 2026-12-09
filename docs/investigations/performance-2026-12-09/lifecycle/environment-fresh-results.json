@@ -1,0 +1,40 @@
+{
+  "node": "v24.21.0",
+  "head": "cdd1e33",
+  "input": "fresh seed1337/preset1/128/512, real graph restore",
+  "startMinute": 480,
+  "endMinute": 719,
+  "steps": 3600,
+  "dt": 0.016666666666666666,
+  "wallMs": 20963.49959,
+  "cpuMs": 20950.07,
+  "phases": {
+    "dirt": {
+      "calls": 3600,
+      "wallMs": 6853.913895999935,
+      "cpuMs": 6772.688000000017
+    },
+    "weather": {
+      "calls": 239,
+      "wallMs": 84.14855799999987,
+      "cpuMs": 80.77600000000001
+    }
+  },
+  "contacts": {
+    "calls": 1194466,
+    "contacts": 259180,
+    "vehicleContacts": 3152
+  },
+  "end": {
+    "citizens": 512,
+    "buildings": 8,
+    "vehicles": 18,
+    "animals": 275,
+    "stains": 43,
+    "eraseQueue": 11
+  },
+  "p50": 3.944766000000527,
+  "p95": 19.01542900000095,
+  "max": 152.9117329999999,
+  "scope": "1x simulation only; timers add overhead; no graphics/worker transport. Fixture is a prior naturally developed city if specified; fresh city otherwise. No ablation or claimed speedup."
+}

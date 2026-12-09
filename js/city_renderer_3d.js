@@ -856,10 +856,13 @@ function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgres
 
 export function syncUrbanArt(renderer,THREE,city,world){
   const justice=city?.justice;if(!justice)return;const meshes=renderer.urbanArtMeshes??=new Map();
+  const pending=renderer._urbanArtPending??=new Set();
   let artCleaningWork=0;for(const j of city.gigs?.jobs||[])if(j.kind==='art-cleaning'&&j.status==='working'&&j.progress>0)artCleaningWork+=j.id*31+Math.ceil(j.progress*8);
   const artSyncKey=`${justice.artRevision||0}:${justice.art.length}:${city.structureRevision||0}:${world.topologyRevision??world.revision??0}:${Math.floor((city.minute||0)/60)}:${artCleaningWork}:${renderer.renderedMinTx}:${renderer.renderedMaxTx}:${renderer.renderedMinTy}:${renderer.renderedMaxTy}`;
-  if(renderer._urbanArtSyncKey===artSyncKey)return;
+  if(renderer._urbanArtSyncKey===artSyncKey&&!pending.size)return;
   renderer._urbanArtSyncKey=artSyncKey;
+  pending.clear();
+  let streetArtRebuilds=0,streetArtRebuildStarted=0;
   const isCleanedGhost=a=>a.entity.destroyed&&a.cleanedAt!=null&&a.support?.kind==='street-graffiti'&&a.removedLayers?.length&&((city.minute??a.cleanedAt)-a.cleanedAt)<2880;
   const live=new Set(justice.art.filter(a=>!a.entity.destroyed||a.debris||isCleanedGhost(a)).map(a=>a.id));
   for(const [id,group]of meshes)if(!live.has(id)){renderer.scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.material?.map?.dispose();});meshes.delete(id);}
@@ -885,6 +888,18 @@ export function syncUrbanArt(renderer,THREE,city,world){
       const tx=Math.floor(x),ty=Math.floor(y),insideBuilding=city.buildings.some(building=>!building.entity.destroyed&&x>=building.entity.x&&x<building.entity.x+building.width&&y>=building.entity.y&&y<building.entity.y+building.depth),needsSidewalk=piece.buildingId==null,invalid=isRoadAt(world,tx,ty)||insideBuilding||needsSidewalk&&!world.hasSidewalk?.(tx,ty);
       if(invalid){const point=city.gigs?.sidewalkArtworkPoint({entity:{x,y}});if(!point){if(group)group.visible=false;continue;}x=piece.x=piece.entity.x=point.x;y=piece.y=piece.entity.y=point.y;}
     }
+    // Rain can invalidate hundreds of graffiti canvases at once. Keep the
+    // last mesh for works outside the current render window and defer their
+    // rasterization until they become visible. Camera changes are part of the
+    // sync key, so deferred works converge as soon as the viewport reaches
+    // them.
+    const streetVisual=support?.kind==='street-graffiti'||support?.paper;
+    const renderX=piece.entity.destroyed?(piece.debris?.x??x):x,renderY=piece.entity.destroyed?(piece.debris?.y??y):y;
+    const inRenderWindow=!Number.isFinite(renderer.renderedMinTx)||renderX>=renderer.renderedMinTx-2&&renderX<=renderer.renderedMaxTx+2&&renderY>=renderer.renderedMinTy-2&&renderY<=renderer.renderedMaxTy+2;
+    if(streetVisual&&!inRenderWindow){
+      if(group)group.visible=false;
+      continue;
+    }
     const inkColor=graffitiInkColor(city,piece,face);
     piece.renderedInkColor=inkColor;
     const cleaningJob=support?.kind==='street-graffiti'&&!cleanedGhost?city.gigs?.jobs?.find(j=>j.kind==='art-cleaning'&&j.artId===piece.id&&j.layerId===face.id&&j.status==='working'&&j.progress>0):null;
@@ -896,7 +911,13 @@ export function syncUrbanArt(renderer,THREE,city,world){
     const jsonKeyCache=renderer._artJsonKeyCache??=new WeakMap();
     const cachedJson=obj=>{if(!obj)return 'null';let s=jsonKeyCache.get(obj);if(s===undefined){s=JSON.stringify(obj);jsonKeyCache.set(obj,s);}return s;};
     const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
-    if(group?.userData.key!==key){if(group){renderer.scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.material?.map?.dispose();});}group=new THREE.Group();
+    if(group?.userData.key!==key){
+      if(streetVisual){
+        if(streetArtRebuilds>=4||streetArtRebuilds>0&&performance.now()-streetArtRebuildStarted>=4){pending.add(piece.id);continue;}
+        if(!streetArtRebuilds)streetArtRebuildStarted=performance.now();
+        streetArtRebuilds++;
+      }
+      if(group){renderer.scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.material?.map?.dispose();});}group=new THREE.Group();
       if(piece.entity.destroyed&&!cleanedGhost){const seed=(piece.id*2654435761)>>>0,masonry=['statue','monument'].includes(piece.kind),stone=new THREE.MeshLambertMaterial({color:piece.damaged>0?0x716d64:piece.color??0x8a857a}),dark=new THREE.MeshLambertMaterial({color:0x625e57});for(let i=0;i<7;i++){const n=(seed+i*1013904223)>>>0,angle=(n%6283)/1000,radius=.12+((n>>>8)%100)/220,width=.12+((n>>>16)%14)/100,height=masonry?.08+((n>>>20)%18)/100:.018,depth=.12+((n>>>24)%14)/100,fragment=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth),i%3===0&&masonry?dark:stone);fragment.position.set(Math.cos(angle)*radius,height*.5,Math.sin(angle)*radius);fragment.rotation.set(masonry?((n>>>4)%80)/100:0,angle,masonry?((n>>>12)%80)/100:0);group.add(fragment);}}
       else if(support?.kind==='street-graffiti'||support?.paper)addStreetGraffiti(THREE,group,world,piece,face,inkColor,visibleWear);
       else if(face.companyLogo)addMountedBanner(THREE,group,face,piece,{standalone:!['facade-banner','interior-wall','window'].includes(support?.kind)});

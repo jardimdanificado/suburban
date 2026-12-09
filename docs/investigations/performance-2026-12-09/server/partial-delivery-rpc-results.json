@@ -1,0 +1,28 @@
+{
+  "node": "v24.21.0",
+  "kind": "real server delivery loop; synthetic responses; no elapsed-time claim",
+  "completedShipments": 7,
+  "pendingShipments": 1,
+  "polls": 8,
+  "rpcPerPoll": [
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44,
+    44
+  ],
+  "totalRpc": 352,
+  "repeatedCompletedRpc": 336,
+  "methods": {
+    "receiveWorldImport": 56,
+    "deliverWorldImport": 56,
+    "receiveWorldPayment": 56,
+    "settleWorldPayment": 56,
+    "completeWorldExport": 56,
+    "finalizeWorldPayment": 56
+  },
+  "finalStatus": "in-transit"
+}

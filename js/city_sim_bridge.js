@@ -177,7 +177,7 @@ export class CitySimulationBridge {
       this.worker = new Worker(new URL('./city_sim_worker.js?v=upper-wall-advertising-1', import.meta.url), { type: 'module' });
       this.worker.onmessage = event => { try { this.receive(event.data); } catch (error) { this.fail(error.message); } };
       this.worker.onerror = event => this.fail(event.message || 'Falha ao carregar a simulação.');
-      this.worker.postMessage({ type: 'init', cityId:this.cityId, packet: this.graph.encode(this.state),profileDiagnostics:profiling,stateFeatures:{motionAck:true,fieldTailPatches:this.graph.supportsFieldTailPatches===true} });
+      this.worker.postMessage({ type: 'init', cityId:this.cityId, packet: this.graph.encode(this.state),profileDiagnostics:profiling,stateFeatures:{motionAck:true,terrainEraseBatches:this.graph.supportsTerrainEraseBatches===true,fieldTailPatches:this.graph.supportsFieldTailPatches===true} });
       this.active = true;
       for (const [target, path, method] of [[city, '', 'mayorAction'],[city, '', 'gameAction'],[city, '', 'familyAction'],[city.history, 'history.', 'configureFavorites'],[city, '', 'addBuilding'], [city, '', 'setPolicies'], [city, '', 'setCitizenFinance'],...['reserveWorldExport','worldExportReservationInfo','departWorldExport','completeWorldExport','returnWorldExport','reserveWorldImport','cancelWorldImport','receiveWorldImport','deliverWorldImport','reserveWorldPayment','receiveWorldPayment','settleWorldPayment','receiveWorldFreightIncome','setWorldBoatAssigned','approachWorldBoat','reserveWorldBoatCrew','departWorldBoatCrew','returnWorldBoatCrew','payWorldPassengerFare','refundWorldPassengerFare','refundWorldPayment','finalizeWorldPayment','reserveWorldCitizenMigration','cancelWorldCitizenMigration','departWorldCitizenMigration','receiveWorldCitizenMigration','completeWorldCitizenMigration','reserveWorldHouseholdMigration','cancelWorldHouseholdMigration','departWorldHouseholdMigration','receiveWorldHouseholdMigration','completeWorldHouseholdMigration'].map(method=>[city,'',method]),
         ...['setPalette','requestPurchase','requestVehicle','requestBuilding'].map(method=>[city.paint,'paint.',method]),[city.gigs,'gigs.','createAdvertisementOrder'],[city.gigs,'gigs.','createServiceOrder'],[city.vehicles,'vehicles.','mountFlag'],[city.vehicles,'vehicles.','removeFlag'],[city.economy,'economy.','rentOffice'],[city.economy,'economy.','rentFarmFloor'],[city.economy,'economy.','upgradeFarm'],[city.economy,'economy.','configureEmployment'],[city.economy,'economy.','offerShares'],[city.economy,'economy.','buyShares'],[city.economy,'economy.','cancelShareOffer'],[city.vehicles,'vehicles.','configureAssembly'],[city.vehicles,'vehicles.','buyVehicle'],[city.vehicles,'vehicles.','transferVehicle'],[city.vehicles,'vehicles.','revisePart'],[city.politics.research,'politics.research.','commissionService'],[city.publications, 'publications.', 'write'], [city.publications, 'publications.', 'read'], [city.publications, 'publications.', 'configure'], [city.bank, 'bank.', 'deposit'], [city.bank, 'bank.', 'withdraw'], [city.bank, 'bank.', 'lend'], [city.bank, 'bank.', 'fileRecoveryPlan'],
@@ -245,6 +245,11 @@ export class CitySimulationBridge {
     }
     if(data.type==='heartbeat'){if(Number.isFinite(data.minute)){this.city.minute=data.minute;this.city.syncClock?.();this.onProgress?.(data.minute);}this.time.observeProgress?.(data.elapsed);this.time.tick=data.tick;this.time.elapsed=data.elapsed;if(data.workerMetrics)this.metrics={...this.metrics,...data.workerMetrics};return;}
     if(data.type==='summary'){this.onSummary?.(data.summary);return;}
+    if(data.type==='terrain-erases'){
+      this.city.sanitation.pendingTerrainErases.push(...data.erases);
+      this.worker?.postMessage({type:'terrain-erases-ack',cityId:this.cityId});
+      return;
+    }
     if (data.type !== 'state') return;
     // A background city keeps its mirror frozen: the worker stops emitting
     // periodic graphs and the UI thread must not pay to apply them. The first
@@ -254,6 +259,7 @@ export class CitySimulationBridge {
     // observation cannot desynchronise the incremental encoder.
     const explicitSync = data.sync === true || (data.checkpointIds?.length || 0) > 0;
     if (!this.observed && !explicitSync && data.encodedWhileObserved !== true && this.baselineReady) {
+      if(data.terrainErases?.length)this.city.sanitation.pendingTerrainErases.push(...data.terrainErases);
       this.worker?.postMessage({ type: 'ack', cityId: this.cityId });
       return;
     }
@@ -278,6 +284,7 @@ export class CitySimulationBridge {
     for (const motion of this.motion.values()) { motion.entity.x = motion.to.x; motion.entity.y = motion.to.y; }
     for(const motion of this.vehicleMotion.values()){motion.entity.x=motion.to.x;motion.entity.y=motion.to.y;if(motion.vehicle)motion.vehicle.angle=motion.targetAngle;}
     this.graph.apply(data.packet);
+    if(data.terrainErases?.length)this.city.sanitation.pendingTerrainErases.push(...data.terrainErases);
     for(const id of data.checkpointIds||[]){const waiter=this.checkpointWaiters.get(id);if(waiter){this.checkpointWaiters.delete(id);waiter.resolve(this.state);}}
     this.onProgress(this.city.minute);
     const structureChanged=count!==this.entities.length||structure!==this.city.structureRevision;

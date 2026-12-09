@@ -41,6 +41,14 @@ const THREE = {
   DoubleSide: 2, SRGBColorSpace: 'srgb'
 };
 
+function settleUrbanArt(renderer, city, world) {
+  for (let frame = 0; frame < 100; frame++) {
+    syncUrbanArt(renderer, THREE, city, world);
+    if (!renderer._urbanArtPending?.size) return;
+  }
+  assert.fail('visible artwork must finish rebuilding without simulation updates');
+}
+
 function makeFakeCanvas(recordedFonts = [], recordedColors = []) {
   const canvas = { width: 0, height: 0 };
   const ctx = {
@@ -166,7 +174,7 @@ test('street graffiti renders all font styles including irregular mixed letter s
       building: () => building
     };
     const renderer = { scene: { add() {}, remove() {} }, renderedMinTx: 0, renderedMaxTx: 16, renderedMinTy: 0, renderedMaxTy: 16 };
-    syncUrbanArt(renderer, THREE, city, world);
+    settleUrbanArt(renderer, city, world);
     for (const piece of pieces) {
       const group = renderer.urbanArtMeshes.get(piece.id);
       assert.ok(group, `style ${piece.graffitiStyle} must render`);
@@ -333,7 +341,7 @@ test('long street graffiti messages condense to large uppercase text legible at 
     }));
     const city = { world, buildings: [building], justice: { art: pieces }, building: () => building };
     const renderer = { scene: { add() {}, remove() {} }, renderedMinTx: 0, renderedMaxTx: 16, renderedMinTy: 0, renderedMaxTy: 16 };
-    syncUrbanArt(renderer, THREE, city, world);
+    settleUrbanArt(renderer, city, world);
     assert.ok(drawnTexts.length >= GRAFFITI_STYLES.length);
     const sizes = drawnFonts.map(f => Number.parseFloat(/([\d.]+)px/.exec(f)?.[1] || '0'));
     assert.ok(sizes.every(s => s >= 18), `expected legible font sizes >= 18px, got min ${Math.min(...sizes)}`);

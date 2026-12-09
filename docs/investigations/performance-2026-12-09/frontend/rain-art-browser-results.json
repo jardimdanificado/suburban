@@ -1,0 +1,344 @@
+{
+  "node": "v24.21.0",
+  "chromium": "159.0.8154.6",
+  "scope": "Synthetic graffiti counts, all outside viewport. Real Canvas2D rasterization and real Three objects, no WebGL/GPU rendering. Scalar wear crosses renderer stage. Stable-stage rows are controls.",
+  "rows": [
+    {
+      "count": 32,
+      "rows": [
+        {
+          "wear": 0,
+          "ms": 0.20000000298023224,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.003,
+          "ms": 146.5,
+          "recreated": 32,
+          "visible": 0,
+          "newTexturePixels": 2097152
+        },
+        {
+          "wear": 0.006,
+          "ms": 0,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.13,
+          "ms": 117.70000000298023,
+          "recreated": 32,
+          "visible": 0,
+          "newTexturePixels": 2097152
+        },
+        {
+          "wear": 0.133,
+          "ms": 0.19999998807907104,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.26,
+          "ms": 115.5,
+          "recreated": 32,
+          "visible": 0,
+          "newTexturePixels": 2097152
+        }
+      ],
+      "actualRain": {
+        "minute": 595,
+        "rain": 0.2702495451271534,
+        "artRevisionDelta": 1,
+        "wetArt": 32,
+        "recreated": 32,
+        "visible": 0,
+        "ms": 113.40000000596046
+      }
+    },
+    {
+      "count": 128,
+      "rows": [
+        {
+          "wear": 0,
+          "ms": 54.099999994039536,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.003,
+          "ms": 506.40000000596046,
+          "recreated": 128,
+          "visible": 0,
+          "newTexturePixels": 8388608
+        },
+        {
+          "wear": 0.006,
+          "ms": 0.20000000298023224,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.13,
+          "ms": 446.79999999701977,
+          "recreated": 128,
+          "visible": 0,
+          "newTexturePixels": 8388608
+        },
+        {
+          "wear": 0.133,
+          "ms": 0.20000000298023224,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.26,
+          "ms": 468.8999999910593,
+          "recreated": 128,
+          "visible": 0,
+          "newTexturePixels": 8388608
+        }
+      ],
+      "actualRain": {
+        "minute": 595,
+        "rain": 0.2702495451271534,
+        "artRevisionDelta": 1,
+        "wetArt": 128,
+        "recreated": 128,
+        "visible": 0,
+        "ms": 378.5
+      }
+    },
+    {
+      "count": 512,
+      "rows": [
+        {
+          "wear": 0,
+          "ms": 1.2000000029802322,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.003,
+          "ms": 2069.7999999970198,
+          "recreated": 512,
+          "visible": 0,
+          "newTexturePixels": 33554432
+        },
+        {
+          "wear": 0.006,
+          "ms": 0.7999999970197678,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.13,
+          "ms": 2992.2999999970198,
+          "recreated": 512,
+          "visible": 0,
+          "newTexturePixels": 33554432
+        },
+        {
+          "wear": 0.133,
+          "ms": 1.4000000059604645,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.26,
+          "ms": 1824.5999999940395,
+          "recreated": 512,
+          "visible": 0,
+          "newTexturePixels": 33554432
+        }
+      ],
+      "actualRain": {
+        "minute": 595,
+        "rain": 0.2702495451271534,
+        "artRevisionDelta": 1,
+        "wetArt": 512,
+        "recreated": 512,
+        "visible": 0,
+        "ms": 3004.2999999970198
+      }
+    },
+    {
+      "count": 512,
+      "rows": [
+        {
+          "wear": 0,
+          "ms": 4.299999997019768,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.003,
+          "ms": 2628,
+          "recreated": 512,
+          "visible": 0,
+          "newTexturePixels": 33554432
+        },
+        {
+          "wear": 0.006,
+          "ms": 1,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.13,
+          "ms": 2727.2999999970198,
+          "recreated": 512,
+          "visible": 0,
+          "newTexturePixels": 33554432
+        },
+        {
+          "wear": 0.133,
+          "ms": 1,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.26,
+          "ms": 1925.5,
+          "recreated": 512,
+          "visible": 0,
+          "newTexturePixels": 33554432
+        }
+      ],
+      "actualRain": {
+        "minute": 595,
+        "rain": 0.2702495451271534,
+        "artRevisionDelta": 1,
+        "wetArt": 512,
+        "recreated": 512,
+        "visible": 0,
+        "ms": 1983
+      }
+    },
+    {
+      "count": 128,
+      "rows": [
+        {
+          "wear": 0,
+          "ms": 0.4000000059604645,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.003,
+          "ms": 1082.2999999970198,
+          "recreated": 128,
+          "visible": 0,
+          "newTexturePixels": 8388608
+        },
+        {
+          "wear": 0.006,
+          "ms": 0.20000000298023224,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.13,
+          "ms": 877.3999999910593,
+          "recreated": 128,
+          "visible": 0,
+          "newTexturePixels": 8388608
+        },
+        {
+          "wear": 0.133,
+          "ms": 0.29999999701976776,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.26,
+          "ms": 649.2000000029802,
+          "recreated": 128,
+          "visible": 0,
+          "newTexturePixels": 8388608
+        }
+      ],
+      "actualRain": {
+        "minute": 595,
+        "rain": 0.2702495451271534,
+        "artRevisionDelta": 1,
+        "wetArt": 128,
+        "recreated": 128,
+        "visible": 0,
+        "ms": 414.19999998807907
+      }
+    },
+    {
+      "count": 32,
+      "rows": [
+        {
+          "wear": 0,
+          "ms": 0.20000000298023224,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.003,
+          "ms": 90.90000000596046,
+          "recreated": 32,
+          "visible": 0,
+          "newTexturePixels": 2097152
+        },
+        {
+          "wear": 0.006,
+          "ms": 0.10000000894069672,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.13,
+          "ms": 97.59999999403954,
+          "recreated": 32,
+          "visible": 0,
+          "newTexturePixels": 2097152
+        },
+        {
+          "wear": 0.133,
+          "ms": 0.09999999403953552,
+          "recreated": 0,
+          "visible": 0,
+          "newTexturePixels": 0
+        },
+        {
+          "wear": 0.26,
+          "ms": 120.80000001192093,
+          "recreated": 32,
+          "visible": 0,
+          "newTexturePixels": 2097152
+        }
+      ],
+      "actualRain": {
+        "minute": 595,
+        "rain": 0.2702495451271534,
+        "artRevisionDelta": 1,
+        "wetArt": 32,
+        "recreated": 32,
+        "visible": 0,
+        "ms": 108.90000000596046
+      }
+    }
+  ],
+  "errors": []
+}

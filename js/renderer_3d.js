@@ -9771,6 +9771,9 @@ export class RCT3DRenderer {
     const profilePrepared = this.profileFrame ? performance.now() : 0;
     if (!(this.mobilePerformanceMode && this.graphicOptions?.dust === false)) {
       this.terrainTracks.update(this.renderer,world,entities,dt*effectiveSpeed,this.cityCitizenModels,citizenRenderOffsets,this,this.cityDevelopment?.city);
+    } else {
+      this.terrainTracks.ensureWorld(this.renderer,world);
+      this.terrainTracks.flushErases(this.renderer,this.cityDevelopment?.city);
     }
     syncMovementDust(THREE,this,world,entities,citizenRenderOffsets,dt*effectiveSpeed,this.graphicOptions?.dust!==false);
     const activeCam = this.isPerspectiveActive() ? this.fpCamera : this.camera;

@@ -1,0 +1,17 @@
+{
+  "node": "v24.21.0",
+  "population": 1024,
+  "rounds": 8,
+  "commands": 48,
+  "wallMs": 4374.753916,
+  "threadCpuMs": 4373.855,
+  "encodes": 40,
+  "states": 40,
+  "changedNodes": 0,
+  "encodeMs": 4244.948554999999,
+  "applyMs": 62.9493320000056,
+  "cloneMs": 4.578221000006124,
+  "beforeHash": "94e667a2c102721dafcc6575734a1a0a15daac2e1fc2cb2f7fa373f4694800ec",
+  "afterHash": "94e667a2c102721dafcc6575734a1a0a15daac2e1fc2cb2f7fa373f4694800ec",
+  "limits": "synthetic settled reservations, paused city, immediate ACK; no simulation, network, render, or FPS; CPU includes clone/apply"
+}

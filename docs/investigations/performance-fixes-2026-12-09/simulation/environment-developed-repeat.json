@@ -1,0 +1,56 @@
+{
+  "node": "v24.21.0",
+  "input": "/tmp/suburban-developed-512/developed-state.json",
+  "baseline": "cdd1e33",
+  "rows": [
+    {
+      "label": "before",
+      "steps": 1800,
+      "startMinute": 5520,
+      "endMinute": 5639,
+      "cpuMs": 12209.614,
+      "wallMs": 12215.723711999999,
+      "dirtCpuMs": 3074.5329999999967,
+      "dirtWallMs": 3103.7403659999827,
+      "dirtHash": "8430a5d88106cbdc95181c1b3ba8b50e1fc34b94bccabf4023242b2963a90a43",
+      "stateHash": "494b286b63e74bd3547e2bde4cd4eea4ce7d55dc2152b6da13c353e106172eef"
+    },
+    {
+      "label": "after",
+      "steps": 1800,
+      "startMinute": 5520,
+      "endMinute": 5639,
+      "cpuMs": 10197.066,
+      "wallMs": 10217.484977,
+      "dirtCpuMs": 2381.501000000002,
+      "dirtWallMs": 2407.751151000044,
+      "dirtHash": "8430a5d88106cbdc95181c1b3ba8b50e1fc34b94bccabf4023242b2963a90a43",
+      "stateHash": "494b286b63e74bd3547e2bde4cd4eea4ce7d55dc2152b6da13c353e106172eef"
+    },
+    {
+      "label": "after",
+      "steps": 1800,
+      "startMinute": 5520,
+      "endMinute": 5639,
+      "cpuMs": 9729.425,
+      "wallMs": 9739.828182999998,
+      "dirtCpuMs": 2338.646,
+      "dirtWallMs": 2368.34217599986,
+      "dirtHash": "8430a5d88106cbdc95181c1b3ba8b50e1fc34b94bccabf4023242b2963a90a43",
+      "stateHash": "494b286b63e74bd3547e2bde4cd4eea4ce7d55dc2152b6da13c353e106172eef"
+    },
+    {
+      "label": "before",
+      "steps": 1800,
+      "startMinute": 5520,
+      "endMinute": 5639,
+      "cpuMs": 10495.243,
+      "wallMs": 10507.046354999999,
+      "dirtCpuMs": 2841.705999999999,
+      "dirtWallMs": 2845.089344999862,
+      "dirtHash": "8430a5d88106cbdc95181c1b3ba8b50e1fc34b94bccabf4023242b2963a90a43",
+      "stateHash": "494b286b63e74bd3547e2bde4cd4eea4ce7d55dc2152b6da13c353e106172eef"
+    }
+  ],
+  "scope": "Same restored state, seeded Math.random, same simulation update/stepMinute, only environmental dirt implementation differs. Profile fields nulled before full state hashing. Thread CPU includes timers; fresh and developed loads are 1x simulation without browser/transport."
+}
