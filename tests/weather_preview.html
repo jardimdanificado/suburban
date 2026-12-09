@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clima · Suburban</title>
+  <style>
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font:14px/1.45 system-ui,sans-serif;color:#25483d;background:#c5d8cf}canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+    header{position:absolute;inset:25px 30px auto;display:flex;justify-content:space-between;align-items:start;gap:20px;pointer-events:none}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}h1{font-size:clamp(28px,4vw,46px);line-height:1;margin:8px 0;letter-spacing:-.055em}p{max-width:480px;margin:0;font-size:13px}.buttons{display:flex;gap:8px;pointer-events:auto}.buttons button{border:1px solid #25483d55;border-radius:30px;padding:10px 16px;background:#fff8e7;color:#25483d;font:700 12px system-ui;cursor:pointer}.buttons button[aria-pressed=true]{color:#fff8e7;background:#25483d}.caption{position:absolute;inset:auto 30px 25px;display:flex;justify-content:space-between;gap:20px;align-items:end;pointer-events:none}.caption div{padding:12px 15px;background:#fff8e7db;border:1px solid #25483d22;border-radius:8px}.caption strong{display:block;font-size:14px}.caption small{display:block;opacity:.75;font-size:11px}.caption span{align-self:end;padding:7px 10px;border-radius:30px;color:#fff8e7;background:#25483d;font-size:10px;font-weight:750}
+    @media(max-width:650px){header{inset:15px;display:block}p{max-width:70%;font-size:11px}.buttons{margin-top:12px;flex-wrap:wrap}.buttons button{padding:7px 12px;font-size:10px}.caption{inset:auto 15px 15px}.caption div{padding:8px 11px}.caption small{font-size:9px}.caption span{font-size:9px}}
+  </style>
+</head>
+<body>
+  <header><div><div class="eyebrow">Suburban · estudos de clima</div><h1>Depois da chuva.</h1><p>Uma pancada breve muda a luz, molha a rua e deixa poças enquanto a cidade seca. O telhado protege o chão embaixo dele.</p></div><nav class="buttons" aria-label="Clima"><button data-weather="clear" aria-pressed="false">Céu aberto</button><button data-weather="rain" aria-pressed="true">Chuva</button><button data-weather="after" aria-pressed="false">Pós-chuva</button></nav></header>
+  <div class="caption"><div><strong id="weather-name">Chuva de verão</strong><small id="weather-note">Gotas inclinadas e respingos baixos, sem esconder as fachadas.</small></div><span>ESTUDO 3D · PIXEL / LOW-POLY</span></div>
+  <script type="module">
+    import {syncCityWeatherRenderer,addWeatherWetnessShader} from '../js/city_weather_renderer.js?v=rain-lines-puddles-1';
+    import {TILE_FLOOR,TILE_ROAD_GRASS_STONE} from '../js/world_gen.js?v=terrain-generation-reset-2-map-default-128';
+    import {terrainSurfaceElevation} from '../js/road_terrain_geometry.js?v=low-water-shore-4';
+    const params=new URLSearchParams(location.search),THREE=await import(params.get('three')||'https://esm.sh/three@0.160.0');
+    const scene=new THREE.Scene();scene.background=new THREE.Color(0xc5d8cf);
+    const gl=new THREE.WebGLRenderer({antialias:false,alpha:false});gl.setPixelRatio(Math.min(1.5,devicePixelRatio||1));gl.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(gl.domElement);
+    const camera=new THREE.OrthographicCamera(-22,22,16,-16,.1,180);camera.position.set(23,28,46);camera.lookAt(20,2,16);
+    const sky=new THREE.HemisphereLight(0xf9edce,0x536f5d,1.8),sun=new THREE.DirectionalLight(0xffe0ad,2.25);sun.position.set(9,28,8);scene.add(sky,sun);
+    const width=42,height=32,tiles=new Uint8Array(width*height).fill(TILE_FLOOR);for(let y=15;y<18;y++)for(let x=0;x<width;x++)tiles[y*width+x]=TILE_ROAD_GRASS_STONE;
+    const world={width,height,map:tiles,revision:1,topologyRevision:1,seed:38,getTile(x,y){return x<0||y<0||x>=width||y>=height?0:tiles[y*width+x];}};
+    const city={world,minute:740,initialSeed:38,structureRevision:1,buildings:[],weather:{rain:.78,clouds:.94,wetness:.74,windX:.54,windY:-.22}};
+    const renderer={scene,currentWorld:world,weatherWetnessUniform:{value:city.weather.wetness},renderedMinTx:0,renderedMaxTx:41,renderedMinTy:0,renderedMaxTy:31,camX:20,camY:16,mobilePerformanceMode:false,weatherSpeed:1};
+    const material=(color,roughness=.88)=>new THREE.MeshStandardMaterial({color,roughness,flatShading:true});
+    const wet=renderer.weatherWetnessUniform;
+    const groundMaterial=material(0xffffff,.91);addWeatherWetnessShader(groundMaterial,wet);
+    const floor=new THREE.Mesh(new THREE.BoxGeometry(width,.18,height),groundMaterial);floor.position.set(width/2,1.0,height/2);floor.receiveShadow=true;scene.add(floor);
+    const roadMat=material(0xa99a80,.87);addWeatherWetnessShader(roadMat,wet);const road=new THREE.Mesh(new THREE.BoxGeometry(width,.025,2.9),roadMat);road.position.set(width/2,1.105,16.5);road.receiveShadow=true;scene.add(road);
+    const sidewalkMat=material(0xe5d4ad,.92);addWeatherWetnessShader(sidewalkMat,wet);for(const z of [13.95,19.05]){const walk=new THREE.Mesh(new THREE.BoxGeometry(width,.035,.7),sidewalkMat);walk.position.set(width/2,1.11,z);scene.add(walk);}
+    function block(x,z,w,d,h,color,roofColor){
+      const base=terrainSurfaceElevation(world,x+w/2,z+d/2),top=base+h;
+      const facade=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));facade.position.set(x+w/2,base+h/2,z+d/2);facade.castShadow=true;facade.receiveShadow=true;scene.add(facade);
+      const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.16,.12,d+.16),material(roofColor));roof.position.set(x+w/2,top,z+d/2);roof.castShadow=true;roof.receiveShadow=true;scene.add(roof);
+      city.buildings.push({id:city.buildings.length+1,entity:{x,y:z,destroyed:false},width:w,depth:d,floors:1,rotation:0,constructionKind:'building',terrain:{base},type:'residential'});
+      for(const col of [0xffe2a0,0x77a59a]){const windowMesh=new THREE.Mesh(new THREE.BoxGeometry(.42,.56,.035),material(col));windowMesh.position.set(x+w*.25,base+h*.61,z+d+.02);scene.add(windowMesh);}
+      return {x,z,w,d,base,top};
+    }
+    const blocks=[block(4,5,5.6,4.5,2.95,0xe6bd6e,0xb65e48),block(14,4.5,5.8,5,3.5,0x91b8a7,0x865b46),block(26,5,6,4.7,2.7,0xe5a18a,0x6f675b),block(8,23,5,4.8,2.8,0xf0dab0,0xc5664b),block(29,23,6,4.5,3.1,0x8ab5b1,0x9b604b)];
+    const awning=new THREE.Mesh(new THREE.BoxGeometry(2.9,.15,1.25),material(0xc6654d));awning.position.set(20,2.75,13.1);scene.add(awning);
+    for(let x=1;x<42;x+=3){const tree=new THREE.Group();tree.position.set(x,1.1,x%2?21:10);scene.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,1.5,5),material(0x80613f));trunk.position.y=.75;tree.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.75,0),material(x%2?0x4d8a57:0x679958));crown.position.y=1.9;crown.scale.set(1.2,.85,1);tree.add(crown);}
+    const people=new THREE.Group();scene.add(people);for(const [x,z,color]of [[11,12,0xc85950],[22,21,0xe1b94a],[25,18,0x597d9a],[18,13,0xd68c70]]){const body=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.52,2,5),material(color));body.position.set(x,1.58,z);body.castShadow=true;people.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.16,6,4),material(0xb77d5c));head.position.set(x,2.06,z);people.add(head);}
+    const bench=new THREE.Group();bench.position.set(34,1.13,15.5);for(const z of [-.35,.35]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.09,.48,.09),material(0x765437));leg.position.set(0,.24,z);bench.add(leg);}const seat=new THREE.Mesh(new THREE.BoxGeometry(1.2,.13,.8),material(0xb38a55));seat.position.y=.52;bench.add(seat);scene.add(bench);
+    const presets={clear:{rain:0,clouds:.1,wetness:0,windX:.2,windY:-.1},rain:{rain:.88,clouds:.97,wetness:.76,windX:.56,windY:-.22},after:{rain:0,clouds:.3,wetness:.55,windX:.28,windY:-.12}};
+    const labels={clear:['Céu aberto','Luz quente e piso seco.'],rain:['Chuva de verão','Gotas inclinadas e respingos baixos, sem esconder as fachadas.'],after:['Logo depois','A terra escurece, as poças ficam rasas e o sol volta.']};
+    const buttons=[...document.querySelectorAll('[data-weather]')];function setWeather(kind){city.weather={...presets[kind]};wet.value=city.weather.wetness;sun.intensity=2.25*(1-city.weather.clouds*.2);sky.intensity=1.8*(1+city.weather.clouds*.035);scene.background.setHex(kind==='rain'?0xaabfc1:kind==='after'?0xcbd9ce:0xc5d8cf);renderer.weatherSpeed=1;syncCityWeatherRenderer(renderer,THREE,city,world,0);buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.weather===kind)));document.querySelector('#weather-name').textContent=labels[kind][0];document.querySelector('#weather-note').textContent=labels[kind][1];}
+    buttons.forEach(button=>button.addEventListener('click',()=>setWeather(button.dataset.weather)));
+    const resize=()=>{const aspect=innerWidth/innerHeight;camera.left=-18*aspect;camera.right=18*aspect;camera.top=18;camera.bottom=-18;camera.updateProjectionMatrix();gl.setSize(innerWidth,innerHeight);};addEventListener('resize',resize);resize();
+    let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;syncCityWeatherRenderer(renderer,THREE,city,world,dt);gl.render(scene,camera);requestAnimationFrame(frame);}setWeather('rain');requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

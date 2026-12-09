@@ -12,6 +12,7 @@ import {
   isometricAltitude,
   listenerPose,
   musicSkyGain,
+  rainAmbienceGain,
   groundAudibility,
   windGain,
 } from '../js/spatial_audio.js';
@@ -438,6 +439,33 @@ test('zoomed out raises the wind layer and zooming in fades it to silence', asyn
   audio.setPaused(false);
   audio.update(0.4);
   assert.equal(audio.wind.element.paused, false);
+});
+
+test('rain ambience crossfades at street level and stays faint above a roof', async () => {
+  assert.ok(rainAmbienceGain({ intensity: 1, altitude: 1, exposed: true }) > rainAmbienceGain({ intensity: 1, altitude: 1, exposed: false }));
+  assert.equal(rainAmbienceGain({ intensity: 0, altitude: 1, exposed: true }), 0);
+  assert.equal(rainAmbienceGain({ intensity: 1, altitude: 32, exposed: true }), 0);
+
+  const context = fakeContext();
+  const city = { hour: 12, minute: 720, weather: { rain: 1 }, buildings: [], citizens: [], world: { map: new Uint8Array(16 * 16), width: 16, height: 16 } };
+  const renderer = { camX: 3, camY: 4, zoom: 3, isPerspectiveActive: () => false, camera: { position: { x: 3, y: 10, z: 4 } } };
+  const audio = new SpatialAudio({
+    contextFactory: () => context,
+    renderer,
+    getCity: () => city,
+    groundYAt: () => 0,
+    mediaFactory: url => { const element = fakeAudio(); element.src = url; return element; },
+    fetchImpl: async () => ({ ok: true, async json() { return { animals: {}, world: { rain: { local_file: 'data/audio/world/rain.ogg' } } }; } }),
+  });
+  await audio.load();
+  audio.update(0.4);
+  const rain = audio.channels.get('rain');
+  assert.ok(rain, 'rain uses the existing loop channel');
+  assert.ok(rain.gain.gain.value > 0.1);
+  city.weather.rain = 0;
+  audio.update(0.4);
+  assert.equal(rain.gain.gain.value, 0);
+  audio.dispose();
 });
 
 test('pause stops every playing source immediately and notifies once', () => {

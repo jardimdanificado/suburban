@@ -1,4 +1,5 @@
 import {updateEnvironmentalDirt} from './city_environment_dirt.js';
+import {weatherAtMinute,updateCityWeather} from './city_weather.js';
 import {CityResourceCatalog} from './city_resource_catalog.js';
 import {CityResourceExtraction} from './city_resource_extraction.js';
 import {mayorDecisionBlocked} from './city_mayor_decisions.js';
@@ -236,6 +237,7 @@ export class CitySimulation {
     this.history = new CityHistory(this);
     this.nextEventId = 1;
     this.minute = 8 * 60;
+    this.weather={...weatherAtMinute(this.initialSeed,this.minute),lastMinute:this.minute};
     this.currency = new CityCurrency(this);
     this.society = new CitySociety(this);
     this.education = new CityEducation(this);
@@ -1725,6 +1727,7 @@ export class CitySimulation {
     const profileStart=performance.now();let profileMark=profileStart;
     this._pathSearchProfile=this.profileDiagnostics?{minute:this.minute,searches:0,totalMs:0,maxMs:0,start:null,goal:null}:null;
     this.minute++;
+    updateCityWeather(this);
     beginFastForwardMinute(this);
     if(this.fastForward)this.nature.updateGrowthMinute?.();
     this.indexFamilies();

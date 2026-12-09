@@ -44,6 +44,7 @@ import {NightLighting,hasOutdoorTorch} from "./night_lighting.js?v=building-occl
 import { CITY_FLOOR_HEIGHT,cityBuildingPickVerticalBounds,citizenBuildingSurfaceHeight,citizenStairSurfaceHeight } from "./city_building_geometry.js";
 import { syncCityBuildings } from "./city_renderer_3d.js?v=stairs-height-1";
 import {syncCityEventEffects,clearCityEventEffects} from './city_event_effects.js?v=event-dynamics-1';
+import {syncCityWeatherRenderer,clearCityWeatherRenderer,addWeatherWetnessShader,cityWeatherVisualState} from './city_weather_renderer.js?v=rain-lines-puddles-1';
 import { CityCitizenBatches } from './city_citizen_batches.js';
 import {crowdDirection,crowdGroupKey} from './citizen_crowd.js?v=citizen-group-key-1';
 import { CityCitizenModels, citizenIsSleeping } from './city_citizen_models.js?v=head-flag-crown-1';
@@ -3620,6 +3621,7 @@ export class RCT3DRenderer {
     this.outlinedEntityId = -1;
     this.waterTime = 0;
     this.flameTime = 0;
+    this.weatherWetnessUniform={value:0};
     this.isPaused = false;
     this.targetTps = 60;
 
@@ -4421,6 +4423,9 @@ export class RCT3DRenderer {
         soil.customProgramCacheKey=()=>base.customProgramCacheKey()+':soil:'+band;
         dict[`grassSoil${tile}_${band}`]=soil;
       }
+      const weatherSurfaceKey=key=>/^(terrainRock|terrainMountain|terrainPeak|terrainDirtRoad|terrainPavedRoad|terrainSidewalk)/.test(key)||
+        ['farmSoil','sandClean','shoreSand',String(TILE_FLOOR),String(TILE_HILL),String(TILE_SAND),String(TILE_STONE),String(TILE_MOUNTAIN),String(TILE_PEAK),String(TILE_ROAD_GRASS),String(TILE_ROAD_SAND),String(TILE_ROAD_HILL),String(TILE_ROAD_GRASS_STONE),String(TILE_ROAD_SAND_STONE),String(TILE_ROAD_HILL_STONE)].includes(key);
+      for(const [key,value]of Object.entries(dict))if(weatherSurfaceKey(key))for(const material of Array.isArray(value)?value:[value])addWeatherWetnessShader(material,this.weatherWetnessUniform);
       dict.grassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true});
       dict.volumetricGrass = createVolumetricGrassMaterial(THREE, dict[TILE_FLOOR], this.grassWindTickUniform,this.terrainTrackUniforms);
       dict.volumetricHillGrass = createVolumetricGrassMaterial(THREE, dict[TILE_HILL], this.grassWindTickUniform,this.terrainTrackUniforms);
@@ -5792,6 +5797,7 @@ export class RCT3DRenderer {
 
   clear() {
     clearCityEventEffects(this);
+    clearCityWeatherRenderer(this);
     stopTerrainIdleWork(this);
     this._terrainChunkVersions=new Map();this.grassRootJobs?.clear();
     for(const key of this._terrainBuildJobs?.keys()||[])this.cancelTerrainBuild(key);
@@ -6653,6 +6659,7 @@ export class RCT3DRenderer {
     const hour = clock.hour !== undefined ? clock.hour : 12;
     const minute = clock.minute !== undefined ? clock.minute : 0;
     const timeOfDay = hour + minute / 60.0;
+    const clouds=cityWeatherVisualState(this.cityDevelopment?.city).clouds;
     const smooth01=value=>{const t=Math.max(0,Math.min(1,value));return t*t*(3-2*t);};
     let moonlightHold=0;
     if(this.graphicOptions?.moonlight===true){
@@ -6680,18 +6687,21 @@ export class RCT3DRenderer {
     this.tempColor2.setHex(k2.sun);
     this.tempColor1.lerp(this.tempColor2, sAlpha);
     if(moonlightHold>0)this.tempColor1.lerp(this.tempColor2.setHex(0x5a346b),moonlightHold);
+    this.tempColor1.lerp(this.tempColor2.setHex(0xb8c7ca),clouds*.12);
     this.sunLight.color.copy(this.tempColor1);
 
     this.tempColor1.setHex(k1.amb);
     this.tempColor2.setHex(k2.amb);
     this.tempColor1.lerp(this.tempColor2, sAlpha);
     if(moonlightHold>0)this.tempColor1.lerp(this.tempColor2.setHex(0x1c1228),moonlightHold);
+    this.tempColor1.lerp(this.tempColor2.setHex(0x9aaeb4),clouds*.055);
     this.ambientLight.color.copy(this.tempColor1);
 
     // Atmospheric sky background & ambient fog (eliminates black void outside map)
     this.tempColor1.setHex(k1.bg);
     this.tempColor2.setHex(k2.bg);
     this.tempColor1.lerp(this.tempColor2, sAlpha);
+    this.tempColor1.lerp(this.tempColor2.setHex(0xa5b8bd),clouds*.16);
     if (!this.scene.background) this.scene.background = new THREE.Color();
     this.scene.background.copy(this.tempColor1);
     this.renderer.setClearColor(this.tempColor1, 1.0);
@@ -6736,8 +6746,8 @@ export class RCT3DRenderer {
 
     const baseSunIntensity=k1.sunI+(k2.sunI-k1.sunI)*sAlpha,baseAmbientIntensity=k1.ambI+(k2.ambI-k1.ambI)*sAlpha;
     const thirdPerson = this.isThirdPersonActive();
-    const sunIntensity = (baseSunIntensity+(0.32-baseSunIntensity)*moonlightHold) * (isPersp ? (thirdPerson ? 1.08 : 1.25) : 1.0);
-    const ambIntensity = (baseAmbientIntensity+(0.24-baseAmbientIntensity)*moonlightHold) * (isPersp ? (thirdPerson ? 1.04 : 1.15) : 1.0);
+    const sunIntensity = (baseSunIntensity+(0.32-baseSunIntensity)*moonlightHold) * (1-clouds*.20) * (isPersp ? (thirdPerson ? 1.08 : 1.25) : 1.0);
+    const ambIntensity = (baseAmbientIntensity+(0.24-baseAmbientIntensity)*moonlightHold) * (1+clouds*.035) * (isPersp ? (thirdPerson ? 1.04 : 1.15) : 1.0);
 
     this.sunLight.intensity = sunIntensity;
     this.ambientLight.intensity = ambIntensity;
@@ -8153,6 +8163,7 @@ export class RCT3DRenderer {
     }
 
     const effectiveSpeed = (this.isPaused || simSpeed <= 0) ? 0.0 : simSpeed;
+    this.weatherSpeed=effectiveSpeed;
     // Keep water animation on the same fixed simulation frames as foliage sway.
     // The fallback preserves standalone renderer use when no simulation tick is supplied.
     if (Number.isFinite(this.simTick)) this.waterTime = this.simTick / 60;
@@ -8277,6 +8288,7 @@ export class RCT3DRenderer {
     this.cityAnimationTime=(this.cityAnimationTime||0)+dt*effectiveSpeed;
     syncCityBuildings(this, THREE, entities, world, dt);
     syncCityEventEffects(this,THREE,this.cityDevelopment?.city,world,effectiveSpeed>0?dt:0);
+    syncCityWeatherRenderer(this,THREE,this.cityDevelopment?.city,world,effectiveSpeed>0?dt:0);
     syncCardboardGrass(this,THREE,this.cityDevelopment?.city);
     const profileCity = this.profileFrame ? performance.now() : 0;
 

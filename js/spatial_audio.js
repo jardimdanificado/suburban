@@ -1,4 +1,5 @@
 import { ANIMAL_SPECIES } from './animal_catalog.js';
+import { rainExposed } from './city_weather_exposure.js';
 
 // Spatial game audio. Every ember (fauna, construction sites, city ambience)
 // gets a PannerNode placed at its world position; the listener follows the
@@ -74,6 +75,13 @@ export function musicSkyGain(altitude) {
 export function groundAudibility(altitude) {
   if (!Number.isFinite(altitude)) return 1;
   return Math.max(0, Math.min(1, 1 - (altitude - 12) / 10));
+}
+
+// Rain belongs to the street-level ambience. At a high map zoom only a faint
+// wash remains, and a roof leaves just a little of the sound outside.
+export function rainAmbienceGain({ intensity = 0, altitude = 0, exposed = true } = {}) {
+  const rain = Math.max(0, Math.min(1, Number(intensity) || 0));
+  return rain * 0.38 * groundAudibility(altitude) * (exposed ? 1 : 0.14);
 }
 
 // Listener pose in world units. Isometric views listen from the camera focus
@@ -307,6 +315,8 @@ export class SpatialAudio {
     this.channels = new Map();
     this.voices = new Map();
     this.wind = null;
+    this.weatherTimer = 0;
+    this.rainChannel = null;
     this.citizenPositions = new Map();
     this.citizenCooldowns = new Map();
     this.animalCooldowns = new Map();
@@ -452,6 +462,7 @@ export class SpatialAudio {
     }
     this.faunaTimer = 0.8;
     this.ambienceTimer = 0;
+    this.weatherTimer = 0;
     this.voiceTimer = 0;
     this.doorTimer = 0;
     this.barMusicTimer = 0;
@@ -475,6 +486,7 @@ export class SpatialAudio {
     this.onAltitudeChange(pose.altitude);
     this.updateListener(pose);
     this.updateWind(pose);
+    this.updateWeather(dt, pose);
     this.updateAmbience(dt, pose);
     this.updateBarMusic(dt, pose);
     this.updateFauna(dt, pose);
@@ -515,6 +527,26 @@ export class SpatialAudio {
     if (!wind) return;
     wind.gain.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.5);
     if (wind.element.paused && gain > 0.02) wind.element.play().catch(() => {});
+  }
+
+  updateWeather(dt, pose) {
+    if (!this.ready) return;
+    this.weatherTimer -= Math.max(0, dt || 0);
+    if (this.weatherTimer > 0) return;
+    this.weatherTimer = 0.35;
+    const city = this.getCity(), weather = city?.weather;
+    const intensity = Math.max(0, Math.min(1, Number(weather?.rain) || 0));
+    if (intensity <= 0 && !this.rainChannel) return;
+    const channel = this.rainChannel ??= this.ensureChannel('rain');
+    if (!channel) { this.rainChannel = null; return; }
+    const renderer = this.renderer;
+    const exposed = !(typeof renderer?.isPerspectiveActive === 'function' && renderer.isPerspectiveActive()) ||
+      rainExposed(city, pose.x, pose.z, pose.y);
+    const gain = rainAmbienceGain({ intensity, altitude: pose.altitude, exposed });
+    const y = this.groundYAt(pose.x, pose.z) + 0.8;
+    setNodePosition(channel.panner, pose.x, y, pose.z, 0.4);
+    channel.gain.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.8);
+    if (gain > 0.01 && channel.element.paused) channel.element.play().catch(() => {});
   }
 
   ensureWind() {
@@ -874,7 +906,7 @@ export class SpatialAudio {
     // fresh play() when the camera returns, and a rejected play would leave
     // the loop dead for good.
     for (const [key, channel] of this.channels) {
-      if (wanted.has(key)) continue;
+      if (key === 'rain' || wanted.has(key)) continue;
       channel.gain.gain.setTargetAtTime(0, now, 0.25);
     }
   }
@@ -1213,6 +1245,7 @@ export class SpatialAudio {
       channel.element.src = '';
     }
     this.channels.clear();
+    this.rainChannel = null;
     for (const voice of this.voices.values()) {
       try { voice.source.disconnect(); } catch {}
       try { voice.panner.disconnect(); } catch {}
