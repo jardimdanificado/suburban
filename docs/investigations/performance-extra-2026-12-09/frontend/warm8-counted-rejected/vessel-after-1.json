@@ -1,0 +1,240 @@
+{
+  "node": "v24.21.0",
+  "three": "160",
+  "root": "/home/jardel/repos/suburban",
+  "frames": 20,
+  "samples": 5,
+  "seed": 1337,
+  "preset": 1,
+  "mapSize": 128,
+  "population": 24,
+  "rendererModule": "/home/jardel/repos/suburban/js/city_watercraft_renderer.js",
+  "rendererSourceSHA256": "fd6529f9d2dcb6267d542f3d6d348c5d7411971e2fbeb6c0b5b4b55c50a52488",
+  "scenarios": [
+    {
+      "cities": 32,
+      "globalVessels": 992,
+      "valuesCalls": 2,
+      "vesselVisits": 1984,
+      "localBoats": 14,
+      "renderedVessels": 31,
+      "moorings": 17,
+      "visualsHash": "e5d66dc72fb9c96f92fa337eb89fa51d6bf185d2eed0a66516dcf58dcd619422",
+      "mooringsHash": "ad3b63af8229ffeea6b5a79a1f55aed5e82dccbf1563d856cf0a83b0ac10d018",
+      "medianCpuMsPerFrame": 0.24945,
+      "measurements": [
+        {
+          "cpuMsPerFrame": 0.44909999999999994,
+          "wallMsPerFrame": 0.4223013999999921,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 0.29975,
+          "wallMsPerFrame": 0.2833524500000067,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 0.2001,
+          "wallMsPerFrame": 0.2309786000000031,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 0.24945,
+          "wallMsPerFrame": 0.21567989999998644,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 0.2,
+          "wallMsPerFrame": 0.21377324999998565,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        }
+      ]
+    },
+    {
+      "cities": 64,
+      "globalVessels": 4032,
+      "valuesCalls": 2,
+      "vesselVisits": 8064,
+      "localBoats": 14,
+      "renderedVessels": 31,
+      "moorings": 17,
+      "visualsHash": "e5d66dc72fb9c96f92fa337eb89fa51d6bf185d2eed0a66516dcf58dcd619422",
+      "mooringsHash": "ad3b63af8229ffeea6b5a79a1f55aed5e82dccbf1563d856cf0a83b0ac10d018",
+      "medianCpuMsPerFrame": 0.8003500000000001,
+      "measurements": [
+        {
+          "cpuMsPerFrame": 0.8003500000000001,
+          "wallMsPerFrame": 0.8397034000000076,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 1.0499,
+          "wallMsPerFrame": 1.038059249999992,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 1.05015,
+          "wallMsPerFrame": 1.0465169999999944,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 0.5233,
+          "wallMsPerFrame": 0.531791300000009,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 0.30025,
+          "wallMsPerFrame": 0.3218593499999997,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        }
+      ]
+    },
+    {
+      "cities": 128,
+      "globalVessels": 16256,
+      "valuesCalls": 2,
+      "vesselVisits": 32512,
+      "localBoats": 14,
+      "renderedVessels": 31,
+      "moorings": 17,
+      "visualsHash": "e5d66dc72fb9c96f92fa337eb89fa51d6bf185d2eed0a66516dcf58dcd619422",
+      "mooringsHash": "ad3b63af8229ffeea6b5a79a1f55aed5e82dccbf1563d856cf0a83b0ac10d018",
+      "medianCpuMsPerFrame": 1.4449,
+      "measurements": [
+        {
+          "cpuMsPerFrame": 2.4421,
+          "wallMsPerFrame": 2.451671749999991,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 1.5501,
+          "wallMsPerFrame": 1.5096335499999896,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 1.4449,
+          "wallMsPerFrame": 1.4834326499999861,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 1.2502499999999999,
+          "wallMsPerFrame": 1.2202608000000055,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 1.1998,
+          "wallMsPerFrame": 1.192816700000003,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        }
+      ]
+    },
+    {
+      "cities": 256,
+      "globalVessels": 65280,
+      "valuesCalls": 2,
+      "vesselVisits": 130560,
+      "localBoats": 14,
+      "renderedVessels": 31,
+      "moorings": 17,
+      "visualsHash": "e5d66dc72fb9c96f92fa337eb89fa51d6bf185d2eed0a66516dcf58dcd619422",
+      "mooringsHash": "ad3b63af8229ffeea6b5a79a1f55aed5e82dccbf1563d856cf0a83b0ac10d018",
+      "medianCpuMsPerFrame": 6.04945,
+      "measurements": [
+        {
+          "cpuMsPerFrame": 7.8932,
+          "wallMsPerFrame": 8.037663300000009,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 6.1988,
+          "wallMsPerFrame": 6.179655200000002,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 5.8991999999999996,
+          "wallMsPerFrame": 5.916294749999997,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 6.04945,
+          "wallMsPerFrame": 6.072337350000021,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        },
+        {
+          "cpuMsPerFrame": 5.9986,
+          "wallMsPerFrame": 5.97780385000001,
+          "extrudesPerFrame": 0,
+          "shapesPerFrame": 0,
+          "geometryDisposalsPerFrame": 0,
+          "tileReadsPerFrame": 61
+        }
+      ]
+    }
+  ],
+  "slotFreed": {
+    "removed": "vessel:route:own>remote-0",
+    "waiting": "vessel:route:own>remote-17",
+    "waitingNowVisible": true,
+    "renderedVessels": 31,
+    "extrudes": 2,
+    "shapes": 1,
+    "tileReads": 7953
+  }
+}

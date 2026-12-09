@@ -1,0 +1,32 @@
+Reference HEAD: 4d4c2fe (otimização 8)
+Node: v24.21.0
+
+Initial CPU profile:
+node /tmp/suburban-profile-encode-extra.mjs
+16 unchanged encodes with incremented stateRevision; CPU3037.886ms;148281visits/encode;0changednodes.
+Raw diagnostic profile left at /tmp/suburban-encode-extra.cpuprofile.
+
+Rejected opinion-freeze ABBA:
+node --expose-gc /tmp/suburban-probe-public-opinions.mjs
+Measured script copied and made path-parameterized as probe-public-opinions.mjs.
+Exact full decoded initial states matched; no production change for this candidate.
+
+Classification first ABBA:
+node --expose-gc /tmp/suburban-probe-field-policy.mjs
+Generated prototype source modules /tmp/suburban-state-policy-{before,after}.mjs.
+Exact complete initial packet+3warmup deltas matched.16encodes/block.
+The reproducer is now probe-field-policy.mjs, which generates the same variants.
+
+Classification repeated BAAB:
+node --expose-gc docs/investigations/performance-extra-2026-12-09/transport/probe-field-policy.mjs /home/jardel/repos/suburban /tmp/suburban-developed-512/developed-state.json docs/investigations/performance-extra-2026-12-09/transport/field-policy-repeat.json BAAB 32 8
+Exact complete initial packet+8warmup deltas matched.32encodes/block.
+CPUbefore5856.120ms,after5640.418ms;reduction3.6833603136547786%;saved6.7406875ms/encode.
+
+Validation:
+node --test --test-isolation=none --test-reporter=spec tests/compact_state_sync.test.mjs tests/state_scalar_encoding.test.mjs tests/state_array_visits.test.mjs tests/state_field_tail_patches.test.mjs tests/state_revision.test.mjs tests/citizen_motion.test.mjs tests/worker_state_export.test.mjs tests/worker_command_snapshots.test.mjs tests/background_city_sync.test.mjs
+Log:focused-tests.log
+node --check js/city_state.js
+node --check docs/investigations/performance-extra-2026-12-09/transport/probe-public-opinions.mjs
+node --check docs/investigations/performance-extra-2026-12-09/transport/probe-field-policy.mjs
+git diff --check
+All checks passed. No full-suite run.

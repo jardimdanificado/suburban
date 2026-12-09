@@ -64,6 +64,9 @@ const localFields = new Set(['_boatTowMotion','_boatTowRideId','activity','_uiRe
 // Inspecting every property descriptor in the full state graph is expensive at
 // large populations; normal fields can be read directly.
 const accessorFields = new Set(['wage','seedStock','price','balance','totalRevenue','totalExpenses']);
+// Classify each field once in the visitor; local fields take precedence.
+const fieldPolicies=new Map([...localFields].map(key=>[key,1]));
+for(const key of accessorFields)fieldPolicies.set(key,(fieldPolicies.get(key)||0)|2);
 const needFields=CITY_NEED_FIELDS;
 const socialMemoryFields=['salience','factId','eventId','kind','actorId','targetId','otherId','minute','description','firsthand','truth','impact'];
 const socialFactFields=['id','kind','actorId','targetId','aboutId','creatorId','truth','minute','eventId','description','parentEventId'];
@@ -268,8 +271,9 @@ export class CityStateGraph {
         const keys = Object.keys(object);
         for (let keyAt = 0; keyAt < keys.length; keyAt++) {
           const key = keys[keyAt];
-          if (localFields.has(key) || (omitCitizenPaths && packedCitizen && key === 'path')) continue;
-          if(accessorFields.has(key)&&Object.getOwnPropertyDescriptor(object,key)?.get)continue;
+          const policy=fieldPolicies.get(key)||0;
+          if ((policy&1) || (omitCitizenPaths && packedCitizen && key === 'path')) continue;
+          if((policy&2)&&Object.getOwnPropertyDescriptor(object,key)?.get)continue;
           const value=object[key];
           if(typeof value === 'function')continue;
           const sameKey = oldFields?.[index] === key;

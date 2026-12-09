@@ -1,0 +1,42 @@
+--- /tmp/suburban-extra-routing/before/js/city_interior_layout.js	2026-12-09 15:47:14.152323133 -0300
++++ /tmp/suburban-extra-routing/after/js/city_interior_layout.js	2026-12-09 15:47:14.206048806 -0300
+@@ -139,6 +139,39 @@
+ 
+ function findWalkNodes(layout,start,goal,target,targetFloor){
+   const {walkGrid,walkLinks,walkOffsets}=layout;
++  const capacity=Math.min(8,Math.floor(32768/walkGrid.length));
++  if(!capacity)return findWalkNodesOriginal(layout,start,goal,target,targetFloor);
++  const fields=layout.walkFields??=new Map();let field=fields.get(goal);
++  if(!field){
++    if(fields.size>=capacity)fields.delete(fields.keys().next().value);
++    const distances=new Int32Array(walkGrid.length);distances.fill(-1);
++    const queue=new Int32Array(walkGrid.length);queue[0]=goal;distances[goal]=0;
++    field={distances,queue,head:0,tail:1};fields.set(goal,field);
++  }else{fields.delete(goal);fields.set(goal,field);}
++  const {distances,queue}=field;
++  while(field.head<field.tail&&distances[start]<0){
++    const index=queue[field.head++],links=walkLinks[index],distance=distances[index]+1;
++    for(let direction=0;direction<walkOffsets.length;direction++){
++      if(!(links&(1<<direction)))continue;
++      const next=index+walkOffsets[direction];if(distances[next]>=0)continue;
++      distances[next]=distance;queue[field.tail++]=next;
++    }
++  }
++  if(distances[start]<0)return findWalkNodesOriginal(layout,start,goal,target,targetFloor);
++  const indexes=[start];let current=start;
++  while(current!==goal){
++    const links=walkLinks[current],distance=distances[current]-1;
++    for(let direction=0;direction<walkOffsets.length;direction++){
++      if(!(links&(1<<direction)))continue;
++      const next=current+walkOffsets[direction];if(distances[next]!==distance)continue;
++      indexes.push(next);current=next;break;
++    }
++  }
++  return indexes;
++}
++
++function findWalkNodesOriginal(layout,start,goal,target,targetFloor){
++  const {walkGrid,walkLinks,walkOffsets}=layout;
+   const search=layout.walkSearch??={
+     parents:new Int32Array(walkGrid.length),seen:new Uint32Array(walkGrid.length),
+     queue:new Int32Array(walkGrid.length),generation:0,

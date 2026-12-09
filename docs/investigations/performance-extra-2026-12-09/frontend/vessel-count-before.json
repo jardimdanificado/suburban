@@ -1,0 +1,74 @@
+{
+  "node": "v24.21.0",
+  "three": "160",
+  "root": "/home/jardel/repos/suburban",
+  "frames": 30,
+  "samples": 5,
+  "warmupFrames": 8,
+  "countOnly": true,
+  "seed": 1337,
+  "preset": 1,
+  "mapSize": 128,
+  "population": 24,
+  "rendererModule": "/tmp/suburban-extra-frontend/before/js/city_watercraft_renderer.js",
+  "rendererSourceSHA256": "3f13c3fad6224f77c82862e12049008ad5664904a6b20c478bb6172ec5ffffc4",
+  "scenarios": [
+    {
+      "cities": 32,
+      "globalVessels": 992,
+      "valuesCalls": 16,
+      "vesselVisits": 15872,
+      "localBoats": 14,
+      "renderedVessels": 31,
+      "moorings": 17,
+      "visualsHash": "e5d66dc72fb9c96f92fa337eb89fa51d6bf185d2eed0a66516dcf58dcd619422",
+      "mooringsHash": "ad3b63af8229ffeea6b5a79a1f55aed5e82dccbf1563d856cf0a83b0ac10d018",
+      "measurements": []
+    },
+    {
+      "cities": 64,
+      "globalVessels": 4032,
+      "valuesCalls": 16,
+      "vesselVisits": 64512,
+      "localBoats": 14,
+      "renderedVessels": 31,
+      "moorings": 17,
+      "visualsHash": "e5d66dc72fb9c96f92fa337eb89fa51d6bf185d2eed0a66516dcf58dcd619422",
+      "mooringsHash": "ad3b63af8229ffeea6b5a79a1f55aed5e82dccbf1563d856cf0a83b0ac10d018",
+      "measurements": []
+    },
+    {
+      "cities": 128,
+      "globalVessels": 16256,
+      "valuesCalls": 16,
+      "vesselVisits": 260096,
+      "localBoats": 14,
+      "renderedVessels": 31,
+      "moorings": 17,
+      "visualsHash": "e5d66dc72fb9c96f92fa337eb89fa51d6bf185d2eed0a66516dcf58dcd619422",
+      "mooringsHash": "ad3b63af8229ffeea6b5a79a1f55aed5e82dccbf1563d856cf0a83b0ac10d018",
+      "measurements": []
+    },
+    {
+      "cities": 256,
+      "globalVessels": 65280,
+      "valuesCalls": 16,
+      "vesselVisits": 1044480,
+      "localBoats": 14,
+      "renderedVessels": 31,
+      "moorings": 17,
+      "visualsHash": "e5d66dc72fb9c96f92fa337eb89fa51d6bf185d2eed0a66516dcf58dcd619422",
+      "mooringsHash": "ad3b63af8229ffeea6b5a79a1f55aed5e82dccbf1563d856cf0a83b0ac10d018",
+      "measurements": []
+    }
+  ],
+  "slotFreed": {
+    "removed": "vessel:route:own>remote-0",
+    "waiting": "vessel:route:own>remote-17",
+    "waitingNowVisible": true,
+    "renderedVessels": 31,
+    "extrudes": 2,
+    "shapes": 1,
+    "tileReads": 7953
+  }
+}

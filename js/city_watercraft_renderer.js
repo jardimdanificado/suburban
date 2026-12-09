@@ -136,7 +136,13 @@ export function syncCityWatercraft(renderer,THREE,city,world){
   const port=city.worldPort,origin=port?.door||{x:port?.x??world.spawnCenter?.x??0,y:port?.y??world.spawnCenter?.y??0},shore=port?.berth?{door:origin,berth:port.berth}:nearestShore(world,origin),effectivePort=port&&shore?{...port,door:shore.door,berth:shore.berth}:port,portKey=port?`${port.cityId||city.id||''}:${port.id}`:null;if(port?.active&&effectivePort){livePorts.add(portKey);let dock=renderer.worldPortVisuals.get(portKey);if(!dock){dock=makeDock(THREE,{...effectivePort,world});renderer.worldPortVisuals.set(portKey,dock);renderer.scene.add(dock);}dock.visible=true;}
   for(const business of city.buildings||[]){if(!business.active||business.entity.destroyed||!business.waterfront)continue;const key=`${port?.cityId}:business:${business.id}`;livePorts.add(key);let dock=renderer.worldPortVisuals.get(key);if(!dock){dock=makeDock(THREE,{door:business.waterfront.land,berth:business.waterfront.berth,world});renderer.worldPortVisuals.set(key,dock);renderer.scene.add(dock);}dock.visible=true;}
   for(const[id,group]of renderer.worldPortVisuals)if(!livePorts.has(id)){disposeGroup(renderer,group);renderer.worldPortVisuals.delete(id);}
-  renderer.portVesselVisuals??=new Map();const coordinator=renderer.worldCoordinator,portId=port?.cityId?`${port.cityId}:port`:null,portPosition=effectivePort?.berth||effectivePort?.door,moored=portId?[...(coordinator?.vessels?.values?.()||[])].filter(vessel=>vessel.currentPortId===portId&&['idle','reserved'].includes(vessel.status)&&!(vessel.homeCityId===port?.cityId&&city.vehicles?.units?.get(vessel.localVehicleId)?.driverId)):[],docked=moored,liveVessels=new Set();
+  renderer.portVesselVisuals??=new Map();const coordinator=renderer.worldCoordinator,portId=port?.cityId?`${port.cityId}:port`:null,portPosition=effectivePort?.berth||effectivePort?.door,localCityId=port?.cityId||city.id,localRepresentations=new Map(),docked=[],liveVessels=new Set();
+  // Resolve local boats in one pass instead of copying the entire world fleet
+  // for each boat. Keep the first match and the strict equality used by find.
+  for(const vessel of coordinator?.vessels?.values?.()||[]){
+    if(vessel.homeCityId===localCityId&&!Number.isNaN(vessel.localVehicleId)&&!localRepresentations.has(vessel.localVehicleId))localRepresentations.set(vessel.localVehicleId,vessel);
+    if(portId&&vessel.currentPortId===portId&&['idle','reserved'].includes(vessel.status)&&!(vessel.homeCityId===port?.cityId&&city.vehicles?.units?.get(vessel.localVehicleId)?.driverId))docked.push(vessel);
+  }
   const door=effectivePort?.door||port||{x:0,y:0},berth=effectivePort?.berth||{x:door.x,y:door.y+1},dx=berth.x-door.x,dy=berth.y-door.y,length=Math.hypot(dx,dy)||1,awayX=dx/length,awayY=dy/length,sideX=-awayY,sideY=awayX;
   const occupied=[...(city.vehicles?.units?.values?.()||[])].filter(v=>v.boatClass&&!v.scrapped&&!docked.some(ship=>ship.localVehicleId===v.id&&ship.homeCityId===port.cityId)).map(v=>({x:v.x,y:v.y,radius:(v.pickLength||2)/2}));
   renderer.vesselMoorings??=new Map();renderer.vesselMooringSearchCache??={};
@@ -151,7 +157,7 @@ export function syncCityWatercraft(renderer,THREE,city,world){
     // A privately owned boat has one world-coordinator representation. Drawing
     // its stale city-vehicle transform as well created a second hull at its old
     // position, making the ship appear to jump between that point and the port.
-    const worldRepresentation=[...(coordinator?.vessels?.values?.()||[])].find(item=>item.homeCityId===(port?.cityId||city.id)&&item.localVehicleId===vessel.id);
+    const worldRepresentation=localRepresentations.get(vessel.id);
     if(hideLocalBoat(worldRepresentation,liveVessels,vessel.driverId))continue;
     const id=`city-vehicle:${vessel.id}`,group=boatVisual(renderer,THREE,id,vessel.boatClass),passenger=Number.isSafeInteger(vessel.transportCitizenId)?city.society?.citizen(vessel.transportCitizenId):null,carried=passenger?.ridingVehicleId?city.vehicles?.units?.get(passenger.ridingVehicleId):null;if(carried?.ferrying){group.userData.carriedCycle??=makeCarriedCycle(THREE,carried.good);group.userData.carriedCycle.visible=true;}else if(group.userData.carriedCycle)group.userData.carriedCycle.visible=false;group.userData.flagVessel=vessel;const x=vessel.entity?.x??vessel.x,y=vessel.entity?.y??vessel.y;liveVessels.add(id);placeBoatOnSurface(renderer,world,x,y,vessel.angle||0,group,vessel.boatClass);group.visible=true;
     syncTreeDirt(THREE,group,vessel,{height:1});

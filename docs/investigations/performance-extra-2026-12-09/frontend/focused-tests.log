@@ -1,0 +1,70 @@
+✔ boat uses city flag and party of its owner, without requiring a driver (2.924667ms)
+✔ unaffiliated owners, municipal boats and closed parties have no party flag (0.298012ms)
+✔ visiting vessels retain home nationality and home owner affiliation (0.196324ms)
+✔ ownership transfer, disaffiliation and flag edits are reflected immediately (0.161962ms)
+✔ both boat flags keep the municipal flag direction through every heading (1.725146ms)
+✔ moving flags trail actual travel in every direction regardless of hull heading (0.597351ms)
+✔ turning a stopped hull and wave bobbing preserve the municipal flag direction (0.197301ms)
+✔ compact boarding packets make the citizen follow the boat before the next full snapshot (0.930563ms)
+✔ disembarking clears the link so subsequent boat movement cannot carry the citizen away (0.390063ms)
+✔ water motion is accepted immediately when compact boarding state is present (0.797376ms)
+✔ compact towing packets attach the correct bike and hull and clear both after arrival (0.723485ms)
+✔ compact passenger rows preserve the pilot and carry every passenger within the hull (0.587713ms)
+✔ sails stay furled at rest and hoist on horizontal movement (0.152323ms)
+✔ wave bobbing and heading changes do not hoist sails (0.086324ms)
+✔ boats towed across land keep their sails furled (0.07466ms)
+✔ an idle ferry remains visible until a world mesh actually replaces its local model (0.11412ms)
+✔ traveling boats do not leave a second model behind at their home port (0.085067ms)
+✔ a locally driven boat uses its local model (0.085206ms)
+✔ moored boats use finite entity positions even while separate coordinates are stale or missing (0.154838ms)
+✔ boats track the actual GPU wave height instead of amplified waves (0.879509ms)
+✔ lower draft applies only afloat and preserves boats carried over land (0.776424ms)
+✔ unchanged failed mooring searches skip terrain reads without caching successful searches (0.98455ms)
+✔ moving an existing blocker or changing its radius frees a cached failed mooring (0.83097ms)
+✔ changing the requested radius or mutating the berth retries a failed mooring (0.624938ms)
+✔ shoreline changes retry even when water topology is unchanged (0.455713ms)
+✔ world, map, tile reader, dimensions and revision changes invalidate failed searches (2.481945ms)
+✔ unversioned worlds and four argument calls always perform fresh searches (0.7473ms)
+✔ bypassing an unversioned world discards its earlier failed search (0.639535ms)
+✔ watercraft without a valid mooring never construct a boat model (1.323071ms)
+✔ local boat lookup traverses the global vessel map twice per frame regardless of local fleet size (0.613694ms)
+✔ duplicate representations preserve the first matching vessel in map order (0.859884ms)
+✔ local vessel indexing observes additions, removals and mutable vessel fields on the next frame (0.618583ms)
+✔ missing port city id falls back to the city id and foreign boats never hide local boats (0.259739ms)
+✔ NaN vehicle ids retain strict equality lookup semantics (0.204984ms)
+✔ coordenador de rede: registro, diretório e rotas derivadas (0.911287ms)
+✔ welcome builds the directory once and preserves complete legacy state and vessel order (6.507378ms)
+✔ welcome retains route collision behavior for city IDs containing the separator (0.639186ms)
+✔ resumos de cidades online atualizam diretório e porto sem reconstruir rotas e navios (0.720272ms)
+✔ resumos ainda criam topologia para cidades novas e reconectadas e acompanham transferências (1.166068ms)
+✔ coordenador de rede: transferências espelhadas e relógio por cidade observada (0.554678ms)
+✔ coordenador de rede: ofertas de excedente e demandas reais (0.918551ms)
+✔ coordenador de rede: candidatos de migração pontuam dificuldade local (0.730748ms)
+✔ coordenador de rede: resolveCitizen local e falha elegante para remotos (0.295916ms)
+✔ navios usam apenas transferências ativas e preservam encerramentos para reconciliação (1.126048ms)
+ℹ tests 44
+ℹ suites 0
+ℹ pass 44
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 691.460671
+✔ boarding does not summon an existing boat from another part of the map (1.751965ms)
+✔ a rider standing on land after a delivery releases the boat (0.277199ms)
+✔ a routine supply review does not interrupt a physical boat trip (1611.403815ms)
+✔ moorings remain in navigable water, separated from the dock and each other (1.493204ms)
+✔ the initial port sells every boat class to citizens and companies (430.226338ms)
+✔ local boat lookup traverses the global vessel map twice per frame regardless of local fleet size (1.736111ms)
+✔ duplicate representations preserve the first matching vessel in map order (1.508359ms)
+✔ local vessel indexing observes additions, removals and mutable vessel fields on the next frame (0.810087ms)
+✔ missing port city id falls back to the city id and foreign boats never hide local boats (0.680672ms)
+✔ NaN vehicle ids retain strict equality lookup semantics (0.46158ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2755.272578

@@ -1,0 +1,12 @@
+{
+  "node": "v24.21.0",
+  "candidate": "Replace Object.entries(sources) with for..in guarded by Object.hasOwn in dirtVisual",
+  "workload": "Synthetic 1024 subjects, 5 standard source keys, 100 warmup sweeps then 3000 sweeps (3,072,000 calls) per block, same process ABBA",
+  "rows": [
+    {"label":"before","cpuMs":1216.764,"wallMs":1217.02835},
+    {"label":"after","cpuMs":384.995,"wallMs":385.007087},
+    {"label":"after","cpuMs":392.797,"wallMs":392.509496},
+    {"label":"before","cpuMs":335.943,"wallMs":336.864029}
+  ],
+  "decision":"Rejected. First baseline block contains severe JIT warmup effect. Warmed baseline is faster than candidate; no established gain and no production change. Not an end-to-end renderer benchmark."
+}

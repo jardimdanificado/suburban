@@ -68,3 +68,21 @@ test('mixed scalar and reference fields keep child visits, identity and schema c
   assert.deepEqual(node.data.filter((_, index) => index % 2 === 0), Object.keys(subject));
   assert.deepEqual(p.copy.subject, subject);
 });
+
+test('field selection skips local caches and computed accessors while retaining stored values', () => {
+  let reads = 0;
+  const subject = {balance: 12, wage: 3, callback() {}};
+  Object.defineProperties(subject, {
+    pathCache: {enumerable: true, get() {throw Error('local cache must not be read');}},
+    price: {enumerable: true, configurable: true, get() {throw Error('computed price must not be read');}},
+    note: {enumerable: true, get() {reads++; return '@ordinary getter';}},
+  });
+  const p = fixture(subject);
+  assert.deepEqual(p.copy.subject, {balance: 12, wage: 3, note: '@ordinary getter'});
+  assert.equal(reads, 1);
+  Object.defineProperty(subject, 'price', {enumerable: true, configurable: true, value: 7});
+  Object.defineProperty(subject, 'balance', {enumerable: true, configurable: true, get() {throw Error('computed balance must not be read');}});
+  p.sync();
+  assert.deepEqual(p.copy.subject, {wage: 3, note: '@ordinary getter', price: 7});
+  assert.equal(reads, 2);
+});

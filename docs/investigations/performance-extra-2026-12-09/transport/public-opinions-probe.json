@@ -1,0 +1,42 @@
+{
+  "fixture": "/tmp/suburban-developed-512/developed-state.json",
+  "rounds": 16,
+  "rows": [
+    {
+      "label": "before",
+      "dictionaries": 0,
+      "fields": 0,
+      "nodes": 0,
+      "cpuMs": 3075.952,
+      "wallMs": 3079.3004519999995
+    },
+    {
+      "label": "after",
+      "dictionaries": 192,
+      "fields": 89088,
+      "nodes": 0,
+      "cpuMs": 3054.706,
+      "wallMs": 3067.248029999999
+    },
+    {
+      "label": "after",
+      "dictionaries": 192,
+      "fields": 89088,
+      "nodes": 0,
+      "cpuMs": 3203.972,
+      "wallMs": 3206.50777
+    },
+    {
+      "label": "before",
+      "dictionaries": 0,
+      "fields": 0,
+      "nodes": 0,
+      "cpuMs": 3289.825,
+      "wallMs": 3304.0311220000003
+    }
+  ],
+  "node": "v24.21.0",
+  "sourceHash": "1314178fec1f34b85c9d80dffd613ce1622ccffe5bedf0dbd2c1978f117d99d2",
+  "warmups": 3,
+  "fixtureSha256": "1184f8104b54d1613374ecdafde44c31faf123c48e464987422f61eaf4729a47"
+}

@@ -1,0 +1,94 @@
+{
+  "steps": 360,
+  "start": {
+    "loans": 740,
+    "paid": 700
+  },
+  "end": {
+    "loans": 2042,
+    "paid": 2002
+  },
+  "calls": 2611,
+  "filterCalls": 2611,
+  "loanVisits": 3611318,
+  "successful": 1302,
+  "refusals": {
+    "unknown": 1277,
+    "Caixa ou limite de risco insuficiente no crédito comum.": 32
+  },
+  "clients": [
+    [
+      "citizen:262",
+      432
+    ],
+    [
+      "citizen:157",
+      432
+    ],
+    [
+      "citizen:202",
+      432
+    ],
+    [
+      "citizen:524",
+      430
+    ],
+    [
+      "citizen:322",
+      429
+    ],
+    [
+      "citizen:247",
+      217
+    ],
+    [
+      "citizen:142",
+      217
+    ],
+    [
+      "citizen:397",
+      2
+    ],
+    [
+      "citizen:172",
+      2
+    ],
+    [
+      "citizen:307",
+      2
+    ],
+    [
+      "citizen:367",
+      2
+    ],
+    [
+      "citizen:382",
+      2
+    ],
+    [
+      "citizen:67",
+      2
+    ],
+    [
+      "citizen:127",
+      2
+    ],
+    [
+      "citizen:277",
+      2
+    ],
+    [
+      "citizen:487",
+      2
+    ],
+    [
+      "citizen:472",
+      2
+    ],
+    [
+      "citizen:232",
+      2
+    ]
+  ],
+  "activeCounts": {}
+}

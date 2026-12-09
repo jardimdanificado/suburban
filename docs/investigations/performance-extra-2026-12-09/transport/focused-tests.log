@@ -1,0 +1,41 @@
+✔ a background bridge ignores periodic graphs and applies a checkpoint on demand (1361.414743ms)
+✔ motion and graph snapshots share the established compact needs field order (0.656158ms)
+✔ motion packets preserve outdoor, indoor, climbing and bridge layouts byte for byte (0.904792ms)
+✔ numeric conversion preserves zero signs, nonfinite values and missing needs (0.290539ms)
+✔ the active path bit follows indoor walking and clears on arrival (0.179981ms)
+✔ snapshot position packing skips needs and handles an empty city (0.227752ms)
+✔ transferring one packet never detaches a later packet or citizen state (0.427916ms)
+✔ compact ledger faithfully synchronizes appends, trimming, replacement and optional fields (517.900218ms)
+✔ compact immutable social memories keep their exact fields and string contents (355.642504ms)
+✔ unchanged array references still synchronize changed children and retain reachable cycles (2.938915ms)
+✔ same-length replacement and ordering remove obsolete children while preserving special numeric values (0.806525ms)
+✔ independent senders can share a frozen object without confusing identities or inherited fields (0.982525ms)
+✔ schema patches preserve changed prefix values, appended fields and exact field order (0.903116ms)
+✔ shrinking and reordering a suffix preserves values and removes obsolete properties (0.407802ms)
+✔ cycles, shared references and local callbacks survive schema changes and re-encoding (4.957952ms)
+✔ legacy mode sends complete schema changes and can alternate with compact packets (0.605104ms)
+✔ new schema nodes use complete records and compact updates require a known baseline (0.814138ms)
+✔ worker initialization advertises only the graph feature supported by the active reader (286.931051ms)
+✔ authoritative revisions skip unchanged discovery and synchronize stock, links, agendas and deletions after writes (0.612647ms)
+✔ unversioned discovery, explicit reconciliation and periodic reconciliation remain complete (0.398164ms)
+✔ revision cache flushes deferred journal payloads at their sending cadence (0.584151ms)
+✔ object fields preserve scalar wire values, numeric edge cases and callbacks (0.596233ms)
+✔ scalar updates escape literal strings resembling previous wire tokens (0.413948ms)
+✔ mixed scalar and reference fields keep child visits, identity and schema changes (0.781732ms)
+✔ field selection skips local caches and computed accessors while retaining stored values (0.376862ms)
+✔ worker queries and export waits do not walk or transfer the city graph (1554.777253ms)
+✔ settled goods commands return results without redundant state snapshots, including mismatched retries (1477.951937ms)
+✔ goods commands still synchronize new receipts, failed local-delivery mutations, and payment finalization (1249.138417ms)
+✔ worker advertising contracts reserve money in authoritative state and synchronize the installation (1169.263977ms)
+✔ advertising bridge dispatches to its worker without mutating the read mirror and reports the real result (230.913712ms)
+✔ worker preserves mutation snapshots, including an export that changes state then returns false (1275.129585ms)
+✔ a query preserves an in-flight mutation and explicit checkpoint demand (1141.263619ms)
+✔ a background worker exports a complete state packet for saving (987.271742ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12179.403689

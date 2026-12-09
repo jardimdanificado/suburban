@@ -1,0 +1,8 @@
+{
+  "root": "/tmp/suburban-extra-routing/before",
+  "steps": 360,
+  "cpuMs": 12767.493,
+  "heapDelta": 31740816,
+  "arrayBufferDelta": 2097436,
+  "hash": "0f0c598dc75a161faacd04599ec9a7ae5b4b7590294798f81da36523bd094c70"
+}
