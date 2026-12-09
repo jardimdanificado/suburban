@@ -79,7 +79,7 @@ test('permanent contacts and residues use ordered codes without erasing earlier 
   assert.equal(Math.max(encode(1),encode(0)),encode(1),'later footprints cannot erase sand');
   assert.equal(tracks.material.blending,THREE.NoBlending,'temporary stamps retain their original blending');
 assert.notEqual(passes[2].target,permanent);
-  assert(TERRAIN_TRACK_GLSL.includes('max(step(.1,texture2D(terrainPermanentTrackMap, uv).r),'));
+  assert(TERRAIN_TRACK_GLSL.includes('max(step(.1, permanent), step(.001, mark.a)'));
   assert(tracks.material.fragmentShader.includes('greaterThanEqual(vContactWorld,vContactClip.zw)'));
   tracks.permanentRoadTiles.set(5,{x:1,z:1});
   world.getTile=()=>TILE_ROAD_GRASS_STONE;world.revision=1;

@@ -233,12 +233,17 @@ export const TERRAIN_TRACK_GLSL = `
   uniform vec2 terrainTrackWorldSize;
   uniform float terrainTrackTime;
   uniform vec2 terrainTrackTexel;
+  float terrainTrackStrength(vec2 uv, vec4 mark, float permanent, float hold, float life) {
+    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
+    float born = dot(floor(mark.rgb * 255.0 + .5), vec3(65536.0, 256.0, 1.0)) * .1;
+    return max(step(.1, permanent), step(.001, mark.a) * (1.0 - smoothstep(hold, life, max(0.0, terrainTrackTime - born))));
+  }
   float terrainTrackStrength(vec2 world, float hold, float life) {
     vec2 uv = world / terrainTrackWorldSize;
     if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return 0.0;
     vec4 mark = texture2D(terrainTrackMap, uv);
-    float born = dot(floor(mark.rgb * 255.0 + .5), vec3(65536.0, 256.0, 1.0)) * .1;
-    return max(step(.1,texture2D(terrainPermanentTrackMap, uv).r), step(.001, mark.a) * (1.0 - smoothstep(hold, life, max(0.0, terrainTrackTime - born))));
+    float permanent = texture2D(terrainPermanentTrackMap, uv).r;
+    return terrainTrackStrength(uv, mark, permanent, hold, life);
   }
 `;
 function addGroundTracksToMaterial(material,uniforms,grass){
@@ -258,7 +263,8 @@ function addGroundTracksToMaterial(material,uniforms,grass){
         float dirt = step(.60,deposit.a)*(1.0-step(.75,deposit.a))*(1.0-smoothstep(${DEPOSIT_HOLD.toFixed(1)},${DEPOSIT_LIFE.toFixed(1)},terrainTrackTime-depositBorn));
         sand = max(sand,step(.25,permanentDeposit)*(1.0-step(.55,permanentDeposit))*(.2+1.5*(permanentDeposit-.3)));
         dirt = max(dirt,step(.55,permanentDeposit));
-        float imprint = terrainTrackStrength(vTrackWorld, ${hold.toFixed(1)}, ${life.toFixed(1)});
+        vec2 trackUv = vTrackWorld / terrainTrackWorldSize;
+        float imprint = terrainTrackStrength(trackUv, deposit, permanentDeposit, ${hold.toFixed(1)}, ${life.toFixed(1)});
         vec2 texel = terrainTrackTexel;
         float lip = terrainTrackStrength(vTrackWorld + texel * vec2(.8, .8), ${hold.toFixed(1)}, ${life.toFixed(1)}) - imprint;
         ${grass===null ? '' : grass ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.065, .046, .025), imprint * .72);' : 'diffuseColor.rgb *= 1.0 - imprint * .32 + lip * .12;'}
@@ -268,7 +274,7 @@ function addGroundTracksToMaterial(material,uniforms,grass){
         diffuseColor.rgb = mix(diffuseColor.rgb, paintMark.rgb, paintMark.a * .85);
       `);
   };
-  material.customProgramCacheKey=()=>`${programKey}|ground-contact-tracks-v9-${grass}`;
+  material.customProgramCacheKey=()=>`${programKey}|ground-contact-tracks-v10-${grass}`;
 }
 
 export function addSandDepositsToMaterial(material,uniforms){addGroundTracksToMaterial(material,uniforms,null);}

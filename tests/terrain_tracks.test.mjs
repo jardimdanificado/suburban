@@ -129,7 +129,9 @@ test('longer residue and grass lifetimes leave sand footprint deadlines unchange
   const material={onBeforeCompile(){},customProgramCacheKey:()=>''};addSandTracksToMaterial(material,{});
   const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};material.onBeforeCompile(shader);
   assert(shader.fragmentShader.includes('smoothstep(24.0,84.0,terrainTrackTime-depositBorn)'));
-  assert(shader.fragmentShader.includes('terrainTrackStrength(vTrackWorld, 30.0, 55.0)'));
+  assert(shader.fragmentShader.includes('terrainTrackStrength(trackUv, deposit, permanentDeposit, 30.0, 55.0)'));
+  assert(shader.fragmentShader.includes('terrainTrackStrength(vTrackWorld + texel * vec2(.8, .8), 30.0, 55.0)'));
+  assert.equal((shader.fragmentShader.match(/texture2D\s*\(/gu)||[]).length,5,'reuse the center track samples and keep the offset sample');
 });
 
 test('render pickup consults local wear for natural grass and imaginary dirt roads',async()=>{
