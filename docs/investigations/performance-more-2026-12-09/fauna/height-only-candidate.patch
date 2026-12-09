@@ -1,0 +1,35 @@
+diff --git a/js/city_fauna.js b/js/city_fauna.js
+index 10fa9df..1800093 100644
+--- a/js/city_fauna.js
++++ b/js/city_fauna.js
+@@ -39,6 +39,14 @@ function hasAdjacentTile(world, x, y, targetTile) {
+ /** Bounded wild & domesticated animal simulation sharing habitats with NATURAL_PLANTS. */
+ const faunaTreeCache=new WeakMap();
+ const faunaCitizenCache=new WeakMap();
++function treePerchHeight(plant){
++  const species=plant.species||plant.entity?.properties?.species||'',model=BOTANICAL_TREE_MODELS[species];
++  const size=plant.entity?.properties?.render?.size||1,saved=plant.visualScale??plant.entity?.properties?.cityPlant?.visualScale;
++  const visual=Number.isFinite(saved)?saved:(.76+(Math.abs(Math.sin(plant.x*12.9898+plant.y*78.233+species.length*.31)*43758.5453)%1)*.52);
++  const palm=model?.kind==='pinnate'||model?.kind==='fan'||model?.kind==='papaya'||species.includes('palm');
++  const height=(model?.height||(species==='coconut_palm'?3.2:species==='traveller_palm'?2.8:3.15))*(size*visual);
++  return palm?Math.max(1.4,height*.90):Math.max(1.2,height*.72);
++}
+ function getFaunaCitizenGrid(city){
+   const citizens=city.citizens||[];
+   let cached=faunaCitizenCache.get(city);
+@@ -139,9 +147,13 @@ export class CityFauna {
+           this.removeNest(nest);
+           continue;
+         }
+-        const spot = this.treePerchSpot(plant, nest.entityId || nest.ownerId || plant.id || 1);
++        // A supported nest only needs the canopy height. Resolve its exact
++        // branch position (trigonometry and object) only when it must move.
++        const seed=nest.entityId||nest.ownerId||plant.id||1;
++        let spot=this.treePerchSpot===CityFauna.prototype.treePerchSpot?null:this.treePerchSpot(plant,seed);
+         const trunkDist = Math.hypot(nest.x - (plant.x + 0.5), nest.y - (plant.y + 0.5));
+-        if (trunkDist < 0.22 || (nest.z || 0) < spot.z * 0.75) {
++        if (trunkDist < 0.22 || (nest.z || 0) < (spot?spot.z:treePerchHeight(plant)) * 0.75) {
++          spot??=this.treePerchSpot(plant,seed);
+           nest.x = spot.x;
+           nest.y = spot.y;
+           nest.z = spot.z;

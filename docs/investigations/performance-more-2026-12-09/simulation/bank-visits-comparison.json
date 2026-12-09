@@ -1,0 +1,60 @@
+{
+  "node": "v24.21.0",
+  "baseline": "a69732451e8e16c2ac238f2469d4257d3becc678",
+  "candidateSourceSha256": "45359111968f35f030e618c173922be04108bccfee7a3f854fb91240c89fe18c",
+  "input": {
+    "path": "/tmp/suburban-developed-512/developed-state.json",
+    "bytes": 49447102,
+    "sha256": "1184f8104b54d1613374ecdafde44c31faf123c48e464987422f61eaf4729a47"
+  },
+  "mode": "visits",
+  "controlled": false,
+  "rows": [
+    {
+      "label": "before",
+      "calls": 1,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 24.007,
+      "wallMs": 24.761923000000024,
+      "hash": "ffb718373119bafc537d6a93252363c41bc857a1a345be592ca448d5000c82e0",
+      "endMinute": 5580,
+      "people": 512,
+      "deposits": 472,
+      "loans": 740,
+      "depositRecordVisits": 219008
+    },
+    {
+      "label": "after",
+      "calls": 1,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 10.999,
+      "wallMs": 11.848074000000452,
+      "hash": "ffb718373119bafc537d6a93252363c41bc857a1a345be592ca448d5000c82e0",
+      "endMinute": 5580,
+      "people": 512,
+      "deposits": 472,
+      "loans": 740,
+      "depositRecordVisits": 472
+    }
+  ],
+  "meanCpuMs": {
+    "before": 24.007,
+    "after": 10.999
+  },
+  "savedCpuMsPerPass": null,
+  "stateEquivalent": true,
+  "hashScope": "Full encoded graph after diagnostic fields ending in Profile are set to null; aliases and object identity references are included by CityStateGraph.",
+  "scope": "One household pass with the deposit Map values iterator wrapped to count global deposit record visits. This includes instrumentation and is not a timing benchmark."
+}

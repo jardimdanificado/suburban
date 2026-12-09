@@ -1,0 +1,67 @@
+{
+  "node": "v24.21.0",
+  "baselineRoot": "/tmp/suburban-more-bank-baseline",
+  "baselineFilesMatchHead": {
+    "js/city_bank.js": {
+      "baselineSha256": "94f72b0d132601b98e342a3d3a506bbe43445a4fa0e534ea2f1f63927942d9fd",
+      "headSha256": "94f72b0d132601b98e342a3d3a506bbe43445a4fa0e534ea2f1f63927942d9fd"
+    },
+    "tests/currency.test.mjs": {
+      "baselineSha256": "cee0980cb68cdac4ec1d94343fb5afc796ddef321cb91bc4274fb8be09798671",
+      "headSha256": "cee0980cb68cdac4ec1d94343fb5afc796ddef321cb91bc4274fb8be09798671"
+    },
+    "tests/economy.test.mjs": {
+      "baselineSha256": "a5f25f104f518ea7122977c22d836dd96a1dfb8fb9d8c8f0d35f4f99205f31d7",
+      "headSha256": "a5f25f104f518ea7122977c22d836dd96a1dfb8fb9d8c8f0d35f4f99205f31d7"
+    }
+  },
+  "focused": {
+    "command": "node --test --test-isolation=none --test-reporter=tap tests/bank_household_finance.test.mjs tests/bank_business_queries.test.mjs tests/service_investment_banks.test.mjs",
+    "tests": 15,
+    "pass": 15,
+    "fail": 0
+  },
+  "neighborChecks": [
+    {
+      "gate": "currency",
+      "status": "pre-existing failures",
+      "baselineFailedTests": [
+        "founding bankers have explicit private institutions while households cannot buy initial firms or a complete home",
+        "printing requires an employee at the mint during working hours and credits only the treasury",
+        "the mint respects its daily limit and transfers never create money or inflation",
+        "issuance raises actual goods, services, property and wage quotes without indexing cash or reserved contracts",
+        "fixed daily issuance does not depend on staffing the mint",
+        "buying a municipal firm includes its cash and stock, preventing a subsidized takeover"
+      ],
+      "candidateFailedTests": [
+        "founding bankers have explicit private institutions while households cannot buy initial firms or a complete home",
+        "printing requires an employee at the mint during working hours and credits only the treasury",
+        "the mint respects its daily limit and transfers never create money or inflation",
+        "issuance raises actual goods, services, property and wage quotes without indexing cash or reserved contracts",
+        "fixed daily issuance does not depend on staffing the mint",
+        "buying a municipal firm includes its cash and stock, preventing a subsidized takeover"
+      ],
+      "sameFailureNames": true,
+      "details": "One initial private bank vs two expected; four missing-mint access failures; municipal acquisition price1416891 vs1400000. Exact assertions/errors match."
+    },
+    {
+      "gate": "economy",
+      "status": "pre-existing failures",
+      "baselineFailedTests": [
+        "farms preserve all twelve food and oil crops including sunflowers and cannot harvest without seeds, work and elapsed growth",
+        "a multi-day autonomous city conserves money and every harvested or baked good"
+      ],
+      "candidateFailedTests": [
+        "farms preserve all twelve food and oil crops including sunflowers and cannot harvest without seeds, work and elapsed growth",
+        "a multi-day autonomous city conserves money and every harvested or baked good"
+      ],
+      "sameFailureNames": true,
+      "details": "Expanded32-crop list vs expected12; panfletos15 vs30. Exact assertions/errors match."
+    }
+  ],
+  "checks": [
+    "git diff --check passed",
+    "node --check probe-bank.mjs passed"
+  ],
+  "scope": "Focused tests and nearest bank neighbors pass. Broad economy/currency checks retain the same explicitly reproduced baseline failures. No full-suite pass claimed."
+}

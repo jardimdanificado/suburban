@@ -221,14 +221,18 @@ export function interiorRoute(building,from,to){
   const inside=p=>p.x>=building.entity.x&&p.x<building.entity.x+building.width&&p.y>=building.entity.y&&p.y<building.entity.y+building.depth;
   const routeKey=`${start}>${goal}`;let stairPath=layout.walkRoutes.get(routeKey);
   if(!stairPath){
-    const route=indexes.map(index=>{const p=layout.walkGrid[index];return {x:p.x,y:p.y,z:p.z};});
+    const route=indexes.map(index=>layout.walkGrid[index]);
     // Cache the compressed, stair-expanded path. Callers receive their own
     // array below, so shifting waypoints never mutates this shared geometry.
-    const compressed=[];for(let i=0;i<route.length;i++){const prev=route[i-1],cur=route[i],next=route[i+1];if(!prev||!next||prev.z!==cur.z||next.z!==cur.z||((cur.x-prev.x)*(next.y-cur.y)!==(cur.y-prev.y)*(next.x-cur.x)))compressed.push(cur);}
+    // A layout owns its immutable coordinates even after a route is evicted.
+    // Allocate only the turns/landings retained by compression.
+    const compressed=[];for(let i=0;i<route.length;i++){const prev=route[i-1],cur=route[i],next=route[i+1];if(!prev||!next||prev.z!==cur.z||next.z!==cur.z||((cur.x-prev.x)*(next.y-cur.y)!==(cur.y-prev.y)*(next.x-cur.x)))compressed.push(cur.routePoint??=Object.freeze({x:cur.x,y:cur.y,z:cur.z}));}
     stairPath=[];for(let i=0;i<compressed.length;i++){
       const a=compressed[i],b=compressed[i+1];stairPath.push(a);
       if(b&&a.z!==b.z){const low=Math.min(a.z,b.z),direction=b.z>a.z?1:-1,baseFloor=Math.round(low/CITY_FLOOR_HEIGHT),axis=interiorStairAxis(building),centerX=building.entity.x+Math.floor(building.width/2)+.5,centerY=building.entity.y+Math.floor(building.depth/2)+.5;
-        const steps=Array.from({length:10},(_,step)=>({x:axis==='x'?centerX-.32+step*.075:centerX,y:axis==='y'?centerY-.32+step*.075:centerY,z:baseFloor*CITY_FLOOR_HEIGHT+step*.18+.09}));if(direction<0)steps.reverse();stairPath.push(...steps);
+        const stairs=layout.stairPoints??=new Map();let steps=stairs.get(baseFloor);
+        if(!steps){steps=Array.from({length:10},(_,step)=>Object.freeze({x:axis==='x'?centerX-.32+step*.075:centerX,y:axis==='y'?centerY-.32+step*.075:centerY,z:baseFloor*CITY_FLOOR_HEIGHT+step*.18+.09}));stairs.set(baseFloor,steps);}
+        stairPath.push(...(direction<0?steps.slice().reverse():steps));
       }
     }
     if(compressed.length)stairPath.push(compressed.at(-1));

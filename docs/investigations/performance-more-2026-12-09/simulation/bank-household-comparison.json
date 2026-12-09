@@ -1,0 +1,94 @@
+{
+  "node": "v24.21.0",
+  "baseline": "a69732451e8e16c2ac238f2469d4257d3becc678",
+  "candidateSourceSha256": "45359111968f35f030e618c173922be04108bccfee7a3f854fb91240c89fe18c",
+  "input": {
+    "path": "/tmp/suburban-developed-512/developed-state.json",
+    "bytes": 49447102,
+    "sha256": "1184f8104b54d1613374ecdafde44c31faf123c48e464987422f61eaf4729a47"
+  },
+  "mode": "household",
+  "controlled": false,
+  "rows": [
+    {
+      "label": "before",
+      "calls": 48,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 358.992,
+      "wallMs": 360.2764629999997,
+      "hash": "c2c6e5ec63170bf9958fedfc58ab84dee168eb514988bf0ed0ca924da8c5519f",
+      "endMinute": 8400,
+      "people": 512,
+      "deposits": 476,
+      "loans": 740
+    },
+    {
+      "label": "after",
+      "calls": 48,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 180.827,
+      "wallMs": 181.65238899999986,
+      "hash": "c2c6e5ec63170bf9958fedfc58ab84dee168eb514988bf0ed0ca924da8c5519f",
+      "endMinute": 8400,
+      "people": 512,
+      "deposits": 476,
+      "loans": 740
+    },
+    {
+      "label": "after",
+      "calls": 48,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 173.771,
+      "wallMs": 173.7883380000003,
+      "hash": "c2c6e5ec63170bf9958fedfc58ab84dee168eb514988bf0ed0ca924da8c5519f",
+      "endMinute": 8400,
+      "people": 512,
+      "deposits": 476,
+      "loans": 740
+    },
+    {
+      "label": "before",
+      "calls": 48,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 328.734,
+      "wallMs": 328.61066700000083,
+      "hash": "c2c6e5ec63170bf9958fedfc58ab84dee168eb514988bf0ed0ca924da8c5519f",
+      "endMinute": 8400,
+      "people": 512,
+      "deposits": 476,
+      "loans": 740
+    }
+  ],
+  "meanCpuMs": {
+    "before": 343.863,
+    "after": 177.29899999999998
+  },
+  "savedCpuMsPerPass": 3.4700833333333336,
+  "stateEquivalent": true,
+  "hashScope": "Full encoded graph after diagnostic fields ending in Profile are set to null; aliases and object identity references are included by CityStateGraph.",
+  "scope": "48 sequential hourly householdFinance passes after 0 warmups with actual banks, accounts, loans, deposits and transfers; no simulation or rendering. ABBA order. Thread CPU includes banking and syncClock only; setup, state export and hashing excluded."
+}

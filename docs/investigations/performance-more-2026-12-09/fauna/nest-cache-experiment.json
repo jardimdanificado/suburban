@@ -1,0 +1,67 @@
+{
+  "node": "v24.21.0",
+  "baseline": "a697324",
+  "rows": [
+    {
+      "name": "before",
+      "steps": 1800,
+      "startMinute": 5520,
+      "endMinute": 5639,
+      "startNests": 523,
+      "endNests": 535,
+      "cpuMs": 9165.491,
+      "wallMs": 9174.523331999999,
+      "pruneCpuMs": 408.812,
+      "pruneWallMs": 408.63223200003176,
+      "calls": 1800,
+      "faunaHash": "e5b5ed879168d4c1b66272d2fe53732571c74ce3599ccc300c8c0300a796d63b",
+      "stateHash": "494b286b63e74bd3547e2bde4cd4eea4ce7d55dc2152b6da13c353e106172eef"
+    },
+    {
+      "name": "after",
+      "steps": 1800,
+      "startMinute": 5520,
+      "endMinute": 5639,
+      "startNests": 523,
+      "endNests": 535,
+      "cpuMs": 8211.114,
+      "wallMs": 8217.878285,
+      "pruneCpuMs": 384.548,
+      "pruneWallMs": 398.4754319999356,
+      "calls": 1800,
+      "faunaHash": "e5b5ed879168d4c1b66272d2fe53732571c74ce3599ccc300c8c0300a796d63b",
+      "stateHash": "494b286b63e74bd3547e2bde4cd4eea4ce7d55dc2152b6da13c353e106172eef"
+    },
+    {
+      "name": "after",
+      "steps": 1800,
+      "startMinute": 5520,
+      "endMinute": 5639,
+      "startNests": 523,
+      "endNests": 535,
+      "cpuMs": 9022.23,
+      "wallMs": 9026.136686999998,
+      "pruneCpuMs": 427.99200000000036,
+      "pruneWallMs": 452.88965600001393,
+      "calls": 1800,
+      "faunaHash": "e5b5ed879168d4c1b66272d2fe53732571c74ce3599ccc300c8c0300a796d63b",
+      "stateHash": "494b286b63e74bd3547e2bde4cd4eea4ce7d55dc2152b6da13c353e106172eef"
+    },
+    {
+      "name": "before",
+      "steps": 1800,
+      "startMinute": 5520,
+      "endMinute": 5639,
+      "startNests": 523,
+      "endNests": 535,
+      "cpuMs": 8908.332,
+      "wallMs": 8911.163924,
+      "pruneCpuMs": 577.0339999999999,
+      "pruneWallMs": 575.9505809999318,
+      "calls": 1800,
+      "faunaHash": "e5b5ed879168d4c1b66272d2fe53732571c74ce3599ccc300c8c0300a796d63b",
+      "stateHash": "494b286b63e74bd3547e2bde4cd4eea4ce7d55dc2152b6da13c353e106172eef"
+    }
+  ],
+  "scope": "Real restored developed city, same current simulation and only tree nest check implementation differs. ABBA, deterministic random. Hashes exclude diagnostic Profile fields. CPU includes timing wrappers; no browser, GPU or transport."
+}

@@ -1,0 +1,102 @@
+{
+  "node": "v24.21.0",
+  "baseline": "a69732451e8e16c2ac238f2469d4257d3becc678",
+  "candidateSourceSha256": "45359111968f35f030e618c173922be04108bccfee7a3f854fb91240c89fe18c",
+  "input": {
+    "path": "/tmp/suburban-developed-512/developed-state.json",
+    "bytes": 49447102,
+    "sha256": "1184f8104b54d1613374ecdafde44c31faf123c48e464987422f61eaf4729a47"
+  },
+  "mode": "simulation",
+  "controlled": true,
+  "rows": [
+    {
+      "label": "before",
+      "calls": 360,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 12150.031,
+      "wallMs": 12160.543923,
+      "hash": "c7a203d6ba29babc6f3c4a0dbea129e8cdc81c0af3a85e0ef78d845baa840c3e",
+      "endMinute": 5880,
+      "people": 512,
+      "deposits": 472,
+      "loans": 2042,
+      "householdCalls": 6,
+      "householdCpuMs": 102.906
+    },
+    {
+      "label": "after",
+      "calls": 360,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 11023.351,
+      "wallMs": 11034.791407,
+      "hash": "c7a203d6ba29babc6f3c4a0dbea129e8cdc81c0af3a85e0ef78d845baa840c3e",
+      "endMinute": 5880,
+      "people": 512,
+      "deposits": 472,
+      "loans": 2042,
+      "householdCalls": 6,
+      "householdCpuMs": 46.972
+    },
+    {
+      "label": "after",
+      "calls": 360,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 10918.105,
+      "wallMs": 10924.866504000001,
+      "hash": "c7a203d6ba29babc6f3c4a0dbea129e8cdc81c0af3a85e0ef78d845baa840c3e",
+      "endMinute": 5880,
+      "people": 512,
+      "deposits": 472,
+      "loans": 2042,
+      "householdCalls": 6,
+      "householdCpuMs": 41.995
+    },
+    {
+      "label": "before",
+      "calls": 360,
+      "warmup": 0,
+      "initial": {
+        "minute": 5520,
+        "people": 512,
+        "adults": 464,
+        "deposits": 472
+      },
+      "cpuMs": 11352.295,
+      "wallMs": 11360.811871999998,
+      "hash": "c7a203d6ba29babc6f3c4a0dbea129e8cdc81c0af3a85e0ef78d845baa840c3e",
+      "endMinute": 5880,
+      "people": 512,
+      "deposits": 472,
+      "loans": 2042,
+      "householdCalls": 6,
+      "householdCpuMs": 79.92300000000002
+    }
+  ],
+  "meanCpuMs": {
+    "before": 11751.163,
+    "after": 10970.728
+  },
+  "savedCpuMsPerPass": null,
+  "stateEquivalent": true,
+  "hashScope": "Full encoded graph after diagnostic fields ending in Profile are set to null; aliases and object identity references are included by CityStateGraph.",
+  "scope": "360 real .25s updates, fastForward32, same restored city and seeded ambient RNG. performance.now=0 disables planner wall deadlines in both branches; actual wall timing uses perf_hooks. Only householdFinance differs. Whole-simulation times are diagnostic and must not be attributed entirely to this small hourly change."
+}

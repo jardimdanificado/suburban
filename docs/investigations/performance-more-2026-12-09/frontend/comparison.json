@@ -1,0 +1,61 @@
+{
+  "baselineCommit": "a69732451e8e16c2ac238f2469d4257d3becc678",
+  "visualAndMooringHashesMatch": true,
+  "focusedGate": {
+    "tests": 44,
+    "pass": 44,
+    "fail": 0
+  },
+  "expandedGateExistingFailures": {
+    "pass": 42,
+    "fail": 3,
+    "baselineReproducesSameFailures": true,
+    "locations": [
+      "tests/boat_crossings.test.mjs:79",
+      "tests/boat_towing.test.mjs:271",
+      "tests/boat_towing.test.mjs:300"
+    ]
+  },
+  "scenarios": [
+    {
+      "cities": 4,
+      "cpuBeforeMsPerFrame": 0.15007500000000001,
+      "cpuAfterMsPerFrame": 0.125,
+      "cpuReductionPercent": 16.70831251041147,
+      "tileReadsBeforePerFrame": 33,
+      "tileReadsAfterPerFrame": 33,
+      "extrudesBeforePerFrame": 0,
+      "extrudesAfterPerFrame": 0
+    },
+    {
+      "cities": 8,
+      "cpuBeforeMsPerFrame": 0.15007500000000001,
+      "cpuAfterMsPerFrame": 0.15009999999999998,
+      "cpuReductionPercent": -0.01665833749788792,
+      "tileReadsBeforePerFrame": 41,
+      "tileReadsAfterPerFrame": 41,
+      "extrudesBeforePerFrame": 0,
+      "extrudesAfterPerFrame": 0
+    },
+    {
+      "cities": 16,
+      "cpuBeforeMsPerFrame": 0.225,
+      "cpuAfterMsPerFrame": 0.2,
+      "cpuReductionPercent": 11.111111111111105,
+      "tileReadsBeforePerFrame": 57,
+      "tileReadsAfterPerFrame": 57,
+      "extrudesBeforePerFrame": 0,
+      "extrudesAfterPerFrame": 0
+    },
+    {
+      "cities": 32,
+      "cpuBeforeMsPerFrame": 27.71645,
+      "cpuAfterMsPerFrame": 0.37365,
+      "cpuReductionPercent": 98.65188362867539,
+      "tileReadsBeforePerFrame": 91915,
+      "tileReadsAfterPerFrame": 61,
+      "extrudesBeforePerFrame": 28,
+      "extrudesAfterPerFrame": 0
+    }
+  ]
+}

@@ -218,9 +218,19 @@ export class CityBank {
   }
   householdFinance() {
     const city = this.city, banks = this.available();
+    // Keep live records in Map order: withdrawals change their balances, and
+    // standard deposits only add accounts for the current citizen. Rebuild on
+    // every pass; custom banking methods retain the original live Map walk.
+    const standardMethods=['withdraw','deposit','lend','lendMicrocredit'].every(name=>this[name]===CityBank.prototype[name]);
+    const depositsByClient=standardMethods?new Map():null;
+    if(depositsByClient)for(const deposit of this.deposits.values()){
+      let rows=depositsByClient.get(deposit.clientId);
+      if(!rows)depositsByClient.set(deposit.clientId,rows=[]);
+      rows.push(deposit);
+    }
     for (const c of city.citizens.filter(c => !c.playerManaged && !c.entity.destroyed && city.society.isAdult(c))) {
       const preferredBanks=banks.length>1?banks.slice().sort((a,b)=>city.relationships.businessPenalty(c,a)-city.relationships.businessPenalty(c,b)):banks;
-      for (const deposit of this.deposits.values()) if (deposit.clientId === c.accountId && deposit.balance > 0 && c.balance < this.policy.cashReserve) this.withdraw({id:deposit.bankId},c.accountId,Math.min(deposit.balance,this.policy.cashReserve-c.balance));
+      for (const deposit of depositsByClient?(depositsByClient.get(c.accountId)||[]):this.deposits.values()) if (deposit.clientId === c.accountId && deposit.balance > 0 && c.balance < this.policy.cashReserve) this.withdraw({id:deposit.bankId},c.accountId,Math.min(deposit.balance,this.policy.cashReserve-c.balance));
       if (!banks.length) continue;
       if (c.balance < city.welfare.policy.cashTarget && c.creditAllowed !== false) {
         const needed = city.welfare.policy.cashTarget - c.balance;

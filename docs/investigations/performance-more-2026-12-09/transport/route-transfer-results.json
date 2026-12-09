@@ -1,0 +1,123 @@
+{
+  "node": "v24.21.0",
+  "fixture": {
+    "path": "/tmp/suburban-developed-512/developed-state.json",
+    "sha256": "1184f8104b54d1613374ecdafde44c31faf123c48e464987422f61eaf4729a47"
+  },
+  "sources": {
+    "before": "6cb7f1a8b273631469d3ae56d7cfc6f1ba6a9b317bfe1d96bc10452439139b03",
+    "after": "95d5a216b3529f0235f8db39255222488ef3c40e61b3e4c0513d5bf70b6e2ee7"
+  },
+  "stateParity": "Every decoded final state field compared with assert.deepStrictEqual; shared immutable coordinate identity may differ.",
+  "scope": "Restored developed city, seeded RNG and fixed per-update clock, 720 .25-second updates at fastForward. Real encode/structuredClone/apply every50updates with worker graph options. Excludes browser, motion and worker scheduling. Sum of measured phases excludes untimed packet counting and final export. Separate processes in ABBA order.",
+  "rows": [
+    {
+      "label": "before",
+      "steps": 720,
+      "startMinute": 5520,
+      "endMinute": 6240,
+      "updateCpuMs": 28698.78100000003,
+      "encodeCpuMs": 4229.960999999999,
+      "cloneCpuMs": 594.4399999999999,
+      "applyCpuMs": 1108.012,
+      "updateWallMs": 28753.552986999945,
+      "encodeWallMs": 4232.887223999989,
+      "cloneWallMs": 596.586932999996,
+      "applyWallMs": 1112.276725000008,
+      "packets": 15,
+      "nodes": 224319,
+      "coordinates": 55870,
+      "packetJsonBytes": 50257861,
+      "phaseCpuMs": 34631.19400000003
+    },
+    {
+      "label": "after",
+      "steps": 720,
+      "startMinute": 5520,
+      "endMinute": 6240,
+      "updateCpuMs": 24704.089000000014,
+      "encodeCpuMs": 3651.56,
+      "cloneCpuMs": 497.88200000000006,
+      "applyCpuMs": 730.018,
+      "updateWallMs": 24730.510647000076,
+      "encodeWallMs": 3655.6986180000013,
+      "cloneWallMs": 495.71268499999314,
+      "applyWallMs": 733.4630740000002,
+      "packets": 15,
+      "nodes": 180669,
+      "coordinates": 12237,
+      "packetJsonBytes": 46529548,
+      "phaseCpuMs": 29583.549000000017
+    },
+    {
+      "label": "after",
+      "steps": 720,
+      "startMinute": 5520,
+      "endMinute": 6240,
+      "updateCpuMs": 27096.94,
+      "encodeCpuMs": 3791.181,
+      "cloneCpuMs": 489.3980000000001,
+      "applyCpuMs": 764.7090000000001,
+      "updateWallMs": 27151.427360000052,
+      "encodeWallMs": 3793.556654999993,
+      "cloneWallMs": 490.3393159999978,
+      "applyWallMs": 778.0844890000008,
+      "packets": 15,
+      "nodes": 180669,
+      "coordinates": 12237,
+      "packetJsonBytes": 46529548,
+      "phaseCpuMs": 32142.228
+    },
+    {
+      "label": "before",
+      "steps": 720,
+      "startMinute": 5520,
+      "endMinute": 6240,
+      "updateCpuMs": 24781.60200000001,
+      "encodeCpuMs": 3879.1890000000003,
+      "cloneCpuMs": 565.738,
+      "applyCpuMs": 982.8199999999999,
+      "updateWallMs": 24812.76070100001,
+      "encodeWallMs": 3879.9854369999994,
+      "cloneWallMs": 566.444794999994,
+      "applyWallMs": 982.3268779999853,
+      "packets": 15,
+      "nodes": 224319,
+      "coordinates": 55870,
+      "packetJsonBytes": 50257861,
+      "phaseCpuMs": 30209.349000000013
+    }
+  ],
+  "averages": {
+    "updateCpuMs": {
+      "before": 26740.191500000023,
+      "after": 25900.514500000005,
+      "reductionPercent": 3.1401308401251247
+    },
+    "encodeCpuMs": {
+      "before": 4054.575,
+      "after": 3721.3705,
+      "reductionPercent": 8.217988321833973
+    },
+    "cloneCpuMs": {
+      "before": 580.0889999999999,
+      "after": 493.6400000000001,
+      "reductionPercent": 14.902713204353098
+    },
+    "applyCpuMs": {
+      "before": 1045.416,
+      "after": 747.3635,
+      "reductionPercent": 28.51042073203394
+    },
+    "phaseCpuMs": {
+      "before": 32420.271500000024,
+      "after": 30862.88850000001,
+      "reductionPercent": 4.8037321340754815
+    },
+    "transportCpuMs": {
+      "before": 5680.08,
+      "after": 4962.374,
+      "reductionPercent": 12.63549104942184
+    }
+  }
+}

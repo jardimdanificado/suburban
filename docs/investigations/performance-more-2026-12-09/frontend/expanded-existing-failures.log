@@ -1,0 +1,110 @@
+✔ crossing ground legs survive clock ticks and invalidate on edits (4.460898ms)
+✔ a company recruits workers, shares one physical hull and divides fare by actual occupancy (12.052987ms)
+✔ fare decreases monotonically with occupancy and a solo traveller is not stranded waiting for a full boat (2.988226ms)
+✔ a late request joins a boarding boat rather than treating its entire capacity as reserved (4.196829ms)
+✔ urgent needs and a faster land journey exclude a passenger from recruitment (1.340323ms)
+✖ retained workers return home together and repeat the route the next morning (12.911964ms)
+✔ shared household funds are checked before any passenger is charged (7.457784ms)
+✔ a surviving passenger lands the group physically after the pilot dies at sea (3.269756ms)
+✔ saving a sailing group preserves occupancy and avoids charging twice (5.875322ms)
+✔ recruitment respects hull capacity and a missing passenger cannot delay departure indefinitely (6.464363ms)
+✔ daily invitations stop when members change jobs (1.817199ms)
+✔ daily invitations retain useful shortcuts even when land connects the banks (6.715651ms)
+✔ one recruitment reuses landing routes without sharing passenger movement arrays (1.85191ms)
+✔ a walk shorter than boarding and sailing skips both crossing access searches (0.925187ms)
+✔ late crossing quotes reuse geometry while rechecking capacity and keeping independent paths (1.391656ms)
+✔ crossing geometry retries failures after edits and reuses them across clock ticks (1.396335ms)
+✔ a walk within the pickup time skips fleet and cargo searches (5.070542ms)
+✔ different passenger quotes reuse terrain searches and invalidate them after an obstacle edit (8.721212ms)
+✔ a hull search samples obstacle walkability at most once per visited terrain cell (5.514174ms)
+✔ budgeted relocation resumes across minutes and eventually reserves a real rig (12.736872ms)
+✔ pending relocations recheck operators, demand and hull ownership before dispatch (26.636811ms)
+✔ terrain changes discard a pending relocation before another search runs (1.393332ms)
+✔ an owned canoe is retrieved, towed, launched across an inland lake and brought to the destination (6.973296ms)
+✔ a water shortcut competes with an existing route around the lake (1.495719ms)
+✔ unavailable, foreign or oversized rigs cannot be towed; a short land trip avoids boat detours (0.524019ms)
+✔ reservations prevent double use and interruption releases both real vehicles in place (5.573399ms)
+✔ a stale plan cannot summon a boat that moved after planning (2.32683ms)
+✔ hull clearance rejects a narrow corridor and new obstacles stop an active tow (4.392454ms)
+✔ company employees use company rigs; cargo must fit the actual vessel (2.425655ms)
+✔ cancelling mid-lake first reaches a physical shore and then releases the rig (3.482073ms)
+✔ an inland workshop physically collects a damaged boat before consuming parts or charging for repair (11.202392ms)
+✔ a saved trip resumes with the same reserved hull and bike, without copying either asset (9.124964ms)
+✔ the normal simulation update drives the tow once and does not invoke ground recovery on water (29.538434ms)
+✔ a faster bicycle detour keeps priority over an available water shortcut (8.868647ms)
+✔ a queued trip rejects cargo that exceeds the reserved hull capacity (3.459166ms)
+✔ nearby unusable inland boats do not hide an owned towing rig (5.04491ms)
+✔ a boat route must navigate rather than pick up a hull and walk along the same bank (0.380914ms)
+✔ a marginal water shortcut keeps the direct land journey (0.763854ms)
+✖ commute demand dispatches a healthy boat from another lake and launches it physically (8.821294ms)
+✖ indoor commute demand buys an accessible sale boat and tows it into service (10.336499ms)
+✔ a bicycle winches an offshore hull to the bank before towing it (6.499005ms)
+✔ boat approaches use packed obstacles and refresh same-size obstacle edits (1.438938ms)
+✔ a ferry search checks shore walkability once per cell without requiring a tow bike (1.034628ms)
+✔ crossing quotes reuse complete routes across time budgets without treating bounded failure as final (2.337795ms)
+✔ crossing scratch storage resets after a failed search and a map resize (3.421102ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 42
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 893.12526
+
+✖ failing tests:
+
+test at ../../../../tmp/suburban-harbor-paired/before/tests/boat_crossings.test.mjs:77:1
+✖ retained workers return home together and repeat the route the next morning (12.911964ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(f.citizens.some(c=>c.path[0]?.boatPlan))
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-harbor-paired/before/tests/boat_crossings.test.mjs:79:61)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at ../../../../tmp/suburban-harbor-paired/before/tests/boat_towing.test.mjs:244:1
+✖ commute demand dispatches a healthy boat from another lake and launches it physically (8.821294ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 2
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-harbor-paired/before/tests/boat_towing.test.mjs:271:58)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../../../../tmp/suburban-harbor-paired/before/tests/boat_towing.test.mjs:274:1
+✖ indoor commute demand buys an accessible sale boat and tows it into service (10.336499ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  undefined !== 2
+  
+      at TestContext.<anonymous> (file:///tmp/suburban-harbor-paired/before/tests/boat_towing.test.mjs:300:9)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
