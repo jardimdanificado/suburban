@@ -89,6 +89,10 @@ test('identical garment cuts share pose geometry without sharing materials or in
  model.THREE={...THREE,BufferAttribute:Float32BufferAttribute,InstancedBufferAttribute:Float32BufferAttribute};
  const first=model.instancedGeometry(source,2),second=model.instancedGeometry(printed.body,2);
  assert.equal(clones,0);assert.notEqual(first,second);
+ assert.equal(first.attributes.instanceFat.itemSize,2);
+ assert.equal(first.attributes.instanceDirtPacked.itemSize,2);
+ assert.equal(first.attributes.instanceDirtZones.itemSize,2);
+ assert.equal(first.attributes.instancePattern,undefined);
  first.attributes.instanceFat.array[0]=1;
  assert.equal(second.attributes.instanceFat.array[0],0);
  assert.equal(source.attributes.instanceFat,undefined);
