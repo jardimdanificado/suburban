@@ -1,5 +1,5 @@
 import {rainExposed,rainSurfaceHeight} from './city_weather_exposure.js';
-import {clearDirtLoads} from './city_dirt.js';
+import {clearDirtLoads,syncDirtTints} from './city_dirt.js';
 import {wornGarment,wornHeadwear,wornFootwear,wornHandwear,wornLowerGarment} from './city_clothing.js';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
@@ -92,7 +92,7 @@ function washExposedSubject(subject,rates,rain){
   if(total>0&&removed>0){
     const keep=clamp(1-removed/total);
     if(subject.dirtZones)for(const zone of Object.keys(subject.dirtZones))subject.dirtZones[zone]=Number(((subject.dirtZones[zone]||0)*keep).toFixed(2));
-    if((sources.tinta||0)<=1)delete subject.dirtTintColor;
+    syncDirtTints(subject,sources.tinta);
     if(Number.isFinite(subject.cleanliness))subject.cleanliness=Math.min(100,subject.cleanliness+removed);
   }
   return removed;

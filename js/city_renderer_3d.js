@@ -24,7 +24,7 @@ import {syncCampaignDecorations} from './city_campaign_renderer.js';
 import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {marketFixtures,positionMarketFixtures} from './city_market_model.js?v=greengrocer-fruit-stalls-1';
 import {syncStreetMarketStalls} from './city_street_market_renderer.js?v=carnival-retail-signs-1';
-import {buildingInteriorColumns,modelSize,buildingPoint,buildingEntranceDoor,buildingFacadeBannerSupport,CITY_FLOOR_HEIGHT} from './city_building_geometry.js?v=banner-placement-2';
+import {buildingInteriorColumns,modelSize,buildingPoint,buildingEntranceDoor,buildingFacadeBannerSupport,CITY_FLOOR_HEIGHT,isCityBuildingMeshVisible,isSkybridgeMeshVisible} from './city_building_geometry.js?v=banner-placement-2';
 import { partyFlagCanvas,drawPartyFlag } from './city_party_flags.js';
 import {citizenIsSleeping} from './city_citizen_models.js?v=head-flag-crown-1';
 import { HOUSE_STYLES, architectureFor } from './city_culture.js?v=colonial-colored-trim-1';
@@ -854,11 +854,52 @@ function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgres
   const paint=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide,transparent:true,alphaTest:.08,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));group.add(paint);
 }
 
+function urbanArtHostVisibilityHash(renderer){
+  if(!renderer.cityMeshes&&!renderer.skybridgeGroup)return 0;
+  let hash=(2166136261^(renderer.cityMeshes?.size||0))>>>0;
+  if(renderer.cityMeshes){
+    for(const [id,group]of renderer.cityMeshes){
+      let mask=group?.visible?1:0;
+      if(group?.userData?.roof&&group.userData.roof.visible===false)mask|=2;
+      if(group?.userData?.facade&&group.userData.facade.visible===false)mask|=4;
+      hash=(Math.imul(hash^(Number(id)||0),16777619)^mask)>>>0;
+      const floors=group?.userData?.floorGroups;
+      if(floors)for(let f=0;f<floors.length;f++)if(floors[f]?.visible===false)hash=Math.imul(hash^(f+1),16777619)>>>0;
+    }
+  }
+  if(renderer.skybridgeGroup){
+    for(const bridge of renderer.skybridgeGroup.children||[])hash=Math.imul(hash^(bridge.visible!==false?1:0),16777619)>>>0;
+  }
+  return hash;
+}
+
+function urbanArtHostVisible(renderer,city,piece,support,cleanedGhost=false){
+  if(piece.entity.destroyed&&!cleanedGhost||!support)return true;
+  if(support.kind==='skybridge')return isSkybridgeMeshVisible(renderer,support.linkId);
+  if(support.kind==='roof-terrace')return isCityBuildingMeshVisible(renderer,city,support.buildingId??piece.buildingId,{roof:true,exterior:true});
+  if(support.kind==='window'){
+    const unit=support.unitId!=null?city?.units?.get?.(support.unitId):null;
+    const floor=unit?.z??support.floor??0;
+    return isCityBuildingMeshVisible(renderer,city,support.buildingId??piece.buildingId,{floor,exterior:true});
+  }
+  if(support.kind==='facade-banner'){
+    const floor=Number.isInteger(support.floor)?support.floor:0;
+    return isCityBuildingMeshVisible(renderer,city,support.buildingId??piece.buildingId,{floor,exterior:true});
+  }
+  if(support.surface==='wall'&&(support.kind==='street-graffiti'||support.paper)){
+    const floor=Number.isInteger(support.floor)?support.floor:null;
+    const floorSpan=support.tileHeight||support.floorSpan||1;
+    return isCityBuildingMeshVisible(renderer,city,support.buildingId??piece.buildingId,{floor,floorSpan,exterior:true});
+  }
+  return true;
+}
+
 export function syncUrbanArt(renderer,THREE,city,world){
   const justice=city?.justice;if(!justice)return;const meshes=renderer.urbanArtMeshes??=new Map();
   const pending=renderer._urbanArtPending??=new Set();
   let artCleaningWork=0;for(const j of city.gigs?.jobs||[])if(j.kind==='art-cleaning'&&j.status==='working'&&j.progress>0)artCleaningWork+=j.id*31+Math.ceil(j.progress*8);
-  const artSyncKey=`${justice.artRevision||0}:${justice.art.length}:${city.structureRevision||0}:${world.topologyRevision??0}:${world.revision??0}:${Math.floor((city.minute||0)/60)}:${artCleaningWork}:${renderer.renderedMinTx}:${renderer.renderedMaxTx}:${renderer.renderedMinTy}:${renderer.renderedMaxTy}`;
+  const hostVisHash=urbanArtHostVisibilityHash(renderer);
+  const artSyncKey=`${justice.artRevision||0}:${justice.art.length}:${city.structureRevision||0}:${world.topologyRevision??0}:${world.revision??0}:${Math.floor((city.minute||0)/60)}:${artCleaningWork}:${renderer.renderedMinTx}:${renderer.renderedMaxTx}:${renderer.renderedMinTy}:${renderer.renderedMaxTy}:${hostVisHash}`;
   if(renderer._urbanArtSyncKey===artSyncKey&&!pending.size)return;
   renderer._urbanArtSyncKey=artSyncKey;
   pending.clear();
@@ -896,7 +937,7 @@ export function syncUrbanArt(renderer,THREE,city,world){
     const streetVisual=support?.kind==='street-graffiti'||support?.paper;
     const renderX=piece.entity.destroyed?(piece.debris?.x??x):x,renderY=piece.entity.destroyed?(piece.debris?.y??y):y;
     const inRenderWindow=!Number.isFinite(renderer.renderedMinTx)||renderX>=renderer.renderedMinTx-2&&renderX<=renderer.renderedMaxTx+2&&renderY>=renderer.renderedMinTy-2&&renderY<=renderer.renderedMaxTy+2;
-    if(streetVisual&&!inRenderWindow){
+    if(!urbanArtHostVisible(renderer,city,piece,support,cleanedGhost)||streetVisual&&!inRenderWindow){
       if(group)group.visible=false;
       continue;
     }
@@ -1008,7 +1049,6 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
   const oilCarriers=renderer.cityOilCarriers??=new Set();oilCarriers.clear();
   for(const shipment of renderer.cityLogistics?.shipments||[])if(shipment.good==='oleo'&&shipment.pickedUp&&shipment.driverId!=null)oilCarriers.add(shipment.driverId);
   syncConstructionSites(renderer,THREE,world,renderer.cityDevelopment);
-  syncCampaignDecorations(renderer,THREE,entities,world);
   syncCityMobility(renderer,THREE,entities,world);
   syncCityWatercraft(renderer,THREE,renderer.cityDevelopment?.city,world);
   syncCityFishing(renderer,THREE,renderer.cityDevelopment?.city,world);
@@ -1016,7 +1056,6 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
   syncCardboardShelters(renderer,THREE,renderer.cityDevelopment?.city,world);
   syncCorpseVisuals(renderer,THREE,renderer.cityDevelopment?.city,world);
   syncImportDepotVisual(renderer,THREE,renderer.cityDevelopment?.city,world);
-  syncUrbanArt(renderer,THREE,renderer.cityDevelopment?.city,world);
   syncFecesVisuals(renderer,THREE,renderer.cityDevelopment?.city,world);
   syncStreetBenches(renderer,THREE,world);
   syncBeachLeisureProps(renderer,THREE,world);
@@ -1343,6 +1382,8 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
     group.traverse(object => { object.geometry?.dispose(); object.material?.dispose();object.userData.partyFlagTexture?.dispose();object.userData.mineSignTexture?.dispose();object.userData.marketSignTexture?.dispose(); });
     renderer.cityMeshes.delete(id);
   }
+  syncCampaignDecorations(renderer,THREE,entities,world);
+  syncUrbanArt(renderer,THREE,renderer.cityDevelopment?.city,world);
   const foliageTick=renderer.foliageAnimationTick||0;
   for(const [id,crowns] of renderer.parkPalmWindDecorations){
     if(!renderer.cityMeshes.get(id)?.visible)continue;

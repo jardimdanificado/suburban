@@ -150,10 +150,10 @@ test('a boat is a splash target near ground level, and swimming keeps the existi
 
 test('real vehicle migration methods retain dirt sources, zones, tint and individual wheel loads',()=>{
   const {city}=fixture();city.createEntity=properties=>({id:50,...properties});city.world.spawnCenter={x:12,y:12};const vehicles=new CityVehicles(city);city.vehicles=vehicles;
-  const bicycle={id:1,good:'bicicleta',active:true,scrapped:false,ownerAccountId:'person:1',condition:90,distance:12,entity:{x:5,y:5}};soilDirt(bicycle,'tinta',30,0x334455,'feet');bicycle.dirtContactLoads={'wheel:0':{kind:'tinta',color:0x334455,amount:.9,remaining:.3}};vehicles.units.set(1,bicycle);vehicles.activeCount=1;
+  const bicycle={id:1,good:'bicicleta',active:true,scrapped:false,ownerAccountId:'person:1',condition:90,distance:12,entity:{x:5,y:5}};soilDirt(bicycle,'tinta',20,0x334455,'feet');soilDirt(bicycle,'tinta',10,0xaa2244,'feet');bicycle.dirtContactLoads={'wheel:0':{kind:'tinta',color:0x334455,amount:.9,remaining:.3}};vehicles.units.set(1,bicycle);vehicles.activeCount=1;
   const preview=vehicles.personalMobilityAssets('person:1')[0];assert.deepEqual(preview.dirtSources,bicycle.dirtSources);assert.notEqual(preview.dirtSources,bicycle.dirtSources);
   assert(vehicles.reserveWorldMigrationAssets('move:1','person:1'));const assets=vehicles.departWorldMigrationAssets('move:1','person:1');assert.equal(vehicles.units.size,0);
-  assert(vehicles.receiveWorldMigrationAssets('person:2',assets,'move:1'));const received=[...vehicles.units.values()][0];for(const field of ['dirtSources','dirtZones','dirtTintColor','dirtContactLoads'])assert.deepEqual(received[field],bicycle[field],field);
+  assert(vehicles.receiveWorldMigrationAssets('person:2',assets,'move:1'));const received=[...vehicles.units.values()][0];for(const field of ['dirtSources','dirtZones','dirtTints','dirtTintColor','dirtContactLoads'])assert.deepEqual(received[field],bicycle[field],field);
   assert.notEqual(received.dirtContactLoads,assets[0].dirtContactLoads);
 });
 
@@ -162,7 +162,7 @@ test('ordinary graph snapshots retain animal/vehicle/object dirt and wheel charg
   const sender=new CityStateGraph(),receiver=new CityStateGraph(),copy=receiver.apply(structuredClone(sender.encode({city}))).city;
   assert.deepEqual(copy.fauna.animals.get(1).dirtSources,animal.dirtSources);assert.deepEqual(copy.vehicles.units.get(2).dirtContactLoads,vehicle.dirtContactLoads);assert.deepEqual(copy.furniture.benches[0].dirtSources,bench.dirtSources);
   assert.equal(Object.keys(city).some(k=>/dirt.*cache|environment.*motion/i.test(k)),false);
-  soilDirt(vehicle,'tinta',20,0x223344,'side');receiver.apply(structuredClone(sender.encode({city})));assert.equal(copy.vehicles.units.get(2).dirtTintColor,0x223344);
+  soilDirt(vehicle,'tinta',20,0x223344,'side');soilDirt(vehicle,'tinta',10,0xdd4422,'side');receiver.apply(structuredClone(sender.encode({city})));assert.deepEqual(copy.vehicles.units.get(2).dirtTints,vehicle.dirtTints);
 });
 
 test('contact history resets across interiors, raised poses and teleports before ground contact resumes',()=>{
@@ -214,4 +214,52 @@ test('frontage cleaning removes facade dirt while preserving interior cleanlines
   assert.equal(building.frontageCleanliness,65);assert.equal(building.dirtSources.tinta,35);assert.equal(building.cleanliness,80);
   gigs.clean({scope:'frontage'},building);
   assert.equal(building.frontageCleanliness,100);assert.equal(dirtVisual(building).level,0);assert.equal(building.dirtTintColor,undefined);assert.equal(building.cleanliness,80);
+});
+
+test('multi-color dirt keeps previous paint, exposes secondary/mixed colors, and avoids residual blue snap',async()=>{
+  const {blendWeightedColors}=await import('../js/city_dirt.js');
+  const bike={};
+  soilDirt(bike,'tinta',40,0xff0000);
+  // A tiny drop of purple must never overwrite accumulated red dirt
+  soilDirt(bike,'tinta',.04,0x8800cc);
+  const afterDrop=dirtVisual(bike);
+  assert.equal(afterDrop.hex,0xff0000,'dominant red stays primary after minor purple contact');
+  assert.equal(afterDrop.secondaryHex,0x8800cc);
+  assert.ok(afterDrop.secondaryRatio>0&&afterDrop.secondaryRatio<.01);
+  assert.equal(afterDrop.layers.length,2);
+
+  // Equal heavy amounts + mud coexist cleanly and mix physically
+  const mixedBike={};
+  soilDirt(mixedBike,'tinta',22,0xff0000);
+  soilDirt(mixedBike,'tinta',18,0x0000ff);
+  soilDirt(mixedBike,'barro',15);
+  const vis=dirtVisual(mixedBike);
+  assert.equal(vis.layers.length,3);
+  assert.equal(vis.hex,0xff0000);
+  assert.ok(vis.layers.some(l=>l.hex===0x0000ff)&&vis.layers.some(l=>l.kind==='barro'));
+  assert(vis.secondaryRatio>.5);
+  const purpleMix=blendWeightedColors([{hex:0xff0000,amount:10},{hex:0x0000ff,amount:10}]);
+  assert((purpleMix>>16&255)>150&&(purpleMix&255)>150&&(purpleMix>>8&255)===0,'red + blue mix yields vibrant purple');
+  const equalBike={};soilDirt(equalBike,'tinta',20,0xff0000);soilDirt(equalBike,'tinta',20,0x0000ff);
+  assert.equal(dirtVisual(equalBike).mixHex,purpleMix);
+  assert.equal(equalBike.dirtTintColor,purpleMix);
+
+  // Adding more than 6 distinct paint colors folds nearest colors instead of dropping or overwriting
+  const rainbow={};
+  for(const c of [0xff0000,0x00ff00,0x0000ff,0xffff00,0xff00ff,0x00ffff,0xfe0202])soilDirt(rainbow,'tinta',5,c);
+  assert.ok(Object.keys(rainbow.dirtTints).length<=6);
+  assert.equal(rainbow.dirtSources.tinta,35);
+
+  // Washing down below 1 retains custom tint color instead of snapping to default blue (0x3b78b8)
+  const faded={};
+  soilDirt(faded,'tinta',40,0xff0000);
+  soilDirt(faded,'tinta',20,0x00ff00);
+  washDirt(faded,.99);
+  assert(faded.dirtSources.tinta>0&&faded.dirtSources.tinta<=1);
+  assert.equal(dirtVisual(faded).hex,0xff0000,'residual tint below 1 stays red rather than blue fallback');
+  assert.equal(dirtVisual(faded).secondaryHex,0x00ff00);
+  assert(Math.abs(dirtVisual(faded).secondaryRatio-1/3)<.02);
+  washDirt(faded,1);
+  assert.equal(faded.dirtTintColor,undefined);
+  assert.equal(faded.dirtTints,undefined);
 });

@@ -407,8 +407,8 @@ export class CityCitizenModels {
   constructor(THREE,group,{fetchAsset=globalThis.fetch?.bind(globalThis),baseURL=new URL('../data/animals/humano/',import.meta.url),decorateMaterial=()=>{},lazySecondaryClips=false}={}){
     this.THREE=THREE;this.group=group;this.decorateMaterial=decorateMaterial;this.fetchAsset=fetchAsset;this.baseURL=baseURL;this.lazySecondaryClips=!!lazySecondaryClips;this._loadedClips=new Set();this._loadingClips=new Set();this._clipChain=Promise.resolve();this._loadContext=null;this.frames=new Map();this.outfits=new Map();this.headwear=new Map();this.headwearAnchors=new Map();this.carryAnchors=new Map();this.headAttachments=new Map();this.headwearBatches=new Map();this.batches=new Map();this.activeBatches=new Set();this.activeHeadwearBatches=new Set();this.motion=new WeakMap();this.bodyShapeCache=new WeakMap();this.appearanceCache=new WeakMap();this.printMaterials=new Map();this.combinedSurfaces=new WeakMap();this.clock=0;this.frameToken=0;this.ready=false;this.error=null;
     this.portraitSources=new Map();this._loadingPortraits=new Set();this._portraitRetryAfter=new Map();this._portraitChain=Promise.resolve();
-    this.matrix=new THREE.Matrix4();this.accessoryMatrix=new THREE.Matrix4();this.position=new THREE.Vector3();this.accessoryOffset=new THREE.Vector3();this.scale=new THREE.Vector3();this.quaternion=new THREE.Quaternion();this.axis=new THREE.Vector3(0,1,0);this.headFlagNormal=new THREE.Vector3();this.lyingRotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.PI/2);this.color=new THREE.Color();this.dirtColor=new THREE.Color(0x62584b);this.activeDirtColor=new THREE.Color(0x62584b);this.dirtPalette={sangue:0x7a1216,bosta:0x4e3618,barro:0x4a3520,terra:0x6b5338,tinta:0x3b78b8};this.flyCount=0;this.flyCapacity=0;this.flyMesh=null;this.swimFoamCount=0;this.swimFoamCapacity=0;this.swimFoamMesh=null;
-    this.material=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});this.enableWeightMorph(this.material);this.combinedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));const morphCompile=this.combinedMaterial.onBeforeCompile;this.combinedMaterial.onBeforeCompile=shader=>{morphCompile(shader);shader.vertexShader=shader.vertexShader.replace('attribute vec3 weightMorph;','attribute vec3 weightMorph;\nattribute float citizenSurfaceType;\nattribute vec3 instanceGarmentColor;\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCitizenSurfaceType = citizenSurfaceType;\nvCitizenGarmentColor = instanceGarmentColor;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCitizenGarmentColor, vCitizenSurfaceType);');};this.combinedMaterial.customProgramCacheKey=()=> 'citizen-combined-surface-weight-morph-2';this.dressMaterial=this.enableDressMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.skirtMaterial=this.enableSkirtMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.campaignFlags=new Map();this.campaignFlagMaterials=new Map();this.activeCampaignFlags=new Set();
+    this.matrix=new THREE.Matrix4();this.accessoryMatrix=new THREE.Matrix4();this.position=new THREE.Vector3();this.accessoryOffset=new THREE.Vector3();this.scale=new THREE.Vector3();this.quaternion=new THREE.Quaternion();this.axis=new THREE.Vector3(0,1,0);this.headFlagNormal=new THREE.Vector3();this.lyingRotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.PI/2);this.color=new THREE.Color();this.dirtColor=new THREE.Color(0x62584b);this.activeDirtColor=new THREE.Color(0x62584b);this.activeAltDirtColor=new THREE.Color(0x62584b);this.dirtPalette={sangue:0x7a1216,bosta:0x4e3618,barro:0x4a3520,terra:0x6b5338,tinta:0x3b78b8};this.flyCount=0;this.flyCapacity=0;this.flyMesh=null;this.swimFoamCount=0;this.swimFoamCapacity=0;this.swimFoamMesh=null;
+    this.material=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});this.enableWeightMorph(this.material);this.combinedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));const morphCompile=this.combinedMaterial.onBeforeCompile;this.combinedMaterial.onBeforeCompile=shader=>{morphCompile(shader);shader.vertexShader=shader.vertexShader.replace('attribute vec3 weightMorph;','attribute vec3 weightMorph;\nattribute float citizenSurfaceType;\nattribute vec3 instanceGarmentColor;\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCitizenSurfaceType = citizenSurfaceType;\nvCitizenGarmentColor = instanceGarmentColor;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCitizenGarmentColor, vCitizenSurfaceType);');};this.combinedMaterial.customProgramCacheKey=()=> 'citizen-combined-surface-weight-morph-3';this.dressMaterial=this.enableDressMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.skirtMaterial=this.enableSkirtMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.campaignFlags=new Map();this.campaignFlagMaterials=new Map();this.activeCampaignFlags=new Set();
     // Bias fitted face materials in depth instead of moving each triangle
     // along its flat normal, which tears open seams around knees and ankles.
     this.fittedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
@@ -419,10 +419,10 @@ export class CityCitizenModels {
   }
   applyPixelDirtShader(shader){
     shader.vertexShader=shader.vertexShader
-      .replace('#include <common>','#include <common>\nattribute vec3 citizenBodyPos;\nattribute vec4 instanceDirt;\nattribute vec4 instanceDirtZoneA;\nattribute vec4 instanceDirtZoneB;\nvarying vec4 vCitizenDirt;\nvarying vec4 vCitizenDirtZoneA;\nvarying vec4 vCitizenDirtZoneB;\nvarying vec3 vCitizenLocalPos;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvCitizenDirt = instanceDirt;\nvCitizenDirtZoneA = instanceDirtZoneA;\nvCitizenDirtZoneB = instanceDirtZoneB;\nvCitizenLocalPos = citizenBodyPos;');
+      .replace('#include <common>','#include <common>\nattribute vec3 citizenBodyPos;\nattribute vec4 instanceDirt;\nattribute vec4 instanceDirtAlt;\nattribute vec4 instanceDirtZoneA;\nattribute vec4 instanceDirtZoneB;\nvarying vec4 vCitizenDirt;\nvarying vec4 vCitizenDirtAlt;\nvarying vec4 vCitizenDirtZoneA;\nvarying vec4 vCitizenDirtZoneB;\nvarying vec3 vCitizenLocalPos;')
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvCitizenDirt = instanceDirt;\nvCitizenDirtAlt = instanceDirtAlt;\nvCitizenDirtZoneA = instanceDirtZoneA;\nvCitizenDirtZoneB = instanceDirtZoneB;\nvCitizenLocalPos = citizenBodyPos;');
     shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>','#include <common>\nvarying vec4 vCitizenDirt;\nvarying vec4 vCitizenDirtZoneA;\nvarying vec4 vCitizenDirtZoneB;\nvarying vec3 vCitizenLocalPos;')
+      .replace('#include <common>','#include <common>\nvarying vec4 vCitizenDirt;\nvarying vec4 vCitizenDirtAlt;\nvarying vec4 vCitizenDirtZoneA;\nvarying vec4 vCitizenDirtZoneB;\nvarying vec3 vCitizenLocalPos;')
       .replace('#include <color_fragment>',`#include <color_fragment>
 if (vCitizenDirt.a > 0.05) {
   float y = vCitizenLocalPos.y, x = vCitizenLocalPos.x, z = vCitizenLocalPos.z;
@@ -438,10 +438,16 @@ if (vCitizenDirt.a > 0.05) {
     vec3 pCell = floor(vCitizenLocalPos * 32.0);
     float h = fract(sin(dot(pCell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     float h2 = fract(sin(dot(floor(vCitizenLocalPos * 14.0), vec3(41.13, 19.7, 73.9))) * 29431.7);
+    float altWeight = clamp(vCitizenDirtAlt.a, 0.0, 1.0);
+    float colorField = fract(sin(dot(floor(vCitizenLocalPos * 10.0 + 3.7), vec3(73.1, 31.7, 19.3))) * 19341.7) * 0.55 + fract(sin(dot(floor(vCitizenLocalPos * 22.0 + 1.3), vec3(17.7, 59.3, 43.1))) * 31729.3) * 0.45;
+    float patchBias = mix(-0.25, 1.25, altWeight);
+    float altMask = altWeight > 0.001 ? (1.0 - smoothstep(patchBias - 0.22, patchBias + 0.22, colorField)) : 0.0;
+    vec3 washRgb = mix(vCitizenDirt.rgb, vCitizenDirtAlt.rgb, altWeight);
+    vec3 speckRgb = mix(vCitizenDirt.rgb, vCitizenDirtAlt.rgb, altMask);
     float threshold = clamp(zoneWeight * (0.34 + vCitizenDirt.a * 0.56), 0.0, 0.90);
     float speck = step(1.0 - threshold, h * 0.72 + h2 * 0.28);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vCitizenDirt.rgb, zoneWeight * vCitizenDirt.a * 0.42);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vCitizenDirt.rgb * (0.68 + 0.35 * h2), speck * 0.96);
+    diffuseColor.rgb = mix(diffuseColor.rgb, washRgb, zoneWeight * vCitizenDirt.a * 0.42);
+    diffuseColor.rgb = mix(diffuseColor.rgb, speckRgb * (0.68 + 0.35 * h2), speck * 0.96);
   }
 }`);
   }
@@ -452,7 +458,7 @@ if (vCitizenDirt.a > 0.05) {
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed += instanceFat * weightMorph;');
       this.applyPixelDirtShader(shader);
     };
-    material.customProgramCacheKey=()=> 'citizen-weight-morph-18';
+    material.customProgramCacheKey=()=> 'citizen-weight-morph-19';
     return material;
   }
   enableSkirtMorph(material){
@@ -463,7 +469,7 @@ if (vCitizenDirt.a > 0.05) {
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed += instanceFat * skirtMorph;');
       this.applyPixelDirtShader(shader);
     };
-    material.customProgramCacheKey=()=> 'citizen-skirt-anatomical-fit-4';
+    material.customProgramCacheKey=()=> 'citizen-skirt-anatomical-fit-5';
     return material;
   }
   enableDressMorph(material){
@@ -476,7 +482,7 @@ if (vCitizenDirt.a > 0.05) {
     for(const [name,attribute]of Object.entries(drawable.attributes))geometry.setAttribute(name,attribute);
     if(geometry.setIndex)geometry.setIndex(drawable.index||null);
     geometry.boundingBox=drawable.boundingBox;geometry.boundingSphere=drawable.boundingSphere;geometry.userData={...drawable.userData};
-    geometry.setAttribute('instanceFat',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity),1));geometry.setAttribute('instancePattern',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity),1));geometry.setAttribute('instanceDirt',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));geometry.setAttribute('instanceDirtZoneA',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));geometry.setAttribute('instanceDirtZoneB',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));if(source.userData.citizenCombinedSurface)geometry.setAttribute('instanceGarmentColor',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3));return geometry;
+    geometry.setAttribute('instanceFat',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity),1));geometry.setAttribute('instancePattern',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity),1));geometry.setAttribute('instanceDirt',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));geometry.setAttribute('instanceDirtAlt',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));geometry.setAttribute('instanceDirtZoneA',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));geometry.setAttribute('instanceDirtZoneB',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4));if(source.userData.citizenCombinedSurface)geometry.setAttribute('instanceGarmentColor',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3));return geometry;
   }
   disposeBatchMesh(mesh){
     mesh.dispose();
@@ -520,23 +526,26 @@ if (vCitizenDirt.a > 0.05) {
     if(attribute.array[index]!==pattern){attribute.array[index]=pattern;mesh.userData.instancePatternDirty=true;}
   }
   flushInstancePattern(mesh){const attribute=mesh.geometry.attributes.instancePattern;if(attribute&&mesh.userData.instancePatternDirty){attribute.needsUpdate=true;mesh.userData.instancePatternDirty=false;}}
-  setInstanceDirt(mesh,index,color,level01,zones=null){
+  setInstanceDirt(mesh,index,color,level01,zones=null,altColor=null,altRatio=0){
     const attribute=mesh.geometry.attributes.instanceDirt;if(!attribute)return;const o=index*4,a=attribute.array;
-    const za=mesh.geometry.attributes.instanceDirtZoneA?.array,zb=mesh.geometry.attributes.instanceDirtZoneB?.array;
+    const alt=mesh.geometry.attributes.instanceDirtAlt?.array,za=mesh.geometry.attributes.instanceDirtZoneA?.array,zb=mesh.geometry.attributes.instanceDirtZoneB?.array;
+    const ac=altColor||color,ar=altRatio||0;
     const f=zones?Math.min(1,((zones.feet||0)+(zones.legs||0)*1.3)/150):0;
-    const ar=zones?Math.min(1,(zones.arms||0)/60):0,hd=zones?Math.min(1,(zones.head||0)/60):0,st=zones?Math.min(1,(zones.seat||0)/60):0;
+    const arZone=zones?Math.min(1,(zones.arms||0)/60):0,hd=zones?Math.min(1,(zones.head||0)/60):0,st=zones?Math.min(1,(zones.seat||0)/60):0;
     const bk=zones?Math.min(1,(zones.back||0)/60):0,sd=zones?Math.min(1,(zones.side||0)/60):0,tr=zones?Math.min(1,(zones.torso||0)/70):0;
     const gn=level01>.15?Math.min(1,(level01-.15)*1.05):0;
     const sameDirt=a[o]===Math.fround(color.r)&&a[o+1]===Math.fround(color.g)&&a[o+2]===Math.fround(color.b)&&a[o+3]===Math.fround(level01);
-    const sameZoneA=!za||za[o]===Math.fround(f)&&za[o+1]===Math.fround(ar)&&za[o+2]===Math.fround(hd)&&za[o+3]===Math.fround(st);
+    const sameAlt=!alt||alt[o]===Math.fround(ac.r)&&alt[o+1]===Math.fround(ac.g)&&alt[o+2]===Math.fround(ac.b)&&alt[o+3]===Math.fround(ar);
+    const sameZoneA=!za||za[o]===Math.fround(f)&&za[o+1]===Math.fround(arZone)&&za[o+2]===Math.fround(hd)&&za[o+3]===Math.fround(st);
     const sameZoneB=!zb||zb[o]===Math.fround(bk)&&zb[o+1]===Math.fround(sd)&&zb[o+2]===Math.fround(tr)&&zb[o+3]===Math.fround(gn);
-    if(sameDirt&&sameZoneA&&sameZoneB)return;
+    if(sameDirt&&sameAlt&&sameZoneA&&sameZoneB)return;
     a[o]=color.r;a[o+1]=color.g;a[o+2]=color.b;a[o+3]=level01;mesh.userData.instanceDirtDirty=true;
-    if(za){za[o]=f;za[o+1]=ar;za[o+2]=hd;za[o+3]=st;}
+    if(alt){alt[o]=ac.r;alt[o+1]=ac.g;alt[o+2]=ac.b;alt[o+3]=ar;}
+    if(za){za[o]=f;za[o+1]=arZone;za[o+2]=hd;za[o+3]=st;}
     if(zb){zb[o]=bk;zb[o+1]=sd;zb[o+2]=tr;zb[o+3]=gn;}
   }
   flushInstanceDirt(mesh){
-    for(const name of ['instanceDirt','instanceDirtZoneA','instanceDirtZoneB']){
+    for(const name of ['instanceDirt','instanceDirtAlt','instanceDirtZoneA','instanceDirtZoneB']){
       const attribute=mesh.geometry.attributes[name];
       if(attribute&&mesh.userData.instanceDirtDirty)attribute.needsUpdate=true;
     }
@@ -1025,12 +1034,12 @@ if (vCitizenDirt.a > 0.05) {
       animateClothFlag(carrier.group.userData.cloth,this.campaignFlagTime??Math.floor(this.clock*3)/10,(entity.id%19)*.31);this.activeCampaignFlags.add(entity.id);
     }
     const dz=c.dirtZones,zoneToken=dz?`${Math.round(dz.feet||0)}:${Math.round(dz.legs||0)}:${Math.round(dz.arms||0)}:${Math.round(dz.head||0)}:${Math.round(dz.seat||0)}:${Math.round(dz.back||0)}:${Math.round(dz.side||0)}:${Math.round(dz.torso||0)}`:'';
-    const combatFlash=entity.combatFlash>0,garmentDirt=garment?.dirt||0,dirtVisual=this.citizenDirtVisual(c,garmentDirt),dirtMix=dirtVisual.level>22?Math.min(.68,(dirtVisual.level-22)/145):0,dirtToken=`${Math.round(dirtVisual.level)}:${dirtVisual.hex}:${zoneToken}`,dirtLevel01=dirtVisual.level>22?Math.min(1,(dirtVisual.level-22)/78):0;
+    const combatFlash=entity.combatFlash>0,garmentDirt=garment?.dirt||0,dirtVisual=this.citizenDirtVisual(c,garmentDirt),dirtMix=dirtVisual.level>22?Math.min(.68,(dirtVisual.level-22)/145):0,altHex=dirtVisual.secondaryHex??dirtVisual.hex,altRatio=dimmed||combatFlash?0:(dirtVisual.secondaryRatio||0),dirtToken=`${Math.round(dirtVisual.level)}:${dirtVisual.hex}:${altHex}:${Math.round((dirtVisual.secondaryRatio||0)*20)}:${zoneToken}`,dirtLevel01=dirtVisual.level>22?Math.min(1,(dirtVisual.level-22)/78):0;
     const bodyColorToken=combatFlash?'flash':dimmed?'dim':`${entity.properties.render.color??0xe8e8e8}:${dirtToken}`;
-    if(!transformUnchanged||motion.bodyColorToken!==bodyColorToken){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:entity.properties.render.color??0xe8e8e8);this.setInstanceColor(batch.mesh,batch.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.setInstanceDirt(batch.mesh,batch.count,this.activeDirtColor,dimmed||combatFlash?0:dirtLevel01,dz);motion.bodyColorToken=bodyColorToken;}
+    if(!transformUnchanged||motion.bodyColorToken!==bodyColorToken){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:entity.properties.render.color??0xe8e8e8);this.setInstanceColor(batch.mesh,batch.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.activeAltDirtColor.setHex(altHex);this.setInstanceDirt(batch.mesh,batch.count,this.activeDirtColor,dimmed||combatFlash?0:dirtLevel01,dz,this.activeAltDirtColor,altRatio);motion.bodyColorToken=bodyColorToken;}
     const presenceColor=presence?.color,clothingColorUnchanged=transformUnchanged&&motion.clothingColorAppearance===appearance&&motion.clothingColorDirt===dirtToken&&motion.clothingColorCombat===combatFlash&&motion.clothingColorDimmed===dimmed&&motion.clothingColorPresence===presenceColor;
-    if(batch.clothingMesh){if(!transformUnchanged)this.setInstanceMatrix(batch.clothingMesh,bodyIndex,this.matrix);if(!transformUnchanged||motion.clothingFatToken!==poseBodyShape.fat){this.setInstanceFat(batch.clothingMesh,bodyIndex,poseBodyShape);motion.clothingFatToken=poseBodyShape.fat;}if(patterned&&(!transformUnchanged||motion.bodyPatternToken!==printId)){this.setInstancePattern(batch.clothingMesh,bodyIndex,printId);motion.bodyPatternToken=printId;}if(!clothingColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:patterned?garmentColorHex:printed?0xffffff:presenceColor?Number.parseInt(String(presenceColor).replace('#',''),16):garmentColorHex);this.setInstanceColor(batch.clothingMesh,bodyIndex,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.setInstanceDirt(batch.clothingMesh,bodyIndex,this.activeDirtColor,dimmed||combatFlash?0:dirtLevel01,dz);}}
-    else if(batch.combined&&!clothingColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:presenceColor?Number.parseInt(String(presenceColor).replace('#',''),16):garmentColorHex);this.setInstanceGarmentColor(batch.mesh,bodyIndex,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.setInstanceDirt(batch.mesh,bodyIndex,this.activeDirtColor,dimmed||combatFlash?0:dirtLevel01,dz);}
+    if(batch.clothingMesh){if(!transformUnchanged)this.setInstanceMatrix(batch.clothingMesh,bodyIndex,this.matrix);if(!transformUnchanged||motion.clothingFatToken!==poseBodyShape.fat){this.setInstanceFat(batch.clothingMesh,bodyIndex,poseBodyShape);motion.clothingFatToken=poseBodyShape.fat;}if(patterned&&(!transformUnchanged||motion.bodyPatternToken!==printId)){this.setInstancePattern(batch.clothingMesh,bodyIndex,printId);motion.bodyPatternToken=printId;}if(!clothingColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:patterned?garmentColorHex:printed?0xffffff:presenceColor?Number.parseInt(String(presenceColor).replace('#',''),16):garmentColorHex);this.setInstanceColor(batch.clothingMesh,bodyIndex,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.activeAltDirtColor.setHex(altHex);this.setInstanceDirt(batch.clothingMesh,bodyIndex,this.activeDirtColor,dimmed||combatFlash?0:dirtLevel01,dz,this.activeAltDirtColor,altRatio);}}
+    else if(batch.combined&&!clothingColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:presenceColor?Number.parseInt(String(presenceColor).replace('#',''),16):garmentColorHex);this.setInstanceGarmentColor(batch.mesh,bodyIndex,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.activeAltDirtColor.setHex(altHex);this.setInstanceDirt(batch.mesh,bodyIndex,this.activeDirtColor,dimmed||combatFlash?0:dirtLevel01,dz,this.activeAltDirtColor,altRatio);}
     if(batch.clothingMesh||batch.combined){motion.clothingColorAppearance=appearance;motion.clothingColorDirt=dirtToken;motion.clothingColorCombat=combatFlash;motion.clothingColorDimmed=dimmed;motion.clothingColorPresence=presenceColor;}
     batch.count++;
     if(outline){
@@ -1056,7 +1065,7 @@ if (vCitizenDirt.a > 0.05) {
       const accessoryIndex=head.count,accessoryTransform=motion.accessoryTransforms[itemIndex],accessoryUnchanged=transformUnchanged&&accessoryTransform.key===itemKey&&accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex&&(!isStaticHeadwear||accessoryTransform.fatToken===poseBodyShape.fat),accessoryColorSlotUnchanged=accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex;
       if(!accessoryUnchanged){if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}if(isStaticHeadwear){const anchor=this.headwearAnchors.get(`idle:0:${isPartyNumber?'boné':item.piece}`),posedHead=this.hair.frameFor(c,key,poseBodyShape.fat);if(anchor&&posedHead)headwearWorldMatrix(this.accessoryMatrix,this.matrix,posedHead,this.hair.frames.get('idle:0'),anchor);else{const fallback=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(fallback?.x||0,fallback?.y||0,fallback?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}this.setInstanceMatrix(head.mesh,accessoryIndex,this.accessoryMatrix);}else this.setInstanceMatrix(head.mesh,accessoryIndex,this.matrix);}
       accessoryTransform.key=itemKey;accessoryTransform.batch=head;accessoryTransform.mesh=head.mesh;accessoryTransform.index=accessoryIndex;if(isStaticHeadwear)accessoryTransform.fatToken=poseBodyShape.fat;if(isFittedClothing&&(!accessoryUnchanged||accessoryTransform.fatToken!==poseBodyShape.fat)){this.setInstanceFat(head.mesh,accessoryIndex,poseBodyShape);accessoryTransform.fatToken=poseBodyShape.fat;}
-      const hex=itemColorHexes[itemIndex],itemDirt=Math.max(item.dirt||0,dirtVisual.level),itemDirtToken=`${Math.round(itemDirt)}:${dirtVisual.hex}`,accessoryColorUnchanged=accessoryColorSlotUnchanged&&accessoryTransform.colorItem===item&&accessoryTransform.colorHex===hex&&accessoryTransform.colorDirt===itemDirtToken&&accessoryTransform.colorCombat===combatFlash&&accessoryTransform.colorDimmed===dimmed;if(!accessoryColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:hex);this.setInstanceColor(head.mesh,head.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.setInstanceDirt(head.mesh,head.count,this.activeDirtColor,dimmed||combatFlash?0:Math.min(1,itemDirt/100),dz);accessoryTransform.colorItem=item;accessoryTransform.colorHex=hex;accessoryTransform.colorDirt=itemDirtToken;accessoryTransform.colorCombat=combatFlash;accessoryTransform.colorDimmed=dimmed;}head.count++;
+      const hex=itemColorHexes[itemIndex],itemDirt=Math.max(item.dirt||0,dirtVisual.level),itemDirtToken=`${Math.round(itemDirt)}:${dirtVisual.hex}:${altHex}:${Math.round((dirtVisual.secondaryRatio||0)*20)}`,accessoryColorUnchanged=accessoryColorSlotUnchanged&&accessoryTransform.colorItem===item&&accessoryTransform.colorHex===hex&&accessoryTransform.colorDirt===itemDirtToken&&accessoryTransform.colorCombat===combatFlash&&accessoryTransform.colorDimmed===dimmed;if(!accessoryColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:hex);this.setInstanceColor(head.mesh,head.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.activeAltDirtColor.setHex(altHex);this.setInstanceDirt(head.mesh,head.count,this.activeDirtColor,dimmed||combatFlash?0:Math.min(1,itemDirt/100),dz,this.activeAltDirtColor,altRatio);accessoryTransform.colorItem=item;accessoryTransform.colorHex=hex;accessoryTransform.colorDirt=itemDirtToken;accessoryTransform.colorCombat=combatFlash;accessoryTransform.colorDimmed=dimmed;}head.count++;
       if(outline){
         if(isStaticHeadwear&&accessoryUnchanged){const anchor=this.headwearAnchors.get(`idle:0:${isPartyNumber?'boné':item.piece}`),posedHead=this.hair.frameFor(c,key,poseBodyShape.fat);if(anchor&&posedHead)headwearWorldMatrix(this.accessoryMatrix,this.matrix,posedHead,this.hair.frames.get('idle:0'),anchor);else{const fallback=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(fallback?.x||0,fallback?.y||0,fallback?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}}
         outline.add(source,isStaticHeadwear?this.accessoryMatrix:this.matrix,isFittedClothing?poseBodyShape.fat:0);

@@ -97,3 +97,32 @@ export function buildingInteriorColumns(b){
   if(!ys.length)ys.push(Math.floor(b.depth/2));
   return xs.flatMap(x=>ys.map(y=>({x,y})));
 }
+
+/** Whether a building's 3D shell (and optional floor, roof, or exterior) is currently shown. */
+export function isCityBuildingMeshVisible(renderer,city,buildingId,{floor=null,floorSpan=1,roof=false,exterior=false}={}){
+  if(buildingId==null)return true;
+  const activeCity=city??renderer?.cityDevelopment?.city;
+  const lookup=activeCity?.building;
+  const building=typeof lookup==='function'?lookup.call(activeCity,buildingId):null;
+  if(typeof lookup==='function'&&(!building||building.entity?.destroyed))return false;
+  const meshes=renderer?.cityMeshes;
+  if(!meshes)return true;
+  const shellId=building?.officeTenantOf??building?.entity?.id??building?.id??buildingId;
+  const group=meshes.get(shellId);
+  if(!group||group.visible===false)return false;
+  if(exterior&&group.userData?.facade&&group.userData.facade.visible===false)return false;
+  if(roof&&group.userData?.roof&&group.userData.roof.visible===false)return false;
+  const floorGroups=group.userData?.floorGroups;
+  if(floorGroups&&Number.isInteger(floor)){
+    const span=Math.max(1,floorSpan||1);
+    for(let f=floor;f<floor+span;f++)if(floorGroups[f]&&floorGroups[f].visible===false)return false;
+  }
+  return true;
+}
+
+/** Whether an elevated skybridge mesh is currently visible in the scene. */
+export function isSkybridgeMeshVisible(renderer,linkId){
+  if(linkId==null||!renderer?.skybridgeGroup)return true;
+  for(const bridge of renderer.skybridgeGroup.children||[])if(bridge.userData?.id===linkId)return bridge.visible!==false;
+  return false;
+}

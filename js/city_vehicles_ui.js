@@ -8,6 +8,17 @@ import {VEHICLE_SPECS,VEHICLE_RECIPES} from './city_vehicles.js?v=shared-crossin
 import {formatMoney as money} from './city_ui_format.js';
 import {UI_COLORS as C} from './city_ui_widgets.js';
 const title=v=>VEHICLE_SPECS[v.good]?.label||v.good;
+const dirtSummary=(dirt,topDirt)=>{
+  if(!dirt.layers?.length)return topDirt?`${DIRT_LABELS[topDirt]||topDirt} · ${dirt.level.toFixed(0)}%`:dirt.level>=1?`Sujeira residual · ${dirt.level.toFixed(0)}%`:'Limpo (0%)';
+  const tags=[],seen=new Set();
+  for(const l of dirt.layers){
+    if(l.amount<.5&&tags.length)continue;
+    const tag=l.kind==='tinta'?`Tinta (${colorName(l.hex)})`:(DIRT_LABELS[l.kind]||l.kind);
+    if(!seen.has(tag)){seen.add(tag);tags.push(tag);}
+    if(tags.length>=3)break;
+  }
+  return `${tags.join(' + ')} · ${dirt.level.toFixed(0)}%`;
+};
 const stamp=n=>`D${Math.floor(n/1440)+1} ${String(Math.floor(n%1440/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`;
 function ownerLink(ui,account){const actor=ui.city.accounts.get(account);if(actor?.entity?.properties.citizen)ui.openCitizen(actor.id);else if(actor?.entity?.properties.cityBuilding)ui.openBuilding(actor.id);else if(account==='treasury')ui.openPanel({tab:'government',views:{government:'finance'}});}
 export function renderVehicle(ui,p,v){
@@ -39,7 +50,7 @@ export function renderVehicle(ui,p,v){
   const rack=v.parking&&city.building(v.parking.rackId);if(v.boatClass)p.kv('Atracação',v.driverId?'Em travessia com passageiro':v.waterRoute?.length?'Rota costeira do porto':'À disposição no porto');else{p.kv('Estacionamento',rack?`${rack.entity.properties.name} · vaga ${v.parking.index+1}`:v.driverId?'Em deslocamento':v.parking?.kind==='roadside'?'Ao lado da rua':'Fora de bicicletário');if(rack)p.button('VER BICICLETÁRIO',()=>ui.openBuilding(rack.id));}
   if(v.reservedParking)p.kv('Vaga reservada no destino',v.reservedParking.kind==='roadside'?'Ao lado da rua':`${city.building(v.reservedParking.rackId)?.entity.properties.name||v.reservedParking.rackId} · ${v.reservedParking.index+1}`);
   p.kv('Cor',colorName(v.color));
-  p.kv('Limpeza',topDirt?`${DIRT_LABELS[topDirt]||topDirt} · ${dirt.level.toFixed(0)}%`:dirt.level>=1?`Sujeira residual · ${dirt.level.toFixed(0)}%`:'Limpo (0%)');
+  p.kv('Limpeza',dirtSummary(dirt,topDirt));
   if(!v.boatClass&&v.active&&!v.scrapped&&freeWashVehicle(v)&&dirt.level>=1){
     const shops=city.buildings.filter(b=>vehicleWashReady(city,b)).sort((a,b)=>Math.hypot(a.door.x-v.x,a.door.y-v.y)-Math.hypot(b.door.x-v.x,b.door.y-v.y));
     const shop=shops[0];

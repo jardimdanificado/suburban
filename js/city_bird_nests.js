@@ -1,5 +1,21 @@
 // Low-poly woven bird nests with eggs rendered on trees, balconies, fences, and roofs.
+import { CITY_FLOOR_HEIGHT, isCityBuildingMeshVisible, isSkybridgeMeshVisible } from './city_building_geometry.js';
 const local = new WeakMap();
+
+function nestHostVisible(renderer, city, nest) {
+  if (nest.surface === 'skybridge' && nest.skybridgeId != null) {
+    return isSkybridgeMeshVisible(renderer, nest.skybridgeId);
+  }
+  if (nest.buildingId == null) return true;
+  if (nest.surface === 'roof') {
+    return isCityBuildingMeshVisible(renderer, city, nest.buildingId, { roof: true });
+  }
+  if (nest.surface === 'balcony' || nest.surface === 'balcony_rail' || nest.surface === 'balcony_roof') {
+    const floor = Math.max(0, Math.floor((nest.z || 0) / CITY_FLOOR_HEIGHT + 0.001));
+    return isCityBuildingMeshVisible(renderer, city, nest.buildingId, { floor });
+  }
+  return isCityBuildingMeshVisible(renderer, city, nest.buildingId);
+}
 
 export function syncBirdNests(THREE, renderer, fauna, map) {
   let state = local.get(renderer);
@@ -41,6 +57,7 @@ export function syncBirdNests(THREE, renderer, fauna, map) {
     }
     const building = nest.buildingId != null ? city?.building?.(nest.buildingId) : null;
     if (nest.buildingId != null && city?.building && (!building || building.entity?.destroyed)) continue;
+    if (!nestHostVisible(renderer, city, nest)) continue;
     const baseH = building?.terrain?.base ?? (map ? renderer.getSurfaceElevation(map, nest.x, nest.y) : 0);
     const y = baseH + (nest.z || 0);
     state.pos.set(nest.x, y + 0.05, nest.y);

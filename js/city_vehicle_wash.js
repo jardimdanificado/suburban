@@ -1,4 +1,4 @@
-import {DIRT_LABELS,clearDirtLoads,dirtVisual,topDirtKind,washDirt} from './city_dirt.js';
+import {DIRT_LABELS,clearDirtLoads,dirtVisual,syncDirtTints,topDirtKind,washDirt} from './city_dirt.js';
 
 export const SOAP_CHARGES_PER_BAR=4;
 const WASH_DURATION=5;
@@ -79,7 +79,7 @@ function rinseWithoutSoap(v){
    else v.dirtZones[key]=next;
   }
  }
- if((sources.tinta||0)<=1)delete v.dirtTintColor;
+ syncDirtTints(v,sources.tinta);
  clearDirtLoads(v,1-ratio);
 }
 

@@ -48,7 +48,7 @@ export const VEHICLE_RECIPES=Object.freeze({
   cargo:{casco_naval:9,ferragens_navais:6,mastros:3,velas:3,cordas:6},
 });
 const parts=new Set([...Object.values(VEHICLE_RECIPES).flatMap(r=>Object.keys(r)),'pecas']);
-const vehicleDirtState=v=>({...Object.fromEntries(['dirtSources','dirtZones','dirtContactLoads'].filter(k=>v[k]).map(k=>[k,structuredClone(v[k])])),...(v.dirtTintColor!=null?{dirtTintColor:v.dirtTintColor}:{})});
+const vehicleDirtState=v=>({...Object.fromEntries(['dirtSources','dirtZones','dirtContactLoads','dirtTints'].filter(k=>v[k]).map(k=>[k,structuredClone(v[k])])),...(v.dirtTintColor!=null?{dirtTintColor:v.dirtTintColor}:{})});
 const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 
 /** Human-powered mobility, component provenance, real trips and repairs. */

@@ -5,6 +5,27 @@ import {surfaceElevation,flagNightFactor} from './city_terrain.js?v=entrance-ret
 import {createWallPosterMesh} from './city_wall_posters.js';
 import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
 import {campaignPortrait,campaignPortraitKey} from './city_campaign_portraits.js';
+import {isCityBuildingMeshVisible} from './city_building_geometry.js';
+function campaignDecorationHostVisible(renderer,city,d){
+  if(!d)return true;
+  if(d.kind==='poster'){
+    const floor=Number.isInteger(d.support?.floor)?d.support.floor:null;
+    const floorSpan=d.support?.tileHeight||d.support?.floorSpan||1;
+    return isCityBuildingMeshVisible(renderer,city,d.support?.buildingId??d.buildingId,{floor,floorSpan,exterior:true});
+  }
+  if(d.kind==='window_flag'){
+    const unit=d.unitId!=null?city?.units?.get?.(d.unitId):null;
+    return isCityBuildingMeshVisible(renderer,city,d.buildingId,{floor:unit?.z??null,exterior:true});
+  }
+  if(d.kind==='roof_flag')return isCityBuildingMeshVisible(renderer,city,d.buildingId,{roof:true,exterior:true});
+  if(d.kind==='banner'){
+    const buildingId=d.support?.buildingId??d.buildingId;
+    if(buildingId==null)return true;
+    const floor=Number.isInteger(d.support?.floor)?d.support.floor:0;
+    return isCityBuildingMeshVisible(renderer,city,buildingId,{floor,exterior:true});
+  }
+  return true;
+}
 function drawCandidateModel(ctx,portrait,x,y,w,h,accent){
   ctx.save();ctx.fillStyle=accent;ctx.fillRect(x,y,w,h);
   if(portrait)ctx.drawImage(portrait,x,y,w,h);
@@ -16,8 +37,8 @@ function poster(d,portrait,onReady=null){
   return canvas;
 }
 export function syncCampaignDecorations(renderer,THREE,entities,world){
-  renderer.campaignMeshes??=new Map();renderer.activeCampaignPortraits=new Set();renderer.campaignPortraitBudget=1;const active=new Set();
-  for(const e of entities){const d=e.properties?.campaignDecoration;if(!d||e.destroyed||d.kind==='paint')continue;const candidate=renderer.cityDevelopment?.city?.society?.citizen(d.candidateId),portraitKey=campaignPortraitKey(d,candidate);renderer.activeCampaignPortraits.add(portraitKey);if(Number.isFinite(renderer.renderedMinTx)&&(e.x<renderer.renderedMinTx+2||e.x>renderer.renderedMaxTx-1||e.y<renderer.renderedMinTy+2||e.y>renderer.renderedMaxTy-1)){const old=renderer.campaignMeshes.get(e.id);if(old)old.visible=false;active.add(e.id);continue;}active.add(e.id);let group=renderer.campaignMeshes.get(e.id);const portrait=campaignPortrait(renderer,THREE,d,candidate),portraitVersion=renderer.campaignPortraits?.get(portraitKey)?.version||0;
+  renderer.campaignMeshes??=new Map();renderer.activeCampaignPortraits=new Set();renderer.campaignPortraitBudget=1;const active=new Set(),city=renderer.cityDevelopment?.city;
+  for(const e of entities){const d=e.properties?.campaignDecoration;if(!d||e.destroyed||d.kind==='paint')continue;const candidate=city?.society?.citizen(d.candidateId),portraitKey=campaignPortraitKey(d,candidate);renderer.activeCampaignPortraits.add(portraitKey);const offscreen=Number.isFinite(renderer.renderedMinTx)&&(e.x<renderer.renderedMinTx+2||e.x>renderer.renderedMaxTx-1||e.y<renderer.renderedMinTy+2||e.y>renderer.renderedMaxTy-1);if(offscreen||!campaignDecorationHostVisible(renderer,city,d)){const old=renderer.campaignMeshes.get(e.id);if(old)old.visible=false;active.add(e.id);continue;}active.add(e.id);let group=renderer.campaignMeshes.get(e.id);const portrait=campaignPortrait(renderer,THREE,d,candidate),portraitVersion=renderer.campaignPortraits?.get(portraitKey)?.version||0;
      if(!group){group=new THREE.Group();group.userData.campaignDecoration=d;const isPoster=d.kind==='poster'&&d.support?.paper,isWindow=d.kind==='window_flag',isFlag=['flag','window_flag','roof_flag'].includes(d.kind),w=isWindow?.7:isFlag?1.4:2.4,h=isWindow?.45:isFlag?.8:1.2;let texture;const canvas=poster(d,portrait,()=>{if(texture){texture.image=poster(group.userData.campaignDecoration,group.userData.candidatePortrait);texture.needsUpdate=true;}});group.userData.candidatePortrait=portrait;texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;
       const sign=isPoster?createWallPosterMesh(THREE,texture,d.support):new THREE.Mesh(isFlag?clothFlagGeometry(THREE,w,h):new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide}));sign.userData.partyFlagTexture=texture;if(isPoster)group.renderOrder=31;if(isFlag)sign.userData.flutterPhase=0;if(!isPoster)sign.position.set(isFlag&&!isWindow?w*.5:0,isWindow?0:isFlag?1.6:1.35,0);group.add(sign);
       group.userData.candidatePortraitKey=portraitKey;group.userData.candidatePortraitVersion=portraitVersion;

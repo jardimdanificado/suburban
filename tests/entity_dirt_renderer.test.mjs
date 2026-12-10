@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {enableInstancedDirt,instancedDirtGeometry,setInstanceDirt,flushInstanceDirt,syncTreeDirt} from '../js/entity_dirt_renderer.js';
+import {enableInstancedDirt,instancedDirtGeometry,setInstanceDirt,copyInstanceDirt,flushInstanceDirt,syncTreeDirt} from '../js/entity_dirt_renderer.js';
 import {CityAnimalModels} from '../js/city_animal_models.js';
 import {soilDirt,washDirt} from '../js/city_dirt.js';
 
@@ -96,4 +96,33 @@ test('animal animation batches grow without sharing or losing their dirt attribu
   assert.equal(source.attributes.instanceEntityDirt,undefined,'animation source remains reusable');
   models.clear();assert.equal(batch.geometry.disposed,true,'owned batch clone is released');
   assert.equal(source.disposed,undefined);
+});
+
+test('instanced and tree dirt shaders receive secondary and blended colors when multiple dirts mix',()=>{
+  const source=sourceGeometry(),one={geometry:instancedDirtGeometry(THREE,source,2)},grown={geometry:instancedDirtGeometry(THREE,source,4)};
+  const target={};
+  soilDirt(target,'tinta',40,0xff0000,'feet');
+  soilDirt(target,'tinta',20,0x0000ff,'feet');
+  setInstanceDirt(one,0,target);flushInstanceDirt(one);
+  assert.equal(one.geometry.attributes.instanceEntityDirt.array[0],1);
+  assert.equal(one.geometry.attributes.instanceEntityDirt.array[2],0);
+  assert.equal(one.geometry.attributes.instanceEntityDirtAlt.array[0],0);
+  assert.equal(one.geometry.attributes.instanceEntityDirtAlt.array[2],1);
+  assert(Math.abs(one.geometry.attributes.instanceEntityDirtAlt.array[3]-1/3)<1e-3);
+  assert.equal(one.geometry.attributes.instanceEntityDirtAlt.needsUpdate,true);
+  copyInstanceDirt(one,grown,1);
+  assert.equal(grown.geometry.attributes.instanceEntityDirtAlt.array[2],1);
+
+  const material=new Material();enableInstancedDirt(THREE,material);
+  const program=shader();material.onBeforeCompile(program);
+  assert.match(program.vertexShader,/instanceEntityDirtAlt/);
+  assert.match(program.fragmentShader,/vec3 washRgb/);
+  assert.match(program.fragmentShader,/vec3 speckRgb/);
+  assert.doesNotMatch(program.fragmentShader,/\bfloat patch\b/);
+
+  const tree=new Group(),mesh={material:new Material()};tree.add(mesh);tree.position.set(1,0,1);
+  syncTreeDirt(THREE,tree,target,{height:2});
+  const treeProg=shader();mesh.material.onBeforeCompile(treeProg);
+  assert(treeProg.uniforms.entityDirtAlt.value.z>0.99);
+  assert(treeProg.uniforms.entityDirtAlt.value.w>0.3);
 });
