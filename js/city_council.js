@@ -1,4 +1,4 @@
-import {openPublicOffice} from './city_offices.js?v=office-demand-rollout-1';
+import {OFFICE_ONLY_TYPES,openPublicOffice} from './city_offices.js?v=office-demand-rollout-1';
 import {decreeError,decreePowerIncrease,reviewSecretaryVetoes} from './city_executive_powers.js';
 import {canFarmVertically} from './city_farm_layout.js';
 import {urbanBusinessFloors,preferVerticalFarm} from './city_urbanism.js';
@@ -270,7 +270,7 @@ export class CityCouncil {
       case'privatize':wait=this.transferFirm(bill,false);break;
       case'build':{if(bill.projectId){const project=city.development.projects.find(pr=>pr.id===bill.projectId);if(project?.status==='completed')break;wait=project?.cancelled?'Projeto cancelado; nova deliberação necessária':'Construção em andamento';break;}
         const type=bill.payload.buildingType;if(!city.buildingTypes[type]){wait='Tipo de obra indisponível';break;}
-        if(type==='council_oversight_office'){const office=openPublicOffice(city,type);if(office)bill.officeBuildingId=office.id;else wait='Aguardando andar público disponível em um empresarial';break;}
+        if(OFFICE_ONLY_TYPES.has(type)){const office=openPublicOffice(city,type);if(office)bill.officeBuildingId=office.id;else wait='Aguardando andar disponível em um empresarial';break;}
         const publicProjects=city.development.projects.filter(pr=>pr.accountId==='treasury'&&pr.service==='building'&&pr.type!=='farm'&&!pr.cancelled&&pr.status!=='completed');
         // Reserve one funded school slot before daily childhood growth leaves
         // the waiting cohort without any years of classroom attendance.

@@ -18,7 +18,7 @@ import {justiceServiceSpec} from './city_justice_services.js';
 import {barberOffer,advanceBarberVisit} from './city_barber.js';
 import {JUSTICE_SKILLS,ensureJusticeSkills} from './city_justice_skills.js';
 import {businessFloors,businessJobCapacity} from './city_business_heights.js';
-import {rentOffice,rentAvailableOffice,rentAvailableIndustry,officeStartupCost,prepareOfficeSearch,officeSpaceDemand,industrialSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,createMunicipalOffice,AGRICULTURAL_BUSINESSES} from './city_offices.js?v=office-demand-rollout-1';
+import {rentOffice,rentAvailableOffice,rentAvailableIndustry,officeStartupCost,industrialStartupCost,prepareOfficeSearch,officeSpaceDemand,industrialSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,INDUSTRIAL_BUSINESSES,createMunicipalOffice,AGRICULTURAL_BUSINESSES} from './city_offices.js?v=office-demand-rollout-1';
 import {taxCategory,taxRate} from './city_sales_tax.js';
 import {equityShares,offerShares,buyShares,cancelShareOffer,tradeSharesHourly,distributeShareDividends,distributeWorkerProfitShare} from './city_equity.js?v=daily-mayor-privatization-2';
 import {TILE_FLOOR,TILE_SAND,TILE_HILL} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
@@ -162,7 +162,7 @@ export class CityEconomy {
     b.foundedAt = null; b.lastSaleAt = this.city.minute; b.stockouts = 0;
     b.jobs = ({ school:3, industrial_tower:0, mill: 2, mint: 1, residential: 0, super_popular_housing: 0, popular_housing: 0, popular_luxury_housing: 0, luxury_housing: 0, popular_refectory: 4, restaurant: 6, townhall: 2, iml:3, crematorium:2,police_station:6,council_oversight_office:3,jail:5,courthouse:5, clinic: 2, utility: 2, leisure: 1, farm: 1, bakery: 2, market: 2, greengrocer: 2, builder: 3, quarry: 2, carrier: 2, lamp_service: 2, cleaner: 3, waste_collector: 2, recycler: 2, paid_toilet: 1, public_toilet: 0 })[b.type] ?? CIVIC_SERVICES[b.type]?.jobs ?? INDUSTRIES[b.type]?.jobs ?? 0;
     b.jobs=businessJobCapacity(b.type,b.jobs,b.officeTenantOf?1:b.floors);
-    b.baseWage = b.type === 'school' || b.type === 'farm' || b.type === 'quarry' || b.type === 'iml' || b.type === 'crematorium' ? 8 : b.type === 'bakery' || b.type === 'builder' || b.type === 'carrier' ? 6 : 5;
+    b.baseWage = b.type === 'builder' ? 9 : b.type === 'school' || b.type === 'farm' || b.type === 'quarry' || b.type === 'carrier' || b.type === 'iml' || b.type === 'crematorium' ? 8 : b.type === 'bakery' ? 6 : 5;
     if (b.type === 'townhall') b.baseWage = 7;
     b.baseWage *= 0.85 + ((Math.imul(b.id+71,2654435761)>>>0)%31)/100;
     requirements(this.city,b);
@@ -756,38 +756,59 @@ export class CityEconomy {
       const withdrawSavings=(c,target)=>{if(!banks.length||c.balance>=target)return;for(const bank of banks){const dep=this.city.bank.deposits.get(`deposit:${bank.id}:${c.accountId}`)?.balance||0;if(dep>0)this.city.bank.withdraw(bank,c.accountId,Math.min(target-c.balance,dep));if(c.balance>=target)break;}};
       const pendingBuildings=activeProjects.filter(p=>p.service==='building'&&p.type!=='farm').length;
       const builderStaff=businesses.filter(b=>b.type==='builder').reduce((n,b)=>n+Math.max(1,b.workers.length),0);
-      const masonryCap=Math.max(6,Math.ceil(builderStaff/2));
+      const masonryCap=Math.min(this.city.day<=7?5:8,Math.max(3,Math.ceil(builderStaff/5)));
+      const hasSupply=(good,qty=1)=>businesses.some(b=>(b.inventory?.[good]||0)>=qty||(b.type==='farm'&&b.crop===good)||Object.hasOwn(INDUSTRIES[b.type]?.outputs||{},good)||(b.type==='mill'&&good==='oleo')||(b.type==='bakery'&&good==='pao'));
+      const hasInputsFor=type=>{
+        if(type==='fishmonger')return businesses.some(b=>b.type==='fishery'||Object.keys(FISH_SPECIES).some(g=>(b.inventory?.[g]||0)>=1));
+        if(type==='kitchen')return KITCHEN_RECIPES.some(r=>Object.entries(r.inputs).every(([g,q])=>hasSupply(g,q)));
+        if(type==='boat_shop')return hasSupply('canoe',1)||hasSupply('launch',1)||hasSupply('ferry',1)||hasSupply('cargo',1);
+        if(type==='cycle_shop')return ['bicicleta','bicicleta_carga','patinete','patins','skate'].some(g=>hasSupply(g,1));
+        const req=type==='bakery'?{trigo:2}:type==='mill'?{girassol:1}:INDUSTRIES[type]?.inputs;
+        return !req||!Object.keys(req).length||Object.entries(req).every(([g,q])=>hasSupply(g,q));
+      };
+      let officeFloorReady=prepareOfficeSearch(this.city),hasVacantOffice=officeFloorReady.vacant>officeFloorReady.reserved;
+      let hasVacantIndustry=industrialSpaceDemand(this.city).vacant>0;
+      const leaseBudgetFor=(person,type)=>canLeaseIndustryFor(type)?industrialStartupCost(this.city,person,type):canLeaseOfficeFor(type)?officeStartupCost(this.city,person,officeFloorReady,type):Infinity;
+      const canLeaseIndustryFor=type=>INDUSTRIAL_BUSINESSES.has(type)&&hasVacantIndustry;
+      const canLeaseOfficeFor=type=>OFFICE_BUSINESSES.has(type)&&hasVacantOffice;
       let privateOpened=0;
       for (const opportunity of opportunities) {
         if(privateOpened>=3||performance.now()-privateStart>30)break;
         if(ESSENTIAL_SERVICES.has(opportunity.type))continue;
-        if(opportunity.type!=='farm'&&pendingBuildings+privateOpened>=masonryCap)continue;
+        if(!hasInputsFor(opportunity.type))continue;
+        if(OFFICE_ONLY_TYPES.has(opportunity.type)&&!hasVacantOffice)continue;
+        const canLeaseIndustry=canLeaseIndustryFor(opportunity.type),canLeaseOffice=canLeaseOfficeFor(opportunity.type);
+        if(opportunity.type!=='farm'&&!canLeaseIndustry&&!canLeaseOffice&&pendingBuildings+privateOpened>=masonryCap)continue;
         const k=`${opportunity.type}:${opportunity.type==='farm'?opportunity.crop:''}`;
         const sameCount=existingByKey.get(k)||0,pendingCount=pendingByKey.get(k)||0;
         if (pendingCount >= 1 || (sameCount && opportunity.score < 60)) continue;
-        const rawLots=this.city.development.plots.filter(p=>automaticBuildingSize(opportunity.type,p)&&p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&(opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=32&&p.depth<=32&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type)))).slice(0,4);
+        const rawLots=(canLeaseIndustry||canLeaseOffice)?[]:this.city.development.plots.filter(p=>automaticBuildingSize(opportunity.type,p)&&p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&(opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=32&&p.depth<=32&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type)))).slice(0,4);
         const rawLot=rawLots[0];
-        if(rawLot&&opportunity.score>=60&&banks.length){
-          const budget=rawLot.price+this.quote(opportunity.type)+this.city.currency.price(39000);
+        const refreshTowerVacancy=()=>{if(canLeaseIndustry)hasVacantIndustry=industrialSpaceDemand(this.city).vacant>0;if(canLeaseOffice){officeFloorReady=prepareOfficeSearch(this.city);hasVacantOffice=officeFloorReady.vacant>officeFloorReady.reserved;}};
+        if((canLeaseIndustry||canLeaseOffice||rawLot)&&opportunity.score>=60&&banks.length){
           const candidates=investors.filter(c=>!c.startupProjectId&&c.creditAllowed!==false).sort((a,b)=>Number(!!a.jobId)-Number(!!b.jobId)||a.businessIds.length-b.businessIds.length||b.balance-a.balance).slice(0,6);
           let openedWithLoan=false;
           for(const starter of candidates){
             if(performance.now()-privateStart>25)break;
-            withdrawSavings(starter,budget);
-            let loan=null;const need=Math.max(0,budget-starter.balance);
-            if(need)for(const bank of banks){loan=this.city.bank.lendForBusiness(bank,starter,need,{type:opportunity.type,score:opportunity.score,budget});if(loan)break;}
-            if(starter.balance>=budget){const project=this.foundBusiness(starter.id,opportunity.type,opportunity.crop);if(project){if(loan)loan.projectId=project.id;anyStarted=true;privateOpened++;openedWithLoan=true;break;}}
+            const targetBudget=(canLeaseIndustry||canLeaseOffice)?leaseBudgetFor(starter,opportunity.type):(rawLot.price+this.quote(opportunity.type)+this.city.currency.price(39000));
+            if(!Number.isFinite(targetBudget))continue;
+            withdrawSavings(starter,targetBudget);
+            let loan=null;const need=Math.max(0,targetBudget-starter.balance);
+            if(need)for(const bank of banks){loan=this.city.bank.lendForBusiness(bank,starter,need,{type:opportunity.type,score:opportunity.score,budget:targetBudget});if(loan)break;}
+            if(starter.balance>=targetBudget){const project=this.foundBusiness(starter.id,opportunity.type,opportunity.crop);if(project){if(loan)loan.projectId=project.id;anyStarted=true;privateOpened++;openedWithLoan=true;refreshTowerVacancy();break;}}
             if(loan)this.city.bank.cancelBusinessLoan(loan);
           }
           if(openedWithLoan)continue;
         }
-        const threshold=this.quote(opportunity.type)+this.city.currency.price(15000);
+        const standaloneThreshold=this.quote(opportunity.type)+this.city.currency.price(15000);
         let tried=0;
         for (const investor of investors) {
           if(++tried>8||performance.now()-privateStart>25)break;
-          withdrawSavings(investor,threshold);
-          if(investor.balance<threshold)continue;
-          if (this.foundBusiness(investor.id, opportunity.type, opportunity.crop)) {anyStarted=true;privateOpened++;break;}
+          const targetThreshold=(canLeaseIndustry||canLeaseOffice)?leaseBudgetFor(investor,opportunity.type):standaloneThreshold;
+          if(!Number.isFinite(targetThreshold))continue;
+          withdrawSavings(investor,targetThreshold);
+          if(investor.balance<targetThreshold)continue;
+          if (this.foundBusiness(investor.id, opportunity.type, opportunity.crop)) {anyStarted=true;privateOpened++;refreshTowerVacancy();break;}
           if(OFFICE_ONLY_TYPES.has(opportunity.type))break;
         }
       }
@@ -806,16 +827,19 @@ export class CityEconomy {
       const publicOpportunities = [...allOpportunities].sort((a, b) => Number(foodPriority(b))-Number(foodPriority(a)) || b.priority - a.priority);
       this.city.development.ensurePlots();
       const municipalStart=performance.now();
+      const pendingIndustrialShell=activeProjects.some(p=>p.type==='industrial_tower');
       for (const opportunity of publicOpportunities) {
         if(performance.now()-municipalStart>10)break;
         // Shared agricultural premises use one planner, including fiber and
         // medicinal crops, so this fallback cannot bypass existing floors.
         if(opportunity.type==='farm'||opportunity.type==='farm_tower'||AGRICULTURAL_BUSINESSES.has(opportunity.type))continue;
-        if(ESSENTIAL_SERVICES.has(opportunity.type))continue;
+        if(ESSENTIAL_SERVICES.has(opportunity.type)||OFFICE_ONLY_TYPES.has(opportunity.type))continue;
+        if(!hasInputsFor(opportunity.type))continue;
+        if(INDUSTRIAL_BUSINESSES.has(opportunity.type)&&!['bakery','mill'].includes(opportunity.type)&&(hasVacantIndustry||pendingIndustrialShell))continue;
         if(needs.crisis && !foodPriority(opportunity) && !['farm','bakery','kitchen','market','greengrocer','mill'].includes(opportunity.type))continue;
         // Open-air farming does not consume a masonry construction slot.
         if (buildingSlotsFull && opportunity.type !== 'farm') continue;
-        if (pending.some(p => p.type === opportunity.type && p.crop === opportunity.crop)) continue;
+        if (activeProjects.some(p => p.type === opportunity.type && p.crop === opportunity.crop)) continue;
         if (opportunity.score < 100 && businesses.some(b => b.type === opportunity.type && (b.type !== 'farm' || b.crop === opportunity.crop))) continue;
         if (this.city.treasury < this.quote(opportunity.type) + this.city.currency.price(100000)) continue;
         const lots = this.city.development.plots.filter(p => automaticBuildingSize(opportunity.type,p) && p.ownerId === 'treasury' && !p.buildingId && !p.projectId && (opportunity.type === 'farm' ? this.city.development.isFarmPlot(p) : p.width <= 32 && p.depth <= 32 && (['quarry', 'iron_mine', 'bauxite_mine'].includes(opportunity.type) ? p.type === 'quarry' : !['quarry', 'farm'].includes(p.type))));

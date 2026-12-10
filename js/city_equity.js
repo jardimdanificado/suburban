@@ -64,7 +64,8 @@ export function initializeEquity(city,b){
  if(!b.officeTenantOf&&b.units.some(u=>u.ownerId!==original&&u.ownerId!==b.accountId))return city.fail('O imóvel possui espaços de outros proprietários; não é possível incorporá-lo ao capital da empresa.');
  const lot=city.development.plots.find(p=>p.id===b.plotId);if(lot&&lot.ownerId!==original&&lot.ownerId!==b.accountId)return city.fail('O terreno pertence a outra conta e não pode ser incorporado à empresa.');
  b.equityShares=equityShares(city,b).map(s=>({...s}));b.equityPartners=null;b.shareOffers??=[];b.shareHistory??=[];
- for(const u of b.units){if(!b.officeTenantOf)u.ownerId=b.accountId;u.forSale=false;u.forRent=false;}
+ const sharedTower=['office_tower','farm_tower','industrial_tower'].includes(b.type);
+ for(const u of b.units){if(!b.officeTenantOf)u.ownerId=b.accountId;u.forSale=false;u.forRent=sharedTower&&(!u.occupantId||u.occupantId===b.accountId);}
  if(lot){lot.ownerId=b.accountId;lot.forSale=false;lot.forRent=false;}
  control(city,b);return true;
 }

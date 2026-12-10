@@ -124,14 +124,15 @@ export function endOfficeLease(city,tower,lease,reason){
  city.log(`${tower.entity.properties.name}: ${reason}.`,'business',[],{kind:'office-lease-ended',buildingId:tower.id,tenantBuildingId:lease.buildingId,floor:lease.floor});
 }
 
-/** Public administrative offices reuse completed shared premises. */
+/** Public administrative offices and essential institutions reuse completed shared premises. */
 export function openPublicOffice(city,type){
- if(type!=='council_oversight_office')return null;
- const existing=city.buildings.find(b=>b.type===type&&b.active&&!b.entity.destroyed);if(existing)return existing;
- const budget=city.currency.price(100000);if(city.treasury<city.welfare.conditions().reserve+budget)return null;
- for(const tower of city.economy.businesses)if(tower.type==='office_tower'&&tower.municipal&&tower.active&&!tower.entity.destroyed){
-  const floor=officeFloors(city,tower).find(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent));
-  if(floor)return createMunicipalOffice(city,tower,floor.floor,type,budget);
- }
- return null;
+ if(!OFFICE_ONLY_TYPES.has(type))return null;
+ if(type==='council_oversight_office'){const existing=city.buildings.find(b=>b.type===type&&b.active&&!b.entity.destroyed);if(existing)return existing;}
+ const essential=['council_oversight_office','research_institute'].includes(type),budget=city.currency.price(type==='bank'?2000000:100000);
+ if(city.treasury<city.welfare.conditions().reserve+budget)return null;
+ const towers=city.economy.businesses.filter(b=>b.type==='office_tower'&&(b.municipal||type==='research_institute')&&b.active&&!b.entity.destroyed).sort((a,b)=>Number(!!b.municipal)-Number(!!a.municipal)||a.id-b.id);
+ const vacant=towers.flatMap(tower=>officeFloors(city,tower).filter(row=>!row.tenantId&&row.units.length&&row.units.every(u=>u.forRent)).map(row=>({tower,floor:row.floor})));
+ const partyReserve=city.politics.parties.filter(p=>p.active&&p.headquarters?.kind!=='office').length;
+ const slot=vacant.length>(essential?0:partyReserve)?vacant[0]:null;
+ return slot?createMunicipalOffice(city,slot.tower,slot.floor,type,budget,null,{essentialChain:type==='research_institute'}):null;
 }

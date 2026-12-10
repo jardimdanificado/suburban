@@ -1,9 +1,10 @@
 import {MIN_FARM_SIDE} from './city_farm_layout.js';
 export const MAX_BUILDING_SIDE=32;
-/** Automatic offices stay modest; agriculture and manual projects can use broad sites. */
+const BROAD_SITE_TYPES=new Set(['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','farm','park','sports_center','hospital','quarry','iron_mine','bauxite_mine','clay_pit','sand_pit','shipyard']);
+/** Automatic offices and standalone firms stay modest; housing, farms and major civic grounds can use broad sites. */
 export function automaticBuildingSize(type,lot){
  const minimum=['farm','farm_tower'].includes(type)?MIN_FARM_SIDE:['quarry','iron_mine','bauxite_mine'].includes(type)?3:type==='bike_rack'?2:4;
- const limit=['office_tower','industrial_tower'].includes(type)?6:type==='farm_tower'?MIN_FARM_SIDE:MAX_BUILDING_SIDE,width=Math.min(limit,lot.width),depth=Math.min(limit,lot.depth);
+ const limit=['office_tower','industrial_tower'].includes(type)?6:type==='farm_tower'?MIN_FARM_SIDE:BROAD_SITE_TYPES.has(type)?MAX_BUILDING_SIDE:6,width=Math.min(limit,lot.width),depth=Math.min(limit,lot.depth);
  return width>=minimum&&depth>=minimum&&Math.max(width,depth)<=Math.min(width,depth)*2?{width,depth}:null;
 }
 export const CITY_FLOOR_HEIGHT=1.8;
