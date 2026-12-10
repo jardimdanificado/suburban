@@ -126,9 +126,9 @@ function contactsFor(state,entity,subject,type,x,y,dt){
 }
 
 /** Called once after authoritative citizen/vehicle/fauna movement, even offscreen. */
-export function updateEnvironmentalDirt(city,dt){
+export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
   if(!(dt>0)||!Number.isFinite(dt)||!city?.world)return;
-  let state=local.get(city);if(!state)local.set(city,state={time:0,motion:new TerrainTrackMotion(),deposited:new Map()});state.time+=dt;
+  let state=local.get(city);if(!state)local.set(city,state={time:0,motion:new TerrainTrackMotion(),deposited:new Map(),citizenAuditMinute:null,wetCitizens:new Set()});state.time+=dt;
   let index=null,sources=null;const pendingDeposits=new Map();
   const update=(subject,type)=>{
     const entity=subject.entity||subject;if(!entity||!Number.isFinite(entity.x)||!Number.isFinite(entity.y))return;
@@ -143,7 +143,11 @@ export function updateEnvironmentalDirt(city,dt){
     const previous=state.motion.history.get(entity),travel=previous?Math.hypot(x-previous.x,y-previous.z):0;
     if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){previous.time=state.time;return;}
     if(aboveGround(city,subject,type,x,y)){state.motion.reset(entity);return;}
-    if(tile===TILE_WATER){rinse(city,subject,x,y,Math.min(1,travel*1.2+dt*.3),type!=='citizen'||!subject.swimming);state.motion.move(entity,{x,z:y,angle:subject.angle||0,vehicle:type==='vehicle'?subject.good:null},state.time);return;}
+    if(tile===TILE_WATER){
+      if(type==='citizen')state.wetCitizens.add(subject);
+      rinse(city,subject,x,y,Math.min(1,travel*1.2+dt*.3),type!=='citizen'||!subject.swimming);state.motion.move(entity,{x,z:y,angle:subject.angle||0,vehicle:type==='vehicle'?subject.good:null},state.time);return;
+    }
+    if(type==='citizen')state.wetCitizens.delete(subject);
     const stamps=contactsFor(state,entity,subject,type,x,y,dt);if(!stamps.length)return;
     let lastX=previous?.x??x,lastY=previous?.z??y;
     for(const stamp of stamps){
@@ -168,7 +172,13 @@ export function updateEnvironmentalDirt(city,dt){
       if(!source||source.kind!==load.kind)load.remaining=Math.max(0,load.remaining-(walking?1:distance));
     }
   };
-  for(const citizen of city.citizens||[])update(citizen,'citizen');
+  const allCitizens=city.citizens||[];
+  const fullCitizenAudit=activeCitizens==null||state.citizenAuditMinute!==city.minute;
+  if(fullCitizenAudit)state.citizenAuditMinute=city.minute;
+  let citizens=allCitizens;
+  if(!fullCitizenAudit&&state.wetCitizens.size){const seen=new Set(activeCitizens||[]);citizens=[...(activeCitizens||[])];for(const citizen of state.wetCitizens)if(!seen.has(citizen)){seen.add(citizen);citizens.push(citizen);}}
+  if(!fullCitizenAudit&&!state.wetCitizens.size)citizens=activeCitizens||[];
+  for(const citizen of citizens)update(citizen,'citizen');
   for(const animal of city.fauna?.animals?.values()||[])update(animal,'animal');
   for(const vehicle of city.vehicles?.units?.values()||[])update(vehicle,'vehicle');
   // Batch physical deposits after all contacts so a wheel cannot immediately

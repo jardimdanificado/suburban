@@ -2027,7 +2027,7 @@ export class CitySimulation {
     const vehicleMs=performance.now()-profileMark;profileMark=performance.now();
     this.fauna?.update(dt);
     const faunaMs=performance.now()-profileMark;profileMark=performance.now();
-    updateEnvironmentalDirt(this,dt);
+    updateEnvironmentalDirt(this,dt,movers);
     const environmentDirtMs=performance.now()-profileMark;
     this.lastUpdateProfile={minute:this.minute,totalMs:performance.now()-profileStart,minuteStepsMs,mobilityMs,movementSetupMs,movementMs,vehicleMs,faunaMs,environmentDirtMs,step:this.lastStepProfile};
   }

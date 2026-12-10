@@ -82,6 +82,13 @@ test('environmental accumulation follows distance across update sizes and never 
   const {city,vehicle}=fixture();for(let i=0;i<10;i++)updateEnvironmentalDirt(city,.1);assert.equal(vehicle.dirtSources,undefined);
 });
 
+test('active citizen updates keep stationary bathers in the wash set',()=>{
+  const {city}=fixture(TILE_WATER),bather=person(10,7,7);city.citizens.push(bather);soilDirt(bather,'barro',20);
+  updateEnvironmentalDirt(city,.1,[bather]);
+  soilDirt(bather,'barro',20);updateEnvironmentalDirt(city,.1,[]);
+  assert(dirtVisual(bather).level<40);
+});
+
 test('dirty boats wash in the water and large authoritative timesteps still sample ground contact',()=>{
   const {city,vehicle,move}=fixture();updateEnvironmentalDirt(city,.1);move(vehicle,0,1,2);assert(vehicle.dirtSources.barro>0);
   const boat={id:5,good:'canoe',boatClass:'canoe',entity:{x:10,y:10,properties:{}},active:true};city.vehicles.units.set(5,boat);soilDirt(boat,'barro',20);city.setTile(TILE_WATER);
