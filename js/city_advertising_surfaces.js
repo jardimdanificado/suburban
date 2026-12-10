@@ -102,13 +102,13 @@ export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=nul
 }
 
 /** Candidate surfaces include a reachable standing point, separate from the artwork. */
-function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null}={},select=null){
+function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null,buildingId=null,occupancy:sharedOccupancy=null}={},select=null){
   const area=areaBuildingId==null?company:city.building(areaBuildingId);
   if(areaBuildingId!=null&&!live(area))return [];
   const origin=area?.door||area?.entity;
   if(!Number.isFinite(origin?.x)||!Number.isFinite(origin?.y)||!Number.isFinite(radius)||radius<0)return [];
   const supports=[];
-  let occupancy=null;
+  let occupancy=sharedOccupancy;
   const nearbyOccupancy=support=>(occupancy??=surfaceOccupancyIndex(city))(support);
   // The street graffiti search also reserves distance around an artwork's
   // anchor. An installation on another floor does not occupy that ground wall.
@@ -123,15 +123,18 @@ function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,area
     if(select)select(support,origin);else supports.push(support);
   };
   if(['wall','ground','retaining'].includes(surface)){
-    nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster',surface,groundRectangles:false,visit:add,occupancy:groundOccupancy});
-    if(surface==='wall')for(const support of upperGraffitiSurfaceCandidates(city,{entity:origin},radius,{ignoreOccupancy:true})){
+    nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster',surface,groundRectangles:false,visit:add,occupancy:groundOccupancy,buildingId});
+    if(surface==='wall')for(const support of upperGraffitiSurfaceCandidates(city,{entity:origin},radius,{ignoreOccupancy:true,buildingId})){
       if((support.tileHeight||1)>1||!advertisementSurfaceExists(city,support))continue;
       add({...support,unitIds:support.unitIds||[support.unitId]});
     }
   }else if(surface==='bench')for(const bench of city.furniture?.benches||[])add(benchSurface(city,bench));
-  else if(surface==='facade'||surface==='sign')for(const building of city.buildings)if(building.active!==false){
-    if(surface==='sign')add(signSurface(city,building));
-    else for(let floor=0;floor<(building.floors||1);floor++)add(facadeSurface(city,building,{floor}));
+  else if(surface==='facade'||surface==='sign'){
+    const buildings=buildingId==null?city.buildings:typeof city.building==='function'?[city.building(buildingId)].filter(Boolean):city.buildings.filter(b=>b.id===buildingId);
+    for(const building of buildings)if(building.active!==false){
+      if(surface==='sign')add(signSurface(city,building));
+      else for(let floor=0;floor<(building.floors||1);floor++)add(facadeSurface(city,building,{floor}));
+    }
   }
   return supports.sort((a,b)=>compareAdvertisementSurfaces(a,b,origin));
 }

@@ -6,6 +6,8 @@ import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
 import {renderMayorElection} from '../js/city_mayor_play.js';
 import {campaignPortraitPose,CAMPAIGN_PORTRAIT_POSES} from '../js/city_campaign_pose.js';
 import {wallPosterSupport} from '../js/city_wall_posters.js';
+import {planPropertyFlags} from '../js/city_campaign_property.js';
+import {headquartersAccount} from '../js/city_party_headquarters.js?v=wardrobe-expansion-1';
 
 function fixture({availableWorkers=1}={}){
   const city=setup({starter:true,funded:true,population:24});city.minute=8*60;
@@ -381,4 +383,59 @@ test('poster scheduling leaves paper already committed to commercial installers 
   const f=fixture({availableWorkers:12});f.site.inventory.panfletos=2;
   f.city.gigs.jobs.push({id:700,status:'open',artworkMaterial:{good:'panfletos',quantity:1}});
   f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});assert.equal(f.materials.missions.length,1);
+});
+
+test('campaign planning skips property geometry scans without funds or stock and shares occupancy across poster slots',()=>{
+  const f=fixture({availableWorkers:8});
+  const origProperty=f.materials.property.bind(f.materials);
+  let propertyCalls=0;
+  f.materials.property=(...args)=>{propertyCalls++;return origProperty(...args);};
+  // Without stock or party funds, planning must bail out before scanning property walls.
+  f.site.inventory.panfletos=0;
+  f.city.politics.partyAccount(f.party).balance=100;
+  f.materials.plan(f.e);
+  assert.equal(propertyCalls,0,'missing stock and budget must skip all property searches');
+  assert.equal(f.materials.missions.length,0);
+  // With stock and funds across multiple concurrent poster slots, surfaceOccupancyIndex builds once per plan.
+  f.site.inventory.panfletos=20;
+  f.city.politics.partyAccount(f.party).balance=100000;
+  let missionReads=0;
+  const citizenCount=f.city.citizens.length;
+  for(const c of f.city.citizens){
+    const raw=c.graffitiMission??null;
+    Object.defineProperty(c,'graffitiMission',{configurable:true,get(){missionReads++;return raw;}});
+  }
+  f.materials.plan(f.e,{candidateId:f.candidate.id,kind:'poster'});
+  assert(f.materials.missions.length>=2,'funded crew must schedule concurrent poster missions');
+  assert.equal(missionReads,citizenCount,'concurrent poster slots must reuse a single surfaceOccupancyIndex');
+});
+
+test('planPropertyFlags installs authorized window or roof flags with real candidate appearance',()=>{
+  const f=fixture(),hq=headquartersAccount(f.city.politics,f.party);
+  hq.balance=10000;hq.inventory.bandeiras=5;
+  f.site.officeTenantOf=null;
+  for(const u of f.site.units){u.tenantId=null;u.occupantId=null;u.hasWindow=true;}
+  planPropertyFlags(f.city,f.materials,f.e);
+  const installed=f.materials.decorations.filter(d=>['window_flag','roof_flag'].includes(d.kind));
+  assert(installed.length>=1,'funded campaign with bandeiras must install at least one property flag');
+  assert.equal(installed[0].candidateSkinColor,f.candidate.skinColor);
+  assert.equal(installed[0].candidateClothingColor,f.candidate.wardrobe[0].color);
+});
+
+test('campaigns hourly does not duplicate material planning right after daily open or quarter-hour dispatch',()=>{
+  const f=fixture();
+  f.e.startedAt=f.city.minute;
+  const planCalls=[];
+  const origPlan=f.materials.plan.bind(f.materials);
+  f.materials.plan=(e,opts={})=>{planCalls.push({minute:f.city.minute,opts});return origPlan(e,opts);};
+  assert.equal(f.city.politics.campaigns.daily(f.e),true);
+  assert.equal(planCalls.length,1);
+  f.city.politics.campaigns.hourly(f.e);
+  assert.equal(planCalls.length,1,'hourly on same minute must not repeat daily plan');
+  f.city.minute=9*60;
+  f.materials.minute();
+  assert.equal(planCalls.at(-1).opts.kind,'poster');
+  f.city.minute+=2;
+  f.city.politics.campaigns.hourly(f.e);
+  assert.deepEqual(planCalls.at(-1).opts,{skipKinds:['poster']});
 });

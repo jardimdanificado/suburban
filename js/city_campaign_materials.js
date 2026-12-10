@@ -8,10 +8,30 @@ import {reachUpperGraffiti,clearWallClimbing} from './city_graffiti_access.js';
 import {initializeBodyMetrics} from './city_body_metrics.js';
 import {campaignPortraitPose} from './city_campaign_pose.js';
 import {availableAdvertisingPamphlets} from './city_advertising.js';
+import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
 const blocked=new Set(['vote','research','interview','council-session','care','caregiving','food','provisions','water','health','energy','toilet','workmeal','construction','work','manage']);
 const live=c=>!!c?.entity&&!c.entity.destroyed;
-const POSTER_DISPATCH_MINUTES=15;
+export const POSTER_DISPATCH_MINUTES=15;
+const CAMPAIGN_KINDS=['poster','pamphlet','flag','banner','paint'];
+const KIND_GOOD={pamphlet:'panfletos',poster:'panfletos',flag:'bandeiras',banner:'faixas',paint:'tinta'};
+const EXCLUDED_BUILDING_TYPES=new Set(['townhall','council_chamber','mint']);
 const pendingCampaignStock=(missions,shopId,good)=>missions.filter(m=>['assigned','active'].includes(m.status)&&m.stage==='pickup'&&m.shopId===shopId&&m.good===good).reduce((total,m)=>total+m.quantity,0);
+function shopUnitPrice(city,party,good,shop,hq){
+  if(shop===hq)return 0;
+  if(good==='tinta')return city.paint.quote(shop,party.flag.background);
+  return Math.ceil(Math.max(city.economy.goods[good].price,shop.importedUnitPrice?.[good]||0,shop.importedUnitPrice?.[good]?shop.inventoryUnitCost?.[good]||0:0));
+}
+function propertyBuildingOptions(city,decorations,kind){
+  return city.buildings.filter(b=>b.active&&!b.entity.destroyed&&!b.municipal&&!EXCLUDED_BUILDING_TYPES.has(b.type)&&(kind==='poster'||!b.campaignPaint&&!decorations.some(d=>d.buildingId===b.id&&!d.entity.destroyed)));
+}
+function minPermissionFeeFor(city,options){
+  let min=Infinity;
+  for(const b of options){
+    const permissionFee=city.currency.price(300+b.width*b.depth*30);
+    if(permissionFee<min)min=permissionFee;
+  }
+  return min;
+}
 function posterOwnerController(city,accountId){
   if(accountId==='treasury')return null;
   const holder=city.accounts.get(accountId);
@@ -56,18 +76,19 @@ export class CityCampaignMaterials {
     }
     return null;
   }
-  property(n,kind='paint'){
+  property(n,kind='paint',{occupancy=null,maxPermissionFee=Infinity,options:precomputedOptions=null}={}){
     const city=this.city,party=city.politics.party(n.partyId),candidate=city.society.citizen(n.citizenId),consent=new Map();
     const accepts=owner=>{
       if(kind==='poster'&&consent.has(owner.id))return consent.get(owner.id);
       city.politics.initializeCitizen(owner);const affinity=1-city.politics.distance(owner.political.ideology,party.ideology)/2.8,trust=(city.relationships.view(owner,candidate)?.trust??50)/100;
       const accepted=city.random()<=.1+Math.max(0,affinity)*.4+trust*.15;consent.set(owner.id,accepted);return accepted;
     };
-    const options=city.buildings.filter(b=>b.active&&!b.entity.destroyed&&!b.municipal&&!['townhall','council_chamber','mint'].includes(b.type)&&(kind==='poster'||!b.campaignPaint&&!this.decorations.some(d=>d.buildingId===b.id&&!d.entity.destroyed)));
+    const options=precomputedOptions??propertyBuildingOptions(city,this.decorations,kind);
     for(const b of city.politics.campaigns.sample(options,8)){
       const permissionFee=city.currency.price(300+b.width*b.depth*30);
+      if(permissionFee>maxPermissionFee)continue;
       if(kind==='poster'){
-        for(const wall of advertisementSurfaces(city,b,{surface:'wall',format:'poster',radius:6}).filter(s=>s.buildingId===b.id)){
+        for(const wall of advertisementSurfaces(city,b,{surface:'wall',format:'poster',radius:6,buildingId:b.id,occupancy}).filter(s=>s.buildingId===b.id)){
           const owners=advertisementOwners(city,wall),controllers=owners.map(owner=>posterOwnerController(city,owner.accountId));
           if(!owners.length||controllers.some(owner=>!owner)||!controllers.every(accepts))continue;
           let allocated=0;const permissionOwners=owners.map((owner,index)=>{
@@ -87,33 +108,99 @@ export class CityCampaignMaterials {
     }
     return null;
   }
-  plan(e,{candidateId=null,kind:requestedKind=null}={}){
+  plan(e,{candidateId=null,kind:requestedKind=null,skipKinds=null}={}){
     const city=this.city;if(city.hour<7||city.hour>=22)return;
     const hour=Math.floor(city.minute/60);if(this.propertyFlagsHour!==hour){this.propertyFlagsHour=hour;planPropertyFlags(city,this,e);}
+    const skipped=skipKinds?new Set(skipKinds):null;
+    const fee=city.currency.price(600),posterCrewLimit=this.posterCrewLimit(e.candidates.length);
+    const reservedStock=new Map(),partyCommitted=new Map();
+    for(const m of this.missions){
+      if(!['assigned','active'].includes(m.status))continue;
+      if(m.stage==='pickup')reservedStock.set(`${m.shopId}:${m.good}`,(reservedStock.get(`${m.shopId}:${m.good}`)||0)+m.quantity);
+      const delta=(m.stage==='pickup'?(m.unitPrice||0)*m.quantity+(m.fee||0):0)+(m.materialConsumed?0:m.destination.permissionFee||0);
+      partyCommitted.set(m.partyId,(partyCommitted.get(m.partyId)||0)+delta);
+    }
+    const stock=(shop,good)=>(shop.inventory?.[good]||0)-(reservedStock.get(`${shop.id}:${good}`)||0);
+    const businesses=city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed);
+    let pool=null,occupancy=null,freeCommercialPamphlets,posterOptions,paintOptions,minPosterFee,minPaintFee,researchSites;
     for(const n of e.candidates){if(candidateId!==null?n.citizenId!==candidateId:city.mayorCampaign?.mode==='play'&&city.mayorCampaign.status==='active'&&n.partyId===city.mayorCampaign.partyId&&(city.mayorCampaign.campaignControl==='manual'||city.mayorCampaign.programReview?.candidateId===n.citizenId))continue;const candidate=city.society.citizen(n.citizenId),party=city.politics.party(n.partyId);if(!live(candidate)||!party?.active)continue;if(n.campaignFinanceDay!==city.day){this.fund(n,e);n.campaignFinanceDay=city.day;}
-      const pool=city.citizens.filter(c=>live(c)&&!c.dead&&!c.playerControlled&&!c.custody&&!c.informalJobId&&Math.min(c.needs.food,c.needs.water,c.needs.energy,c.needs.toilet)>=25&&!c.indoorLocation&&city.society.isAdult(c)&&c.id!==candidate.id&&!c.campaign&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.researchAssignment&&!c.deliveryId&&!c.cleaningJobId&&!c.workMeal&&!c.conversation&&!blocked.has(c.task)&&!city.urgentNeed(c));
-      for(const kind of ['poster','pamphlet','flag','banner','paint']){
-        if(requestedKind&&kind!==requestedKind)continue;
+      const partyBalance=()=>city.politics.partyAccount(party).balance-(partyCommitted.get(party.id)||0);
+      if(partyBalance()<fee)continue;
+      pool??=city.citizens.filter(c=>live(c)&&!c.dead&&!c.playerControlled&&!c.custody&&!c.informalJobId&&Math.min(c.needs.food,c.needs.water,c.needs.energy,c.needs.toilet)>=25&&!c.indoorLocation&&city.society.isAdult(c)&&!c.campaign&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.researchAssignment&&!c.deliveryId&&!c.cleaningJobId&&!c.workMeal&&!c.conversation&&!blocked.has(c.task)&&!city.urgentNeed(c));
+      const availableWorkers=pool.filter(c=>c.id!==candidate.id&&!c.campaign);
+      if(!availableWorkers.length)continue;
+      const hq=headquartersAccount(city.politics,party);
+      const minSupplyUnit=(good,minQty)=>{
+        if(hq.door&&stock(hq,good)>=minQty&&(good!=='tinta'||city.paint.available(hq,party.flag.background)>=minQty))return 0;
+        if(good==='panfletos'){
+          freeCommercialPamphlets??=availableAdvertisingPamphlets(city);
+          if(freeCommercialPamphlets<minQty)return null;
+        }
+        let cheapest=null;
+        for(const b of businesses){
+          if(stock(b,good)<minQty||(good==='tinta'&&city.paint.available(b,party.flag.background)<minQty))continue;
+          const price=shopUnitPrice(city,party,good,b,hq)*minQty;
+          if(cheapest===null||price<cheapest)cheapest=price;
+        }
+        return cheapest;
+      };
+      for(const kind of CAMPAIGN_KINDS){
+        if(requestedKind&&kind!==requestedKind||skipped?.has(kind))continue;
         const contracts=this.missions.filter(m=>m.electionId===e.id&&m.candidateId===n.citizenId&&m.kind===kind);
         let slots=1;
         if(kind==='poster'){
           const lastInterrupted=n.lastPosterInterruptedAt??Math.max(-Infinity,...contracts.filter(m=>m.status==='interrupted').map(m=>m.interruptedAt??m.startedAt));
           if(city.minute-lastInterrupted<POSTER_DISPATCH_MINUTES)continue;
-          slots=this.posterCrewLimit(e.candidates.length)-contracts.filter(m=>['assigned','active'].includes(m.status)).length;
+          slots=posterCrewLimit-contracts.filter(m=>['assigned','active'].includes(m.status)).length;
         }else if(contracts.some(m=>m.requestDay===city.day))continue;
+        if(slots<=0)continue;
+        const good=KIND_GOOD[kind],minQty=kind==='pamphlet'?3:1;
+        let kindOptions=null,minPermFee=0;
+        if(kind==='poster'){
+          posterOptions??=propertyBuildingOptions(city,this.decorations,'poster');
+          minPosterFee??=minPermissionFeeFor(city,posterOptions);
+          kindOptions=posterOptions;minPermFee=minPosterFee;
+        }else if(kind==='banner'||kind==='paint'){
+          paintOptions??=propertyBuildingOptions(city,this.decorations,'paint');
+          minPaintFee??=minPermissionFeeFor(city,paintOptions);
+          kindOptions=paintOptions;minPermFee=minPaintFee;
+        }else if(kind==='pamphlet'){
+          researchSites??=city.politics.getResearch().sites();
+          if(!researchSites.length)continue;
+        }
+        if(kindOptions&&!kindOptions.length)continue;
         for(let slot=0;slot<slots;slot++){
-          const neededGood={pamphlet:'panfletos',poster:'panfletos',flag:'bandeiras',banner:'faixas',paint:'tinta'}[kind],hq=headquartersAccount(city.politics,party);if(!(hq.inventory[neededGood]>0)&&!city.economy.businesses.some(b=>(b.inventory[neededGood]||0)>0))continue;
-          const worker=city.politics.campaigns.sample(pool.filter(c=>!c.campaign),8).sort((a,b)=>(b.skills.social||0)-(a.skills.social||0))[0];if(!worker)break;
-          let destination=kind==='flag'?this.roadside():['paint','banner','poster'].includes(kind)?this.property(n,kind):city.politics.getResearch().sites()[0];if(!destination)continue;
-          const good={pamphlet:'panfletos',poster:'panfletos',flag:'bandeiras',banner:'faixas',paint:'tinta'}[kind],quantity=kind==='pamphlet'?3:kind==='paint'?Math.max(1,Math.ceil(city.building(destination.buildingId).width*city.building(destination.buildingId).depth/6)):1;
-          const stock=shop=>(shop.inventory[good]||0)-pendingCampaignStock(this.missions,shop.id,good);
-          const shop=(hq.door&&stock(hq)>=quantity&&(good!=='tinta'||city.paint.available(hq,party.flag.background)>=quantity)?hq:null)||city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&stock(b)>=quantity&&(good!=='tinta'||city.paint.available(b,party.flag.background)>=quantity)).sort((a,b)=>Math.hypot(a.door.x-worker.entity.x,a.door.y-worker.entity.y)-Math.hypot(b.door.x-worker.entity.x,b.door.y-worker.entity.y))[0];if(!shop||good==='panfletos'&&shop!==hq&&availableAdvertisingPamphlets(city)<quantity)continue;
-          const unitPrice=shop===hq?0:good==='tinta'?city.paint.quote(shop,party.flag.background):Math.ceil(Math.max(city.economy.goods[good].price,shop.importedUnitPrice?.[good]||0,shop.importedUnitPrice?.[good]?shop.inventoryUnitCost?.[good]||0:0)),fee=city.currency.price(600),cost=unitPrice*quantity+fee+(destination.permissionFee||0);
-          const committed=this.missions.filter(m=>m.partyId===party.id&&['assigned','active'].includes(m.status)).reduce((total,m)=>total+(m.stage==='pickup'?(m.unitPrice||0)*m.quantity+(m.fee||0):0)+(m.materialConsumed?0:m.destination.permissionFee||0),0);
-          if(city.politics.partyAccount(party).balance-committed<cost)continue;
+          const minShopCost=minSupplyUnit(good,minQty);
+          if(minShopCost===null)break;
+          const maxPermFee=partyBalance()-fee-minShopCost;
+          if(maxPermFee<minPermFee)break;
+          const worker=city.politics.campaigns.sample(availableWorkers.filter(c=>!c.campaign),8).sort((a,b)=>(b.skills.social||0)-(a.skills.social||0))[0];if(!worker)break;
+          let destination;
+          if(kind==='flag')destination=this.roadside();
+          else if(kind==='pamphlet')destination=researchSites[0];
+          else{
+            if(kind==='poster')occupancy??=surfaceOccupancyIndex(city);
+            destination=this.property(n,kind,{occupancy,maxPermissionFee:maxPermFee,options:kindOptions});
+          }
+          if(!destination){if(kind==='flag'||kind==='pamphlet')break;continue;}
+          const quantity=kind==='pamphlet'?3:kind==='paint'?Math.max(1,Math.ceil(city.building(destination.buildingId).width*city.building(destination.buildingId).depth/6)):1;
+          const hasPaint=s=>good!=='tinta'||city.paint.available(s,party.flag.background)>=quantity;
+          const shop=(hq.door&&stock(hq,good)>=quantity&&hasPaint(hq)?hq:null)||businesses.filter(b=>stock(b,good)>=quantity&&hasPaint(b)).sort((a,b)=>Math.hypot(a.door.x-worker.entity.x,a.door.y-worker.entity.y)-Math.hypot(b.door.x-worker.entity.x,b.door.y-worker.entity.y))[0];
+          if(!shop)continue;
+          if(good==='panfletos'&&shop!==hq){
+            freeCommercialPamphlets??=availableAdvertisingPamphlets(city);
+            if(freeCommercialPamphlets<quantity)continue;
+          }
+          const unitPrice=shopUnitPrice(city,party,good,shop,hq),cost=unitPrice*quantity+fee+(destination.permissionFee||0);
+          if(partyBalance()<cost)continue;
           const path=city.findPath(worker.entity,shop.door);if(path===null)continue;
           const mission={id:this.nextId++,electionId:e.id,requestDay:city.day,candidateId:n.citizenId,candidateName:n.name,partyId:n.partyId,partyNumber:party.number,workerId:worker.id,shopId:shop.id,kind,good,quantity,unitPrice,fee,destination,status:'assigned',stage:'pickup',startedAt:city.minute,until:Math.min(e.voteAt,city.minute+240),paid:0,docIds:[]};
-          this.missions.push(mission);worker.campaign={type:'paid',missionId:mission.id,electionId:e.id,candidateId:n.citizenId,partyId:n.partyId,partyNumber:party.number,partyFlag:party.flag,speechColor:party.flag.background,flag:null,until:mission.until,destination};worker.path=path;worker.task='campaign';worker.targetId=shop.id;worker.action='Indo retirar material de campanha';
+          this.missions.push(mission);
+          reservedStock.set(`${shop.id}:${good}`,(reservedStock.get(`${shop.id}:${good}`)||0)+quantity);
+          partyCommitted.set(party.id,(partyCommitted.get(party.id)||0)+cost);
+          if(good==='panfletos'&&shop!==hq)freeCommercialPamphlets=null;
+          if(kind==='poster')occupancy?.add?.('campaign',mission,mission.destination?.support);
+          worker.campaign={type:'paid',missionId:mission.id,electionId:e.id,candidateId:n.citizenId,partyId:n.partyId,partyNumber:party.number,partyFlag:party.flag,speechColor:party.flag.background,flag:null,until:mission.until,destination};worker.path=path;worker.task='campaign';worker.targetId=shop.id;worker.action='Indo retirar material de campanha';
           mission.eventId=city.politics.campaigns.event(e,`${n.name} (${party.number}) contratou ${worker.entity.properties.name}: ${kind==='pamphlet'?'panfletaço':kind==='poster'?'cartaz colado em parede autorizada':kind==='flag'?'bandeira à beira da estrada':kind==='banner'?'faixa em imóvel autorizado':'pintura de fachada autorizada'}.`,'campaign-contract',[n.citizenId,worker.id],{missionId:mission.id,partyId:party.id,partyNumber:party.number,good,quantity,shopId:shop.id,buildingId:destination.buildingId}).id;
         }
       }

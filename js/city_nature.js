@@ -12,6 +12,9 @@ for(const [good,crop] of Object.entries(FARM_CROPS)){
 }
 const citizenFree=c=>{c.inventoryCapacity??=24;return inventoryFree(c);};
 export const NATURE_RULES = { maxPlants: 1000, maxSeeds: 240, germinationMinutes: 360, seedAttemptsPerHour: 12, naturalSeedInterval: 1440, naturalSeedCooldown: 7 * 1440, naturalSeedSpacing: 3 };
+export const NATURE_SPECIES_RULES = Object.freeze({
+  royal_palm:Object.freeze({maxWildPopulation:32,naturalSeedChance:.1,naturalSeedCooldown:14*1440,naturalSeedSpacing:5,naturalSeedRadius:6}),
+});
 /** Bounded vegetation population. Seeds are records until germination, not extra entities. */
 export class CityNature {
   constructor(city) { this.city = city; this.plants = new Map(); this.tiles = new Map(); this.seeds = []; this.growthEvents=new Map();this.growthEventsInitialized=false;this.germinated = 0; this.harvested = 0; this.lost = 0; }
@@ -33,8 +36,21 @@ export class CityNature {
     if ([...city.lighting.sites.values()].some(p => p.status !== 'cancelled' && Math.floor(p.x) === x && Math.floor(p.y) === y)) return false;
     return !city.buildings.some(b => Math.floor(b.door.x) === x && Math.floor(b.door.y) === y);
   }
+  wildSpeciesPopulation(species){
+    let total=0;
+    for(const plant of this.plants.values())if(plant.species===species&&!plant.buildingId&&!plant.entity.destroyed)total++;
+    for(const seed of this.seeds)if(seed.species===species&&!seed.buildingId)total++;
+    return total;
+  }
+  wildSpeciesPlacementAllowed(species,x,y){
+    const rule=NATURE_SPECIES_RULES[species];if(!rule)return true;
+    if(this.wildSpeciesPopulation(species)>=rule.maxWildPopulation)return false;
+    const spacingSquared=rule.naturalSeedSpacing**2;
+    for(const plant of this.plants.values())if(plant.species===species&&!plant.buildingId&&!plant.entity.destroyed&&(plant.x-x)**2+(plant.y-y)**2<spacingSquared)return false;
+    return !this.seeds.some(seed=>seed.species===species&&!seed.buildingId&&(seed.x-x)**2+(seed.y-y)**2<spacingSquared);
+  }
   spawn(x, y, species, { mature = false, buildingId = null } = {}) {
-    if (this.plants.size >= NATURE_RULES.maxPlants || !this.available(x,y,species,buildingId)) return null;
+    if (this.plants.size >= NATURE_RULES.maxPlants || !this.available(x,y,species,buildingId) || buildingId==null&&!this.wildSpeciesPlacementAllowed(species,x,y)) return null;
     const spec = PLANT_SPECIES[species], city = this.city;
     const scaleSeed=Math.abs(Math.sin(x*12.9898+y*78.233+species.length*0.31)*43758.5453)%1;
     const entity = city.createEntity({x,y,properties:{name:spec.label,species,tree:spec.tree??(spec.wood>0),render:{color:spec.color,size:mature?(spec.renderSize||1):.3,skin:'feature_tree_full.png'}}});
@@ -95,7 +111,7 @@ export class CityNature {
     if(this.tropicaliaVarietyIndex>=additions.length)this.tropicaliaVarietyIndex=additions.length;
   }
   sow(x,y,species,buildingId=null,parentEventId=null) {
-    if(this.seeds.length>=NATURE_RULES.maxSeeds || !this.available(x,y,species,buildingId) || this.seeds.some(s=>s.x===x && s.y===y))return false;
+    if(this.seeds.length>=NATURE_RULES.maxSeeds || !this.available(x,y,species,buildingId) || this.seeds.some(s=>s.x===x && s.y===y) || buildingId==null&&!this.wildSpeciesPlacementAllowed(species,x,y))return false;
     this.seeds.push({x,y,species,buildingId,parentEventId,dueAt:this.city.minute+NATURE_RULES.germinationMinutes}); return true;
   }
   remove(plant, reason, details={}) {
@@ -126,15 +142,19 @@ export class CityNature {
     // At most two natural dispersal attempts per day, even in accelerated simulation.
     if(city.minute<(this.nextNaturalSeedAt??0))return;
     this.nextNaturalSeedAt=city.minute+NATURE_RULES.naturalSeedInterval;
-    const plants=[...this.plants.values()],candidates=plants.filter(p=>p.stage==='mature'&&!p.buildingId&&!p.entity.destroyed&&city.minute-p.plantedAt>=Math.max(PLANT_SPECIES[p.species].grow,NATURE_RULES.naturalSeedCooldown)&&city.minute>=(p.nextNaturalSeedAt??0));
-    const spacingSquared=NATURE_RULES.naturalSeedSpacing**2;
+    const plants=[...this.plants.values()],wildCounts=new Map();
+    for(const plant of plants)if(!plant.buildingId&&!plant.entity.destroyed)wildCounts.set(plant.species,(wildCounts.get(plant.species)||0)+1);
+    for(const seed of this.seeds)if(!seed.buildingId)wildCounts.set(seed.species,(wildCounts.get(seed.species)||0)+1);
+    const candidates=plants.filter(p=>p.stage==='mature'&&!p.buildingId&&!p.entity.destroyed&&(wildCounts.get(p.species)||0)<(NATURE_SPECIES_RULES[p.species]?.maxWildPopulation??Infinity)&&city.minute-p.plantedAt>=Math.max(PLANT_SPECIES[p.species].grow,NATURE_SPECIES_RULES[p.species]?.naturalSeedCooldown??NATURE_RULES.naturalSeedCooldown)&&city.minute>=(p.nextNaturalSeedAt??0));
     for(let i=0;i<Math.min(2,candidates.length);i++) {
-      if(city.random()>.2)continue;
-      const parent=candidates[Math.floor(city.random()*candidates.length)],dx=Math.floor(city.random()*9)-4,dy=Math.floor(city.random()*9)-4;
+      const parent=candidates[Math.floor(city.random()*candidates.length)],rule=NATURE_SPECIES_RULES[parent.species];
+      if(city.random()>(rule?.naturalSeedChance??.2))continue;
+      const radius=rule?.naturalSeedRadius??4,dx=Math.floor(city.random()*(radius*2+1))-radius,dy=Math.floor(city.random()*(radius*2+1))-radius;
       if(city.minute<(parent.nextNaturalSeedAt??0))continue;
       const x=parent.x+dx,y=parent.y+dy;
-      if(plants.some(p=>!p.entity.destroyed&&(p.x-x)**2+(p.y-y)**2<spacingSquared)||this.seeds.some(seed=>(seed.x-x)**2+(seed.y-y)**2<spacingSquared))continue;
-      if(this.sow(x,y,parent.species))parent.nextNaturalSeedAt=city.minute+NATURE_RULES.naturalSeedCooldown;
+      const minSpacing=Math.max(NATURE_RULES.naturalSeedSpacing,rule?.naturalSeedSpacing??0),minSpacingSquared=minSpacing**2;
+      if(plants.some(p=>!p.entity.destroyed&&(p.x-x)**2+(p.y-y)**2<minSpacingSquared)||this.seeds.some(seed=>(seed.x-x)**2+(seed.y-y)**2<minSpacingSquared))continue;
+      if(this.sow(x,y,parent.species))parent.nextNaturalSeedAt=city.minute+(rule?.naturalSeedCooldown??NATURE_RULES.naturalSeedCooldown);
     }
   }
   validExisting(p) {

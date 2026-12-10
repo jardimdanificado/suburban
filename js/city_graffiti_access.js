@@ -24,7 +24,7 @@ export function upperGraffitiSurfaces(city,c,radius=4,options={}){
 
 // Route validation is expensive in tall buildings. Consumers choosing a single
 // surface can stop as soon as they find an accessible wall.
-export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false}={}){
+export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false,buildingId=null}={}){
  let occupancy=null;
  const installationReserved=support=>{
   if(ignoreOccupancy)return false;
@@ -32,7 +32,8 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy
   for(const record of occupancy(support))if((record.kind==='job'||record.kind==='campaign')&&upperWallOverlaps(support,record.support))return true;
   return false;
  };
- for(const b of city.buildings){
+ const buildings=buildingId==null?city.buildings:typeof city.building==='function'?[city.building(buildingId)].filter(Boolean):city.buildings.filter(b=>b.id===buildingId);
+ for(const b of buildings){
   if(b.entity.destroyed||b.active===false||b.constructionKind==='open-air'||!b.door||Math.hypot(b.door.x-c.entity.x,b.door.y-c.entity.y)>radius)continue;
   const records=[];
   for(const unit of b.units||[]){

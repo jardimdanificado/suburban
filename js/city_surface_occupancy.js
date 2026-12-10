@@ -30,10 +30,12 @@ export function surfaceOccupancyIndex(city,target=null){
   for(const mission of city.politics?.campaigns?.materials?.missions||[])if(mission.kind==='poster'&&['assigned','active'].includes(mission.status))add('campaign',mission,mission.destination?.support);
   for(const job of city.gigs?.jobs||[])if(['open','working'].includes(job.status))add('job',job,job.artworkFacadeSupport||job.artworkSupport);
   if(target)return()=>matches;
-  return support=>{
+  const lookup=support=>{
     const found=new Set();
     for(const key of [support?.key&&`key:${support.key}`,support?.surface==='bench'&&`bench:${support.benchId}`])for(const record of identities.get(key)||[])found.add(record);
     each(bounds(support,1.1),key=>{for(const record of cells.get(key)||[])found.add(record);});
     return found;
   };
+  lookup.add=(kind,value,support,entity=null)=>add(kind,value,support,entity);
+  return lookup;
 }

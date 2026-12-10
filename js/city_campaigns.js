@@ -1,4 +1,4 @@
-import {CityCampaignMaterials} from './city_campaign_materials.js?v=upper-wall-advertising-1';
+import {CityCampaignMaterials,POSTER_DISPATCH_MINUTES} from './city_campaign_materials.js?v=upper-wall-advertising-1';
 import {describePromise} from './city_mandates.js?v=mandate-one-pass-1';
 import { ROAD_TILES, tileAt } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {issuePartyCap} from './city_party_caps.js?v=party-apparel-1';
@@ -193,9 +193,13 @@ export class CityCampaigns {
     for(const party of this.city.politics.parties){delete party.slogan;delete party.sloganVersion;}
     for(const nomination of election.candidates||[]){if(!nomination.slogan)nomination.slogan=gerarSloganPartidario({random:()=>this.city.random()});delete nomination.partySlogan;}
     for(const nomination of election.councilCandidates||[])delete nomination.slogan;
-    const day=Math.floor((this.city.minute-election.startedAt)/1440);if(election.lastCampaignDay===day)return;election.lastCampaignDay=day;
+    const day=Math.floor((this.city.minute-election.startedAt)/1440);if(election.lastCampaignDay===day)return false;election.lastCampaignDay=day;
     for(const nomination of election.candidates.filter(n=>this.city.mayorCampaign?.programReview?.candidateId!==n.citizenId&&this.city.politics.party(n.partyId)?.active&&this.city.society.citizen(n.citizenId))){const candidate=this.city.society.citizen(nomination.citizenId);if(candidate)this.event(election,`${nomination.name} apresentou o programa sob o slogan “${nomination.slogan||'—'}”, pelo partido ${this.city.politics.party(nomination.partyId).name}: ${nomination.promises.map(describePromise).join('; ')}.`,'campaign-program',[nomination.citizenId],{candidateId:nomination.citizenId,partyId:nomination.partyId,truth:true,slogan:nomination.slogan,promises:nomination.promises.map(pr=>({...pr}))});const audience=this.audience(Math.max(1,Math.ceil(this.city.citizens.length*.2)));for(const c of audience)this.hearPromises(c,nomination,election);this.defame(nomination,election);this.criticize(nomination,election);this.buyVotes(nomination,election);}
-    this.getMaterials().plan(election);this.poll(election);
+    const materials=this.getMaterials();materials.plan(election);
+    election.lastDailyPlanMinute=this.city.minute;
+    if(this.city.hour>=7&&this.city.hour<22)materials.lastPosterPlanMinute=this.city.minute;
+    this.poll(election);
+    return true;
   }
-  hourly(election){for(const c of this.city.citizens)if(c.campaign&&(this.city.minute>=c.campaign.until||this.city.urgentNeed(c))){if(c.campaign.type==='paid')this.getMaterials().release(c,'Necessidade pessoal ou fim do turno');else{c.campaign=null;if(c.task==='campaign'){c.task=null;c.path=[];}}}if(this.city.minute>=election.voteAt)return;this.syncPresence(election);this.media(election);for(const n of election.candidates)if(!this.playerDirects(n))this.recruit(n,election);this.daily(election);this.getMaterials().plan(election);this.city.politics.getResearch().request(election);this.factCheck(election);const hour=Math.floor(this.city.minute/60);if(this.lastRallyHour!==hour&&this.city.hour>=7&&this.city.hour<20&&this.city.hour%3===0){this.lastRallyHour=hour;for(const nomination of this.sample(election.candidates.filter(n=>!this.playerDirects(n)),2))this.rally(nomination,election);}}
+  hourly(election){for(const c of this.city.citizens)if(c.campaign&&(this.city.minute>=c.campaign.until||this.city.urgentNeed(c))){if(c.campaign.type==='paid')this.getMaterials().release(c,'Necessidade pessoal ou fim do turno');else{c.campaign=null;if(c.task==='campaign'){c.task=null;c.path=[];}}}if(this.city.minute>=election.voteAt)return;this.syncPresence(election);this.media(election);for(const n of election.candidates)if(!this.playerDirects(n))this.recruit(n,election);const plannedDaily=this.daily(election);if(!plannedDaily&&election.lastDailyPlanMinute!==this.city.minute){const materials=this.getMaterials(),skipPoster=materials.lastPosterPlanMinute!=null&&this.city.minute-materials.lastPosterPlanMinute<POSTER_DISPATCH_MINUTES;materials.plan(election,skipPoster?{skipKinds:['poster']}:{});}this.city.politics.getResearch().request(election);this.factCheck(election);const hour=Math.floor(this.city.minute/60);if(this.lastRallyHour!==hour&&this.city.hour>=7&&this.city.hour<20&&this.city.hour%3===0){this.lastRallyHour=hour;for(const nomination of this.sample(election.candidates.filter(n=>!this.playerDirects(n)),2))this.rally(nomination,election);}}
 }

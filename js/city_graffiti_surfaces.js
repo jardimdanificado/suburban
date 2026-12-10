@@ -98,7 +98,7 @@ export function fitGraffitiToWall(city,support){
 
 // Search only nearby surfaces. Every candidate includes a separate standing point:
 // paint belongs on the surface, while the person must remain on reachable ground.
-export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,surface:requestedSurface=null,groundRectangles=true,visit=null,occupancy=null}={}){
+export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,surface:requestedSurface=null,groundRectangles=true,visit=null,occupancy=null,buildingId=null}={}){
   const candidates=[],cx=Math.floor(c.entity.x),cy=Math.floor(c.entity.y),world=city.world;
   if(!world?.getTile||!Number.isFinite(world.width)||!Number.isFinite(world.height))return candidates;
   const add=(surface,key,position,approach,extra={})=>{
@@ -183,7 +183,8 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
   for(const {x,y} of groundTiles){
     add('ground',`ground:${x},${y}`,{x:x+.5,y:y+.5,z:surfaceElevation(world,x+.5,y+.5)},{x:x+.5,y:y+.5},{tileX:x,tileY:y,tileWidth:1,tileHeight:1,width:WALL_TILE_WIDTH,height:WALL_TILE_WIDTH});
   }
-  if(!requestedSurface||requestedSurface==='wall')for(const b of city.buildings){
+  const wallBuildings=buildingId==null?city.buildings:typeof city.building==='function'?[city.building(buildingId)].filter(Boolean):city.buildings.filter(b=>b.id===buildingId);
+  if(!requestedSurface||requestedSurface==='wall')for(const b of wallBuildings){
     if(b.entity.destroyed||b.constructionKind==='open-air'||b.active===false||!b.width||!b.depth)continue;
     if(b.entity.x>cx+radius+1||b.entity.y>cy+radius+1||b.entity.x+b.width<cx-radius||b.entity.y+b.depth<cy-radius)continue;
     for(let side=0;side<4;side++){

@@ -372,3 +372,17 @@ test('upper advertisements leave balcony doors and platforms clear',()=>{
     assert(!advertisementSurfaces(city,company,{surface:'wall',format:'poster'}).some(s=>s.key===support.key));
   }
 });
+
+test('advertisementSurfaces with buildingId restricts wall discovery to the requested building',()=>{
+  const {city,company,building}=upperFixture();
+  const neighbor={id:9,active:true,width:3,depth:3,floors:2,rotation:0,ownerId:7,accountId:'building:9',entity:{x:2,y:8},door:{x:3.5,y:11.5},
+    terrain:{base:surfaceElevation(city.world,2,8)+.4},
+    units:Array.from({length:18},(_,i)=>({id:`n-room:${i}`,x:i%3,y:Math.floor(i/3)%3,z:Math.floor(i/9),roomType:'storage',ownerId:'citizen:10'}))};
+  city.buildings.push(neighbor);
+  const prevBuilding=city.building;city.building=id=>id===9?neighbor:prevBuilding(id);
+  const all=advertisementSurfaces(city,company,{surface:'wall',format:'poster',radius:18});
+  const buildingIds=new Set(all.map(s=>s.buildingId));
+  assert(buildingIds.has(building.id)&&buildingIds.has(neighbor.id),'unfiltered search includes nearby neighbor buildings');
+  const targeted=advertisementSurfaces(city,company,{surface:'wall',format:'poster',radius:18,buildingId:building.id});
+  assert(targeted.length>0&&targeted.every(s=>s.buildingId===building.id),'buildingId filter skips neighbor buildings cleanly');
+});

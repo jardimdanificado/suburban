@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CityNature,NATURE_RULES,PLANT_SPECIES} from '../js/city_nature.js';
+import {CityNature,NATURE_RULES,NATURE_SPECIES_RULES,PLANT_SPECIES} from '../js/city_nature.js';
 
 const DAY=1440;
 function fixture({fastForward=false,seed=1337}={}){
@@ -62,6 +62,24 @@ test('manual sowing and forestry replanting keep their existing germination dela
  const {city,nature}=fixture();city.buildings.push({id:42,door:{x:90,y:90}});
  assert(nature.sow(20,20,'oak',42));city.minute+=NATURE_RULES.germinationMinutes-60;nature.hourly();assert.equal(nature.germinated,0);
  city.minute+=60;nature.hourly();assert.equal(nature.germinated,1);assert.equal([...nature.plants.values()][0].buildingId,42);
+});
+
+test('royal palms stop spreading after the wild population limit',()=>{
+ const {city,nature}=fixture(),limit=NATURE_SPECIES_RULES.royal_palm.maxWildPopulation;
+ for(let i=0;i<limit;i++)parent(nature,'royal_palm',4+(i%8)*10,4+Math.floor(i/8)*10);
+ forceDispersal(city);nature.hourly();assert.equal(nature.seeds.filter(seed=>seed.species==='royal_palm').length,0);
+ const citizen={entity:{x:100.5,y:100.5},inventory:{muda_royal_palm:1}};
+ assert.equal(nature.plantCutting(citizen,'muda_royal_palm',100,100),false);
+ assert.equal(citizen.inventory.muda_royal_palm,1);
+});
+
+test('royal palm cuttings keep clear of nearby wild palms and disperse slowly',()=>{
+ const {city,nature}=fixture(),tree=parent(nature,'royal_palm');
+ const nearby={entity:{x:23.5,y:20.5},inventory:{muda_royal_palm:1}};
+ assert.equal(nature.plantCutting(nearby,'muda_royal_palm',22,20),false);
+ assert.equal(nature.seeds.length,0);
+ forceDispersal(city);nature.hourly();assert.equal(nature.seeds.length,1);
+ assert.equal(tree.nextNaturalSeedAt,city.minute+NATURE_SPECIES_RULES.royal_palm.naturalSeedCooldown);
 });
 
 test('save and load preserve natural dispersal and parent cooldowns',async()=>{

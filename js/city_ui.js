@@ -49,7 +49,7 @@ import { PREJUDICE_TYPES, initializePrejudices } from './city_prejudice.js?v=dis
 import { describePoliticalOrientation, POLITICAL_POSITIONS } from './city_ideology.js';
 import { TRAIT_LABELS, HOUSE_STYLES } from './city_culture.js?v=colonial-colored-trim-1';
 import { REPUTATION_LABELS } from './city_reputation.js';
-import { PLANT_SPECIES, NATURE_RULES } from './city_nature.js?v=ff-growth-events-1';
+import { PLANT_SPECIES, NATURE_RULES, NATURE_SPECIES_RULES } from './city_nature.js?v=royal-palm-control-1';
 import { HISTORY_LIMIT } from './city_history.js';
 import { FAVORITE_GLYPH_COUNT, GOVERNMENT_TOPICS, HISTORY_FILTER_GROUPS } from './city_favorites.js';
 import {drawFavoriteSymbol,drawPartyFlag} from './city_party_flags.js';
@@ -1377,7 +1377,8 @@ export class CityUI {
     p.heading('VEGETAÇÃO E REPLANTIO');
     p.metrics([['PLANTAS',plants.length,C.green],['SEMENTES',nature.seeds.length,C.gold],['GERMINAÇÕES',nature.germinated,C.cyan],['CORTES',nature.harvested,C.gold]]);
     p.note(`Sementes germinam após ${NATURE_RULES.germinationMinutes/60} horas. Árvores crescem em 3–4 dias; amoreiras em um dia. Limites: ${NATURE_RULES.maxPlants} plantas e ${NATURE_RULES.maxSeeds} sementes. Estradas, lotes e instalações impedem o crescimento.`);
-    p.note(`Dispersão natural: até duas tentativas por dia. Reprodução somente após ${NATURE_RULES.naturalSeedCooldown/1440} dias de idade, com intervalo de ${NATURE_RULES.naturalSeedCooldown/1440} dias após cada semente e distância mínima de ${NATURE_RULES.naturalSeedSpacing} células entre plantas e sementes.`);
+    p.note(`Dispersão natural (regra geral): até duas tentativas por dia. Reprodução somente após ${NATURE_RULES.naturalSeedCooldown/1440} dias de idade, com intervalo de ${NATURE_RULES.naturalSeedCooldown/1440} dias após cada semente e distância mínima de ${NATURE_RULES.naturalSeedSpacing} células entre plantas e sementes.`);
+    const royalPalmRules=NATURE_SPECIES_RULES.royal_palm;p.note(`Palmeira-real silvestre: no máximo ${royalPalmRules.maxWildPopulation} plantas, com ${royalPalmRules.naturalSeedSpacing} células entre mudas e ${royalPalmRules.naturalSeedCooldown/1440} dias de intervalo para novas sementes.`);
     for(const [id,spec] of Object.entries(PLANT_SPECIES))p.kv(spec.label,`${spec.scientific?`${spec.scientific} · `:''}${plants.filter(t=>t.species===id).length} plantas / ${spec.grow/1440} dias de crescimento`);
     const stage={seedling:'Muda',young:'Jovem',mature:'Madura'};
     const rows=plants.filter(t=>this.matches(`${PLANT_SPECIES[t.species]?.label||t.species} ${PLANT_SPECIES[t.species]?.scientific||t.scientific||''} ${stage[t.stage]||t.stage||''} ${t.x} ${t.y}`));
