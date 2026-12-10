@@ -9,7 +9,15 @@ test('character gateway exposes the real city and routes input into its player s
   assert.equal(initial.city.population,24);
   assert.equal(initial.city.terrain.tiles.length,128*128);
   assert.ok(initial.buildings.length>0);
+  assert.ok(initial.buildings[0].style?.wall!=null&&initial.buildings[0].position.y>0,'buildings carry style colors and terrain base elevation');
   assert.ok(initial.npcs.length>0);
+  assert.ok(Math.abs(initial.player.position.y-1.1)<0.6,'player y is the real surface elevation, got '+initial.player.position.y);
+  const withAppearance=runtime.snapshot({appearanceMode:'all'});
+  assert.ok(withAppearance.player.appearance?.hair?.style&&withAppearance.player.appearance?.top?.piece,'appearance carries hair and worn top piece');
+  assert.ok(withAppearance.npcs.every(npc=>npc.appearance?.hair?.style),'every npc appearance carries a hair style');
+  const heights=runtime.terrainHeightsPayload();
+  assert.equal(heights.size,128);
+  assert.equal(Buffer.from(heights.corners_b64,'base64').length,129*129*2,'corner grid is (size+1)^2 int16 values');
   assert.equal(initial.player.id,String(runtime.player.id));
   assert.equal(runtime.city.characterGame.mode,'play');
 

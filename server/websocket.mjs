@@ -90,20 +90,30 @@ export class WebSocketSession extends EventEmitter {
     throw new Error(`Opcode desconhecido: ${opcode}`);
   }
 
-  _sendFrame(opcode, payload) {
+  _sendFrame(opcode, payload, fin = true) {
     if (!this.open || this.socket.destroyed) return false;
     const length = payload.length;
     let header;
-    if (length < 126) header = Buffer.from([0x80 | opcode, length]);
-    else if (length < 65536) { header = Buffer.alloc(4); header[0] = 0x80 | opcode; header[1] = 126; header.writeUInt16BE(length, 2); }
-    else { header = Buffer.alloc(10); header[0] = 0x80 | opcode; header[1] = 127; header.writeBigUInt64BE(BigInt(length), 2); }
+    if (length < 126) header = Buffer.from([(fin ? 0x80 : 0) | opcode, length]);
+    else if (length < 65536) { header = Buffer.alloc(4); header[0] = (fin ? 0x80 : 0) | opcode; header[1] = 126; header.writeUInt16BE(length, 2); }
+    else { header = Buffer.alloc(10); header[0] = (fin ? 0x80 : 0) | opcode; header[1] = 127; header.writeBigUInt64BE(BigInt(length), 2); }
     this.socket.write(Buffer.concat([header, payload]));
     return true;
   }
 
   send(message) {
     if (!this.open) return false;
-    return this._sendFrame(0x1, Buffer.from(String(message), 'utf8'));
+    const payload = Buffer.from(String(message), 'utf8');
+    // Fragment large messages: some clients (Godot WebSocketPeer) drop the
+    // connection on single >64KiB frames (8-byte length form). RFC6455
+    // fragmentation at 16KiB keeps every frame in the 16-bit length form.
+    const CHUNK = 16384;
+    if (payload.length <= CHUNK) return this._sendFrame(0x1, payload);
+    for (let offset = 0; offset < payload.length; offset += CHUNK) {
+      const end = Math.min(offset + CHUNK, payload.length);
+      if (!this._sendFrame(offset === 0 ? 0x1 : 0x0, payload.subarray(offset, end), end === payload.length)) return false;
+    }
+    return true;
   }
 
   sendJson(value) { return this.send(JSON.stringify(value)); }

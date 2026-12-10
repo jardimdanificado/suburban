@@ -1319,7 +1319,6 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       group.userData.terrainRevision = world.revision || 0;
     }
     if(group.position.x!==entity.x||group.position.y!==b.terrain.base||group.position.z!==entity.y){group.position.set(entity.x,b.terrain.base,entity.y);renderer.cityMeshVisualRevision=(renderer.cityMeshVisualRevision||0)+1;}
-    syncTreeDirt(THREE,group,b,{height:1.4});
     group.userData.doorFrames.visible=false;group.userData.exteriorDoorFrames.visible=true;
     group.userData.supports.visible=false;group.userData.stairs.visible=false;
     const windowShutters=group.userData.portugueseWindowShutters||[],sleepingFloors=sleepingFloorsByBuilding.get(b.id)||EMPTY_FLOORS,shutterState=sleepingFloors.size?[...sleepingFloors].sort((a,b)=>a-b).join(','):'';
