@@ -1,0 +1,12 @@
+{
+  "baseline": {
+    "js/city_environment_dirt.js": "234af61f58f61098c5f5e059a9afe4158e1012330e288c1199d6848e292223b5",
+    "js/city_dirt.js": "f55b13947092694ab35deef10f1dc137dd5c26a46e3baf6139254e465dfd717e",
+    "js/city_simulation.js": "6b384c9bf4b1810ca1952b5067082740bf6cbefe83b24d03c29b7749d8a22a50"
+  },
+  "candidate": {
+    "js/city_environment_dirt.js": "1c44656d54c4b6488285cf64a132822c0f83030abafd11fee6558b189ed5cfc4",
+    "js/city_dirt.js": "f2a861b8837163b12b85d20065ffbadfd920e2ac0029ea9547da68feb6fbb058",
+    "js/city_simulation.js": "6b384c9bf4b1810ca1952b5067082740bf6cbefe83b24d03c29b7749d8a22a50"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "source": "current local patch at snapshot",
+  "blocks": [
+    {
+      "label": "ABBA",
+      "means": {
+        "base": {
+          "ms": 8484.008103,
+          "cpuMs": 11423.098,
+          "threadCpuMs": 8475.675,
+          "voluntarySwitches": 1830,
+          "involuntarySwitches": 170
+        },
+        "cache": {
+          "ms": 8859.1525555,
+          "cpuMs": 11836.6795,
+          "threadCpuMs": 8849.640500000001,
+          "voluntarySwitches": 1880,
+          "involuntarySwitches": 184
+        }
+      },
+      "cacheChangePercent": {
+        "ms": 4.421783288577341,
+        "cpuMs": 3.620572107496578,
+        "threadCpuMs": 4.412220855566096
+      }
+    },
+    {
+      "label": "BAAB",
+      "means": {
+        "base": {
+          "ms": 8309.990528999999,
+          "cpuMs": 11236.823,
+          "threadCpuMs": 8300.682,
+          "voluntarySwitches": 1846,
+          "involuntarySwitches": 147.5
+        },
+        "cache": {
+          "ms": 8860.301723999999,
+          "cpuMs": 11833.6845,
+          "threadCpuMs": 8850.9405,
+          "voluntarySwitches": 1850,
+          "involuntarySwitches": 177.5
+        }
+      },
+      "cacheChangePercent": {
+        "ms": 6.622284262292943,
+        "cpuMs": 5.311657040428597,
+        "threadCpuMs": 6.629075779556426
+      }
+    },
+    {
+      "label": "combined",
+      "means": {
+        "base": {
+          "ms": 8396.999316,
+          "cpuMs": 11329.960500000001,
+          "threadCpuMs": 8388.1785,
+          "voluntarySwitches": 1838,
+          "involuntarySwitches": 158.75
+        },
+        "cache": {
+          "ms": 8859.72713975,
+          "cpuMs": 11835.182,
+          "threadCpuMs": 8850.290500000001,
+          "voluntarySwitches": 1865,
+          "involuntarySwitches": 180.75
+        }
+      },
+      "cacheChangePercent": {
+        "ms": 5.510633100425522,
+        "cpuMs": 4.459163824975376,
+        "threadCpuMs": 5.509086388659967
+      }
+    }
+  ],
+  "allHashesEqual": {
+    "checksum": true,
+    "wildlifeChecksum": true,
+    "fullStateChecksum": true
+  }
+}

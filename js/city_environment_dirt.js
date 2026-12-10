@@ -43,7 +43,6 @@ function contactDirtAt(city,x,y,sources){
 }
 
 function groundHeight(city,x,y){return surfaceElevation(city.world,x,y);}
-function subjectHeight(city,subject,type,x,y){const ground=groundHeight(city,x,y);return type==='animal'?ground+(subject.altitude||0):Number.isFinite(subject.entity?.altitude)?subject.entity.altitude:Number.isFinite(subject.altitude)?subject.altitude:ground;}
 function aboveGround(city,subject,type,x,y){
   // Fauna altitude is relative to the surface; the other subjects only need a
   // terrain sample when they have an explicit absolute altitude.
@@ -74,7 +73,10 @@ function clearLine(index,x,y,tx,ty,ignoredBuilding=null){
 }
 function targetIndex(city){
   const targets=new Map(),walls=new Map(),seen=new Set();
-  const add=(subject,type,x,y)=>{const afloatBoat=type==='vehicle'&&subject?.boatClass&&!subject.scrapped&&!subject.ferrying&&!subject.entity?.destroyed&&!Number.isInteger(subject.displayFloor);if(!subject||seen.has(subject)||!Number.isFinite(x)||!Number.isFinite(y)||!outdoors(subject,type)&&!afloatBoat)return;seen.add(subject);addBucket(targets,{subject,type,x,y,height:subjectHeight(city,subject,type,x,y)});};
+  // Capture positions and altitude now, then sample terrain only for targets
+  // reached by a splash. The memo lasts one update, so height changes remain
+  // visible on the next movement frame.
+  const add=(subject,type,x,y)=>{const afloatBoat=type==='vehicle'&&subject?.boatClass&&!subject.scrapped&&!subject.ferrying&&!subject.entity?.destroyed&&!Number.isInteger(subject.displayFloor);if(!subject||seen.has(subject)||!Number.isFinite(x)||!Number.isFinite(y)||!outdoors(subject,type)&&!afloatBoat)return;seen.add(subject);addBucket(targets,{subject,type,x,y,altitude:type==='animal'?(subject.altitude||0):Number.isFinite(subject.entity?.altitude)?subject.entity.altitude:subject.altitude});};
   for(const c of city.citizens||[])add(c,'citizen',c.entity?.x,c.entity?.y);
   for(const a of city.fauna?.animals?.values()||[])add(a,'animal',a.entity?.x??a.x,a.entity?.y??a.y);
   for(const v of city.vehicles?.units?.values()||[])add(v,'vehicle',v.entity?.x??v.x,v.entity?.y??v.y);
@@ -91,7 +93,9 @@ function splash(city,index,vehicle,stamp,source,distance,speed){
     const subject=target.subject;if(subject===vehicle||seen.has(subject))continue;seen.add(subject);
     let px=target.x,py=target.y,targetHeight=target.height;
     if(target.type==='building'){const point=wallPoint(subject,x,y);if(!point)continue;px=point.x;py=point.y;targetHeight=subject.terrain?.base??groundHeight(city,px,py);}
-    const separation=Math.hypot(px-x,py-y);if(separation>radius||Math.abs(targetHeight-height)>.65||!clearLine(index,x,y,px,py,target.type==='building'?subject:null))continue;
+    const separation=Math.hypot(px-x,py-y);if(separation>radius)continue;
+    if(target.type!=='building'&&targetHeight===undefined)target.height=targetHeight=target.type==='animal'?groundHeight(city,px,py)+target.altitude:Number.isFinite(target.altitude)?target.altitude:groundHeight(city,px,py);
+    if(Math.abs(targetHeight-height)>.65||!clearLine(index,x,y,px,py,target.type==='building'?subject:null))continue;
     const dose=amount*(1-separation/(radius+.1));if(dose<=0)continue;
     const interiorCleanliness=target.type==='building'?subject.cleanliness:null;
     soilDirt(subject,source.kind,dose,source.color,target.type==='citizen'||target.type==='animal'?'legs':'side');
@@ -131,23 +135,23 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
   let state=local.get(city);if(!state)local.set(city,state={time:0,motion:new TerrainTrackMotion(),deposited:new Map(),citizenAuditMinute:null,wetCitizens:new Set()});state.time+=dt;
   let index=null,sources=null;const pendingDeposits=new Map();
   const update=(subject,type)=>{
-    const entity=subject.entity||subject;if(!entity||!Number.isFinite(entity.x)||!Number.isFinite(entity.y))return;
+    const entity=subject.entity||subject;if(!entity||!Number.isFinite(entity.x)||!Number.isFinite(entity.y)){if(type==='citizen')state.wetCitizens.delete(subject);return;}
     const x=entity.x,y=entity.y;
     // Afloat boats wash even while stationary. Other ineligible subjects do
     // not need a terrain lookup, but must still discard their contact history.
     const afloat=type==='vehicle'&&subject.boatClass&&!subject.scrapped&&!subject.ferrying;
     let tile=afloat?tileAt(city.world,Math.floor(x),Math.floor(y)):null;
     if(afloat&&tile===TILE_WATER){rinse(city,subject,x,y,Math.min(1,dt*1.2));state.motion.reset(entity);return;}
-    if(!outdoors(subject,type)||type==='citizen'&&(subject.ridingVehicleId||subject.ridingAnimalId||subject.boatClass||subject.seated||subject.furnitureUse?.pose==='lying')){state.motion.reset(entity);return;}
+    if(!outdoors(subject,type)||type==='citizen'&&(subject.ridingVehicleId||subject.ridingAnimalId||subject.boatClass||subject.seated||subject.furnitureUse?.pose==='lying')){if(type==='citizen')state.wetCitizens.delete(subject);state.motion.reset(entity);return;}
     tile??=tileAt(city.world,Math.floor(x),Math.floor(y));
+    if(type==='citizen'&&tile!==TILE_WATER)state.wetCitizens.delete(subject);
     const previous=state.motion.history.get(entity),travel=previous?Math.hypot(x-previous.x,y-previous.z):0;
     if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){previous.time=state.time;return;}
-    if(aboveGround(city,subject,type,x,y)){state.motion.reset(entity);return;}
+    if(aboveGround(city,subject,type,x,y)){if(type==='citizen')state.wetCitizens.delete(subject);state.motion.reset(entity);return;}
     if(tile===TILE_WATER){
       if(type==='citizen')state.wetCitizens.add(subject);
       rinse(city,subject,x,y,Math.min(1,travel*1.2+dt*.3),type!=='citizen'||!subject.swimming);state.motion.move(entity,{x,z:y,angle:subject.angle||0,vehicle:type==='vehicle'?subject.good:null},state.time);return;
     }
-    if(type==='citizen')state.wetCitizens.delete(subject);
     const stamps=contactsFor(state,entity,subject,type,x,y,dt);if(!stamps.length)return;
     let lastX=previous?.x??x,lastY=previous?.z??y;
     for(const stamp of stamps){
@@ -174,7 +178,10 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
   };
   const allCitizens=city.citizens||[];
   const fullCitizenAudit=activeCitizens==null||state.citizenAuditMinute!==city.minute;
-  if(fullCitizenAudit)state.citizenAuditMinute=city.minute;
+  if(fullCitizenAudit){
+    state.citizenAuditMinute=city.minute;
+    if(state.wetCitizens.size){const present=new Set(allCitizens);for(const citizen of state.wetCitizens)if(!present.has(citizen))state.wetCitizens.delete(citizen);}
+  }
   let citizens=allCitizens;
   if(!fullCitizenAudit&&state.wetCitizens.size){const seen=new Set(activeCitizens||[]);citizens=[...(activeCitizens||[])];for(const citizen of state.wetCitizens)if(!seen.has(citizen)){seen.add(citizen);citizens.push(citizen);}}
   if(!fullCitizenAudit&&!state.wetCitizens.size)citizens=activeCitizens||[];

@@ -1,0 +1,73 @@
+--- a/js/city_environment_dirt.js
++++ b/js/city_environment_dirt.js
+@@ -59,6 +59,33 @@
+   if(type==='animal')return !(subject.altitude>.12);
+   if(type==='vehicle')return !subject.scrapped&&!subject.ferrying&&(!subject.boatClass||!!subject.towedByVehicleId)&&!Number.isInteger(subject.displayFloor);
+   return true;
++}
++function stationaryFlags(subject,type){
++  let flags=0;
++  if(subject.destroyed||subject.dead||subject.entity?.destroyed)flags|=1;
++  if(subject.indoorLocation)flags|=2;
++  if(subject.skybridgeZ>0)flags|=4;
++  if(subject.climbing?.z>.12)flags|=8;
++  if(type==='animal'){if(subject.altitude>.12)flags|=16;}
++  else if(type==='vehicle'){
++    if(subject.scrapped)flags|=32;
++    if(subject.ferrying)flags|=64;
++    if(subject.boatClass)flags|=128;
++    if(subject.towedByVehicleId!=null)flags|=256;
++    if(Number.isInteger(subject.displayFloor))flags|=512;
++  }else{
++    if(subject.ridingVehicleId)flags|=1024;
++    if(subject.ridingAnimalId)flags|=2048;
++    if(subject.boatClass)flags|=4096;
++    if(subject.seated)flags|=8192;
++    if(subject.furnitureUse?.pose==='lying')flags|=16384;
++  }
++  return flags;
++}
++function stationaryHeight(subject){
++  const entityHeight=subject.entity?.altitude;
++  if(Number.isFinite(entityHeight))return entityHeight;
++  return Number.isFinite(subject.altitude)?subject.altitude:null;
+ }
+ function boundsOf(building){return {x:building.entity?.x??building.x,y:building.entity?.y??building.y,width:building.width||1,depth:building.depth||1};}
+ function wallPoint(building,x,y){
+@@ -128,11 +155,19 @@
+ /** Called once after authoritative citizen/vehicle/fauna movement, even offscreen. */
+ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
+   if(!(dt>0)||!Number.isFinite(dt)||!city?.world)return;
+-  let state=local.get(city);if(!state)local.set(city,state={time:0,motion:new TerrainTrackMotion(),deposited:new Map(),citizenAuditMinute:null,wetCitizens:new Set()});state.time+=dt;
++  let state=local.get(city);if(!state)local.set(city,state={time:0,motion:new TerrainTrackMotion(),deposited:new Map(),citizenAuditMinute:null,wetCitizens:new Set(),stationary:new WeakMap()});state.time+=dt;
+   let index=null,sources=null;const pendingDeposits=new Map();
+   const update=(subject,type)=>{
+     const entity=subject.entity||subject;if(!entity||!Number.isFinite(entity.x)||!Number.isFinite(entity.y)){if(type==='citizen')state.wetCitizens.delete(subject);return;}
+     const x=entity.x,y=entity.y;
++    const revision=city.world.revision;
++    const flags=stationaryFlags(subject,type),height=stationaryHeight(subject);
++    const cached=state.stationary.get(entity);
++    if(cached&&Number.isFinite(revision)&&cached.revision===revision&&cached.x===x&&cached.y===y&&cached.angle===(subject.angle??0)&&cached.flags===flags&&cached.height===height){
++      const previous=state.motion.history.get(entity);if(previous)previous.time=state.time;
++      return;
++    }
++    state.stationary.delete(entity);
+     // Afloat boats wash even while stationary. Other ineligible subjects do
+     // not need a terrain lookup, but must still discard their contact history.
+     const afloat=type==='vehicle'&&subject.boatClass&&!subject.scrapped&&!subject.ferrying;
+@@ -142,13 +177,13 @@
+     tile??=tileAt(city.world,Math.floor(x),Math.floor(y));
+     if(type==='citizen'&&tile!==TILE_WATER)state.wetCitizens.delete(subject);
+     const previous=state.motion.history.get(entity),travel=previous?Math.hypot(x-previous.x,y-previous.z):0;
+-    if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){previous.time=state.time;return;}
++    if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){previous.time=state.time;if(Number.isFinite(revision))state.stationary.set(entity,{revision,x,y,angle:subject.angle??0,flags,height});return;}
+     if(aboveGround(city,subject,type,x,y)){if(type==='citizen')state.wetCitizens.delete(subject);state.motion.reset(entity);return;}
+     if(tile===TILE_WATER){
+       if(type==='citizen')state.wetCitizens.add(subject);
+       rinse(city,subject,x,y,Math.min(1,travel*1.2+dt*.3),type!=='citizen'||!subject.swimming);state.motion.move(entity,{x,z:y,angle:subject.angle||0,vehicle:type==='vehicle'?subject.good:null},state.time);return;
+     }
+-    const stamps=contactsFor(state,entity,subject,type,x,y,dt);if(!stamps.length)return;
++    const stamps=contactsFor(state,entity,subject,type,x,y,dt);if(!stamps.length){if(Number.isFinite(revision)&&tile!==TILE_WATER)state.stationary.set(entity,{revision,x,y,angle:subject.angle??0,flags,height});return;}
+     let lastX=previous?.x??x,lastY=previous?.z??y;
+     for(const stamp of stamps){
+       if(tileAt(city.world,Math.floor(stamp.x),Math.floor(stamp.z))===TILE_WATER){rinse(city,subject,stamp.x,stamp.z,1);continue;}

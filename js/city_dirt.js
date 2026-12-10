@@ -32,9 +32,11 @@ export function soilDirt(subject,kind='terra',amount=4,color=null,zone=null){
 
 export function washDirt(subject,fraction=1){
   if(!subject)return 0;
-  const keep=Math.max(0,1-fraction);let removed=0;
-  if(subject.dirtSources){for(const key of Object.keys(subject.dirtSources)){const old=subject.dirtSources[key]||0;subject.dirtSources[key]=Number((old*keep).toFixed(2));removed+=old-subject.dirtSources[key];}if((subject.dirtSources.tinta||0)<=1)delete subject.dirtTintColor;}
-  if(subject.dirtZones)for(const key of Object.keys(subject.dirtZones))subject.dirtZones[key]=Number((subject.dirtZones[key]*keep).toFixed(2));
+  const keep=Math.max(0,1-fraction),stableZero=Number.isFinite(keep);let removed=0;
+  // Water keeps washing clean records every frame. Zero needs no decimal
+  // conversion; non-finite fractions retain the original multiplication.
+  if(subject.dirtSources){for(const key of Object.keys(subject.dirtSources)){const old=subject.dirtSources[key]||0;subject.dirtSources[key]=old===0&&stableZero?0:Number((old*keep).toFixed(2));removed+=old-subject.dirtSources[key];}if((subject.dirtSources.tinta||0)<=1)delete subject.dirtTintColor;}
+  if(subject.dirtZones)for(const key of Object.keys(subject.dirtZones)){const old=subject.dirtZones[key];subject.dirtZones[key]=old===0&&stableZero?0:Number((old*keep).toFixed(2));}
   const garment=subject.wardrobe?.[subject.wearingIndex];if(garment&&garment.dirt>0){const old=garment.dirt;garment.dirt=Number((old*keep).toFixed(2));removed+=old-garment.dirt;}
   if(Number.isFinite(subject.cleanliness))subject.cleanliness=Math.min(100,subject.cleanliness+(100-subject.cleanliness)*(1-keep));
   return removed;

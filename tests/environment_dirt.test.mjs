@@ -68,6 +68,17 @@ test('splash excludes indoor, elevated and screened targets',()=>{
   for(const subject of [indoor,elevated,screened])assert.equal(subject.dirtSources,undefined);
 });
 
+test('splash observes absolute and relative target heights again on the next update',()=>{
+  const {city,vehicle,move}=fixture();
+  const citizen=person(10,4.5,5.5),animal={id:11,species:'coelho',entity:{x:5.6,y:5.5},altitude:0};
+  citizen.entity.altitude=5;city.citizens.push(citizen);city.fauna.animals.set(animal.id,animal);
+  updateEnvironmentalDirt(city,.1);move(vehicle,0,.3);
+  assert.equal(citizen.dirtSources,undefined);assert(animal.dirtSources.barro>0);
+  const animalDirt=animal.dirtSources.barro;
+  delete citizen.entity.altitude;animal.altitude=-2;move(vehicle,0,.3);
+  assert(citizen.dirtSources.barro>0);assert.equal(animal.dirtSources.barro,animalDirt);
+});
+
 test('each wheel retains its own material for a short distance after leaving the source',()=>{
   const {city,vehicle,move}=fixture(TILE_ROAD);city.world.getTile=x=>x===4?TILE_SAND:TILE_ROAD;
   updateEnvironmentalDirt(city,.1);move(vehicle,0,.3);
@@ -87,6 +98,14 @@ test('active citizen updates keep stationary bathers in the wash set',()=>{
   updateEnvironmentalDirt(city,.1,[bather]);
   soilDirt(bather,'barro',20);updateEnvironmentalDirt(city,.1,[]);
   assert(dirtVisual(bather).level<40);
+});
+
+test('citizens leaving water are removed from the wash set before the stationary fast path',()=>{
+  const {city}=fixture(TILE_WATER),bather=person(11,7,7);city.citizens.push(bather);
+  updateEnvironmentalDirt(city,.1,[bather]);
+  city.setTile(TILE_ROAD_GRASS);updateEnvironmentalDirt(city,.1,[]);
+  bather.entity.y+=.5;updateEnvironmentalDirt(city,.1,[]);
+  assert.equal(bather.dirtSources,undefined);
 });
 
 test('dirty boats wash in the water and large authoritative timesteps still sample ground contact',()=>{
@@ -154,6 +173,14 @@ test('relative fauna height and absolute citizen height retain the surface conta
 test('shared wash clears existing cleanliness and preserves the established human zone/wardrobe effects',()=>{
   const c=person(1,0,0);soilDirt(c,'sangue',12,null,'braço');assert(Math.abs(c.dirtZones.arms-15.6)<1e-10);assert.equal(c.needs.hygiene,97);assert(Math.abs(c.wardrobe[0].dirt-4.2)<1e-10);
   const object={cleanliness:100};soilDirt(object,'barro',20);assert.equal(object.cleanliness,80);washDirt(object,.5);assert.equal(object.cleanliness,90);assert.equal(object.dirtSources.barro,10);assert.equal(dirtVisual({dirtSources:{areia:50}}).hex,DIRT_COLORS.areia);
+});
+
+test('washing zero and nonzero dirt preserves rounding, tint removal and pollution dose',()=>{
+  const subject={dirtSources:{barro:1.23,tinta:0,terra:-0},dirtZones:{feet:2.35,legs:0,arms:-0},dirtTintColor:0x123456,wardrobe:[{dirt:3.45}],wearingIndex:0,cleanliness:80};
+  assert(Math.abs(washDirt(subject,.3)-1.4)<1e-12);
+  assert.deepEqual(subject,{dirtSources:{barro:.86,tinta:0,terra:0},dirtZones:{feet:1.65,legs:0,arms:0},wardrobe:[{dirt:2.42}],wearingIndex:0,cleanliness:86});
+  const invalid={dirtSources:{terra:0},dirtZones:{feet:0}};
+  washDirt(invalid,NaN);assert(Number.isNaN(invalid.dirtSources.terra));assert(Number.isNaN(invalid.dirtZones.feet));
 });
 
 test('frontage cleaning removes facade dirt while preserving interior cleanliness',async()=>{

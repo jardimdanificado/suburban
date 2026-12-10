@@ -1,0 +1,19 @@
+{
+  "scenario": {
+    "population": 512,
+    "mapSize": 128,
+    "speed": 1,
+    "seed": 1337,
+    "warmupMinutes": 120,
+    "cityMinutes": 120,
+    "controlled": true
+  },
+  "counts": {
+    "calls": 171017,
+    "sourceCells": 735746,
+    "sourceZero": 632486,
+    "zoneCells": 981984,
+    "zoneZero": 903572
+  },
+  "limitations": "Loader instrumentation; count run is not a performance timing comparison."
+}
