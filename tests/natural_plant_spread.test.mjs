@@ -68,6 +68,10 @@ test('royal palms stop spreading after the wild population limit',()=>{
  const {city,nature}=fixture(),limit=NATURE_SPECIES_RULES.royal_palm.maxWildPopulation;
  for(let i=0;i<limit;i++)parent(nature,'royal_palm',4+(i%8)*10,4+Math.floor(i/8)*10);
  forceDispersal(city);nature.hourly();assert.equal(nature.seeds.filter(seed=>seed.species==='royal_palm').length,0);
+ assert.equal(nature.spawn(100,100,'royal_palm'),null);
+ city.buildings.push({id:42,door:{x:120,y:120}});
+ assert(nature.spawn(100,100,'royal_palm',{buildingId:42}));
+ assert.equal(nature.wildSpeciesPopulation('royal_palm'),limit);
  const citizen={entity:{x:100.5,y:100.5},inventory:{muda_royal_palm:1}};
  assert.equal(nature.plantCutting(citizen,'muda_royal_palm',100,100),false);
  assert.equal(citizen.inventory.muda_royal_palm,1);

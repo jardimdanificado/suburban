@@ -12,6 +12,7 @@ for(const [good,crop] of Object.entries(FARM_CROPS)){
 }
 const citizenFree=c=>{c.inventoryCapacity??=24;return inventoryFree(c);};
 export const NATURE_RULES = { maxPlants: 1000, maxSeeds: 240, germinationMinutes: 360, seedAttemptsPerHour: 12, naturalSeedInterval: 1440, naturalSeedCooldown: 7 * 1440, naturalSeedSpacing: 3 };
+/** Wild royal palms also spread through cuttings planted by residents. */
 export const NATURE_SPECIES_RULES = Object.freeze({
   royal_palm:Object.freeze({maxWildPopulation:32,naturalSeedChance:.1,naturalSeedCooldown:14*1440,naturalSeedSpacing:5,naturalSeedRadius:6}),
 });
@@ -50,7 +51,7 @@ export class CityNature {
     return !this.seeds.some(seed=>seed.species===species&&!seed.buildingId&&(seed.x-x)**2+(seed.y-y)**2<spacingSquared);
   }
   spawn(x, y, species, { mature = false, buildingId = null } = {}) {
-    if (this.plants.size >= NATURE_RULES.maxPlants || !this.available(x,y,species,buildingId) || buildingId==null&&!this.wildSpeciesPlacementAllowed(species,x,y)) return null;
+    if (this.plants.size >= NATURE_RULES.maxPlants || !this.available(x,y,species,buildingId) || (buildingId==null&&!this.wildSpeciesPlacementAllowed(species,x,y))) return null;
     const spec = PLANT_SPECIES[species], city = this.city;
     const scaleSeed=Math.abs(Math.sin(x*12.9898+y*78.233+species.length*0.31)*43758.5453)%1;
     const entity = city.createEntity({x,y,properties:{name:spec.label,species,tree:spec.tree??(spec.wood>0),render:{color:spec.color,size:mature?(spec.renderSize||1):.3,skin:'feature_tree_full.png'}}});
@@ -111,7 +112,7 @@ export class CityNature {
     if(this.tropicaliaVarietyIndex>=additions.length)this.tropicaliaVarietyIndex=additions.length;
   }
   sow(x,y,species,buildingId=null,parentEventId=null) {
-    if(this.seeds.length>=NATURE_RULES.maxSeeds || !this.available(x,y,species,buildingId) || this.seeds.some(s=>s.x===x && s.y===y) || buildingId==null&&!this.wildSpeciesPlacementAllowed(species,x,y))return false;
+    if(this.seeds.length>=NATURE_RULES.maxSeeds || !this.available(x,y,species,buildingId) || this.seeds.some(s=>s.x===x && s.y===y) || (buildingId==null&&!this.wildSpeciesPlacementAllowed(species,x,y)))return false;
     this.seeds.push({x,y,species,buildingId,parentEventId,dueAt:this.city.minute+NATURE_RULES.germinationMinutes}); return true;
   }
   remove(plant, reason, details={}) {
