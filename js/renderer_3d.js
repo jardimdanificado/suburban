@@ -2,7 +2,7 @@ import {NormalMapControl} from './normal_map_control.js';
 import {SelectionOutline} from './selection_outline.js';
 import {terrainSurfaceNormals} from './terrain_surface_normals.js';
 import {createFarmPlantGeometry} from './farm_plant_geometry.js?v=onion-model-1';
-import {BOTANICAL_TREE_MODELS,botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances} from './botanical_trees.js?v=species-colors-3';
+import {BOTANICAL_TREE_MODELS,botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances,foliageDistanceBandGLSL,bindFoliageDistanceUniforms} from './botanical_trees.js?v=species-colors-3';
 import {dirtRoadGround} from './dirt_road_visuals.js';
 import {scheduleTerrainIdleWork,stopTerrainIdleWork} from './terrain_idle_work.js';
 import {beginTerrainFade,finishTerrainFade,advanceTerrainFades,clearTerrainFadeMaterials} from './terrain_quality_fade.js';
@@ -834,6 +834,7 @@ export function applyWindFoliageShader(mat, deformScale = 0.20, rootHeight = 0.2
   if (!mat) return;
   mat.userData.foliageShader = null;
   const prevCompile = mat.onBeforeCompile;
+  const hasBandScale = !!mat.userData.hasFoliageAnchorBand;
   const previousKey=mat.customProgramCacheKey?.()||'';
   mat.customProgramCacheKey=()=>`${previousKey}:foliage:${deformScale}:${rootHeight}`;
   mat.onBeforeCompile = (shader) => {
@@ -850,9 +851,9 @@ export function applyWindFoliageShader(mat, deformScale = 0.20, rootHeight = 0.2
       `
       // Solid discrete shape morph / distortion on interval trigger
       #ifdef USE_INSTANCING
-      vec4 worldInstPos = instanceMatrix * vec4(position, 1.0);
+      vec4 worldInstPos = instanceMatrix * vec4(${hasBandScale ? 'transformed' : 'position'}, 1.0);
       #else
-      vec4 worldInstPos = modelMatrix * vec4(position, 1.0);
+      vec4 worldInstPos = modelMatrix * vec4(${hasBandScale ? 'transformed' : 'position'}, 1.0);
       #endif
       float randSeed = fract(sin(dot(worldInstPos.xz, vec2(12.9898, 78.233))) * 43758.5453);
       
@@ -874,8 +875,8 @@ export function applyWindFoliageShader(mat, deformScale = 0.20, rootHeight = 0.2
       // State 2: Puff / Expand top canopy
       int state = int(mod(epoch, 3.0));
       
-      vec3 morphedPos = position;
-      float heightFactor = max(0.0, position.y - ${rootHeight.toFixed(4)});
+      vec3 morphedPos = ${hasBandScale ? 'transformed' : 'position'};
+      float heightFactor = max(0.0, morphedPos.y - ${rootHeight.toFixed(4)})${hasBandScale ? ' * foliageBandWindScale' : ''};
       
       if (state == 0) {
         // Skew & sideways stretch
@@ -904,6 +905,64 @@ export function applyWindFoliageShader(mat, deformScale = 0.20, rootHeight = 0.2
       `
     );
   };
+}
+
+function applyFoliageAnchorDistanceBand(mat, distanceBand = null, { isFlower = false } = {}) {
+  if (!mat) return mat;
+  const prevCompile = mat.onBeforeCompile;
+  const previousKey = mat.customProgramCacheKey?.() || '';
+  mat.defaultAttributeValues = { ...mat.defaultAttributeValues, foliageAnchor: [0, 0, 0, 0] };
+  mat.userData.hasFoliageAnchorBand = true;
+  mat.customProgramCacheKey = () => `${previousKey}:foliage-band:${isFlower ? 1 : 0}`;
+  mat.onBeforeCompile = (shader) => {
+    if (prevCompile) prevCompile(shader);
+    bindFoliageDistanceUniforms(shader, distanceBand);
+    shader.vertexShader = `
+      attribute vec4 foliageAnchor;
+      uniform float uFoliagePixelsPerTile;
+      uniform float uFoliageZoom;
+      uniform float uFoliagePerspective;
+    ` + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      if (abs(foliageAnchor.w) > 0.001) {
+        #ifdef USE_INSTANCING
+        vec3 fNormPivot = (modelMatrix * instanceMatrix * vec4(foliageAnchor.xyz, 1.0)).xyz;
+        #else
+        vec3 fNormPivot = (modelMatrix * vec4(foliageAnchor.xyz, 1.0)).xyz;
+        #endif
+        float fNormBand = ${foliageDistanceBandGLSL('fNormPivot', 8, 40)};
+        if (fNormBand > 0.0) {
+          objectNormal = normalize(mix(objectNormal, vec3(0.0, 1.0, 0.0), fNormBand * 0.65));
+        }
+      }
+    `).replace('#include <begin_vertex>', `#include <begin_vertex>
+      float foliageBandWindScale = 1.0;
+      if (abs(foliageAnchor.w) > 0.001) {
+        #ifdef USE_INSTANCING
+        vec3 fWorldPivot = (modelMatrix * instanceMatrix * vec4(foliageAnchor.xyz, 1.0)).xyz;
+        #else
+        vec3 fWorldPivot = (modelMatrix * vec4(foliageAnchor.xyz, 1.0)).xyz;
+        #endif
+        float fBandT = ${foliageDistanceBandGLSL('fWorldPivot', 8, 40)};
+        if (fBandT > 0.001) {
+          float fFade = 1.0;
+          float fScale = 1.0;
+          if (foliageAnchor.w > 0.0) {
+            float fKeep = mix(1.0, ${isFlower ? '0.24' : '0.20'}, fBandT);
+            fFade = 1.0 - smoothstep(max(0.0, fKeep - 0.14), fKeep, foliageAnchor.w);
+            fScale = mix(1.0, ${isFlower ? '4.2' : '3.5'}, fBandT) * fFade;
+          } else {
+            float fKeep = mix(1.0, 0.38, fBandT);
+            fFade = 1.0 - smoothstep(max(0.0, fKeep - 0.14), fKeep, -foliageAnchor.w);
+            fScale = mix(1.0, 1.85, fBandT) * fFade;
+          }
+          transformed = foliageAnchor.xyz + (transformed - foliageAnchor.xyz) * fScale;
+          foliageBandWindScale = step(0.001, fFade) * mix(1.0, 0.45, fBandT);
+        }
+      }
+    `);
+  };
+  return mat;
 }
 
 function applyPalmWindShader(mat, deformScale = 0.11) {
@@ -1119,6 +1178,21 @@ function createPapayaFruitGeometry(){
   return mergeBufferGeometries(fruits);
 }
 
+function attachMergedPartAnchors(geometries, anchorForPiece) {
+  const nonIndexed = geometries.map(g => (g && g.geo ? g.geo : g)).map(g => (g.index ? g.toNonIndexed() : g));
+  const merged = mergeBufferGeometries(nonIndexed);
+  const anchors = new Float32Array(merged.getAttribute('position').count * 4);
+  let offset = 0;
+  for (let idx = 0; idx < nonIndexed.length; idx++) {
+    const count = nonIndexed[idx].getAttribute('position')?.count || 0;
+    const anchor = anchorForPiece(idx);
+    for (let v = 0; v < count; v++) anchors.set(anchor, (offset + v) * 4);
+    offset += count;
+  }
+  merged.setAttribute('foliageAnchor', new THREE.Float32BufferAttribute(anchors, 4));
+  return merged;
+}
+
 function createTropicalFoliageGeometry(){
   const leaves=[];
   for(let i=0;i<9;i++){
@@ -1126,7 +1200,7 @@ function createTropicalFoliageGeometry(){
     leaf.scale(.19,.62,.075);leaf.rotateZ(-.24);leaf.rotateY(angle);leaf.translate(Math.cos(angle)*.2,.43+(i%3)*.035,Math.sin(angle)*.2);leaves.push(leaf);
   }
   const crown=new THREE.DodecahedronGeometry(.22,0);crown.scale(1,.48,1);crown.translate(0,.29,0);leaves.push(crown);
-  return mergeBufferGeometries(leaves);
+  return attachMergedPartAnchors(leaves,i=>i<9?[Math.cos(i*Math.PI*2/9)*.2,.43+(i%3)*.035,Math.sin(i*Math.PI*2/9)*.2,-(0.08+((i*0.6180339)%1)*0.86)]:[0,0,0,0]);
 }
 
 function createTropicalFlowerStemsGeometry(){
@@ -1156,7 +1230,10 @@ function createTropicalFlowerHeadsGeometry(){
       leaf.rotateZ(side*.18);leaf.rotateY(angle+side*.22);leaf.translate(dx*(.24+offset*.38),1.08+offset,dz*(.24+offset*.38));blooms.push(leaf);
     }
   }
-  return mergeBufferGeometries(blooms);
+  return attachMergedPartAnchors(blooms,idx=>{
+    const i=Math.floor(idx/3),angle=i*Math.PI*.5;
+    return [Math.cos(angle)*.28,1.21,Math.sin(angle)*.28,0.08+((i*0.6180339)%1)*0.88];
+  });
 }
 
 // Victoria amazonica: giant floating pad with the classic V-notch cut and an
@@ -1186,7 +1263,7 @@ function createWaterLilyFlowerGeometry(){
   for(let i=0;i<6;i++)petal(i*Math.PI*2/6,.055,.075,.17,.055,.95);
   for(let i=0;i<5;i++)petal(i*Math.PI*2/5+.35,.035,.10,.15,.048,.55);
   const bud=new THREE.ConeGeometry(.05,.12,5);bud.translate(0,.16,0);pieces.push(bud);
-  const flower=mergeBufferGeometries(pieces);flower.translate(0,.02,0);
+  const flower=attachMergedPartAnchors(pieces,()=>[0,.14,0,-0.15]);flower.translate(0,.02,0);
   return flower;
 }
 
@@ -4372,6 +4449,11 @@ export class RCT3DRenderer {
         applyRetroDitherToMaterial(dict[key],32,1.0);
       }
     }
+    this.foliageDistanceBandUniforms = {
+      pixelsPerTile: { value: 32 },
+      zoom: { value: 1 },
+      perspective: { value: 0 },
+    };
     // Apply Bayer ordered dithering to all materials in both Isometric and 1P/3P Perspective modes
     for (const dict of [this.materialsIso, this.materialsPerspective]) {
       for (const mat of Object.values(dict)) {
@@ -4381,7 +4463,8 @@ export class RCT3DRenderer {
           applyRetroDitherToMaterial(mat);
         }
       }
-      addBotanicalTreeWind(dict.botanicalTree);
+      addBotanicalTreeWind(dict.botanicalTree, this.foliageDistanceBandUniforms);
+      applyFoliageAnchorDistanceBand(dict.tropicalFlora, this.foliageDistanceBandUniforms, { isFlower: true });
       applyWindFoliageShader(dict.oakLeaves, 0.055);
       applyPalmWindShader(dict.palmLeaves, 0.11);
       applyWindFoliageShader(dict.travellerPalm,.035,1.45);
@@ -4392,6 +4475,8 @@ export class RCT3DRenderer {
       applyWindFoliageShader(dict.cactus, 0.020);
       applyWindFoliageShader(dict.bushLeaves, 0.035);
       applyWindFoliageShader(dict.bushBerries, 0.035);
+      applyFoliageAnchorDistanceBand(dict.roseLeaves, this.foliageDistanceBandUniforms, { isFlower: false });
+      applyFoliageAnchorDistanceBand(dict.roseFlowers, this.foliageDistanceBandUniforms, { isFlower: true });
       applyWindFoliageShader(dict.roseLeaves, 0.035);
       applyWindFoliageShader(dict.roseFlowers, 0.035);
     }
@@ -4426,9 +4511,9 @@ export class RCT3DRenderer {
       const weatherSurfaceKey=key=>/^(terrainRock|terrainMountain|terrainPeak|terrainDirtRoad|terrainPavedRoad|terrainSidewalk)/.test(key)||
         ['farmSoil','sandClean','shoreSand',String(TILE_FLOOR),String(TILE_HILL),String(TILE_SAND),String(TILE_STONE),String(TILE_MOUNTAIN),String(TILE_PEAK),String(TILE_ROAD_GRASS),String(TILE_ROAD_SAND),String(TILE_ROAD_HILL),String(TILE_ROAD_GRASS_STONE),String(TILE_ROAD_SAND_STONE),String(TILE_ROAD_HILL_STONE)].includes(key);
       for(const [key,value]of Object.entries(dict))if(weatherSurfaceKey(key))for(const material of Array.isArray(value)?value:[value])addWeatherWetnessShader(material,this.weatherWetnessUniform);
-      dict.grassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true});
-      dict.volumetricGrass = createVolumetricGrassMaterial(THREE, dict[TILE_FLOOR], this.grassWindTickUniform,this.terrainTrackUniforms);
-      dict.volumetricHillGrass = createVolumetricGrassMaterial(THREE, dict[TILE_HILL], this.grassWindTickUniform,this.terrainTrackUniforms);
+      dict.grassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true,distanceBand:this.foliageDistanceBandUniforms});
+      dict.volumetricGrass = createVolumetricGrassMaterial(THREE, dict[TILE_FLOOR], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms});
+      dict.volumetricHillGrass = createVolumetricGrassMaterial(THREE, dict[TILE_HILL], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms});
       for(const material of [dict.grassDetails,dict.volumetricGrass,dict.volumetricHillGrass])applyRetroDitherToMaterial(material);
     }
     this.materials.grassDetails = this.materialsIso.grassDetails;
@@ -7846,7 +7931,7 @@ export class RCT3DRenderer {
         mesh.userData.waterCells=bucket.waterCells;mesh.userData.waterLights=bucket.waterLights;mesh.userData.waterShoreMix=bucket.waterShoreMix;chunk.water.add(mesh);
       } else {
         chunk.terrain.add(mesh);
-        if(zoomDetail.smallDetails&&(matKey===String(TILE_SAND)||matKey==='sandClean')){
+        if(zoomDetail.band===2&&(matKey===String(TILE_SAND)||matKey==='sandClean')){
           const shells=createBeachShellMesh(THREE,geom,this.materials.beachShells,this._grassExclusionCells);
           if(shells)chunk.terrain.add(shells);
         }
@@ -7861,6 +7946,7 @@ export class RCT3DRenderer {
           const jobs=this.grassRootJobs??=new GrassRootJobs();
           let grass;
           const grassDetailsMaterial=this.materials.grassDetails,grassMaterial=this.materials[materialKey];
+          const detailOptions=zoomDetail.smallDetails?(zoomDetail.detailDensityBoost?{densityBoost:zoomDetail.detailDensityBoost}:true):false;
           const install=function*(data){
             if(chunk.disposed)return;
             // A new instanced geometry also refreshes Three's cached instance
@@ -7872,7 +7958,7 @@ export class RCT3DRenderer {
               tintGrass(grass,from,from+2048);yield;
             }
             if(zoomDetail.smallDetails){
-              const prepared=data.details??(yield* grassDetailInstanceSteps(data.roots,data.shades));
+              const prepared=data.details??(yield* grassDetailInstanceSteps(data.roots,data.shades,typeof detailOptions==='object'?detailOptions:undefined));
               const details=createGrassDetailsMesh(THREE,grass,grassDetailsMaterial,prepared);if(details)chunk.terrain.add(details);
             }
             chunk.pendingRoots--;
@@ -7880,7 +7966,7 @@ export class RCT3DRenderer {
           const rootKey=`${minTx},${maxTx},${minTy},${maxTy}:${materialKey}:${signature}`;
           const rootChunkKey=`${Math.floor(minTx/this.terrainChunkSize)},${Math.floor(minTy/this.terrainChunkSize)}`;
           const tint=tintGrass({material:grassMaterial,geometry:{getAttribute:key=>key==='grassRoot'?{count:0}:{}},userData:{}});
-          const ready=jobs.request(world,rootKey,geom,this._grassExclusionCells,zoomDetail.grassAxis,()=>!chunk.disposed,install,()=>this.visibleTerrainChunkKeys.has(rootChunkKey)?1:0,{details:zoomDetail.smallDetails,tint,excludedCircles:this._grazedCircles});
+          const ready=jobs.request(world,rootKey,geom,this._grassExclusionCells,zoomDetail.grassAxis,()=>!chunk.disposed,install,()=>this.visibleTerrainChunkKeys.has(rootChunkKey)?1:0,{details:detailOptions,tint,excludedCircles:this._grazedCircles});
           if(!ready)chunk.pendingRoots=(chunk.pendingRoots||0)+1;
           grass=createVolumetricGrassMesh(THREE,geom,this.materials[materialKey],{excludedCells:this._grassExclusionCells,excludedCircles:this._grazedCircles,materialKey,bladesPerAxis:zoomDetail.grassAxis,rootData:ready??emptyRoots});
           if(!ready?.tints)tintGrass(grass);chunk.terrain.add(grass);
@@ -8244,6 +8330,12 @@ export class RCT3DRenderer {
     // internal framebuffer so a change in resolution also changes the mesh budget.
     this.terrainPixelsPerTile = this.renderTarget.height / (this.camera.top - this.camera.bottom);
     const optimized=this.terrainOptimizationsEnabled!==false;
+    if (this.foliageDistanceBandUniforms) {
+      const pxPerTile = Number.isFinite(this.terrainPixelsPerTile) ? this.terrainPixelsPerTile : 32;
+      this.foliageDistanceBandUniforms.pixelsPerTile.value = optimized ? pxPerTile : 32;
+      this.foliageDistanceBandUniforms.zoom.value = optimized ? (this.zoom || 1) : 1.5;
+      this.foliageDistanceBandUniforms.perspective.value = this.isPerspectiveActive() ? 1 : 0;
+    }
     if(this._terrainCacheWorld!==world||this._terrainCacheEnabled!==optimized){
       setWaterGeometryCacheEnabled(world,optimized);
       this._terrainCacheWorld=world;this._terrainCacheEnabled=optimized;

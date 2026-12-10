@@ -88,7 +88,7 @@ export function citizenAnimation(c,moving=false,inWater=undefined){
   if(c.waving||c.task==='wave')return 'acenar';
   if(c.crying)return 'chorar';
   const activelyUsingFurniture=!!furnitureUse&&!furnitureUse.seated;
-  const activelyWorkingOutside=!!c.workCell||!!c.forestryJob||!!c.paintWorkId;
+  const activelyWorkingOutside=!!c.workCell||!!c.forestryJob||!!c.paintWorkId||!!c.washWorkId||(c.task==='wash-vehicle-water'&&c.shoreWashLabor>0);
   const activelyInsideWork=c._renderInside!==false&&!!c.indoorLocation?.unitId&&WORK_TASKS.has(c.task);
   const activelyOnGig=!!c.informalJobId&&!citizenHasPath(c);
   const activelyWorking=WORK_TASKS.has(c.task)&&!citizenHasPath(c)&&(activelyUsingFurniture||activelyWorkingOutside||activelyInsideWork||activelyOnGig||c.task==='construction'&&c.workProjectId!=null);

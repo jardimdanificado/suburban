@@ -26,7 +26,7 @@ const entityName=entity=>entity?.properties?.name||'';
 
 function gigCategory(job){
   const kind=job?.kind;
-  if(!kind||kind==='cleaning'||kind==='public-cleaning')return 'cleaning';
+  if(!kind||kind==='cleaning'||kind==='public-cleaning'||kind==='vehicle-wash')return 'cleaning';
   if(kind==='gardening')return 'garden';
   if(['art-installation','art-cleaning','art-removal'].includes(kind))return 'art';
   if(kind==='household-care')return 'care';

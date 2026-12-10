@@ -8,6 +8,8 @@ import {formatMoney as money} from './city_ui_format.js';
 import {HAIR_STYLES,HAIR_COLORS,citizenHair} from './city_hair.js';
 import {barberQuote} from './city_barber.js';
 import {drawHairPreview} from './city_hair_preview.js';
+import {dirtVisual} from './city_dirt.js';
+import {vehicleWashQuote,vehicleWashReady} from './city_vehicle_wash.js';
 
 const label=b=>b?.entity?.properties?.name||b?.name||String(b?.id??'');
 const alive=b=>b&&!b.entity?.destroyed;
@@ -218,9 +220,14 @@ export function drawPlayerActions(game,p,state){
     const sale=select(p,state,'vehicleSale','Veículo à venda',[...city.vehicles.units.values()].filter(v=>!v.active&&!v.scrapped&&v.holderAccountId),v=>`${label(v)} · ${money(city.vehicles.vehiclePrice(v))}`);
     if(sale){const seller=buildings.find(b=>b.accountId===sale.holderAccountId)||city.worldPort;p.button('Ir e comprar veículo',()=>act('buy-vehicle',{buildingId:seller.id,vehicleId:sale.id}));}
     p.heading('Viajar com seu veículo');
-    const vehicle=select(p,state,'vehicle','Equipamento disponível',[...city.vehicles.units.values()].filter(v=>v.active&&!v.scrapped&&(city.vehicles.accessAccount(v)===c.accountId||own.some(b=>b.accountId===city.vehicles.accessAccount(v)))),v=>`${label(v)} · ${v.status||''} · ${Math.round(v.condition)}%`);
+    const vehicle=select(p,state,'vehicle','Equipamento disponível',[...city.vehicles.units.values()].filter(v=>v.active&&!v.scrapped&&(city.vehicles.accessAccount(v)===c.accountId||own.some(b=>b.accountId===city.vehicles.accessAccount(v)))),v=>`${label(v)} · ${v.status||''} · ${Math.round(v.condition)}% · Sujeira ${Math.round(dirtVisual(v).level)}%`);
     const x=number(p,state,'destinationX','Destino X',Math.floor(c.entity.x)+.5,{min:0,max:city.world.width-1,step:.5}),y=number(p,state,'destinationY','Destino Y',Math.floor(c.entity.y)+.5,{min:0,max:city.world.height-1,step:.5});
     if(vehicle)p.button('Iniciar viagem',()=>act('ride-vehicle',{vehicleId:vehicle.id,x,y}));
+    if(vehicle&&!vehicle.boatClass&&dirtVisual(vehicle).level>=1){
+      const shop=buildings.filter(b=>vehicleWashReady(city,b)).sort((a,b)=>Math.hypot(a.door.x-c.entity.x,a.door.y-c.entity.y)-Math.hypot(b.door.x-c.entity.x,b.door.y-c.entity.y))[0];
+      if(shop)p.button(`Lavar no lava-jato (${shop.entity.properties.name}) · ${money(vehicleWashQuote(city,vehicle))}`,()=>act('wash-vehicle',{vehicleId:vehicle.id,buildingId:shop.id}));
+      if(city.water?.nearestShore?.(c))p.button('Enxaguar veículo na margem',()=>act('wash-vehicle',{vehicleId:vehicle.id}));
+    }
     p.note('Você vai até o veículo e segue uma rota real. Barcos exigem acesso à água e desembarque seguro.');
     if(c.ridingVehicleId||c.mobilityTrip||c.localBoatTrip||c.sharedBoatRide)p.button('Desembarcar quando seguro',()=>act('leave-vehicle'));
     return;

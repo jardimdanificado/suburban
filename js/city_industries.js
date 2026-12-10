@@ -54,6 +54,7 @@ export const INDUSTRIES = {
   sports_shop:industry('Loja de artigos esportivos',{capacete:1},{},1,'commerce','Fornece proteção para praticantes de esportes.','services',{need:'safety',boost:12}),
   boat_workshop:industry('Oficina de barcos',{tabuas:2,cordas:1,ferragens_navais:1},{},32,'maintenance','Repara embarcações atracadas com madeira, cordas e ferragens de procedência registrada. Precisa ocupar a margem da água.','services'),
   cycle_workshop:industry('Oficina de mobilidade',{pecas:1,tinta:1},{},24,'maintenance','Mecânicos levam peças até equipamentos avariados e cobram pelo reparo.','services'),
+  vehicle_wash:industry('Lava-jato',{sabao:1},{},10,'cleaning','Lava bicicletas, patinetes, carrinhos e embarcações em terra com sabão.','services'),
   bicycle_rental:industry('Locadora de bicicletas',{},{},1,'commerce','Compra bicicletas e aluga o uso por viagem a moradores próximos.','services'),
   kitchen: industry('Cozinha e marmitaria',{feijao:2,arroz:2,alface:1,tomate:1},{marmita:3},18,'baking','Prepara marmitas com ingredientes reais e preserva suas preferências.','food'),
   artisan: industry('Loja do artesão',{madeira:3,fibras:2},{cesta:2,carrinho:1,porrete:1},24,'construction','Artesanato em madeira: cestas e carrinhos ampliam a capacidade individual de transporte; porretes são equipamentos duráveis de defesa pessoal.','services',{need:'energy',boost:0}),

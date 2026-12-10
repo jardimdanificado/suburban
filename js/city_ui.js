@@ -27,6 +27,7 @@ import {renderEmployment,renderCompanyRecruitment} from './city_employment_ui.js
 import {renderResume,requirements,occupiedPositions,ownerSelfHire} from './city_employment.js?v=fast-speeds-1';
 import {renderFiscalReport} from './city_fiscal_ui.js';
 import {renderMobility,renderVehicle,renderWorldVessel,renderAssembly,renderParking} from './city_vehicles_ui.js?v=shared-crossings-1';
+import {SOAP_CHARGES_PER_BAR} from './city_vehicle_wash.js';
 import {appearance,clothingOdor,wornGarment,wornLowerGarment,wornHeadwear,wornFootwear,wornHandwear,GARMENT_TYPES,CLOTHING_STYLES,brandPreference,clothingPreference,craftClothingPattern,createClothingLine} from './city_clothing.js?v=party-apparel-1';
 import {newsroomGenre} from './city_newspapers.js';
 import {renderPartyOrganizationWindow} from './city_party_organization_ui.js';
@@ -606,6 +607,15 @@ export class CityUI {
 
       const industry=INDUSTRIES[b.type];
       if(['cycle_assembler','shipyard'].includes(b.type))renderAssembly(this,p,b);
+      if(b.type==='vehicle_wash'){
+        const activeWashes=(city.vehicles?.washJobs||[]).filter(j=>j.providerId===b.id&&!['completed','cancelled'].includes(j.status));
+        const doneWashes=(city.vehicles?.washJobs||[]).filter(j=>j.providerId===b.id&&j.status==='completed').length;
+        p.heading('OPERAÇÃO DO LAVA-JATO');
+        p.kv('Sabão em estoque',`${b.inventory.sabao||0} barras · ${b.washSoapCharges||0}/${SOAP_CHARGES_PER_BAR} doses da barra aberta`);
+        p.kv('Lavagens em andamento / concluídas',`${activeWashes.length} / ${doneWashes}`);
+        p.note('Cada barra de sabão rende quatro lavagens completas, atendendo clientes no local ou em atendimento móvel.');
+        for(const j of activeWashes)p.record(`Lavagem #${j.id} · veículo #${j.vehicleId}`,`${j.status} · ${j.labor}/${j.duration} min · ${money(j.price)}`,()=>this.openPanel({tab:'transport',views:{transport:'vehicles'},selectedVehicleId:j.vehicleId,selected:null}));
+      }
       if(b.type==='paintworks')renderFactoryPaint(this,p,b);
       if(['builder','cycle_workshop'].includes(b.type))for(const j of city.paint.jobs.filter(j=>j.providerId===b.id&&!['completed','cancelled'].includes(j.status)))p.record(`Pintura #${j.id} · ${colorName(j.color)}`,`${j.status} · ${j.labor.toFixed(0)}/${j.requiredLabor}`,()=>{});
       if(['bearing_factory','frame_factory','deck_factory','tire_factory','chain_factory','safety_equipment','saddle_factory'].includes(b.type)){p.kv('Revisão da peça produzida',b.partDesign||1);p.button('INICIAR NOVA REVISÃO DA PEÇA',()=>city.vehicles.revisePart(b.id));}

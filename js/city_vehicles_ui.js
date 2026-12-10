@@ -2,6 +2,8 @@ import {interventionButton,interventionButtons} from './city_context_actions.js'
 import {contextActions} from './city_context_actions.js';
 import {colorName} from './city_colors.js';
 import {renderVehiclePaint} from './city_paint_ui.js';
+import {DIRT_LABELS,dirtVisual,topDirtKind} from './city_dirt.js';
+import {freeWashVehicle,requestVehicleWash,vehicleWashQuote,vehicleWashReady} from './city_vehicle_wash.js';
 import {VEHICLE_SPECS,VEHICLE_RECIPES} from './city_vehicles.js?v=shared-crossings-1';
 import {formatMoney as money} from './city_ui_format.js';
 import {UI_COLORS as C} from './city_ui_widgets.js';
@@ -9,10 +11,10 @@ const title=v=>VEHICLE_SPECS[v.good]?.label||v.good;
 const stamp=n=>`D${Math.floor(n/1440)+1} ${String(Math.floor(n%1440/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`;
 function ownerLink(ui,account){const actor=ui.city.accounts.get(account);if(actor?.entity?.properties.citizen)ui.openCitizen(actor.id);else if(actor?.entity?.properties.cityBuilding)ui.openBuilding(actor.id);else if(account==='treasury')ui.openPanel({tab:'government',views:{government:'finance'}});}
 export function renderVehicle(ui,p,v){
-  const city=ui.city,system=city.vehicles,model=system.model(v),spec=VEHICLE_SPECS[v.good];
+  const city=ui.city,system=city.vehicles,model=system.model(v),spec=VEHICLE_SPECS[v.good],dirt=dirtVisual(v),topDirt=topDirtKind(v);
   if(!v.boatClass)contextActions(ui,p,{vehicle:v});
   p.heading(`${title(v)} #${v.id}`);p.status(model?.brand||'Fabricante desconhecido',model?.name||'Modelo sem identificação');
-  p.metrics([['CONSERVAÇÃO',`${v.condition.toFixed(0)}%`,v.condition<30?C.red:C.green],[v.boatClass?'VELOCIDADE NA ÁGUA':'VELOCIDADE NA RUA',`${spec.speed} células/s`]]);
+  p.metrics([['CONSERVAÇÃO',`${v.condition.toFixed(0)}%`,v.condition<30?C.red:C.green],['SUJEIRA',`${dirt.level.toFixed(0)}%`,dirt.level>=55?C.red:dirt.level>=25?C.gold:C.green],[v.boatClass?'VELOCIDADE NA ÁGUA':'VELOCIDADE NA RUA',`${spec.speed} células/s`]]);
   p.heading('IDENTIDADE E PROPRIEDADE');p.kv('Registro individual',v.id);p.kv('Marca',model?.brand||'Sem registro');p.kv('Modelo / revisão',model?.name||'Sem registro');p.kv('Origem',v.initial?'Equipamento da fundação':v.imported?'Importado':'Produção local');
   p.button(`DONO: ${city.accountName(v.ownerAccountId)}`,()=>ownerLink(ui,v.ownerAccountId));
   if(v.boatClass&&!v.active){const sellers=[...city.buildings.filter(b=>['boat_shop','shipyard'].includes(b.type)&&b.accountId===v.holderAccountId&&b.active&&!b.entity.destroyed),...(v.holderAccountId===city.worldPort.accountId?[city.worldPort]:[])],buyers=city.citizens.filter(c=>!c.entity.destroyed&&city.society.isAdult(c)&&c.balance>=system.vehiclePrice(v)).sort((a,b)=>b.balance-a.balance).slice(0,8);if(sellers.length){p.heading('COMPRAR EMBARCAÇÃO');p.note('Após a compra, a embarcação permanece no local de venda. Canoas e lanchas leves podem ser guinchadas por bicicletas compatíveis.');for(const c of buyers)p.button(`${c.entity.properties.name} · ${money(c.balance)}`,()=>{if(system.buyVehicle(c.accountId,v.id))ui.notice='Embarcação comprada e registrada.';else ui.notice=city.lastError||'A compra não foi concluída.';});for(const company of city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&b.balance>=system.vehiclePrice(v)).slice(0,8))p.button(`EMPRESA: ${company.entity.properties.name}`,()=>system.buyVehicle(company.accountId,v.id));if(!buyers.length)p.note('Nenhum adulto tem saldo suficiente para esta embarcação.');}}
@@ -37,6 +39,17 @@ export function renderVehicle(ui,p,v){
   const rack=v.parking&&city.building(v.parking.rackId);if(v.boatClass)p.kv('Atracação',v.driverId?'Em travessia com passageiro':v.waterRoute?.length?'Rota costeira do porto':'À disposição no porto');else{p.kv('Estacionamento',rack?`${rack.entity.properties.name} · vaga ${v.parking.index+1}`:v.driverId?'Em deslocamento':v.parking?.kind==='roadside'?'Ao lado da rua':'Fora de bicicletário');if(rack)p.button('VER BICICLETÁRIO',()=>ui.openBuilding(rack.id));}
   if(v.reservedParking)p.kv('Vaga reservada no destino',v.reservedParking.kind==='roadside'?'Ao lado da rua':`${city.building(v.reservedParking.rackId)?.entity.properties.name||v.reservedParking.rackId} · ${v.reservedParking.index+1}`);
   p.kv('Cor',colorName(v.color));
+  p.kv('Limpeza',topDirt?`${DIRT_LABELS[topDirt]||topDirt} · ${dirt.level.toFixed(0)}%`:dirt.level>=1?`Sujeira residual · ${dirt.level.toFixed(0)}%`:'Limpo (0%)');
+  if(!v.boatClass&&v.active&&!v.scrapped&&freeWashVehicle(v)&&dirt.level>=1){
+    const shops=city.buildings.filter(b=>vehicleWashReady(city,b)).sort((a,b)=>Math.hypot(a.door.x-v.x,a.door.y-v.y)-Math.hypot(b.door.x-v.x,b.door.y-v.y));
+    const shop=shops[0];
+    if(shop)p.button(`CHAMAR LAVA-JATO (${shop.entity.properties.name}) · ${money(vehicleWashQuote(city,v))}`,()=>{const job=requestVehicleWash(city,v.id,shop.id,null,{mode:'mobile',minDirt:1});ui.notice=job?`Lavagem #${job.id} solicitada no lava-jato.`:city.lastError||'Não foi possível solicitar lavagem.';});
+    if(dirt.level>=20&&city.gigs){
+      const payer=v.possessorAccountId||v.ownerAccountId;
+      const host=city.buildings.find(b=>b.active&&!b.entity.destroyed&&(b.accountId===payer||b.type==='townhall'));
+      if(host&&payer)p.button(`ANUNCIAR BICO DE LAVAGEM · ${money(city.gigs.quote(host.id,'vehicle-wash',payer))}`,()=>{const job=city.gigs.createVehicleWashOrder(payer,host.id,v.id);ui.notice=job?`Bico de lavagem #${job.id} anunciado.`:city.lastError||'Não foi possível anunciar bico.';});
+    }
+  }
   if(ui.section)ui.section(p,'vehicleCustomization','Pintura e bandeiras',()=>renderVehiclePaint(ui,p,v));else renderVehiclePaint(ui,p,v);
   p.heading('PEÇAS ORIGINAIS E FORNECEDORES');
   const components=model?.components?.length?model.components:Object.entries(VEHICLE_RECIPES[v.good]||{}).map(([good,quantity])=>({good,quantity,producerName:'Não registrado',design:'—'}));
@@ -46,6 +59,9 @@ export function renderVehicle(ui,p,v){
   p.heading('MANUTENÇÃO E PEÇAS APLICADAS');
   for(const row of v.maintenanceHistory||[]){p.record(`${stamp(row.minute)} · ${row.workshopName||'Oficina'}`,`Reparo: ${money(row.price||0)}`,()=>ui.openBuilding(row.workshopId));p.table([{label:'Material'},{label:'Quantidade'},{label:'Origem',weight:2},{label:'Revisão'}],(row.components||[]).map(part=>({cells:[city.economy.goods[part.good]?.label||part.good,part.quantity,part.producerName||city.building(part.producerId)?.entity.properties.name||String(part.producerId),part.design]})));}
   if(!v.maintenanceHistory?.length)p.note('Nenhum reparo registrado.');
+  p.heading('HISTÓRICO DE LAVAGEM');
+  if(v.washHistory?.length)p.table([{label:'Quando'},{label:'Meio',weight:2},{label:'Sujeira'},{label:'Valor'}],v.washHistory.slice().reverse().map(row=>({cells:[stamp(row.minute),row.buildingName||(row.method==='shore'?'Margem / água':'Bico informal'),`${Math.round(row.dirtBefore||0)}% → ${Math.round(row.dirtAfter||0)}%`,money(row.price||0)],click:row.buildingId!=null?()=>ui.openBuilding(row.buildingId):null})));
+  else p.note('Nenhuma lavagem registrada.');
   if(v.parkingHistory?.length){p.heading('ESTACIONAMENTOS RECENTES');p.table([{label:'Quando'},{label:'Local',weight:2},{label:'Usuário',weight:2}],v.parkingHistory.slice().reverse().map(row=>({cells:[stamp(row.minute),row.rackName||'Fora de bicicletário',city.accountName(`citizen:${row.citizenId}`)],click:()=>ui.camera(row.x,row.y)})));}
   p.button('EVENTOS DESTE EQUIPAMENTO',()=>ui.openHistory(`vehicleId:${v.id}`));
 }
@@ -97,8 +113,8 @@ export function renderMobility(ui,p){
     if(!system.models.size)p.note('O primeiro modelo é registrado quando as peças do primeiro lote chegam à montadora.');return;
   }
   p.heading('FROTA E VEÍCULOS À VENDA');
-  p.metrics([['EM USO',units.filter(v=>v.active).length],['À VENDA',units.filter(v=>!v.active).length],['EM VIAGEM',units.filter(v=>v.active&&v.driverId).length,C.cyan],['AVARIADOS',units.filter(v=>v.active&&v.condition<=15).length,C.red]]);
+  p.metrics([['EM USO',units.filter(v=>v.active).length],['À VENDA',units.filter(v=>!v.active).length],['EM VIAGEM',units.filter(v=>v.active&&v.driverId).length,C.cyan],['SUJOS',units.filter(v=>v.active&&dirtVisual(v).level>=35).length,C.gold],['AVARIADOS',units.filter(v=>v.active&&v.condition<=15).length,C.red]]);
   const rows=units.filter(v=>ui.matches(`${title(v)} ${system.model(v)?.brand} ${system.model(v)?.name} ${city.accountName(v.ownerAccountId)}`));
-  p.table([{label:'Marca / modelo',weight:3},{label:'Dono',weight:2},{label:'Conservação'},{label:'Situação',weight:2}],rows.map(v=>({cells:[`${system.model(v)?.brand} · ${system.model(v)?.name}`,city.accountName(v.ownerAccountId),`${v.condition.toFixed(0)}%`,!v.active?'Estoque / loja':v.journey?'Em viagem':v.condition<=15?'Avariado':'Estacionado'],click:()=>ui.openPanel({selectedVehicleId:v.id}),color:v.active&&v.condition<=15?C.gold:C.gray})));
+  p.table([{label:'Marca / modelo',weight:3},{label:'Dono',weight:2},{label:'Conservação'},{label:'Sujeira'},{label:'Situação',weight:2}],rows.map(v=>{const d=dirtVisual(v).level;return {cells:[`${system.model(v)?.brand} · ${system.model(v)?.name}`,city.accountName(v.ownerAccountId),`${v.condition.toFixed(0)}%`,`${d.toFixed(0)}%`,!v.active?'Estoque / loja':v.washerId?'Em lavagem':v.journey?'Em viagem':v.condition<=15?'Avariado':'Estacionado'],click:()=>ui.openPanel({selectedVehicleId:v.id}),color:v.active&&v.condition<=15?C.gold:C.gray};}));
   if(!rows.length){p.note('O estoque inicial foi vendido. Montadoras locais dependem da demanda; componentes podem vir de fornecedores locais ou ser importados com ágio.');p.heading('ONDE A MONTAGEM ESTÁ PARADA');p.table([{label:'Etapa',weight:2},{label:'Ativas / obras'},{label:'Funcionários'},{label:'Falta',weight:3}],system.productionStatus().map(row=>({cells:[row.label,`${row.active} / ${row.planned}`,row.workers,!row.active?'Instalar empresa':!row.workers?'Contratar funcionários':row.missing.join(', ')||'Produção disponível'],...(row.buildingId?{click:()=>ui.openBuilding(row.buildingId)}:{})})));}
 }

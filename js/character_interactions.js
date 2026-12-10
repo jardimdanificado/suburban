@@ -4,9 +4,12 @@ import {controlledCitizen,relatives} from './character_game.js';
 import {HAIR_STYLES,HAIR_COLORS} from './city_hair.js';
 import {barberQuote} from './city_barber.js';
 import {formatMoney} from './city_ui_format.js';
+import {dirtVisual} from './city_dirt.js';
+import {freeWashVehicle,vehicleWashQuote,vehicleWashReady} from './city_vehicle_wash.js';
+import {VEHICLE_SPECS} from './city_vehicles.js?v=shared-crossings-1';
 
 export const INTERACTION_REACH=1.8;
-const PUBLIC_PLACES=new Set(['townhall','bank','market','bakery','greengrocer','popular_refectory','clinic','hospital','public_toilet','leisure','restaurant','library','theater','sports_center','school','barber','laundromat','clothing_store','thrift_store','sports_shop','cycle_shop','boat_shop','pharmacy','paid_toilet','legal_office','newsroom','council_chamber']);
+const PUBLIC_PLACES=new Set(['townhall','bank','market','bakery','greengrocer','popular_refectory','clinic','hospital','public_toilet','leisure','restaurant','library','theater','sports_center','school','barber','laundromat','clothing_store','thrift_store','sports_shop','cycle_shop','boat_shop','vehicle_wash','pharmacy','paid_toilet','legal_office','newsroom','council_chamber']);
 export function entryRoom(city,b,c=controlledCitizen(city)){
   if(!b?.active||b.constructionKind==='open-air')return null;
   if(city.housing.home(c)?.buildingId===b.id)return b.units.find(u=>u.roomType==='bedroom');
@@ -45,7 +48,15 @@ export function interactionOptions(city,target,c=controlledCitizen(city),values=
   if(!target||!c)return [];
   const choices=[];
   const add=(id,label,action,options={})=>choices.push({id,label,action,options});
-  if(target.kind==='water'){add('fill','Encher garrafa · água não tratada','raw-water',{bodyId:target.id});}
+  if(target.kind==='water'){
+    add('fill','Encher garrafa · água não tratada','raw-water',{bodyId:target.id});
+    const owned=new Set([c.accountId,...(c.businessIds||[]).map(id=>city.building(id)?.accountId)]);
+    for(const v of city.vehicles?.units?.values()||[]){
+      if(!v.boatClass&&freeWashVehicle(v)&&owned.has(city.vehicles.accessAccount(v))&&dirtVisual(v).level>=5){
+        add(`rinse-vehicle:${v.id}`,`Enxaguar ${VEHICLE_SPECS[v.good]?.label||v.good} #${v.id} na água`,'wash-vehicle',{vehicleId:v.id,waterBodyId:target.id});
+      }
+    }
+  }
   else if(target.kind==='plant'){
     const plant=city.nature.plants.get(target.id);if(!plant)return [];
     for(const good of Object.keys(city.nature.products(plant)))if(city.nature.productsForFood(good)&&city.nature.stock(plant,good)>0)add(`gather:${good}`,`Colher ${city.economy.goods[good].label.toLowerCase()} (${city.nature.stock(plant,good)})`,'gather',{plantId:plant.id,good});
@@ -63,6 +74,14 @@ export function interactionOptions(city,target,c=controlledCitizen(city),values=
     if(b.type==='barber'){
       for(const style of HAIR_STYLES){const quote=barberQuote(city,c,b,{style:style.id});if(quote.ok)add(`haircut:${style.id}`,`Cortar: ${style.label} · ${formatMoney(quote.price)}`,'barber',{buildingId,style:style.id});}
       for(const color of HAIR_COLORS){const quote=barberQuote(city,c,b,{color:color.id});if(quote.ok)add(`hair-color:${color.id}`,`Tingir: ${color.label} · ${formatMoney(quote.price)}`,'barber',{buildingId,color:color.id});}
+    }
+    if(b.type==='vehicle_wash'&&vehicleWashReady(city,b)){
+      const owned=new Set([c.accountId,...(c.businessIds||[]).map(id=>city.building(id)?.accountId)]);
+      for(const v of city.vehicles?.units?.values()||[]){
+        if(!v.boatClass&&freeWashVehicle(v)&&owned.has(city.vehicles.accessAccount(v))&&dirtVisual(v).level>=1){
+          add(`wash-vehicle:${v.id}`,`Lavar ${VEHICLE_SPECS[v.good]?.label||v.good} #${v.id} · ${formatMoney(vehicleWashQuote(city,v))}`,'wash-vehicle',{vehicleId:v.id,buildingId});
+        }
+      }
     }
     if(['townhall','utility','popular_refectory'].includes(b.type))add('water','Encher garrafa','service',{kind:'water',buildingId});
     if(home?.buildingId===buildingId)add('sleep','Dormir na sua cama','sleep');

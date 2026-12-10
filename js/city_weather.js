@@ -1,6 +1,8 @@
 import {rainExposed,rainSurfaceHeight} from './city_weather_exposure.js';
+import {clearDirtLoads} from './city_dirt.js';
 import {wornGarment,wornHeadwear,wornFootwear,wornHandwear,wornLowerGarment} from './city_clothing.js';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
+import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 
 const DAY=1440;
 const clamp=(value,min=0,max=1)=>Math.max(min,Math.min(max,value));
@@ -69,8 +71,32 @@ export function weatherLabel(weather){
   return ({clear:'Céu aberto',cloudy:'Nublado',drizzle:'Garoa',rain:'Chuva',clearing:'A chuva está passando'})[weather?.condition]||'Céu aberto';
 }
 
-const DIRT_WASH_RATE=Object.freeze({terra:.007,barro:.009,areia:.008,sangue:.0008,tinta:.00014,bosta:.00005});
-const STAIN_WASH_RATE=Object.freeze({mud:.003,blood:.0005,paint:.00008});
+const DIRT_WASH_RATE=Object.freeze({terra:.014,barro:.018,areia:.016,sangue:.0008,tinta:.00014,bosta:.00005});
+const VEHICLE_DIRT_WASH_RATE=Object.freeze({terra:.024,barro:.03,areia:.026,sangue:.0014,tinta:.00025,bosta:.00012});
+const STAIN_WASH_RATE=Object.freeze({mud:.006,blood:.0005,paint:.00008});
+const tileAt=(world,x,y)=>!world||x<0||y<0||x>=world.width||y>=world.height?null:world.getTile?world.getTile(x,y):world.map?.[y*world.width+x];
+
+function washExposedSubject(subject,rates,rain){
+  const sources=subject.dirtSources;
+  if(!sources)return 0;
+  let total=0,removed=0;
+  for(const [kind,value]of Object.entries(sources)){
+    const old=Math.max(0,Number(value)||0),rate=rates[kind]||0;
+    total+=old;
+    if(!rate||!old)continue;
+    let next=Number((old*Math.max(0,1-rate*rain*5)).toFixed(2));
+    if(next===old&&old>0&&rate*rain*5>=.01)next=Math.max(0,Number((old-.01).toFixed(2)));
+    if(next<.02&&rate*rain*5>=.01)next=0;
+    sources[kind]=next;removed+=old-next;
+  }
+  if(total>0&&removed>0){
+    const keep=clamp(1-removed/total);
+    if(subject.dirtZones)for(const zone of Object.keys(subject.dirtZones))subject.dirtZones[zone]=Number(((subject.dirtZones[zone]||0)*keep).toFixed(2));
+    if((sources.tinta||0)<=1)delete subject.dirtTintColor;
+    if(Number.isFinite(subject.cleanliness))subject.cleanliness=Math.min(100,subject.cleanliness+removed);
+  }
+  return removed;
+}
 
 function washExposedCitizen(city,c,weather){
   if(!c||c.dead||c.entity?.destroyed||c.indoorLocation||c.climbing?.z>.12)return false;
@@ -78,23 +104,7 @@ function washExposedCitizen(city,c,weather){
   if(!Number.isFinite(x)||!Number.isFinite(y))return false;
   const height=surfaceElevation(city.world,x,y)+(c.skybridgeZ||0);
   if(!rainExposed(city,x,y,height))return false;
-  const sources=c.dirtSources;
-  if(sources){
-    let total=0,removed=0;
-    for(const [kind,value]of Object.entries(sources)){
-      const old=Math.max(0,Number(value)||0),rate=DIRT_WASH_RATE[kind]||0;
-      total+=old;
-      if(!rate||!old)continue;
-      const next=Number((old*Math.max(0,1-rate*weather.rain*5)).toFixed(2));
-      sources[kind]=next;removed+=old-next;
-    }
-    if(total>0&&removed>0){
-      const keep=clamp(1-removed/total);
-      if(c.dirtZones)for(const zone of Object.keys(c.dirtZones))c.dirtZones[zone]=Number(((c.dirtZones[zone]||0)*keep).toFixed(2));
-      if((sources.tinta||0)<=1)delete c.dirtTintColor;
-      if(Number.isFinite(c.cleanliness))c.cleanliness=Math.min(100,c.cleanliness+removed);
-    }
-  }
+  washExposedSubject(c,DIRT_WASH_RATE,weather.rain);
   if(c.needs&&Number.isFinite(c.needs.hygiene))c.needs.hygiene=Math.min(75,c.needs.hygiene+.025*weather.rain*5);
   const garments=new Set([wornGarment(c),wornLowerGarment(c),wornHeadwear(c),wornFootwear(c),wornHandwear(c)].filter(Boolean));
   for(const garment of garments){
@@ -103,6 +113,18 @@ function washExposedCitizen(city,c,weather){
     garment.dirt=Number((dirt-cleaned).toFixed(2));
     garment.lastRainCleanedEventId=weather.eventId;
   }
+  return true;
+}
+
+function washExposedVehicle(city,v,weather){
+  if(!v||v.scrapped||v.entity?.destroyed||Number.isInteger(v.displayFloor))return false;
+  const x=v.entity?.x??v.x,y=v.entity?.y??v.y;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+  if(v.boatClass&&tileAt(city.world,Math.floor(x),Math.floor(y))===TILE_WATER)return false;
+  const height=Number.isFinite(v.altitude)?v.altitude:surfaceElevation(city.world,x,y);
+  if(!rainExposed(city,x,y,height))return false;
+  washExposedSubject(v,VEHICLE_DIRT_WASH_RATE,weather.rain);
+  clearDirtLoads(v,Math.min(1,.025*weather.rain*5));
   return true;
 }
 
@@ -158,6 +180,7 @@ export function updateCityWeather(city){
   city.weather={...weather,lastMinute:minute};
   if(weather.rain>0&&minute%5===0){
     for(const citizen of city.citizens||[])washExposedCitizen(city,citizen,weather);
+    for(const vehicle of city.vehicles?.units?.values?.()||[])washExposedVehicle(city,vehicle,weather);
     washStreetStains(city,weather);
     wearExposedGraffiti(city,weather);
   }

@@ -459,6 +459,7 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.fiscal??=new CityFiscal(city);
   if(city.substanceSchemaVersion!==6||city.goodsCatalogSchemaVersion!==3||city.developmentCatalogVersion!==1){city.economy.crops=CROPS;city.buildingTypes=BUILDING_TYPES;for(const [good,spec]of Object.entries(GOODS)){city.economy.goods[good]??={...spec};city.economy.goods[good].label??=spec.label;city.economy.goods[good].price??=spec.price;for(const key of ['initialStock','produced','consumed','lost'])city.economy[key][good]??=0;for(const b of [...city.buildings,...city.citizens,city.worldPort,city.economy.importDepot].filter(holder=>holder?.inventory)){b.inventory[good]??=0;b.incoming??={};}}city.substanceSchemaVersion=6;city.goodsCatalogSchemaVersion=3;city.developmentCatalogVersion=1;}
   if(!Object.prototype.hasOwnProperty.call(city.buildingTypes,'barber'))city.buildingTypes.barber=structuredClone(BUILDING_TYPES.barber);
+  if(!Object.prototype.hasOwnProperty.call(city.buildingTypes,'vehicle_wash'))city.buildingTypes.vehicle_wash=structuredClone(BUILDING_TYPES.vehicle_wash);
   city.housing.invalidateResidents();
   if(city.development)city.development.plotOverlapBuckets=null;
   city.buildingsById ??= new Map();

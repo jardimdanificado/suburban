@@ -25,18 +25,28 @@ export function floweringShrubSurfaceTextures(THREE,bracts=false){
   return {map,normalMap:texture(normal)};
 }
 export function floweringShrubLeavesGeometry(THREE){
-  const positions=[],uvs=[];
-  for(const [x,y,z,r]of [[0,.30,0,.32],[-.25,.27,.04,.25],[.23,.34,-.06,.27],[-.08,.48,-.18,.24],[.07,.46,.22,.22]]){
+  const positions=[],uvs=[],anchors=[];
+  const lobes=[[0,.30,0,.32],[-.25,.27,.04,.25],[.23,.34,-.06,.27],[-.08,.48,-.18,.24],[.07,.46,.22,.22]];
+  for(let idx=0;idx<lobes.length;idx++){
+    const [x,y,z,r]=lobes[idx];
     const geometry=new THREE.DodecahedronGeometry(r);geometry.scale(1.12,.86,1.08);geometry.translate(x,y,z);
-    positions.push(...geometry.getAttribute('position').array);uvs.push(...geometry.getAttribute('uv').array);geometry.dispose();
+    const pos=geometry.getAttribute('position').array;
+    positions.push(...pos);uvs.push(...geometry.getAttribute('uv').array);
+    const weight=-(0.15+((idx*0.6180339)%1)*0.65);
+    for(let v=0;v<pos.length;v+=3)anchors.push(x,y,z,weight);
+    geometry.dispose();
   }
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();return geometry;
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('foliageAnchor',new THREE.Float32BufferAttribute(anchors,4));geometry.computeVertexNormals();return geometry;
 }
 
 export function floweringShrubFlowersGeometry(THREE){
-  const positions=[],uvs=[];
-  const triangle=(a,b,c)=>{positions.push(...a,...b,...c);uvs.push(0,0,1,0,.5,1);};
-  for(const [x,y,z]of [[-.15,.48,.12],[.15,.52,-.08],[0,.58,.10],[-.22,.38,-.12],[.20,.40,.15]]){
+  const positions=[],uvs=[],anchors=[];
+  let active=[0,0,0,0];
+  const triangle=(a,b,c)=>{positions.push(...a,...b,...c);uvs.push(0,0,1,0,.5,1);anchors.push(...active,...active,...active);};
+  const centers=[[-.15,.48,.12],[.15,.52,-.08],[0,.58,.10],[-.22,.38,-.12],[.20,.40,.15]];
+  for(let idx=0;idx<centers.length;idx++){
+    const [x,y,z]=centers[idx];
+    active=[x,y,z,0.08+((idx*0.6180339)%1)*0.88];
     for(let petal=0;petal<3;petal++){
       const a=petal*Math.PI*2/3,c=Math.cos(a),s=Math.sin(a);
       const point=(out,side,up)=>[x+c*out-s*side,y+up,z+s*out+c*side];
@@ -45,5 +55,5 @@ export function floweringShrubFlowersGeometry(THREE){
     }
     triangle([x-.012,y+.012,z-.012],[x+.012,y+.012,z-.012],[x,y+.025,z+.012]);
   }
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();return geometry;
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('foliageAnchor',new THREE.Float32BufferAttribute(anchors,4));geometry.computeVertexNormals();return geometry;
 }

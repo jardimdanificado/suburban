@@ -5,7 +5,7 @@ import {tileHeight,tileAt} from './city_terrain.js?v=entrance-retaining-clearanc
 
 const directions=[[1,0],[-1,0],[0,1],[0,-1]];
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const idle=v=>v.active&&!v.scrapped&&!v.worldFleetReserved&&!v.worldMigrationPending&&!(v.passengerIds?.length)&&!v.driverId&&!v.transportCitizenId&&!v.localTripCitizenId&&!v.fishingCitizenId&&!v.mechanicId&&!v.paintJobId&&!v.serviceBodyId&&!v.policeRecoveryOfficerId;
+const idle=v=>v.active&&!v.scrapped&&!v.worldFleetReserved&&!v.worldMigrationPending&&!(v.passengerIds?.length)&&!v.driverId&&!v.transportCitizenId&&!v.localTripCitizenId&&!v.fishingCitizenId&&!v.mechanicId&&!v.washerId&&!v.washJobId&&!v.paintJobId&&!v.serviceBodyId&&!v.policeRecoveryOfficerId;
 const relocationJobs=new WeakMap();
 
 // Reuse real commute requests and the towing planner. A hypothetical hull only

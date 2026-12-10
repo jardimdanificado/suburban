@@ -2,7 +2,7 @@ import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
 
 const RETAIL_TYPES=new Set([
  'market','greengrocer','bakery','restaurant','juice_bar','petiscaria','bar','clothing_store',
- 'sports_shop','thrift_store','pharmacy','artisan','publisher','cycle_shop','boat_shop','jeweler',
+ 'sports_shop','thrift_store','pharmacy','artisan','publisher','cycle_shop','boat_shop','vehicle_wash','jeweler',
  'shoemaker','pottery'
 ]);
 const PALETTES=[
@@ -29,6 +29,7 @@ const SLOGANS={
  publisher:['LIVRO, PAPEL E REVELAÇÃO','LEITURA COM EFEITO ESPECIAL','HISTÓRIA MAIS LONGA QUE A FILA'],
  cycle_shop:['PEDAL, PURPURINA E PRESSA','BICICLETA COM PERSONALIDADE','RODA LIVRE, JUÍZO OPCIONAL'],
  boat_shop:['BARCO PRONTO PARA O DRAMA','NAVEGUE COM ESTILO EXAGERADO','VENTO, VELA E VAIDADE'],
+ vehicle_wash:['SABÃO, PRESSÃO E ZERO BARRO','SEU PEDAL DE BANHO TOMADO','ESPUMA FORTE ATÉ NO CASCO'],
  jeweler:['BRILHO QUE PEDE DOCUMENTO','BIJUTERIA COM EGO DE JOIA','GLAMOUR DE ALTO GIRO'],
  shoemaker:['SAPATO PRONTO PARA O DESFILE','PISADA COM PERSONALIDADE','PASSO FIRME, CADARÇO SOLTO'],
  pottery:['VASO COM PRESENÇA DE ESTRELA','CERÂMICA DE ALTO DRAMA','BARRO QUE VIROU CELEBRIDADE']

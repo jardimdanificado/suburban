@@ -36,6 +36,8 @@ function release(city,c){
   c.barberRequest=null;c.barberVisit=null;
   if(c.conversation){const other=city.society.citizen(c.conversation.a===c.id?c.conversation.b:c.conversation.a);if(other)other.conversation=null;c.conversation=null;}
   c.task=null;c.targetId=null;c.path=[];c.servicePaid=null;c.forageJob=null;c.workCell=null;
+  if(c.shoreWashVehicleId!=null){const v=city.vehicles?.units?.get(c.shoreWashVehicleId);if(v&&v.washerId===c.id)v.washerId=null;c.shoreWashVehicleId=null;c.shoreWashPoint=null;c.shoreWashStage=null;c.shoreWashLabor=0;}
+  if(city.characterGame?.intent?.kind==='player-wash'){const v=city.vehicles?.units?.get(city.characterGame.intent.vehicleId);if(v&&v.washerId===c.id)v.washerId=null;}
   city.furniture.release(c);c._nextTaskAt=0;
   const location=c.indoorLocation;
   if(location&&!location.exiting){
@@ -71,7 +73,7 @@ function syncControl(city,c){
   const s=city.characterGame;c.playerControlled=!s.autonomous||!!s.intent;
   if(s.autonomous&&!s.intent&&c.task?.startsWith('player-')){c.task=null;c.targetId=null;c._nextTaskAt=0;}
 }
-function reservedActivity(city,c){return !canControl(city,c)||c.serviceQueue||c.mechanicJob||c.paintWorkId||c.fishingJob||c.sharedBoatRide;}
+function reservedActivity(city,c){return !canControl(city,c)||c.serviceQueue||c.mechanicJob||c.paintWorkId||c.washWorkId||c.washDeliveryJobId||c.fishingJob||c.sharedBoatRide;}
 function setAutonomy(city,c,enabled){
   const s=city.characterGame;
   if(!enabled&&reservedActivity(city,c)){

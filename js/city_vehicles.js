@@ -15,6 +15,8 @@ import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-defaul
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
 import {gerarNomeModeloVeiculo} from './gerador_nomes_modelos.js';
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
+import {dirtVisual} from './city_dirt.js';
+import {washWork,reconcileVehicleWashJobs} from './city_vehicle_wash.js';
 
 const GROUND_VEHICLE_SPECS={
   bicicleta:{label:'Bicicleta',speed:8,seats:2,cargo:36},
@@ -51,7 +53,7 @@ const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),1
 
 /** Human-powered mobility, component provenance, real trips and repairs. */
 export class CityVehicles {
-  constructor(city){this.city=city;this.units=new Map();this.models=new Map();this.batches=[];this.lines=[];this.nextId=1;this.nextModelId=1;this.nextBatchId=1;this.lastHour=null;this.activeCount=0;this.boatCount=0;this.stats={distance:0,passengers:0,fares:0,repairs:0};}
+  constructor(city){this.city=city;this.units=new Map();this.models=new Map();this.batches=[];this.lines=[];this.washJobs=[];this.nextId=1;this.nextModelId=1;this.nextBatchId=1;this.nextWashJobId=1;this.lastHour=null;this.activeCount=0;this.boatCount=0;this.stats={distance:0,passengers:0,fares:0,repairs:0,washes:0};}
   createBoatVehicle(kind,ownerAccountId){
     if(!BOAT_CLASSES[kind])return null;const city=this.city,signature=`harbor-fleet:${kind}`;let model=this.models.get(signature);
     if(!model){const id=this.nextModelId++;model={id,signature,kind,manufacturerId:null,brand:'Frota do porto',name:`${BOAT_CLASSES[kind].label} municipal`,components:[],createdAt:city.minute,initial:true};this.models.set(signature,model);}
@@ -80,7 +82,7 @@ export class CityVehicles {
   }
   reserveWorldMigrationAssets(transferId,accountId){
     const assets=[...this.units.values()].filter(v=>v.ownerAccountId===accountId&&['bicicleta','bicicleta_carga','patinete','patins','skate'].includes(v.good)&&v.active&&!v.scrapped);
-    if(assets.some(v=>v.driverId||v.mechanicId||v.paintJobId||v.serviceBodyId||v.ferrying||v.worldMigrationPending))return false;
+    if(assets.some(v=>v.driverId||v.mechanicId||v.washerId||v.washJobId||v.paintJobId||v.serviceBodyId||v.ferrying||v.worldMigrationPending))return false;
     for(const v of assets)v.worldMigrationPending=transferId;
     return true;
   }
@@ -334,7 +336,7 @@ export class CityVehicles {
     v.ownershipHistory??=[];v.ownershipHistory.push({minute:this.city.minute,from,to,fromName:this.city.accountName(from),toName:this.city.accountName(to),price,reason});v.ownerAccountId=to;
   }
   transferVehicle(id,to,price=0){
-    const v=this.units.get(id),city=this.city;if(!v?.active||v.scrapped||v.worldMigrationPending||v.serviceBodyId||v.policeRecoveryOfficerId||v.possessorAccountId&&v.possessorAccountId!==v.ownerAccountId||v.driverId||v.mechanicId||!city.accounts.has(to)||!Number.isSafeInteger(price)||price<0)return city.fail('Equipamento, comprador ou valor indisponível.');
+    const v=this.units.get(id),city=this.city;if(!v?.active||v.scrapped||v.worldMigrationPending||v.serviceBodyId||v.policeRecoveryOfficerId||v.possessorAccountId&&v.possessorAccountId!==v.ownerAccountId||v.driverId||v.mechanicId||v.washerId||v.washJobId||!city.accounts.has(to)||!Number.isSafeInteger(price)||price<0)return city.fail('Equipamento, comprador ou valor indisponível.');
     if(to===v.ownerAccountId)return false;if(price&&!city.transfer(to,v.ownerAccountId,price,'Compra de bicicleta ou patinete usado',{vehicleId:id}))return false;
     this.recordOwner(v,to,price,price?'Venda de equipamento usado':'Transferência de equipamento');city.history.record('ownership',`Novo proprietário de ${VEHICLE_SPECS[v.good].label} #${id}: ${city.accountName(to)}.`,[to],{vehicleId:id,amount:price});return true;
   }
@@ -360,7 +362,7 @@ export class CityVehicles {
     const owners=new Set([c.accountId,this.city.building(c.jobId)?.accountId]);
     for(const id of c.businessIds||[])owners.add(this.city.building(id)?.accountId);
     let capacity=base;
-    for(const v of this.units.values())if(v.active&&!v.scrapped&&v.condition>15&&!v.mechanicId&&!v.policeRecoveryOfficerId&&owners.has(this.accessAccount(v))&&(!v.driverId||v.driverId===c.id)){capacity=Math.max(capacity,VEHICLE_SPECS[v.good].cargo);if(capacity>=MAX_CARGO_CAPACITY)break;}
+    for(const v of this.units.values())if(v.active&&!v.scrapped&&v.condition>15&&!v.mechanicId&&!v.washerId&&!v.policeRecoveryOfficerId&&owners.has(this.accessAccount(v))&&(!v.driverId||v.driverId===c.id)){capacity=Math.max(capacity,VEHICLE_SPECS[v.good].cargo);if(capacity>=MAX_CARGO_CAPACITY)break;}
     return injuredCarryCapacity(c,capacity);
   }
   buyCompanyCart(company,seller){
@@ -411,7 +413,7 @@ export class CityVehicles {
     }
   }
   startServiceTrip(c,v,goal){
-    if(!v?.active||v.scrapped||v.worldMigrationPending||v.policeRecoveryOfficerId||v.serviceBodyId&&v.serviceBodyId!==c.funeralBodyId||v.driverId||v.mechanicId||v.paintJobId||v.condition<=15||c.indoorLocation||c.mobilityTrip||c.ridingVehicleId)return false;
+    if(!v?.active||v.scrapped||v.worldMigrationPending||v.policeRecoveryOfficerId||v.serviceBodyId&&v.serviceBodyId!==c.funeralBodyId||v.driverId||v.mechanicId||v.washerId||(v.washJobId&&v.washJobId!==c.washDeliveryJobId)||v.paintJobId||v.condition<=15||c.indoorLocation||c.mobilityTrip||c.ridingVehicleId)return false;
     const path=this.groundPath(c.entity,v);if(path===null||this.groundPath(v,goal)===null)return false;
     v.reservedParking=this.destinationParking(v,goal);v.driverId=c.id;c.mobilityTrip={kind:'cycle',vehicleId:v.id,goal:{...goal},stage:'boarding'};c.path=path;v.status='Funcionário a caminho para serviço';return true;
   }
@@ -424,7 +426,7 @@ export class CityVehicles {
     c.lastVehicleSearchAt=this.city.minute;const city=this.city,goal=c.path.at(-1);
     if(!c.path.some(p=>ROAD_TILES.has(tileAt(city.world,Math.floor(p.x),Math.floor(p.y)))))return;
     const owners=new Set([c.accountId,city.building(c.jobId)?.accountId,...c.businessIds.map(id=>city.building(id)?.accountId)]),load=c.deliveryId?city.logistics.shipments.find(s=>s.id===c.deliveryId):null;
-      const candidates=[...this.units.values()].filter(v=>!v.boatClass&&v.active&&!v.scrapped&&!v.worldMigrationPending&&!v.driverId&&!v.mechanicId&&!v.paintJobId&&!v.serviceBodyId&&!v.policeRecoveryOfficerId&&v.condition>15&&(owners.has(this.accessAccount(v))||!v.possessorAccountId&&city.buildings.some(b=>b.type==='bicycle_rental'&&b.active&&b.workers.length&&b.accountId===v.ownerAccountId&&Math.hypot(v.x-c.entity.x,v.y-c.entity.y)<4))&&(!load||VEHICLE_SPECS[v.good].cargo>=(c.deliveryLoad||load.quantity)));
+      const candidates=[...this.units.values()].filter(v=>!v.boatClass&&v.active&&!v.scrapped&&!v.worldMigrationPending&&!v.driverId&&!v.mechanicId&&!v.washerId&&(!v.washJobId||v.washJobId===c.washDeliveryJobId)&&!v.paintJobId&&!v.serviceBodyId&&!v.policeRecoveryOfficerId&&v.condition>15&&(owners.has(this.accessAccount(v))||!v.possessorAccountId&&city.buildings.some(b=>b.type==='bicycle_rental'&&b.active&&b.workers.length&&b.accountId===v.ownerAccountId&&Math.hypot(v.x-c.entity.x,v.y-c.entity.y)<4))&&(!load||VEHICLE_SPECS[v.good].cargo>=(c.deliveryLoad||load.quantity)));
     candidates.sort((a,b)=>Math.hypot(a.x-c.entity.x,a.y-c.entity.y)-Math.hypot(b.x-c.entity.x,b.y-c.entity.y));
     for(const v of candidates){
       const path=this.groundPath(c.entity,v);if(path===null||path.length>Math.max(4,c.path.length/2))continue;
@@ -488,6 +490,7 @@ export class CityVehicles {
     dispatchBoatRelocations(this.city,{maxSearches:1});
     if(!this.saleDisplaysReconciled){for(const building of this.city.buildings.filter(b=>['cycle_assembler','cycle_shop','shipyard','boat_shop'].includes(b.type)&&!b.entity.destroyed)){const stock=[...this.units.values()].filter(v=>!v.active&&!v.scrapped&&v.holderAccountId===building.accountId).sort((a,b)=>a.id-b.id),mx=Math.min(.83,building.width/2),my=Math.min(.83,building.depth/2);stock.forEach((v,index)=>{if(v.boatClass){if(!v.entity||v.entity.destroyed)this.placeDisplay(v,building,index);return;}const e=v.entity,inside=e&&!e.destroyed&&e.x>=building.entity.x+mx-1e-3&&e.x<=building.entity.x+building.width-mx+1e-3&&e.y>=building.entity.y+my-1e-3&&e.y<=building.entity.y+building.depth-my-1e-3&&(!building.officeTenantOf||v.displayBuildingId===building.id&&v.displayFloor===building.officeFloor&&e.altitude===(building.terrain?.base??surfaceElevation(this.city.world,e.x,e.y))+building.officeFloor*CITY_FLOOR_HEIGHT);if(!inside)this.placeDisplay(v,building,index);});}this.saleDisplaysReconciled=true;}
     this.hourly();
+    reconcileVehicleWashJobs(this.city);
     for(const v of this.units.values()){if(v.parking&&v.parking.kind!=='roadside'&&!this.city.building(v.parking.rackId)){v.parking=null;v.status='Bicicletário removido';}if(v.reservedParking&&!v.driverId)this.freeParking(v,true);}
     for(const c of this.city.citizens){
       if(c.mobilityWalkGoal&&!c.path.length)c.mobilityWalkGoal=null;
@@ -532,7 +535,7 @@ export class CityVehicles {
         }
         const road=ROAD_TILES.has(tile),speed=boatLeg?BOAT_CLASSES[p.boatClass].speed:(road?VEHICLE_SPECS[v.good].speed:4)*(PERSONAL_MOBILITY.has(v.good)?1+cyclingBonus:1)*injuryMovementFactor(c)*injuryWorkFactor(c)/roadTravelCost(tile),dx=p.x-c.entity.x,dy=p.y-c.entity.y,len=Math.hypot(dx,dy),travel=Math.min(len,elapsed*speed);
         if(len>0){c.entity.x+=dx/len*travel;c.entity.y+=dy/len*travel;v.angle=Math.atan2(dx,dy);}
-        elapsed-=travel/speed;v.distance+=travel;this.stats.distance+=travel;if(boatLeg)c.boatClass=p.boatClass;else if(!water)c.boatClass=null;v.ferrying=boatLeg;v.ferryBoatClass=boatLeg?p.boatClass:null;v.condition=Math.max(0,v.condition-travel*(road?.012:.004)*(1-safetyBonus));
+        elapsed-=travel/speed;v.distance+=travel;this.stats.distance+=travel;if(boatLeg)c.boatClass=p.boatClass;else if(!water)c.boatClass=null;v.ferrying=boatLeg;v.ferryBoatClass=boatLeg?p.boatClass:null;const dirtLevel=dirtVisual(v).level,dirtWear=dirtLevel>=30?1+(dirtLevel-25)/100:1;v.condition=Math.max(0,v.condition-travel*(road?.012:.004)*(1-safetyBonus)*dirtWear);if(dirtLevel>=55&&c.needs)c.needs.hygiene=Math.max(0,c.needs.hygiene-travel*.08*((dirtLevel-50)/50));
         if(!boatLeg)wearRoad(city.world,tx,ty,travel*ROAD_RULES.wearPerCell);
         if(len<=travel+.0001){c.entity.x=p.x;c.entity.y=p.y;c.path.shift();city.recordTraffic(p);}
         v.x=c.entity.x;v.y=c.entity.y;v.altitude=surfaceElevation(city.world,v.x,v.y);v.entity.x=v.x;v.entity.y=v.y;
@@ -564,12 +567,12 @@ export class CityVehicles {
       if(!person.path?.length&&city.walkable?.(Math.floor(person.entity.x),Math.floor(person.entity.y))){this.releaseBoatRider(person);continue;}
       let vessel=this.units.get(person.boatVehicleId);
       if(!vessel?.active||vessel.boatClass!==person.boatClass){
-        vessel=[...this.units.values()].find(candidate=>candidate.boatClass===person.boatClass&&candidate.active&&!candidate.scrapped&&!candidate.mechanicId&&!candidate.worldFleetReserved&&!candidate.driverId&&!candidate.transportCitizenId&&!candidate.waterRoute&&Math.hypot(candidate.x-person.entity.x,candidate.y-person.entity.y)<=1.5);
+        vessel=[...this.units.values()].find(candidate=>candidate.boatClass===person.boatClass&&candidate.active&&!candidate.scrapped&&!candidate.mechanicId&&!candidate.washerId&&!candidate.washJobId&&!candidate.worldFleetReserved&&!candidate.driverId&&!candidate.transportCitizenId&&!candidate.waterRoute&&Math.hypot(candidate.x-person.entity.x,candidate.y-person.entity.y)<=1.5);
         if(!vessel)continue;person.boatVehicleId=vessel.id;
         if(vessel.ownerAccountId!==city.worldPort.accountId&&vessel.ownerAccountId!==person.accountId){
           const payer=city.payerFor(person),fare=city.currency.price(BOAT_CLASSES[person.boatClass].capacity>=8?45:20);
           if(!city.transfer(payer,vessel.ownerAccountId,fare,'Travessia local de barco',{vehicleId:vessel.id,citizenId:person.id,boatClass:person.boatClass})){
-            vessel=[...this.units.values()].find(candidate=>candidate.boatClass===person.boatClass&&candidate.active&&!candidate.scrapped&&!candidate.mechanicId&&!candidate.worldFleetReserved&&candidate.ownerAccountId===city.worldPort.accountId&&!candidate.driverId&&!candidate.transportCitizenId&&!candidate.waterRoute&&Math.hypot(candidate.x-person.entity.x,candidate.y-person.entity.y)<=1.5);
+            vessel=[...this.units.values()].find(candidate=>candidate.boatClass===person.boatClass&&candidate.active&&!candidate.scrapped&&!candidate.mechanicId&&!candidate.washerId&&!candidate.washJobId&&!candidate.worldFleetReserved&&candidate.ownerAccountId===city.worldPort.accountId&&!candidate.driverId&&!candidate.transportCitizenId&&!candidate.waterRoute&&Math.hypot(candidate.x-person.entity.x,candidate.y-person.entity.y)<=1.5);
             if(!vessel)continue;person.boatVehicleId=vessel.id;
           }
         }
@@ -588,9 +591,9 @@ export class CityVehicles {
     if(c.localBoatTrip)return true;
     if(!c.mechanicJob){
       if(b.repairVehicleId!=null){const previous=this.units.get(b.repairVehicleId);if(previous?.mechanicId)return false;b.repairVehicleId=null;}
-      const boat=[...this.units.values()].filter(v=>v.boatClass&&v.active&&!v.scrapped&&!v.driverId&&!v.mechanicId&&!v.worldFleetReserved&&v.condition<85&&!v.localTripCitizenId&&Math.hypot(v.x-servicePoint.x,v.y-servicePoint.y)<=(berth?2:4)).sort((a,b)=>a.condition-b.condition)[0];
+      const boat=[...this.units.values()].filter(v=>v.boatClass&&v.active&&!v.scrapped&&!v.driverId&&!v.mechanicId&&!v.washerId&&!v.washJobId&&!v.worldFleetReserved&&v.condition<85&&!v.localTripCitizenId&&Math.hypot(v.x-servicePoint.x,v.y-servicePoint.y)<=(berth?2:4)).sort((a,b)=>a.condition-b.condition)[0];
       if(!boat&&!berth){
-        for(const candidate of [...this.units.values()].filter(v=>v.boatClass&&v.active&&!v.scrapped&&!v.driverId&&!v.mechanicId&&!v.worldFleetReserved&&v.condition<85).sort((a,b)=>Math.hypot(a.x-servicePoint.x,a.y-servicePoint.y)-Math.hypot(b.x-servicePoint.x,b.y-servicePoint.y))){
+        for(const candidate of [...this.units.values()].filter(v=>v.boatClass&&v.active&&!v.scrapped&&!v.driverId&&!v.mechanicId&&!v.washerId&&!v.washJobId&&!v.worldFleetReserved&&v.condition<85).sort((a,b)=>Math.hypot(a.x-servicePoint.x,a.y-servicePoint.y)-Math.hypot(b.x-servicePoint.x,b.y-servicePoint.y))){
           const yard=boatLandParking(city,b,candidate);if(!yard)continue;
           const exitDoor=c.indoorLocation&&city.building(c.indoorLocation.buildingId)?.door,start={x:exitDoor?.x??c.entity.x,y:exitDoor?.y??c.entity.y,properties:{citizen:c}},path=planBoatTrip(city,start,yard,{boat:candidate,relocate:true,serviceAccountId:b.accountId});
           if(path){c.boatTowService={task:c.task,targetId:c.targetId,buildingId:b.id};c.task='boat-tow-service';c.targetId=null;c.path=path;if(c.indoorLocation)syncCitizenInterior(city,c);c.action='Indo guinchar embarcação para a oficina';return true;}
@@ -612,7 +615,7 @@ export class CityVehicles {
   garageWork(b,c){
     const city=this.city;
     if(!c.mechanicJob){
-      const v=[...this.units.values()].filter(v=>!v.boatClass&&v.active&&!v.scrapped&&(!v.possessorAccountId||v.possessorAccountId===v.ownerAccountId)&&v.condition<75&&!v.serviceBodyId&&!v.policeRecoveryOfficerId&&!v.paintJobId&&!v.mechanicId&&!v.driverId).sort((a,b)=>a.condition-b.condition)[0];
+      const v=[...this.units.values()].filter(v=>!v.boatClass&&v.active&&!v.scrapped&&(!v.possessorAccountId||v.possessorAccountId===v.ownerAccountId)&&v.condition<75&&!v.serviceBodyId&&!v.policeRecoveryOfficerId&&!v.paintJobId&&!v.washerId&&!v.washJobId&&!v.mechanicId&&!v.driverId).sort((a,b)=>a.condition-b.condition)[0];
       if(!v||b.inventory.pecas<1)return false;
       const path=this.groundPath(c.entity,v);if(path===null)return false;
       const price=Math.ceil((city.economy.goods.pecas.price+city.currency.price(city.politics.policy.minimumWage*48))*1.35*(v.ownerAccountId==='treasury'?1.5:1));
@@ -624,5 +627,6 @@ export class CityVehicles {
     job.labor+=(1+(c.skills.maintenance||0)/80)*injuryWorkFactor(c);if(job.labor<24)return true;
     for(const [g,n]of Object.entries(job.parts)){city.economy.consumed[g]+=n;city.economy.recordGoods('cycle-repair',g,n,b.id,v.id);}v.condition=100;v.mechanicId=null;(v.maintenanceHistory??=[]).push({minute:city.minute,workshopId:b.id,workshopName:b.entity.properties.name,workerId:c.id,price:job.price,components:job.components||[]});c.mechanicJob=null;this.stats.repairs++;return true;
   }
+  washWork(b,c){return washWork(this.city,b,c);}
   goodsStock(good){return (good==='bandeiras'?[...this.units.values()].filter(v=>!v.scrapped&&v.mountedFlag).length:0)+[...this.units.values()].reduce((n,v)=>n+(v.active&&!v.scrapped&&v.good===good?1:0),0)+this.city.citizens.reduce((n,c)=>n+(c.mechanicJob?.parts[good]||0),0);}
 }

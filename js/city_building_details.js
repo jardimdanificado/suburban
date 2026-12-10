@@ -9,7 +9,7 @@ const THEMES={
  sawmill:'logs',forestry:'logs',charcoal:'kiln',iron_mine:'mine',bauxite_mine:'mine',foundry:'furnace',steel_mill:'furnace',aluminum_smelter:'furnace',clay_pit:'mine',sand_pit:'mine',brickworks:'bricks',glassworks:'glass',
  toolmaker:'tools',artisan:'basket',furniture:'chair',pottery:'pottery',paper_mill:'paper',publisher:'books',newsroom:'newspaper',
  weaving:'fabric',fiber_farm:'fabric',flagmaker:'fabric',tailor:'fabric',clothing_store:'fabric',thrift_store:'fabric',laundromat:'fabric',paintworks:'paint',soapworks:'soap',pharmacy:'medicine',herb_farm:'plant',
- rubber_grove:'rubber',rubberworks:'rubber',bearing_factory:'bearing',frame_factory:'frame',deck_factory:'deck',tire_factory:'wheel',chain_factory:'chain',safety_equipment:'helmet',saddle_factory:'saddle',cycle_parts:'tools',sports_shoes:'boot',skate_workshop:'deck',cycle_assembler:'frame',cycle_shop:'wheel',cycle_workshop:'wheel',bicycle_rental:'wheel',sports_shop:'ball',
+ rubber_grove:'rubber',rubberworks:'rubber',bearing_factory:'bearing',frame_factory:'frame',deck_factory:'deck',tire_factory:'wheel',chain_factory:'chain',safety_equipment:'helmet',saddle_factory:'saddle',cycle_parts:'tools',sports_shoes:'boot',skate_workshop:'deck',cycle_assembler:'frame',cycle_shop:'wheel',cycle_workshop:'wheel',vehicle_wash:'wash',bicycle_rental:'wheel',sports_shop:'ball',
  ropeworks:'fabric',sailmaker:'fabric',marine_fittings:'furnace',marine_lumberyard:'logs',mast_factory:'logs',shipyard:'frame',boat_shop:'logs',boat_workshop:'logs',
  utility:'water',mint:'coins',bank:'bank',townhall:'civic',council_chamber:'civic',research_institute:'research',clinic:'medical',hospital:'medical',library:'books',theater:'theater',sports_center:'ball',leisure:'ball',public_toilet:'water',paid_toilet:'water',
  school:'books',industrial_tower:'tools',office_tower:'office',residential:'home',super_popular_housing:'housing',popular_housing:'housing',popular_luxury_housing:'luxury',luxury_housing:'luxury',market:'market',greengrocer:'greengrocer',mill:'mill',farm:'farm',quarry:'quarry',park:'plant'
@@ -73,6 +73,7 @@ case'mine':{const pit=['clay_pit','sand_pit'].includes(b.type),timber=b.type==='
  case'ball':ball(.34,0,.35,0,0xe1bd72);break;
  case'oil_lamp':cyl(.2,.28,.3,0,.18,0,metal);box(.28,.4,.28,0,.52,0,0xe6c177);cyl(.25,.25,.07,0,.75,0,metal);break;
  case'water':cyl(.34,.34,.65,0,.38,0,0x6094ac);cyl(.37,.37,.08,0,.73,0,metal);break;
+ case'wash':cyl(.28,.32,.64,-.32,.36,0,0x4c9ec4);cyl(.3,.3,.08,-.32,.7,0,metal);box(.46,.22,.32,.26,.16,0,0xebe7d8);wheel(.18,.48,.22,.18,0x3785ad);break;
  case'coins':for(let i=0;i<4;i++)cyl(.3,.3,.08,0,.06+i*.09,0,0xd1b459);break;
  case'bank':case'civic':{const m=new THREE.Mesh(new THREE.ConeGeometry(.65,.4,4),mat(0xb5a57e));m.rotation.y=Math.PI/4;m.position.y=.25;root.add(m);break;}
  case'research':wheel(0,.5,0,.28,metal);box(.08,.45,.08,.32,.2,0,metal).rotation.z=.8;break;

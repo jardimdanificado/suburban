@@ -15,7 +15,7 @@ function approachLowerBound(start,goal,boat){
  return Math.hypot(start.x-boat.x,start.y-boat.y)/8+Math.hypot(goal.x-boat.x,goal.y-boat.y)/(4*BOAT_CLASSES[boat.boatClass].speed)+PICKUP_SECONDS;
 }
 const water=(city,x,y)=>city.world.getTile(Math.floor(x),Math.floor(y))===TILE_WATER;
-const free=v=>v.active&&!v.scrapped&&!v.worldFleetReserved&&!v.worldMigrationPending&&!v.driverId&&!v.transportCitizenId&&!v.mechanicId&&!v.paintJobId&&!v.serviceBodyId&&!v.policeRecoveryOfficerId&&!v.localTripCitizenId&&!v.fishingCitizenId;
+const free=v=>v.active&&!v.scrapped&&!v.worldFleetReserved&&!v.worldMigrationPending&&!v.driverId&&!v.transportCitizenId&&!v.mechanicId&&!v.washerId&&!v.washJobId&&!v.paintJobId&&!v.serviceBodyId&&!v.policeRecoveryOfficerId&&!v.localTripCitizenId&&!v.fishingCitizenId;
 export function boatAccessAccounts(city,person){return new Set([person.accountId,city.building?.(person.jobId)?.accountId,...(person.businessIds||[]).map(id=>city.building?.(id)?.accountId)].filter(Boolean));}
 const speedAt=(city,mode,boat,bike,x,y)=>mode==='sail'||mode==='pickup'?4*BOAT_CLASSES[boat.boatClass].speed:mode==='tow'?BOAT_TOW_RULES[boat.boatClass].speed/roadTravelCost(tileAt(city.world,Math.floor(x),Math.floor(y))):mode==='cycle'?(ROAD_TILES.has(tileAt(city.world,Math.floor(x),Math.floor(y)))?(bike.good==='bicicleta'?8:6.5):4)/roadTravelCost(tileAt(city.world,Math.floor(x),Math.floor(y))):4/roadTravelCost(tileAt(city.world,Math.floor(x),Math.floor(y)));
 const speed=(city,mode,boat,bike,point)=>speedAt(city,mode,boat,bike,point.x,point.y);

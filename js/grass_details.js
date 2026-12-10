@@ -1,19 +1,21 @@
 // Select existing rooted grass samples: slopes, lot exclusions and chunk borders
 // therefore follow exactly the same coverage as the lawn, without another scan.
 function random(x,z,salt){const n=Math.sin(x*127.1+z*311.7+salt*74.7)*43758.5453;return n-Math.floor(n);}
-export function grassDetailInstances(roots,shades){
-  const steps=grassDetailInstanceSteps(roots,shades);let step=steps.next();
+export function grassDetailInstances(roots,shades,options){
+  const steps=grassDetailInstanceSteps(roots,shades,options);let step=steps.next();
   while(!step.done)step=steps.next();return step.value;
 }
-export function* grassDetailInstanceSteps(roots,shades){
+export function* grassDetailInstanceSteps(roots,shades,{densityBoost=1}={}){
   const positions=[],shapes=[],colors=[],lighting=[];
   const palette=[[.96,.84,.33],[.90,.89,.77],[.63,.42,.73],[.86,.51,.55]];
+  const boosted=densityBoost>1;
   for(let i=0;i<roots.length;i+=3){
     if(i%6144===0)yield;
     const x=roots[i],z=roots[i+2],patch=random(Math.floor(x/3),Math.floor(z/3),8);
     const seed=random(x,z,1);
-    if(seed>.00015+patch*.00045)continue;
-    const dry=random(x,z,2)<.32,color=dry?[.57,.46,.24]:palette[Math.floor(random(x,z,3)*palette.length)];
+    const threshold=boosted?(.00008+patch*patch*.00062)*densityBoost:.00015+patch*.00045;
+    if(seed>threshold)continue;
+    const dry=random(x,z,2)<(boosted?.14:.32),color=dry?[.57,.46,.24]:palette[Math.floor(random(x,z,3)*palette.length)];
     positions.push(x,roots[i+1],z);
     shapes.push(random(x,z,4)*Math.PI*2,.30+random(x,z,5)*.14,dry?.025:.055,random(x,z,6)*Math.PI*2);
     colors.push(...color);lighting.push(shades[i/3]);
@@ -43,7 +45,9 @@ export function createGrassDetailsMesh(THREE,grass,material,prepared=null){
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(positions.length/3*2),2));
   for(const [name,array,size]of [['grassRoot',data.roots,3],['grassShape',data.shapes,4],['grassShade',data.shades,1],['detailColor',data.colors,3]])geometry.setAttribute(name,new THREE.InstancedBufferAttribute(array,size));
   geometry.instanceCount=data.roots.length/3;
-  geometry.boundingBox=grass.geometry.boundingBox.clone();geometry.boundingBox.max.y+=.15;
+  geometry.boundingBox=grass.geometry.boundingBox.clone();
+  geometry.boundingBox.min.x-=.7;geometry.boundingBox.min.z-=.7;
+  geometry.boundingBox.max.x+=.7;geometry.boundingBox.max.y+=1.0;geometry.boundingBox.max.z+=.7;
   geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
   const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.userData.terrainMaterialKey='grassDetails';return mesh;
 }

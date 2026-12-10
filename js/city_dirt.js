@@ -1,5 +1,26 @@
 // Persistent surface dirt shared by the simulation and all model renderers.
 export const DIRT_COLORS=Object.freeze({sangue:0x7a1216,bosta:0x4e3618,barro:0x4a3520,terra:0x6b5338,areia:0xb69b70,tinta:0x3b78b8});
+export const DIRT_LABELS=Object.freeze({sangue:'Sangue',bosta:'Fezes',barro:'Barro',terra:'Terra',areia:'Areia',tinta:'Tinta'});
+
+export function topDirtKind(subject){
+  const sources=subject?.dirtSources;if(!sources)return null;
+  let topKind=null,topAmount=0;
+  for(const [kind,value]of Object.entries(sources)){const n=value||0;if(n>topAmount){topAmount=n;topKind=kind;}}
+  return topKind;
+}
+
+export function clearDirtLoads(subject,fraction=1){
+  const loads=subject?.dirtContactLoads;if(!loads)return;
+  if(fraction>=1){delete subject.dirtContactLoads;return;}
+  const keep=Math.max(0,1-fraction);
+  for(const [contact,load]of Object.entries(loads)){
+    if(!load){delete loads[contact];continue;}
+    load.amount=Number(((load.amount||0)*keep).toFixed(3));
+    load.remaining=Number(((load.remaining||0)*keep).toFixed(3));
+    if(load.amount<.02||load.remaining<=0)delete loads[contact];
+  }
+  if(!Object.keys(loads).length)delete subject.dirtContactLoads;
+}
 
 export function dirtVisual(subject,garmentDirt=0){
   const hygieneDirt=Math.max(0,100-(subject?.needs?.hygiene??100)),sources=subject?.dirtSources;

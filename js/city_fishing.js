@@ -99,7 +99,7 @@ function chooseSite(city,b,c){
  const fishes=livingFish(city);
  if(!fishes.length)return false;
  const accounts=boatAccessAccounts(city,c);accounts.add(b.accountId);
- const boats=[...(city.vehicles?.units.values()||[])].filter(v=>v.boatClass==='canoe'&&v.active&&!v.scrapped&&!v.driverId&&!v.transportCitizenId&&!v.mechanicId&&!v.localTripCitizenId&&!v.fishingCitizenId&&!v.worldFleetReserved&&(v.condition??100)>15&&accounts.has(v.ownerAccountId)).sort((a,d)=>Math.hypot(a.x-c.entity.x,a.y-c.entity.y)-Math.hypot(d.x-c.entity.x,d.y-c.entity.y));
+ const boats=[...(city.vehicles?.units.values()||[])].filter(v=>v.boatClass==='canoe'&&v.active&&!v.scrapped&&!v.driverId&&!v.transportCitizenId&&!v.mechanicId&&!v.washerId&&!v.washJobId&&!v.localTripCitizenId&&!v.fishingCitizenId&&!v.worldFleetReserved&&(v.condition??100)>15&&accounts.has(v.ownerAccountId)).sort((a,d)=>Math.hypot(a.x-c.entity.x,a.y-c.entity.y)-Math.hypot(d.x-c.entity.x,d.y-c.entity.y));
  for(const boat of boats.slice(0,4)){
   const habitat=fishHabitat(city.world,boat.x,boat.y),shores=shorePoints(city,habitat?.bodyId??null).sort((a,d)=>Math.hypot(a.x-boat.x,a.y-boat.y)-Math.hypot(d.x-boat.x,d.y-boat.y));
   for(const shore of shores.slice(0,16)){

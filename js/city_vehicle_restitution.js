@@ -26,7 +26,7 @@ export function dispatchVehicleRestitution(justice){
     }
     const otherRecovery=justice.cases.find(other=>other!==record&&other.details?.vehicleId===vehicle.id&&other.vehicleRecovery?.status==='in-progress');if(otherRecovery){recovery.waitingReason=`recuperação já atribuída ao caso #${otherRecovery.id}`;continue;}
     if(!vehicle.theft&&!vehicle.policeRecoveryOfficerId&&!recovery.mission){recovery.status='returned';recovery.returnedAt=city.minute;recovery.waitingReason=null;record.vehicleRecoveredAt??=city.minute;record.vehicleRecoverySource??='police-arrest';continue;}
-    if(vehicle.mechanicId||vehicle.paintJobId||vehicle.serviceBodyId||vehicle.policeRecoveryOfficerId){recovery.waitingReason='veículo em serviço ou reservado';continue;}
+    if(vehicle.mechanicId||vehicle.washerId||vehicle.washJobId||vehicle.paintJobId||vehicle.serviceBodyId||vehicle.policeRecoveryOfficerId){recovery.waitingReason='veículo em serviço ou reservado';continue;}
     const driver=vehicle.driverId?city.society.citizen(vehicle.driverId):null,interceptGoal=driver?.mobilityTrip?.goal;
     if(vehicle.driverId&&(!driver||!interceptGoal)){recovery.status='awaiting-stop';recovery.waitingReason='Bicicleta ocupada sem destino alcançável; aguardando parada';continue;}
     let assignment;
@@ -79,7 +79,7 @@ export function updateVehicleRestitution(justice,officer){
   }
   if(!vehicle?.active||vehicle.scrapped||!owner||owner.entity.destroyed||vehicle.ownerAccountId!==owner.accountId){pauseVehicleRestitution(justice,officer,'veículo ou proprietário indisponível');recovery.status='awaiting-officer';mission.status='interrupted';mission.phase='return';return false;}
   if(mission.phase==='to-vehicle'){
-    if(vehicle.driverId||vehicle.mechanicId||vehicle.paintJobId||vehicle.serviceBodyId||vehicle.policeRecoveryOfficerId&&vehicle.policeRecoveryOfficerId!==officer.id){recovery.waitingReason=mission.waitingReason='veículo em uso ou reservado';return false;}
+    if(vehicle.driverId||vehicle.mechanicId||vehicle.washerId||vehicle.washJobId||vehicle.paintJobId||vehicle.serviceBodyId||vehicle.policeRecoveryOfficerId&&vehicle.policeRecoveryOfficerId!==officer.id){recovery.waitingReason=mission.waitingReason='veículo em uso ou reservado';return false;}
     if(distance(officer.entity,vehicle)>1.2)return route(city,officer,vehicle,recovery,mission,'sem rota até o veículo');
     vehicle.policeRecoveryOfficerId=officer.id;vehicle.policeRecoveryOffset={x:vehicle.x-officer.entity.x,y:vehicle.y-officer.entity.y};vehicle.possessorAccountId=null;vehicle.theft=null;city.vehicles.freeParking?.(vehicle);vehicle.status='Sendo levado pela polícia';mission.phase='to-owner';recovery.seizedAt=city.minute;
     city.log(`O agente recolheu o veículo do caso #${record.id}.`,'justice',[officer.id,owner.id],{kind:'vehicle-seized-for-return',caseId:record.id,vehicleId:vehicle.id,position:{x:vehicle.x,y:vehicle.y}});return true;

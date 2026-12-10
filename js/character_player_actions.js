@@ -10,8 +10,10 @@ import {roomFurniture} from './city_furniture_catalog.js';
 import {samePlace} from './character_interactions.js';
 import {beginPlayerDemolition,playerPropertyAccount} from './city_player_property.js';
 import {barberQuote,requestBarberVisit} from './city_barber.js';
+import {dirtVisual} from './city_dirt.js';
+import {cleanVehicle,consumeWashSoap,freeWashVehicle,vehicleWashQuote,vehicleWashReady} from './city_vehicle_wash.js';
 
-export const PLAYER_ACTIONS=new Set(['barber','buy-clothes','hire-applicant','direct-hire','marry','buy-good','sell-good','give-good','store-good','take-good','drop-good','pickup-good','equip','unequip','wear','craft','buy-plot','build','expand','repair','demolish','furnish','unfurnish','found-business','fund-business','employment','dismiss','price','buy-stock','buy-shares','offer-shares','buy-home','bank-deposit','bank-withdraw','bank-loan','bank-repay','buy-vehicle','ride-vehicle','leave-vehicle','flirt','propose','separate','plan-child','leave-job','political-ambition','join-party','bill','decree','secretary-veto','veto','public-work','works-transfer','work-project','attend-council','council-vote','sanction']);
+export const PLAYER_ACTIONS=new Set(['barber','buy-clothes','hire-applicant','direct-hire','marry','buy-good','sell-good','give-good','store-good','take-good','drop-good','pickup-good','equip','unequip','wear','craft','buy-plot','build','expand','repair','demolish','furnish','unfurnish','found-business','fund-business','employment','dismiss','price','buy-stock','buy-shares','offer-shares','buy-home','bank-deposit','bank-withdraw','bank-loan','bank-repay','buy-vehicle','ride-vehicle','leave-vehicle','wash-vehicle','flirt','propose','separate','plan-child','leave-job','political-ambition','join-party','bill','decree','secretary-veto','veto','public-work','works-transfer','work-project','attend-council','council-vote','sanction']);
 export const PLAYER_FURNITURE={chair:{label:'Cadeira',seated:true},table:{label:'Mesa'},sofa:{label:'Sofá',seated:true},chest:{label:'Baú',storage:'clothes'},fridge:{label:'Geladeira',storage:'food'},bed:{label:'Cama',sleeping:true}};
 const live=b=>b&&!b.entity?.destroyed;
 const free=holder=>{if(holder.entity?.properties?.citizen)holder.inventoryCapacity??=carryCapacity(holder);return inventoryFree(holder);};
@@ -231,6 +233,42 @@ export function playerAction(city,c,action,o,{stop,route}){
     case 'leave-vehicle':
       if(!c.mobilityTrip&&!c.ridingVehicleId&&!c.localBoatTrip&&!c.sharedBoatRide)return fail(city,'Você não está em um veículo.');
       city.vehicles.releaseTrip(c);if(c.localBoatTrip||c.sharedBoatRide)return fail(city,'Aguarde uma margem segura para desembarcar.');stop(city,c);return true;
+    case 'wash-vehicle':{
+      const v=city.vehicles?.units?.get(o.vehicleId);
+      const accounts=new Set([c.accountId,...(c.businessIds||[]).map(id=>city.building(id)?.accountId)]);
+      if(!live(v)||!v.active||v.scrapped||v.boatClass||!accounts.has(city.vehicles.accessAccount(v))||!freeWashVehicle(v))return fail(city,'Equipamento indisponível ou ocupado.');
+      if(dirtVisual(v).level<1)return fail(city,'Este veículo já está limpo.');
+      let shop=null,targetPoint=null;
+      if(o.buildingId!=null){
+        shop=city.building(o.buildingId);
+        if(!shop||shop.type!=='vehicle_wash'||!vehicleWashReady(city,shop))return fail(city,'Lava-jato indisponível ou sem sabão.');
+        if((city.accounts.get(c.accountId)?.balance||0)<vehicleWashQuote(city,v))return fail(city,'Saldo insuficiente para pagar a lavagem.');
+        targetPoint=shop.door;
+      }else{
+        const shore=city.water?.nearestShore?.(c);
+        if(!shore?.point)return fail(city,'Nenhuma margem com água acessível para enxaguar.');
+        targetPoint=shore.point;
+      }
+      if(c.indoorLocation&&!(shop&&c.indoorLocation.buildingId===shop.id&&distance(v,targetPoint)<=4.5))return fail(city,'Saia deste prédio antes de lavar o veículo.');
+      const needPickup=!c.indoorLocation&&distance(c.entity,v)>2.5&&distance(v,targetPoint)>3.5;
+      const approach=needPickup?city.vehicles.groundPath(c.entity,v):[];
+      const onward=needPickup?city.vehicles.groundPath(v,targetPoint):city.indoorLocation?[]:city.vehicles.groundPath(c.entity,targetPoint);
+      if(needPickup&&!approach?.length)return fail(city,'Não existe caminho acessível até esse veículo.');
+      if((!onward||!onward.length)&&(needPickup?distance(v,targetPoint):distance(c.entity,targetPoint))>3.5)return fail(city,'Não existe caminho acessível até o local de lavagem.');
+      stop(city,c);
+      if(needPickup){
+        c.path=approach;c.task='player-walk';c.targetId=shop?.id??null;c.action='Buscando veículo para lavar';
+        s.intent={kind:'player-wash',buildingId:shop?.id??null,targetPoint:{x:targetPoint.x,y:targetPoint.y},vehicleId:v.id,stage:'pickup',progress:0};
+      }else if((c.indoorLocation&&shop&&c.indoorLocation.buildingId===shop.id)||distance(c.entity,targetPoint)<=3.5){
+        v.washerId=c.id;c.task='player-wash';c.targetId=shop?.id??null;c.action=shop?'Lavando veículo no lava-jato':'Enxaguando veículo na água';
+        s.intent={kind:'player-wash',buildingId:shop?.id??null,targetPoint:{x:targetPoint.x,y:targetPoint.y},vehicleId:v.id,stage:'wash',progress:0};
+      }else{
+        if(!city.vehicles.startServiceTrip(c,v,targetPoint))c.path=onward;
+        c.task='player-walk';c.targetId=shop?.id??null;c.action=shop?'Levando veículo ao lava-jato':'Levando veículo à água';
+        s.intent={kind:'player-wash',buildingId:shop?.id??null,targetPoint:{x:targetPoint.x,y:targetPoint.y},vehicleId:v.id,stage:'deliver',progress:0};
+      }
+      return true;
+    }
     case 'flirt':case 'propose':case 'marry':case 'separate':case 'plan-child':{
       const p=city.society.citizen(o.citizenId);
       if(!nearbyPerson(c,p)||!city.society.isAdult(p))return fail(city,'Converse pessoalmente com um adulto no mesmo ambiente.');
@@ -299,6 +337,48 @@ export function playerActivityMinute(city,c,{finish}){
     if(c.task!=='shopping'||c.targetId!==intent.buildingId){finish(city,c,c.action||'Atendimento encerrado.');return true;}
     city.performTask(c);
     if(!c.task)finish(city,c,c.action||'Atendimento encerrado.');
+    return true;
+  }
+  if(intent?.kind==='player-wash'){
+    const v=city.vehicles?.units?.get(intent.vehicleId);
+    const dropLock=()=>{if(v&&v.washerId===c.id)v.washerId=null;};
+    if(!v?.active||v.scrapped){dropLock();finish(city,c,'Veículo indisponível.');return true;}
+    if(intent.stage==='pickup'){
+      if(c.path.length)return true;
+      if(distance(c.entity,v)>2.5){dropLock();finish(city,c,'Você não alcançou o veículo.');return true;}
+      const onward=city.vehicles.groundPath(c.entity,intent.targetPoint);
+      if(!onward?.length&&distance(c.entity,intent.targetPoint)>3.5){dropLock();finish(city,c,'Sem rota até o local de lavagem.');return true;}
+      if(!city.vehicles.startServiceTrip(c,v,intent.targetPoint))c.path=onward||[];
+      intent.stage='deliver';
+      c.action=intent.buildingId!=null?'Levando veículo ao lava-jato':'Levando veículo à margem';
+      return true;
+    }
+    if(intent.stage==='deliver'){
+      if(c.path.length)return true;
+      if(distance(c.entity,intent.targetPoint)>3.5){dropLock();finish(city,c,'Deslocamento interrompido antes da lavagem.');return true;}
+      if(c.ridingVehicleId===v.id||c.mobilityTrip?.vehicleId===v.id)city.vehicles.releaseTrip(c,false);
+      v.x=c.entity.x+.25;v.y=c.entity.y;if(v.entity){v.entity.x=v.x;v.entity.y=v.y;}
+      intent.stage='wash';intent.progress=0;v.washerId=c.id;c.task='player-wash';
+    }
+    if(intent.stage==='wash'){
+      v.washerId=c.id;
+      if(intent.progress===0&&intent.buildingId!=null){
+        const shop=city.building(intent.buildingId);
+        const price=vehicleWashQuote(city,v);
+        if(!shop||!vehicleWashReady(city,shop)||!consumeWashSoap(city,shop,v)||!city.transfer(c.accountId,shop.accountId,price,'Serviço: lavagem de veículo',{vehicleId:v.id,buildingId:shop.id})){
+          dropLock();finish(city,c,'Lava-jato sem sabão ou saldo insuficiente.');return true;
+        }
+        intent.price=price;intent.buildingName=shop.entity.properties.name;
+      }
+      intent.progress=(intent.progress||0)+1;
+      c.action=intent.buildingId!=null?'Lavando veículo no lava-jato':'Enxaguando veículo na água';
+      if(intent.progress>=4){
+        cleanVehicle(city,v,{method:intent.buildingId!=null?'vehicle_wash':'shore',soap:intent.buildingId!=null,buildingId:intent.buildingId??null,buildingName:intent.buildingName??null,workerId:c.id,price:intent.price||0,waterPoint:intent.buildingId==null?intent.targetPoint:null});
+        dropLock();
+        finish(city,c,intent.buildingId!=null?'Veículo lavado com sabão no lava-jato.':'Veículo enxaguado na água.');
+      }
+      return true;
+    }
     return true;
   }
   if(intent?.kind==='player-ride'){
