@@ -44,7 +44,7 @@ export function soilDirt(subject,kind='terra',amount=4,color=null,zone=null){
     if(next>35){const legNext=(subject.dirtZones.legs||0)+(next-Math.max(35,prev))*.85;subject.dirtZones.legs=Math.min(100,legNext);if(legNext>55)subject.dirtZones.torso=Math.min(100,(subject.dirtZones.torso||0)+(legNext-55)*.5);}
   }else if(z&&z in subject.dirtZones)subject.dirtZones[z]=Math.min(100,(subject.dirtZones[z]||0)+amount*1.3);
   else{subject.dirtZones.torso=Math.min(100,(subject.dirtZones.torso||0)+amount*.7);subject.dirtZones.legs=Math.min(100,(subject.dirtZones.legs||0)+amount*.7);}
-  const heavy=kind==='sangue'||kind==='bosta'||kind==='tinta';
+  const heavy=kind==='sangue'||kind==='bosta';
   if(subject.needs&&Number.isFinite(subject.needs.hygiene))subject.needs.hygiene=Math.max(0,subject.needs.hygiene-amount*(heavy?.25:.08));
   const garment=subject.wardrobe?.[subject.wearingIndex];
   if(garment)garment.dirt=Math.min(100,(garment.dirt||0)+amount*(heavy?.35:.15));

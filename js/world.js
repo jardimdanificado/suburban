@@ -174,7 +174,7 @@ export class World {
     }
     this.revision++;
     if (typeof this.onTileChange === "function") {
-      this.onTileChange(x, y, tile);
+      this.onTileChange(x, y, tile, previous);
     }
   }
 

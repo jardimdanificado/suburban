@@ -89,7 +89,7 @@ export const isOpenJusticeCase=record=>record.trial?.status==='appeal-pending'||
 
 /** Physical death records and municipal recovery of remains. */
 export class CityJustice {
-  constructor(city){this.city=city;this.bodies=[];this.nextBodyId=1;this.corpseRevision=0;this.art=[];this.nextArtId=1;this.artRevision=0;this.artFactId=1;this.cases=[];this.nextCaseId=1;this.prejudiceIncidents=[];this.nextPrejudiceIncidentId=1;this.policeOrders=[];this.nextPoliceOrderId=1;this.protests=[];this.nextProtestId=1;this.lastWorksDay=null;this.lastMinute=null;this.lastArtReactionMinute=null;this.penalCodeRevision=0;this.policies={cleanRecord:false,parliamentaryImmunity:false,popularJurySize:this.popularJuryBounds().minimum,prejudiceLaws:Object.fromEntries(Object.keys(PREJUDICE_TYPES).map(type=>[type,true])),penalCode:Object.fromEntries(Object.entries(BASE_PENAL_CODE).map(([id,rule])=>[id,{...rule,fineOnly:false,politicalDisqualification:false,cleanRecordDisqualifying:false,recidivismSeverityBonus:0,cassation:true,cassationTrigger:'arrest'}]))};}
+  constructor(city){this.city=city;this.bodies=[];this.nextBodyId=1;this.corpseRevision=0;this.art=[];this.nextArtId=1;this.artRevision=0;this.artFactId=1;this.cases=[];this.nextCaseId=1;this.prejudiceIncidents=[];this.nextPrejudiceIncidentId=1;this.policeOrders=[];this.nextPoliceOrderId=1;this.protests=[];this.nextProtestId=1;this.lastWorksDay=null;this.lastMinute=null;this.lastArtReactionMinute=null;this.penalCodeRevision=0;this.policies={cleanRecord:false,parliamentaryImmunity:false,popularJurySize:this.popularJuryBounds().minimum,prejudiceLaws:Object.fromEntries(Object.keys(PREJUDICE_TYPES).map(type=>[type,true])),penalCode:Object.fromEntries(Object.entries(BASE_PENAL_CODE).map(([id,rule])=>[id,{...rule,fineOnly:false,politicalDisqualification:false,cleanRecordDisqualifying:false,recidivismSeverityBonus:0,cassation:true,cassationTrigger:'arrest'}]))};this.bindWorldTileHook();}
   ensureState(){
     this.bodies??=[];this.art??=[];this.cases??=[];this.prejudiceIncidents??=[];this.nextPrejudiceIncidentId??=Math.max(1,this.prejudiceIncidents.reduce((n,i)=>Math.max(n,(i.id||0)+1),1));this.policeOrders??=[];this.protests??=[];this.corpseRevision??=0;this.artRevision??=0;this.artFactId??=1;this.penalCodeRevision??=0;
     this.nextBodyId=Math.max(this.nextBodyId||1,this.bodies.reduce((n,b)=>Math.max(n,b.id+1),1));this.nextArtId=Math.max(this.nextArtId||1,this.art.reduce((n,a)=>Math.max(n,a.id+1),1));this.nextCaseId=Math.max(this.nextCaseId||1,this.cases.reduce((n,c)=>Math.max(n,c.id+1),1));this.nextPoliceOrderId=Math.max(this.nextPoliceOrderId||1,this.policeOrders.reduce((n,o)=>Math.max(n,o.id+1),1));this.nextProtestId=Math.max(this.nextProtestId||1,this.protests.reduce((n,p)=>Math.max(n,p.id+1),1));
@@ -111,7 +111,30 @@ export class CityJustice {
       }
       this.artKnowledgePrivacyRevision=1;
     }
+    this.bindWorldTileHook();
     return this;
+  }
+  bindWorldTileHook(){
+    const city=this.city,world=city?.world;
+    if(!world||typeof world.setTile!=='function')return;
+    if(world.constructor?.name==='World'){
+      if(!world.onTileChange?._isJusticeHook){
+        const prev=world.onTileChange;
+        const hook=(x,y,tile,previous)=>{prev?.call(world,x,y,tile,previous);city.justice?.invalidateStreetGraffitiForTiles?.([{x,y}],{forceUpdated:true});};
+        hook._isJusticeHook=true;
+        world.onTileChange=hook;
+      }
+    }else if(!world.setTile._isJusticeWrapped){
+      const orig=world.setTile;
+      const wrapped=function(x,y,tile){
+        const prev=this.getTile?.(x,y);
+        const res=orig.call(this,x,y,tile);
+        if(prev!==tile)city.justice?.invalidateStreetGraffitiForTiles?.([{x,y}],{forceUpdated:true});
+        return res;
+      };
+      wrapped._isJusticeWrapped=true;
+      world.setTile=wrapped;
+    }
   }
   registerDeath(c,event){
     if(c.custodyWaterDelivery){const trip=c.custodyWaterDelivery,jail=this.city.building(trip.jailId),record=this.caseRecord(trip.caseId),prisoner=this.city.society.citizen(record?.chargedCitizenId??record?.investigation?.suspectId);if(prisoner?.custody)prisoner.custody.waterStatus='awaiting-water-worker';if(trip.carrying)this.city.history.record('service','A água transportada foi perdida quando o funcionário morreu durante a entrega.',[c.accountId,jail?.accountId].filter(Boolean),{kind:'prison-water-lost',buildingId:jail?.id,quantity:trip.water});c.custodyWaterDelivery=null;}
@@ -375,22 +398,65 @@ export class CityJustice {
     if(this.city.minute%30===0){measure('streetGraffiti',()=>{for(const c of this.city.citizens)this.considerAutonomousGraffiti(c);});measure('fecesGraffiti',()=>this.considerFecesGraffiti());measure('artReaction',()=>this.reactToArt());}
     if(profile)this.lastMinuteProfile={...profile,...(this.lastMinuteProfile?.siteSearch?{siteSearch:this.lastMinuteProfile.siteSearch}:{})};
   }
-  updateStreetGraffitiSupports(){
-    if(!this.art.length)return;
-    const city=this.city,destroyedBuildings=(city.buildings||[]).reduce((total,building)=>total+(building.entity?.destroyed?1:0),0),rev=`${city.world?.revision||0}:${city.structureRevision||0}:${city.buildings?.length||0}:${destroyedBuildings}:${city.occupied?.size||0}:${this.artRevision||0}`;
-    if(graffitiSupportRevisions.get(this)===rev)return;
-    for(const piece of this.art){
-      if(piece.entity.destroyed||piece.support?.kind!=='street-graffiti'&&!(piece.commercial&&piece.companyId!=null&&piece.support?.kind==='facade-banner'))continue;
-      if(piece.commercial&&piece.companyId!=null){
-        if(!advertisementSurfaceExists(city,piece.support)){piece.entity.destroyed=true;piece.destroyedAt=city.minute;piece.supportLostAt=city.minute;this.artRevision++;}
+  invalidateStreetGraffitiForTiles(tiles=null,{forceUpdated=false}={}){
+    const city=this.city;
+    if(!city)return false;
+    let tileKeys=null;
+    if(tiles){
+      tileKeys=new Set();
+      for(const t of tiles)if(t&&Number.isFinite(t.x)&&Number.isFinite(t.y))tileKeys.add(`${Math.floor(t.x)},${Math.floor(t.y)}`);
+      if(!tileKeys.size)tileKeys=null;
+    }
+    const overlaps=(support)=>{
+      if(!support||!tileKeys)return false;
+      if(support.surface==='ground'){
+        const x0=support.tileX??Math.floor(support.position?.x??0),y0=support.tileY??Math.floor(support.position?.y??0);
+        const w=Math.max(1,support.tileWidth||1),h=Math.max(1,support.tileHeight||1);
+        for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)if(tileKeys.has(`${x0+dx},${y0+dy}`))return true;
+        return false;
+      }
+      if(support.surface==='retaining'){
+        for(const [dx,dy]of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(tileKeys.has(`${support.tileX+dx},${support.tileY+dy}`))return true;
+        return false;
+      }
+      return false;
+    };
+    let changed=false;
+    for(const piece of this.art||[]){
+      const streetPiece=piece.support?.kind==='street-graffiti'||(piece.commercial&&piece.companyId!=null&&piece.support?.kind==='facade-banner');
+      if(!streetPiece)continue;
+      if(piece.entity?.destroyed){
+        if(piece.cleanedAt!=null&&!piece.supportLostAt&&piece.support?.kind==='street-graffiti'&&(!graffitiSurfaceExists(city,piece.support)||(forceUpdated&&overlaps(piece.support)))){
+          piece.supportLostAt=city.minute;changed=true;
+        }
         continue;
       }
-      if(fitGraffitiToWall(this.city,piece.support))this.artRevision++;
-      if(!graffitiSurfaceExists(this.city,piece.support)){
-        piece.entity.destroyed=true;piece.destroyedAt=this.city.minute;piece.supportLostAt=this.city.minute;this.artRevision++;
+      const lost=piece.commercial&&piece.companyId!=null?!advertisementSurfaceExists(city,piece.support):!graffitiSurfaceExists(city,piece.support);
+      const replaced=forceUpdated&&overlaps(piece.support);
+      if(!lost&&!replaced){
+        if(piece.support?.kind==='street-graffiti'&&fitGraffitiToWall(city,piece.support))changed=true;
+        continue;
+      }
+      piece.entity.destroyed=true;piece.destroyedAt=city.minute;piece.supportLostAt=city.minute;delete piece.debris;changed=true;
+      for(const job of city.gigs?.jobs||[])if(job.kind==='art-cleaning'&&job.artId===piece.id&&['open','working'].includes(job.status))city.gigs.cancel(job,'estrada ou superfície atualizada');
+    }
+    for(const c of city.citizens||[]){
+      if(!c.graffitiMission?.surface)continue;
+      const surface=c.graffitiMission.surface;
+      if(!graffitiSurfaceExists(city,surface)||(forceUpdated&&overlaps(surface))){
+        this.releaseFecesArtMaterial(c.graffitiMission,false);
+        c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;c.graffitiMission=null;c.task=null;c.path=[];c.targetId=null;c.action='Superfície da pichação alterada';
       }
     }
-    graffitiSupportRevisions.set(this,`${city.world?.revision||0}:${city.structureRevision||0}:${city.buildings?.length||0}:${destroyedBuildings}:${city.occupied?.size||0}:${this.artRevision||0}`);
+    if(changed)this.artRevision++;
+    return changed;
+  }
+  updateStreetGraffitiSupports(){
+    if(!this.art.length)return;
+    const city=this.city,destroyedBuildings=(city.buildings||[]).reduce((total,building)=>total+(building.entity?.destroyed?1:0),0),rev=`${city.world?.revision||0}:${city.world?.topologyRevision||0}:${city.structureRevision||0}:${city.buildings?.length||0}:${destroyedBuildings}:${city.occupied?.size||0}:${this.artRevision||0}`;
+    if(graffitiSupportRevisions.get(this)===rev)return;
+    this.invalidateStreetGraffitiForTiles(null,{forceUpdated:false});
+    graffitiSupportRevisions.set(this,`${city.world?.revision||0}:${city.world?.topologyRevision||0}:${city.structureRevision||0}:${city.buildings?.length||0}:${destroyedBuildings}:${city.occupied?.size||0}:${this.artRevision||0}`);
   }
   updateSkybridgeArtSupport(){
     const pieces=this.art.filter(piece=>!piece.entity.destroyed&&piece.support?.kind==='skybridge');if(!pieces.length)return;const links=new Set((this.city.skybridgeLinksForRevision?.()||[]).map(link=>link.id));
@@ -922,7 +988,7 @@ export class CityJustice {
       if(!surface){
         path=city.findPath(c.entity,point);
         if(path===null)continue;
-        surface={kind:'street-graffiti',surface:'ground',key:`feces-ground:${building.id}:${Math.floor(point.x)},${Math.floor(point.y)}`,buildingId:building.id,position:{x:point.x,y:point.y,z:0},approach:{x:point.x,y:point.y},rotation:0,width:.86,height:.86};
+        surface={kind:'street-graffiti',surface:'ground',key:`feces-ground:${building.id}:${Math.floor(point.x)},${Math.floor(point.y)}`,buildingId:building.id,tileX:Math.floor(point.x),tileY:Math.floor(point.y),tileWidth:1,tileHeight:1,position:{x:point.x,y:point.y,z:0},approach:{x:point.x,y:point.y},rotation:0,width:.86,height:.86};
       }
       const reservation=`art:${c.id}`;pile.pile.jobId=reservation;
       c.lastFecesGraffitiAt=city.minute;c.graffitiMission={status:'to-surface',surface,material:'fezes',artKind:'graffiti',graffitiColor:0x67432f,fecesSourceKey:pile.key,fecesReservation:reservation,fecesQuantity:1,targetBuildingId:building.id,subjectId,partyId,...content,startedAt:city.minute,completeAt:null,waitingReason:null};c.task='urban-graffiti';c.path=path||[];if(!c.path.length&&Math.hypot(c.entity.x-surface.approach.x,c.entity.y-surface.approach.y)>.1)c.path=[surface.approach];c.targetId=null;c.action=`Recolhendo fezes para pichar: ${graffitiSurfaceLabel(surface).toLowerCase()}`;return true;

@@ -191,7 +191,7 @@ export class PaintCarry {
     for(const stamp of stamps){
       const walking=Math.abs(stamp.kind)===1;
       const foot=walking?(stamp.kind<0?0:1):stamp.kind===2?'hull':`wheel:${stamp.carryContact}`;
-      const capacity=walking?10:1.5;
+      const capacity=walking?10:.35;
       let state=map.get(foot);
       let stepped=null;
       const list=isGrid?groundArt.get((Math.floor(stamp.x)>>3)+','+(Math.floor(stamp.z)>>3)):groundArt;
@@ -213,7 +213,7 @@ export class PaintCarry {
       if(tile===TILE_WATER||tile===TILE_VOID){state.remaining=0;continue;}
       const amount=state.remaining;
       state.remaining=Math.max(0,state.remaining-(walking?1:stamp.carryDistance||0));
-      const load=amount/capacity*state.load;
+      const load=(amount/capacity*state.load)*(walking?1:.35);
       if(load>0)deposits.push({...stamp,paintColor:state.color,paintLoad:load});
     }
     return deposits;

@@ -338,3 +338,88 @@ test('spontaneous paintings can be created directly on nearby walls',()=>{
  const art=city.gigs.postSpontaneousArtwork();assert(art);assert.equal(art.kind,'painting');assert.equal(art.support.surface,'wall');assert.equal(art.buildingId,b.id);
  assert.equal(art.entity.x,art.support.position.x);assert.equal(art.entity.y,art.support.position.y);
 });
+
+test('street graffiti is destroyed immediately when road tiles degrade or undergo repair',()=>{
+ const city=setup({starter:true,funded:true,population:16});
+ const {justice}=city;
+ let tx=null,ty=null;
+ for(let y=10;y<city.world.height-10&&tx==null;y++)for(let x=10;x<city.world.width-10;x++){
+  if(!city.buildings.some(b=>!b.entity.destroyed&&x>=b.entity.x&&x<b.entity.x+b.width&&y>=b.entity.y&&y<b.entity.y+b.depth)){tx=x;ty=y;break;}
+ }
+ assert.notEqual(tx,null);
+ city.world.setTile(tx,ty,8);
+ const support={kind:'street-graffiti',surface:'ground',key:`ground:${tx},${ty}:1x1`,tileX:tx,tileY:ty,tileWidth:1,tileHeight:1,width:.86,height:.86,position:{x:tx+.5,y:ty+.5,z:0},approach:{x:tx+.5,y:ty+.5}};
+ const piece=justice.createArtwork({kind:'graffiti',message:'Asfalto livre',creatorId:city.citizens[0].id,x:tx+.5,y:ty+.5,support});
+ assert(piece&&!piece.entity.destroyed);
+ // Degrading road to dirt destroys street graffiti synchronously via tile hook
+ city.world.setTile(tx,ty,3);
+ assert.equal(piece.entity.destroyed,true,'degraded road destroys street pixo immediately');
+ assert.ok(piece.supportLostAt!=null);
+
+ // Road repair project also clears stale pixo on already-paved tile
+ city.world.setTile(tx,ty,8);
+ const repavedPiece=justice.createArtwork({kind:'graffiti',message:'Tinta no repavimento',creatorId:city.citizens[0].id,x:tx+.5,y:ty+.5,support});
+ const builder=city.buildings.find(b=>b.type==='builder')||city.buildings[0];
+ const project={id:999,service:'road-repair',accountId:'treasury',builderId:builder.id,ownerId:null,name:'Reparo teste',route:[{x:tx+.5,y:ty+.5}],path:[{x:tx+.5,y:ty+.5}],stone:1,labor:100,requiredLabor:1,inventory:{pedra:1},incoming:{pedra:0},fee:0,feeAccountId:'treasury',status:'in-progress',paused:false,cancelled:false};
+ city.development.projects.push(project);
+ city.development.completeService(project);
+ assert.equal(repavedPiece.entity.destroyed,true,'road repair destroys pixo on repaved road tiles');
+ assert.ok(repavedPiece.supportLostAt!=null);
+});
+
+test('wearRoad and pavePath destroy retaining-wall pixos, cleaned ghosts, and cancel cleaning jobs immediately',async()=>{
+ const {pavePath,wearRoad}=await import('../js/city_terrain.js');
+ const {TILE_FLOOR,TILE_HILL,TILE_ROAD_GRASS_STONE}=await import('../js/world_gen.js');
+ const city=setup({starter:true,funded:true,population:16});
+ const {justice}=city;
+ let baseX=null,ty=null;
+ for(let y=12;y<city.world.height-12&&baseX==null;y++)for(let x=12;x<city.world.width-16;x++){
+  let clear=true;
+  for(const b of city.buildings){
+   if(b.entity.destroyed)continue;
+   if(x+8>b.entity.x&&x<b.entity.x+b.width&&y+2>b.entity.y&&y-2<b.entity.y+b.depth){clear=false;break;}
+  }
+  if(clear){baseX=x;ty=y;break;}
+ }
+ assert.notEqual(baseX,null);
+ for(let x=baseX;x<baseX+8;x++){
+  city.world.setTile(x,ty-1,TILE_HILL);
+  city.world.setTile(x,ty,TILE_ROAD_GRASS_STONE);
+  city.world.setTile(x,ty+1,TILE_FLOOR);
+ }
+ const retaining=nearbyGraffitiSurfaces(city,{entity:{x:baseX+3.5,y:ty+.5}},3).find(s=>s.surface==='retaining');
+ assert.ok(retaining,'expected a retaining wall graffiti surface along the cut road');
+ const wallPiece=justice.createArtwork({kind:'graffiti',message:'Barranco vivo',creatorId:city.citizens[0].id,x:retaining.position.x,y:retaining.position.y,support:retaining});
+ assert.ok(wallPiece&&!wallPiece.entity.destroyed);
+ const layer=wallPiece.layers[0]||{id:1,creatorId:city.citizens[0].id,message:'Barranco vivo'};
+ if(!wallPiece.layers.length)wallPiece.layers.push(layer);
+ const cleaner=city.citizens[1],painter=city.citizens[2];
+ const cleanJob={id:8801,kind:'art-cleaning',artId:wallPiece.id,layerId:layer.id,status:'open',payerAccountId:'treasury',fee:100};
+ city.gigs.jobs.push(cleanJob);
+ painter.graffitiMission={surface:retaining,message:'Em curso',task:'urban-graffiti'};
+ painter.task='urban-graffiti';
+ painter.path=[{x:retaining.approach.x,y:retaining.approach.y}];
+
+ // Degrading the neighboring road tile via wearRoad must destroy retaining pixo synchronously
+ const rx=Math.floor(retaining.approach.x),ry=Math.floor(retaining.approach.y);
+ wearRoad(city.world,rx,ry,100);
+ assert.equal(wallPiece.entity.destroyed,true,'wearRoad destroying road pavement clears retaining-wall pixo');
+ assert.ok(wallPiece.supportLostAt!=null);
+ assert.equal(cleanJob.status,'cancelled');
+ assert.equal(painter.graffitiMission,null);
+
+ // Repaving via pavePath clears active ground pixo AND any prior cleaned ghost
+ const px=baseX+5,py=ty;
+ city.world.setTile(px,py,TILE_FLOOR);
+ wearRoad(city.world,px,py,0);
+ city.world.setTile(px,py,3); // TILE_ROAD_GRASS dirt road
+ const groundSupport={kind:'street-graffiti',surface:'ground',key:`ground:${px},${py}:1x1`,tileX:px,tileY:py,tileWidth:1,tileHeight:1,width:.86,height:.86,position:{x:px+.5,y:py+.5,z:0},approach:{x:px+.5,y:py+.5}};
+ const activeGround=justice.createArtwork({kind:'graffiti',message:'Terra marcada',creatorId:city.citizens[0].id,x:px+.5,y:py+.5,support:groundSupport});
+ const ghostGround=justice.createArtwork({kind:'graffiti',message:'Fantasma limpo',creatorId:city.citizens[0].id,x:px+.5,y:py+.5,support:{...groundSupport,key:`ground:${px},${py}:1x1:ghost`}});
+ ghostGround.removedLayers=[...ghostGround.layers];ghostGround.layers=[];ghostGround.entity.destroyed=true;ghostGround.cleanedAt=city.minute;
+ assert.equal(ghostGround.supportLostAt,undefined);
+ pavePath(city.world,[{x:px+.5,y:py+.5}]);
+ assert.equal(activeGround.entity.destroyed,true,'pavePath destroys ground pixo on paved road tiles');
+ assert.ok(activeGround.supportLostAt!=null);
+ assert.ok(ghostGround.supportLostAt!=null,'pavePath clears supportLostAt on cleaned ghosts');
+});

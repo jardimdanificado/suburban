@@ -139,3 +139,31 @@ test('clouds expand, fade smoothly and expire without leftover particles',async(
   assert(old.size>young.size);assert(old.opacity<young.opacity);assert(old.opacity>0);assert(old.y>young.y);
   renderVehicleDust(particles,.3,field);assert.equal(particles.length,0);
 });
+
+test('syncMovementDust keeps bicycle ground-pixo paint spray faint and stops carrying it shortly after exit',async()=>{
+  const {syncMovementDust}=await import('../js/city_movement_dust.js');
+  class Geo{constructor(){this.attributes={};this.draw={start:0,count:0};}setAttribute(n,v){this.attributes[n]=v;}getAttribute(n){return this.attributes[n];}setDrawRange(s,c){this.draw={start:s,count:c};}}
+  class Attr{constructor(a,s){this.array=a;this.itemSize=s;}}
+  class Group{constructor(){this.children=[];}add(c){c.parent=this;this.children.push(c);}}
+  class Points{constructor(g,m){this.geometry=g;this.material=m;}}
+  class Mat{constructor(o){Object.assign(this,o);}}
+  class Vec3{constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}set(x,y,z){this.x=x;this.y=y;this.z=z;return this;}normalize(){return this;}}
+  class Color{constructor(v=0){this.v=v;}setRGB(){}}
+  const THREE={BufferGeometry:Geo,BufferAttribute:Attr,Group,Points,ShaderMaterial:Mat,Vector3:Vec3,Color};
+  const city={world:{width:16,height:16,getTile:()=>8},justice:{art:[{id:1,entity:{x:4.5,y:4.5,destroyed:false},createdAt:0,renderedInkColor:0x22cc88,support:{kind:'street-graffiti',surface:'ground',position:{x:4.5,y:4.5,z:0},width:.86,height:.86}}]},sanitation:{stains:[],streetFeces:new Map()}};
+  const renderer={entityGroup:new Group(),cityDevelopment:{city}};
+  const bike={id:10,x:4.2,y:4.5,properties:{cityVehicle:{id:10,good:'bicycle',kind:'bicycle',riderId:1,driverId:1,angle:0,width:.45,length:.95,parked:false}}};
+  const step=(x,dt=.1)=>{bike.x=x;syncMovementDust(THREE,renderer,city.world,[bike],null,dt,true);};
+  step(4.2,.1);
+  step(4.6,.1);
+  step(4.9,.1);
+  const pts=renderer.entityGroup.children[0].children[0];
+  const n1=pts.geometry.draw.count;
+  assert.ok(n1>0,'bicycle on ground pixo still emits subtle tire dust');
+  const opacities=[...pts.geometry.getAttribute('aOpacity').array.slice(0,n1)];
+  assert.ok(Math.max(...opacities)<=.26,`paint spray opacity must stay subtle (<=0.26), got ${Math.max(...opacities)}`);
+  // Clear short-lived particles and continue well past the 0.12-cell paint carry range
+  step(5.4,.1);
+  for(let i=0;i<15;i++)step(5.4+i*.01,.1);
+  assert.equal(pts.geometry.draw.count,0,'paint spray clears rapidly after leaving pixo beyond 0.15 cells');
+});

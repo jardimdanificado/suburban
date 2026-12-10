@@ -858,12 +858,12 @@ export function syncUrbanArt(renderer,THREE,city,world){
   const justice=city?.justice;if(!justice)return;const meshes=renderer.urbanArtMeshes??=new Map();
   const pending=renderer._urbanArtPending??=new Set();
   let artCleaningWork=0;for(const j of city.gigs?.jobs||[])if(j.kind==='art-cleaning'&&j.status==='working'&&j.progress>0)artCleaningWork+=j.id*31+Math.ceil(j.progress*8);
-  const artSyncKey=`${justice.artRevision||0}:${justice.art.length}:${city.structureRevision||0}:${world.topologyRevision??world.revision??0}:${Math.floor((city.minute||0)/60)}:${artCleaningWork}:${renderer.renderedMinTx}:${renderer.renderedMaxTx}:${renderer.renderedMinTy}:${renderer.renderedMaxTy}`;
+  const artSyncKey=`${justice.artRevision||0}:${justice.art.length}:${city.structureRevision||0}:${world.topologyRevision??0}:${world.revision??0}:${Math.floor((city.minute||0)/60)}:${artCleaningWork}:${renderer.renderedMinTx}:${renderer.renderedMaxTx}:${renderer.renderedMinTy}:${renderer.renderedMaxTy}`;
   if(renderer._urbanArtSyncKey===artSyncKey&&!pending.size)return;
   renderer._urbanArtSyncKey=artSyncKey;
   pending.clear();
   let streetArtRebuilds=0,streetArtRebuildStarted=0;
-  const isCleanedGhost=a=>a.entity.destroyed&&a.cleanedAt!=null&&a.support?.kind==='street-graffiti'&&a.removedLayers?.length&&((city.minute??a.cleanedAt)-a.cleanedAt)<2880;
+  const isCleanedGhost=a=>a.entity.destroyed&&a.cleanedAt!=null&&!a.supportLostAt&&a.support?.kind==='street-graffiti'&&a.removedLayers?.length&&((city.minute??a.cleanedAt)-a.cleanedAt)<2880;
   const live=new Set(justice.art.filter(a=>!a.entity.destroyed||a.debris||isCleanedGhost(a)).map(a=>a.id));
   for(const [id,group]of meshes)if(!live.has(id)){renderer.scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.material?.map?.dispose();});meshes.delete(id);}
   for(const piece of justice.art){
@@ -910,7 +910,7 @@ export function syncUrbanArt(renderer,THREE,city,world){
     const streetFacing=!piece.entity.destroyed&&!support&&!piece.campaignDecorationId&&piece.buildingId==null?artworkStreetFacingRotation(world,x,y,piece.id):null;
     const jsonKeyCache=renderer._artJsonKeyCache??=new WeakMap();
     const cachedJson=obj=>{if(!obj)return 'null';let s=jsonKeyCache.get(obj);if(s===undefined){s=JSON.stringify(obj);jsonKeyCache.set(obj,s);}return s;};
-    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
+    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??0}:${world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
     if(group?.userData.key!==key){
       if(streetVisual){
         if(streetArtRebuilds>=4||streetArtRebuilds>0&&performance.now()-streetArtRebuildStarted>=4){pending.add(piece.id);continue;}

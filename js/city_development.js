@@ -127,7 +127,9 @@ export class CityDevelopment {
       if (project.route.some(t => this.roadPlotBlocked(Math.floor(t.x),Math.floor(t.y),access)) || project.route.some(p => !city.walkable(Math.floor(p.x), Math.floor(p.y))) || project.route.some((p, i, route) => i && !canStep(city.world, Math.floor(route[i - 1].x), Math.floor(route[i - 1].y), Math.floor(p.x), Math.floor(p.y)))) { project.status = 'blocked'; project.error = 'Trajeto deixou de ser acessível.'; return null; }
       const lampPostTiles=new Set([...city.lighting.sites.values()].filter(post=>post.status!=='cancelled').map(post=>`${Math.floor(post.x)},${Math.floor(post.y)}`));
       const treeTiles=new Set([...(city.nature?.tiles||new Map())].filter(([key,id])=>city.nature.plants.get(id)?.entity.properties.tree).map(([key])=>key));
+      const updatedRoadTiles=[];
       pavePath(city.world,project.route,(x,y,key)=>city.occupied.has(key)&&!lampPostTiles.has(key),treeTiles,(x,y,surface)=>{
+        updatedRoadTiles.push({x,y});
         const plant=city.nature?.plants.get(city.nature.tiles.get(`${x},${y}`));
         if(plant&&(surface==='road'||!plant.entity.properties.tree)){
           city.nature.remove(plant,'vegetação removida para pavimentação');
@@ -137,7 +139,8 @@ export class CityDevelopment {
         }
         city.clearCardboardSheltersForArea?.(x,y,1,1);
       }); result = project;
-      if (project.service === 'road-repair') for (const p of project.route) { const x = Math.floor(p.x), y = Math.floor(p.y), tile = tileAt(city.world, x, y); if (ROAD_TILES.has(tile)) { city.world.setTile(x, y, roadFor(tile)); city.world.roadCondition?.set(`${x},${y}`, 100); } }
+      if (project.service === 'road-repair') for (const p of project.route) { const x = Math.floor(p.x), y = Math.floor(p.y), tile = tileAt(city.world, x, y); updatedRoadTiles.push({x,y}); if (ROAD_TILES.has(tile)) { city.world.setTile(x, y, roadFor(tile)); city.world.roadCondition?.set(`${x},${y}`, 100); } }
+      city.justice?.invalidateStreetGraffitiForTiles?.(updatedRoadTiles,{forceUpdated:true});
       if (project.service === 'road') project.service = 'road';
     } else if(project.farmRelocation){
       result=completeFarmRelocation(city,project);if(!result){project.status='blocked';project.error='Aguardando condições para transferir a fazenda ao andar reservado.';return null;}

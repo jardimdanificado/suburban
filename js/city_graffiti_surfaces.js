@@ -246,6 +246,10 @@ export function graffitiSurfaceExists(city,support){
     return Math.abs((support.side%2?support.position.x-edge.dx*.025:support.position.y-edge.dy*.025)-boundary)<.01;
   }
   if(support.surface==='ground'){
+    if(support.tileX==null||support.tileY==null){
+      const tx=Math.floor(support.position?.x??0),ty=Math.floor(support.position?.y??0);
+      return publicGround(city,tx,ty);
+    }
     const largura=Math.max(1,support.tileWidth||1),altura=Math.max(1,support.tileHeight||1);
     for(let dy=0;dy<altura;dy++)for(let dx=0;dx<largura;dx++){
       const x=support.tileX+dx,y=support.tileY+dy;

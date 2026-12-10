@@ -7,7 +7,7 @@ import {baseTerrainTile,TILE_WATER,TILE_VOID,TILE_SAND,TILE_ROAD_SAND,TILE_FLOOR
 // Only physical dirt/load lives in the state graph. All indexes and sampling
 // history stay local to the authoritative city and never enlarge snapshots.
 const local=new WeakMap(),sourceCaches=new WeakMap();
-const BUCKET=2,SPLASH_RADIUS=1.6;
+const BUCKET=2,SPLASH_RADIUS=1.1;
 const key=(x,y)=>`${Math.floor(x/BUCKET)},${Math.floor(y/BUCKET)}`;
 const tileAt=(world,x,y)=>x<0||y<0||x>=world.width||y>=world.height?TILE_VOID:world.getTile?world.getTile(x,y):world.map?.[y*world.width+x];
 const clamp01=n=>Math.max(0,Math.min(1,n));
@@ -20,9 +20,9 @@ function sourceIndex(city){
   let cache=sourceCaches.get(city);if(cache?.signature===signature)return cache.grid;
   const grid=new Map();
   const add=(x,y,width,height,kind,color,amount,priority)=>{if(!Number.isFinite(x)||!Number.isFinite(y))return;const source={x,y,width,height,kind,color,amount:clamp01(amount),priority};addBucket(grid,source,x-width/2,y-height/2,x+width/2,y+height/2);};
-  for(const stain of sanitation?.stains?.values()||[])if(stain.scope==='street'&&stain.amount>0){const kind=stain.kind==='blood'?'sangue':stain.kind==='mud'?'barro':stain.kind==='paint'?'tinta':stain.kind;if(DIRT_COLORS[kind]!=null)add(stain.x,stain.y,(stain.radius||.35)*2,(stain.radius||.35)*2,kind,stain.color??DIRT_COLORS[kind],Math.min(1,.3+stain.amount*.25),kind==='barro'?2:4);}
+  for(const stain of sanitation?.stains?.values()||[])if(stain.scope==='street'&&stain.amount>0){const kind=stain.kind==='blood'?'sangue':stain.kind==='mud'?'barro':stain.kind==='paint'?'tinta':stain.kind;if(DIRT_COLORS[kind]!=null)add(stain.x,stain.y,(stain.radius||.35)*2,(stain.radius||.35)*2,kind,stain.color??DIRT_COLORS[kind],kind==='tinta'?Math.min(.06,.02+stain.amount*.01):Math.min(1,.3+stain.amount*.25),kind==='barro'?2:4);}
   for(const [cell,pile]of sanitation?.streetFeces||[])if(pile.amount>0){const comma=cell.indexOf(','),x=Number(cell.slice(0,comma))+.5,y=Number(cell.slice(comma+1))+.5;add(x,y,.7,.7,'bosta',DIRT_COLORS.bosta,Math.min(1,.5+pile.amount*.15),5);}
-  for(const piece of art||[]){if(piece.entity?.destroyed||piece.support?.kind!=='street-graffiti'||piece.support.surface!=='ground'||(piece.wearProgress||0)>=1)continue;const support=piece.support,face=piece.layers?.at(-1)||piece;add(support.position?.x??piece.entity.x,support.position?.y??piece.entity.y,support.width||.86,support.height||.86,piece.materialUsed==='fezes'?'bosta':'tinta',piece.renderedInkColor??face.color??piece.color??DIRT_COLORS.tinta,.9,4);}
+  for(const piece of art||[]){if(piece.entity?.destroyed||piece.support?.kind!=='street-graffiti'||piece.support.surface!=='ground'||(piece.wearProgress||0)>=1)continue;const support=piece.support,face=piece.layers?.at(-1)||piece;add(support.position?.x??piece.entity.x,support.position?.y??piece.entity.y,support.width||.86,support.height||.86,piece.materialUsed==='fezes'?'bosta':'tinta',piece.renderedInkColor??face.color??piece.color??DIRT_COLORS.tinta,piece.materialUsed==='fezes'?.85:.04,4);}
   sourceCaches.set(city,{signature,grid});return grid;
 }
 
@@ -86,9 +86,9 @@ function targetIndex(city){
   return {targets,walls};
 }
 function splash(city,index,vehicle,stamp,source,distance,speed){
-  if(!source||distance<=0)return;
+  if(!source||source.kind==='tinta'||distance<=0)return;
   const x=stamp.x,y=stamp.z,height=groundHeight(city,x,y),seen=new Set(),radius=SPLASH_RADIUS;
-  const amount=distance*source.amount*Math.min(4,.8+speed*.35);
+  const amount=distance*source.amount*Math.min(1.5,.35+speed*.15)*(source.kind==='terra'?.35:1);
   for(let gy=Math.floor((y-radius)/BUCKET);gy<=Math.floor((y+radius)/BUCKET);gy++)for(let gx=Math.floor((x-radius)/BUCKET);gx<=Math.floor((x+radius)/BUCKET);gx++)for(const target of index.targets.get(`${gx},${gy}`)||[]){
     const subject=target.subject;if(subject===vehicle||seen.has(subject))continue;seen.add(subject);
     let px=target.x,py=target.y,targetHeight=target.height;
@@ -163,12 +163,13 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
       loads??=subject.dirtContactLoads={};const old=loads[contact];
       if(source){
         // The strongest material wins while the current charge is retained.
-        if(!old||old.remaining<=0||source.amount>=old.amount*.75||source.kind===old.kind)loads[contact]={kind:source.kind,color:source.color,amount:source.amount,remaining:walking?3:.75};
+        const maxRemain=source.kind==='tinta'?(walking?1.5:.2):(walking?3:.75);
+        if(!old||old.remaining<=0||source.amount>=old.amount*.75||source.kind===old.kind)loads[contact]={kind:source.kind,color:source.color,amount:source.amount,remaining:maxRemain};
       }
       const load=loads[contact];if(!load||load.remaining<=0)continue;
-      const capacity=walking?3:.75,carried={kind:load.kind,color:load.color,amount:load.amount*Math.min(1,load.remaining/capacity)};
-      soilDirt(subject,carried.kind,distance*carried.amount*(type==='vehicle'?2:1.4),carried.color,'feet');
-      if(type==='vehicle'&&distance>0){index??=targetIndex(city);splash(city,index,subject,stamp,carried,distance,travel/dt);}
+      const capacity=load.kind==='tinta'?(walking?1.5:.2):(walking?3:.75),carried={kind:load.kind,color:load.color,amount:load.amount*Math.min(1,load.remaining/capacity)};
+      soilDirt(subject,carried.kind,distance*carried.amount*(type==='vehicle'?1.15:1.4),carried.color,'feet');
+      if(type==='vehicle'&&distance>0&&carried.kind!=='tinta'){index??=targetIndex(city);splash(city,index,subject,stamp,carried,distance,travel/dt);}
       if(!source&&['barro','terra'].includes(carried.kind)){
         const depositKey=`${Math.floor(stamp.x)},${Math.floor(stamp.z)}`;
         if(state.time-(state.deposited.get(depositKey)??-Infinity)>20){const previousDeposit=pendingDeposits.get(depositKey);pendingDeposits.set(depositKey,{x:stamp.x,y:stamp.z,color:carried.color,amount:(previousDeposit?.amount||0)+distance*carried.amount*.3});}

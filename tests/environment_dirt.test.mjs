@@ -34,7 +34,29 @@ test('ground source selects feces, blood and paint over natural soil and clean p
   city.sanitation.addStain({kind:'blood',scope:'street',x:5,y:5,amount:2});assert.equal(groundDirtAt(city,5,5).kind,'sangue');
   city.sanitation.streetFeces.set('5,5',{amount:2});assert.equal(groundDirtAt(city,5.3,5.3).kind,'bosta');
   city.sanitation.streetFeces.clear();city.sanitation.stains.clear();city.justice.art.push({id:1,entity:{x:5,y:5},support:{kind:'street-graffiti',surface:'ground',position:{x:5,y:5},width:1,height:1},color:0x123456});
-  assert.deepEqual(groundDirtAt(city,5,5),{kind:'tinta',color:0x123456,amount:.9});
+  assert.deepEqual(groundDirtAt(city,5,5),{kind:'tinta',color:0x123456,amount:.04});
+});
+
+test('paint soils less than earth and sand, and bikes riding over ground graffiti do not splash bystanders',()=>{
+  const paintCity=fixture(TILE_ROAD);
+  paintCity.city.justice.art.push({id:1,entity:{x:5,y:5.5},support:{kind:'street-graffiti',surface:'ground',position:{x:5,y:5.5},width:1,height:1},color:0xff2080});
+  const bystander=person(10,5.6,5.5),wall={id:7,entity:{x:6,y:5,properties:{}},width:1,depth:1,cleanliness:100};
+  paintCity.city.citizens.push(bystander);paintCity.city.buildings.push(wall);
+  paintCity.vehicle.good='bicicleta';
+  updateEnvironmentalDirt(paintCity.city,.1);
+  paintCity.move(paintCity.vehicle,0,.5,.2);
+  const paintOnWheel=paintCity.vehicle.dirtSources?.tinta||0;
+  assert.equal(bystander.dirtSources,undefined,'bystander next to graffiti is not splashed with paint');
+  assert.equal(wall.dirtSources,undefined,'adjacent wall is not splashed with paint');
+  assert.equal(paintCity.city.citizens[0].dirtTintColor,undefined);
+
+  const earthCity=fixture(TILE_FLOOR);earthCity.vehicle.good='bicicleta';
+  updateEnvironmentalDirt(earthCity.city,.1);earthCity.move(earthCity.vehicle,0,.5,.2);
+  const earthOnWheel=earthCity.vehicle.dirtSources?.terra||0;
+  const sandCity=fixture(TILE_SAND);sandCity.vehicle.good='bicicleta';
+  updateEnvironmentalDirt(sandCity.city,.1);sandCity.move(sandCity.vehicle,0,.5,.2);
+  const sandOnWheel=sandCity.vehicle.dirtSources?.areia||0;
+  assert.ok(paintOnWheel>0&&paintOnWheel<earthOnWheel&&paintOnWheel<sandOnWheel,`paint=${paintOnWheel} should be < terra=${earthOnWheel} and < sand=${sandOnWheel}`);
 });
 
 test('source contact transfers each contaminant and retains paint color',()=>{

@@ -24,24 +24,24 @@ function emit(state,history,vehicle,city,x,z,base,speed,dx,dz){
     const source=groundDirtAt(city,wx,wz);
     let load=history.loads[wheel];
     if(source&&(!load||load.remaining<=0||source.amount>=load.amount*.75||source.kind===load.kind)){
-      load={...source,remaining:.75};history.loads[wheel]=load;
+      load={...source,remaining:source.kind==='tinta'?.12:.45};history.loads[wheel]=load;
     }else if(load){load.remaining=Math.max(0,load.remaining-SAMPLE_DISTANCE);}
     if(!load||load.remaining<=0)continue;
-    const strength=load.amount*load.remaining/.75;
-    const wet=['barro','tinta','sangue','bosta'].includes(load.kind),palette=rgb(load.color);
+    const capacity=load.kind==='tinta'?.12:.45,strength=load.amount*load.remaining/capacity;
+    const isPaint=load.kind==='tinta',wet=['barro','sangue','bosta'].includes(load.kind),palette=rgb(load.color);
     // Four directions around every contact, with a rotating phase instead of
     // a rear-only trail. The simulation owns dirt transfer; these grains are visual.
     const phase=(history.sequence++*2.3999632297)%(Math.PI*2);
     for(let side=0;side<4;side++){
       if(state.grains.length>=CAPACITY)break;
-      const a=phase+side*Math.PI*.5,velocity=(.9+boost*1.3)*(wet?1.05:.8);
+      const a=phase+side*Math.PI*.5,velocity=(.75+boost*.95)*(isPaint?.42:wet?.85:.68);
       state.grains.push({
         x:wx,z:wz,h:base+.06+Math.random()*.03,
-        vx:Math.cos(a)*velocity+dx*speed*.08,
-        vz:Math.sin(a)*velocity+dz*speed*.08,
-        vh:(wet?1.2:.65)+boost*.55,gravity:wet?4.2:1.8,floor:base,
-        age:0,life:wet?.8:1.0,size:wet?.045+Math.random()*.035:.10+Math.random()*.05,
-        opacity:Math.min(.95,(wet?.9:.65)*Math.max(.2,strength)),
+        vx:Math.cos(a)*velocity+dx*speed*.06,
+        vz:Math.sin(a)*velocity+dz*speed*.06,
+        vh:(isPaint?.45:wet?.9:.55)+boost*.4,gravity:wet||isPaint?4.2:1.8,floor:base,
+        age:0,life:isPaint?.38:wet?.65:.85,size:isPaint?.028+Math.random()*.018:wet?.038+Math.random()*.028:.085+Math.random()*.04,
+        opacity:isPaint?Math.min(.26,.14+strength*.18):Math.min(.58,(wet?.55:.48)*Math.max(.18,strength)),
         color:palette,seed:Math.random(),
       });
     }
