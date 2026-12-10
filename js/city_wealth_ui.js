@@ -1,6 +1,7 @@
 import {wealthReport} from './city_wealth.js';
 import {formatMoney as money} from './city_ui_format.js';
 import {equityShares,equityValue} from './city_equity.js?v=daily-mayor-privatization-2';
+import {renderMarketGigs} from './city_gigs_ui.js';
 const kinds={cash:'Caixa',savings:'Poupança',reserved:'Reservas',inventory:'Estoques',property:'Imóveis',land:'Terrenos',vehicles:'Bicicletas e patinetes',durables:'Bens pessoais',receivables:'A receber',debt:'Dívidas'};
 const salesKinds={retail:'Varejo',wholesale:'Atacado',service:'Serviços',property:'Imóveis',rent:'Aluguéis'};
 const stamp=m=>`D${Math.floor(m/1440)+1} ${String(Math.floor(m%1440/60)).padStart(2,'0')}:${String(Math.floor(m%60)).padStart(2,'0')}`;
@@ -11,12 +12,14 @@ function pages(ui,p,rows,draw){
  for(const row of all.slice(page*20,page*20+20))draw(row);
  if(!all.length)p.note('Nenhum registro encontrado.');
 }
-function detail(ui,fields){ui.remember();Object.assign(ui,{wealthAccountId:null,wealthLocationId:null,wealthGoodId:null,marketSaleId:null},fields);ui.resetScroll();}
+function detail(ui,fields){ui.remember();Object.assign(ui,{wealthAccountId:null,wealthLocationId:null,wealthGoodId:null,marketSaleId:null,marketGigId:null},fields);ui.resetScroll();}
 function accountLink(ui,p,r){p.button(r.name,()=>detail(ui,{wealthAccountId:r.id}));}
 function assetRows(ui,p,report,assets){pages(ui,p,assets.map(a=>({...a,name:a.label,search:`${a.label} ${a.location} ${ui.city.accountName(a.ownerId)}`})),a=>p.record(a.label,`${kinds[a.kind]} · ${a.location} · ${ui.city.accountName(a.ownerId)}`,()=>detail(ui,{wealthAccountId:a.ownerId}),false,{value:money(a.value)}));}
 function saleRows(ui,p,rows){pages(ui,p,rows.map(r=>({...r,search:`${r.buyerName} ${r.sellerName} ${r.reason}`})),r=>p.record(`${stamp(r.minute)} · ${r.reason}`,`${r.buyerName} → ${r.sellerName}`,()=>detail(ui,{marketSaleId:r.id}),false,{value:money(r.amount)}));}
 export function renderMarket(ui,p){
- const city=ui.city,view=ui.view(),r=view==='shares'?null:wealthReport(city),openAccount=id=>detail(ui,{wealthAccountId:id});
+ const city=ui.city,view=ui.view(),hasDetail=ui.wealthAccountId!=null||ui.wealthLocationId!=null||ui.wealthGoodId!=null||ui.marketSaleId!=null;
+ if(!hasDetail&&view==='gigs')return renderMarketGigs(ui,p);
+ const r=!hasDetail&&view==='shares'?null:wealthReport(city),openAccount=id=>detail(ui,{wealthAccountId:id});
  if(ui.wealthAccountId!=null){
   const direct=r.direct.get(ui.wealthAccountId),owner=r.owners.get(ui.wealthAccountId),a=direct||owner;if(!a){p.note('Conta não encontrada.');return;}
   p.button('‹ VOLTAR AO MERCADO',()=>detail(ui,{}));p.heading(a.name);p.metrics([['Caixa próprio',money(a.cash)],['Poupança',money(a.savings)],['Patrimônio líquido direto',money(a.net)],['Com participações',money(owner?.net??a.net)]]);

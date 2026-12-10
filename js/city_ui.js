@@ -91,7 +91,7 @@ export const TABS = [
   ['custom-history', 'HISTÓRICO PERSONALIZADO', 'VIDA URBANA', 'Acontecimentos importantes do governo e das pessoas favoritas.'],
 ];
 export const VIEWS = {
-  market: [['overview','PANORAMA'],['shares','AÇÕES'],['people','PESSOAS'],['companies','EMPRESAS'],['locations','LOCALIZAÇÕES'],['goods','MERCADO'],['sales','VENDAS'],['analysis','ANÁLISE DE DEMANDA']],
+  market: [['overview','PANORAMA'],['shares','AÇÕES'],['people','PESSOAS'],['companies','EMPRESAS'],['locations','LOCALIZAÇÕES'],['goods','MERCADO'],['sales','VENDAS'],['gigs','BICOS'],['analysis','ANÁLISE DE DEMANDA']],
   economy: [['overview','EMPRESAS'],['vacancies','VAGAS'],['applications','SELEÇÕES'],['workers','FUNCIONÁRIOS'],['analysis','ANÁLISE']],
   city: [['overview', 'PANORAMA'], ['needs', 'NECESSIDADES'], ['activity', 'ATIVIDADE'], ['services','SAÚDE E LAZER'], ['analysis','ANÁLISE DE NECESSIDADES'], ['nature','VEGETAÇÃO'], ['fauna','FAUNA']],
   government: [['overview', 'PREFEITURA'], ['elections','POLÍTICA'], ['identity','IDENTIDADE'], ['contracts', 'CONTRATOS'], ['finance', 'TESOURO']],
@@ -116,6 +116,7 @@ export const FILTERS = {
   sanitation: [['all','TODOS'], ['public','GRATUITOS'], ['paid','PAGOS'], ['private','PRIVADOS'], ['dirty','SUJOS']],
 };
 const stamp = minute => `D${Math.floor(minute / 1440) + 1} ${String(Math.floor(minute % 1440 / 60)).padStart(2, '0')}:${String(Math.floor(minute % 60)).padStart(2, '0')}`;
+const openUnifiedGigs = ui => ui.openPanel({ tab: 'market', views: { market: 'gigs' }, wealthAccountId: null, wealthLocationId: null, wealthGoodId: null, marketSaleId: null, marketGigId: null, marketGigStatus: 'all', marketGigCategory: 'all', marketGigPage: 0 });
 const name = entity => entity?.properties?.name || 'Ausente';
 const normalize = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -178,7 +179,7 @@ export class CityUI {
   }
   section(p,key,title,render,initial=false){if(!/journalFilters|historyRetention/.test(key)){p.deferSection(key,title,()=>render(p));return;}const open=this.helpOpen[key]??initial;p.disclosure(title,open,()=>{this.helpOpen[key]=!open;});if(open)render(p);}
   remember() {
-    const route={};for(const key of ['wealthAccountId','wealthLocationId','wealthGoodId','marketSaleId','marketKindId','politicsTab','approvalView','councilView','mandateView','memoryView','demandTab','stockView','projectView','selectedShipmentId','selectedVehicleId','publicationSourceEventId','eventTab','corruptionTab','publicationTab','partyOrganizationView','electionDetailView','billId','termId','pollId','electionId','studyId','partyProposalId','selectedPublicationId','recordWindow','employmentCompanyId','employmentCitizenId','employmentApplicationAt','employmentStatus','employmentPage','employmentCandidatesPage','advertisingCompanyId','advertisingSellerId','advertisingDraftCompanyId','advertisingAreaBuildingId','advertisingSurface','advertisingFormat','advertisingFloor','advertisingPosterAngle','advertisingSupportKey'])route[key]=this[key];
+    const route={};for(const key of ['wealthAccountId','wealthLocationId','wealthGoodId','marketSaleId','marketKindId','marketGigId','marketGigStatus','marketGigCategory','marketGigPage','politicsTab','approvalView','councilView','mandateView','memoryView','demandTab','stockView','projectView','selectedShipmentId','selectedVehicleId','publicationSourceEventId','eventTab','corruptionTab','publicationTab','partyOrganizationView','electionDetailView','billId','termId','pollId','electionId','studyId','partyProposalId','selectedPublicationId','recordWindow','employmentCompanyId','employmentCitizenId','employmentApplicationAt','employmentStatus','employmentPage','employmentCandidatesPage','advertisingCompanyId','advertisingSellerId','advertisingDraftCompanyId','advertisingAreaBuildingId','advertisingSurface','advertisingFormat','advertisingFloor','advertisingPosterAngle','advertisingSupportKey'])route[key]=this[key];
     this.history.push({ ...route, tab: this.tab, selected: this.selected, selectedPlotId: this.selectedPlotId, unitId: this.unitId, detailTab: this.detailTab, mobileDetail: this.mobileDetail, query: this.query, views: { ...this.views }, filters: { ...this.filters }, scrolls: { ...this.scrolls } });
     if (this.history.length > 40) this.history.shift();
   }
@@ -197,7 +198,7 @@ export class CityUI {
   }
   sectionTitle(){return sectionTitle(this);}
   openPanel(overrides={}){return this.host?this.host.openPanel(this,overrides):Object.assign(this,overrides);}
-  showView(id){return this.openPanel({...(this.tab==='market'?{wealthAccountId:null,wealthLocationId:null,wealthGoodId:null,marketSaleId:null}:{}),...(this.tab==='economy'?{employmentStatus:'all',employmentPage:0,employmentCompanyId:null,employmentCitizenId:null,employmentApplicationAt:null}:{}),views:{...this.views,[this.tab]:id},...(this.tab==='government'&&id==='elections'?{politicsTab:this.politicsTab||'overview'}:{} )});}
+  showView(id){return this.openPanel({...(this.tab==='market'?{wealthAccountId:null,wealthLocationId:null,wealthGoodId:null,marketSaleId:null,marketGigId:null,marketGigPage:0}:{}),...(this.tab==='economy'?{employmentStatus:'all',employmentPage:0,employmentCompanyId:null,employmentCitizenId:null,employmentApplicationAt:null}:{}),views:{...this.views,[this.tab]:id},...(this.tab==='government'&&id==='elections'?{politicsTab:this.politicsTab||'overview'}:{} )});}
   openCurrentInWindow(){if(!this.host)return;return this.host.openPanel(this,{tab:this.tab,views:{...this.views},filters:{...this.filters},sorts:{...this.sorts}},{separate:true});}
   openParty(id){return this.host?.openParty(id);}
   openContract(id){return this.host?.openContract(id);}
@@ -1204,6 +1205,7 @@ export class CityUI {
     if(this.view()==='informal'){
       const offers=pending.filter(s=>!s.carrierId&&s.fee>0&&!s.driverId).sort((a,b)=>a.createdAt-b.createdAt),active=pending.filter(s=>!s.carrierId&&s.fee>0&&s.driverId&&s.informalDriverId===s.driverId),recent=system.shipments.filter(s=>s.status==='delivered'&&!s.carrierId&&s.fee>0&&s.informalDriverId).slice(-30).reverse();
       p.metrics([['OFERTAS',offers.length,C.gold],['ACEITAS',active.length,C.cyan],['CONCLUÍDAS',recent.length,C.green]]);
+      if(p.button)p.button('ABRIR PAINEL UNIFICADO DE BICOS',()=>openUnifiedGigs(this));
       p.heading('FRETES DISPONÍVEIS PARA AUTÔNOMOS');p.note('O pagador deposita o frete em garantia. Um adulto sem emprego ou negócio pode aceitar a carga; a remuneração é liberada quando a mercadoria chega.');
       p.table([{label:'Carga',weight:1.5},{label:'Origem / destino',weight:2},{label:'Pagamento'},{label:'Espera'}],offers.map(s=>({cells:[`${GOODS[s.good]?.label||s.good} × ${s.quantity}`,`${s.seller.entity?.properties.name||s.seller.name} → ${s.buyer.entity?.properties.name||s.buyer.name}`,money(s.fee),stamp(s.createdAt)],click:()=>this.openPanel({selectedShipmentId:s.id})})),{empty:'Nenhuma oferta informal aguardando transportador.'});
       p.heading('EM ENTREGA');for(const s of active){const c=city.society.citizen(s.driverId);p.record(`Frete #${s.id} · ${GOODS[s.good]?.label||s.good} × ${s.quantity}`,`${name(c?.entity)} · ${money(s.fee)} · ${c?.deliveryLeg==='delivery'?'a caminho do destino':'indo buscar a carga'}`,()=>this.openPanel({selectedShipmentId:s.id}));}
@@ -1237,6 +1239,7 @@ export class CityUI {
     if(view==='gigs'){
       const gigs=city.gigs?.jobs||[],active=gigs.filter(j=>['open','working'].includes(j.status)),recent=gigs.filter(j=>['completed','cancelled'].includes(j.status)).slice(-50).reverse(),open=active.find(j=>j.status==='open'),available=open?.availableCandidates??0;
       p.metrics([['ABERTAS',active.filter(j=>j.status==='open').length,C.gold],['EM EXECUÇÃO',active.filter(j=>j.status==='working').length,C.cyan],['TRABALHADORES PRÓXIMOS',available,C.blue],['CONCLUÍDAS',city.gigs?.completed||0,C.green]]);
+      if(p.button)p.button('ABRIR PAINEL UNIFICADO DE BICOS',()=>openUnifiedGigs(this));
       p.heading('QUADRO DE BICOS E SERVIÇOS AUTÔNOMOS');p.note('Construção, reparos, cuidados, aulas, colheitas e turnos temporários de produção atendem demandas da cidade. Entregas informais aparecem no transporte. O pagamento fica reservado até a conclusão.');
       for(const job of [...active,...recent]){const b=city.building(job.buildingId),worker=city.society.citizen(job.completedBy||job.workerId),payer=city.accountName(job.payerAccountId),state=job.status==='open'?'Aguardando trabalhador':job.status==='working'?'Em execução':job.status==='completed'?'Concluída':'Cancelada',service=city.gigs.serviceLabel?.(job)||(job.scope==='frontage'?'Faxina da frente':'Faxina interna'),detail=job.status==='cancelled'?` · ${job.cancelReason||'motivo não registrado'}`:job.status==='working'?` · ${job.progress}/${job.required}`:'';p.record(`#${job.id} · ${service} · ${b?name(b.entity):'Imóvel removido'}`,`${state} · ${money(job.fee)} · ${worker?name(worker.entity):payer}${detail}`,()=>b?this.openBuilding(b.id):{});}
       if(!gigs.length)p.note('Ainda não há bicos anunciados. Demandas de moradores, escolas e empresas geram serviços com pagamento reservado.');return;
