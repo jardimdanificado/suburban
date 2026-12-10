@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setup } from './helpers/city.mjs';
-import { TILE_WATER } from '../js/world_gen.js';
+import { TILE_FLOOR, TILE_WATER } from '../js/world_gen.js';
 import { citizenAnimation } from '../js/city_citizen_models.js';
 import { climbingFallChance, climbingFallDamage } from '../js/city_graffiti_access.js';
 import { sampleCitizenMotion } from '../js/city_sim_bridge.js';
@@ -100,6 +100,26 @@ test('citizen swims for leisure and hygiene depending on needs', () => {
   while (c2.path.length) city.update(0.25);
   assert.equal(c2.swimming, true);
   assert.equal(citizenAnimation(c2, false), 'boiar');
+});
+
+test('a resident routes to mapped water beyond the old bathing radius',()=>{
+  const city=setup({starter:true,population:4}),c=addCitizen(city,10.5,10.5),w=city.world.width,h=city.world.height;
+  city.world.revision++;city.world.topologyRevision++;city.world.waterTopologyRevision++;city.pathCache.clear();city._pathBlockedGrid=null;
+  for(let y=4;y<h-4;y++)city.world.setTile(w-5,y,TILE_WATER);
+  city.minute=720;for(const key of Object.keys(c.needs))c.needs[key]=90;c.needs.hygiene=20;c._hygieneRouteAfter=city.minute;city.sanitation.choose=()=>false;
+  city.chooseTask(c);
+  assert.equal(c.task,'swim-hygiene');
+  assert(c.path.some(point=>city.world.getTile(Math.floor(point.x),Math.floor(point.y))===TILE_WATER));
+  assert(Math.abs(c.swimSpot.shore.x-c.entity.x)>40,'the route reaches a distant shoreline');
+});
+
+test('an unreachable first bank does not hide another accessible side of the same water tile',()=>{
+  const city=setup({starter:true,population:4}),c=addCitizen(city,10.5,10.5),wx=20,wy=20;
+  city.world.getTile=(x,y)=>x===wx&&y===wy?TILE_WATER:TILE_FLOOR;
+  city.walkable=()=>true;
+  city.groundPath=(_start,shore)=>shore.x===wx+1.5?null:shore.x===wx-.5?[]:null;
+  const spot=city.findSwimSpot(c,12);
+  assert(spot);assert.equal(spot.shore.x,wx-.5);
 });
 
 test('new human animation clips map to the corresponding citizen states', () => {

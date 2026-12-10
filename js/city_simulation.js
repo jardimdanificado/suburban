@@ -991,16 +991,14 @@ export class CitySimulation {
   }
   findSwimSpot(c, maxRadius = 18) {
     const ox = Math.floor(c.entity.x), oy = Math.floor(c.entity.y), w = this.world.width, h = this.world.height;
-    const cellKey = `${ox >> 4},${oy >> 4}:${maxRadius}:${this.world.waterTopologyRevision || 0}`;
+    const cellKey = `${ox},${oy}:${maxRadius}:${this.world.waterTopologyRevision || 0}:${this.obstacleRevision || 0}:${this.structureRevision || 0}`;
     if (c._noSwimKey === cellKey && this.minute < (c._noSwimUntil || 0)) return null;
     const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-    let checked = 0;
     const tryWater = (wx, wy) => {
       if (wx < 0 || wy < 0 || wx >= w || wy >= h || this.world.getTile(wx, wy) !== TILE_WATER) return null;
       for (const [sxOff, syOff] of dirs) {
         const sx = wx + sxOff, sy = wy + syOff;
         if (sx < 0 || sy < 0 || sx >= w || sy >= h || !this.walkable(sx, sy)) continue;
-        checked++;
         const shore = { x: sx + 0.5, y: sy + 0.5 };
         const path = this.groundPath(c.entity, shore);
         if (path !== null) {
@@ -1019,19 +1017,16 @@ export class CitySimulation {
           const water = swimSteps.pop();
           return { shore, water, path: [...path, ...swimSteps] };
         }
-        break;
       }
       return null;
     };
-    for (let r = 1; r <= maxRadius && checked < 6; r++) {
-      for (let dx = -r; dx <= r && checked < 6; dx++) {
+    for (let r = 1; r <= maxRadius; r++) {
+      for (let dx = -r; dx <= r; dx++) {
         const hitTop = tryWater(ox + dx, oy - r); if (hitTop) return hitTop;
-        if (checked >= 6) break;
         const hitBot = tryWater(ox + dx, oy + r); if (hitBot) return hitBot;
       }
-      for (let dy = -r + 1; dy <= r - 1 && checked < 6; dy++) {
+      for (let dy = -r + 1; dy <= r - 1; dy++) {
         const hitLeft = tryWater(ox - r, oy + dy); if (hitLeft) return hitLeft;
-        if (checked >= 6) break;
         const hitRight = tryWater(ox + r, oy + dy); if (hitRight) return hitRight;
       }
     }
@@ -1312,7 +1307,7 @@ export class CitySimulation {
     if(task==='hygiene'){
       if(!urgent){c._hygieneRouteAfter??=this.minute+(c.id%SIMULATION_LOD.unstableDecisionMinutes);if(this.minute<c._hygieneRouteAfter)return;}
       if(measure?measure('taskHygieneSearch',()=>this.sanitation.choose(c,'hygiene')):this.sanitation.choose(c,'hygiene')){c._hygieneRouteAfter=null;return;}
-      const swim=this.findSwimSpot(c,home?18:40);if(swim){c._hygieneRouteAfter=null;c.path=[...swim.path,swim.water];c.task='swim-hygiene';c.swimSpot=swim;c.swimUntil=this.minute+20;c.action='Indo se lavar na água';return;}
+      const swim=this.findSwimSpot(c,Math.max(this.world.width,this.world.height));if(swim){c._hygieneRouteAfter=null;c.path=[...swim.path,swim.water];c.task='swim-hygiene';c.swimSpot=swim;c.swimUntil=this.minute+20;c.action='Indo se lavar na água';return;}
     }
     c._hygieneRouteAfter=null;
     if (task === 'toilet') {

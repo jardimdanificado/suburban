@@ -51,21 +51,21 @@ test('weather fronts vary by day without sharing or advancing the city random st
   assert.deepEqual(weatherAtMinute(42,1080),weatherAtMinute(42,1080));
 });
 
-test('exposed citizens get a small selective wash, preserve proportional zones, and garments cap at five per rain event',()=>{
-  const c=citizen(1,7,7),city=fixture({citizens:[c]});city.minute=rainyMinute(1337);const before={...c.dirtSources},zoneSum=Object.values(c.dirtZones).reduce((n,v)=>n+v,0),hygiene=c.needs.hygiene;
+test('rain washes exposed citizens, preserves proportional dirt zones, and cleans garments once per event',()=>{
+  const c=citizen(1,7,7),city=fixture({citizens:[c]});c.wardrobe[0].dirt=60;city.minute=rainyMinute(1337);const before={...c.dirtSources},zoneSum=Object.values(c.dirtZones).reduce((n,v)=>n+v,0),hygiene=c.needs.hygiene;
   updateCityWeather(city);
   assert(c.dirtSources.barro<before.barro);assert(c.dirtSources.areia<before.areia);
   assert(c.dirtSources.sangue<before.sangue);
   assert((before.sangue-c.dirtSources.sangue)/before.sangue<(before.barro-c.dirtSources.barro)/before.barro);
-  assert(c.dirtSources.tinta<before.tinta&&before.tinta-c.dirtSources.tinta<.02);
-  assert(c.dirtSources.bosta<=before.bosta&&before.bosta-c.dirtSources.bosta<.02);
+  assert(c.dirtSources.tinta<before.tinta&&before.tinta-c.dirtSources.tinta>.05);
+  assert(c.dirtSources.bosta<before.bosta&&before.bosta-c.dirtSources.bosta>.02);
   const washedTotal=Object.values(c.dirtSources).reduce((n,v)=>n+v,0);
   assert(Math.abs(Object.values(c.dirtZones).reduce((n,v)=>n+v,0)-zoneSum*washedTotal/Object.values(before).reduce((n,v)=>n+v,0))<.02);
-  assert(c.needs.hygiene>hygiene&&c.needs.hygiene<=75);
-  assert.equal(c.wardrobe[0].dirt,15);
+  assert(c.needs.hygiene>hygiene&&c.needs.hygiene<=100);
+  assert.equal(c.wardrobe[0].dirt,40);
   const first={...city.weather};updateCityWeather(city);assert.deepEqual(city.weather,first,'same minute is idempotent');
-  city.minute+=5;updateCityWeather(city);assert.equal(c.wardrobe[0].dirt,15,'same front cannot clean another five points');
-  city.minute=nextRainEventMinute(1337,city.minute);updateCityWeather(city);assert.equal(c.wardrobe[0].dirt,10,'next rainfall may clean another five points');
+  city.minute+=5;updateCityWeather(city);assert.equal(c.wardrobe[0].dirt,40,'same front cannot clean garments twice');
+  city.minute=nextRainEventMinute(1337,city.minute);updateCityWeather(city);assert.equal(c.wardrobe[0].dirt,20,'another rain event cleans another twenty points');
 });
 
 test('roof coverage blocks rain at ground level, while a nearby open citizen and stain still get washed',()=>{
@@ -75,6 +75,22 @@ test('roof coverage blocks rain at ground level, while a nearby open citizen and
   updateCityWeather(city);
   assert.equal(covered.dirtSources.barro,40);assert(open.dirtSources.barro<beforeOpen);
   assert.equal(under.amount,3);assert(stain.amount<3);
+});
+
+test('rain washes exposed animals, benches, and dropped items',()=>{
+  const animal={id:31,entity:{x:12,y:12,destroyed:false},altitude:0,dirtSources:{barro:40}};
+  const bench={id:32,x:13,y:12,dirtSources:{areia:40}};
+  const item={id:33,x:14,y:12,dirtSources:{terra:40}};
+  const city=fixture();city.fauna={animals:new Map([[animal.id,animal]])};city.furniture={benches:[bench]};city.playerGroundItems=[item];city.minute=rainyMinute(1337);
+  updateCityWeather(city);
+  assert(animal.dirtSources.barro<40);assert(bench.dirtSources.areia<40);assert(item.dirtSources.terra<40);
+});
+
+test('rain washes building grime from exposed roofs and improves facade cleanliness',()=>{
+  const building={id:34,entity:{x:12,y:12,destroyed:false},width:4,depth:4,floors:1,terrain:{base:1},cleanliness:70,frontageCleanliness:40,dirtSources:{barro:40}};
+  const city=fixture({buildings:[building]});city.minute=rainyMinute(1337);
+  updateCityWeather(city);
+  assert(building.dirtSources.barro<40);assert(building.frontageCleanliness>40);assert.equal(building.cleanliness,70,'roof washing leaves indoor bathroom cleanliness alone');
 });
 
 test('rain never touches stains already reserved by paid cleaning',()=>{

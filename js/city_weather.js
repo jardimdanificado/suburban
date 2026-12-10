@@ -71,9 +71,9 @@ export function weatherLabel(weather){
   return ({clear:'Céu aberto',cloudy:'Nublado',drizzle:'Garoa',rain:'Chuva',clearing:'A chuva está passando'})[weather?.condition]||'Céu aberto';
 }
 
-const DIRT_WASH_RATE=Object.freeze({terra:.014,barro:.018,areia:.016,sangue:.0008,tinta:.00014,bosta:.00005});
-const VEHICLE_DIRT_WASH_RATE=Object.freeze({terra:.024,barro:.03,areia:.026,sangue:.0014,tinta:.00025,bosta:.00012});
-const STAIN_WASH_RATE=Object.freeze({mud:.006,blood:.0005,paint:.00008});
+const DIRT_WASH_RATE=Object.freeze({terra:.035,barro:.045,areia:.04,sangue:.004,tinta:.002,bosta:.0015});
+const VEHICLE_DIRT_WASH_RATE=Object.freeze({terra:.06,barro:.07,areia:.065,sangue:.006,tinta:.003,bosta:.002});
+const STAIN_WASH_RATE=Object.freeze({mud:.025,blood:.004,paint:.002});
 const tileAt=(world,x,y)=>!world||x<0||y<0||x>=world.width||y>=world.height?null:world.getTile?world.getTile(x,y):world.map?.[y*world.width+x];
 
 function washExposedSubject(subject,rates,rain){
@@ -105,14 +105,39 @@ function washExposedCitizen(city,c,weather){
   const height=surfaceElevation(city.world,x,y)+(c.skybridgeZ||0);
   if(!rainExposed(city,x,y,height))return false;
   washExposedSubject(c,DIRT_WASH_RATE,weather.rain);
-  if(c.needs&&Number.isFinite(c.needs.hygiene))c.needs.hygiene=Math.min(75,c.needs.hygiene+.025*weather.rain*5);
+  if(c.needs&&Number.isFinite(c.needs.hygiene))c.needs.hygiene=Math.min(100,c.needs.hygiene+.15*weather.rain*5);
   const garments=new Set([wornGarment(c),wornLowerGarment(c),wornHeadwear(c),wornFootwear(c),wornHandwear(c)].filter(Boolean));
   for(const garment of garments){
     if(garment.lastRainCleanedEventId===weather.eventId)continue;
-    const dirt=Math.max(0,Number(garment.dirt)||0),cleaned=Math.min(5,dirt);
+    const dirt=Math.max(0,Number(garment.dirt)||0),cleaned=Math.min(20,dirt);
     garment.dirt=Number((dirt-cleaned).toFixed(2));
     garment.lastRainCleanedEventId=weather.eventId;
   }
+  return true;
+}
+
+function washExposedLooseSubject(city,subject,weather,{animal=false}={}){
+  if(!subject||subject.dead||subject.destroyed||subject.entity?.destroyed||subject.indoorLocation||subject.skybridgeZ>0||subject.climbing?.z>.12)return false;
+  if(animal&&subject.altitude>.12)return false;
+  const x=subject.entity?.x??subject.x,y=subject.entity?.y??subject.y;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+  const ground=surfaceElevation(city.world,x,y),height=animal?ground+(subject.altitude||0):Number.isFinite(subject.altitude)?subject.altitude:ground;
+  if(!rainExposed(city,x,y,height))return false;
+  washExposedSubject(subject,DIRT_WASH_RATE,weather.rain);
+  return true;
+}
+
+function washExposedBuilding(city,building,weather){
+  if(!building||building.entity?.destroyed||building.constructionKind==='open-air')return false;
+  const x=(building.entity?.x??building.x)+(building.width||1)/2,y=(building.entity?.y??building.y)+(building.depth||1)/2;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return false;
+  const roof=rainSurfaceHeight(city,x,y);
+  if(!rainExposed(city,x,y,roof))return false;
+  const interiorCleanliness=building.cleanliness;
+  washExposedSubject(building,DIRT_WASH_RATE,weather.rain);
+  if(Number.isFinite(interiorCleanliness))building.cleanliness=interiorCleanliness;
+  const frontage=Number.isFinite(building.frontageCleanliness)?building.frontageCleanliness:100;
+  building.frontageCleanliness=Math.min(100,frontage+(100-frontage)*.015*weather.rain*5);
   return true;
 }
 
@@ -156,7 +181,7 @@ function wearExposedGraffiti(city,weather){
     if(!Number.isFinite(pos?.x)||!Number.isFinite(pos?.y))continue;
     const height=Number.isFinite(pos.z)?pos.z:rainSurfaceHeight(city,pos.x,pos.y);
     if(!rainExposed(city,pos.x,pos.y,height))continue;
-    const face=piece.layers?.at(-1)||piece,rate=piece.materialUsed==='fezes'?.0035:.00065;
+    const face=piece.layers?.at(-1)||piece,rate=piece.materialUsed==='fezes'?.01:.003;
     face.rainWear=Math.min(1,(face.rainWear||0)+rate*weather.rain*5);
     changed=true;
     if(face.rainWear<1)continue;
@@ -181,6 +206,10 @@ export function updateCityWeather(city){
   if(weather.rain>0&&minute%5===0){
     for(const citizen of city.citizens||[])washExposedCitizen(city,citizen,weather);
     for(const vehicle of city.vehicles?.units?.values?.()||[])washExposedVehicle(city,vehicle,weather);
+    for(const animal of city.fauna?.animals?.values?.()||[])washExposedLooseSubject(city,animal,weather,{animal:true});
+    for(const bench of city.furniture?.benches||[])washExposedLooseSubject(city,bench,weather);
+    for(const item of city.playerGroundItems||[])washExposedLooseSubject(city,item,weather);
+    for(const building of city.buildings||[])washExposedBuilding(city,building,weather);
     washStreetStains(city,weather);
     wearExposedGraffiti(city,weather);
   }
