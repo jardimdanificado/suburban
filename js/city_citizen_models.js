@@ -936,7 +936,7 @@ if (vCitizenDirt.a > 0.05) {
     return dirtVisual(c,garmentDirt);
   }
   begin(dt=0,speed=1,simTick=null){this.hair.begin();this.frameToken++;this.animationPaused=speed<=0;this.frameDelta=Math.max(0,Math.min(.1,dt));this.clock+=this.frameDelta*Math.max(0,Math.min(2,speed));this.campaignFlagTime=Number.isFinite(simTick)?Math.floor(simTick/20)*.1:Math.floor(this.clock*3)/10;this.activeCampaignFlags.clear();this.flyCount=0;if(this.flyMesh){this.flyMesh.count=0;this.flyMesh.visible=false;}this.swimFoamCount=0;if(this.swimFoamMesh){this.swimFoamMesh.count=0;this.swimFoamMesh.visible=false;}for(const batch of this.activeBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}if(batch.clothingMesh){batch.clothingMesh.count=0;batch.clothingMesh.visible=false;}}this.activeBatches.clear();for(const batch of this.activeHeadwearBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}}this.activeHeadwearBatches.clear();}
-  add(entity,surfaceH,{hidden=false,dimmed=false,perspective=false,smoothMovement=false,vehicleAngle=null,visualOffset=null,indoorBounds=null,activeCampaignElectionId=null,activeCampaignStatus=null,inWater=undefined,waterSurfaceY=null,outline=null,mobileMode=false}={}){
+  add(entity,surfaceH,{hidden=false,dimmed=false,perspective=false,smoothMovement=false,vehicleAngle=null,visualOffset=null,indoorBounds=null,activeCampaignElectionId=null,activeCampaignStatus=null,inWater=undefined,waterSurfaceY=null,waterBedY=null,outline=null,mobileMode=false}={}){
     if(!this.ready)return false;
     const c=entity.properties.citizen;if(!c)return false;
     if(hidden)return true;
@@ -993,7 +993,8 @@ if (vCitizenDirt.a > 0.05) {
     // Once a seat is confirmed, stale delivery/mobility flags must not turn
     // the seated body back into the walking one at the seat anchor.
     const traveling=citizenHasPath(c)||!!location?.path?.length||!settledFurniture&&(moved||!!c.deliveryId||!!c.mobilityTrip&&c.mobilityTrip.stage!=='boarding');
-    const sleeping=citizenIsSleeping(c),lying=!sleeping&&!traveling&&furnitureUse?.pose==='lying',rawClip=citizenAnimation(c,traveling,inWater),clip=(rawClip==='escalar'&&c.climbing?.phase==='down'&&(motion.renderClimbZ??0)<=.05)?citizenAnimation({...c,climbing:null},traveling,inWater):rawClip,actionState=clip==='murro'||clip==='chute'||clip==='derrotado',actionToken=c.combatAnimation?.sequence??c.combatReaction?.sequence??c.unconsciousUntil??null;
+    const size=(entity.properties.render.size||1)*(perspective?1.05:1),heightScale=(c.bodyHeightCm||170)/170;
+    const sleeping=citizenIsSleeping(c),lying=!sleeping&&!traveling&&furnitureUse?.pose==='lying',rawClip=citizenAnimation(c,traveling,inWater),resolvedClip=(rawClip==='escalar'&&c.climbing?.phase==='down'&&(motion.renderClimbZ??0)<=.05)?citizenAnimation({...c,climbing:null},traveling,inWater):rawClip,clip=(resolvedClip==='boiar'&&waterBedY!=null&&(waterSurfaceY??(surfaceH+.32))-waterBedY<0.60*size*heightScale)?'nadar':resolvedClip,actionState=clip==='murro'||clip==='chute'||clip==='derrotado',actionToken=c.combatAnimation?.sequence??c.combatReaction?.sequence??c.unconsciousUntil??null;
     // The seated OBJ pose puts the legs in the same vertical bands used by
     // the standing-body fat mask. Cap its morph so those vertices do not
     // balloon sideways while sitting; standing citizens retain the full shape.
@@ -1031,7 +1032,7 @@ if (vCitizenDirt.a > 0.05) {
       }batch.capacity=capacity;
     }
     const bikeRider=c.ridingVehicleId&&BIKE_KINDS.has(c.ridingVehicleKind),riderLift=bikeRider?(c.ridingAsPassenger?0.23:0.38):c.ridingVehicleKind==='patinete'?0.14:c.ridingVehicleKind==='skate'?0.136:c.ridingVehicleKind==='patins'?0.09:c.ridingVehicleKind==='carrinho'?0:c.ridingVehicleId?0.18:0;
-    const size=(entity.properties.render.size||1)*(perspective?1.05:1),heightScale=(c.bodyHeightCm||170)/170,baseSurfaceH=waterSurfaceY!=null&&(clip==='nadar'||clip==='boiar')?(clip==='boiar'?waterSurfaceY-0.77*size*heightScale:waterSurfaceY-0.32*size):surfaceH,insideZ=location?(inside?.z??0):0,positionY=baseSurfaceH+(posePoint?.z??insideZ)+(motion.renderClimbZ||0)+riderLift,bodyIndex=batch.count;
+    const baseSurfaceH=waterSurfaceY!=null&&(clip==='nadar'||clip==='boiar')?(clip==='boiar'?waterSurfaceY-0.77*size*heightScale:waterSurfaceY-0.32*size):surfaceH,insideZ=location?(inside?.z??0):0,positionY=baseSurfaceH+(posePoint?.z??insideZ)+(motion.renderClimbZ||0)+riderLift,bodyIndex=batch.count;
     const transformUnchanged=motion.bodyBatch===batch&&motion.bodyMesh===batch.mesh&&motion.clothingMesh===batch.clothingMesh&&motion.bodyIndex===bodyIndex&&motion.bodyFrame===this.frameToken-1&&motion.bodyX===renderX&&motion.bodyY===positionY&&motion.bodyZ===renderY&&motion.bodyAngle===renderAngle&&motion.bodySize===size&&motion.bodyHeightScale===heightScale&&motion.bodyLying===lying;
     this.position.set(renderX,positionY,renderY);
     // Accessory meshes can change batch/index even while the body keeps its

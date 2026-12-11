@@ -211,6 +211,22 @@ const clamp = n => Math.max(0, Math.min(100, n));
 const key = (x, y) => `${x},${y}`;
 
 
+function minWaterEdgeDistance(world, x, y, radius = 4) {
+  const cx = Math.floor(x), cy = Math.floor(y), w = world.width, h = world.height;
+  let best = radius + 1;
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const tx = cx + dx, ty = cy + dy;
+      if (tx >= 0 && ty >= 0 && tx < w && ty < h && world.getTile(tx, ty) === TILE_WATER) continue;
+      const clampedX = Math.max(tx, Math.min(tx + 1, x));
+      const clampedY = Math.max(ty, Math.min(ty + 1, y));
+      const dist = Math.hypot(x - clampedX, y - clampedY);
+      if (dist < best) best = dist;
+    }
+  }
+  return best;
+}
+
 export class CitySimulation {
   constructor({ world, createEntity, seed = world.seed ?? 1337, population = INITIAL_POPULATION, settlementPreset = 'minimal', startFoundingWorks = false, foundingPrivateBanks = true }) {
     this.characterGame = null;
@@ -1016,18 +1032,35 @@ export class CitySimulation {
         const shore = { x: sx + 0.5, y: sy + 0.5 };
         const path = this.groundPath(c.entity, shore);
         if (path !== null) {
-          const entry = { x: wx + 0.5, y: wy + 0.5, swim: true };
-          // Step up to 3 tiles out into deeper water so citizens swim past
-          // the sloping sandy beach apron into actual water.
+          // Step past the sloping beach apron into deep water when available;
+          // narrow rivers and ponds fall back to the deepest reachable water tile.
           const stepX = wx - sx, stepY = wy - sy;
-          const swimSteps = [entry];
-          let curX = wx, curY = wy;
-          for (let step = 0; step < 2; step++) {
-            const nx = curX + stepX, ny = curY + stepY;
-            if (nx < 0 || ny < 0 || nx >= w || ny >= h || this.world.getTile(nx, ny) !== TILE_WATER) break;
-            curX = nx; curY = ny;
-            swimSteps.push({ x: nx + 0.5, y: ny + 0.5, swim: true });
+          const orderedDirs = [[stepX, stepY], ...dirs.filter(([dx, dy]) => dx !== stepX || dy !== stepY)];
+          const queue = [{ x: wx, y: wy, depth: 0, parent: -1 }];
+          const seen = new Set([`${wx},${wy}`]);
+          let bestIdx = 0, bestEdgeDist = minWaterEdgeDistance(this.world, wx + 0.5, wy + 0.5);
+          for (let head = 0; head < queue.length && bestEdgeDist < 3.25; head++) {
+            const cur = queue[head];
+            if (cur.depth >= 6) continue;
+            for (const [dx, dy] of orderedDirs) {
+              const nx = cur.x + dx, ny = cur.y + dy, key = `${nx},${ny}`;
+              if (nx < 0 || ny < 0 || nx >= w || ny >= h || seen.has(key) || this.world.getTile(nx, ny) !== TILE_WATER) continue;
+              seen.add(key);
+              const nodeIdx = queue.length;
+              queue.push({ x: nx, y: ny, depth: cur.depth + 1, parent: head });
+              const edgeDist = minWaterEdgeDistance(this.world, nx + 0.5, ny + 0.5);
+              if (edgeDist > bestEdgeDist + 1e-6) {
+                bestEdgeDist = edgeDist;
+                bestIdx = nodeIdx;
+                if (edgeDist >= 3.25) break;
+              }
+            }
           }
+          const swimSteps = [];
+          for (let at = bestIdx; at >= 0; at = queue[at].parent) {
+            swimSteps.push({ x: queue[at].x + 0.5, y: queue[at].y + 0.5, swim: true });
+          }
+          swimSteps.reverse();
           const water = swimSteps.pop();
           return { shore, water, path: [...path, ...swimSteps] };
         }
@@ -1106,7 +1139,12 @@ export class CitySimulation {
       this.pathCache.set(key,route);
     }
     let path = this.pathCache.get(key);
-    if(allowBoats&&(path===null||start.properties?.citizen)){const boatPath=findBoatPath(this,start,goal,{maxSeconds:boatRouteTime(this,start,path),groundPath:path});if(boatPath)path=boatPath;}
+    if(allowBoats&&(path===null||start.properties?.citizen)){
+      const swimRoute=!!path?.some(point=>this.world.getTile(Math.floor(point.x),Math.floor(point.y))===TILE_WATER);
+      const landPath=swimRoute?this.groundPath(start,goal,{connected}):path;
+      const boatPath=findBoatPath(this,start,goal,{maxSeconds:boatRouteTime(this,start,landPath),groundPath:landPath});
+      if(boatPath)path=boatPath;
+    }
     if(links.length){
       let bestScore=path===null?Infinity:path[0]?.boatPlan?boatRouteTime(this,start,path)*4:outdoorRouteDistance(start,path);
       for(const link of links){
@@ -1480,13 +1518,17 @@ export class CitySimulation {
       if(done){
         if(c.swimSpot?.shore){c.path=this.groundPath(c.entity,c.swimSpot.shore,{allowWater:true})||[c.swimSpot.shore];c.task='swim-exit';}else{c.task=null;c.swimming=false;}
       }else if(!c.path.length&&c.task==='swim-leisure'&&(c.id+this.minute)%4===0){
-        const anchor=c.swimSpot?.water||c.entity,dirs=[[1,0],[0,1],[-1,0],[0,-1]],startIdx=(c.id+this.minute)%4;
+        const anchor=c.swimSpot?.water||c.entity,dirs=[[1,0],[0,1],[-1,0],[0,-1]],startIdx=(c.id+this.minute)%4,deepAnchor=minWaterEdgeDistance(this.world,anchor.x,anchor.y,3)>=2;
+        let fallback=null;
         for(let i=0;i<4;i++){
           const [dx,dy]=dirs[(startIdx+i)%4],nx=cx+dx,ny=cy+dy;
           if(nx<0||ny<0||nx>=this.world.width||ny>=this.world.height)continue;
           if(this.world.getTile(nx,ny)!==TILE_WATER||Math.hypot(nx+.5-anchor.x,ny+.5-anchor.y)>3.2)continue;
-          c.path=[{x:nx+.5,y:ny+.5,swim:true}];break;
+          const step={x:nx+.5,y:ny+.5,swim:true};
+          if(!deepAnchor||minWaterEdgeDistance(this.world,step.x,step.y,2)>=1.5){c.path=[step];break;}
+          fallback??=step;
         }
+        if(!c.path.length&&fallback)c.path=[fallback];
       }
       return;
     }
@@ -2035,7 +2077,8 @@ export class CitySimulation {
         const pBridge=p.skybridgeId||(c.skybridgeZ>0?c.skybridgeId:null),elevated=!!pBridge,boatWaypoint=!!p.boatClass,tx=Math.floor(p.x),ty=Math.floor(p.y),tile=tileAt(this.world,tx,ty),swimTile=!elevated&&!boatWaypoint&&tile===TILE_WATER,allowBenchSeat=!!(p.benchSeat&&c.seatId&&terrainWalkable(this.world,tx,ty));
         if(pBridge&&!this.skybridgeLinksForRevision().some(link=>link.id===pBridge)){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;break;}
         if(boatWaypoint&&tile!==TILE_WATER){c.path=[];c.task=null;c.boatClass=null;break;}
-        if(!elevated&&!boatWaypoint&&!swimTile&&!allowBenchSeat&&(!this.walkable(tx,ty)||!canStep(this.world,Math.floor(c.entity.x),Math.floor(c.entity.y),tx,ty))){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;break;}
+        const curTileHere=tileAt(this.world,Math.floor(c.entity.x),Math.floor(c.entity.y)),fromWater=curTileHere===TILE_WATER;
+        if(!elevated&&!boatWaypoint&&!swimTile&&!allowBenchSeat&&(!this.walkable(tx,ty)||!fromWater&&!canStep(this.world,Math.floor(c.entity.x),Math.floor(c.entity.y),tx,ty))){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;break;}
         const lane=!elevated&&!boatWaypoint&&!c.playerControlled&&c.path.length>1?SUBTILE_WALK_OFFSETS[c.id&3]:null;
         const targetX=lane?tx+0.5+lane[0]:p.x,targetY=lane?ty+0.5+lane[1]:p.y;
         const dx=targetX-c.entity.x,dy=targetY-c.entity.y,dz=(p.z||0)-(c.skybridgeZ||0),len=Math.hypot(dx,dy,dz);

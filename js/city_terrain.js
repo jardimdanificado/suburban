@@ -418,7 +418,7 @@ export function settlementConnected(city, a, b) {
   return ac===bc?true:cache.sealed[ac]||cache.sealed[bc]?false:null;
 }
 
-export function findTerrainPath(world, start, goal, blocked = new Set(), { limit = 15000, extraBlocked = null,preferRoads=true,roadOnly=false,blockedGrid=null,allowDiagonal=true,allowWater=false,waterCost=5.5 } = {}) {
+export function findTerrainPath(world, start, goal, blocked = new Set(), { limit = 15000, extraBlocked = null,preferRoads=true,roadOnly=false,blockedGrid=null,allowDiagonal=true,allowWater=false,waterCost=2.2 } = {}) {
   const sx = Math.floor(start.x), sy = Math.floor(start.y), gx = Math.floor(goal.x), gy = Math.floor(goal.y);
   if(sx<0||sy<0||gx<0||gy<0||sx>=world.width||gx>=world.width||sy>=world.height||gy>=world.height)return null;
   const terrain=terrainPathGrid(world),width=world.width,startKey=sy*width+sx,goalKey=gy*width+gx;
@@ -460,7 +460,8 @@ export function findTerrainPath(world, start, goal, blocked = new Set(), { limit
   workspace.heapLength=0;costs[startKey] = 0; marks[startKey] = generation;
   heapPush(workspace,startKey,0,0);
   let visited = 0;
-  while (workspace.heapLength && visited++ < limit) {
+  const maxVisited = allowWater && limit === 15000 ? Math.max(limit, Math.min(size, 65536)) : limit;
+  while (workspace.heapLength && visited++ < maxVisited) {
     const k=heapPop(workspace),currentCost=workspace.poppedCost;
     if (marks[k] !== generation || currentCost !== costs[k]) continue;
     if (k === goalKey) {
@@ -477,7 +478,7 @@ export function findTerrainPath(world, start, goal, blocked = new Set(), { limit
       if(roadOnly&&!terrain.roads[nextKey])continue;
       if(direction>=4&&((curWater||isWater)||!diagonalClear(terrain,k,nextKey,cy*width+x,y*width+cx,isBlocked,roadOnly)))continue;
       const stepBase=isWater?waterCost:(terrain.roads[nextKey]?ROAD_RULES.pavedCost:tileCosts[tile]);
-      const cost = currentCost + stepBase * (direction>=4?Math.SQRT2:1) + climb * .7;
+      const cost = currentCost + stepBase * (direction>=4?Math.SQRT2:1) + climb * .7 + (!curWater&&isWater?2.5:0);
       if (marks[nextKey] === generation && cost >= costs[nextKey]) continue;
       marks[nextKey] = generation; costs[nextKey] = cost; parents[nextKey] = k;
       heapPush(workspace,nextKey,cost,cost+(allowDiagonal?octileDistance(Math.abs(gx-x),Math.abs(gy-y))*terrain.minCost:(Math.abs(gx-x)+Math.abs(gy-y))*.55));

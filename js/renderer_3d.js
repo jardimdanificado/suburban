@@ -9284,26 +9284,27 @@ export class RCT3DRenderer {
             waterGroundH=beach.sample(sampleX,sampleY).groundHeight;
           }else{
             const bedY=(px,pz)=>{
+              const bx=Math.floor(px),bz=Math.floor(pz);
               let minLandDist=4.2;
-              for(let dy=-4;dy<=3;dy++)for(let dx=-4;dx<=3;dx++){
-                const tx=px+dx,tz=pz+dy;
+              for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+                const tx=bx+dx,tz=bz+dy;
                 if(tx<0||tz<0||tx>=this.mapWidth||tz>=this.mapHeight||(world.getTile?world.getTile(tx,tz):world.map?.[tz]?.[tx])!==TILE_WATER){
-                  const d=Math.hypot(dx+0.5,dy+0.5);if(d<minLandDist)minLandDist=d;
+                  const clampedX=Math.max(tx,Math.min(tx+1,px)),clampedZ=Math.max(tz,Math.min(tz+1,pz));
+                  const d=Math.hypot(px-clampedX,pz-clampedZ);if(d<minLandDist)minLandDist=d;
                 }
               }
               const depthFactor=Math.max(0,Math.min(1,(minLandDist-0.8)/3.2));
-              return WATER_LEVEL-0.24-depthFactor*0.64+Math.sin(px*0.65)*Math.cos(pz*0.55)*0.03;
+              return WATER_LEVEL-0.32-depthFactor*0.58+Math.sin(px*0.65)*Math.cos(pz*0.55)*0.03;
             };
-            const u=sampleX-cx,v=sampleY-cy;
-            waterGroundH=bedY(cx,cy)*(1-u)*(1-v)+bedY(cx+1,cy)*u*(1-v)+bedY(cx+1,cy+1)*u*v+bedY(cx,cy+1)*(1-u)*v;
+            waterGroundH=bedY(sampleX,sampleY);
           }
         }
-        const inDeepWater=citizenOnWater&&waterGroundH<WATER_LEVEL-0.62;
+        const inDeepWater=citizenOnWater&&waterGroundH<WATER_LEVEL-0.28;
         const waterTime=this.materials?.[TILE_WATER]?.userData?.caribbeanWaterTime?.value??0;
         const waveY=inDeepWater?waterWaveHeight(sampleX,sampleY,waterTime):0;
         const citizenSkyZ=cityCitizen&&!cityCitizen.indoorLocation&&(cityCitizen.skybridgeZ>0)?cityCitizen.skybridgeZ:0;
         const citizenSurfaceH=citizenOnWater?(inDeepWater?WATER_LEVEL+waveY-0.32:waterGroundH):surfaceH+citizenSkyZ;
-        citizenModelOptions.hidden=isPossessed;citizenModelOptions.dimmed=!inCurZone;citizenModelOptions.vehicleAngle=vehicleAngle;citizenModelOptions.visualOffset=renderOffset;citizenModelOptions.inWater=inDeepWater;citizenModelOptions.waterSurfaceY=inDeepWater?WATER_LEVEL+waveY:null;
+        citizenModelOptions.hidden=isPossessed;citizenModelOptions.dimmed=!inCurZone;citizenModelOptions.vehicleAngle=vehicleAngle;citizenModelOptions.visualOffset=renderOffset;citizenModelOptions.inWater=inDeepWater;citizenModelOptions.waterSurfaceY=inDeepWater?WATER_LEVEL+waveY:null;citizenModelOptions.waterBedY=citizenOnWater?waterGroundH:null;
         citizenModelOptions.indoorBounds=interiorBuilding&&interiorBuilding.constructionKind!=='open-air'?{minX:interiorBuilding.entity.x,maxX:interiorBuilding.entity.x+interiorBuilding.width,minY:interiorBuilding.entity.y,maxY:interiorBuilding.entity.y+interiorBuilding.depth}:null;
         const animal=e.properties?.cityAnimal;
         const ax=Math.floor(e.x),ay=Math.floor(e.y),animalTile=animal&&world?(world.getTile?world.getTile(ax,ay):world.map?.[ay]?.[ax]):null;

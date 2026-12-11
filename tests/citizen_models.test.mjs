@@ -594,3 +594,24 @@ test('freshly spawned lower garments stay clean and foot mud never dirties headw
  assert.equal(decode(bodyBatch.mesh.geometry.attributes.instanceDirtZones.array[0])[2],0);
  assert.equal(hatBatch.mesh.colors[0],0xaa4422);
 });
+
+test('stationary swimmers float vertically in deep water and horizontally when shallower than boiar depth',async()=>{
+ const {model}=await models();
+ const shallowSwimmer=person(101,10,10);
+ shallowSwimmer.properties.citizen.bodyHeightCm=170;
+ model.begin(.1,1);
+ model.add(shallowSwimmer,-0.42,{inWater:true,waterSurfaceY:-0.04,waterBedY:-0.42});
+ model.end();
+ assert([...model.batches.entries()].some(([key,b])=>key.startsWith('nadar:')&&b.count===1),'medium-depth stationary swimmer uses horizontal nadar pose');
+ assert.equal([...model.batches.entries()].some(([key,b])=>key.startsWith('boiar:')&&b.count>0),false);
+ assert(Math.abs(model.motion.get(shallowSwimmer).bodyY-(-0.36))<1e-6);
+
+ const deepSwimmer=person(102,15,15);
+ deepSwimmer.properties.citizen.bodyHeightCm=170;
+ model.begin(.1,1);
+ model.add(deepSwimmer,-0.79,{inWater:true,waterSurfaceY:-0.04,waterBedY:-0.79});
+ model.end();
+ assert([...model.batches.entries()].some(([key,b])=>key.startsWith('boiar:')&&b.count===1),'deep-water stationary swimmer uses boiar pose');
+ assert.equal([...model.batches.entries()].some(([key,b])=>key.startsWith('nadar:')&&b.count>0),false);
+ assert(Math.abs(model.motion.get(deepSwimmer).bodyY-(-0.81))<1e-6);
+});

@@ -38,6 +38,27 @@ A retirada registra o conteúdo e a aparência impressos. Uma mudança posterior
 
 Anúncios encomendados não geram conhecimento eleitoral no agendamento. Uma edição pode trazer até dois anúncios políticos; novas cópias da mesma edição preservam o conteúdo e não cobram novamente. Ordens vencidas ou sem candidatura válida são canceladas. A organização automática respeita o controle manual do jogador.
 
+## Central de campanhas
+
+Abra **Governo → Política → Eleições → Campanha** e escolha a eleição e a candidatura. A central reúne prefeitura e Câmara; também permite consultar eleições encerradas e uma visão conjunta das candidaturas.
+
+- **Resumo:** contratos em execução e concluídos, peças ainda instaladas, exemplares registrados e entregues, anúncios, caixa e acontecimentos.
+- **Instalações no mapa:** faixas, pinturas, cartazetes, adesivos e bandeiras, incluindo janela, telhado e bandeiraço. Abra uma peça para ver local, coordenadas, instalação, prazo e conteúdo preservado; os botões localizam a peça e abrem o imóvel ou contrato.
+- **Contratos:** lista paginada, situação, quantidades, pagamento, fornecedor, equipe, destino e ocorrências. O detalhe abre a instalação ou os exemplares produzidos.
+- **Exemplares:** material efetivamente produzido, dono atual, conteúdo preservado e acesso ao acervo. Perdas são identificadas e não oferecem localização de portador.
+- **Jornais:** pedidos na fila, publicados e cancelados, texto impresso, custo e exemplares da edição. Várias cópias da mesma edição não multiplicam o anúncio.
+- **Prévia dos formatos:** identidade atual antes de contratar. Abrir esta prévia não imprime nem distribui material.
+
+As listas têm busca, filtros próprios e paginação, sem descartar contratos mais antigos por um limite de cinco ou oito itens. A ficha política de um candidato, o monitor eleitoral e a mesa partidária abrem a central diretamente. O perfil do imóvel reúne suas propagandas eleitorais e abre a peça correspondente.
+
+Bandeiras de janela e telhado registram eleição e aparência no momento da instalação. Saves antigos sem retrato preservado mostram os dados disponíveis sem reconstruir uma fotografia atual como se fosse a original. Instalações removidas pelo ciclo da simulação podem deixar de aparecer na lista de peças; contratos e exemplares ainda retidos continuam consultáveis. O histórico respeita a retenção existente do jogo.
+
+A prévia interativa da interface está em `tests/campaign_tracking_preview.html`, com dados de demonstração e os componentes Canvas reais. Ela usa retrato substituto; o jogo continua usando seu compositor e cache de retratos 3D.
+
+A conferência integrada usou `CityDesktop` e `CityUI` reais em 1100 e 390 pixels: seletores de eleição/candidatura, seis abas e cliques para abrir e localizar a instalação, sem erros, transbordamento ou controles fora da tela. A captura abaixo usa uma instalação de demonstração na interface nativa.
+
+![Detalhe de uma instalação na central de campanhas](central-campanhas.png)
+
 ## Linguagem política
 
 Os slogans podem partir da proposta real e do nome da cidade, com variações de compromisso, prioridade e apresentação. A abertura da eleição, o segundo turno e a confirmação do programa pelo jogador utilizam esse caminho. As frases existentes nos saves e nos exemplares já produzidos são preservadas.

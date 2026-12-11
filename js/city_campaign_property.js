@@ -1,6 +1,7 @@
 import {headquartersAccount} from './city_party_headquarters.js?v=wardrobe-expansion-1';
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
 import {equityShares} from './city_equity.js?v=daily-mayor-privatization-2';
+import {campaignMaterialData} from './city_campaign_formats.js';
 
 // A room's tenant controls its window; an owner only controls an unoccupied room.
 function windowController(city,u){
@@ -49,6 +50,7 @@ export function planPropertyFlags(city,materials,e){
    seller.inventory.bandeiras--;city.economy.consumed.bandeiras++;city.economy.recordGoods('campaign-installation','bandeiras',1,seller.id,b.id,{electionId:e.id,partyId:party.id});
    n.campaignFinance??={received:0,spent:0,donors:[]};n.campaignFinance.spent+=price+fee;
    const d={id:materials.nextId++,kind:option.kind,buildingId:b.id,unitId:u?.id??null,controllerId:c.id,partyId:party.id,partyNumber:party.number,candidateId:n.citizenId,candidateName:n.name,candidateSkinColor:candidate.skinColor,candidateClothingColor:candidate.wardrobe?.[candidate.wearingIndex]?.color,partyName:party.name,flag:party.flag,color:party.flag.background,rotation:point.rotation,height:option.height,voluntary:volunteer,fee,until:e.voteAt+1440,installedAt:city.minute};
+   Object.assign(d,campaignMaterialData(city,e,n,{campaignFormat:'bandeira'}));
    d.entity=city.createEntity({x:point.x,y:point.y,properties:{name:`Bandeira ${party.name} · ${party.number}`,campaignDecoration:d,render:{size:1,color:parseInt(d.color.slice(1),16)}}});materials.decorations.push(d);existing.add(option.key);installed++;
    campaigns.event(e,`${c.entity.properties.name} ${volunteer?'cedeu voluntariamente':'recebeu pagamento por'} ${u?'a janela':'o telhado'} de ${b.entity.properties.name} para bandeira de ${party.short} (${party.number}).`,'campaign-property-flag',[c.id,n.citizenId],{partyId:party.id,buildingId:b.id,unitId:u?.id,fee,voluntary:volunteer,decorationId:d.id});
   }

@@ -2,6 +2,7 @@ import {SUBSTANCES} from './city_substance_catalog.js';
 import {substanceStance} from './city_substances.js?v=economic-flow-7';
 import {contextActions} from './city_context_actions.js';
 import {renderResearchProgress,renderPollMethod} from './city_research_ui.js';
+import {openCampaignTracking} from './city_campaign_ui.js';
 const stamp=n=>n==null?'—':`Dia ${Math.floor(n/1440)+1}, ${String(Math.floor(n%1440/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`;
 const phases={scheduled:'Aguardando início da campanha', 'runoff-required':'Segundo turno confirmado',campaign:'Campanha e pesquisas',voting:'Votação presencial',counting:'Atendimento da fila final',completed:'Resultado definitivo',cancelled:'Eleição adiada'};
 function pages(ui,p,rows,key,size=10){const count=Math.max(1,Math.ceil(rows.length/size)),page=Math.max(0,Math.min(count-1,ui[key]||0));if(count>1){p.note(`${rows.length} registros · página ${page+1}/${count}`);p.buttons([{label:'ANTERIOR',click:()=>{ui[key]=Math.max(0,page-1);}},{label:'PRÓXIMA',click:()=>{ui[key]=Math.min(count-1,page+1);}}]);}return rows.slice(page*size,page*size+size);}
@@ -53,8 +54,9 @@ function campaign(ui,p,e){
   p.kv('Período',`${stamp(e.startedAt)} → ${stamp(e.voteAt)}`);
   supportTable(ui,p,e,gov);
   p.heading('DEBATES E ENTREVISTAS DOS JORNAIS');const media=(e.mediaEvents||[]).slice().reverse();if(!media.length)p.note('Os jornais locais ainda não abriram uma entrevista ou debate. A cobertura começa quando há uma redação editorial ativa.');for(const event of media.slice(0,8))mediaEvent(ui,p,event,gov);
-  p.table([{label:'Candidatura',weight:2},{label:'Partido'},{label:'Slogan de campanha',weight:2.3},{label:'Partidos apoiadores',weight:2},{label:'Promessas'}],e.candidates.map(n=>({cells:[n.name,gov.party(n.partyId)?.short||'—',n.slogan||'—',(n.endorsementPartyIds||[]).filter(id=>id!==n.partyId).map(id=>gov.party(id)?.short||`#${id}`).join(', ')||'Nenhum',n.promises?.length||0],click:()=>ui.openCitizen(n.citizenId)})));
-  if(e.councilCandidates?.length){p.heading('CANDIDATURAS À CÂMARA');p.table([{label:'Candidato',weight:2},{label:'Partido'}],e.councilCandidates.map(n=>({cells:[n.name,gov.party(n.partyId)?.short||'—'],click:()=>ui.openCitizen(n.citizenId)})));}
+  p.heading('ACOMPANHAR CADA CANDIDATURA');p.note('Escolha um candidato para ver seus materiais, contratos, exemplares e instalações no mapa.');
+  p.table([{label:'Candidatura',weight:2},{label:'Partido'},{label:'Slogan de campanha',weight:2.3},{label:'Partidos apoiadores',weight:2},{label:'Promessas'}],e.candidates.map(n=>({cells:[n.name,gov.party(n.partyId)?.short||'—',n.slogan||'—',(n.endorsementPartyIds||[]).filter(id=>id!==n.partyId).map(id=>gov.party(id)?.short||`#${id}`).join(', ')||'Nenhum',n.promises?.length||0],click:()=>openCampaignTracking(ui,e,n.citizenId)})));
+  if(e.councilCandidates?.length){p.heading('CANDIDATURAS À CÂMARA');p.table([{label:'Candidato',weight:2},{label:'Partido'}],e.councilCandidates.map(n=>({cells:[n.name,gov.party(n.partyId)?.short||'—'],click:()=>openCampaignTracking(ui,e,n.citizenId)})));}
   p.heading('POSIÇÕES SOBRE SUBSTÂNCIAS');for(const n of e.candidates){const candidate=city.society.citizen(n.citizenId);p.record(n.name,Object.keys(SUBSTANCES).map(id=>{const stance=substanceStance(candidate,id);return `${SUBSTANCES[id].label}: ${stance>.5?'liberar':stance<-.35?'proibir':'regulamentar'}`;}).join(' · '),()=>ui.openCitizen(n.citizenId));}
   p.heading('PROGRAMA DAS CANDIDATURAS');
   for(const n of e.candidates)p.block(n.name,`${gov.party(n.partyId)?.short||'—'} · ${n.slogan||'Sem slogan de campanha'}`,q=>{if(n.viceName)q.kv('Vice-prefeito',`${n.viceName} · ${gov.party(n.vicePartyId)?.short||'—'}`);for(const promise of n.promises||[])q.record(promise.title,`${promise.higher?'Aumentar':'Reduzir'} até ${promise.target}`);const finance=n.campaignFinance;if(finance)q.kv('Financiamento recebido / gasto',`${finance.received||0} / ${finance.spent||0}`);});
@@ -102,6 +104,7 @@ export function renderElectionMonitor(ui,p){
   const city=ui.city,e=electionFor(ui);if(!e){p.note('Registro desta eleição indisponível.');return;}
   contextActions(ui,p,{election:e});
   const mode=ui.electionView||(['campaign','scheduled'].includes(e.status)?'campaign':'polls');p.heading(`ELEIÇÃO ${e.id} · ${e.round||1}º TURNO · ${phases[e.status]||e.status}`);
+  p.button('ACOMPANHAR MATERIAIS E INSTALAÇÕES',()=>openCampaignTracking(ui,e));
   const elections=[city.politics.active,city.politics.lastResult,...city.politics.elections].filter((item,index,all)=>item&&all.findIndex(row=>row?.id===item.id)===index).sort((a,b)=>b.id-a.id);
   if(elections.length>1)ui.selectControl(p,'Escolher eleição',elections.map(item=>[item.id,`Eleição ${item.id} · ${item.round||1}º turno`]),e.id,value=>{ui.electionId=Number(value);ui.electionView='polls';});
   if(e.firstRoundId)p.button('VER PRIMEIRO TURNO',()=>ui.openPanel({electionId:e.firstRoundId,electionView:'results'}));

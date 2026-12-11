@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setup } from './helpers/city.mjs';
-import { TILE_FLOOR, TILE_WATER } from '../js/world_gen.js';
+import { TILE_FLOOR, TILE_HILL, TILE_SAND, TILE_WATER } from '../js/world_gen.js';
+import { sandShoreTileSurface } from '../js/sand_shore.js';
+import { WATER_LEVEL } from '../js/water_surface.js';
+import { findTerrainPath } from '../js/city_terrain.js';
 import { citizenAnimation } from '../js/city_citizen_models.js';
 import { climbingFallChance, climbingFallDamage } from '../js/city_graffiti_access.js';
 import { sampleCitizenMotion } from '../js/city_sim_bridge.js';
@@ -217,4 +220,57 @@ test('muddy citizen chooses water when the allowed bathroom is occupied and wash
   assert.equal(bather.task, null);
   assert.equal(bather.dirtSources.barro, 0);
   assert.equal(facility.occupantId, null);
+});
+
+test('findSwimSpot routes past the sloping sandy beach apron into deep floatable water', () => {
+  const city = setup({ starter: true, population: 4 });
+  const w = city.world.width, h = city.world.height;
+  for (let y = 0; y < h; y++) {
+    for (let x = 78; x < w; x++) city.world.setTile(x, y, x < 82 ? TILE_SAND : TILE_WATER);
+  }
+  const c = addCitizen(city, 79.5, 64.5);
+  const spot = city.findSwimSpot(c, 16);
+  assert(spot, 'should find beach swim spot');
+  const wx = Math.floor(spot.water.x), wy = Math.floor(spot.water.y);
+  const beach = sandShoreTileSurface(city.world, wx, wy, { profileOnly: true });
+  const groundH = beach ? beach.sample(spot.water.x, spot.water.y).groundHeight : WATER_LEVEL - 0.9;
+  assert(groundH < WATER_LEVEL - 0.62, `swim spot should be deep enough to float, got depth=${(WATER_LEVEL - groundH).toFixed(3)}`);
+});
+
+test('citizens swim across channels when land detour is much longer and can exit onto hills', () => {
+  const city = setup({ starter: true, population: 4 });
+  // U-shaped bay: water across x = 80..83 for y = 50..85, forcing a long land detour.
+  for (let y = 50; y <= 85; y++) {
+    for (let x = 80; x <= 83; x++) city.world.setTile(x, y, TILE_WATER);
+  }
+  const c = addCitizen(city, 78.5, 65.5);
+  const bayShortcut = city.findPath(c.entity, { x: 85.5, y: 65.5 }, { allowBoats: false, allowSwim: true });
+  assert(bayShortcut && bayShortcut.some(p => city.world.getTile(Math.floor(p.x), Math.floor(p.y)) === TILE_WATER), 'should swim across bay instead of detouring around');
+
+  // Exiting water directly onto a walkable hill shore must complete instead of canceling at shoreline.
+  const river = createRiverWorld();
+  for (let y = 0; y < river.world.height; y++) {
+    river.world.setTile(82, y, TILE_HILL);
+    river.world.setTile(83, y, TILE_HILL);
+  }
+  const swimmer = addCitizen(river, 78.5, 64.5);
+  const hillRoute = river.findPath(swimmer.entity, { x: 83.5, y: 64.5 }, { allowBoats: false, allowSwim: true });
+  assert(hillRoute && hillRoute.length > 0);
+  swimmer.path = hillRoute;
+  swimmer.task = 'walk';
+  for (let i = 0; i < 60 && swimmer.path.length; i++) river.update(0.25);
+  assert.equal(swimmer.path.length, 0);
+  assert.equal(swimmer.task, 'walk');
+  assert(swimmer.entity.x > 82.5, 'swimmer should climb onto hill bank');
+});
+
+test('cross-water terrain pathfinding succeeds between separated landmasses on 256x256 maps', () => {
+  const size = 256;
+  const map = new Uint8Array(size * size).fill(TILE_WATER);
+  for (let y = 16; y < 120; y++) for (let x = 16; x < 120; x++) map[y * size + x] = TILE_FLOOR;
+  for (let y = 140; y < 240; y++) for (let x = 140; x < 240; x++) map[y * size + x] = TILE_FLOOR;
+  const world = { width: size, height: size, revision: 1, topologyRevision: 1, map, getTile: (x, y) => map[y * size + x] };
+  const route = findTerrainPath(world, { x: 24.5, y: 24.5 }, { x: 220.5, y: 220.5 }, new Set(), { allowWater: true });
+  assert(route && route.length > 0, 'should cross sea between islands even with 256x256 island area');
+  assert(route.some(p => world.getTile(Math.floor(p.x), Math.floor(p.y)) === TILE_WATER));
 });

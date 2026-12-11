@@ -1,6 +1,6 @@
 import {renderPartyMedia,partyMediaEvents} from './city_party_media.js';
 import {CAMPAIGN_FORMATS,campaignFormat,campaignFormatOrDefault} from './city_campaign_formats.js';
-import {renderCampaignStudio,campaignMissionLabel,campaignMissionStatus} from './city_campaign_ui.js';
+import {renderCampaignStudio,campaignMissionLabel,campaignMissionStatus,openCampaignTracking} from './city_campaign_ui.js';
 import {renderPartyActivities} from './city_party_player.js';
 import {MAYOR_CHALLENGES,challengeValue} from './city_mayor_challenges.js';
 import {publicProjects} from './city_mayor_campaign.js';
@@ -169,6 +169,8 @@ export function renderMayorElection(ui,p){
   p.kv('Partido',party?.name||s.partyName);
   p.kv('Caixa partidário',money(city.politics.partyAccount(party).balance));
   p.note('Propaganda usa dinheiro do partido, materiais, trabalhadores e caminhos reais. O tesouro não financia a campanha.');
+  const trackedElection=e||city.politics.lastResult||city.politics.elections?.at(-1),trackedCandidate=[...(trackedElection?.candidates||[]),...(trackedElection?.councilCandidates||[])].find(n=>n.partyId===s.partyId);
+  if(trackedElection)p.windowLink('ACOMPANHAR MATERIAIS E INSTALAÇÕES',()=>openCampaignTracking(ui,trackedElection,trackedCandidate?.citizenId??null,{view:'installations'}));
   ui.selectControl(p,'Controle da campanha',[['automatic','Organização automática'],['manual','Eu escolho os atos e materiais']],s.campaignControl||'automatic',mode=>mayorOrder(ui,'campaignControl',{mode}));
   const section=['press','outreach','propaganda'].includes(ui.mayorSection)?ui.mayorSection:'press';
   ui.selectControl(p,'Área da campanha',[['press','Imprensa e debates'],['outreach','Atividades e filiação'],['propaganda','Propaganda eleitoral']],section,value=>{ui.mayorSection=value;});

@@ -23,7 +23,7 @@ export function boatRouteTime(city,start,path){
  if(path===null)return Infinity;
  const plan=path[0]?.boatPlan;if(plan)return plan.seconds;
  let total=0,previous=start;
- for(const point of path){total+=Math.hypot(point.x-previous.x,point.y-previous.y)*roadTravelCost(tileAt(city.world,Math.floor(point.x),Math.floor(point.y)))/4;previous=point;}
+ for(const point of path){const tile=tileAt(city.world,Math.floor(point.x),Math.floor(point.y));total+=Math.hypot(point.x-previous.x,point.y-previous.y)*(tile===TILE_WATER?2.2:roadTravelCost(tile))/4;previous=point;}
  return total;
 }
 // Quotes for different passengers and bicycles repeatedly inspect the same
