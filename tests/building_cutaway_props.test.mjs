@@ -257,6 +257,35 @@ function makeBuilding({ id, x, y, width = 4, depth = 4, floors = 6, type = 'resi
   return b;
 }
 
+test('campaign facade paint changes exterior wall colors in 3D and removal restores the original building', () => {
+  const originalDocument = globalThis.document;
+  globalThis.document = { createElement: () => fakeCanvas() };
+  try {
+    const world = { width: 64, height: 64, revision: 0, topologyRevision: 0, getTile: () => 8, hasSidewalk: () => true, clock: { day: 1, hour: 12, minute: 0 } };
+    const building = makeBuilding({ id: 5, x: 20, y: 20, width: 2, depth: 2, floors: 1 });
+    const city = { world, minute: 100, initialSeed: 42, structureRevision: 1, buildings: [building], citizens: [], units: new Map(building.units.map(u => [u.id, u])), building: id => id === building.id ? building : null, walkable: () => true, society: { citizen: () => null }, water: { boats: [], routes: [] }, justice: { art: [], artRevision: 1, bodies: [] } };
+    const renderer = { scene: new Group(), entityGroup: new Group(), cityDevelopment: { city, plots: [], projects: [] }, getSurfaceElevation: () => 1.1, isPerspectiveActive: () => false };
+    const sync = () => syncCityBuildings(renderer, THREE, [building.entity], world);
+    const colors = () => renderer.cityMeshes.get(building.id).userData.cellMeshes[0].geometry.attributes.color.array;
+    sync();
+    const originalMesh = renderer.cityMeshes.get(building.id), originalColors = [...colors()];
+    building.campaignPaint = { id: 77, color: '#23564a' };
+    sync();
+    assert.notEqual(renderer.cityMeshes.get(building.id), originalMesh);
+    assert.deepEqual([...colors().slice(0, 3)], [...new Float32Array([0x23 / 255, 0x56 / 255, 0x4a / 255])], 'outer facade uses the installed paint');
+    assert.deepEqual([...colors().slice(18, 21)], originalColors.slice(18, 21), 'the inside of the facade retains its original color');
+    const paintedMesh = renderer.cityMeshes.get(building.id);
+    sync();
+    assert.equal(renderer.cityMeshes.get(building.id), paintedMesh, 'unchanged paint reuses the mesh');
+    building.campaignPaint = null;
+    sync();
+    assert.notEqual(renderer.cityMeshes.get(building.id), paintedMesh);
+    assert.deepEqual([...colors()], originalColors, 'expired or removed paint restores the original wall colors');
+  } finally {
+    globalThis.document = originalDocument;
+  }
+});
+
 test('building mesh visibility helper handles normal, tenant, cutaway floor/roof, and skybridge states', () => {
   const host = { id: 10, entity: { id: 10, destroyed: false } };
   const tenant = { id: 11, officeTenantOf: 10, entity: { id: 11, destroyed: false } };

@@ -15,7 +15,7 @@ Implementação de 11/12/2026. As medidas do catálogo são escolhas da simulaç
 | Adesivo de parede | Faixa horizontal de reconhecimento | Instalação em parede autorizada, proporção distinta do cartazete |
 | Bandeira | Grandes massas de cor, retrato e número | Tecido instalado no mundo; mantém os mecanismos de bandeiraço, janela e telhado |
 | Faixa | Identificação horizontal de fachada | Tecido e autorização do imóvel |
-| Pintura | Propaganda em fachada | Cadeia existente de tinta, trabalho e autorização |
+| Pintura | Cor partidária aplicada à fachada | Tinta, trabalho e autorização; sem letreiro pintado com nome e número |
 | Anúncio em jornal | Apresentação identificada como publicidade paga, com slogan, vice e programa | Encomenda à redação privada, impressão, circulação e leitura do exemplar |
 
 O catálogo compartilhado está em `js/city_campaign_formats.js`. O número de um candidato vem dos dados da candidatura; o compositor não cria sufixos eleitorais. Um vice sem número próprio aparece identificado pelo nome e cargo.

@@ -1183,7 +1183,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       const material = buildingMaterial(renderer,THREE,'wall',0xffffff,buildingTextureVariant(b.id??entity.id));material.side=THREE.DoubleSide;material.vertexColors=true;material.needsUpdate=true;
       const style = HOUSE_STYLES[b.architecture] || HOUSE_STYLES.modern;
       const residential = ['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'].includes(b.type),mine=['iron_mine','bauxite_mine','clay_pit','sand_pit'].includes(b.type);
-      const matrix = new THREE.Matrix4(), color = new THREE.Color(style.wall);
+      const matrix = new THREE.Matrix4(), color = new THREE.Color(style.wall), campaignColor=b.campaignPaint?new THREE.Color(parseHexInt(b.campaignPaint.color,style.wall)):null;
       const columns=buildingInteriorColumns(b);
       if(columns.length){
         const pillars=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,CITY_FLOOR_HEIGHT,.18),buildingMaterial(renderer,THREE,'wall',style.trim,buildingTextureVariant(b.id)),columns.length*b.floors);
@@ -1235,7 +1235,8 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
           for(let i=0;i<count;i++){
             const at=i*3,out=positionOffset+at;
             cellPositions[out]=sourcePositions[at]+unit.x+.5;cellPositions[out+1]=sourcePositions[at+1]+floorOffset;cellPositions[out+2]=sourcePositions[at+2]+unit.y+.5;
-            cellColors[out]=sourceColors[at]*color.r;cellColors[out+1]=sourceColors[at+1]*color.g;cellColors[out+2]=sourceColors[at+2]*color.b;
+            const wallColor=campaignColor&&sourceColors[at]===1&&sourceColors[at+1]===1&&sourceColors[at+2]===1?campaignColor:color;
+            cellColors[out]=sourceColors[at]*wallColor.r;cellColors[out+1]=sourceColors[at+1]*wallColor.g;cellColors[out+2]=sourceColors[at+2]*wallColor.b;
           }
           cellVertexOffset+=count;
         }
