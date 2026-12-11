@@ -218,17 +218,125 @@ const TAG_CUT={
  Z:P(.73,'M-.04 .17 L1.08 -.03 L.04 1.03 L1.11 .82','M.24 .58 L.91 .4'),
 };
 
+// Orthogonal shoulders and open rectangular cells. The related A/H/M/N use
+// inset crossbars; B/D/O/P/R carry the same square counter vocabulary.
+const PIXO_GRADE={
+ A:P(.65,'M0 1 L0 .2 L.2 .2 L.2 0 L1 0 L1 1','M0 .58 L.64 .58 L1 .4'),
+ B:P(.64,'M0 1 L0 0 L.84 0 L1 .16 L1 .36 L.79 .5 L.08 .5','M.08 .5 L1 .5 L1 .85 L.82 1 Z'),
+ C:P(.63,'M1 .16 L.84 0 L.14 0 L0 .16 L0 .85 L.16 1 L1 1'),
+ D:P(.66,'M0 1 L0 0 L.74 0 L1 .24 L1 .78 L.77 1 Z'),
+ E:P(.61,'M1 0 L0 .17 L0 .41 L.76 .41 L.76 .56 L0 .72 L0 1 L1 .83'),
+ F:P(.61,'M0 1 L0 .16 L1 0','M0 .52 L.64 .52 L.84 .34'),
+ G:P(.67,'M1 .15 L.85 0 L.14 0 L0 .16 L0 .85 L.16 1 L1 1 L1 .52 L.58 .52'),
+ H:P(.65,'M0 0 L0 1','M1 0 L1 1','M0 .52 L.68 .52 L.68 .36 L1 .36'),
+ I:P(.27,'M0 0 L1 0','M.5 0 L.5 1','M0 1 L1 1'),
+ J:P(.6,'M0 0 L1 0 L1 .84 L.84 1 L.14 1 L0 .86 L0 .7'),
+ K:P(.66,'M0 0 L0 1','M1 0 L1 .22 L.14 .54 L.77 .54 L1 1'),
+ L:P(.59,'M0 0 L0 .84 L.16 1 L1 1'),
+ M:P(.83,'M0 1 L0 0 L.32 0 L.32 .34 L.68 .34 L.68 0 L1 0 L1 1','M.5 .34 L.5 .82'),
+ N:P(.71,'M0 1 L0 0 L.21 0 L.21 .36 L.79 .64 L.79 1 L1 1 L1 0'),
+ O:P(.66,'M.15 0 L.84 0 L1 .16 L1 .84 L.84 1 L.15 1 L0 .84 L0 .16 Z'),
+ P:P(.64,'M0 1 L0 0 L.83 0 L1 .16 L1 .41 L.83 .55 L0 .55'),
+ Q:P(.68,'M.15 0 L.84 0 L1 .16 L1 .84 L.84 1 L.15 1 L0 .84 L0 .16 Z','M.55 .73 L1.11 1.15'),
+ R:P(.68,'M0 1 L0 0 L.83 0 L1 .16 L1 .37 L.68 .55 L0 .55','M.38 .55 L.38 .72 L.78 .72 L1 1'),
+ S:P(.64,'M1 .16 L1 0 L.13 0 L0 .16 L0 .35 L.82 .5 L1 .66 L1 .85 L.84 1 L0 1 L0 .84'),
+ T:P(.65,'M0 .18 L0 0 L1 0 L1 .18','M.5 0 L.5 1'),
+ U:P(.66,'M0 0 L0 .84 L.16 1 L.84 1 L1 .84 L1 0'),
+ V:P(.67,'M0 0 L0 .4 L.42 1 L.62 1 L1 .4 L1 0'),
+ W:P(.88,'M0 0 L0 .78 L.18 1 L.35 1 L.5 .57 L.65 1 L.82 1 L1 .78 L1 0'),
+ X:P(.65,'M0 0 L0 .19 L1 .81 L1 1','M1 0 L1 .19 L0 .81 L0 1'),
+ Y:P(.66,'M0 0 L0 .25 L.5 .54 L1 .25 L1 0','M.5 .54 L.5 1'),
+ Z:P(.64,'M0 0 L1 0 L1 .18 L0 .83 L0 1 L1 1'),
+};
+
+// A broader pixo hand combines a sharp lifted crown with open curved returns.
+// Curves belong to the skeleton and repeat through related shoulders and bowls.
+const PIXO_MEANDER={
+ A:P(.76,'M0 1 Q.02 .47 .43 .02 L.56 -.05 Q.91 .4 1 1','M.15 .56 Q.46 .8 .85 .55'),
+ B:P(.75,'M.09 1 L0 .03 Q.37 .23 .87 -.02 Q1.12 .29 .13 .51 Q1.23 .35 1 .79 Q.8 1.12 .09 1'),
+ C:P(.74,'M1 .19 L.67 -.04 Q-.07 .06 .01 .58 Q.11 1.19 .81 1 L1 .77'),
+ D:P(.76,'M.08 1 L0 .02 L.57 .2 Q1.16 .21 1 .71 Q.88 1.02 .08 1'),
+ E:P(.73,'M1 .14 L.65 -.04 Q-.09 .04 .09 .43 L.8 .5 Q-.14 .61 .04 .9 Q.28 1.16 1 .88'),
+ F:P(.72,'M.1 1 L0 .09 Q.55 -.1 1 .04','M.05 .55 Q.52 .34 .89 .51'),
+ G:P(.79,'M1 .17 L.66 -.04 Q-.08 .05 .02 .6 Q.13 1.2 1 .83 L.95 .5 Q.75 .72 .52 .61'),
+ H:P(.77,'M0 0 L.08 1','M.93 -.02 L1 1','M.05 .57 Q.47 .34 .97 .58'),
+ I:P(.31,'M0 .07 L.69 -.05 L1 .1','M.57 .03 L.61 1 L.24 .89'),
+ J:P(.71,'M0 .11 Q.45 -.04 .98 .01 L1 .72 Q.7 1.24 .08 .97 L0 .74'),
+ K:P(.76,'M0 0 L.08 1','M1 -.03 Q.91 .28 .1 .57 Q.68 .39 1 1'),
+ L:P(.7,'M0 0 L.06 .86 Q.16 1.12 1 .89'),
+ M:P(.98,'M.06 1 L0 .02 Q.27 -.05 .5 .48 Q.75 -.09 1 .02 L1.05 1'),
+ N:P(.85,'M.08 1 L0 .02 Q.31 .13 .49 .51 Q.72 .9 .99 .95 L.94 -.02 Q.78 .26 .94 .43'),
+ O:P(.79,'M.52 -.04 Q1.07 .17 1 .65 Q.88 1.17 .38 1 L0 .76 Q-.04 .21 .52 -.04'),
+ P:P(.74,'M.1 1 L0 .03 Q.61 -.14 1 .17 Q1.07 .55 .06 .61'),
+ Q:P(.81,'M.52 -.04 Q1.07 .17 1 .65 Q.88 1.17 .38 1 L0 .76 Q-.04 .21 .52 -.04','M.56 .74 Q.87 .85 1.18 1.15'),
+ R:P(.79,'M.1 1 L0 .03 Q.38 .23 .87 -.02 Q1.17 .31 .11 .56 Q.42 .82 1.05 1.03'),
+ S:P(.74,'M1 .2 L.65 -.04 Q-.11 .05 .08 .4 Q.19 .51 .67 .56 Q1.13 .64 .98 .87 Q.64 1.17 .03 .92 L0 .76'),
+ T:P(.75,'M0 .17 Q.47 -.09 1 .06','M.48 .04 L.56 1 L.87 .84'),
+ U:P(.79,'M0 0 L.03 .69 Q.17 1.2 .64 .95 L1 .7 L.95 -.02'),
+ V:P(.78,'M0 0 Q.02 .7 .51 1.05 Q.96 .65 1 -.03'),
+ W:P(1.03,'M0 0 Q.01 .62 .2 1 L.49 .54 L.79 1 Q1.02 .55 1 0'),
+ X:P(.77,'M0 0 Q.35 .41 1 1','M1 -.02 Q.63 .56 0 1.02'),
+ Y:P(.79,'M0 0 Q.16 .39 .5 .5 Q.86 .36 1 -.03','M.5 .5 L.56 1.03 L.19 .86'),
+ Z:P(.76,'M0 .15 Q.44 -.06 1 .02 Q.82 .52 0 1 Q.6 .81 1 .96'),
+};
+PIXO_FAMILIES.push(PIXO_GRADE,PIXO_MEANDER);
+
+// Upright, compact coiled tag: nested oval gestures, lifted inner returns and
+// low loops. This hand has its own contextual attacks/exits, not TAG_START/END.
+const TAG_SPIRAL={
+ A:P(.79,'M.94 .99 Q.3 1.18 .03 .77 Q-.1 .34 .43 .13 Q1 -.03 .96 .51 L.9 1 Q1.05 1.09 1.19 .78','M.87 .56 Q.42 .85 .33 .55 Q.27 .3 .72 .29'),
+ B:P(.78,'M.18 1 Q-.01 .63 .19 .13 Q.32 -.17 .46 .04 Q.56 .22 .13 .47 Q.83 -.03 1 .27 Q1.14 .61 .23 .58 Q1.09 .47 1.03 .87 Q.85 1.23 .18 1'),
+ C:P(.77,'M.98 .38 Q1.09 -.06 .59 .04 Q-.04 .13 .01 .69 Q.06 1.22 .68 1 Q1.11 .83 .75 .7 Q.52 .66 .43 .87'),
+ D:P(.82,'M.15 1 Q.02 .52 .23 .08 Q.4 -.2 .53 .06 Q.66 .35 .13 .88 Q.53 1.28 .95 .8 Q1.25 .37 .79 .09 Q.52 -.08 .24 .2'),
+ E:P(.76,'M.99 .27 Q.87 -.09 .35 .09 Q-.09 .31 .49 .54 Q1.02 .75 .49 .56 Q-.12 .43 .02 .84 Q.21 1.26 .86 .97 Q1.13 .82 .73 .71'),
+ F:P(.76,'M.22 1 Q.06 .57 .31 .17 Q.51 -.18 .97 .07 Q1.22 .28 .63 .29 L.13 .24','M.06 .64 Q.63 .39 .9 .62'),
+ G:P(.84,'M1 .29 Q.83 -.12 .34 .13 Q-.15 .43 .06 .87 Q.34 1.25 .86 .85 Q1.1 .61 .72 .5 Q.49 .43 .46 .68','M.87 .56 Q1.1 1.25 .59 1.19 Q.35 1.12 .62 .96'),
+ H:P(.82,'M.17 1 Q-.08 .53 .2 .03 Q.45 -.19 .42 .13 L.24 .9','M.1 .61 Q.62 .28 .91 .5','M.89 .05 Q1.08 .5 .87 .91 Q.84 1.15 1.15 .78'),
+ I:P(.43,'M.25 .08 Q.51 -.12 .72 .09 Q.91 .26 .47 .28','M.54 .27 Q.23 .66 .34 .95 Q.53 1.18 1.02 .84'),
+ J:P(.7,'M.04 .17 Q.5 -.11 .91 .08 Q1.1 .21 .87 .5 L.75 .97 Q.62 1.4 .17 1.14 Q-.14 .94 .26 .74'),
+ K:P(.82,'M.17 1 Q-.07 .52 .24 .04 Q.43 -.16 .43 .13 L.26 .9','M1 .08 Q.59 .13 .2 .65 Q.77 .34 .77 .8 Q.8 1.15 1.16 .81'),
+ L:P(.74,'M.12 .95 Q-.04 .47 .37 .03 Q.62 -.13 .67 .1 Q.75 .35 .13 .86 Q.5 .78 .87 .97 Q1.12 1.13 1.1 .82'),
+ M:P(1.02,'M.07 1 Q-.02 .62 .18 .12 Q.33 -.14 .43 .16 L.4 .78 Q.56 .16 .77 .08 Q1.05 -.02 .94 .42 L.87 .94 Q1 1.18 1.16 .8'),
+ N:P(.87,'M.1 1 Q-.03 .46 .25 .09 Q.44 -.12 .5 .23 L.63 .86 Q.77 1.14 .96 .71 Q1.09 .34 .91 .03'),
+ O:P(.82,'M.85 .98 Q.19 1.27 .02 .74 Q-.13 .28 .42 .04 Q1.03 -.1 1.05 .5 Q1.03 .92 .58 .84 Q.25 .69 .54 .43 Q.88 .19 .92 .69'),
+ P:P(.78,'M.16 1 Q-.06 .49 .25 .08 Q.41 -.13 .46 .14 L.26 .88','M.08 .32 Q.74 -.21 1.02 .2 Q1.24 .6 .28 .67'),
+ Q:P(.85,'M.85 .98 Q.16 1.25 .02 .72 Q-.1 .25 .45 .04 Q1.08 -.09 1.04 .53 Q1.01 .93 .54 .82 Q.31 .68 .64 .45','M.4 .91 Q.78 .72 1.17 1.16'),
+ R:P(.86,'M.15 1 Q-.07 .47 .24 .07 Q.41 -.13 .46 .14 L.25 .9','M.07 .31 Q.73 -.2 1.02 .21 Q1.25 .6 .24 .66 Q.82 .4 .85 .86 Q.89 1.18 1.18 .8'),
+ S:P(.77,'M1 .27 Q.83 -.11 .35 .09 Q-.1 .27 .23 .48 Q.45 .58 .7 .55 Q1.18 .53 1.03 .87 Q.7 1.28 .09 .94 Q-.15 .73 .25 .64'),
+ T:P(.79,'M.02 .21 Q.48 -.18 .98 .08 Q1.17 .28 .58 .3','M.63 .18 Q.38 .52 .37 .93 Q.5 1.2 1.13 .8'),
+ U:P(.86,'M.22 .04 Q-.18 .83 .21 1 Q.64 1.15 .94 .21 Q1.04 -.02 .99 .28 L.9 .89 Q.85 1.15 1.19 .81'),
+ V:P(.83,'M.11 .03 Q-.03 .43 .13 .92 Q.35 1.21 .72 .64 Q1.01 .25 1.01 .01'),
+ W:P(1.09,'M.13 .03 Q-.02 .47 .15 .98 Q.35 1.18 .53 .49 Q.56 .25 .58 .48 L.62 .94 Q.79 1.23 1.04 .09'),
+ X:P(.82,'M.09 .08 Q.57 .18 .7 .92 Q.84 1.17 1.18 .81','M1.02 .07 Q.71 -.05 .44 .48 Q.27 .91 .01 1'),
+ Y:P(.87,'M.22 .05 Q-.08 .64 .24 .66 Q.66 .68 .98 .08 Q1.18 -.16 1.04 .31 L.75 1.1 Q.59 1.48 .19 1.19 Q.02 1.01 .44 .87'),
+ Z:P(.81,'M.02 .19 Q.47 -.16 1.01 .09 Q1.13 .28 .64 .51 L.08 .96 Q.64 .78 .92 .98 Q1.13 1.15 1.16 .83','M.23 .58 Q.59 .39 .91 .53'),
+};
+const SPIRAL_START={
+ S:P(.87,'M1.11 .32 Q.92 -.23 .29 .01 Q-.22 .23 .19 .48 Q.5 .67 .76 .56 Q1.24 .55 1.02 .91 Q.61 1.31 -.01 .95 Q-.25 .69 .22 .62'),
+ M:P(1.13,'M-.14 1 Q-.19 .44 .14 .06 Q.4 -.19 .43 .18 L.4 .79 Q.59 .03 .83 .05 Q1.12 -.01 .96 .49 L.88 .96 Q1.01 1.19 1.19 .8'),
+ R:P(.94,'M-.08 1.04 Q-.19 .42 .22 .02 Q.43 -.19 .48 .12 L.25 .9','M-.03 .33 Q.75 -.24 1.09 .18 Q1.34 .65 .25 .66 Q.83 .4 .87 .88 L1.18 .8'),
+};
+const SPIRAL_END={
+ N:P(.96,'M.1 1 Q-.03 .46 .25 .09 Q.44 -.12 .5 .23 L.63 .86 Q.77 1.14 .96 .71 Q1.09 .34 .91 .03 Q1.15 .56 1.04 .91 Q1.04 1.13 1.31 .8'),
+ R:P(.96,'M.15 1 Q-.07 .47 .24 .07 Q.41 -.13 .46 .14 L.25 .9','M.07 .31 Q.73 -.2 1.02 .21 Q1.25 .6 .24 .66 Q.82 .4 .85 .86 Q.87 1.25 1.32 .76'),
+ A:P(.9,'M.94 .99 Q.3 1.18 .03 .77 Q-.1 .34 .43 .13 Q1 -.03 .96 .51 L.9 1 Q1.1 1.28 1.34 .79','M.87 .56 Q.42 .85 .33 .55 Q.27 .3 .72 .29'),
+};
+
 function hash(value){let h=2166136261;for(const c of String(value)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}h^=h>>>16;h=Math.imul(h,0x7feb352d);return(h^(h>>>15))>>>0;}
 function rng(value){let s=hash(value)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;};}
 
 export function strokeLetterProfile(style,seed=0){
- const r=rng(`${style}:${seed}:hand`),archetype=hash(`${style}:${seed}:skeleton`)% (style==='pixo'?4:3);
- return{archetype,familyName:(style==='pixo'?['travessa','arco','forquilha','dobra']:['retorno','laço','corte'])[archetype],
-  width:style==='pixo'?.76+r()*.16:.9+r()*.16,
-  slant:style==='tag'?(archetype===2?.19:.1)+r()*.09:(r()-.5)*.045,
-  tracking:style==='pixo'?.038+r()*.025:-.085+r()*.025,
+ const r=rng(`${style}:${seed}:hand`),legacy=hash(`${style}:${seed}:skeleton`)% (style==='pixo'?4:3);
+ // A separate selection leaves existing families on their original hash slots.
+ // Added repertoires occupy a bounded share instead of remapping every author.
+ const extra=hash(`${style}:${seed}:${style==='pixo'?'additional':'vocabulary'}`)%8;
+ const archetype=style==='pixo'?(extra>=6?4+(extra-6):legacy):(extra>=6?3:legacy);
+ return{archetype,familyName:(style==='pixo'?['travessa','arco','forquilha','dobra','grade','meandro']:['retorno','laço','corte','espiral'])[archetype],
+  width:style==='pixo'?(archetype>=4?.87+r()*.12:.76+r()*.16):archetype===3?.92+r()*.12:.9+r()*.16,
+  slant:style==='tag'?(archetype===3?.015:archetype===2?.19:.1)+r()*(archetype===3?.035:.09):(r()-.5)*.045,
+  tracking:style==='pixo'?(archetype===4?.052+r()*.018:.038+r()*.025):archetype===3?-.065+r()*.02:-.085+r()*.025,
   rise:(r()-.5)*(style==='tag'?.16:.045),arch:style==='tag'?.028+r()*.065:.009+r()*.022,
-  flourish:hash(`${seed}:${style}:finish`)%3,
+  flourish:style==='tag'&&archetype===3?0:hash(`${seed}:${style}:finish`)%3,
   pressure:style==='tag'?[.42,.87,1,.92,.48]:[.88,.98,1,.96,.82]};
 }
 
@@ -258,10 +366,11 @@ const TAG_CUT_END={
 export function strokeLetterGlyph(base,style,writer,context={}){
  if(style==='pixo')return PIXO_FAMILIES[writer.archetype]?.[base]||PIXO[base]||null;
  if(style==='tag'){
-  const start=writer.archetype===2?TAG_CUT_START:TAG_START,end=writer.archetype===2?TAG_CUT_END:TAG_END;
+  const start=writer.archetype===3?SPIRAL_START:writer.archetype===2?TAG_CUT_START:TAG_START,
+   end=writer.archetype===3?SPIRAL_END:writer.archetype===2?TAG_CUT_END:TAG_END;
   if(context.final&&end[base])return end[base];
   if(context.initial&&start[base])return start[base];
-  return(writer.archetype===1?TAG_LOOP[base]:writer.archetype===2?TAG_CUT[base]:null)||TAG[base]||null;
+  return(writer.archetype===3?TAG_SPIRAL[base]:writer.archetype===1?TAG_LOOP[base]:writer.archetype===2?TAG_CUT[base]:null)||TAG[base]||null;
  }
  return null;
 }

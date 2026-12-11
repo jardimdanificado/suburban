@@ -1,11 +1,13 @@
 import {strokeLetterProfile,strokeLetterGlyph} from './city_graffiti_stroke_letters.js';
 import {massLetterProfile,massLetterGlyph,massPairAdjustment} from './city_graffiti_mass_letters.js';
 import {drawGraffitiMaterial,graffitiMaterialMetrics} from './city_graffiti_material.js';
+import {stencilLetterProfile,stencilLetterGlyph} from './city_graffiti_stencil_letters.js';
+import {blockLetterProfile,blockLetterGlyph,blockLetterDepth,blockLetterVolume} from './city_graffiti_block_letters.js';
+import {isVectorGraffitiStyle} from './city_graffiti_styles.js';
 
 // Original vector lettering for Suburban. No font files,
 // traced signatures or photographs are embedded. Coordinates describe the gesture;
 // the tool is painted afterwards, with isotropic widths in final canvas pixels.
-const STYLES=new Set(['pixo','tag','bomb','bubble']);
 const MARKS=new Set(['\u0300','\u0301','\u0302','\u0303','\u0308','\u0327']);
 const P=(width,...paths)=>({width,paths});
 
@@ -38,6 +40,8 @@ const PUNCT={
 
 function profile(style,seed){
  if(style==='pixo'||style==='tag')return strokeLetterProfile(style,seed);
+ if(style==='stencil')return stencilLetterProfile(seed);
+ if(style==='block'||style==='3d')return blockLetterProfile(seed,style==='3d');
  const mass=massLetterProfile(style,seed);
  return{...mass,width:1,slant:0,archetype:mass.family,rise:0,arch:style==='bomb'?.018:.03,flourish:0};
 }
@@ -114,7 +118,8 @@ function atom(char,style,writer,writerSeed,context={}){
  if(char==='\n'||char==='\r'||char==='\r\n')return{char,base:null,kind:'newline',width:0,advance:0,paths:[],bounds:null};
  if(/^\s+$/u.test(char))return{char,base:null,kind:'space',width:char==='\t'?1.2:.33,advance:char==='\t'?1.2:.33,paths:[],bounds:null};
  const decomposed=Array.from(char.normalize('NFD')),base=decomposed[0]?.toUpperCase(),marks=decomposed.slice(1);
- const letter=style==='pixo'||style==='tag'?strokeLetterGlyph(base,style,writer,context):massLetterGlyph(base,style,writerSeed);
+ const letter=style==='pixo'||style==='tag'?strokeLetterGlyph(base,style,writer,context):
+  style==='stencil'?stencilLetterGlyph(base,writerSeed):style==='block'||style==='3d'?blockLetterGlyph(base,writerSeed):massLetterGlyph(base,style,writerSeed);
  const data=letter||PUNCT[base],kind=letter?'letter':'punctuation';
  if(base?.length!==1||!data||marks.some(m=>!MARKS.has(m))){
   return{char,base:null,kind:'unsupported',width:0,advance:0,paths:[],bounds:null};
@@ -123,10 +128,11 @@ function atom(char,style,writer,writerSeed,context={}){
  const paths=data.paths.map(path=>mapPath(commands(path),transform));
  const facePathCount=data.face?paths.length:0;
  const bodyPathCount=paths.length,entry=paths[0]?.[0],exit=paths.at(-1)?.at(-1);
- const pathWeights=paths.map(()=>kind==='punctuation'&&['bomb','bubble'].includes(style)?.52:1);
+ const filled=graffitiMaterialMetrics(style).filled;
+ const pathWeights=paths.map(()=>kind==='punctuation'&&filled?.52:1);
  for(const mark of marks){
   const extras=accentPaths(mark,w).map(path=>mapPath(path,(x,y)=>({x:x+writer.slant*(1-y),y})));
-  paths.push(...extras);pathWeights.push(...extras.map(()=>['bomb','bubble'].includes(style)?.4:.85));
+  paths.push(...extras);pathWeights.push(...extras.map(()=>filled?.4:.85));
  }
  const details=(data.details||[]).map(d=>({...d,path:mapPath(commands(d.path),transform)}));
  return{char,base,marks,kind,facePathCount,bodyPathCount,entry,exit,width:w,advance:w+writer.tracking,paths,pathWeights,details,
@@ -154,7 +160,7 @@ function pairAdjustment(a,b,style,writer,writerSeed){
  for(let i=0;i<18;i++)if(Number.isFinite(a.edges[i].right)&&Number.isFinite(b.edges[i].left))gaps.push(a.advance+b.edges[i].left-a.edges[i].right);
  if(!gaps.length)return 0;
  gaps.sort((a,b)=>a-b);
- const target=style==='pixo'?.066:style==='tag'?-.025:style==='bomb'?-.075:-.045;
+ const target=style==='pixo'?.066:style==='tag'?-.025:style==='bomb'?-.075:style==='bubble'?-.045:style==='stencil'?.09:.045;
  const optical=target-gaps[Math.floor(gaps.length*.35)];
  const structural=style==='bomb'||style==='bubble'?massPairAdjustment(a.base,b.base,style,writerSeed):0;
  const limit=style==='pixo'?.09:style==='tag'?.12:.055;
@@ -201,8 +207,9 @@ function lineMeasures(items,metrics,style,writer,writerSeed,allowFlourish){
  for(let i=0;i<items.length;i++){
   const a=items[i],at=positions[i],fn=(x,y)=>transform(x+at,y);
   const paths=a.paths.map(p=>mapPath(p,fn)),details=(a.details||[]).map(d=>({...d,path:mapPath(d.path,fn)}));
-  const drawing={paths,details,entry:a.entry?fn(a.entry.x,a.entry.y):null,exit:a.exit?fn(a.exit.x,a.exit.y):null};
-  drawings.push(drawing);shape=union(shape,allBounds(paths));
+  const facets=(a.facets||[]).map(f=>({...f,path:mapPath(f.path,fn)})),backPaths=(a.backPaths||[]).map(p=>mapPath(p,fn));
+  const drawing={paths,details,facets,backPaths,entry:a.entry?fn(a.entry.x,a.entry.y):null,exit:a.exit?fn(a.exit.x,a.exit.y):null};
+  drawings.push(drawing);shape=union(shape,allBounds([...paths,...facets.map(f=>f.path),...backPaths]));
  }
  const connectors=[];
  if(style==='tag')for(let i=1;i<drawings.length;i++){
@@ -288,7 +295,7 @@ function composeColumns(atoms,style,tool,writer,availableWidth,availableHeight){
  * Bounds include all paint, outline, soft spray and shadow; paths are in pixels.
  */
 export function layoutGraffitiLettering(text,options={}){
- const style=options.style||'pixo';if(!STYLES.has(style))return null;
+ const style=options.style||'pixo';if(!isVectorGraffitiStyle(style))return null;
  const width=Number(options.width??512),height=Number(options.height??256);
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return null;
  text=String(text??'');
@@ -307,6 +314,15 @@ export function layoutGraffitiLettering(text,options={}){
  // Keep unsupported text intact: the caller can draw the complete message with
  // its usual font fallback. A diagnostic code point is never product lettering.
  if(atoms.some(a=>a.kind==='unsupported'))return null;
+ if(style==='3d'){
+  writer.depth=blockLetterDepth([...templates.values()],writer.depth);
+  for(const a of atoms){
+   const face=a.paths.slice(0,a.facePathCount);
+   a.facets=blockLetterVolume(face,writer.depth);
+   a.backPaths=face.map(path=>mapPath(path,(px,py)=>({x:px+writer.depth.x,y:py+writer.depth.y})));
+   a.bounds=allBounds([...a.paths,...a.facets.map(f=>f.path),...a.backPaths]);
+  }
+ }
  const singleName=atoms.length>=3&&atoms.length<=12&&atoms.every(a=>a.kind==='letter');
  const signatureMode=atoms.length>=3&&atoms.length<=14&&atoms.every(a=>a.kind==='letter');
  const vertical=style==='pixo'&&singleName&&height/width>=1.8&&options.orientation!=='horizontal';
@@ -340,11 +356,12 @@ export function layoutGraffitiLettering(text,options={}){
    const toPixels=(px,py)=>({x:left+px*fontSize,y:baselineTop+py*fontSize});
    const paths=drawing.paths.map(path=>mapPath(path,toPixels));
    const details=drawing.details.map(d=>({...d,path:mapPath(d.path,toPixels)}));
-   let b=expand(allBounds(paths),metrics.radius*fontSize);
+   const facets=(drawing.facets||[]).map(f=>({...f,path:mapPath(f.path,toPixels)})),backPaths=(drawing.backPaths||[]).map(p=>mapPath(p,toPixels));
+   let b=expand(allBounds([...paths,...facets.map(f=>f.path),...backPaths]),metrics.radius*fontSize);
    if(b)b=bounds(b.minX,b.minY,b.maxX+metrics.shadowX*fontSize,b.maxY+metrics.shadowY*fontSize);
    const glyph={char:a.char,base:a.base,kind:a.kind,facePathCount:a.facePathCount||0,bodyPathCount:a.bodyPathCount||0,
     entry:drawing.entry?toPixels(drawing.entry.x,drawing.entry.y):null,exit:drawing.exit?toPixels(drawing.exit.x,drawing.exit.y):null,
-    marks:a.marks||[],paths,pathWeights:a.pathWeights||[],details,widthProfile:a.widthProfile,bounds:b,
+    marks:a.marks||[],paths,pathWeights:a.pathWeights||[],details,facets,backPaths,widthProfile:a.widthProfile,bounds:b,
     advance:a.advance*fontSize,x:offset,y:baselineTop+(drawing.top??0)*fontSize,width:a.width*fontSize};
    lineGlyphs.push(glyph);byAtom.set(a,glyph);lineBounds=union(lineBounds,b);
   }

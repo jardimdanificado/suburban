@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { layoutGraffitiLettering, drawGraffitiLettering } from '../js/city_graffiti_lettering.js';
+import {VECTOR_GRAFFITI_STYLES,GRAFFITI_LETTER_FAMILIES} from '../js/city_graffiti_styles.js';
 
-const STYLES = ['pixo', 'tag', 'bomb', 'bubble'];
+const STYLES = VECTOR_GRAFFITI_STYLES;
 const EPS = 1e-6;
 const completeText = plan => plan.glyphs.map(glyph => glyph.char).join('');
 const commands = glyph => glyph.paths.flat();
@@ -264,7 +265,8 @@ test('tag initials and exits change construction within a consistent author hand
 });
 
 test('each author family changes the letter topology and the word retains its rhythm across executions', () => {
-  for(const [style,count] of [['pixo',4],['tag',3],['bomb',2],['bubble',2]]){
+  for(const [style,names] of Object.entries(GRAFFITI_LETTER_FAMILIES)){
+    const count=names.length;
     const families=new Map();
     for(let writerSeed=0;writerSeed<80&&families.size<count;writerSeed++){
       const plan=layoutGraffitiLettering('SUBURBAN SERENO',{style,width:1000,height:300,writerSeed,seed:1});

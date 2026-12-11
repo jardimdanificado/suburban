@@ -8,6 +8,7 @@ import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
 import {graffitiSurfaceExists,graffitiSurfaceVertices} from './city_graffiti_surfaces.js';
 import {graffitiCanvasSize,graffitiTextCapacity} from './city_graffiti_size.js?v=lettering-aspect-1';
 import {drawGraffitiLettering} from './city_graffiti_lettering.js';
+import {GRAFFITI_STYLES,isVectorGraffitiStyle} from './city_graffiti_styles.js';
 import {addBuildingRoof} from './city_building_roof.js';
 import {createFarmPlants,syncFarmPlants} from './city_farm_renderer.js';
 import {syncVerticalFarm} from './city_vertical_farm_renderer.js';
@@ -473,7 +474,6 @@ export function drawWallPainting(ctx,piece,onReady=null){
   }
 }
 
-const GRAFFITI_STYLES=['pixo','tag','stencil','bubble','spray','irregular','stacked','bomb','rasurada'];
 const GRAFFITI_MIXED_FONTS=['"Permanent Marker", cursive','Georgia, serif','"JetBrains Mono", monospace','"Rubik Bubbles", fantasy','"Black Ops One", sans-serif'];
 const GRAFFITI_SYMBOL_TOKENS=['[flag]','[star]','[crown]','[bolt]','[heart]','[eye]','[arrow]','[anarchy]'];
 function srgbLuminance(color){
@@ -856,7 +856,7 @@ export function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgres
 }
 
 function streetGraffitiCanvasSize(piece,face){
-  const vectorLettering=!face.companyLogo&&(piece.kind!=='painting'||piece.layers?.length||piece.materialUsed==='fezes')&&['pixo','tag','bomb','bubble'].includes(resolveGraffitiStyle(piece,face));
+  const vectorLettering=!face.companyLogo&&(piece.kind!=='painting'||piece.layers?.length||piece.materialUsed==='fezes')&&isVectorGraffitiStyle(resolveGraffitiStyle(piece,face));
   return piece.support.paper?{width:512,height:256}:graffitiCanvasSize(piece.support,{preserveAspect:vectorLettering});
 }
 function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgress=0){

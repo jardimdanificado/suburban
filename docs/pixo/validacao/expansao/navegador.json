@@ -1,0 +1,184 @@
+{
+  "count": 1008,
+  "integrationCount": 28,
+  "paintedPixels": 20506395,
+  "violations": [],
+  "timingsMs": {
+    "p50": 5.899999991059303,
+    "p95": 15.800000011920929,
+    "max": 53.099999994039536
+  },
+  "atelier": {
+    "families": {
+      "pixo": [
+        {
+          "family": "forquilha",
+          "writerSeed": 0
+        },
+        {
+          "family": "arco",
+          "writerSeed": 1
+        },
+        {
+          "family": "travessa",
+          "writerSeed": 2
+        },
+        {
+          "family": "meandro",
+          "writerSeed": 3
+        },
+        {
+          "family": "dobra",
+          "writerSeed": 8
+        },
+        {
+          "family": "grade",
+          "writerSeed": 27
+        }
+      ],
+      "tag": [
+        {
+          "family": "laço",
+          "writerSeed": 0
+        },
+        {
+          "family": "corte",
+          "writerSeed": 2
+        },
+        {
+          "family": "espiral",
+          "writerSeed": 4
+        },
+        {
+          "family": "retorno",
+          "writerSeed": 5
+        }
+      ],
+      "bomb": [
+        {
+          "family": "lobo",
+          "writerSeed": 0
+        },
+        {
+          "family": "cunha",
+          "writerSeed": 1
+        }
+      ],
+      "bubble": [
+        {
+          "family": "ar",
+          "writerSeed": 0
+        },
+        {
+          "family": "almofada",
+          "writerSeed": 1
+        }
+      ],
+      "stencil": [
+        {
+          "family": "curva",
+          "writerSeed": 0
+        },
+        {
+          "family": "placa",
+          "writerSeed": 1
+        }
+      ],
+      "block": [
+        {
+          "family": "chanfro",
+          "writerSeed": 0
+        },
+        {
+          "family": "painel",
+          "writerSeed": 1
+        }
+      ],
+      "3d": [
+        {
+          "family": "chanfro",
+          "writerSeed": 0
+        },
+        {
+          "family": "painel",
+          "writerSeed": 1
+        }
+      ]
+    },
+    "counterCases": 624,
+    "stencilCases": 888,
+    "determinismCases": 28,
+    "transformCases": 56,
+    "wallPreservation": {
+      "opaque": true,
+      "changed": 16830
+    },
+    "violations": []
+  },
+  "scene3d": {
+    "threeRevision": "160",
+    "fixtureCount": 7,
+    "frames": 6,
+    "textures": [
+      {
+        "style": "pixo",
+        "width": 256,
+        "height": 588,
+        "alpha": 2614630,
+        "visible": true
+      },
+      {
+        "style": "tag",
+        "width": 531,
+        "height": 256,
+        "alpha": 3205506,
+        "visible": true
+      },
+      {
+        "style": "bomb",
+        "width": 531,
+        "height": 256,
+        "alpha": 11092857,
+        "visible": true
+      },
+      {
+        "style": "bubble",
+        "width": 531,
+        "height": 256,
+        "alpha": 12286018,
+        "visible": true
+      },
+      {
+        "style": "stencil",
+        "width": 531,
+        "height": 256,
+        "alpha": 6340358,
+        "visible": true
+      },
+      {
+        "style": "block",
+        "width": 531,
+        "height": 256,
+        "alpha": 11132444,
+        "visible": true
+      },
+      {
+        "style": "3d",
+        "width": 531,
+        "height": 256,
+        "alpha": 11419716,
+        "visible": true
+      }
+    ],
+    "cacheStable": true,
+    "writerInvalidation": true,
+    "webglError": 0,
+    "sampledColors": 204,
+    "drawCalls": 22,
+    "triangles": 114,
+    "violations": []
+  },
+  "browser": "159.0.8154.6",
+  "errors": [],
+  "externalNetwork": "blocked"
+}

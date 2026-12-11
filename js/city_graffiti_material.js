@@ -36,11 +36,11 @@ function color(value,fallback){return typeof value==='number'?`#${(value>>>0&0xf
  * width profiles reduce this maximum; effects never enlarge the skeleton. */
 export function graffitiMaterialMetrics(style,tool='spray'){
  tool=tool==='roller'||tool==='rolo'?'roller':'spray';
- const filled=style==='bomb'||style==='bubble';
- const stroke=filled?(style==='bubble'?.205:.174):style==='tag'?(tool==='roller'?.110:.087):(tool==='roller'?.070:.044);
- const outline=filled?.035:0;
+ const filled=['bomb','bubble','stencil','block','3d'].includes(style),mass=style==='bomb'||style==='bubble';
+ const stroke=mass?(style==='bubble'?.205:.174):filled?.09:style==='tag'?(tool==='roller'?.110:.087):(tool==='roller'?.070:.044);
+ const outline=mass?.035:style==='block'||style==='3d'?.018:0;
  return{stroke,outline,radius:filled?stroke/2+outline:tool==='roller'?stroke*Math.SQRT2/2:stroke*.8,
-  shadowX:filled?.028:0,shadowY:filled?.037:0,filled};
+  shadowX:mass?.028:0,shadowY:mass?.037:0,filled};
 }
 
 /** Pixel margins to add to the exact path bounds before fitting. Positive
@@ -126,7 +126,8 @@ function prepare(plan){
    const faceCount=glyph.facePathCount||0;
    if(faceCount){
     const paths=glyph.paths.slice(0,faceCount);
-    faces.push({paths,counters:paths.slice(1).map(path=>counterContact(path,plan.outlineWidth)),details:glyph.details||[],bounds:glyph.bounds,index:index++});
+    faces.push({paths,counters:paths.slice(1).map(path=>counterContact(path,plan.outlineWidth)),details:glyph.details||[],
+     facets:glyph.facets||[],backPaths:glyph.backPaths||[],bounds:glyph.bounds,index:index++});
    }
    for(let i=faceCount;i<(glyph.paths||[]).length;i++){
     const weight=clamp(glyph.pathWeights?.[i]??1,.1,1),width=plan.strokeWidth*weight;
@@ -210,7 +211,26 @@ function facePass(ctx,face,fill,alpha,outline,width,dx=0,dy=0,shadowCounters=fal
 }
 function inkFaces(ctx,faces,plan,ink,outline,shadow,alpha){
  const envelope=graffitiMaterialEnvelope(plan),roller=plan.tool==='roller'||plan.tool==='rolo';
- for(const face of faces)facePass(ctx,face,shadow,alpha*.32,shadow,plan.outlineWidth*2,envelope.shadowX,envelope.shadowY,true);
+ if(plan.style==='3d'){
+  // Canvas resolves named, short-hex and rgb colours to its canonical form.
+  // A recording context may retain the source string; keep that ink rather
+  // than substituting an unrelated colour when no RGB triplet is available.
+  ctx.fillStyle=ink;const resolved=ctx.fillStyle;
+  const shade=t=>{
+   let hex=resolved.replace('#','');if(/^[0-9a-f]{3}$/i.test(hex))hex=[...hex].map(c=>c+c).join('');
+   if(!/^[0-9a-f]{6}$/i.test(hex))return resolved;
+   const v=parseInt(hex,16);
+   const c=s=>Math.round(((v>>>s)&255)*t).toString(16).padStart(2,'0');return '#'+c(16)+c(8)+c(0);
+  };
+  for(const face of faces){
+   ctx.globalAlpha=alpha;ctx.fillStyle=shade(.4);ctx.strokeStyle=outline;ctx.lineWidth=plan.outlineWidth;
+   ctx.beginPath();for(const path of face.backPaths)append(ctx,path);ctx.fill('evenodd');ctx.stroke();
+   for(const facet of face.facets){
+    ctx.fillStyle=shade(facet.tone);ctx.beginPath();append(ctx,facet.path);ctx.fill();ctx.stroke();
+   }
+  }
+ }
+ if(envelope.shadowX||envelope.shadowY)for(const face of faces)facePass(ctx,face,shadow,alpha*.32,shadow,plan.outlineWidth*2,envelope.shadowX,envelope.shadowY,true);
  for(const face of faces){
   // Aerosol sits immediately beside the filled boundary, including counters.
   // Its extent is smaller than the normalized paint envelope above.

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {drawStyledStreetGraffiti,drawArtworkPreview} from '../js/city_renderer_3d.js';
 import {graffitiCanvasSize} from '../js/city_graffiti_size.js';
+import {VECTOR_GRAFFITI_STYLES,GRAFFITI_STYLES} from '../js/city_graffiti_styles.js';
 
 function context(width=512,height=256){
   const calls={paths:0,pixels:0,fonts:0};
@@ -15,8 +16,8 @@ function context(width=512,height=256){
 const wall={kind:'street-graffiti',surface:'wall',width:1.72,height:1.64};
 const piece=(extra={})=>({id:10,kind:'graffiti',creatorId:42,graffitiStyle:'pixo',message:'AÇÃO NA RUA 2026!',layers:[],support:wall,...extra});
 
-test('the installed street renderer draws all four vector families without font paint calls',()=>{
-  for(const style of ['pixo','tag','bomb','bubble']){
+test('the installed street renderer draws every vector repertoire without font paint calls',()=>{
+  for(const style of VECTOR_GRAFFITI_STYLES){
     const art=piece({graffitiStyle:style}),{ctx,calls}=context(),plan=drawStyledStreetGraffiti(ctx,art,art,0x983e32);
     assert.equal(plan.style,style);assert.equal(plan.writerSeed,42);
     assert.equal(plan.glyphs.map(g=>g.char).join(''),art.message);
@@ -70,7 +71,7 @@ test('unknown graphemes and legacy styles retain the existing visible text fallb
 
 test('simulation messages keep vector lettering after the existing wall-text condensation',()=>{
   const examples=[['A RUA É NOSSA · UNIÃO 26','A RUA É NOSSA'],['VOTE Nº 12 · MEMÓRIA','VOTE Nº 12'],['MORADIA JÁ…','MORADIA JÁ…']];
-  for(const style of ['pixo','tag','bomb','bubble'])for(const [message,visible] of examples){
+  for(const style of VECTOR_GRAFFITI_STYLES)for(const [message,visible] of examples){
     const art=piece({graffitiStyle:style,message}),{ctx,calls}=context(),plan=drawStyledStreetGraffiti(ctx,art,art,0x983e32);
     assert.equal(plan?.style,style);assert.equal(plan.glyphs.map(g=>g.char).join(''),visible);
     assert.equal(calls.fonts,0,'the simulation’s separator and ordinal must not trigger a system-font fallback');

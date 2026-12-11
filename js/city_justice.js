@@ -23,7 +23,8 @@ import {beginBuildingSiteSearch} from './city_terrain.js?v=entrance-retaining-cl
 import {PREJUDICE_TYPES,PREJUDICE_CRIME_TYPES,prejudiceAgainstTypes,prejudicesInCommon} from './city_prejudice.js?v=discrimination-laws-1';
 import {selectClothes} from './city_clothing.js';
 import {favoriteColors,pickGraffitiColor} from './city_colors.js';
-export const GRAFFITI_STYLES=['pixo','tag','stencil','bubble','spray','irregular','stacked','bomb','rasurada'];
+import {GRAFFITI_STYLES} from './city_graffiti_styles.js';
+export {GRAFFITI_STYLES};
 function pickGraffitiStyle(c,random=Math.random){return GRAFFITI_STYLES[Math.floor(random()*GRAFFITI_STYLES.length)]||'pixo';}
 // Hate graffiti needs both a bigoted author and an actual victim. The target is
 // taken from the building owner, the mayor or someone walking nearby, so the

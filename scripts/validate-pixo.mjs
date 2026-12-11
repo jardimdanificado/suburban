@@ -35,7 +35,8 @@ try{
     const {drawGraffitiLettering}=await import('../js/city_graffiti_lettering.js');
     const {drawStyledStreetGraffiti}=await import('../js/city_renderer_3d.js');
     const {graffitiCanvasSize}=await import('../js/city_graffiti_size.js');
-    const styles=['pixo','tag','bomb','bubble'],tools=['spray','roller'],sizes=[[256,256],[512,256],[128,512],[512,128],[96,192],[768,128]],
+    const {VECTOR_GRAFFITI_STYLES:styles}=await import('../js/city_graffiti_styles.js');
+    const tools=['spray','roller'],sizes=[[256,256],[512,256],[128,512],[512,128],[96,192],[768,128]],
       texts=['SERENO','SUBURBAN','AÇÃO & UNIÃO 2026!','ÓRGÃO / CÊ / NÃO','A RUA É NOSSA. MORADIA JÁ!','ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789'],violations=[],times=[];
     let count=0,painted=0;
     const b=(rect,k)=>rect[k]??({left:rect.minX,top:rect.minY,right:rect.maxX,bottom:rect.maxY})[k];
@@ -71,7 +72,7 @@ try{
       integrationCount++;
     }
     const pngs={};
-    const sheet=document.createElement('canvas');sheet.width=1440;sheet.height=1100;const sc=sheet.getContext('2d');
+    const sheet=document.createElement('canvas');sheet.width=1440;sheet.height=styles.length*275;const sc=sheet.getContext('2d');
     sc.fillStyle='#e8e4da';sc.fillRect(0,0,sheet.width,sheet.height);
     for(let row=0;row<styles.length;row++)for(let col=0;col<3;col++){
       const x=col*480,y=row*275,style=styles[row];sc.fillStyle='#d6d0c2';sc.fillRect(x+12,y+32,456,225);
@@ -101,18 +102,21 @@ try{
   });
   const atelier=await page.evaluate(async({baseline})=>{
     const current=await import('../js/city_graffiti_lettering.js'),old=baseline?await import('/validation-lettering-v1.js'):null;
-    const styles=['pixo','tag','bomb','bubble'],images={},violations=[];
+    const {VECTOR_GRAFFITI_STYLES:styles,GRAFFITI_LETTER_FAMILIES}=await import('../js/city_graffiti_styles.js');
+    const images={},violations=[];
     const sheet=(width,height)=>{const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='#e7e2d7';ctx.fillRect(0,0,width,height);return{canvas,ctx};};
     const label=(ctx,text,x,y,size=16)=>{ctx.fillStyle='#37352f';ctx.font=`${size}px sans-serif`;ctx.fillText(text,x,y);};
     const cell=(ctx,text,x,y,width,height,options,draw=current.drawGraffitiLettering)=>{
       ctx.fillStyle='#d1c9b9';ctx.fillRect(x,y,width,height);
       const c=document.createElement('canvas');c.width=width;c.height=height;
-      const plan=draw(c.getContext('2d'),text,{width,height,...options});ctx.drawImage(c,x,y);return plan;
+      const paint=c.getContext('2d'),plan=draw(paint,text,{width,height,...options});
+      if(options.silhouette){paint.globalCompositeOperation='source-in';paint.fillStyle=options.color;paint.fillRect(0,0,width,height);}
+      ctx.drawImage(c,x,y);return plan;
     };
     if(old){
       const {canvas,ctx}=sheet(1440,1120);
       label(ctx,'Primeira aplicação',24,35,22);label(ctx,'Nova construção',744,35,22);
-      for(let i=0;i<styles.length;i++){
+      for(let i=0;i<4;i++){
         const style=styles[i],opts={style,writerSeed:42,seed:7,tool:'spray',color:i<2?'#242126':'#8babb1',outlineColor:'#17161b'};
         label(ctx,style,24,78+i*258);label(ctx,style,744,78+i*258);
         cell(ctx,'SUBURBAN',24,92+i*258,672,218,opts,old.drawGraffitiLettering);
@@ -120,13 +124,14 @@ try{
       }
       images.evolucao=canvas.toDataURL('image/jpeg',.84);
     }
-    const families={},atlas=sheet(1440,1120);
+    const families={},atlas=sheet(1440,styles.length*275);
     for(let row=0;row<styles.length;row++){
-      const style=styles[row],count=style==='pixo'?4:style==='tag'?3:2,seeds=new Map();
+      const style=styles[row],count=GRAFFITI_LETTER_FAMILIES[style].length,seeds=new Map();
       for(let seed=0;seed<150&&seeds.size<count;seed++){
         const plan=current.layoutGraffitiLettering('SERENO',{style,width:640,height:240,writerSeed:seed});
         if(!seeds.has(plan.writer.familyName))seeds.set(plan.writer.familyName,seed);
       }
+      if(seeds.size!==count)violations.push({kind:'missing-family',style,expected:count,found:seeds.size});
       families[style]=[...seeds].map(([family,writerSeed])=>({family,writerSeed}));
       const w=(1392-(count-1)*16)/count;
       label(atlas.ctx,style,24,row*275+34,20);
@@ -134,12 +139,23 @@ try{
       for(const [family,writerSeed]of seeds){
         const x=24+col*(w+16),y=row*275+62;
         label(atlas.ctx,family,x,y-9,14);
-        cell(atlas.ctx,'SERENO',x,y,Math.floor(w),185,{style,writerSeed,seed:7,tool:'spray',color:'#242126',outlineColor:'#bfb6a5'});
+        cell(atlas.ctx,'SERENO',x,y,Math.floor(w),185,{style,writerSeed,seed:7,tool:'spray',color:style==='3d'?'#a7bfc7':'#242126',outlineColor:style==='3d'?'#242126':'#bfb6a5'});
         col++;
       }
     }
     images.autorias=atlas.canvas.toDataURL('image/jpeg',.84);
-    const scale=sheet(1440,1040),sizes=[[128,64],[256,128],[384,192]];
+    const expansion=sheet(1440,1020),newHands=[['pixo',27],['pixo',3],['tag',4],['stencil',1],['stencil',0],['block',1],['block',0],['3d',1],['3d',0]];
+    label(expansion.ctx,'Novas construções · mesmo renderer do mundo',24,34,22);
+    for(let i=0;i<newHands.length;i++){
+      const [style,writerSeed]=newHands[i],x=24+(i%3)*472,y=70+Math.floor(i/3)*312;
+      const family=current.layoutGraffitiLettering('SERENO',{style,writerSeed}).writer.familyName;
+      label(expansion.ctx,`${style==='3d'?'3D pintado':style} · ${family}`,x,y,17);
+      const opts={style,writerSeed,seed:19,tool:'spray',color:style==='3d'?'#92b5bf':['block'].includes(style)?'#b08858':'#242126',outlineColor:'#242126'};
+      cell(expansion.ctx,'SUBURBAN',x,y+14,448,140,opts);
+      cell(expansion.ctx,'MEMÓRIA',x,y+162,448,116,opts);
+    }
+    images.expansao=expansion.canvas.toDataURL('image/jpeg',.84);
+    const scale=sheet(1440,80+styles.length*240),sizes=[[128,64],[256,128],[384,192]];
     label(scale.ctx,'Texturas a 1:1 · sem ampliação dos pixels',24,33,20);
     for(let row=0;row<styles.length;row++){
       const style=styles[row],y=72+row*240;label(scale.ctx,style,24,y+24,18);
@@ -149,7 +165,7 @@ try{
       }
     }
     images.escala=scale.canvas.toDataURL('image/jpeg',.84);
-    const words=sheet(1440,1060),repertoire=sheet(1440,1480),proofText='ABCDEFGHIJKLM\nNOPQRSTUVWXYZ\n0123456789 ÀÁÂÃÉÊÍÓÔÕÚÜÇ\n& @ !? ·•… Nº 1ª +−= / #';
+    const words=sheet(1440,20+styles.length*260),repertoire=sheet(1440,20+styles.length*365),proofText='ABCDEFGHIJKLM\nNOPQRSTUVWXYZ\n0123456789 ÀÁÂÃÉÊÍÓÔÕÚÜÇ\n& @ !? ·•… Nº 1ª +−= / #';
     for(let row=0;row<styles.length;row++){
       const style=styles[row],writerSeed=style==='bomb'?0:42;
       label(words.ctx,style,24,row*260+30,20);label(repertoire.ctx,style,24,row*365+30,20);
@@ -169,7 +185,7 @@ try{
         const {family,writerSeed}=families[style][row],y=60+row*205;
         label(proof.ctx,family,24,y+15,14);
         for(let col=0;col<names.length;col++)cell(proof.ctx,names[col],24+col*280,y+30,264,158,
-          {style,writerSeed,seed:19,tool:'spray',color:'#242126',outlineColor:'#242126',shadowColor:'#242126'});
+          {style,writerSeed,seed:19,tool:'spray',color:'#242126',outlineColor:'#242126',shadowColor:'#242126',silhouette:true});
       }
       images[`autores-${style}`]=proof.canvas.toDataURL('image/jpeg',.84);
     }
@@ -177,15 +193,18 @@ try{
     // Check actual transparent counter pixels after outline, shadow, pigment
     // and details have been painted, including the small in-game scale.
     let counterCases=0,determinismCases=0;
-    const eyes=sheet(1440,800);label(eyes.ctx,'Contraformas · raster de 48 × 48 ampliado 2× sem interpolação',24,32,20);
+    const eyes=sheet(1440,1520);label(eyes.ctx,'Contraformas · raster de 48 × 48 ampliado 2× sem interpolação',24,32,20);
     const counterChars=['A','B','D','O','P','Q','R','0','6','8','9','&'];
     const append=(ctx,path)=>{for(const c of path){if(c.op==='M')ctx.moveTo(c.x,c.y);else if(c.op==='L')ctx.lineTo(c.x,c.y);else if(c.op==='Q')ctx.quadraticCurveTo(c.x1,c.y1,c.x,c.y);else if(c.op==='C')ctx.bezierCurveTo(c.x1,c.y1,c.x2,c.y2,c.x,c.y);}};
-    for(const style of ['bomb','bubble'])for(const {writerSeed,family}of families[style])for(const size of [48,128])for(const char of counterChars){
+    for(const style of ['bomb','bubble','block','3d']){
+     // Both projection signs for each block hand, plus the narrow eye of 4.
+     const writers=style==='3d'?[0,1,2,3].map(writerSeed=>({writerSeed,family:current.layoutGraffitiLettering('O',{style,writerSeed}).writer.familyName})):families[style];
+     for(const {writerSeed,family}of writers)for(const tool of ['spray','roller'])for(const size of [48,128])for(const char of style==='block'||style==='3d'?[...counterChars,'4']:counterChars){
       const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d',{willReadFrequently:true});
-      const plan=current.drawGraffitiLettering(ctx,char,{style,width:size,height:size,writerSeed,seed:19,inkColor:'#44575b',outlineColor:'#111111'}),glyph=plan?.glyphs[0];
-      if(!glyph||glyph.facePathCount<2){violations.push({kind:'missing-counter',style,char,writerSeed,size});continue;}
-      if(size===48){
-        const row=(style==='bomb'?0:2)+families[style].findIndex(f=>f.writerSeed===writerSeed),col=counterChars.indexOf(char),x=24+col*116,y=70+row*180;
+      const plan=current.drawGraffitiLettering(ctx,char,{style,tool,width:size,height:size,writerSeed,seed:19,inkColor:'#44575b',outlineColor:'#111111'}),glyph=plan?.glyphs[0];
+      if(!glyph||glyph.facePathCount<2){violations.push({kind:'missing-counter',style,tool,char,writerSeed,size});continue;}
+      if(size===48&&tool==='spray'&&counterChars.includes(char)&&families[style].some(f=>f.writerSeed===writerSeed)){
+        const row=(['bomb','bubble','block','3d'].indexOf(style)*2)+families[style].findIndex(f=>f.writerSeed===writerSeed),col=counterChars.indexOf(char),x=24+col*116,y=70+row*180;
         if(col===0)label(eyes.ctx,`${style} · ${family}`,24,y-8,14);
         eyes.ctx.fillStyle='#d1c9b9';eyes.ctx.fillRect(x,y,108,108);eyes.ctx.imageSmoothingEnabled=false;
         eyes.ctx.drawImage(c,x+6,y+6,96,96);label(eyes.ctx,char,x+42,y+132,16);
@@ -195,11 +214,28 @@ try{
         const mask=document.createElement('canvas');mask.width=mask.height=size;const mc=mask.getContext('2d',{willReadFrequently:true});mc.beginPath();append(mc,path);mc.fill();
         const md=mc.getImageData(0,0,size,size).data;let transparent=0,hole=0;
         for(let p=3;p<md.length;p+=4)if(md[p]>250){hole++;if(data[p]<24)transparent++;}
-        if(!hole||!transparent)violations.push({kind:'closed-counter',style,char,writerSeed,size,hole,transparent});
+        if(!hole||!transparent)violations.push({kind:'closed-counter',style,tool,char,writerSeed,size,hole,transparent});
         counterCases++;
       }
     }
+    }
     images.contraformas=eyes.canvas.toDataURL('image/jpeg',.86);
+    // A stencil matrix has no floating negative islands. Flood-fill real
+    // post-material pixels from the canvas border through each bridge channel.
+    let stencilCases=0;
+    for(const {writerSeed}of families.stencil)for(const tool of ['spray','roller'])for(const seed of [0,19,190])for(const size of [48,128])for(const char of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&'){
+      const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');
+      current.drawGraffitiLettering(ctx,char,{style:'stencil',tool,width:size,height:size,writerSeed,seed});
+      const data=ctx.getImageData(0,0,size,size).data,seen=new Uint8Array(size*size),queue=[];
+      const visit=p=>{if(!seen[p]&&data[p*4+3]<24){seen[p]=1;queue.push(p);}};
+      for(let i=0;i<size;i++){visit(i);visit((size-1)*size+i);visit(i*size);visit(i*size+size-1);}
+      for(let i=0;i<queue.length;i++){const p=queue[i],x=p%size,y=Math.floor(p/size);
+        if(x)visit(p-1);if(x<size-1)visit(p+1);if(y)visit(p-size);if(y<size-1)visit(p+size);
+      }
+      let islands=0;for(let p=0;p<seen.length;p++)if(data[p*4+3]<24&&!seen[p])islands++;
+      if(islands)violations.push({kind:'floating-stencil-counter',char,writerSeed,size,tool,seed,islands});stencilCases++;
+    }
+
     for(const style of styles)for(const tool of ['spray','roller'])for(const text of ['SUBURBAN','AÇÃO & UNIÃO']){
       const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=b.width=512;a.height=b.height=256;
       const opts={style,tool,width:512,height:256,writerSeed:42,seed:19};
@@ -234,7 +270,7 @@ try{
     const wallPixels=wc.getImageData(0,0,480,260).data;let opaque=true,changed=0;
     for(let p=0;p<wallPixels.length;p+=4){if(wallPixels[p+3]!==255)opaque=false;if(wallPixels[p]!==255||wallPixels[p+1]!==0||wallPixels[p+2]!==255)changed++;}
     if(!opaque||!changed)violations.push({kind:'transformed-wall-preservation',opaque,changed});
-    return{families,counterCases,determinismCases,transformCases,wallPreservation:{opaque,changed},violations,images};
+    return{families,counterCases,stencilCases,determinismCases,transformCases,wallPreservation:{opaque,changed},violations,images};
   },{baseline:!!baselinePath});
   Object.assign(result.images,atelier.images);delete atelier.images;result.atelier=atelier;result.violations.push(...atelier.violations);
   if(threePath){
@@ -248,15 +284,16 @@ try{
       const ground=new THREE.Mesh(new THREE.PlaneGeometry(35,22),new THREE.MeshLambertMaterial({color:0x96958a}));
       ground.rotation.x=-Math.PI/2;ground.position.set(8,-.02,5);scene.add(ground);
       const world={width:32,height:32,revision:0,getTile:()=>8,getHeight:()=>0,hasSidewalk:()=>true};
-      const styles=['pixo','tag','bomb','bubble'],buildings=[],art=[];
+      const {VECTOR_GRAFFITI_STYLES:styles}=await import('../js/city_graffiti_styles.js');
+      const buildings=[],art=[];
       for(let i=0;i<styles.length;i++){
         const x=1+i*4;
         buildings.push({id:i+1,active:true,entity:{x,y:4,destroyed:false},width:3.6,depth:2,floors:2,units:[],terrain:{base:0}});
-        const masonry=new THREE.Mesh(new THREE.BoxGeometry(3.6,3.6,2),new THREE.MeshLambertMaterial({color:[0xc8bba2,0xbbb5a5,0xc4b8ae,0xb0b9b6][i]}));
+        const masonry=new THREE.Mesh(new THREE.BoxGeometry(3.6,3.6,2),new THREE.MeshLambertMaterial({color:[0xc8bba2,0xbbb5a5,0xc4b8ae,0xb0b9b6][i%4]}));
         masonry.position.set(x+1.8,1.8,5);scene.add(masonry);
         const support={kind:'street-graffiti',surface:'wall',buildingId:i+1,side:0,rotation:Math.PI,floor:0,tileHeight:i===0?2:1,
           position:{x:x+1.8,y:3.975,z:i===0?1.8:1.2},width:i===0?1.35:3.4,height:i===0?3.1:1.64};
-        art.push({id:101+i,kind:'graffiti',creatorId:42,graffitiStyle:styles[i],message:['SUBURBAN','MEMÓRIA','SERENO','UNIÃO'][i],
+        art.push({id:101+i,kind:'graffiti',creatorId:42,graffitiStyle:styles[i],message:['SUBURBAN','MEMÓRIA','SERENO','UNIÃO','MORADIA','BAIRRO','VOLUME'][i],
           color:i>1?0x648f9d:0x242126,layers:[],entity:{x:support.position.x,y:support.position.y,destroyed:false},support,flagArtworkCleanupVersion:1});
       }
       const city={world,minute:0,initialSeed:1337,buildings,building:id=>buildings.find(b=>b.id===id),justice:{art,artRevision:0}};
@@ -281,7 +318,7 @@ try{
       if(!writerInvalidation)violations.push({kind:'3d-writer-cache'});
       art[0].creatorId=42;city.justice.artRevision++;syncUrbanArt(renderer,THREE,city,world);
       const preview=document.createElement('canvas');preview.width=512;preview.height=256;drawArtworkPreview(preview.getContext('2d'),art[0]);
-      const camera=new THREE.PerspectiveCamera(33,2,.1,150);camera.position.set(11,5,-14);camera.lookAt(8.7,1.5,4.5);
+      const camera=new THREE.PerspectiveCamera(33,2,.1,150);camera.position.set(16,7,-29);camera.lookAt(14.5,1.5,4.5);
       const gpu=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});gpu.setSize(1440,720);gpu.setPixelRatio(1);
       gpu.render(scene,camera);
       const pixels=new Uint8Array(1440*720*4),gl=gpu.getContext();gl.readPixels(0,0,1440,720,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
