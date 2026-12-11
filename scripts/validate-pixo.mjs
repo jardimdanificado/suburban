@@ -3,7 +3,8 @@ import {resolve,extname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 // Same external browser setup as validate-cartazismo.mjs; no application dependency.
-const playwright=process.env.SUBURBAN_BENCH_PLAYWRIGHT,chromiumPath=process.env.SUBURBAN_BENCH_CHROMIUM,threePath=process.env.SUBURBAN_BENCH_THREE;
+const playwright=process.env.SUBURBAN_BENCH_PLAYWRIGHT,chromiumPath=process.env.SUBURBAN_BENCH_CHROMIUM,threePath=process.env.SUBURBAN_BENCH_THREE,
+ baselinePath=process.env.SUBURBAN_BENCH_LETTERING_BASELINE;
 if(!playwright||!chromiumPath)throw Error('Set SUBURBAN_BENCH_PLAYWRIGHT and SUBURBAN_BENCH_CHROMIUM to the installed browser runtime.');
 const {chromium}=await import(pathToFileURL(resolve(playwright)).href);
 const root=fileURLToPath(new URL('../',import.meta.url)),output=resolve(process.argv[2]||'/tmp/suburban-pixo-validation');
@@ -19,6 +20,9 @@ try{
     try{
       if(threePath&&new URL(route.request().url()).pathname==='/validation-three.js'){
         await route.fulfill({contentType:'text/javascript',body:await readFile(resolve(threePath))});return;
+      }
+      if(baselinePath&&new URL(route.request().url()).pathname==='/validation-lettering-v1.js'){
+        await route.fulfill({contentType:'text/javascript',body:await readFile(resolve(baselinePath))});return;
       }
       const path=resolve(root,'.'+decodeURIComponent(new URL(route.request().url()).pathname));
       if(!path.startsWith(root))throw Error('Outside root');
@@ -95,6 +99,144 @@ try{
     times.sort((a,b)=>a-b);
     return{count,integrationCount,paintedPixels:painted,violations,timingsMs:{p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)],max:times.at(-1)},images:pngs};
   });
+  const atelier=await page.evaluate(async({baseline})=>{
+    const current=await import('../js/city_graffiti_lettering.js'),old=baseline?await import('/validation-lettering-v1.js'):null;
+    const styles=['pixo','tag','bomb','bubble'],images={},violations=[];
+    const sheet=(width,height)=>{const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle='#e7e2d7';ctx.fillRect(0,0,width,height);return{canvas,ctx};};
+    const label=(ctx,text,x,y,size=16)=>{ctx.fillStyle='#37352f';ctx.font=`${size}px sans-serif`;ctx.fillText(text,x,y);};
+    const cell=(ctx,text,x,y,width,height,options,draw=current.drawGraffitiLettering)=>{
+      ctx.fillStyle='#d1c9b9';ctx.fillRect(x,y,width,height);
+      const c=document.createElement('canvas');c.width=width;c.height=height;
+      const plan=draw(c.getContext('2d'),text,{width,height,...options});ctx.drawImage(c,x,y);return plan;
+    };
+    if(old){
+      const {canvas,ctx}=sheet(1440,1120);
+      label(ctx,'Primeira aplicação',24,35,22);label(ctx,'Nova construção',744,35,22);
+      for(let i=0;i<styles.length;i++){
+        const style=styles[i],opts={style,writerSeed:42,seed:7,tool:'spray',color:i<2?'#242126':'#8babb1',outlineColor:'#17161b'};
+        label(ctx,style,24,78+i*258);label(ctx,style,744,78+i*258);
+        cell(ctx,'SUBURBAN',24,92+i*258,672,218,opts,old.drawGraffitiLettering);
+        cell(ctx,'SUBURBAN',744,92+i*258,672,218,opts);
+      }
+      images.evolucao=canvas.toDataURL('image/jpeg',.84);
+    }
+    const families={},atlas=sheet(1440,1120);
+    for(let row=0;row<styles.length;row++){
+      const style=styles[row],count=style==='pixo'?4:style==='tag'?3:2,seeds=new Map();
+      for(let seed=0;seed<150&&seeds.size<count;seed++){
+        const plan=current.layoutGraffitiLettering('SERENO',{style,width:640,height:240,writerSeed:seed});
+        if(!seeds.has(plan.writer.familyName))seeds.set(plan.writer.familyName,seed);
+      }
+      families[style]=[...seeds].map(([family,writerSeed])=>({family,writerSeed}));
+      const w=(1392-(count-1)*16)/count;
+      label(atlas.ctx,style,24,row*275+34,20);
+      let col=0;
+      for(const [family,writerSeed]of seeds){
+        const x=24+col*(w+16),y=row*275+62;
+        label(atlas.ctx,family,x,y-9,14);
+        cell(atlas.ctx,'SERENO',x,y,Math.floor(w),185,{style,writerSeed,seed:7,tool:'spray',color:'#242126',outlineColor:'#bfb6a5'});
+        col++;
+      }
+    }
+    images.autorias=atlas.canvas.toDataURL('image/jpeg',.84);
+    const scale=sheet(1440,1040),sizes=[[128,64],[256,128],[384,192]];
+    label(scale.ctx,'Texturas a 1:1 · sem ampliação dos pixels',24,33,20);
+    for(let row=0;row<styles.length;row++){
+      const style=styles[row],y=72+row*240;label(scale.ctx,style,24,y+24,18);
+      for(let col=0;col<sizes.length;col++){
+        const [w,h]=sizes[col],x=160+col*408;label(scale.ctx,`${w} × ${h}`,x,y+22,14);
+        cell(scale.ctx,'SERENO',x,y+40,w,h,{style,writerSeed:42,seed:7,tool:'spray',color:row<2?'#242126':'#8babb1',outlineColor:'#242126'});
+      }
+    }
+    images.escala=scale.canvas.toDataURL('image/jpeg',.84);
+    const words=sheet(1440,1060),repertoire=sheet(1440,1480),proofText='ABCDEFGHIJKLM\nNOPQRSTUVWXYZ\n0123456789 ÀÁÂÃÉÊÍÓÔÕÚÜÇ\n& @ !? ·•… Nº 1ª +−= / #';
+    for(let row=0;row<styles.length;row++){
+      const style=styles[row],writerSeed=style==='bomb'?0:42;
+      label(words.ctx,style,24,row*260+30,20);label(repertoire.ctx,style,24,row*365+30,20);
+      for(let col=0;col<3;col++)cell(words.ctx,['SERENO','ALVORADA','MEMÓRIA'][col],24+col*472,row*260+48,448,188,
+        {style,writerSeed,seed:19,tool:'spray',color:row<2?'#242126':'#839da5',outlineColor:'#242126'});
+      cell(repertoire.ctx,proofText,24,row*365+48,1392,290,{style,writerSeed,seed:19,tool:'spray',color:'#242126',outlineColor:'#a69d8d'});
+    }
+    images.palavras=words.canvas.toDataURL('image/jpeg',.84);images.repertorio=repertoire.canvas.toDataURL('image/jpeg',.84);
+
+    // Same five inscriptions in every construction, without a contrasting
+    // outline, crease or shadow that could disguise the word silhouette.
+    const names=['SERENO','SUBURBAN','ALVORADA','MEMÓRIA','AÇÃO & UNIÃO'];
+    for(const style of styles){
+      const proof=sheet(1440,80+families[style].length*205);
+      label(proof.ctx,`${style} · parentesco entre nomes · tinta única`,24,32,20);
+      for(let row=0;row<families[style].length;row++){
+        const {family,writerSeed}=families[style][row],y=60+row*205;
+        label(proof.ctx,family,24,y+15,14);
+        for(let col=0;col<names.length;col++)cell(proof.ctx,names[col],24+col*280,y+30,264,158,
+          {style,writerSeed,seed:19,tool:'spray',color:'#242126',outlineColor:'#242126',shadowColor:'#242126'});
+      }
+      images[`autores-${style}`]=proof.canvas.toDataURL('image/jpeg',.84);
+    }
+
+    // Check actual transparent counter pixels after outline, shadow, pigment
+    // and details have been painted, including the small in-game scale.
+    let counterCases=0,determinismCases=0;
+    const eyes=sheet(1440,800);label(eyes.ctx,'Contraformas · raster de 48 × 48 ampliado 2× sem interpolação',24,32,20);
+    const counterChars=['A','B','D','O','P','Q','R','0','6','8','9','&'];
+    const append=(ctx,path)=>{for(const c of path){if(c.op==='M')ctx.moveTo(c.x,c.y);else if(c.op==='L')ctx.lineTo(c.x,c.y);else if(c.op==='Q')ctx.quadraticCurveTo(c.x1,c.y1,c.x,c.y);else if(c.op==='C')ctx.bezierCurveTo(c.x1,c.y1,c.x2,c.y2,c.x,c.y);}};
+    for(const style of ['bomb','bubble'])for(const {writerSeed,family}of families[style])for(const size of [48,128])for(const char of counterChars){
+      const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d',{willReadFrequently:true});
+      const plan=current.drawGraffitiLettering(ctx,char,{style,width:size,height:size,writerSeed,seed:19,inkColor:'#44575b',outlineColor:'#111111'}),glyph=plan?.glyphs[0];
+      if(!glyph||glyph.facePathCount<2){violations.push({kind:'missing-counter',style,char,writerSeed,size});continue;}
+      if(size===48){
+        const row=(style==='bomb'?0:2)+families[style].findIndex(f=>f.writerSeed===writerSeed),col=counterChars.indexOf(char),x=24+col*116,y=70+row*180;
+        if(col===0)label(eyes.ctx,`${style} · ${family}`,24,y-8,14);
+        eyes.ctx.fillStyle='#d1c9b9';eyes.ctx.fillRect(x,y,108,108);eyes.ctx.imageSmoothingEnabled=false;
+        eyes.ctx.drawImage(c,x+6,y+6,96,96);label(eyes.ctx,char,x+42,y+132,16);
+      }
+      const data=ctx.getImageData(0,0,size,size).data;
+      for(const path of glyph.paths.slice(1,glyph.facePathCount)){
+        const mask=document.createElement('canvas');mask.width=mask.height=size;const mc=mask.getContext('2d',{willReadFrequently:true});mc.beginPath();append(mc,path);mc.fill();
+        const md=mc.getImageData(0,0,size,size).data;let transparent=0,hole=0;
+        for(let p=3;p<md.length;p+=4)if(md[p]>250){hole++;if(data[p]<24)transparent++;}
+        if(!hole||!transparent)violations.push({kind:'closed-counter',style,char,writerSeed,size,hole,transparent});
+        counterCases++;
+      }
+    }
+    images.contraformas=eyes.canvas.toDataURL('image/jpeg',.86);
+    for(const style of styles)for(const tool of ['spray','roller'])for(const text of ['SUBURBAN','AÇÃO & UNIÃO']){
+      const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=b.width=512;a.height=b.height=256;
+      const opts={style,tool,width:512,height:256,writerSeed:42,seed:19};
+      current.drawGraffitiLettering(a.getContext('2d'),text,opts);
+      current.drawGraffitiLettering(b.getContext('2d'),'OUTRO AUTOR',{...opts,writerSeed:8,seed:99});b.getContext('2d').clearRect(0,0,512,256);
+      current.drawGraffitiLettering(b.getContext('2d'),text,opts);
+      if(a.toDataURL()!==b.toDataURL())violations.push({kind:'raster-nondeterministic',style,tool,text});
+      determinismCases++;
+    }
+    // Equivalent local coordinates must remain visible when translated into
+    // the target bitmap. Exercise CTMs before pigment enters its scratch layer.
+    const matrices=[[1,0,0,1,0,0],[.8,0,0,.65,40,24],[.94,.342,-.342,.94,80,12],[.8,.15,.1,.9,25,10]];
+    const transformed=(style,tool,matrix,shift)=>{
+      const c=document.createElement('canvas');c.width=480;c.height=260;const ctx=c.getContext('2d');
+      ctx.setTransform(...matrix);if(shift)ctx.translate(-1000,-500);ctx.globalAlpha=.61;
+      const state=JSON.stringify(ctx.getTransform());
+      current.drawGraffitiLettering(ctx,'SERENO',{style,tool,width:320,height:160,x:shift?1000:0,y:shift?500:0,seed:19,writerSeed:42,opacity:.7});
+      const data=ctx.getImageData(0,0,480,260).data;let pixels=0,minX=480,minY=260,maxX=-1,maxY=-1;
+      for(let y=0;y<260;y++)for(let x=0;x<480;x++)if(data[(y*480+x)*4+3]>2){pixels++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+      return{pixels,bounds:[minX,minY,maxX,maxY],stateRestored:ctx.globalAlpha===.61&&JSON.stringify(ctx.getTransform())===state};
+    };
+    let transformCases=0;
+    for(const style of styles)for(const tool of ['spray','roller'])for(const matrix of matrices){
+      const reference=transformed(style,tool,matrix,false),shifted=transformed(style,tool,matrix,true);transformCases++;
+      if(!reference.pixels||!shifted.pixels||!reference.stateRestored||!shifted.stateRestored||
+        reference.bounds.some((v,i)=>Math.abs(v-shifted.bounds[i])>1)||Math.abs(reference.pixels-shifted.pixels)>reference.pixels*.08)
+        violations.push({kind:'canvas-transform',style,tool,matrix,reference,shifted});
+    }
+    const wall=document.createElement('canvas');wall.width=480;wall.height=260;const wc=wall.getContext('2d');
+    wc.fillStyle='#ff00ff';wc.fillRect(0,0,480,260);wc.setTransform(.94,.342,-.342,.94,80,12);wc.translate(-1000,-500);
+    current.drawGraffitiLettering(wc,'SERENO',{style:'bomb',tool:'roller',width:320,height:160,x:1000,y:500,seed:19,writerSeed:42});
+    const wallPixels=wc.getImageData(0,0,480,260).data;let opaque=true,changed=0;
+    for(let p=0;p<wallPixels.length;p+=4){if(wallPixels[p+3]!==255)opaque=false;if(wallPixels[p]!==255||wallPixels[p+1]!==0||wallPixels[p+2]!==255)changed++;}
+    if(!opaque||!changed)violations.push({kind:'transformed-wall-preservation',opaque,changed});
+    return{families,counterCases,determinismCases,transformCases,wallPreservation:{opaque,changed},violations,images};
+  },{baseline:!!baselinePath});
+  Object.assign(result.images,atelier.images);delete atelier.images;result.atelier=atelier;result.violations.push(...atelier.violations);
   if(threePath){
     const sceneProof=await page.evaluate(async()=>{
       const THREE=await import('/validation-three.js');

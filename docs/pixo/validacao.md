@@ -1,33 +1,42 @@
-# Validação da aplicação
+# Validação da segunda aplicação
 
-Executada em 11/12/2026. A revisão do código foi independente da implementação dos caminhos. A [revisão formal](revisao-visual.md) examina as pranchas e os critérios de desenho; os testes abaixo verificam comportamento e limites do renderer.
+Executada em 11/12/2026, após o redesenho das famílias, a composição em colunas e a correção do material em canvas transformado. A [revisão visual](revisao-visual.md) registra o que foi observado nas imagens; as provas abaixo verificam comportamento, rasterização e integração.
 
-## Resultado
+## Resultado atual
 
 | Prova | Resultado | Evidência |
 | --- | --- | --- |
-| Gerador e integração | 19 testes passaram; nenhuma falha | [Log](validacao/testes-vetoriais.log) |
+| Gerador, integração e material | 33 testes passaram; nenhuma falha | [Log](validacao/testes-vetoriais.log) |
 | Rasterização real em Chromium | 576 combinações; nenhuma violação | [JSON](validacao/navegador.json) |
 | Renderer e limpeza em Canvas real | 16 combinações; nenhuma violação | Mesmo JSON |
-| `syncUrbanArt`, Three.js r160 e WebGL | Quatro peças visíveis; texturas nas dimensões previstas; cache estável; troca de autor invalida textura; erro GL zero | Mesmo JSON e [captura 3D](imagens/cena3d.jpg) |
-| Suítes relacionadas existentes | 23 passaram, seis falharam; as mesmas seis já falhavam antes | [Depois](validacao/depois-relacionados.log), [antes: urban art](validacao/antes-urban-art.log), [antes: estilos](validacao/antes-estilos.log) |
-| Sintaxe e diff | `node --check` nos módulos alterados e validador; `git diff --check` | Verificações locais |
+| Contraformas em escala pequena | 120 olhos em 48/128 pixels; todos mantêm pixels transparentes | Mesmo JSON e [prancha de 48 pixels](imagens/contraformas.jpg) |
+| Determinismo raster | 16 comparações exatas de bitmap após chamadas intercaladas | Mesmo JSON |
+| Translação, escala e rotação do canvas | 32 pares de coordenadas equivalentes; tinta presente, limites e estado preservados; parede anterior opaca após cobertura seca | Mesmo JSON; [prova detalhada](validacao/transformacoes.json) |
+| `syncUrbanArt`, Three.js r160 e WebGL | Quatro peças visíveis; dimensões corretas; cache estável; troca de autor invalida textura; erro GL zero | Mesmo JSON e [captura 3D](imagens/cena3d.jpg) |
+| Galeria interativa | 34 verificações passaram; nenhum erro de console, página ou requisição | [JSON](validacao/galeria.json) |
+| Sintaxe e diff | `node --check` nos módulos/validador e `git diff --check` | Verificações locais |
 
-Os 19 testes verificam texto, acentos, pontuação, determinismo sem consumir aleatoriedade global, identidade do autor entre peças, materiais, famílias distintas, limites da tinta, estado do contexto, suporte a mensagens desconhecidas, limpeza, pegadas, integração e prévia. O teste da prévia compara o plano inteiro ao da textura instalada e verifica que a imagem cabe sem distorção.
+Os 33 testes cobrem preservação do texto, português, fallback integral, determinismo, identidade entre execuções, topologia das 11 famílias, limites de tinta, estado do contexto, pressão, instrumentos, contraformas, máscaras, limpeza, pegadas, integração e prévia. A composição de pixo verifica letras em pé, ordem das colunas, limites com padding zero e uma construção normalizada compatível com a assinatura horizontal. Ataques, saídas e ligações de tag são examinados separadamente, incluindo a ausência de remates repetidos em texto de várias linhas.
 
-A matriz de 576 casos é: quatro famílias × dois instrumentos × seis dimensões × seis textos × dois autores. Cada caso lê os pixels reais com alfa, verifica presença de tinta, distância da borda, envelope pintado em relação aos limites informados, conteúdo e restauração de estado. Os 16 casos adicionais usam `drawStyledStreetGraffiti` e verificam redução de alfa na limpeza. Foram examinados 9.905.223 pixels pintados nessa matriz.
+A matriz principal é: quatro repertórios × dois instrumentos × seis dimensões × seis textos × dois autores. Cada caso lê os pixels reais com alfa, verifica presença de tinta, distância da borda, envelope pintado em relação aos limites informados, conteúdo e restauração de estado. Foram examinados **10.587.853 pixels pintados** nessa matriz. Os 16 casos de integração usam `drawStyledStreetGraffiti` e verificam redução de alfa na limpeza.
 
-O Chromium 159.0.8154.6 registrou mediana de cerca de 0,7 ms e percentil 95 de 1,6 ms por desenho nessa execução. É tempo de rasterização local dos casos exercitados, não medição de FPS do jogo nem garantia para qualquer mensagem. O máximo e os valores sem arredondamento estão no JSON.
+A prova de contraformas usa A/B/D/O/P/Q/R/0/6/8/9/& nas duas famílias de bomb e nas duas de bubble, em 48 e 128 pixels. Conta cada olho separadamente. A leitura dos pixels ocorre depois de face, contorno, sombra, pigmento e detalhes; uma máscara independente do caminho verifica se resta transparência dentro do olho. Isso não é prova de legibilidade de qualquer frase reduzida a 48 pixels.
 
-## Cena e evidências visuais
+Os 32 pares transformados comparam coordenadas locais próximas com coordenadas deslocadas em 1000/500 unidades e compensadas pela matriz do canvas. Incluem translação, escala e rotação/cisalhamento. A tolerância de envelope é um pixel; a contagem de tinta admite diferenças locais de amostragem. Essa prova detectou e ajudou a corrigir a regressão em que a camada temporária recortava o desenho antes de aplicar a transformação.
 
-A captura abaixo é uma **cena de verificação controlada**, com alvenaria simples e as quatro peças criadas pelo `syncUrbanArt` de produção. Usa geometria, materiais, UVs e CanvasTexture reais, renderizados em WebGL. As fachadas respeitam a rotação norte do sistema de superfícies. A prova não representa uma partida completa nem mede a simulação inteira.
+## Custo observado
 
-![Peças aplicadas por syncUrbanArt em cena controlada](imagens/cena3d.jpg)
+No Chromium 159.0.8154.6, a matriz principal registrou **mediana de 5,2 ms, percentil 95 de 11,5 ms e máximo de 52,4 ms** por desenho. A primeira aplicação registrava cerca de 0,7/1,6 ms de mediana/p95 na sua execução. São medições locais, com variação de máquina, carga e cache; não um benchmark universal ou medição de FPS.
 
-O teste também confirmou reutilização dos meshes num frame sem alterações e reconstrução da textura quando `creatorId` muda com incremento de `artRevision`. A [captura do inspetor](imagens/inspetor.jpg) mostra o pixo estreito com a mesma distribuição da parede, contido em um canvas de 512 × 256.
+O material mais detalhado aumentou o custo de criação da textura. `syncUrbanArt` reutiliza a textura entre frames e reconstrói quando o conteúdo/autor muda. A fixture precisou de quatro chamadas para esvaziar a fila das quatro peças. O relatório não mede uma partida inteira nem garante ausência de pico quando muitas texturas são invalidadas.
 
-As [amostras](imagens/amostras.jpg) comparam o mesmo texto, autor, execução e área sob spray e rolo. A [prancha de superfícies](imagens/superficies.jpg) é uma composição esquemática em Canvas, distinta da prova WebGL. As pranchas de [palavras](imagens/palavras.jpg) e [repertório](imagens/repertorio.jpg) permitem rever silhuetas, alfabetos e diacríticos. Cada JPEG entregue tem menos de 1.000.000 bytes.
+## Evidências visuais e controles
+
+A [captura WebGL](imagens/cena3d.jpg) é uma cena controlada, com geometria, materiais, UVs e CanvasTexture de produção. A [prévia do inspetor](imagens/inspetor.jpg) usa a mesma composição/proporção da parede. A prancha de [superfícies](imagens/superficies.jpg) é uma representação esquemática em Canvas, distinta dessa prova tridimensional.
+
+A galeria foi exercitada nos viewports de 1440, 850, 375 e 320 pixels. As 11 famílias e seus botões “Usar autor”, texto, rolo, muro, tinta única, limites e troca de execução funcionaram. Oito canvases mantiveram tamanho CSS nativo de 128 × 64 e 256 × 128, sem overflow do documento. A API `window.letteringPreview` e as identidades de suas listas foram preservadas.
+
+As pranchas atuais incluem [comparação com a primeira versão](imagens/evolucao.jpg), [atlas](imagens/autorias.jpg), [escala 1:1](imagens/escala.jpg), [palavras](imagens/palavras.jpg), [repertório](imagens/repertorio.jpg) e parentesco em tinta única: [pixo](imagens/autores-pixo.jpg), [tag](imagens/autores-tag.jpg), [bomb](imagens/autores-bomb.jpg), [bubble](imagens/autores-bubble.jpg). Todos os JPEGs entregues têm menos de 1.000.000 bytes.
 
 ## Reprodução
 
@@ -36,12 +45,13 @@ Na raiz do repositório:
 ```bash
 node --test --test-isolation=none \
   tests/city_graffiti_lettering.test.mjs \
-  tests/city_graffiti_lettering_integration.test.mjs
+  tests/city_graffiti_lettering_integration.test.mjs \
+  tests/city_graffiti_material.test.mjs
 ```
 
-O modo sem isolamento foi necessário para obter diagnósticos individuais neste ambiente. Os testes não precisam de navegador, rede, fontes ou pacote adicional.
+Os testes não precisam de navegador, rede, fontes ou pacote adicional. O modo sem isolamento foi usado para obter diagnósticos individuais neste ambiente.
 
-Para repetir a prova raster e opcionalmente a cena WebGL, aponte as variáveis para uma instalação existente de Playwright, um executável Chromium e o módulo ES de Three.js **r160**, versão usada pelo jogo:
+Para repetir a prova raster e opcionalmente WebGL, aponte as variáveis para uma instalação existente de Playwright, Chromium e o módulo ES de Three.js **r160**, versão usada pelo jogo:
 
 ```bash
 export SUBURBAN_BENCH_PLAYWRIGHT=/caminho/absoluto/playwright/index.mjs
@@ -50,12 +60,22 @@ export SUBURBAN_BENCH_THREE=/caminho/absoluto/three.module.js
 node scripts/validate-pixo.mjs /tmp/suburban-pixo-validation
 ```
 
-Sem `SUBURBAN_BENCH_THREE`, o validador realiza apenas a matriz de Canvas e a integração de limpeza. As imagens saem em JPEG, com verificação explícita do teto de um megabyte. O browser recebe os arquivos por interceptação local; não há servidor de aplicação nem dependência de rede externa. O ambiente pode exigir autorização de execução do Chromium por causa de seus sockets locais.
+Sem `SUBURBAN_BENCH_THREE`, o validador realiza as provas de Canvas e limpeza. Para também gerar a comparação com a primeira aplicação:
 
-Para abrir a galeria interativa, sirva a raiz do repositório, por exemplo com `python3 -m http.server 8000 --bind 127.0.0.1`, e visite `http://127.0.0.1:8000/tests/graffiti_lettering_preview.html`.
+```bash
+git show 3a707f4:js/city_graffiti_lettering.js > /tmp/suburban-pixo-primeira-aplicacao.js
+export SUBURBAN_BENCH_LETTERING_BASELINE=/tmp/suburban-pixo-primeira-aplicacao.js
+node scripts/validate-pixo.mjs /tmp/suburban-pixo-validation
+```
 
-## Falhas anteriores e limites
+A cópia de referência tem SHA-256 `18f68bce990144919b783c47f2ecd71cfd7f3c8b0c73a443a51261d611efdd03`. O script gera as pranchas atuais, o JSON e os casos de transformações/contraformas/determinismo. Verifica explicitamente o teto de um megabyte por JPEG. O browser recebe os arquivos por interceptação local, com rede externa bloqueada. O ambiente pode exigir autorização para executar os sockets locais do Chromium.
 
-As seis falhas reproduzidas antes e depois são: fixture de arte interior/skybridge sem unidades do prédio; expectativa de existência da superfície de rua; invalidação de pintura sobreposta; expectativa textual da prévia comercial; fixture de limpeza; e expectativa de pegadas coloridas. Os logs guardam nomes, asserções e rastros completos. A integração nova da limpeza foi exercitada separadamente com pixels reais, sem depender da fixture antiga.
+Para a galeria, sirva a raiz, por exemplo com `python3 -m http.server 8000 --bind 127.0.0.1`, e abra `http://127.0.0.1:8000/tests/graffiti_lettering_preview.html`.
 
-Nenhuma implementação de wildstyle, stencil, personagens, mural ou graffiti 3D é reivindicada pelo módulo. A cena tridimensional deste relatório verifica a aplicação de texturas de lettering em paredes. As quatro famílias são interpretações originais limitadas, e a cobertura automática não prova qualidade estética ou autenticidade social.
+## Histórico e limites
+
+A [primeira revisão](revisao-primeira-aplicacao.md), suas [imagens](imagens/primeira-aplicacao/amostras.jpg), [JSON](validacao/navegador-primeira-aplicacao.json) e [19 testes](validacao/testes-primeira-aplicacao.log) foram preservados. A [segunda leitura](segunda-leitura-visual.md) explica por que aquele patamar técnico foi considerado visualmente insuficiente.
+
+Na primeira aplicação, suítes relacionadas existentes tiveram 23 testes aprovados e seis falhas reproduzidas antes e depois da mudança: [depois](validacao/depois-relacionados.log), [antes: urban art](validacao/antes-urban-art.log), [antes: estilos](validacao/antes-estilos.log). São registros históricos; essas suítes amplas não foram repetidas nesta segunda aplicação. As seis falhas envolviam fixtures de interior/skybridge e superfície, invalidação de sobreposição, prévia comercial, limpeza e pegadas. O teste de integração atual e a limpeza em pixels reais passam.
+
+O módulo implementa pixo, tag gestual, bomb e bubble procedurais originais. Wildstyle, stencil, personagens, mural e graffiti 3D não foram implementados. As provas automáticas não medem autenticidade social nem substituem a avaliação visual das peças.

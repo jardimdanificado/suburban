@@ -1,0 +1,56 @@
+{
+  "count": 576,
+  "integrationCount": 16,
+  "paintedPixels": 9905223,
+  "violations": [],
+  "timingsMs": {
+    "p50": 0.7000000029802322,
+    "p95": 1.5999999940395355,
+    "max": 38.8999999910593
+  },
+  "scene3d": {
+    "threeRevision": "160",
+    "fixtureCount": 4,
+    "frames": 2,
+    "textures": [
+      {
+        "style": "pixo",
+        "width": 256,
+        "height": 588,
+        "alpha": 2572541,
+        "visible": true
+      },
+      {
+        "style": "tag",
+        "width": 531,
+        "height": 256,
+        "alpha": 2567594,
+        "visible": true
+      },
+      {
+        "style": "bomb",
+        "width": 531,
+        "height": 256,
+        "alpha": 11075911,
+        "visible": true
+      },
+      {
+        "style": "bubble",
+        "width": 531,
+        "height": 256,
+        "alpha": 11577350,
+        "visible": true
+      }
+    ],
+    "cacheStable": true,
+    "writerInvalidation": true,
+    "webglError": 0,
+    "sampledColors": 285,
+    "drawCalls": 13,
+    "triangles": 66,
+    "violations": []
+  },
+  "browser": "159.0.8154.6",
+  "errors": [],
+  "externalNetwork": "blocked"
+}

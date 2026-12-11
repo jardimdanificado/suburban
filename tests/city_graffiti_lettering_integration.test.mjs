@@ -68,6 +68,15 @@ test('unknown graphemes and legacy styles retain the existing visible text fallb
   }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
 });
 
+test('simulation messages keep vector lettering after the existing wall-text condensation',()=>{
+  const examples=[['A RUA É NOSSA · UNIÃO 26','A RUA É NOSSA'],['VOTE Nº 12 · MEMÓRIA','VOTE Nº 12'],['MORADIA JÁ…','MORADIA JÁ…']];
+  for(const style of ['pixo','tag','bomb','bubble'])for(const [message,visible] of examples){
+    const art=piece({graffitiStyle:style,message}),{ctx,calls}=context(),plan=drawStyledStreetGraffiti(ctx,art,art,0x983e32);
+    assert.equal(plan?.style,style);assert.equal(plan.glyphs.map(g=>g.char).join(''),visible);
+    assert.equal(calls.fonts,0,'the simulation’s separator and ordinal must not trigger a system-font fallback');
+  }
+});
+
 test('vector texture dimensions match the physical surface and stay within the existing resource ceiling',()=>{
   for(const [width,height] of [[.86,1.64],[1.72,.42],[.86,.86],[6.02,14.76],[20,.4],[.1,200]]){
     const size=graffitiCanvasSize({...wall,width,height},{preserveAspect:true});

@@ -1,51 +1,115 @@
 {
   "count": 576,
   "integrationCount": 16,
-  "paintedPixels": 9905223,
+  "paintedPixels": 10587853,
   "violations": [],
   "timingsMs": {
-    "p50": 0.7000000029802322,
-    "p95": 1.5999999940395355,
-    "max": 38.8999999910593
+    "p50": 5.200000002980232,
+    "p95": 11.5,
+    "max": 52.400000005960464
+  },
+  "atelier": {
+    "families": {
+      "pixo": [
+        {
+          "family": "forquilha",
+          "writerSeed": 0
+        },
+        {
+          "family": "arco",
+          "writerSeed": 1
+        },
+        {
+          "family": "travessa",
+          "writerSeed": 2
+        },
+        {
+          "family": "dobra",
+          "writerSeed": 8
+        }
+      ],
+      "tag": [
+        {
+          "family": "laço",
+          "writerSeed": 0
+        },
+        {
+          "family": "corte",
+          "writerSeed": 2
+        },
+        {
+          "family": "retorno",
+          "writerSeed": 5
+        }
+      ],
+      "bomb": [
+        {
+          "family": "lobo",
+          "writerSeed": 0
+        },
+        {
+          "family": "cunha",
+          "writerSeed": 1
+        }
+      ],
+      "bubble": [
+        {
+          "family": "ar",
+          "writerSeed": 0
+        },
+        {
+          "family": "almofada",
+          "writerSeed": 1
+        }
+      ]
+    },
+    "counterCases": 120,
+    "determinismCases": 16,
+    "transformCases": 32,
+    "wallPreservation": {
+      "opaque": true,
+      "changed": 16830
+    },
+    "violations": []
   },
   "scene3d": {
     "threeRevision": "160",
     "fixtureCount": 4,
-    "frames": 2,
+    "frames": 4,
     "textures": [
       {
         "style": "pixo",
         "width": 256,
         "height": 588,
-        "alpha": 2572541,
+        "alpha": 2614630,
         "visible": true
       },
       {
         "style": "tag",
         "width": 531,
         "height": 256,
-        "alpha": 2567594,
+        "alpha": 3205506,
         "visible": true
       },
       {
         "style": "bomb",
         "width": 531,
         "height": 256,
-        "alpha": 11075911,
+        "alpha": 11092857,
         "visible": true
       },
       {
         "style": "bubble",
         "width": 531,
         "height": 256,
-        "alpha": 11577350,
+        "alpha": 12286018,
         "visible": true
       }
     ],
     "cacheStable": true,
     "writerInvalidation": true,
     "webglError": 0,
-    "sampledColors": 285,
+    "sampledColors": 417,
     "drawCalls": 13,
     "triangles": 66,
     "violations": []

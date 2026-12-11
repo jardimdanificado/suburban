@@ -1,33 +1,40 @@
-# Revisão formal do lettering aplicado
+# Revisão visual da segunda aplicação
 
-Revisão em 11/12/2026, confrontando os desenhos originais de `js/city_graffiti_lettering.js` com a [gramática consolidada](gramatica.md). A aprovação abaixo é de uma interpretação procedural para o Suburban; não afirma reprodução de uma assinatura, domínio de toda a prática de graffiti ou autenticidade de pertencimento a uma cena.
+Revisão de 11/12/2026, após a [crítica da primeira versão](segunda-leitura-visual.md). As imagens atuais foram geradas com o código consolidado, incluindo a última revisão de bubble almofada, a composição em colunas com letras em pé e a correção da camada temporária sob transformações do canvas. A comparação usa o módulo da primeira aplicação preservado no commit `3a707f4`.
 
-## Evidências examinadas
+## O que mudou no desenho
 
-- [Prancha de palavras e português](imagens/palavras.jpg), versão de 08:39:40, 142.177 bytes.
-- [Prancha de alfabeto, dígitos e diacríticos](imagens/repertorio.jpg), mesma versão, 204.612 bytes.
-- Capturas Chromium de 08:42:07: [amostras](imagens/amostras.jpg) e [superfícies](imagens/superficies.jpg), respectivamente 152.029 e 106.805 bytes. Já incluem o redesenho final de bomb. Mostram os quatro repertórios, comparação controlada dos instrumentos, inscrição em faixa e composição em coluna. São pranchas 2D; a prova da fixture tridimensional está registrada separadamente.
-- Código dos caminhos, famílias por autor, conexões de tag, composição, faces/contraformas e limites de material. O relatório [navegador.json](validacao/navegador.json) dessa execução registra 576 casos de desenho e 16 de integração, 9.905.223 pixels pintados, nenhuma violação e nenhum erro de página. A prova cobre os parâmetros exercitados, não todas as mensagens/superfícies possíveis.
+| Repertório | Observação nas pranchas atuais | Limite |
+| --- | --- | --- |
+| Pixo | Travessa/arco/forquilha/dobra mudam ombros, bifurcações e retornos. Em “SERENO”, o E e as relações R/N/O têm construção coerente por família. O N não deixa o fragmento solto visto na primeira aplicação. | Continua sendo um repertório modular limitado, sem representar todas as mãos ou regiões. |
+| Tag | “SERENO” tem ataque de S ampliado; R/N e saídas finais mudam conforme a posição. Laço, retorno e corte conservam vocabulários próprios em outros nomes. A família corte mantém curvas em vez de se resumir a um pixo inclinado. | Ainda há assinaturas com centro bastante legível e regular; o gerador não desenha um ductus manual exclusivo para cada nome. |
+| Bomb | Lobo usa corpos inchados, pinças e volumes desiguais; cunha usa coroas planas e facetas. A diferença persiste em tinta única. O E pinçado e a relação dos lobos de R/S substituem parte do aspecto de fonte de título da primeira aplicação. | Certas letras ainda compartilham estruturas convencionais; a peça resulta de glifos e encaixes, com ordem de pintura definida. |
+| Bubble | A revisão inicial de ar/almofada ainda era próxima demais. A revisão final acentua coroas fendidas e ventres pendentes na almofada. Em “SERENO”, E é mais curto, enquanto R/N/O descem em volumes diferentes. O parentesco se mantém em “SUBURBAN”, “ALVORADA” e “MEMÓRIA”. | “Bomb” e “bubble” são recortes operacionais do módulo, sem fronteira histórica universal. |
 
-## Parecer por repertório
+![Atlas das onze famílias originais](imagens/autorias.jpg)
 
-| Repertório | O que foi conferido | Parecer e limite |
-|---|---|---|
-| Pixo | Hastes compridas, ritmo estreito, losangos, retornos e ombros de famílias coerentes; curvas controladas em outra família. | Estrutura distingue-se de capitais comuns comprimidas. Famílias são originais e limitadas, sem pretensão de representar todos os autores/regiões. |
-| Tag gestual | Curvas, laços, retornos e conexões selecionadas por entradas/saídas efetivas. Letras que terminam alto não recebem um conector baixo arbitrário. | Forma um repertório gestual legível e distinto do pixo. O repertório tem aglutinação e complexidade limitadas; o rótulo não equivale a xarpi. |
-| Bomb | Faces fechadas próprias, bojos e lobos inflados, braços volumosos, contraformas pequenas e letras que se aproximam/encostam. A versão final usa cor clara com contorno escuro na prancha para tornar a construção verificável. | A última revisão abandona o aspecto anterior de caixa-alta de bloco e atende ao recorte de massa compacta. A composição ainda é um sistema de glifos com encaixe controlado, não um desenho manual exclusivo para cada nome. |
-| Bubble | Faces mais arredondadas e abertas, contraformas e diferença de silhueta em relação ao bomb mais compacto. | Distinção operacional útil ao jogo. Não é uma separação histórica universal entre dois estilos independentes. |
+As provas em tinta única mostram cinco inscrições em todas as famílias: [pixo](imagens/autores-pixo.jpg), [tag](imagens/autores-tag.jpg), [bomb](imagens/autores-bomb.jpg) e [bubble](imagens/autores-bubble.jpg). O contraste entre famílias é mais forte em alguns grupos que em outros; autores que pertencem ao mesmo arquétipo mantêm diferenças menores de proporção, inclinação e espaçamento. Onze famílias não significam onze assinaturas manuais ilimitadamente adaptáveis.
 
-Nas pranchas, “SERENO”, “ALVORADA” e “AÇÃO & UNIÃO” mantêm os caracteres, incluindo til e cedilha. A prancha de repertório permite inspecionar o parentesco A–Z, números e diacríticos; sua presença não significa que cada forma recebeu avaliação independente na resolução final do jogo.
+## Nome, frase e suporte
 
-## Composição e instrumento
+A [comparação](imagens/evolucao.jpg) mantém “SUBURBAN”, autor 42, execução 7, spray e área iguais. O ajuste óptico aproxima pares por suas silhuetas; o curso correlacionado da palavra e os ataques/saídas evitam tratar cada letra como um ícone com ruído independente. As provas de [palavras](imagens/palavras.jpg) e [repertório](imagens/repertorio.jpg) permitem conferir português e parentesco entre caracteres.
 
-As capturas de suporte mostram uma frase ampla e a marca `SUBURBAN` distribuída em três linhas numa área estreita. Há ocupação da área e não se observa corte de traços/acentos nesses exemplos. Quebrar uma palavra por restrição de largura é uma decisão de layout; uma composição de fachada exige também uma organização gráfica intencional.
+Na [prancha de superfícies](imagens/superficies.jpg), a faixa mantém o pixo horizontal e o pilar recebe letras em pé. A revisão intermediária girava a assinatura inteira em 90 graus: preservava o texto, mas pedia ao observador que virasse a leitura. Essa decisão foi substituída por uma ou duas colunas balanceadas, lendo de cima para baixo na primeira e depois na segunda. A coluna tem eixo comum e pequenos respiros reais entre traços/acentos. Ela continua sendo uma composição modular, com vazios laterais aceitos; não é apresentada como uma reprodução de pixo de escalada ou uma composição manual de fachada.
 
-Rolo tem terminais/depósito distintos de spray no código e nas amostras. A captura final compara `SUBURBAN` sob texto, autor, execução e dimensões constantes: o esqueleto é preservado e mudam peso, bordo e terminais. A galeria também oferece esse par controlado na seção “O instrumento deixa sua marca”. Nenhuma das duas renderizações simula fisicamente o cilindro ou aerossol completos.
+“AÇÃO & UNIÃO” preserva til e cedilha. Em bomb/bubble, o ampersand passou de linha caligráfica isolada para massa fechada, menor que as capitais, com duas contraformas. Em área baixa a frase cabe em faixa; em área menos larga continua podendo usar duas linhas. A quebra permanece uma solução calculada, sem rearranjo semântico ou edição silenciosa do texto pelo lettering.
 
-## Resultado
+## Matéria e escala
 
-**Revisão formal aprovada para o escopo de pixo, tag gestual, bomb e bubble procedurais originais.** As correções que sustentam o parecer são a coerência de famílias autorais, conexões gestuais ancoradas, faces e contraformas desenhadas e o redesenho do bomb em massas infladas. A execução final do validador também passou. Clipping, cobertura de pixels, alfa, determinismo e integração são conferidos pelos testes e pelo validador; não são deduzidos da aparência da prancha.
+A [prancha de instrumentos](imagens/amostras.jpg) mantém nome, autor, execução e suporte constantes nas duas primeiras colunas. O rolo ganha contato mais largo, terminais quadrados e falhas dirigidas; o spray conserva bordo e halo local. A diferença mais evidente em pixo/tag é o contato, e nas massas a cobertura. Os grãos finos perdem presença na redução; a identidade não deve depender deles.
 
-Wildstyle, 3D, stencil, characters e mural não foram implementados por este módulo. Não há necessidade de uma TTF para validar este renderer: paths próprios preservam o controle de composição, autoria, gesto e suporte usado pelo jogo.
+![Raster de contraformas pequenas, ampliado sem suavização](imagens/contraformas.jpg)
+
+A revisão raster encontrou olhos fechados em alguns caracteres de 48 pixels. O contorno interno foi limitado pela dimensão de cada vazio e o deslocamento de sombra foi reduzido nos olhos menores. A prova final verifica transparência em 120 olhos, depois de toda a pintura. A prancha acima amplia os pixels 2× para inspeção; a [prancha de escala](imagens/escala.jpg) mantém 128 × 64, 256 × 128 e 384 × 192 em tamanho nativo. Ela permite observar que a leitura e os vazios se tornam mais frágeis na menor textura.
+
+A [cena WebGL](imagens/cena3d.jpg) e o [inspetor](imagens/inspetor.jpg) confirmam a aplicação do mesmo plano nas superfícies de produção. São fixtures controladas; não documentam uma partida completa. A cobertura seca foi isolada em tinta nova para preservar inscrições anteriores, e a revisão técnica corrigiu a pintura em contextos com translação/escala/rotação. Esses comportamentos são comprovados pelos testes, não inferidos da imagem.
+
+## Avaliação e alcance
+
+A segunda aplicação entrega diferenças verificáveis de construção autoral, contexto de tag, massas, contraformas e composição no suporte. A crítica anterior e suas imagens foram preservadas para que a evolução possa ser examinada sem substituir silenciosamente a evidência antiga. A [validação](validacao.md) registra testes, matrizes, desempenho e reprodução.
+
+O resultado continua procedural e finito. Tags mais complexas, aglutinação desenhada para nomes específicos, wildstyle, personagens, stencil, mural e graffiti 3D exigem trabalho próprio. A avaliação aqui corresponde às peças e ao comportamento efetivamente implementados no Suburban.

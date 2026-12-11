@@ -1,27 +1,41 @@
-✔ pixo: preserves whole text and fits narrow walls, bands, pillars and square surfaces (160.132857ms)
-✔ tag: preserves whole text and fits narrow walls, bands, pillars and square surfaces (113.827459ms)
-✔ bomb: preserves whole text and fits narrow walls, bands, pillars and square surfaces (195.588341ms)
-✔ bubble: preserves whole text and fits narrow walls, bands, pillars and square surfaces (186.9158ms)
-✔ rendering is reproducible in any call order and does not consume global randomness (11.92505ms)
-✔ writer identity persists between executions while a different writer changes the letter drawing (5.680611ms)
-✔ all Portuguese accents, digits and punctuation have ink and preserve composed/decomposed input (36.439828ms)
-✔ unsupported text hands back the whole message before painting any partial inscription (0.528349ms)
-✔ families use different letter constructions and roller has a different paint treatment from spray (15.222885ms)
-✔ drawing preserves caller alpha and restores canvas state without requiring font metrics (1.819086ms)
-✔ painted vector curves, outlines, shadows and pigment stay inside the assigned surface (445.726144ms)
-✔ empty/whitespace-only text keeps its content and invalid dimensions decline cleanly (0.580381ms)
-✔ zero-padding layouts reserve square-cap corners and pigment beyond the letter centreline (97.38731ms)
-✔ the installed street renderer draws all four vector families without font paint calls (4.591017ms)
-✔ repeated inscriptions retain the visible author profile across piece ids and layers (2.086648ms)
-✔ cleaning and footprints are still applied after vector lettering (6.319728ms)
-✔ the artwork inspector uses the visible layer and the same vector drawing as the installed wall (2.284159ms)
-✔ unknown graphemes and legacy styles retain the existing visible text fallback (6.535887ms)
-✔ vector texture dimensions match the physical surface and stay within the existing resource ceiling (0.29955ms)
-ℹ tests 19
+✔ pixo: preserves whole text and fits narrow walls, bands, pillars and square surfaces (258.406111ms)
+✔ tag: preserves whole text and fits narrow walls, bands, pillars and square surfaces (244.594023ms)
+✔ bomb: preserves whole text and fits narrow walls, bands, pillars and square surfaces (389.20923ms)
+✔ bubble: preserves whole text and fits narrow walls, bands, pillars and square surfaces (439.22626ms)
+✔ rendering is reproducible in any call order and does not consume global randomness (37.899082ms)
+✔ writer identity persists between executions while a different writer changes the letter drawing (9.027892ms)
+✔ all Portuguese accents, digits and punctuation have ink and preserve composed/decomposed input (60.107556ms)
+✔ unsupported text hands back the whole message before painting any partial inscription (0.337543ms)
+✔ families use different letter constructions and roller has a different paint treatment from spray (45.429298ms)
+✔ drawing preserves caller alpha and restores canvas state without requiring font metrics (9.980666ms)
+✔ painted vector curves, outlines, shadows and pigment stay inside the assigned surface (484.4343ms)
+✔ empty/whitespace-only text keeps its content and invalid dimensions decline cleanly (0.604058ms)
+✔ zero-padding layouts reserve square-cap corners and pigment beyond the letter centreline (193.987672ms)
+✔ a short name forms upright balanced columns on pillars, retaining paint bounds and every character (43.201082ms)
+✔ tag initials and exits change construction within a consistent author hand (1.713695ms)
+✔ each author family changes the letter topology and the word retains its rhythm across executions (23.617662ms)
+✔ the installed street renderer draws all four vector families without font paint calls (12.344584ms)
+✔ repeated inscriptions retain the visible author profile across piece ids and layers (6.714469ms)
+✔ cleaning and footprints are still applied after vector lettering (8.504641ms)
+✔ the artwork inspector uses the visible layer and the same vector drawing as the installed wall (8.630704ms)
+✔ unknown graphemes and legacy styles retain the existing visible text fallback (6.274958ms)
+✔ simulation messages keep vector lettering after the existing wall-text condensation (11.962831ms)
+✔ vector texture dimensions match the physical surface and stay within the existing resource ceiling (0.321968ms)
+✔ material execution is deterministic, retains paths and does not consume global random state (2.169688ms)
+✔ both tools stay within their declared maximum instrument envelope (1.064032ms)
+✔ ink profiles can reduce contact without moving any source path (0.964438ms)
+✔ a tag taper remains finite when final arc-length division rounds above one (0.297593ms)
+✔ painting respects caller alpha, restores state and keeps filled counters evenodd (0.339848ms)
+✔ small counters reduce their own lining and keep the shadow opening over the original eye (0.454596ms)
+✔ particle and sampling budgets remain bounded for an exceptionally long path (6.210635ms)
+✔ dry contact removes only the new temporary ink, preserving the wall and caller alpha (2.686933ms)
+✔ temporary pigment receives the caller transform and is composited once in bitmap coordinates (3.025663ms)
+✔ flourishes receive paint and face details are masked by the exact evenodd silhouette (3.820806ms)
+ℹ tests 33
 ℹ suites 0
-ℹ pass 19
+ℹ pass 33
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1853.504753
+ℹ duration_ms 2790.242644

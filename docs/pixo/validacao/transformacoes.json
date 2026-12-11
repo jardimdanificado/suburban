@@ -1,0 +1,1100 @@
+{
+  "count": 32,
+  "cases": [
+    {
+      "style": "pixo",
+      "tool": "spray",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reference": {
+        "pixels": 12100,
+        "bounds": [
+          8,
+          8,
+          311,
+          150
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 12100,
+        "bounds": [
+          8,
+          8,
+          311,
+          150
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "pixo",
+      "tool": "spray",
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.65,
+        40,
+        24
+      ],
+      "reference": {
+        "pixels": 6327,
+        "bounds": [
+          46,
+          29,
+          289,
+          121
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 6327,
+        "bounds": [
+          46,
+          29,
+          289,
+          121
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "pixo",
+      "tool": "spray",
+      "matrix": [
+        0.94,
+        0.342,
+        -0.342,
+        0.94,
+        80,
+        12
+      ],
+      "reference": {
+        "pixels": 12123,
+        "bounds": [
+          45,
+          36,
+          353,
+          251
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 12123,
+        "bounds": [
+          45,
+          36,
+          353,
+          251
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "pixo",
+      "tool": "spray",
+      "matrix": [
+        0.8,
+        0.15,
+        0.1,
+        0.9,
+        25,
+        10
+      ],
+      "reference": {
+        "pixels": 8511,
+        "bounds": [
+          37,
+          26,
+          285,
+          188
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 8511,
+        "bounds": [
+          37,
+          26,
+          285,
+          188
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "pixo",
+      "tool": "roller",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reference": {
+        "pixels": 13770,
+        "bounds": [
+          9,
+          8,
+          309,
+          149
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 13770,
+        "bounds": [
+          9,
+          8,
+          309,
+          149
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "pixo",
+      "tool": "roller",
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.65,
+        40,
+        24
+      ],
+      "reference": {
+        "pixels": 7453,
+        "bounds": [
+          47,
+          29,
+          287,
+          121
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 7453,
+        "bounds": [
+          47,
+          29,
+          287,
+          121
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "pixo",
+      "tool": "roller",
+      "matrix": [
+        0.94,
+        0.342,
+        -0.342,
+        0.94,
+        80,
+        12
+      ],
+      "reference": {
+        "pixels": 13759,
+        "bounds": [
+          46,
+          37,
+          351,
+          249
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 13759,
+        "bounds": [
+          46,
+          37,
+          351,
+          249
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "pixo",
+      "tool": "roller",
+      "matrix": [
+        0.8,
+        0.15,
+        0.1,
+        0.9,
+        25,
+        10
+      ],
+      "reference": {
+        "pixels": 9955,
+        "bounds": [
+          37,
+          27,
+          284,
+          186
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 9955,
+        "bounds": [
+          37,
+          27,
+          284,
+          186
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "tag",
+      "tool": "spray",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reference": {
+        "pixels": 7976,
+        "bounds": [
+          11,
+          30,
+          311,
+          129
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 7976,
+        "bounds": [
+          11,
+          30,
+          311,
+          129
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "tag",
+      "tool": "spray",
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.65,
+        40,
+        24
+      ],
+      "reference": {
+        "pixels": 4210,
+        "bounds": [
+          48,
+          44,
+          289,
+          107
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 4210,
+        "bounds": [
+          48,
+          44,
+          289,
+          107
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "tag",
+      "tool": "spray",
+      "matrix": [
+        0.94,
+        0.342,
+        -0.342,
+        0.94,
+        80,
+        12
+      ],
+      "reference": {
+        "pixels": 8001,
+        "bounds": [
+          52,
+          64,
+          354,
+          214
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 8001,
+        "bounds": [
+          52,
+          64,
+          354,
+          214
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "tag",
+      "tool": "spray",
+      "matrix": [
+        0.8,
+        0.15,
+        0.1,
+        0.9,
+        25,
+        10
+      ],
+      "reference": {
+        "pixels": 5644,
+        "bounds": [
+          45,
+          48,
+          280,
+          155
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 5644,
+        "bounds": [
+          45,
+          48,
+          280,
+          155
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "tag",
+      "tool": "roller",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reference": {
+        "pixels": 8768,
+        "bounds": [
+          10,
+          30,
+          310,
+          129
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 8769,
+        "bounds": [
+          10,
+          30,
+          310,
+          129
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "tag",
+      "tool": "roller",
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.65,
+        40,
+        24
+      ],
+      "reference": {
+        "pixels": 4819,
+        "bounds": [
+          48,
+          43,
+          288,
+          108
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 4819,
+        "bounds": [
+          48,
+          43,
+          288,
+          108
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "tag",
+      "tool": "roller",
+      "matrix": [
+        0.94,
+        0.342,
+        -0.342,
+        0.94,
+        80,
+        12
+      ],
+      "reference": {
+        "pixels": 8764,
+        "bounds": [
+          51,
+          64,
+          354,
+          215
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 8764,
+        "bounds": [
+          51,
+          64,
+          354,
+          215
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "tag",
+      "tool": "roller",
+      "matrix": [
+        0.8,
+        0.15,
+        0.1,
+        0.9,
+        25,
+        10
+      ],
+      "reference": {
+        "pixels": 6302,
+        "bounds": [
+          44,
+          48,
+          280,
+          155
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 6302,
+        "bounds": [
+          44,
+          48,
+          280,
+          155
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bomb",
+      "tool": "spray",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reference": {
+        "pixels": 17000,
+        "bounds": [
+          11,
+          46,
+          308,
+          113
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 17000,
+        "bounds": [
+          11,
+          46,
+          308,
+          113
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bomb",
+      "tool": "spray",
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.65,
+        40,
+        24
+      ],
+      "reference": {
+        "pixels": 8902,
+        "bounds": [
+          49,
+          54,
+          286,
+          97
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 8902,
+        "bounds": [
+          49,
+          54,
+          286,
+          97
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bomb",
+      "tool": "spray",
+      "matrix": [
+        0.94,
+        0.342,
+        -0.342,
+        0.94,
+        80,
+        12
+      ],
+      "reference": {
+        "pixels": 17014,
+        "bounds": [
+          57,
+          69,
+          345,
+          214
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 17014,
+        "bounds": [
+          57,
+          69,
+          345,
+          214
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bomb",
+      "tool": "spray",
+      "matrix": [
+        0.8,
+        0.15,
+        0.1,
+        0.9,
+        25,
+        10
+      ],
+      "reference": {
+        "pixels": 12018,
+        "bounds": [
+          42,
+          58,
+          279,
+          153
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 12019,
+        "bounds": [
+          42,
+          58,
+          279,
+          153
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bomb",
+      "tool": "roller",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reference": {
+        "pixels": 16733,
+        "bounds": [
+          11,
+          46,
+          308,
+          113
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 16733,
+        "bounds": [
+          11,
+          46,
+          308,
+          113
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bomb",
+      "tool": "roller",
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.65,
+        40,
+        24
+      ],
+      "reference": {
+        "pixels": 8803,
+        "bounds": [
+          49,
+          54,
+          286,
+          97
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 8803,
+        "bounds": [
+          49,
+          54,
+          286,
+          97
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bomb",
+      "tool": "roller",
+      "matrix": [
+        0.94,
+        0.342,
+        -0.342,
+        0.94,
+        80,
+        12
+      ],
+      "reference": {
+        "pixels": 16749,
+        "bounds": [
+          58,
+          70,
+          345,
+          214
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 16747,
+        "bounds": [
+          58,
+          70,
+          345,
+          214
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bomb",
+      "tool": "roller",
+      "matrix": [
+        0.8,
+        0.15,
+        0.1,
+        0.9,
+        25,
+        10
+      ],
+      "reference": {
+        "pixels": 11874,
+        "bounds": [
+          42,
+          58,
+          279,
+          153
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 11873,
+        "bounds": [
+          42,
+          58,
+          279,
+          153
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bubble",
+      "tool": "spray",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reference": {
+        "pixels": 15398,
+        "bounds": [
+          11,
+          49,
+          307,
+          109
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 15398,
+        "bounds": [
+          11,
+          49,
+          307,
+          109
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bubble",
+      "tool": "spray",
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.65,
+        40,
+        24
+      ],
+      "reference": {
+        "pixels": 8053,
+        "bounds": [
+          49,
+          56,
+          286,
+          95
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 8053,
+        "bounds": [
+          49,
+          56,
+          286,
+          95
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bubble",
+      "tool": "spray",
+      "matrix": [
+        0.94,
+        0.342,
+        -0.342,
+        0.94,
+        80,
+        12
+      ],
+      "reference": {
+        "pixels": 15406,
+        "bounds": [
+          57,
+          70,
+          343,
+          212
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 15406,
+        "bounds": [
+          57,
+          70,
+          343,
+          212
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bubble",
+      "tool": "spray",
+      "matrix": [
+        0.8,
+        0.15,
+        0.1,
+        0.9,
+        25,
+        10
+      ],
+      "reference": {
+        "pixels": 10868,
+        "bounds": [
+          42,
+          61,
+          279,
+          151
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 10868,
+        "bounds": [
+          42,
+          61,
+          279,
+          151
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bubble",
+      "tool": "roller",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "reference": {
+        "pixels": 15211,
+        "bounds": [
+          12,
+          50,
+          307,
+          109
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 15211,
+        "bounds": [
+          12,
+          50,
+          307,
+          109
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bubble",
+      "tool": "roller",
+      "matrix": [
+        0.8,
+        0,
+        0,
+        0.65,
+        40,
+        24
+      ],
+      "reference": {
+        "pixels": 7988,
+        "bounds": [
+          49,
+          56,
+          286,
+          95
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 7988,
+        "bounds": [
+          49,
+          56,
+          286,
+          95
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bubble",
+      "tool": "roller",
+      "matrix": [
+        0.94,
+        0.342,
+        -0.342,
+        0.94,
+        80,
+        12
+      ],
+      "reference": {
+        "pixels": 15192,
+        "bounds": [
+          58,
+          71,
+          343,
+          212
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 15193,
+        "bounds": [
+          58,
+          71,
+          343,
+          212
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    },
+    {
+      "style": "bubble",
+      "tool": "roller",
+      "matrix": [
+        0.8,
+        0.15,
+        0.1,
+        0.9,
+        25,
+        10
+      ],
+      "reference": {
+        "pixels": 10768,
+        "bounds": [
+          42,
+          61,
+          279,
+          151
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      },
+      "shifted": {
+        "pixels": 10766,
+        "bounds": [
+          42,
+          61,
+          279,
+          151
+        ],
+        "stateRestored": true,
+        "hasPlan": true
+      }
+    }
+  ],
+  "wallPreservation": {
+    "opaque": true,
+    "changed": 16830
+  },
+  "violations": [],
+  "errors": [],
+  "browser": "159.0.8154.6"
+}

@@ -94,7 +94,7 @@ test('writer identity persists between executions while a different writer chang
 });
 
 test('all Portuguese accents, digits and punctuation have ink and preserve composed/decomposed input', () => {
-  const text = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 ÀÁÂÃÄÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜÇ àáâãäèéêëìíîïòóôõöùúûüç A\u0301 C\u0327 !?.,:;—–-_ /\\ “Rua” \'cidade\' ()[]{} +%=#$@&*°|<>';
+  const text = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 ÀÁÂÃÄÈÉÊËÌÍÎÏÒÓÔÕÖÙÚÛÜÇ àáâãäèéêëìíîïòóôõöùúûüç A\u0301 C\u0327 !?.,:;—–-_ /\\ “Rua” \'cidade\' ()[]{} +%=#$@&*°|<> ·•…−ºª';
   for (const style of STYLES) {
     const plan = layoutGraffitiLettering(text, { style, width: 1200, height: 700, seed: 1, writerSeed: 91 });
     checkBounds(plan, text, 1200, 700);
@@ -125,7 +125,7 @@ test('families use different letter constructions and roller has a different pai
     const b = drawGraffitiLettering(roller, 'SUBURBAN', { ...opts, tool: 'roller' });
     assert.notDeepEqual(a.material, b.material, `${style}: tool must change material`);
     assert.notDeepEqual(spray.records, roller.records, `${style}: tool must change paint commands`);
-    assert(spray.records.some(r => r.op === 'stroke') && roller.records.some(r => r.op === 'stroke'));
+    assert(spray.records.some(r => r.op === 'fill') && roller.records.some(r => r.op === 'fill'), 'both tools must deposit vector ink');
     assert.equal(spray.stack.length, 0); assert.equal(roller.stack.length, 0);
   }
 });
@@ -179,7 +179,8 @@ function paintedBounds(records) {
     }
     cap();
   }
-  return { minX:Math.min(...points.map(p=>p[0])), minY:Math.min(...points.map(p=>p[1])), maxX:Math.max(...points.map(p=>p[0])), maxY:Math.max(...points.map(p=>p[1])) };
+  return points.reduce((b,[x,y])=>({minX:Math.min(b.minX,x),minY:Math.min(b.minY,y),maxX:Math.max(b.maxX,x),maxY:Math.max(b.maxY,y)}),
+    {minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infinity});
 }
 
 test('painted vector curves, outlines, shadows and pigment stay inside the assigned surface', () => {
@@ -214,4 +215,68 @@ test('zero-padding layouts reserve square-cap corners and pigment beyond the let
     }
   }
   assert.deepEqual(failures,[]);
+});
+
+test('a short name forms upright balanced columns on pillars, retaining paint bounds and every character', () => {
+  for (const tool of ['spray','roller']) for (const [width,height] of [[256,488],[48,640]]) {
+    const ctx=recordingContext(),text='SUBURBAN';
+    const plan=drawGraffitiLettering(ctx,text,{style:'pixo',tool,width,height,x:13,y:17,padding:0,writerSeed:42,seed:39});
+    assert.equal(plan.orientation,'vertical');assert.equal(plan.columnCount,width===256?2:1);
+    assert.equal(plan.lines.map(line=>line.text).join(''),text);assert.equal(completeText(plan),text);
+    const ink=paintedBounds(ctx.records);
+    assert(ink.minX>=13-EPS&&ink.minY>=17-EPS&&ink.maxX<=13+width+EPS&&ink.maxY<=17+height+EPS);
+    for(const line of plan.lines)for(let i=1;i<line.glyphs.length;i++){
+      assert(line.glyphs[i].bounds.minY>line.glyphs[i-1].bounds.maxY,'each upright column reads from top to bottom');
+    }
+    const horizontal=layoutGraffitiLettering(text,{style:'pixo',tool,width:1000,height:260,writerSeed:42,orientation:'horizontal'});
+    for(let i=0;i<plan.glyphs.length;i++){
+      const actual=plan.glyphs[i].paths.flat(),reference=horizontal.glyphs[i].paths.flat();
+      const a0=actual[0],b0=reference[0];
+      for(let j=0;j<actual.length;j++)for(const key of ['x','y']){
+        assert(Math.abs((actual[j][key]-a0[key])/plan.fontSize-(reference[j][key]-b0[key])/horizontal.fontSize)<.05,
+          'a column preserves the author’s upright construction instead of rotating or flattening letters');
+      }
+    }
+  }
+  const phrase=layoutGraffitiLettering('A RUA É NOSSA',{style:'pixo',width:96,height:640});
+  assert.equal(phrase.orientation,'horizontal','a phrase keeps its word boundaries instead of rotating as a signature');
+  const wideName=layoutGraffitiLettering('MMMMMMMMMMMM',{style:'pixo',width:80,height:144,writerSeed:1});
+  assert.equal(completeText(wideName),'MMMMMMMMMMMM');
+  assert(wideName.lines.every(line=>line.glyphs.length===12/wideName.columnCount),'columns balance letter counts before fitting');
+  const forced=layoutGraffitiLettering('SUBURBAN',{style:'pixo',width:96,height:640,orientation:'horizontal'});
+  assert.equal(forced.orientation,'horizontal');assert.equal(forced.lines.length,1);
+});
+
+test('tag initials and exits change construction within a consistent author hand', () => {
+  const plan=layoutGraffitiLettering('NNN SSS RRR',{style:'tag',width:1000,height:260,writerSeed:42,seed:19});
+  const topology=g=>g.paths.slice(0,g.bodyPathCount).map(p=>p.map(c=>c.op).join('')).join('/');
+  assert.notEqual(topology(plan.glyphs[1]),topology(plan.glyphs[2]),'final N must include the author’s actual low exit');
+  const attack=g=>(g.paths[0][1].y1-g.entry.y)/plan.fontSize;
+  assert(Math.abs(attack(plan.glyphs[4])-attack(plan.glyphs[5]))>.1,'initial S must open with a more extended attack');
+  assert(plan.lines[0].flourishes.length===0,'a phrase must not receive a repeated signature flourish');
+  const multi=layoutGraffitiLettering('SUBURBAN\nSUBURBAN\nSUBURBAN',{style:'tag',width:700,height:700,writerSeed:0});
+  assert(multi.lines.every(line=>line.flourishes.length===0),'multiline copy must not repeat a return beneath every line');
+  for(const line of plan.lines)for(const connector of line.connectors){
+    const start=connector[0],end=connector.at(-1);
+    assert(line.glyphs.some(g=>g.exit&&Math.hypot(g.exit.x-start.x,g.exit.y-start.y)<EPS));
+    assert(line.glyphs.some(g=>g.entry&&Math.hypot(g.entry.x-end.x,g.entry.y-end.y)<EPS));
+  }
+});
+
+test('each author family changes the letter topology and the word retains its rhythm across executions', () => {
+  for(const [style,count] of [['pixo',4],['tag',3],['bomb',2],['bubble',2]]){
+    const families=new Map();
+    for(let writerSeed=0;writerSeed<80&&families.size<count;writerSeed++){
+      const plan=layoutGraffitiLettering('SUBURBAN SERENO',{style,width:1000,height:300,writerSeed,seed:1});
+      if(!families.has(plan.writer.familyName))families.set(plan.writer.familyName,plan);
+    }
+    assert.equal(families.size,count,`${style}: every designed hand should be reachable`);
+    assert.equal(new Set([...families.values()].map(pathSignature)).size,count,`${style}: identity must change construction, not merely width or slant`);
+    for(const plan of families.values()){
+      const repeat=layoutGraffitiLettering(plan.text,{style,width:1000,height:300,writerSeed:plan.writerSeed,seed:999});
+      assert.deepEqual(repeat.glyphs.map(g=>g.paths),plan.glyphs.map(g=>g.paths));
+      const gaps=plan.glyphs.slice(1).filter(g=>g.kind==='letter').map(g=>g.x-plan.glyphs[plan.glyphs.indexOf(g)-1].x);
+      assert(new Set(gaps.map(n=>n.toFixed(3))).size>2,'spacing should respond to different letter silhouettes');
+    }
+  }
 });
