@@ -122,15 +122,6 @@ export class CityLighting {
     if (!utility) return;
     this.reconcile();
     const night = city.hour < 6 || city.hour >= 18, groups = new Map(), posts = [],occupancy=this.siteOccupancy();
-    // A bottle of cheap oil powers a citizen's portable torch for four nights.
-    for(const c of city.citizens){
-      if(c.entity.destroyed||c.indoorLocation||c.ridingVehicleId)continue;
-      let torch=c.entity.properties.heldItem;
-      if(night&&(!torch||torch.resourceType!=='torch'||torch.fuel<=0)&&(c.inventory?.oleo||0)>0){
-        c.inventory.oleo--;city.economy.consumed.oleo++;city.economy.recordGoods('personal-lighting','oleo',1,c.id,null);torch=c.entity.properties.heldItem={name:'Tocha portátil',skin:'Item_Wood.png',resourceType:'torch',tint:0xffc24f,fuel:48};
-      }
-      if(night&&torch?.resourceType==='torch'&&torch.fuel>0){torch.fuel--;if(torch.fuel<=0)delete c.entity.properties.heldItem;}
-    }
     const register = (holder, payer, post) => {
       if (!post.built) return;
       const key = `${holder.id}:${payer}`;

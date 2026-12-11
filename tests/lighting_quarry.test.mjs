@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, totalMoney, finishShipment } from './helpers/city.mjs';
 import { LIGHTING_RULES } from '../js/city_lighting.js';
+import { bindCityState } from '../js/city_state.js';
 import { World } from '../js/world.js';
 import { CitySimulation } from '../js/city_simulation.js';
 import { quarryDeposits, terrainWalkable, ROAD_TILES, tileAt } from '../js/city_terrain.js';
@@ -205,4 +206,33 @@ test('a generated city builds, supplies and lights a public lamp without injecte
   for (const good of ['girassol', 'oleo', 'pedra']) assert.equal(city.economy.initialStock[good] + city.economy.produced[good] + (city.economy.externalTrade?.importedGoods?.[good] || 0), city.economy.consumed[good] + city.economy.lost[good] + city.goodsStock(good), `${good} conservation`);
   city.minute = Math.floor(city.minute / 1440) * 1440 + 6 * 60;
   city.lighting.hourly(); assert(city.lighting.posts.every(p => !p.lit));
+});
+
+test('citizens carrying oil outdoors at night do not consume oil or create portable torches', () => {
+  const city = setup();
+  const carrier = city.citizens.find(c => !c.entity.destroyed);
+  assert(carrier);
+  carrier.indoorLocation = null;
+  carrier.ridingVehicleId = null;
+  carrier.inventory.oleo = 2;
+  delete carrier.entity.properties.heldItem;
+  city.minute = Math.floor(city.minute / 1440) * 1440 + 20 * 60;
+  city.syncClock();
+  const consumedBefore = city.economy.consumed.oleo;
+  const ledgerBefore = city.economy.goodsLedger.length;
+  city.lighting.hourly();
+  assert.equal(carrier.inventory.oleo, 2);
+  assert.equal(carrier.entity.properties.heldItem, undefined);
+  assert.equal(city.economy.consumed.oleo, consumedBefore);
+  assert(!city.economy.goodsLedger.slice(ledgerBefore).some(entry => entry.kind === 'personal-lighting'));
+});
+
+test('bindCityState strips legacy portable torches on loaded citizens while keeping other held items', () => {
+  const city = setup();
+  const [first, second] = city.citizens;
+  first.entity.properties.heldItem = { name: 'Tocha portátil', skin: 'Item_Wood.png', resourceType: 'torch', tint: 0xffc24f, fuel: 48 };
+  second.entity.properties.heldItem = { name: 'Cesto', resourceType: 'basket' };
+  bindCityState(city);
+  assert.equal(first.entity.properties.heldItem, undefined);
+  assert.deepEqual(second.entity.properties.heldItem, { name: 'Cesto', resourceType: 'basket' });
 });

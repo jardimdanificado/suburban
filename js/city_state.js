@@ -437,7 +437,7 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.society??=new CitySociety(city);
   if(Object.getPrototypeOf(city.society)!==CitySociety.prototype)Object.setPrototypeOf(city.society,CitySociety.prototype);
   city.society.city=city;city.society.citizensById??=new Map();
-  if(rebuildIndexes){city.society.citizensById.clear();for(const citizen of city.citizens||[]){city.society.citizensById.set(citizen.id,citizen);bindCompanyUniformCity(city,citizen);}}
+  if(rebuildIndexes){city.society.citizensById.clear();for(const citizen of city.citizens||[]){city.society.citizensById.set(citizen.id,citizen);bindCompanyUniformCity(city,citizen);if(citizen.entity?.properties?.heldItem?.resourceType==='torch'&&citizen.entity.properties.heldItem.name==='Tocha portátil')delete citizen.entity.properties.heldItem;}}
   city.education??=new CityEducation(city);if(Object.getPrototypeOf(city.education)!==CityEducation.prototype)Object.setPrototypeOf(city.education,CityEducation.prototype);city.education.city=city;
   city.education.invalidate();
   if(rebuildIndexes)for(const citizen of city.citizens||[])ensureAgeClock(city,citizen);

@@ -46,7 +46,7 @@ test('advertising has 78 theme and layout combinations with stable choice per in
       const layout=advertisementLayoutFor(item);layouts.add(layout);
       assert.equal(drawAdvertisement(ctx,item,0,0,512,256),true);
       assert(operations.some(op=>op[0]==='fillText'&&String(op[1]).startsWith('Mercado')),'the advertiser name stays visible');
-      assert(operations.some(op=>op[0]==='fillText'&&op[1].includes('Vendedor: Bia')));
+      assert(!operations.some(op=>op[0]==='fillText'&&op[1].includes('Vendedor: Bia')),'seller identity stays in the ad record rather than the poster');
       assert(operations.some(op=>op[0]==='fillText'&&op[1].includes('R$'))||!message.includes('R$'));
       rendered.push(JSON.stringify(operations));
       assert.equal(advertisementLayoutFor(item),layout,'redraws keep the selected layout');
@@ -72,7 +72,23 @@ test('a market price is separated from its merchandise copy without leaving a da
   const item={...advertisement(3,themes[0]),message:'Banana por R$ 2,50. Consulte a loja.'},{ctx,operations}=recordingContext();
   drawAdvertisement(ctx,item,0,0,512,256);
   const copy=operations.filter(op=>op[0]==='fillText'&&String(op[7]).includes('Permanent Marker')).map(op=>op[1]).join(' ');
-  assert.equal(copy,'BANANA. CONSULTE A LOJA.');
+  assert.equal(copy,'TEM BANANA!');
+});
+
+test('short poster copy preserves local slogans and concrete financial claims',()=>{
+  const farm={...advertisement(6,['feira','farm','Quer Tamarindo? Fazenda Oncina. Localização: (2, 4).']),companyName:'Fazenda Oncina'},
+    {ctx:farmCtx,operations:farmOps}=recordingContext();
+  drawAdvertisement(farmCtx,farm,0,0,512,256);
+  const farmCopy=farmOps.filter(op=>op[0]==='fillText'&&/Caveat Brush|Kalam|Permanent Marker/u.test(String(op[7]))).map(op=>op[1]).join(' ');
+  assert.equal(farmCopy,'QUER TAMARINDO?');
+  assert(!farmOps.some(op=>op[0]==='fillText'&&String(op[1]).includes('Localização')));
+
+  const bank={...advertisement(7,['bank','bank','Banco Master 150% CDI']),companyName:'Banco Master'},
+    {ctx:bankCtx,operations:bankOps}=recordingContext();
+  drawAdvertisement(bankCtx,bank,0,0,512,256);
+  const bankCopy=bankOps.filter(op=>op[0]==='fillText'&&/Caveat Brush|Kalam|Permanent Marker/u.test(String(op[7]))).map(op=>op[1]).join(' ');
+  assert.equal(bankCopy,'150% CDI');
+  assert(bankOps.some(op=>op[0]==='fillText'&&op[1]==='Banco Master'));
 });
 
 test('price numerals stay large in every composition and merchant-specific themes win',()=>{
@@ -101,7 +117,7 @@ test('large retail prices keep readable numerals in every composition and follow
 test('rectangular price plates fit short values and grow for longer values',()=>{
   const short={...advertisement(1,themes[0]),message:'Banana por R$ 2,50.'},{ctx:shortCtx,operations:shortOps}=recordingContext();
   drawAdvertisement(shortCtx,short,0,0,512,256);
-  const shortPlate=shortOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===78);
+  const shortPlate=shortOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===74);
   assert(shortPlate,'the market strip draws a price plate');
   assert(shortPlate[3]<150&&shortPlate[3]>50,'short price does not sit on an oversized background');
   assert(Math.abs(shortPlate[1]+shortPlate[3]/2-256)<1,'the compact plate remains centered');
@@ -110,14 +126,14 @@ test('rectangular price plates fit short values and grow for longer values',()=>
 
   const long={...advertisement(1,themes[0]),companyType:'market',message:'Arroz especial por R$ 1.234,56.'},{ctx:longCtx,operations:longOps}=recordingContext();
   drawAdvertisement(longCtx,long,0,0,512,256);
-  const longPlate=longOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===78);
+  const longPlate=longOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===74);
   assert(longPlate&&longPlate[3]>shortPlate[3],'long price receives a wider plate');
-  assert(longPlate[3]<=512*.6,'long price stays within its layout allocation');
+  assert(longPlate[3]<=512*.76,'long price stays within its layout allocation');
 
   const huge={...long,message:'Arroz especial por R$ 123.456.789,00.'},{ctx:hugeCtx,operations:hugeOps}=recordingContext();
   drawAdvertisement(hugeCtx,huge,0,0,512,256);
-  const hugePlate=hugeOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===78);
-  assert(hugePlate&&hugePlate[3]<=512*.6,'extreme values cannot exceed their layout allocation');
+  const hugePlate=hugeOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===74);
+  assert(hugePlate&&hugePlate[3]<=512*.76,'extreme values cannot exceed their layout allocation');
 
   const left={...advertisement(2,themes[0]),message:'Banana por R$ 2,50.'},{ctx:leftCtx,operations:leftOps}=recordingContext();
   drawAdvertisement(leftCtx,left,0,0,512,256);
@@ -144,12 +160,12 @@ test('long merchandise words wrap without canvas horizontal compression',()=>{
   assert(lines.every(op=>op[4]===undefined),'painted lettering is drawn at its measured width');
 });
 
-test('split layout keeps long merchandise copy above the seller footer',()=>{
+test('poster cuts generic paragraphs down to a short callout and leaves seller details off the artwork',()=>{
   const item={...advertisement(2,themes[0]),message:'Produto especial '.repeat(45)},{ctx,operations}=recordingContext();
   drawAdvertisement(ctx,item,0,0,512,256);
-  const copyLines=operations.filter(op=>op[0]==='fillText'&&op[1].startsWith('PRODUTO')).map(op=>op[3]),
-    sellerLine=operations.find(op=>op[0]==='fillText'&&op[1].startsWith('Vendedor:'));
-  assert(copyLines.length>1,'the merchandise copy should wrap');
-  assert(sellerLine,'the seller remains identified');
-  assert(Math.max(...copyLines)<sellerLine[3],'the last copy line stays above the seller footer');
+  const copyLines=operations.filter(op=>op[0]==='fillText'&&/Caveat Brush|Kalam|Permanent Marker/u.test(String(op[7])));
+  assert(copyLines.some(op=>op[1]==='AQUI TEM'),'a long generic paragraph becomes a short callout');
+  assert(!copyLines.some(op=>op[1].startsWith('PRODUTO')),'generic paragraph text is not crammed onto the art');
+  assert(copyLines.every(op=>parseFloat(op[7])>=30),'the callout uses poster scale lettering');
+  assert(!operations.some(op=>op[0]==='fillText'&&op[1].startsWith('Vendedor:')),'seller details are not printed in the banner');
 });

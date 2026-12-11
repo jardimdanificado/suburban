@@ -9572,21 +9572,13 @@ export class RCT3DRenderer {
       const focusY = (this.selectedEntityId > 0 && selectedPos) ? selectedPos.z : this.camY;
       let maxPool = this.lightCandidatesPool.length;
 
-      // City lamps and oil-carrying people share the bounded night-light pool.
+      // City lamps fill the bounded night-light pool directly.
       const cityLights=this.cityNightLights||[];
-      const cityLightCount=Math.min(cityLights.length,Math.max(0,this.maxNightLights-8));
+      const cityLightCount=Math.min(cityLights.length,this.maxNightLights);
       const selectedCityLights=cityLightCount===cityLights.length?cityLights:cityLights.slice().sort((a,b)=>a.distSq-b.distSq||a.priority-b.priority).slice(0,cityLightCount);
       for(let i=0;i<selectedCityLights.length&&candidateCount<maxPool;i++){
         const source=selectedCityLights[i],c=this.lightCandidatesPool[candidateCount++];
         c.x=source.x;c.y=source.y;c.z=source.z;c.color=source.color;c.distance=source.distance;c.decay=source.decay;c.intensity=source.intensity;c.priority=source.priority;c.distSq=source.distSq;
-      }
-
-      const oilCarriers=this.cityOilCarriers||new Set();
-      for(let i=0;i<visibleEntities.length&&candidateCount<maxPool&&candidateCount<this.maxNightLights-4;i++){
-        const e=visibleEntities[i],citizen=e?.properties?.citizen;
-        if(!citizen||!oilCarriers.has(citizen.id)||citizen.entity?.destroyed)continue;
-        const c=this.lightCandidatesPool[candidateCount++],surface=this.getSurfaceElevation(map,e.x,e.y),dx=e.x-focusX,dz=e.y-focusY;
-        c.x=e.x;c.y=surface+.95;c.z=e.y;c.color=0xffbd72;c.distance=8;c.decay=1.8;c.intensity=nightGlow*1.65;c.priority=-1;c.distSq=dx*dx+dz*dz;
       }
 
       for (let i = 0; i < visibleEntities.length && candidateCount < maxPool; i++) {

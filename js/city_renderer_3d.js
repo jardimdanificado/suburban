@@ -1046,8 +1046,6 @@ function syncBuildingDetailBatch(renderer,THREE,key,active){
 
 export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
   renderer.parkPalmWindDecorations??=new Map();
-  const oilCarriers=renderer.cityOilCarriers??=new Set();oilCarriers.clear();
-  for(const shipment of renderer.cityLogistics?.shipments||[])if(shipment.good==='oleo'&&shipment.pickedUp&&shipment.driverId!=null)oilCarriers.add(shipment.driverId);
   syncConstructionSites(renderer,THREE,world,renderer.cityDevelopment);
   syncCityMobility(renderer,THREE,entities,world);
   syncCityWatercraft(renderer,THREE,renderer.cityDevelopment?.city,world);

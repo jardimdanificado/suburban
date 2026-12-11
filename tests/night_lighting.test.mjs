@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {NightLighting,hasOutdoorTorch} from '../js/night_lighting.js';
 class Vector{constructor(...values){this.set(...values);}set(...values){this.values=values;return this;}}
 class Matrix{constructor(){this.elements=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];}}
@@ -103,4 +104,38 @@ test('terrain materials bias upward-facing ramp normals toward world up without 
  assert.match(terrainShader.fragmentShader,/nightWorldUp/);
  assert.match(terrainShader.fragmentShader,/RE_Direct\(directLight, geometryPosition, nightSurfaceNormal/);
  assert.doesNotMatch(wallShader.fragmentShader,/nightWorldUp/);
+});
+
+test('city night lights use the full light pool without reserving slots for oil carriers',()=>{
+ const rendererSource=readFileSync(new URL('../js/renderer_3d.js',import.meta.url),'utf8');
+ const cityRendererSource=readFileSync(new URL('../js/city_renderer_3d.js',import.meta.url),'utf8');
+ assert.doesNotMatch(cityRendererSource,/cityOilCarriers/);
+ const start=rendererSource.indexOf('    if (nightGlow > 0.02) {');
+ const end=rendererSource.indexOf('\n    if (shouldUpdateStaticInstances)',start);
+ assert(start!==-1&&end!==-1);
+ const selectLights=new Function('map','visibleEntities','nightGlow','selectedPos','hasOutdoorTorch','currentZoneSize',`
+  let lightIdx=0;
+  ${rendererSource.slice(start,end)}
+  return lightIdx;
+ `);
+ const maxNightLights=32;
+ const cityNightLights=Array.from({length:32},(_,i)=>({x:i,y:2.1,z:i,color:0xffbc63,distance:10,decay:2,intensity:2.6,priority:-2,distSq:i+1}));
+ const pool=Array.from({length:maxNightLights},()=>({visible:false,intensity:0,distance:0,decay:0,color:{hex:0,setHex(v){this.hex=v;}},position:{x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z});}}}));
+ const candidates=Array.from({length:64},()=>({x:0,y:0,z:0,color:0,distance:0,decay:0,intensity:0,priority:0,distSq:0}));
+ const ctx={
+  maxNightLights,
+  selectedEntityId:0,
+  camX:0,
+  camY:0,
+  cityNightLights,
+  cityOilCarriers:new Set([7]),
+  lightCandidatesPool:candidates,
+  nightLightPool:pool,
+  isPerspectiveActive:()=>false,
+  getSurfaceElevation:()=>0,
+ };
+ const used=selectLights.call(ctx,{},[{id:7,x:1,y:1,destroyed:false,properties:{citizen:{id:7}}}],1,null,hasOutdoorTorch,8);
+ assert.equal(used,32);
+ assert.equal(pool.filter(l=>l.visible).length,32);
+ assert(pool.every(l=>l.color.hex===0xffbc63&&l.distance===10));
 });
