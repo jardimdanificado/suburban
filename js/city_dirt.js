@@ -62,7 +62,7 @@ function mergeExcessTints(tints){
 export function syncDirtTints(subject,targetTotal){
   if(!subject)return;
   const total=Math.max(0,Number(targetTotal)||0);
-  if(total<=.01){
+  if(total<=.001){
     delete subject.dirtTints;
     delete subject.dirtTintColor;
     return;
@@ -125,7 +125,7 @@ export function dirtVisual(subject,garmentDirt=0){
     }
   }
   layers.sort((a,b)=>b.amount-a.amount);
-  const level=Math.min(100,Math.max(garmentDirt||0,hygieneDirt*.85,sourceTotal));
+  const level=Math.min(100,Math.max(garmentDirt||0,hygieneDirt*.45,sourceTotal));
   if(!layers.length)return {level,hex:0x62584b,secondaryHex:0x62584b,secondaryRatio:0,mixHex:0x62584b,layers};
   const primary=layers[0];
   const rest=layers.slice(1);
@@ -146,7 +146,7 @@ export function soilDirt(subject,kind='terra',amount=4,color=null,zone=null){
     const ink=normalizeHex(color);
     if(ink!=null){
       if(!subject.dirtTints&&prevTinta>0){
-        const legacy=normalizeHex(subject.dirtTintColor)??DIRT_COLORS.tinta;
+        const legacy=normalizeHex(subject.dirtTintColor)??ink;
         subject.dirtTints={[String(legacy)]:prevTinta};
       }
       subject.dirtTints??={};
@@ -164,9 +164,9 @@ export function soilDirt(subject,kind='terra',amount=4,color=null,zone=null){
   subject.dirtZones??={feet:0,legs:0,arms:0,head:0,seat:0,back:0,side:0,torso:0};
   const z=zone==='cabeça'?'head':(zone==='braço'||zone==='mão')?'arms':zone==='perna'?'legs':zone==='costas'?'back':zone;
   if(z==='feet'){
-    const prev=subject.dirtZones.feet||0,next=prev+amount*1.4;
-    subject.dirtZones.feet=Math.min(100,next);
-    if(next>35){const legNext=(subject.dirtZones.legs||0)+(next-Math.max(35,prev))*.85;subject.dirtZones.legs=Math.min(100,legNext);if(legNext>55)subject.dirtZones.torso=Math.min(100,(subject.dirtZones.torso||0)+(legNext-55)*.5);}
+    const prev=subject.dirtZones.feet||0,next=Math.min(100,prev+amount*1.4);
+    subject.dirtZones.feet=next;
+    if(next>35){const prevLegs=subject.dirtZones.legs||0,legNext=Math.min(100,prevLegs+(next-Math.max(35,prev))*.85);subject.dirtZones.legs=legNext;if(legNext>55)subject.dirtZones.torso=Math.min(100,(subject.dirtZones.torso||0)+(legNext-Math.max(55,prevLegs))*.5);}
   }else if(z&&z in subject.dirtZones)subject.dirtZones[z]=Math.min(100,(subject.dirtZones[z]||0)+amount*1.3);
   else{subject.dirtZones.torso=Math.min(100,(subject.dirtZones.torso||0)+amount*.7);subject.dirtZones.legs=Math.min(100,(subject.dirtZones.legs||0)+amount*.7);}
   const heavy=kind==='sangue'||kind==='bosta';
@@ -183,7 +183,8 @@ export function washDirt(subject,fraction=1){
   // conversion; non-finite fractions retain the original multiplication.
   if(subject.dirtSources){for(const key of Object.keys(subject.dirtSources)){const old=subject.dirtSources[key]||0;subject.dirtSources[key]=old===0&&stableZero?0:Number((old*keep).toFixed(2));removed+=old-subject.dirtSources[key];}syncDirtTints(subject,subject.dirtSources.tinta);}
   if(subject.dirtZones)for(const key of Object.keys(subject.dirtZones)){const old=subject.dirtZones[key];subject.dirtZones[key]=old===0&&stableZero?0:Number((old*keep).toFixed(2));}
-  const garment=subject.wardrobe?.[subject.wearingIndex];if(garment&&garment.dirt>0){const old=garment.dirt;garment.dirt=Number((old*keep).toFixed(2));removed+=old-garment.dirt;}
+  const worn=new Set([subject.wearingIndex,subject.lowerWearIndex,subject.footwearIndex,subject.headwearIndex,subject.handwearIndex]);
+  for(const idx of worn){const garment=Number.isInteger(idx)&&idx>=0?subject.wardrobe?.[idx]:null;if(garment&&garment.dirt>0){const old=garment.dirt;garment.dirt=Number((old*keep).toFixed(2));removed+=old-garment.dirt;}}
   if(Number.isFinite(subject.cleanliness))subject.cleanliness=Math.min(100,subject.cleanliness+(100-subject.cleanliness)*(1-keep));
   return removed;
 }

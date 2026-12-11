@@ -563,3 +563,34 @@ test('pose resolution retains only the current appearance across daily wardrobe 
  }
  assert.ok(visited.size>=7,'visit idle and all six real walking poses');
 });
+
+test('freshly spawned lower garments stay clean and foot mud never dirties headwear or gloves',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;
+ model.THREE={...THREE,BufferAttribute:Float32BufferAttribute,InstancedBufferAttribute:Float32BufferAttribute};
+ const decode=value=>{const channels=[];for(let shift=262144;shift>=1;shift/=64){channels.push(Math.floor(value/shift));value%=shift;}return channels.map(channel=>channel/63);};
+ const e=person(98),c=e.properties.citizen;
+ c.needs={hygiene:60};
+ c.wardrobe=[{piece:'camisa estampada',color:'#314b65',dirt:0},{piece:'calça',color:'#223344',dirt:0},{piece:'sapatos',color:'#111111',dirt:0},{piece:'luvas',color:'#556677',dirt:0},{piece:'boné',color:'#aa4422',dirt:0}];
+ c.wearingIndex=0;c.lowerWearIndex=1;c.footwearIndex=2;c.handwearIndex=3;c.headwearIndex=4;
+ model.begin(.1,1);model.add(e,0);model.end();
+ const bodyBatch=[...model.batches.values()].find(b=>b.count>0);
+ const lowerBatch=model.headwearBatches.get('idle:0:calça');
+ const shoeBatch=model.headwearBatches.get('idle:0:sapatos');
+ const gloveBatch=model.headwearBatches.get('idle:0:luvas');
+ const hatBatch=model.headwearBatches.get('boné');
+ assert.equal(decode(bodyBatch.mesh.geometry.attributes.instanceDirtPacked.array[0])[3],0);
+ assert.equal(decode(bodyBatch.clothingMesh.geometry.attributes.instanceDirtPacked.array[0])[3],0);
+ assert.equal(decode(lowerBatch.mesh.geometry.attributes.instanceDirtPacked.array[0])[3],0);
+ assert.equal(decode(shoeBatch.mesh.geometry.attributes.instanceDirtPacked.array[0])[3],0);
+ assert.equal(decode(gloveBatch.mesh.geometry.attributes.instanceDirtPacked.array[0])[3],0);
+
+ // Mud on feet/shoes dirties lower wear without muddying gloves, head zone, or cap.
+ c.dirtSources={barro:65,terra:0,areia:0,sangue:0,tinta:0,bosta:0};
+ c.dirtZones={feet:90,legs:45,arms:0,head:0,seat:0,back:0,side:0,torso:0};
+ model.begin(.1,1);model.add(e,0);model.end();
+ assert(decode(lowerBatch.mesh.geometry.attributes.instanceDirtPacked.array[0])[3]>0);
+ assert(decode(shoeBatch.mesh.geometry.attributes.instanceDirtPacked.array[0])[3]>0);
+ assert.equal(decode(gloveBatch.mesh.geometry.attributes.instanceDirtPacked.array[0])[3],0);
+ assert.equal(decode(bodyBatch.mesh.geometry.attributes.instanceDirtZones.array[0])[2],0);
+ assert.equal(hatBatch.mesh.colors[0],0xaa4422);
+});

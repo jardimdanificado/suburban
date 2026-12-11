@@ -57,6 +57,7 @@ export function disperseCrowds(city){
 
 function exit(city,c){
  const s=c.indoorLocation;if(!s)return true;
+ for(const fId of [c.hygieneTargetId,c.toiletTargetId]){const f=fId&&city.sanitation?.facilities?.get?.(fId);if(f&&f.occupantId===c.id)f.occupantId=null;}
  const b=city.building(s.buildingId);if(!b||b.entity.destroyed){release(city,c);c.indoorLocation=null;return true;}
  if(b.constructionKind==='open-air'){release(city,c);c.indoorLocation=null;return true;}
  if(!s.exiting){
@@ -289,11 +290,13 @@ export function syncCitizenInterior(city,c){
   if(!choices.length){const fallback=kind==='service'||kind==='treatment'?groups.get('service-fallback'):kind==='bedroom'&&!c.homeUnitId?groups.get('workspace'):kind==='workspace'?groups.get(b.type==='popular_refectory'?'dining':'office'):null;
    if(fallback)room=findActivityRoom(city,c,b,fallback,kind,u=>activityCellAvailable(city,u,c,kind));}}
 
- if((task==='toilet'||task==='food'||task==='workmeal'||task==='supplies')&&!(previous?.buildingId===b.id&&previous.targetUnitId===room?.id&&previous.targetRoomType===kind)){
-  const facility=task==='toilet'?city.sanitation.facilities.get(c.toiletTargetId):null,ready=!!room&&activityCellAvailable(city,room,c,kind)&&(!facility||!facility.occupantId||facility.occupantId===c.id||city.minute>=facility.busyUntil);
-  if(!queueService(city,c,b,task,task==='toilet'?c.toiletTargetId:'dining',ready,room,kind))return false;
+ if((task==='toilet'||task==='hygiene'||task==='food'||task==='workmeal'||task==='supplies')&&!(previous?.buildingId===b.id&&previous.targetUnitId===room?.id&&previous.targetRoomType===kind)){
+  const facility=task==='toilet'?city.sanitation.facilities.get(c.toiletTargetId):task==='hygiene'?city.sanitation.facilities.get(c.hygieneTargetId):null;
+  const ready=!!room&&activityCellAvailable(city,room,c,kind)&&(!facility||!facility.occupantId||facility.occupantId===c.id||city.minute>=facility.busyUntil);
+  const resource=task==='toilet'?c.toiletTargetId:task==='hygiene'?c.hygieneTargetId:'dining';
+  if(!queueService(city,c,b,task,resource,ready,room,kind))return false;
  }
- if((b.constructionKind!=='open-air'||['hygiene','job-interview'].includes(task))&&['school','work','manage','health','water','hygiene','shopping','job-interview','campaign-media','justice-report','vote','council-session'].includes(task)&&(!room||c.serviceQueue?.buildingId===b.id&&c.serviceQueue.kind===task)){
+ if((b.constructionKind!=='open-air'||['job-interview'].includes(task))&&['school','work','manage','health','water','shopping','job-interview','campaign-media','justice-report','vote','council-session'].includes(task)&&(!room||c.serviceQueue?.buildingId===b.id&&c.serviceQueue.kind===task)){
   if(!queueService(city,c,b,task,`room:${kind}`,!!room&&activityCellAvailable(city,room,c,kind),room,kind))return false;
  }
  if(!room){

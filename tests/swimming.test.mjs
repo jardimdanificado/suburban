@@ -184,3 +184,37 @@ test('recoverBlockedPosition does not eject swimming citizens out of water', () 
   assert.equal(recovered, false, 'swimming citizen must not be teleported back to shore');
   assert.equal(c.entity.x, 80.5);
 });
+
+test('muddy citizen chooses water when the allowed bathroom is occupied and washes clean in water or bath', () => {
+  const city = createRiverWorld();
+  const c = addCitizen(city, 78.5, 64.5);
+  const b = city.buildings.find(site => site.type === 'townhall');
+  const facility = [...city.sanitation.facilities.values()].find(f => f.buildingId === b.id);
+  assert(facility);
+  c.jobId = b.id;
+  facility.occupantId = c.id + 1;
+  facility.busyUntil = city.minute + 15;
+  c.dirtSources = { barro: 75, terra: 0, areia: 0, sangue: 0, tinta: 0, bosta: 0 };
+  c.dirtZones = { feet: 100, legs: 55, arms: 0, head: 0, seat: 0, back: 0, side: 0, torso: 0 };
+  c.needs.hygiene = 80;
+  c._hygieneRouteAfter = city.minute + 5;
+  city.chooseTask(c);
+  assert.equal(c.task, 'swim-hygiene');
+  for (let i = 0; i < 60 && c.task; i++) city.update(0.25);
+  assert.equal(c.dirtSources.barro, 0);
+
+  // An unobstructed bathroom washes dirt progressively and clears occupantId when finished.
+  const bather = addCitizen(city, b.door.x, b.door.y);
+  bather.jobId = b.id;
+  facility.occupantId = null;
+  facility.busyUntil = 0;
+  bather.dirtSources = { barro: 60, terra: 0, areia: 0, sangue: 0, tinta: 0, bosta: 0 };
+  bather.needs.hygiene = 70;
+  bather.task = 'hygiene';
+  bather.targetId = b.id;
+  bather.hygieneTargetId = facility.id;
+  for (let i = 0; i < 40 && bather.task === 'hygiene'; i++) city.update(0.25);
+  assert.equal(bather.task, null);
+  assert.equal(bather.dirtSources.barro, 0);
+  assert.equal(facility.occupantId, null);
+});

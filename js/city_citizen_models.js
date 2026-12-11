@@ -428,14 +428,15 @@ export class CityCitizenModels {
       .replace('#include <color_fragment>',`#include <color_fragment>
 if (vCitizenDirt.a > 0.05) {
   float y = vCitizenLocalPos.y, x = vCitizenLocalPos.x, z = vCitizenLocalPos.z;
-  float feetMask = smoothstep(0.14 + vCitizenDirtZoneA.x * 0.40, 0.08 + vCitizenDirtZoneA.x * 0.40, y) * step(0.01, vCitizenDirtZoneA.x);
+  float feetMask = smoothstep(0.08 + vCitizenDirtZoneA.x * 0.28, 0.02 + vCitizenDirtZoneA.x * 0.24, y) * smoothstep(0.01, 0.12, vCitizenDirtZoneA.x);
   float armMask = step(0.10, abs(x)) * step(0.45, y) * step(y, 0.88) * vCitizenDirtZoneA.y;
   float headMask = step(0.84, y) * vCitizenDirtZoneA.z;
   float seatMask = (step(z, 0.04) * step(0.38, y) * step(y, 0.58) + step(0.24, y) * step(y, 0.48) * step(z, 0.07)) * vCitizenDirtZoneA.w;
   float backMask = step(z, -0.01) * step(0.44, y) * step(y, 0.88) * vCitizenDirtZoneB.x;
   float sideMask = step(x, -0.05) * step(0.18, y) * step(y, 0.92) * vCitizenDirtZoneB.y;
   float torsoMask = step(abs(x), 0.14) * step(0.50, y) * step(y, 0.86) * vCitizenDirtZoneB.z;
-  float zoneWeight = clamp(max(max(feetMask, armMask), max(max(headMask, seatMask), max(max(backMask, sideMask), max(torsoMask, vCitizenDirtZoneB.w)))), 0.0, 1.0);
+  float garmentMask = vCitizenDirtZoneB.w * (1.0 - smoothstep(0.76, 0.84, y)) * 0.55;
+  float zoneWeight = clamp(max(max(feetMask, armMask), max(max(headMask, seatMask), max(max(backMask, sideMask), max(torsoMask, garmentMask)))), 0.0, 1.0);
   if (zoneWeight > 0.02) {
     vec3 pCell = floor(vCitizenLocalPos * 32.0);
     float h = fract(sin(dot(pCell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
@@ -446,9 +447,9 @@ if (vCitizenDirt.a > 0.05) {
     float altMask = altWeight > 0.001 ? (1.0 - smoothstep(patchBias - 0.22, patchBias + 0.22, colorField)) : 0.0;
     vec3 washRgb = mix(vCitizenDirt.rgb, vCitizenDirtAlt.rgb, altWeight);
     vec3 speckRgb = mix(vCitizenDirt.rgb, vCitizenDirtAlt.rgb, altMask);
-    float threshold = clamp(zoneWeight * (0.34 + vCitizenDirt.a * 0.56), 0.0, 0.90);
+    float threshold = clamp(zoneWeight * (0.08 + vCitizenDirt.a * 0.72), 0.0, 0.85);
     float speck = step(1.0 - threshold, h * 0.72 + h2 * 0.28);
-    diffuseColor.rgb = mix(diffuseColor.rgb, washRgb, zoneWeight * vCitizenDirt.a * 0.42);
+    diffuseColor.rgb = mix(diffuseColor.rgb, washRgb, zoneWeight * vCitizenDirt.a * 0.35);
     diffuseColor.rgb = mix(diffuseColor.rgb, speckRgb * (0.68 + 0.35 * h2), speck * 0.96);
   }
 }`);
@@ -460,7 +461,7 @@ if (vCitizenDirt.a > 0.05) {
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed += instanceFat.x * weightMorph;');
       this.applyPixelDirtShader(shader);
     };
-    material.customProgramCacheKey=()=> 'citizen-weight-morph-20';
+    material.customProgramCacheKey=()=> 'citizen-weight-morph-21';
     return material;
   }
   enableSkirtMorph(material){
@@ -471,7 +472,7 @@ if (vCitizenDirt.a > 0.05) {
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed += instanceFat.x * skirtMorph;');
       this.applyPixelDirtShader(shader);
     };
-    material.customProgramCacheKey=()=> 'citizen-skirt-anatomical-fit-6';
+    material.customProgramCacheKey=()=> 'citizen-skirt-anatomical-fit-7';
     return material;
   }
   enableDressMorph(material){
@@ -484,7 +485,7 @@ if (vCitizenDirt.a > 0.05) {
     for(const [name,attribute]of Object.entries(drawable.attributes))geometry.setAttribute(name,attribute);
     if(geometry.setIndex)geometry.setIndex(drawable.index||null);
     geometry.boundingBox=drawable.boundingBox;geometry.boundingSphere=drawable.boundingSphere;geometry.userData={...drawable.userData};
-    geometry.setAttribute('instanceFat',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2));geometry.setAttribute('instanceDirtPacked',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2));geometry.setAttribute('instanceDirtZones',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2));if(source.userData.citizenCombinedSurface)geometry.setAttribute('instanceGarmentColor',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3));return geometry;
+    geometry.setAttribute('instanceFat',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2));geometry.setAttribute('instanceDirtPacked',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2));geometry.setAttribute('instanceDirtZones',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2));if(source.userData?.citizenCombinedSurface)geometry.setAttribute('instanceGarmentColor',new this.THREE.InstancedBufferAttribute(new Float32Array(capacity*3),3));return geometry;
   }
   disposeBatchMesh(mesh){
     mesh.dispose();
@@ -1084,7 +1085,7 @@ if (vCitizenDirt.a > 0.05) {
       const accessoryIndex=head.count,accessoryTransform=motion.accessoryTransforms[itemIndex],accessoryUnchanged=transformUnchanged&&accessoryTransform.key===itemKey&&accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex&&(!isStaticHeadwear||accessoryTransform.fatToken===poseBodyShape.fat),accessoryColorSlotUnchanged=accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex;
       if(!accessoryUnchanged){if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}if(isStaticHeadwear){const anchor=this.headwearAnchors.get(`idle:0:${isPartyNumber?'boné':item.piece}`),posedHead=this.hair.frameFor(c,key,poseBodyShape.fat);if(anchor&&posedHead)headwearWorldMatrix(this.accessoryMatrix,this.matrix,posedHead,this.hair.frames.get('idle:0'),anchor);else{const fallback=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(fallback?.x||0,fallback?.y||0,fallback?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}this.setInstanceMatrix(head.mesh,accessoryIndex,this.accessoryMatrix);}else this.setInstanceMatrix(head.mesh,accessoryIndex,this.matrix);}
       accessoryTransform.key=itemKey;accessoryTransform.batch=head;accessoryTransform.mesh=head.mesh;accessoryTransform.index=accessoryIndex;if(isStaticHeadwear)accessoryTransform.fatToken=poseBodyShape.fat;if(isFittedClothing&&(!accessoryUnchanged||accessoryTransform.fatToken!==poseBodyShape.fat)){this.setInstanceFat(head.mesh,accessoryIndex,poseBodyShape);accessoryTransform.fatToken=poseBodyShape.fat;}
-      const hex=itemColorHexes[itemIndex],itemDirt=Math.max(item.dirt||0,dirtVisual.level),itemDirtToken=`${Math.round(itemDirt)}:${dirtVisual.hex}:${altHex}:${Math.round((dirtVisual.secondaryRatio||0)*20)}`,accessoryColorUnchanged=accessoryColorSlotUnchanged&&accessoryTransform.colorItem===item&&accessoryTransform.colorHex===hex&&accessoryTransform.colorDirt===itemDirtToken&&accessoryTransform.colorCombat===combatFlash&&accessoryTransform.colorDimmed===dimmed;if(!accessoryColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:hex);this.setInstanceColor(head.mesh,head.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.activeAltDirtColor.setHex(altHex);this.setInstanceDirt(head.mesh,head.count,this.activeDirtColor,dimmed||combatFlash?0:Math.min(1,itemDirt/100),dz,this.activeAltDirtColor,altRatio);accessoryTransform.colorItem=item;accessoryTransform.colorHex=hex;accessoryTransform.colorDirt=itemDirtToken;accessoryTransform.colorCombat=combatFlash;accessoryTransform.colorDimmed=dimmed;}head.count++;
+      const hex=itemColorHexes[itemIndex],itemDirt=isStaticHeadwear?Math.max(item.dirt||0,dz?.head||0):HAND_PIECES.has(item.piece)?Math.max(item.dirt||0,dz?.arms||0):Math.max(item.dirt||0,dirtVisual.level),itemDirtLevel01=itemDirt>22?Math.min(1,(itemDirt-22)/78):0,itemZones=isStaticHeadwear?(item.dirt>22||dz?.head>0?{head:Math.max(item.dirt||0,dz?.head||0)}:null):dz,itemDirtToken=`${Math.round(itemDirt)}:${dirtVisual.hex}:${altHex}:${Math.round((dirtVisual.secondaryRatio||0)*20)}:${isStaticHeadwear?Math.round(dz?.head||0):zoneToken}`,accessoryColorUnchanged=accessoryColorSlotUnchanged&&accessoryTransform.colorItem===item&&accessoryTransform.colorHex===hex&&accessoryTransform.colorDirt===itemDirtToken&&accessoryTransform.colorCombat===combatFlash&&accessoryTransform.colorDimmed===dimmed;if(!accessoryColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:hex);this.setInstanceColor(head.mesh,head.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.activeAltDirtColor.setHex(altHex);this.setInstanceDirt(head.mesh,head.count,this.activeDirtColor,dimmed||combatFlash?0:itemDirtLevel01,itemZones,this.activeAltDirtColor,altRatio);accessoryTransform.colorItem=item;accessoryTransform.colorHex=hex;accessoryTransform.colorDirt=itemDirtToken;accessoryTransform.colorCombat=combatFlash;accessoryTransform.colorDimmed=dimmed;}head.count++;
       if(outline){
         if(isStaticHeadwear&&accessoryUnchanged){const anchor=this.headwearAnchors.get(`idle:0:${isPartyNumber?'boné':item.piece}`),posedHead=this.hair.frameFor(c,key,poseBodyShape.fat);if(anchor&&posedHead)headwearWorldMatrix(this.accessoryMatrix,this.matrix,posedHead,this.hair.frames.get('idle:0'),anchor);else{const fallback=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(fallback?.x||0,fallback?.y||0,fallback?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}}
         outline.add(source,isStaticHeadwear?this.accessoryMatrix:this.matrix,isFittedClothing?poseBodyShape.fat:0);

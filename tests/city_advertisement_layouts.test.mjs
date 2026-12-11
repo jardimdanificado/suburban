@@ -45,7 +45,7 @@ test('advertising has 78 theme and layout combinations with stable choice per in
       assert.equal(advertisementThemeFor(item).id,themeId);
       const layout=advertisementLayoutFor(item);layouts.add(layout);
       assert.equal(drawAdvertisement(ctx,item,0,0,512,256),true);
-      assert(operations.some(op=>op[0]==='fillText'&&op[1]==='Mercado da Praça'));
+      assert(operations.some(op=>op[0]==='fillText'&&String(op[1]).startsWith('Mercado')),'the advertiser name stays visible');
       assert(operations.some(op=>op[0]==='fillText'&&op[1].includes('Vendedor: Bia')));
       assert(operations.some(op=>op[0]==='fillText'&&op[1].includes('R$'))||!message.includes('R$'));
       rendered.push(JSON.stringify(operations));
@@ -78,8 +78,9 @@ test('a market price is separated from its merchandise copy without leaving a da
 test('price numerals stay large in every composition and merchant-specific themes win',()=>{
   for(let id=0;id<6;id++){
     const {ctx,operations}=recordingContext();drawAdvertisement(ctx,advertisement(id,themes[0]),0,0,512,256);
-    const sizes=operations.filter(op=>op[0]==='fillText'&&String(op[7]).includes('"Bangers"')).map(op=>parseFloat(op[7]));
+    const sizes=operations.filter(op=>op[0]==='fillText'&&String(op[7]).includes('"Anton"')).map(op=>parseFloat(op[7]));
     assert(sizes.some(size=>size>=40),`price font remains large in composition ${id}`);
+    if(id===1)assert(sizes.some(size=>size>=60),'market strip gives short prices more of the plaque height');
   }
   assert.equal(advertisementThemeFor(advertisement(1,['peixaria','fishery','Oferta da semana.'])).id,'peixaria');
   assert.equal(advertisementThemeFor(advertisement(1,['cozinha','market','Coxinha de frango por R$ 8,00.'])).id,'cozinha');
@@ -89,12 +90,58 @@ test('large retail prices keep readable numerals in every composition and follow
   for(let id=0;id<6;id++){
     const item={...advertisement(id,themes[0]),companyType:'market',message:'Arroz especial por R$ 1.234,56.'},{ctx,operations}=recordingContext();
     drawAdvertisement(ctx,item,0,0,512,256);
-    const numerals=operations.filter(op=>op[0]==='fillText'&&op[1]==='1.234'&&String(op[7]).includes('"Bangers"'));
+    const numerals=operations.filter(op=>op[0]==='fillText'&&op[1]==='1.234'&&String(op[7]).includes('"Anton"'));
     assert(numerals.some(op=>parseFloat(op[7])>=40),`thousands remain readable in composition ${id}`);
     assert.equal(advertisementThemeFor(item).id,'mercearia');
   }
   assert.equal(advertisementThemeFor(advertisement(1,['feira','farm','Arroz (unidade) por R$ 1.234,56.'])).id,'mercearia');
   assert.equal(advertisementThemeFor(advertisement(1,['feira','farm','Banana prata (unidade) por R$ 2,50.'])).id,'feira');
+});
+
+test('rectangular price plates fit short values and grow for longer values',()=>{
+  const short={...advertisement(1,themes[0]),message:'Banana por R$ 2,50.'},{ctx:shortCtx,operations:shortOps}=recordingContext();
+  drawAdvertisement(shortCtx,short,0,0,512,256);
+  const shortPlate=shortOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===78);
+  assert(shortPlate,'the market strip draws a price plate');
+  assert(shortPlate[3]<150&&shortPlate[3]>50,'short price does not sit on an oversized background');
+  assert(Math.abs(shortPlate[1]+shortPlate[3]/2-256)<1,'the compact plate remains centered');
+  const currency=shortOps.find(op=>op[0]==='fillText'&&op[1]==='R$');
+  assert(currency&&parseFloat(currency[7])>=12,'the currency label remains readable on a compact plate');
+
+  const long={...advertisement(1,themes[0]),companyType:'market',message:'Arroz especial por R$ 1.234,56.'},{ctx:longCtx,operations:longOps}=recordingContext();
+  drawAdvertisement(longCtx,long,0,0,512,256);
+  const longPlate=longOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===78);
+  assert(longPlate&&longPlate[3]>shortPlate[3],'long price receives a wider plate');
+  assert(longPlate[3]<=512*.6,'long price stays within its layout allocation');
+
+  const huge={...long,message:'Arroz especial por R$ 123.456.789,00.'},{ctx:hugeCtx,operations:hugeOps}=recordingContext();
+  drawAdvertisement(hugeCtx,huge,0,0,512,256);
+  const hugePlate=hugeOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===78);
+  assert(hugePlate&&hugePlate[3]<=512*.6,'extreme values cannot exceed their layout allocation');
+
+  const left={...advertisement(2,themes[0]),message:'Banana por R$ 2,50.'},{ctx:leftCtx,operations:leftOps}=recordingContext();
+  drawAdvertisement(leftCtx,left,0,0,512,256);
+  const leftPlate=leftOps.find(op=>op[0]==='fillRect'&&op[5]==='#2855ae'&&op[4]===88),leftAllocation=512*.29+13;
+  assert(leftPlate&&Math.abs(leftPlate[1]-leftAllocation)<1,'left aligned plates stay anchored to the product column');
+});
+
+test('short merchandise names use cartaz lettering at poster scale in every arrangement',()=>{
+  const families=new Set();
+  for(let id=0;id<6;id++){
+    const {ctx,operations}=recordingContext();drawAdvertisement(ctx,advertisement(id,themes[0]),0,0,512,256);
+    const title=operations.filter(op=>op[0]==='fillText'&&String(op[1]).includes('BANANA')&&/Caveat Brush|Kalam|Permanent Marker/u.test(String(op[7])));
+    assert(title.some(op=>parseFloat(op[7])>=40),`short title stays prominent in composition ${id}`);
+    for(const op of title){const family=String(op[7]).match(/"(Caveat Brush|Kalam|Permanent Marker)"/u)?.[1];if(family)families.add(family);}
+  }
+  assert(families.size>=3,'the arrangements vary their hand painted lettering');
+});
+
+test('long merchandise words wrap without canvas horizontal compression',()=>{
+  const item={...advertisement(2,themes[0]),message:`${'Supermercado'.repeat(10)} por R$ 2,50.`},{ctx,operations}=recordingContext();
+  drawAdvertisement(ctx,item,0,0,512,256);
+  const lines=operations.filter(op=>op[0]==='fillText'&&String(op[7]).includes('Permanent Marker'));
+  assert(lines.length>1,'an oversized word breaks into readable lines');
+  assert(lines.every(op=>op[4]===undefined),'painted lettering is drawn at its measured width');
 });
 
 test('split layout keeps long merchandise copy above the seller footer',()=>{

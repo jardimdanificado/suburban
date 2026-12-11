@@ -36,8 +36,9 @@ function contactDirtAt(city,x,y,sources){
   let best=null;
   for(const source of (sources||sourceIndex(city)).get(key(x,y))||[]){if(Math.abs(x-source.x)>source.width/2||Math.abs(y-source.y)>source.height/2)continue;if(!best||source.priority>best.priority||source.priority===best.priority&&source.amount>best.amount)best=source;}
   if(best)return {kind:best.kind,color:best.color,amount:best.amount};
-  if(tile===TILE_SAND||tile===TILE_ROAD_SAND)return {kind:'areia',color:DIRT_COLORS.areia,amount:.55};
-  if(tile===TILE_ROAD_GRASS||tile===TILE_ROAD_HILL||FARM_TILES.has(tile))return {kind:'barro',color:DIRT_COLORS.barro,amount:.65};
+  if(tile===TILE_SAND||tile===TILE_ROAD_SAND)return {kind:'areia',color:DIRT_COLORS.areia,amount:.16};
+  if(tile===TILE_ROAD_GRASS||tile===TILE_ROAD_HILL)return {kind:'barro',color:DIRT_COLORS.barro,amount:city.weather?.wetness>.35?.32:.25};
+  if(FARM_TILES.has(tile))return {kind:'barro',color:DIRT_COLORS.barro,amount:.28};
   if(baseTerrainTile(tile)===TILE_FLOOR||baseTerrainTile(tile)===TILE_HILL)return {kind:'terra',color:DIRT_COLORS.terra,amount:.08};
   return null;
 }
@@ -168,11 +169,12 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
       }
       const load=loads[contact];if(!load||load.remaining<=0)continue;
       const capacity=load.kind==='tinta'?(walking?1.5:.2):(walking?3:.75),carried={kind:load.kind,color:load.color,amount:load.amount*Math.min(1,load.remaining/capacity)};
-      soilDirt(subject,carried.kind,distance*carried.amount*(type==='vehicle'?1.15:1.4),carried.color,'feet');
+      const soilFactor=type==='vehicle'?1.15:type==='citizen'?.25:1.4;
+      soilDirt(subject,carried.kind,distance*carried.amount*soilFactor,carried.color,'feet');
       if(type==='vehicle'&&distance>0&&carried.kind!=='tinta'){index??=targetIndex(city);splash(city,index,subject,stamp,carried,distance,travel/dt);}
-      if(!source&&['barro','terra'].includes(carried.kind)){
+      if(!source&&(type==='vehicle'||carried.amount>=.25)&&['barro','terra'].includes(carried.kind)){
         const depositKey=`${Math.floor(stamp.x)},${Math.floor(stamp.z)}`;
-        if(state.time-(state.deposited.get(depositKey)??-Infinity)>20){const previousDeposit=pendingDeposits.get(depositKey);pendingDeposits.set(depositKey,{x:stamp.x,y:stamp.z,color:carried.color,amount:(previousDeposit?.amount||0)+distance*carried.amount*.3});}
+        if(state.time-(state.deposited.get(depositKey)??-Infinity)>20){const previousDeposit=pendingDeposits.get(depositKey);pendingDeposits.set(depositKey,{x:stamp.x,y:stamp.z,color:carried.color,amount:(previousDeposit?.amount||0)+distance*carried.amount*(type==='vehicle'?.45:.3)});}
       }
       if(!source||source.kind!==load.kind)load.remaining=Math.max(0,load.remaining-(walking?1:distance));
     }

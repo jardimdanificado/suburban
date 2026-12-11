@@ -20,7 +20,7 @@ function waitingCells(b,shell){
 // Track only tickets invalidated by a citizen field change; a periodic audit
 // handles restored queues and unusual out-of-band mutations.
 const queueStates=new WeakMap(),ticketInfo=new WeakMap(),ticketsByPerson=new WeakMap(),watchedProperties=new WeakMap();
-function ticketIsValid(person,ticket){return !!person&&!person.entity.destroyed&&taskQueueKind(person.task)===(ticket.queueKind||queueKind(ticket.kind))&&person.targetId===ticket.buildingId&&(ticket.kind!=='toilet'||person.toiletTargetId===ticket.resource);}
+function ticketIsValid(person,ticket){return !!person&&!person.entity.destroyed&&taskQueueKind(person.task)===(ticket.queueKind||queueKind(ticket.kind))&&person.targetId===ticket.buildingId&&(ticket.kind!=='toilet'||person.toiletTargetId===ticket.resource)&&(ticket.kind!=='hygiene'||person.hygieneTargetId===ticket.resource);}
 function stopWatching(object){const watched=watchedProperties.get(object);if(!watched)return;for(const [key,entry]of watched){const descriptor=entry.descriptor;if('value'in descriptor)Object.defineProperty(object,key,{...descriptor,value:entry.read()});else Object.defineProperty(object,key,descriptor);}watchedProperties.delete(object);}
 function serviceGroup(state,buildingId,kind,resource,create=false){let byKind=state.groups.get(buildingId);if(!byKind&&create)state.groups.set(buildingId,byKind=new Map());let byResource=byKind?.get(queueKind(kind));if(!byResource&&create)byKind.set(queueKind(kind),byResource=new Map());let group=byResource?.get(resource);if(!group&&create)byResource.set(resource,group=new Set());return group;}
 function queueChanged(entrance){const state=queueStates.get(entrance);if(state)state.revision++;}
@@ -117,6 +117,17 @@ export function queueService(city,c,b,kind,resource,ready,room=null,roomKind=nul
  // A queue can outlast its service capacity; a critically urgent person must
  // eventually leave it instead of waiting forever at zero need.
  if(kind==='toilet'&&c.needs.toilet<10&&city.minute-ticket.joinedAt>=90){removeTicket(entrance,ticket);c.serviceQueue=null;c.facingTarget=null;city.sanitation.emergencyRelief(c);return false;}
+ if(kind==='hygiene'&&city.minute-ticket.joinedAt>=12&&typeof city.findSwimSpot==='function'){
+  const approach=entrance.door||b.door;
+  const origin=inside&&approach?{...c.entity,x:approach.x,y:approach.y}:c.entity;
+  const swim=city.findSwimSpot({entity:origin,id:c.id,_noSwimKey:c._noSwimKey,_noSwimUntil:c._noSwimUntil},36);
+  if(swim){
+   removeTicket(entrance,ticket);c.serviceQueue=null;c.facingTarget=null;
+   c.hygieneTargetId=null;c.trespassHygieneFacilityId=null;c.targetId=null;
+   c.path=[...swim.path,swim.water];c.task='swim-hygiene';c.swimSpot=swim;c.swimUntil=city.minute+20;c.action='Indo se lavar na água';
+   return false;
+  }
+ }
  // The outdoor route ends at the door. From there, use the interior graph
  // to reach a waiting place without trying to path through exterior walls.
  if(c.path.length)return false;

@@ -46,3 +46,13 @@ test('combat, sitting and sleeping dirty their specific body zones', () => {
   sanitation.washCitizenDirt(sleeperSide, 1);
   assert.equal(sleeperSide.dirtZones.side, 0);
 });
+
+test('repeated footsteps never overflow saturated feet into torso grime', () => {
+  const sanitation = new CitySanitation(mockCity());
+  const c = mockCitizen();
+
+  for (let i = 0; i < 400; i++) sanitation.soilCitizen(c, 'barro', 0.25, null, 'feet');
+  assert.equal(c.dirtZones.feet, 100);
+  assert(c.dirtZones.legs <= 56, `legs from walking should stay bounded, got ${c.dirtZones.legs}`);
+  assert(c.dirtZones.torso < 1, `torso from walking should stay negligible, got ${c.dirtZones.torso}`);
+});

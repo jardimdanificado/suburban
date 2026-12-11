@@ -64,3 +64,11 @@ test('citizen body fat and print selection share one instanced attribute',()=>{
  assert.equal(attribute.needsUpdate,true);
  assert.equal(mesh.userData.instanceFatDirty,false);assert.equal(mesh.userData.instancePatternDirty,false);
 });
+
+test('citizen dirt shader keeps garment grime off the head and lowers light-dirt speck density',()=>{
+ const models=Object.create(CityCitizenModels.prototype);
+ const shader={vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+ models.applyPixelDirtShader(shader);
+ assert.match(shader.fragmentShader,/garmentMask\s*=.*smoothstep\(0\.76,\s*0\.84,\s*y\)/);
+ assert.match(shader.fragmentShader,/0\.08 \+ vCitizenDirt\.a \* 0\.72/);
+});

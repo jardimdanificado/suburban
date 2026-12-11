@@ -263,3 +263,16 @@ test('multi-color dirt keeps previous paint, exposes secondary/mixed colors, and
   assert.equal(faded.dirtTintColor,undefined);
   assert.equal(faded.dirtTints,undefined);
 });
+
+test('walking citizens on dry dirt roads accumulate bounded foot dirt without dropping street mud stains',()=>{
+  const {city,move}=fixture(TILE_ROAD_GRASS);
+  city.fauna.animals.clear();city.vehicles.units.clear();
+  const walker=person(20,5,5);city.citizens.push(walker);
+  updateEnvironmentalDirt(city,.1);
+  for(let i=0;i<40;i++)move(walker,0,.25,.1);
+  assert(walker.dirtSources.barro>0&&walker.dirtSources.barro<1.5,`10 tiles walked gave barro=${walker.dirtSources.barro}`);
+  assert.equal(walker.dirtZones.legs,0);
+  assert.equal(walker.dirtZones.torso,0);
+  city.setTile(TILE_ROAD);move(walker,0,.5,.1);
+  assert.equal(city.sanitation.stains.size,0);
+});

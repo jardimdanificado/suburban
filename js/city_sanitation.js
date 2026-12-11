@@ -187,9 +187,30 @@ export class CitySanitation {
     const b = this.city.building(f.buildingId);
     const entrance=b.officeTenantOf?this.city.building(b.officeTenantOf)||b:b;
     let queued=0;const queue=entrance.serviceQueue;
-    if(queue)for(let i=0;i<queue.length;i++){const e=queue[i];if(e.buildingId===b.id&&e.kind==='toilet'&&e.resource===f.id)queued++;}
-    const busy=f.occupantId&&f.occupantId!==c.id&&this.city.minute<f.busyUntil;
+    if(queue)for(let i=0;i<queue.length;i++){const e=queue[i];if(e.buildingId===b.id&&(e.kind==='toilet'||e.kind==='hygiene')&&e.resource===f.id&&e.citizenId!==c.id)queued++;}
+    const room=this.city.units?.get?.(f.unitId);
+    const busy=(f.occupantId&&f.occupantId!==c.id&&this.city.minute<f.busyUntil)||!!room?.activityReservedIds?.some(id=>id!==c.id);
     return Math.hypot(c.entity.x - b.door.x, c.entity.y - b.door.y) + (100 - f.cleanliness) * .12 + f.price / 50 + Math.max(queued,this.inboundFacilities?.get(f.id)||0)*35+(busy?60:0) - ((f.homeId === c.homeId || f.homeIds?.includes(c.homeId)) ? 24 : 0) - (c.jobId === b.id ? 4 : 0);
+  }
+  isBusy(f, c) {
+    if (!f) return false;
+    if (f.occupantId && f.occupantId !== c.id && this.city.minute < f.busyUntil) return true;
+    const room = this.city.units?.get?.(f.unitId);
+    if (room?.activityReservedIds?.some(id => id !== c.id)) return true;
+    const b = this.city.building(f.buildingId), entrance = b?.officeTenantOf ? this.city.building(b.officeTenantOf) || b : b;
+    if (entrance?.serviceQueue?.some(e => e.buildingId === b.id && (e.kind === 'toilet' || e.kind === 'hygiene') && e.resource === f.id && e.citizenId !== c.id)) return true;
+    const inbound = this.inboundFacilities?.get(f.id) || 0;
+    const own = (c.task === 'toilet' && c.toiletTargetId === f.id) || (c.task === 'hygiene' && c.hygieneTargetId === f.id) ? 1 : 0;
+    return inbound > own;
+  }
+  releaseHygieneSelection(c) {
+    if (c.hygieneTargetId && this.inboundFacilities) {
+      this.inboundFacilities.set(c.hygieneTargetId, Math.max(0, (this.inboundFacilities.get(c.hygieneTargetId) || 0) - 1));
+    }
+    c.hygieneTargetId = null;
+    c.trespassHygieneFacilityId = null;
+    c.targetId = null;
+    c.path = [];
   }
   addWaste(b, amount = 1) {
     const stored = Math.min(amount, inventoryFree(b)); b.inventory.lixo += stored; b.litter += amount - stored;

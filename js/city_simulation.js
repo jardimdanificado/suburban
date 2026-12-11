@@ -181,13 +181,15 @@ export function hygieneThresholds(c) {
     normalDirt: 44 - cleanliness * 38,
   };
 }
+export function citizenDirtTotal(c) {
+  let total = (c?.wardrobe?.[c?.wearingIndex]?.dirt || 0) * 0.5;
+  if (c?.dirtSources) for (const k in c.dirtSources) total += c.dirtSources[k] || 0;
+  return total;
+}
 export function cleanlinessMood(c) {
   const cleanliness = c?.traits?.cleanliness ?? 0.5;
   const hygiene = c?.needs?.hygiene ?? 100;
-  let dirtSources = 0;
-  if (c?.dirtSources) for (const k in c.dirtSources) dirtSources += c.dirtSources[k] || 0;
-  const garmentDirt = (c?.wardrobe?.[c?.wearingIndex]?.dirt || 0) * 0.5;
-  const dirtTotal = dirtSources + garmentDirt;
+  const dirtTotal = citizenDirtTotal(c);
   const stress = Math.max(0, (dirtTotal - 15) / 15, (45 - hygiene) / 15);
   return stress > 0 ? -Math.min(8, stress * (0.4 + cleanliness * 1.2)) : 0;
 }
@@ -1258,7 +1260,7 @@ export class CitySimulation {
     // A homeless person who is already exhausted should not have to cross the
     // city and compete for a public indoor room before recovering at all.
     if(urgent==='energy'&&!home){this.routeHomelessToSleep(c);return;}
-    let dirtTotal=(c.wardrobe?.[c.wearingIndex]?.dirt||0)*.5;if(c.dirtSources)for(const k in c.dirtSources)dirtTotal+=c.dirtSources[k]||0;
+    const dirtTotal=citizenDirtTotal(c);
     const {highHygiene,highDirt,normalHygiene,normalDirt}=hygieneThresholds(c);
     if (urgent) { task = urgent; type = ({ water: 'utility', food: 'market', health: 'clinic', energy: 'home', hygiene: home ? 'home' : 'utility', toilet: 'toilet' })[urgent]; }
     else if (child && this.society.isAdult(c) && Math.min(n.food, n.water, n.energy, n.hygiene) >= 25 && n.health >= 40 && n.toilet >= 15) { task = 'caregiving'; type = 'child'; c.careChildId = child.id; }
@@ -1285,6 +1287,7 @@ export class CitySimulation {
     if(task==='energy'&&!home){this.routeHomelessToSleep(c);return;}
     if (this.society.age(c) < 6 && !urgent) { task = 'care'; type = 'home'; }
     const joblessDuringShift=this.society.isAdult(c)&&!c.jobId&&!c.businessIds.length&&this.hour>=8&&this.hour<17;
+    if(task==='leisure'&&!urgent&&!joblessDuringShift&&n.leisure<80&&this.hour>=8&&this.hour<17&&(this.weather?.rain||0)<.2&&(c.id+this.hour)%4===0){const swim=this.findSwimSpot(c,22);if(swim){c.path=[...swim.path,swim.water];c.task='swim-leisure';c.swimSpot=swim;c.swimUntil=this.minute+35;c.action='Indo nadar para se divertir';return;}}
     if(!urgent&&!joblessDuringShift&&(task==='leisure'||task==='social'&&n.social>=35)&&n.leisure<95&&this.hour>=6&&this.hour<22){
       const employer=job||company,workplace=employer?.officeTenantOf?this.building(employer.officeTenantOf):employer,dwelling=this.housing.home(c),sites=[...(home?[{site:home,access:'home'}]:[]),...(workplace&&workplace!==home?[{site:workplace,access:'work'}]:[])];
       let seatIndex=null;
@@ -1305,8 +1308,22 @@ export class CitySimulation {
     if(task==='leisure'&&!urgent&&(measure?measure('taskFurnitureRoute',()=>this.furniture.routeLeisure(c)):this.furniture.routeLeisure(c)))return;
     if(!swimLeisureTried&&task==='leisure'&&!urgent&&n.leisure<85&&this.hour>=6&&this.hour<22){const swim=this.findSwimSpot(c,18);if(swim){c.path=[...swim.path,swim.water];c.task='swim-leisure';c.swimSpot=swim;c.swimUntil=this.minute+35;c.action='Indo nadar para se divertir';return;}}
     if(task==='hygiene'){
-      if(!urgent){c._hygieneRouteAfter??=this.minute+(c.id%SIMULATION_LOD.unstableDecisionMinutes);if(this.minute<c._hygieneRouteAfter)return;}
-      if(measure?measure('taskHygieneSearch',()=>this.sanitation.choose(c,'hygiene')):this.sanitation.choose(c,'hygiene')){c._hygieneRouteAfter=null;return;}
+      if(!urgent&&c.hygieneWaitingSince==null&&n.hygiene>=20&&dirtTotal<highDirt){c._hygieneRouteAfter??=this.minute+(c.id%SIMULATION_LOD.unstableDecisionMinutes);if(this.minute<c._hygieneRouteAfter)return;}
+      const choseBathroom=measure?measure('taskHygieneSearch',()=>this.sanitation.choose(c,'hygiene')):this.sanitation.choose(c,'hygiene');
+      if(choseBathroom){
+        const facility=this.sanitation.facilities?.get?.(c.hygieneTargetId),site=this.building(c.targetId);
+        const busy=facility&&this.sanitation.isBusy?.(facility,c);
+        const doorDist=site?Math.hypot(site.door.x-c.entity.x,site.door.y-c.entity.y):Infinity;
+        const outdoorsMuddy=!c.indoorLocation&&!c.trespassHygieneFacilityId&&this.hour>=6&&this.hour<22&&dirtTotal>=normalDirt&&doorDist>14;
+        if(busy||outdoorsMuddy){
+          const swim=this.findSwimSpot(c,busy?36:22);
+          if(swim&&(busy||Math.hypot(swim.shore.x-c.entity.x,swim.shore.y-c.entity.y)<doorDist+4)){
+            this.sanitation.releaseHygieneSelection?.(c);
+            c._hygieneRouteAfter=null;c.path=[...swim.path,swim.water];c.task='swim-hygiene';c.swimSpot=swim;c.swimUntil=this.minute+20;c.action='Indo se lavar na água';return;
+          }
+        }
+        c._hygieneRouteAfter=null;return;
+      }
       const swim=this.findSwimSpot(c,Math.max(this.world.width,this.world.height));if(swim){c._hygieneRouteAfter=null;c.path=[...swim.path,swim.water];c.task='swim-hygiene';c.swimSpot=swim;c.swimUntil=this.minute+20;c.action='Indo se lavar na água';return;}
     }
     c._hygieneRouteAfter=null;
@@ -1578,10 +1595,26 @@ export class CitySimulation {
       c.servicePaid = `${b.id}:${task}`;
     }
     if(task==='energy'){sleepMinute(this,c,{street:!c.homeUnitId});return;}
+    if(task==='hygiene'){
+      const facility=this.sanitation?.facilities?.get?.(c.hygieneTargetId);
+      if(facility){
+        if(facility.occupantId&&facility.occupantId!==c.id&&this.minute<facility.busyUntil){c.action='Aguardando banheiro livre';return;}
+        facility.occupantId=c.id;facility.busyUntil=this.minute+20;
+      }
+      this.sanitation?.washCitizenDirt?.(c,.35);
+    }
     const rate=SERVICE_RATES[task];
     if (rate===undefined) { this.life.resetTask(c, 'serviço indisponível'); return; }
     n[task] = clamp(n[task] + rate);
-    if(task==='hygiene'&&n.hygiene>=95){this.sanitation?.washCitizenDirt?.(c,1);const facility=this.sanitation.facilities.get(c.hygieneTargetId);if(facility&&c.trespassHygieneFacilityId===facility.id){const building=this.building(facility.buildingId);if(building)this.justice.recordTrespassUse(c,building,facility,'unauthorized-hygiene-use');}c.trespassHygieneFacilityId=null;c.hygieneWaitingSince=null;}
+    if(task==='hygiene'&&n.hygiene>=95){
+      this.sanitation?.washCitizenDirt?.(c,1);
+      const facility=this.sanitation.facilities.get(c.hygieneTargetId);
+      if(facility){
+        if(facility.occupantId===c.id)facility.occupantId=null;
+        if(c.trespassHygieneFacilityId===facility.id){const building=this.building(facility.buildingId);if(building)this.justice.recordTrespassUse(c,building,facility,'unauthorized-hygiene-use');}
+      }
+      c.trespassHygieneFacilityId=null;c.hygieneWaitingSince=null;c.hygieneTargetId=null;
+    }
     if(b.type==='townhall'&&task==='health'&&n.health>=65){n.health=65;c.task=null;c.servicePaid=null;return;}
     c.action = SERVICE_ACTIONS[task];
     if (task === 'social') { n.social = clamp(n.social - rate); c.socialWaitStarted ??= this.minute; if (this.minute - c.socialWaitStarted >= 30) { c.task = null; c.socialWaitStarted = null; n.leisure = clamp(n.leisure + 3); } }
@@ -1784,6 +1817,7 @@ export class CitySimulation {
       // minute. Reviews wake at hourly boundaries and on changed conditions.
       if(!c.task&&this.minute<c._nextTaskAt&&!c._retryUrgent&&!c.playerControlled&&!c.entity.destroyed&&c.initialAge>=18&&
         !c.path.length&&!c.indoorLocation&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>35&&
+        c._hygieneRouteAfter==null&&c._toiletRouteAfter==null&&citizenDirtTotal(c)<hygieneThresholds(c).normalDirt&&
         c._routineRevision===routineRevision(this,c)&&!needsMinuteAttention(this,c))continue;
       const elapsed=Math.max(1,this.minute-(c._lastNeedsAt??this.minute-1));c._lastNeedsAt=this.minute;
       const age=this.society.age(c);
@@ -1846,10 +1880,12 @@ export class CitySimulation {
       if(c.task==='energy'&&c.sleep?.active&&!c.path.length&&(!urgent||urgent==='energy')){this.performTask(c);continue;}
       if (urgent && c.conversation) { const other = this.society.citizen(c.conversation.a === c.id ? c.conversation.b : c.conversation.a); if (other) other.conversation = null; c.conversation = null; }
       const taskNeed=c.task==='supplies'?this.supplies.need(c):c.task==='lake-water'?'water':(c.task==='provisions'||c.task==='workmeal')?'food':c.task==='swim-hygiene'?'hygiene':c.task==='swim-leisure'?'leisure':c.task;
-      const completingEssential = !c.path.length && (c.task!=='toilet'&&c.task!=='food'&&c.task!=='health'||!!c.indoorLocation?.unitId&&!c.indoorLocation?.path?.length) && ESSENTIAL_TASKS.has(c.task) && n[taskNeed] < (c.task==='energy'?18:75) && !(urgent==='health'&&n.health<10) && !(c.task==='energy'&&urgent&&urgent!=='energy');
+      const dirtTotal=citizenDirtTotal(c),{highDirt,normalDirt}=hygieneThresholds(c);
+      const completingEssential = !c.path.length && (c.task!=='toilet'&&c.task!=='food'&&c.task!=='health'&&c.task!=='hygiene'||!!c.indoorLocation?.unitId&&!c.indoorLocation?.path?.length) && ESSENTIAL_TASKS.has(c.task) && (n[taskNeed] < (c.task==='energy'?18:75) || (c.task==='hygiene'||c.task==='swim-hygiene')&&dirtTotal>5) && !(urgent==='health'&&n.health<10) && !(c.task==='energy'&&urgent&&urgent!=='energy');
       if (!c.deliveryId && !c.cleaningJobId && !c.informalJobId && urgent && taskNeed !== urgent && !completingEssential && age >= 6) { if(c.sleep?.active)interruptSleep(this,c);c.task = null; c.path = []; }
       if(!c.deliveryId&&!urgent&&!c.conversation&&(INTERRUPTIBLE_TASKS.has(c.task)||(c.task==='energy'&&n.energy>65))){
-        if(INTERRUPTIBLE_TASKS.has(c.task)&&(n.toilet<22||n.hygiene<20)){c.task=null;c.path=[];}
+        const workTask=c.task==='work'||c.task==='manage';
+        if(INTERRUPTIBLE_TASKS.has(c.task)&&(n.toilet<22||n.hygiene<20||dirtTotal>=(workTask?75:highDirt))){c.task=null;c.path=[];}
         else for(const child of this.childrenOf(c.id))if(this.society.age(child)<6&&Math.min(child.needs.food,child.needs.water,child.needs.hygiene,child.needs.social)<25){c.task=null;c.path=[];break;}
       }
       // Keep physical boat trips through routine reviews; urgent needs above may cancel them safely.
@@ -1871,8 +1907,8 @@ export class CitySimulation {
       }
       if (!c.path.length && c.task){if(citizenDetail)measureCitizen('taskExecution',()=>this.performTask(c));else this.performTask(c);}
       if(!c.task){
-        const stable=c.homeUnitId&&n.food>35&&n.water>35&&n.energy>35&&n.health>35&&n.toilet>35;
-        c._nextTaskAt=nextRoutineReview(this,c,stable,urgent);c._retryUrgent=urgent;c._routineRevision=routineRevision(this,c);
+        const stable=c.homeUnitId&&n.food>35&&n.water>35&&n.energy>35&&n.health>35&&n.toilet>35&&n.hygiene>35&&dirtTotal<normalDirt;
+        c._nextTaskAt=Math.min(nextRoutineReview(this,c,stable,urgent),c._hygieneRouteAfter??Infinity,c._toiletRouteAfter??Infinity);c._retryUrgent=urgent;c._routineRevision=routineRevision(this,c);
       }
     }
     this._citizenLoopProfile=null;citizenMs=performance.now()-profileMark;profileMark=performance.now();
@@ -2007,7 +2043,7 @@ export class CitySimulation {
             c.needs.hygiene=clamp(c.needs.hygiene+travelled*35);
           }
           if(!elevated&&!boatWaypoint&&!swimTile){wearRoad(this.world,tx,ty,travelled*ROAD_RULES.wearPerCell);
-          if(DIRT_ROAD_TILES.has(tile)){c.needs.hygiene=clamp(c.needs.hygiene-travelled*ROAD_RULES.hygienePerDirtCell*.6);if((c.dirtSources?.barro||0)<40)this.sanitation?.soilCitizen?.(c,'barro',travelled*.08,null,'feet');c.mood=Math.max(-25,(c.mood||0)-travelled*ROAD_RULES.moodPerDirtCell);}}
+          if(DIRT_ROAD_TILES.has(tile)){c.needs.hygiene=clamp(c.needs.hygiene-travelled*ROAD_RULES.hygienePerDirtCell*.6);c.mood=Math.max(-25,(c.mood||0)-travelled*ROAD_RULES.moodPerDirtCell);}}
         }
       }
       if(movedAny){

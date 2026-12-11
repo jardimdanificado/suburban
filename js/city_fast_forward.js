@@ -58,7 +58,7 @@ export function deferFastForwardCitizen(city,c){
   const sleeping=c.task==='energy'&&c.sleep?.active&&!path?.length;
   const traveling=path?.length&&TRAVEL_TASKS.has(c.task);
   const idle=city.fastForward2&&!c.task&&!path?.length&&c.homeUnitId&&city.minute<c._nextTaskAt&&
-    !c._retryUrgent&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>45&&
+    !c._retryUrgent&&!c._hygieneRouteAfter&&!c._toiletRouteAfter&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>45&&
     c._routineRevision===routineRevision(city,c);
   // Leave enough margin above urgent need thresholds for the next interval.
   const safe=(traveling||sleeping||idle)&&!c.entity.destroyed&&c.initialAge>=18&&
