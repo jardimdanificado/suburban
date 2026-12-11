@@ -6,6 +6,7 @@ import {reducedCadence} from './city_fast_forward.js';
 import {NATURAL_PLANTS} from './plant_catalog.js';
 import {FARM_CROPS} from './farm_crop_catalog.js';
 import {
+  applyGrassFixtures,
   createGrassField,
   stepGrassField,
   trampleGrassAt,
@@ -13,6 +14,7 @@ import {
   trimGrassArea,
   grassHeightAt as readGrassHeightAt,
   grassTypeAt as readGrassTypeAt,
+  GRASS_LEGACY_HEIGHT,
   GRASS_TYPE_URBAN,
   GRASS_WAIST_HEIGHT,
 } from './grass_growth.js';
@@ -28,6 +30,13 @@ export const NATURE_SPECIES_RULES = Object.freeze({
   royal_palm:Object.freeze({maxWildPopulation:32,naturalSeedChance:.1,naturalSeedCooldown:14*1440,naturalSeedSpacing:5,naturalSeedRadius:6}),
 });
 const TALL_MEADOW_PLANT_SPECIES = new Set(['capim_coloniao','taboa','girassol_mexicano','cosmos_gigante','capim_dourado']);
+const GRASS_FIXTURE_SYNC_CACHE = new WeakMap();
+function grassFixtureSignature(city) {
+  const markets = city?.economy?.streetMarkets;
+  let vendorCount = 0;
+  if (markets?.length) for (const m of markets) vendorCount += m.vendors?.length || 0;
+  return `${city?.world?.revision || 0}:${city?.world?.sidewalkTiles?.size || 0}:${city?.structureRevision || 0}:${city?.obstacleRevision || 0}:${city?.buildings?.length || 0}:${city?.furniture?.benches?.length || 0}:${city?.lighting?.sites?.size || 0}:${city?.development?.projects?.length || 0}:${city?.justice?.art?.length || 0}:${city?.politics?.campaigns?.materials?.decorations?.length || 0}:${city?.cardboardRevision || 0}:${city?.cardboardShelters?.size || 0}:${vendorCount}`;
+}
 /** Bounded vegetation population. Seeds are records until germination, not extra entities. */
 export class CityNature {
   constructor(city) { this.city = city; this.plants = new Map(); this.tiles = new Map(); this.seeds = []; this.growthEvents=new Map();this.growthEventsInitialized=false;this.germinated = 0; this.harvested = 0; this.lost = 0; this.grass = null; }
@@ -39,17 +48,29 @@ export class CityNature {
       if (!this.grass.subHeights || this.grass.subHeights.length !== size) {
         this.grass.subHeights = new Uint8Array(size);
       }
+      this.syncGrassFixtures();
       return this.grass;
     }
     this.grass = createGrassField(world, this.city, { seedInitial });
+    GRASS_FIXTURE_SYNC_CACHE.set(this, { field: this.grass, signature: grassFixtureSignature(this.city) });
     return this.grass;
+  }
+  syncGrassFixtures({ force = false } = {}) {
+    if (!this.grass || !this.city?.world) return false;
+    const signature = grassFixtureSignature(this.city);
+    const cached = GRASS_FIXTURE_SYNC_CACHE.get(this);
+    if (!force && cached?.field === this.grass && cached.signature === signature) return false;
+    GRASS_FIXTURE_SYNC_CACHE.set(this, { field: this.grass, signature });
+    return applyGrassFixtures(this.grass, this.city, this.city.world);
   }
   updateGrassHourly() {
     if (!this.grass) return false;
     const elapsed = Math.max(0, (this.city?.minute || 0) - (this.grass.lastGrowthMinute ?? this.city?.minute ?? 0));
     this.grass.lastGrowthMinute = this.city?.minute || 0;
     if (!(elapsed > 0)) return false;
-    return stepGrassField(this.grass, this.city.world, elapsed, this.city.weather?.wetness ?? 0);
+    const changed = stepGrassField(this.grass, this.city.world, elapsed, this.city.weather?.wetness ?? 0, this.city);
+    GRASS_FIXTURE_SYNC_CACHE.set(this, { field: this.grass, signature: grassFixtureSignature(this.city) });
+    return changed;
   }
   trampleGrass(x, y, amount = 0.015) { return trampleGrassAt(this.grass, x, y, amount); }
   grazeGrass(x, y, amount = 0.28) { return grazeGrassAt(this.grass, x, y, amount); }
@@ -81,6 +102,7 @@ export class CityNature {
     return total;
   }
   wildSpeciesPlacementAllowed(species,x,y){
+    if(TALL_MEADOW_PLANT_SPECIES.has(species)&&this.grass&&this.grassTypeAt(x,y)===GRASS_TYPE_URBAN&&this.grassHeightAt(x,y)<=GRASS_LEGACY_HEIGHT+.05)return false;
     const rule=NATURE_SPECIES_RULES[species];if(!rule)return true;
     if(this.wildSpeciesPopulation(species)>=rule.maxWildPopulation)return false;
     const spacingSquared=rule.naturalSeedSpacing**2;

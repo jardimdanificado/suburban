@@ -1,5 +1,9 @@
 {
-  "count": 360,
+  "count": 1020,
+  "commercialCount": 720,
+  "noticeCount": 300,
+  "commercialLayouts": 12,
+  "noticeLayouts": 12,
   "violations": [],
   "fonts": [
     {
@@ -14,5 +18,5 @@
   "errors": [],
   "browser": "159.0.8154.6",
   "externalNetwork": "blocked",
-  "output": "/tmp/suburban-cartazismo"
+  "output": "/tmp/suburban-cartazismo-expanded"
 }

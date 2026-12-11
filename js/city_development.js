@@ -11,7 +11,7 @@ import {findPublicBuildingSite,acquirePublicBuildingSite} from './city_public_la
 import {INDUSTRIES} from './city_industries.js';
 import {floorCells} from './city_housing.js?v=housing-reconcile-1';
 import {MAX_BUILDING_SIDE,automaticBuildingSize,MIN_PLOT_CELLS} from './city_building_geometry.js';
-import { chooseBuildingSite, inspectBuildingSite, findTerrainPath, flatSiteLevel, tileAt, tileHeight, canStep, ROAD_TILES, PAVED_ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, pavePath, roadFor, wearRoad, isRoadAt } from './city_terrain.js?v=entrance-retaining-clearance-1';
+import { chooseBuildingSite, inspectBuildingSite, findTerrainPath, flatSiteLevel, tileAt, tileHeight, canStep, ROAD_TILES, PAVED_ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, pavePath, roadFor, wearRoad, isRoadAt, syncBuildingTerrain } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { initializeInventory, inventoryFree } from './city_inventory.js';
 
 const constructionDispatch = new WeakMap();
@@ -128,7 +128,7 @@ export class CityDevelopment {
       const lampPostTiles=new Set([...city.lighting.sites.values()].filter(post=>post.status!=='cancelled').map(post=>`${Math.floor(post.x)},${Math.floor(post.y)}`));
       const treeTiles=new Set([...(city.nature?.tiles||new Map())].filter(([key,id])=>city.nature.plants.get(id)?.entity.properties.tree).map(([key])=>key));
       const updatedRoadTiles=[];
-      pavePath(city.world,project.route,(x,y,key)=>city.occupied.has(key)&&!lampPostTiles.has(key),treeTiles,(x,y,surface)=>{
+      pavePath(city.world,project.route,(x,y,key)=>(city.occupied.has(key)||city.world.buildingLotTiles?.has(y*city.world.width+x))&&!lampPostTiles.has(key),treeTiles,(x,y,surface)=>{
         updatedRoadTiles.push({x,y});
         const plant=city.nature?.plants.get(city.nature.tiles.get(`${x},${y}`));
         if(plant&&(surface==='road'||!plant.entity.properties.tree)){
@@ -140,6 +140,13 @@ export class CityDevelopment {
         city.clearCardboardSheltersForArea?.(x,y,1,1);
       }); result = project;
       if (project.service === 'road-repair') for (const p of project.route) { const x = Math.floor(p.x), y = Math.floor(p.y), tile = tileAt(city.world, x, y); updatedRoadTiles.push({x,y}); if (ROAD_TILES.has(tile)) { city.world.setTile(x, y, roadFor(tile)); city.world.roadCondition?.set(`${x},${y}`, 100); } }
+      if(updatedRoadTiles.length){
+        const roadSet=new Set(updatedRoadTiles.map(t=>`${t.x},${t.y}`));
+        for(const b of city.buildings||[])if(!b.entity?.destroyed&&b.constructionKind!=='open-air'&&!b.officeTenantOf&&b.door){
+          const dx=Math.floor(b.door.x),dy=Math.floor(b.door.y);
+          for(const [ox,oy]of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(roadSet.has(`${dx+ox},${dy+oy}`)){syncBuildingTerrain(city.world,b);break;}
+        }
+      }
       city.justice?.invalidateStreetGraffitiForTiles?.(updatedRoadTiles,{forceUpdated:true});
       if (project.service === 'road') project.service = 'road';
     } else if(project.farmRelocation){

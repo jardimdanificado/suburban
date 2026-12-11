@@ -103,6 +103,7 @@ export class World {
     // Sidewalk surface is independent of the road tile, so road wear cannot erase it.
     this.sidewalkTiles=new Set();
     this.sidewalkTreeTiles=new Set();
+    this.buildingLotTiles=new Map();
     this.generate(presetId, seed);
   }
 
@@ -123,6 +124,7 @@ export class World {
     this.groups = []; // Clear groups
     this.sidewalkTiles?.clear();
     this.sidewalkTreeTiles?.clear();
+    this.buildingLotTiles?.clear();
     this.clock.reset();
     return outCenter;
   }
@@ -180,6 +182,7 @@ export class World {
 
   setSidewalk(x,y,{tree=false}={}) {
     if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=this.width||y<0||y>=this.height)return false;
+    if(this.buildingLotTiles?.has(y*this.width+x))return false;
     const tile=this.getTile(x,y);
     if(!SIDEWALK_TERRAIN.has(tile))return false;
     if(!this.adjacentRoad(x,y))return false;

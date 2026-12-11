@@ -33,6 +33,19 @@ test('dictionary nouns keep their identity while known political qualifiers agre
   }
 });
 
+test('doctrine names enter as noun complements without changing the sampled word',()=>{
+  const position='Esquerda radical',words=palavrasPorVertentePolitica(position).filter(word=>/^[\p{L}]{4,20}$/u.test(word));
+  for(const organizationName of ['Partido','Frente']){
+    const organization=(PARTY_ORGANIZATIONS.findIndex(([name])=>name===organizationName)+.5)/PARTY_ORGANIZATIONS.length;
+    const index=words.indexOf('trotskismo');assert(index>=0);
+    const result=makePartyName({random:scripted([organization,.1,0,0,(index+.5)/words.length])},vectors[0],[],1);
+    assert.equal(result.nameFlavor,'Trotskismo');
+    assert.match(result.name,/ do Trotskismo$/u);
+    assert(result.name.startsWith(organizationName+' '));
+    assert(!result.short.includes('D'),'articles do not become acronym letters');
+  }
+});
+
 test('full dictionary sampling excludes explicit electrical terms without reducing other vocabulary',()=>{
   for(const word of ['eletricidade','eletromotor','dínamo','voltímetro','amperímetro','transístor','capacitor','galvanômetro','eletrão']){
     const result=makePartyName({random:scripted([0,.1,0,.95,dictionaryDraw(word),dictionaryDraw('quartzo')])},vectors[2],[],1);

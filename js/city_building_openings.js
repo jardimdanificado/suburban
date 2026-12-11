@@ -26,7 +26,7 @@ export function createBuildingOpeningFaces(THREE,cellMasks){
       quad(back[1],front[1],front[2],back[2],[.35,.7,.5,.12]);
       quad(front[3],back[3],back[2],front[2],[.45,.12,.12,.45]);
       // Raise door thresholds slightly above the room floor to avoid z-fighting.
-      const sillLow=low+(door?.002:0);
+      const sillLow=low+(door?(unit.z===0?.008:.002):0);
       quad(point(-halfWidth,sillLow,0),point(halfWidth,sillLow,0),point(halfWidth,sillLow,depth),point(-halfWidth,sillLow,depth),[1,1,.35,.35]);
     }
   }

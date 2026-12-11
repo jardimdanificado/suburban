@@ -1,10 +1,21 @@
 import { dirtRoadGround } from './dirt_road_visuals.js';
-import { baseTerrainTile, TILE_FLOOR, TILE_HILL, TILE_WATER } from './world_gen.js';
+import {
+  baseTerrainTile,
+  TILE_FLOOR,
+  TILE_HILL,
+  TILE_ROAD_GRASS_STONE,
+  TILE_ROAD_HILL_STONE,
+  TILE_ROAD_SAND_STONE,
+  TILE_WATER,
+} from './world_gen.js';
 import { ROAD_TILES } from './city_terrain.js';
 
 export const GRASS_MAX_HEIGHT = 1.40;
 export const GRASS_WAIST_HEIGHT = 0.55;
+export const GRASS_LEGACY_HEIGHT = 0.22;
 export const GRASS_MOWED_HEIGHT = 0.16;
+
+const PAVED_ROADS = new Set([TILE_ROAD_GRASS_STONE, TILE_ROAD_SAND_STONE, TILE_ROAD_HILL_STONE]);
 
 export const GRASS_TYPE_URBAN = 0;
 export const GRASS_TYPE_PASTURE = 1;
@@ -216,7 +227,7 @@ export function createGrassField(world, city = null, { seedInitial = true } = {}
     }
   }
 
-  return {
+  const field = {
     width,
     height,
     heights,
@@ -225,9 +236,11 @@ export function createGrassField(world, city = null, { seedInitial = true } = {}
     revision: 1,
     lastGrowthMinute: city?.minute || 0,
   };
+  if (city || world?.sidewalkTiles?.size) applyGrassFixtures(field, city, world, { bumpRevision: false });
+  return field;
 }
 
-export function stepGrassField(field, world, minutes, wetness = 0) {
+export function stepGrassField(field, world, minutes, wetness = 0, city = null) {
   if (!field?.heights?.length || !(minutes > 0)) return false;
   if (!field.subHeights || field.subHeights.length !== field.heights.length) {
     field.subHeights = new Uint8Array(field.heights.length);
@@ -250,6 +263,9 @@ export function stepGrassField(field, world, minutes, wetness = 0) {
       heights[idx] = nextHi;
       subHeights[idx] = q & 255;
     }
+  }
+  if ((city || world?.sidewalkTiles?.size) && applyGrassFixtures(field, city, world, { bumpRevision: false })) {
+    visibleChanged = true;
   }
   if (visibleChanged) field.revision = (field.revision || 0) + 1;
   return visibleChanged;
@@ -297,8 +313,23 @@ export function grazeGrassAt(field, x, y, amount = 0.28) {
   return trampleGrassAt(field, x, y, amount);
 }
 
-export function trimGrassArea(field, cx, cy, radius = 2.6, { targetHeight = GRASS_MOWED_HEIGHT, convertUrban = false } = {}) {
-  if (!field?.heights?.length) return false;
+function capCellHeightAndType(field, idx, maxHeight, convertUrban = false) {
+  let changed = false;
+  if (convertUrban && field.types[idx] !== GRASS_TYPE_HILL && field.types[idx] !== GRASS_TYPE_MARSH) {
+    if (field.types[idx] !== GRASS_TYPE_URBAN) {
+      field.types[idx] = GRASS_TYPE_URBAN;
+      changed = true;
+    }
+  }
+  const current = u16ToUnits(((field.heights[idx] << 8) | (field.subHeights?.[idx] || 0)));
+  if (current > maxHeight) {
+    if (setGrassCellHeight(field, idx, maxHeight)) changed = true;
+  }
+  return changed;
+}
+
+function clampCircleCells(field, cx, cy, radius, maxHeight, convertUrban) {
+  if (!Number.isFinite(cx) || !Number.isFinite(cy)) return false;
   const minX = Math.max(0, Math.floor(cx - radius));
   const maxX = Math.min(field.width - 1, Math.floor(cx + radius));
   const minY = Math.max(0, Math.floor(cy - radius));
@@ -309,20 +340,145 @@ export function trimGrassArea(field, cx, cy, radius = 2.6, { targetHeight = GRAS
     for (let tx = minX; tx <= maxX; tx++) {
       const dx = tx + 0.5 - cx, dy = ty + 0.5 - cy;
       if (dx * dx + dy * dy > r2) continue;
-      const idx = ty * field.width + tx;
-      if (convertUrban && field.types[idx] !== GRASS_TYPE_HILL && field.types[idx] !== GRASS_TYPE_MARSH) {
-        if (field.types[idx] !== GRASS_TYPE_URBAN) {
-          field.types[idx] = GRASS_TYPE_URBAN;
-          changed = true;
+      if (capCellHeightAndType(field, ty * field.width + tx, maxHeight, convertUrban)) changed = true;
+    }
+  }
+  return changed;
+}
+
+function clampRectCells(field, rx, ry, rw, rd, { margin = 1, includeInterior = false, maxHeight = GRASS_LEGACY_HEIGHT, convertUrban = true } = {}) {
+  if (!Number.isFinite(rx) || !Number.isFinite(ry)) return false;
+  const ix0 = Math.floor(rx), iy0 = Math.floor(ry);
+  const ix1 = Math.ceil(rx + Math.max(1, rw || 1)) - 1;
+  const iy1 = Math.ceil(ry + Math.max(1, rd || 1)) - 1;
+  const minX = Math.max(0, ix0 - margin), maxX = Math.min(field.width - 1, ix1 + margin);
+  const minY = Math.max(0, iy0 - margin), maxY = Math.min(field.height - 1, iy1 + margin);
+  let changed = false;
+  for (let ty = minY; ty <= maxY; ty++) {
+    for (let tx = minX; tx <= maxX; tx++) {
+      if (!includeInterior && tx > ix0 && tx < ix1 && ty > iy0 && ty < iy1) continue;
+      if (capCellHeightAndType(field, ty * field.width + tx, maxHeight, convertUrban)) changed = true;
+    }
+  }
+  return changed;
+}
+
+export function trimGrassArea(field, cx, cy, radius = 2.6, { targetHeight = GRASS_MOWED_HEIGHT, convertUrban = false } = {}) {
+  if (!field?.heights?.length) return false;
+  const changed = clampCircleCells(field, cx, cy, radius, targetHeight, convertUrban);
+  if (changed) field.revision = (field.revision || 0) + 1;
+  return changed;
+}
+
+export function clampGrassCircle(field, cx, cy, radius = 1.25, { maxHeight = GRASS_LEGACY_HEIGHT, convertUrban = true } = {}) {
+  if (!field?.heights?.length) return false;
+  const changed = clampCircleCells(field, cx, cy, radius, maxHeight, convertUrban);
+  if (changed) field.revision = (field.revision || 0) + 1;
+  return changed;
+}
+
+export function clampGrassRectPerimeter(field, rx, ry, rw, rd, options = {}) {
+  if (!field?.heights?.length) return false;
+  const changed = clampRectCells(field, rx, ry, rw, rd, options);
+  if (changed) field.revision = (field.revision || 0) + 1;
+  return changed;
+}
+
+/**
+ * Keep grass at its compact legacy height around benches, fences, street lamps,
+ * market stalls, construction perimeters, public art, and tended urban fixtures.
+ */
+export function applyGrassFixtures(field, city = null, world = city?.world ?? null, { maxHeight = GRASS_LEGACY_HEIGHT, bumpRevision = true } = {}) {
+  if (!field?.heights?.length) return false;
+  let changed = false;
+  const { width, height } = field;
+
+  if (world?.sidewalkTiles?.size) {
+    for (const key of world.sidewalkTiles) {
+      const sx = key % width, sy = Math.floor(key / width);
+      if (clampCircleCells(field, sx + 0.5, sy + 0.5, 1.05, maxHeight, true)) changed = true;
+    }
+  }
+
+  if (world?.map?.length) {
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const raw = world.map[y * width + x];
+        if (!PAVED_ROADS.has(raw)) continue;
+        const roadBase = baseTerrainTile(dirtRoadGround(raw));
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const nTile = world.map[ny * width + nx];
+          const nBase = baseTerrainTile(dirtRoadGround(nTile));
+          if (nBase !== roadBase && (nBase === TILE_FLOOR || nBase === TILE_HILL)) {
+            if (clampCircleCells(field, nx + 0.5, ny + 0.5, 1.05, maxHeight, true)) changed = true;
+          }
         }
-      }
-      const current = u16ToUnits(((field.heights[idx] << 8) | (field.subHeights?.[idx] || 0)));
-      if (current > targetHeight) {
-        if (setGrassCellHeight(field, idx, targetHeight)) changed = true;
       }
     }
   }
-  if (changed) field.revision = (field.revision || 0) + 1;
+
+  for (const b of city?.buildings || []) {
+    if (!b?.entity || b.entity.destroyed || b.officeTenantOf) continue;
+    const isPark = b.type === 'park';
+    const isOpenProps = isPark || (b.constructionKind === 'open-air' && !['farm', 'quarry', 'iron_mine', 'bauxite_mine'].includes(b.type));
+    if (clampRectCells(field, b.entity.x, b.entity.y, b.width, b.depth, { margin: 1, includeInterior: isOpenProps, maxHeight, convertUrban: true })) {
+      changed = true;
+    }
+    if (b.door && clampCircleCells(field, b.door.x, b.door.y, 1.8, maxHeight, true)) changed = true;
+    for (const p of b.accessPath || []) {
+      if (clampCircleCells(field, p.x, p.y, 1.05, maxHeight, true)) changed = true;
+    }
+  }
+
+  for (const bench of city?.furniture?.benches || []) {
+    if (clampCircleCells(field, bench.x, bench.y, 1.25, maxHeight, true)) changed = true;
+  }
+
+  const lampSites = city?.lighting?.sites?.values ? city.lighting.sites.values() : (city?.lighting?.sites || []);
+  for (const site of lampSites) {
+    if (!site || site.status === 'cancelled') continue;
+    if (clampCircleCells(field, site.x, site.y, 1.05, maxHeight, true)) changed = true;
+  }
+
+  const plots = city?.development?.plots ? new Map(city.development.plots.map(p => [p.id, p])) : null;
+  for (const project of city?.development?.projects || []) {
+    if (!project || project.cancelled || project.status === 'completed') continue;
+    const plot = plots?.get(project.plotId);
+    if (project.service === 'building' && plot) {
+      const pw = Math.min(plot.width || 1, project.width || plot.width || 1);
+      const pd = Math.min(plot.depth || 1, project.depth || plot.depth || 1);
+      if (clampRectCells(field, plot.x, plot.y, pw, pd, { margin: 1, includeInterior: true, maxHeight, convertUrban: false })) changed = true;
+    }
+    const route = project.path || project.route;
+    if (route) for (const pt of route) if (clampCircleCells(field, pt.x, pt.y, 1.05, maxHeight, false)) changed = true;
+    if (project.door && clampCircleCells(field, project.door.x, project.door.y, 1.15, maxHeight, false)) changed = true;
+  }
+
+  for (const piece of city?.justice?.art || []) {
+    if (!piece || piece.entity?.destroyed || piece.buildingId != null) continue;
+    if (piece.support && !['street-graffiti', 'notice-stand', 'ground'].includes(piece.support.kind)) continue;
+    if (clampCircleCells(field, piece.x ?? piece.entity?.x, piece.y ?? piece.entity?.y, 1.15, maxHeight, false)) changed = true;
+  }
+
+  for (const dec of city?.politics?.campaigns?.materials?.decorations || []) {
+    if (!dec || dec.entity?.destroyed || ['roof_flag', 'window_flag', 'facade_banner', 'paint'].includes(dec.kind)) continue;
+    if (clampCircleCells(field, dec.entity?.x, dec.entity?.y, 1.05, maxHeight, false)) changed = true;
+  }
+
+  for (const market of city?.economy?.streetMarkets || []) {
+    for (const vendor of market?.vendors || []) {
+      if (vendor?.position && clampCircleCells(field, vendor.position.x, vendor.position.y, 1.15, maxHeight, false)) changed = true;
+    }
+  }
+
+  const shelters = city?.cardboardShelters?.values ? city.cardboardShelters.values() : (city?.cardboardShelters || []);
+  for (const shelter of shelters) {
+    if (shelter && clampCircleCells(field, shelter.x + 0.5, shelter.y + 0.5, 1.15, maxHeight, false)) changed = true;
+  }
+
+  if (changed && bumpRevision) field.revision = (field.revision || 0) + 1;
   return changed;
 }
 

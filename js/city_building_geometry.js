@@ -58,8 +58,8 @@ export function buildingInteriorEntrance(b){
 }
 
 /** Stair surface height between the raised doorway threshold and the street. */
-export function citizenStairSurfaceHeight(building,position,ground,visualBase=building?.terrain?.base){
-  if(!building?.door||!building.entity||!Number.isFinite(visualBase)||visualBase<=ground+.04)return ground;
+export function citizenStairSurfaceHeight(building,position,ground,visualBase=building?.terrain?.base,graded=false){
+  if(graded||!building?.door||!building.entity||!Number.isFinite(visualBase)||visualBase<=ground+.04)return ground;
   const entry=buildingEntranceDoor(building),unit=entry&&building.units?.find(u=>u.id===entry.unitId);
   let wallX,wallZ,nx=0,nz=1;
   if(unit){
@@ -81,11 +81,11 @@ export function citizenStairSurfaceHeight(building,position,ground,visualBase=bu
 }
 
 /** Use the visible shell base for occupants, including balconies beyond its footprint. */
-export function citizenBuildingSurfaceHeight(building,location,position,ground,visualBase=building.terrain?.base){
+export function citizenBuildingSurfaceHeight(building,location,position,ground,visualBase=building.terrain?.base,graded=false){
   const inside=position.x>=building.entity.x&&position.x<building.entity.x+building.width&&position.y>=building.entity.y&&position.y<building.entity.y+building.depth;
   const usingRoom=location.unitId!=null&&!location.exiting&&!location.path?.length;
   if(inside||usingRoom)return visualBase??ground;
-  return citizenStairSurfaceHeight(building,position,ground,visualBase);
+  return graded?ground:citizenStairSurfaceHeight(building,position,ground,visualBase);
 }
 
 /** Interior load-bearing columns repeat through floors without consuming a room. */

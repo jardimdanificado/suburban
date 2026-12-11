@@ -1,5 +1,5 @@
 import {baseTerrainTile} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
-import {terrainTileHeight,terrainCornerHeight,terrainSurfaceElevation,roadRetainingFaces} from './road_terrain_geometry.js?v=stone-road-edge-seam-1';
+import {terrainTileHeight,terrainCornerHeight,terrainSurfaceElevation,roadRetainingFaces,streetSurfaceCorners,terrainTileSurfaceCorners,buildingLotHeight,engineeredSurfaceCorners} from './road_terrain_geometry.js?v=stone-road-edge-seam-1';
 import {businessFloors} from './city_business_heights.js';
 import {INITIAL_CYCLE_STAGES} from './city_cycle_startup.js?v=initial-cycle-ref-1';
 import {buildingEntrance} from './city_building_geometry.js';
@@ -55,6 +55,48 @@ export function layDirtPath(world,path){
   for(const p of path){const x=Math.floor(p.x),y=Math.floor(p.y),tile=tileAt(world,x,y);if(ROAD_TILES.has(tile))continue;const road=dirtRoadFor(tile);if(road!==null)world.setTile(x,y,road);}
 }
 export const cornerHeight=terrainCornerHeight;
+export { buildingLotHeight, engineeredSurfaceCorners };
+
+function tileEdgeCorners(world, tx, ty) {
+  return streetSurfaceCorners(world, tx, ty) || terrainTileSurfaceCorners(world, tx, ty) || [
+    cornerHeight(world, tx, ty),
+    cornerHeight(world, tx + 1, ty),
+    cornerHeight(world, tx + 1, ty + 1),
+    cornerHeight(world, tx, ty + 1),
+  ];
+}
+export function tileEdgeMaxElevation(world, tx, ty, bit) {
+  const dx = bit === 8 ? 1 : bit === 4 ? -1 : 0, dy = bit === 2 ? 1 : bit === 1 ? -1 : 0;
+  const nx = tx + dx, ny = ty + dy;
+  if (!world || nx < 0 || ny < 0 || nx >= world.width || ny >= world.height) return -Infinity;
+  const tile = tileAt(world, nx, ny);
+  if (tile === TILE_WATER || tile === TILE_VOID) return -Infinity;
+  const corners = engineeredSurfaceCorners(world, nx, ny) || tileEdgeCorners(world, nx, ny);
+  const opposite = bit === 1 ? [3, 2] : bit === 2 ? [0, 1] : bit === 4 ? [1, 2] : [0, 3];
+  return Math.max(corners[opposite[0]], corners[opposite[1]]);
+}
+export function buildingEntranceThresholdElevation(world, x, y, width, depth, entrance = null) {
+  const door = entrance || buildingEntrance(x, y, width, depth);
+  const doorTx = Math.floor(door.x), doorTy = Math.floor(door.y);
+  if (doorTx < 0 || doorTy < 0 || doorTx >= world.width || doorTy >= world.height) {
+    return surfaceElevation(world, door.x, door.y);
+  }
+  const corners = tileEdgeCorners(world, doorTx, doorTy);
+  let edgeA, edgeB, t;
+  if (doorTy < y) {
+    edgeA = corners[3]; edgeB = corners[2]; t = door.x - doorTx;
+  } else if (doorTx >= x + width) {
+    edgeA = corners[0]; edgeB = corners[3]; t = door.y - doorTy;
+  } else if (doorTy >= y + depth) {
+    edgeA = corners[0]; edgeB = corners[1]; t = door.x - doorTx;
+  } else if (doorTx < x) {
+    edgeA = corners[1]; edgeB = corners[2]; t = door.y - doorTy;
+  } else {
+    return surfaceElevation(world, door.x, door.y);
+  }
+  const clamped = Math.max(0, Math.min(1, t));
+  return edgeA + (edgeB - edgeA) * clamped;
+}
 
 export function surfaceBounds(world, x, y, width, depth) {
   let min = Infinity, max = -Infinity;
@@ -77,7 +119,63 @@ export function flatSiteLevel(world, x, y, width, depth) {
 export function buildingGround(world, x, y, width, depth, entrance = null) {
   const terrain = surfaceBounds(world, x, y, width, depth);
   const door = entrance||buildingEntrance(x,y,width,depth);
-  return { ...terrain, base: Math.max(terrain.base, surfaceElevation(world, door.x, door.y) + .06), door };
+  return { ...terrain, base: buildingEntranceThresholdElevation(world, x, y, width, depth, door), door };
+}
+export function setBuildingLot(world, x, y, width, depth, elevation, { silent = false } = {}) {
+  if (!world || !Number.isInteger(world.width) || !Number.isInteger(world.height) || !Number.isFinite(elevation)) return false;
+  const lots = world.buildingLotTiles ??= new Map();
+  let changed = false;
+  const changedTiles = [];
+  for (let ty = Math.max(0, y); ty < Math.min(world.height, y + depth); ty++) {
+    for (let tx = Math.max(0, x); tx < Math.min(world.width, x + width); tx++) {
+      const key = ty * world.width + tx;
+      if (lots.get(key) === elevation && !world.sidewalkTiles?.has(key)) continue;
+      lots.set(key, elevation);
+      world.sidewalkTiles?.delete(key);
+      world.sidewalkTreeTiles?.delete(key);
+      changed = true;
+      if (!silent) changedTiles.push([tx, ty]);
+    }
+  }
+  if (!changed) return false;
+  if (!silent) {
+    world.revision = (world.revision || 0) + 1;
+    world.topologyRevision = (world.topologyRevision || 0) + 1;
+    if (typeof world.onTileChange === 'function') {
+      for (const [tx, ty] of changedTiles) world.onTileChange(tx, ty, world.getTile(tx, ty));
+    }
+  }
+  return true;
+}
+export function clearBuildingLot(world, x, y, width, depth) {
+  if (!world?.buildingLotTiles?.size || !Number.isInteger(world.width) || !Number.isInteger(world.height)) return false;
+  let changed = false;
+  const changedTiles = [];
+  for (let ty = Math.max(0, y); ty < Math.min(world.height, y + depth); ty++) {
+    for (let tx = Math.max(0, x); tx < Math.min(world.width, x + width); tx++) {
+      if (!world.buildingLotTiles.delete(ty * world.width + tx)) continue;
+      changed = true;
+      changedTiles.push([tx, ty]);
+    }
+  }
+  if (!changed) return false;
+  world.revision = (world.revision || 0) + 1;
+  world.topologyRevision = (world.topologyRevision || 0) + 1;
+  if (typeof world.onTileChange === 'function') {
+    for (const [tx, ty] of changedTiles) world.onTileChange(tx, ty, world.getTile(tx, ty));
+  }
+  return true;
+}
+export function syncBuildingTerrain(world, building, options = {}) {
+  if (!world || !building?.entity) return false;
+  const next = buildingGround(world, building.entity.x, building.entity.y, building.width, building.depth, building.door);
+  const baseChanged = !building.terrain || Math.abs((building.terrain.base ?? 0) - next.base) > 1e-9;
+  if (building.terrain) Object.assign(building.terrain, next);
+  else building.terrain = next;
+  if (building.constructionKind !== 'open-air' && !building.officeTenantOf) {
+    return setBuildingLot(world, building.entity.x, building.entity.y, building.width, building.depth, next.base, options) || baseChanged;
+  }
+  return baseChanged;
 }
 // One synchronous investment round often tests the same lot for many trades.
 // Keep this scratch state outside the city graph and discard it after the round.
@@ -152,7 +250,9 @@ export function inspectBuildingSite(city, x, y, width, depth, { plotId = null, t
     if(!entranceApproachIsClear(world,door,dx,dy,occupied))return {error:'A saída da prefeitura precisa ter acesso livre, sem pedra ou arrimo à frente.'};
   }
   const terrain = buildingGround(world, x, y, width, depth,door);
-  if (!quarry && type !== 'farm' && (terrain.variation > 1.3 || terrain.base - tileHeight(tileAt(world, Math.floor(door.x), Math.floor(door.y))) > 1.65)) return { error: 'Encosta muito íngreme. Escolha um lote menor ou outro trecho do terreno.' };
+  const doorTileBase = tileHeight(tileAt(world, Math.floor(door.x), Math.floor(door.y)));
+  const maxRetaining = Math.max(terrain.max - terrain.base, terrain.base - terrain.min, Math.abs(terrain.base - doorTileBase));
+  if (!quarry && type !== 'farm' && (terrain.variation > 1.3 || maxRetaining > 1.65)) return { error: 'Encosta muito íngreme. Escolha um lote menor ou outro trecho do terreno.' };
   return { ...terrain, door, rotation };
 }
 

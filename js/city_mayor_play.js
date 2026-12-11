@@ -1,4 +1,6 @@
 import {renderPartyMedia,partyMediaEvents} from './city_party_media.js';
+import {CAMPAIGN_FORMATS,campaignFormat,campaignFormatOrDefault} from './city_campaign_formats.js';
+import {renderCampaignStudio,campaignMissionLabel,campaignMissionStatus} from './city_campaign_ui.js';
 import {renderPartyActivities} from './city_party_player.js';
 import {MAYOR_CHALLENGES,challengeValue} from './city_mayor_challenges.js';
 import {publicProjects} from './city_mayor_campaign.js';
@@ -178,13 +180,14 @@ export function renderMayorElection(ui,p){
   if(!n){p.note('Partido sem candidatura própria nesta eleição.');return;}
   p.heading(n.name);p.kv('Gasto da candidatura',money(n.campaignFinance?.spent||0));
   p.buttons([{label:'BANDEIRAÇO AUTOMÁTICO',click:()=>mayorOrder(ui,'rally')},{label:'ESCOLHER PONTO NO MAPA',click:()=>ui.host.armMayorPlot({mode:'rally'})}]);
-  const kinds={pamphlet:'Distribuir panfletos',poster:'Cartaz colado com retrato',flag:'Instalar bandeira',banner:'Faixa autorizada',paint:'Pintura autorizada'};
-  ui.selectControl(p,'Ação de propaganda',Object.entries(kinds),ui.mayorMaterialKind||'pamphlet',value=>{ui.mayorMaterialKind=value;});
-  p.button('CONTRATAR PROPAGANDA',()=>mayorOrder(ui,'campaignMaterial',{kind:ui.mayorMaterialKind||'pamphlet'}));
-  p.note('Um contrato por material e candidatura a cada dia, entre 7h e 22h. Bandeiraço: uma convocação por hora, entre 7h e 20h.');
+  const selected=campaignFormat(ui.mayorCampaignFormat)||campaignFormatOrDefault(null,ui.mayorMaterialKind||'pamphlet');
+  ui.selectControl(p,'Ação de propaganda',CAMPAIGN_FORMATS.map(f=>[f.id,f.label]),selected.id,value=>{ui.mayorCampaignFormat=value;ui.campaignPreviewSide='front';});
+  renderCampaignStudio(ui,p,e,n,{formatId:selected.id});
+  p.button(`CONTRATAR · ${selected.label.toLocaleUpperCase('pt-BR')}`,()=>mayorOrder(ui,'campaignMaterial',{campaignFormat:selected.id}));
+  p.note('A equipe retira os materiais e se desloca até o local. Contratos dependem de estoque, caixa partidário, trabalhadores e autorização. Instalações de papel preenchem as equipes disponíveis; os demais formatos têm limite diário. Horário: 7h–22h.');
   const missions=city.politics.campaigns.getMaterials().missions.filter(m=>m.electionId===e.id&&m.partyId===s.partyId);
   p.heading('EXECUÇÃO DA CAMPANHA');
-  for(const m of missions.slice(-5).reverse())p.note(`${kinds[m.kind]||m.kind} · ${m.status} · pago ${money(m.paid||0)}${m.reason?` · ${m.reason}`:''}`);
+  for(const m of missions.slice(-5).reverse())p.note(`${campaignMissionLabel(m)} · ${campaignMissionStatus(m)} · pago ${money(m.paid||0)}${m.reason?` · ${m.reason}`:''}`);
   if(!missions.length)p.note('Nenhum contrato de propaganda nesta eleição.');
   p.windowLink('PESQUISAS E DEBATES',()=>ui.openPanel({tab:'government',views:{government:'elections'},politicsTab:'campaign'}));
 }

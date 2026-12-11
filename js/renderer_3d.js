@@ -54,7 +54,7 @@ import { syncBirdNests } from './city_bird_nests.js';
 import { syncCombatStains } from './city_stains_3d.js';
 import { flagNightFactor } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {partyFlagCanvas} from './city_party_flags.js?v=municipal-flag-quality-1-canvas-readback-1';
-import {terrainTileHeight,terrainCornerHeight,terrainSurfaceElevation,terrainTileSurfaceCorners,terrainTileSurfaceVertices,terrainStoneSurface,terrainTileTouchesStone,terrainVertexOffset,streetSurfaceCorners,roadRetainingFaces,roadRailingAllowed} from './road_terrain_geometry.js?v=low-water-shore-4';
+import {terrainTileHeight,terrainCornerHeight,terrainSurfaceElevation,terrainTileSurfaceCorners,terrainTileSurfaceVertices,terrainStoneSurface,terrainTileTouchesStone,terrainVertexOffset,streetSurfaceCorners,roadRetainingFaces,roadRailingAllowed,buildingLotHeight,buildingLotCorners,engineeredSurfaceCorners,lotRetainingFaces} from './road_terrain_geometry.js?v=low-water-shore-4';
 import { ASSET_DATA } from "./assets_data.js";
 import {
   MAP_WIDTH,
@@ -120,7 +120,7 @@ function roadRailingDoorApproaches(city){
   for(const building of city?.buildings||[]){
     if(building.entity?.destroyed||!building.door||!building.entity||!building.units?.length)continue;
     const localX=Math.floor(building.door.x-building.entity.x),localY=Math.floor(building.door.y-building.entity.y),unit=building.units.find(candidate=>candidate.z===0&&Math.abs(localX-candidate.x)+Math.abs(localY-candidate.y)===1);if(!unit)continue;
-    const dx=Math.sign(localX-unit.x),dy=Math.sign(localY-unit.y),approach={ax:building.door.x,ay:building.door.y,bx:building.door.x+dx*1.8,by:building.door.y+dy*1.8};
+    const dx=Math.sign(localX-unit.x),dy=Math.sign(localY-unit.y),approach={ax:building.door.x-dx*.5,ay:building.door.y-dy*.5,bx:building.door.x+dx*1.8,by:building.door.y+dy*1.8};
     for(let y=Math.floor(Math.min(approach.ay,approach.by)-.5);y<=Math.floor(Math.max(approach.ay,approach.by)+.5);y++)for(let x=Math.floor(Math.min(approach.ax,approach.bx)-.5);x<=Math.floor(Math.max(approach.ax,approach.bx)+.5);x++){const key=`${x},${y}`;let list=byCell.get(key);if(!list)byCell.set(key,list=[]);list.push(approach);}
   }
   return byCell;
@@ -5683,6 +5683,7 @@ export class RCT3DRenderer {
       uniforms.enabled.value = 0;
       return;
     }
+    city?.nature?.syncGrassFixtures?.();
     const revision = field.revision || 1;
     uniforms.worldSize.value.set(field.width, field.height);
     if (this._grassFieldRef === field && this._grassFieldTextureRevision === revision && uniforms.map.value?.image?.width === field.width && uniforms.map.value?.image?.height === field.height) {
@@ -7196,9 +7197,9 @@ export class RCT3DRenderer {
     for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
       const tile=world.getTile(x,y);if(tile===TILE_VOID)continue;
       const key=FARM_TILES.has(tile)?'farmSoil':baseTerrainTile(tile);let positions=buckets.get(key);if(!positions)buckets.set(key,positions=[]);
-      const water=tile===TILE_WATER,street=streetSurfaceCorners(world,x,y);
+      const water=tile===TILE_WATER,lot=buildingLotCorners(world,x,y),street=!lot&&streetSurfaceCorners(world,x,y);
       const corners=[[x,y],[x,y+1],[x+1,y+1],[x+1,y]];
-      const heights=water?[WATER_LEVEL,WATER_LEVEL,WATER_LEVEL,WATER_LEVEL]:street?[street[0],street[3],street[2],street[1]]:corners.map(([vx,vy])=>terrainCornerHeight(world,vx,vy));
+      const heights=water?[WATER_LEVEL,WATER_LEVEL,WATER_LEVEL,WATER_LEVEL]:lot?[lot[0],lot[3],lot[2],lot[1]]:street?[street[0],street[3],street[2],street[1]]:corners.map(([vx,vy])=>terrainCornerHeight(world,vx,vy));
       for(const i of [0,1,2,0,2,3])positions.push(corners[i][0],heights[i],corners[i][1]);
     }
     for(const [key,positions]of buckets){
@@ -7532,9 +7533,10 @@ export class RCT3DRenderer {
           zoneMult = 0.32;
         }
 
-        const sidewalkKey=yOffset+tx,isSidewalk=!!world.hasSidewalk?.(tx,ty),isTreeSidewalk=isSidewalk&&world.sidewalkTreeTiles?.has(sidewalkKey);
+        const lotCorners=buildingLotCorners(world,tx,ty);
+        const sidewalkKey=yOffset+tx,pavedSidewalk=!lotCorners&&!!world.hasSidewalk?.(tx,ty),isSidewalk=!!lotCorners||pavedSidewalk,isTreeSidewalk=pavedSidewalk&&world.sidewalkTreeTiles?.has(sidewalkKey);
         const adjacentPavedRoads=[];
-        if(isSidewalk&&!isTreeSidewalk)for(const edge of [{dx:0,dy:-1},{dx:1,dy:0},{dx:0,dy:1},{dx:-1,dy:0}]){
+        if(pavedSidewalk&&!isTreeSidewalk)for(const edge of [{dx:0,dy:-1},{dx:1,dy:0},{dx:0,dy:1},{dx:-1,dy:0}]){
           const rx=tx+edge.dx,ry=ty+edge.dy,roadType=world.getTile?.(rx,ry);
           if(PAVED_ROAD_TILES.has(roadType))adjacentPavedRoads.push({...edge,x:rx,y:ry,type:roadType});
         }
@@ -7542,7 +7544,7 @@ export class RCT3DRenderer {
         const hasSprite = detailBand === 2 && !isSidewalk && !isFarmSoil&&shouldRenderTerrainSprite(tx, ty, visualType);
         const textureCategory=isTreeSidewalk?'sidewalkTree':isSidewalk?'sidewalk':isFarmSoil?null:terrainTextureCategory(visualType);
         let bucketKey = isSidewalk?`terrainSidewalk${terrainTextureHash(tx,ty,tType)&3}`:isFarmSoil?"farmSoil":visualType;
-        if (surfaceType === TILE_SAND && !hasSprite) bucketKey = "sandClean";
+        if (!isSidewalk && surfaceType === TILE_SAND && !hasSprite) bucketKey = "sandClean";
         if (textureCategory) {
           const materialCategory={rock:'Rock',mountain:'Mountain',peak:'Peak',dirtRoad:'DirtRoad',pavedRoad:'PavedRoad',sidewalk:'Sidewalk',sidewalkTree:'SidewalkTree'}[textureCategory];
           bucketKey=`terrain${materialCategory}${terrainTextureHash(tx,ty,tType)&3}`;
@@ -7551,17 +7553,17 @@ export class RCT3DRenderer {
         const bucket = tileMeshBuckets[bucketKey] || tileMeshBuckets[tType] || tileMeshBuckets[TILE_FLOOR];
         if (!bucket) continue;
 
-        const streetCorners=streetSurfaceCorners(world,tx,ty);
-        const stoneShelf=terrainTileSurfaceCorners(world,tx,ty),stoneVertices=stoneShelf?terrainTileSurfaceVertices(world,tx,ty):null;
+        const streetCorners=lotCorners?null:streetSurfaceCorners(world,tx,ty);
+        const stoneShelf=(lotCorners||streetCorners)?null:terrainTileSurfaceCorners(world,tx,ty),stoneVertices=stoneShelf?terrainTileSurfaceVertices(world,tx,ty):null;
         let terrainVertices=stoneVertices;
-        if(!terrainVertices&&!streetCorners&&!isSidewalk&&tType!==TILE_WATER&&terrainTileTouchesStone(world,tx,ty)){
+        if(!terrainVertices&&!lotCorners&&!streetCorners&&!isSidewalk&&tType!==TILE_WATER&&terrainTileTouchesStone(world,tx,ty)){
           const positions=[[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]],heights=[terrainCornerHeight(world,tx,ty),terrainCornerHeight(world,tx+1,ty),terrainCornerHeight(world,tx+1,ty+1),terrainCornerHeight(world,tx,ty+1)];
           terrainVertices=positions.map(([vx,vz],index)=>{const offset=terrainVertexOffset(world,vx,vz);return [vx+offset.x,heights[index],vz+offset.z];});
         }
-        let h00 = streetCorners?streetCorners[0]:stoneShelf?.[0]??terrainCornerHeight(world,tx,ty);
-        let h10 = streetCorners?streetCorners[1]:stoneShelf?.[1]??terrainCornerHeight(world,tx+1,ty);
-        let h11 = streetCorners?streetCorners[2]:stoneShelf?.[2]??terrainCornerHeight(world,tx+1,ty+1);
-        let h01 = streetCorners?streetCorners[3]:stoneShelf?.[3]??terrainCornerHeight(world,tx,ty+1);
+        let h00 = lotCorners?lotCorners[0]:streetCorners?streetCorners[0]:stoneShelf?.[0]??terrainCornerHeight(world,tx,ty);
+        let h10 = lotCorners?lotCorners[1]:streetCorners?streetCorners[1]:stoneShelf?.[1]??terrainCornerHeight(world,tx+1,ty);
+        let h11 = lotCorners?lotCorners[2]:streetCorners?streetCorners[2]:stoneShelf?.[2]??terrainCornerHeight(world,tx+1,ty+1);
+        let h01 = lotCorners?lotCorners[3]:streetCorners?streetCorners[3]:stoneShelf?.[3]??terrainCornerHeight(world,tx,ty+1);
 
         // Procedural Contact Ambient Occlusion for each corner
         const ao00 = this.getCornerAO(map, tx, ty);
@@ -7571,14 +7573,14 @@ export class RCT3DRenderer {
 
         // Cut each half-band out of the original two ground triangles.
         // No raised quad: the diagonal, height and winding stay identical.
-        if(!streetCorners&&!stoneShelf&&!isSidewalk&&!terrainTileTouchesStone(world,tx,ty)){
+        if(!lotCorners&&!streetCorners&&!stoneShelf&&!isSidewalk&&!terrainTileTouchesStone(world,tx,ty)){
           const currentKey=String(bucketKey);
           if(terrainTransitionMaterialKeys.has(currentKey))for(const edge of [
             {dx:1,dy:0,axis:0,boundary:tx+1},
             {dx:0,dy:1,axis:2,boundary:ty+1},
           ]){
             const nx=tx+edge.dx,ny=ty+edge.dy,neighborType=this.getTileTypeAt(map,nx,ny);
-            if(neighborType===tType||world.hasSidewalk?.(nx,ny)||streetSurfaceCorners(world,nx,ny)||terrainTileTouchesStone(world,nx,ny))continue;
+            if(neighborType===tType||world.hasSidewalk?.(nx,ny)||engineeredSurfaceCorners(world,nx,ny)||terrainTileTouchesStone(world,nx,ny))continue;
             const neighborHasSprite=detailBand===2&&shouldRenderTerrainSprite(nx,ny,neighborType);
             const neighborIsFarm=FARM_TILES.has(farmSurfaceTile(neighborType,!!this._farmSoilCells?.has(`${nx},${ny}`)));
             const neighborKey=neighborIsFarm?'farmSoil':neighborType===TILE_SAND&&!neighborHasSprite?'sandClean':String(neighborType);
@@ -7622,9 +7624,10 @@ export class RCT3DRenderer {
           }
           return ny*this.mapWidth+nx>=ty*this.mapWidth+tx;
         };
-        if(streetCorners)for(const face of roadRetainingFaces(world,tx,ty,ownsRetainingBoundary)){
+        const addRetainingFace=face=>{
           const variant=face.side,wall=tileMeshBuckets[`terrainRetainingWall${variant}`],tone=zoneMult*.92;
-          const a=[face.ax,face.lowA,face.ay],b=[face.bx,face.lowB,face.by],c=[face.bx,face.highB,face.by],d=[face.ax,face.highA,face.ay];
+          const ox=(face.sunkenDx||0)*.004,oz=(face.sunkenDz||0)*.004;
+          const a=[face.ax+ox,face.lowA,face.ay+oz],b=[face.bx+ox,face.lowB,face.by+oz],c=[face.bx+ox,face.highB,face.by+oz],d=[face.ax+ox,face.highA,face.ay+oz];
           // World-space UVs keep both stone blocks and courses aligned across
           // neighboring panels, including the split faces at slope crossings.
           const along=face.side===0||face.side===2?point=>point[0]:point=>point[2];
@@ -7636,7 +7639,9 @@ export class RCT3DRenderer {
             const u=along(point);
             wall.pos.push(...point);wall.uvs.push(u,point[1]);wall.colors.push(tone,tone,tone);
           }
-        }
+        };
+        if(streetCorners)for(const face of roadRetainingFaces(world,tx,ty,ownsRetainingBoundary))addRetainingFace(face);
+        if(lotCorners)for(const face of lotRetainingFaces(world,tx,ty,ownsRetainingBoundary))addRetainingFace(face);
         if(streetCorners&&roadRailingAllowed(world,tx,ty))for(const face of roadRetainingFaces(world,tx,ty,()=>true)){
           if(railingFaceBlocksDoor(face,railingLayout.doorApproaches)||railingFaceOverlapsFarmFence(face,railingLayout.farmFenceCells))continue;
           const edgeCorners=[[0,1],[1,2],[3,2],[0,3]][face.side],roadHeight=t=>streetCorners[edgeCorners[0]]+(streetCorners[edgeCorners[1]]-streetCorners[edgeCorners[0]])*t;
@@ -7677,7 +7682,7 @@ export class RCT3DRenderer {
             const neighborIsStone=baseTerrainTile(neighbor)===TILE_STONE;
             if(neighborIsStone&&ny*this.mapWidth+nx<ty*this.mapWidth+tx)continue;
             const otherStone=neighborIsStone?terrainTileSurfaceVertices(world,nx,ny):null;
-            const otherSurface=otherStone?null:streetSurfaceCorners(world,nx,ny);
+            const otherSurface=otherStone?null:engineeredSurfaceCorners(world,nx,ny);
             // Streets and sidewalk shelves own the complete retaining panel here.
             if(otherSurface)continue;
             const [otherIndexA,otherIndexB]=neighborEdgeIndices[edge.side];
@@ -7764,7 +7769,7 @@ export class RCT3DRenderer {
             if(road){const variant=terrainTextureHash(road.x,road.y,road.type)&3,toneHash=terrainTextureHash(road.x,road.y,road.type)>>>8,tone=.96+(toneHash%9)/100;addRegion(tileMeshBuckets[`terrainPavedRoad${variant}`],u0,v0,u1,v1,tone);}
             else addRegion(bucket,u0,v0,u1,v1,1);
           }
-        } else if(stoneShelf&&!streetCorners&&!isSidewalk){
+        } else if(stoneShelf&&!lotCorners&&!streetCorners&&!isSidewalk){
           const {ring,center}=terrainStoneSurface(world,tx,ty);
           for(let face=0;face<ring.length;face++){
             const tone=.97+(terrainTextureHash(tx,ty,TILE_STONE)%7)/100;
@@ -7787,9 +7792,9 @@ export class RCT3DRenderer {
             ...p11,
             ...p10
           );
-          pushTerrainTileUvs(bucket, tx, ty, surfaceType,isSidewalk?'sidewalk':null);
+          pushTerrainTileUvs(bucket, tx, ty, surfaceType,(lotCorners||isSidewalk)?'sidewalk':null);
           const toneHash=terrainTextureHash(tx,ty,tType)>>>8;
-          const textureTone=isSidewalk?1:textureCategory==='pavedRoad'?(.96+(toneHash%9)/100):(textureCategory==='mountain'||textureCategory==='peak')?(.93+(toneHash%13)/100):textureCategory?(.82+(toneHash%33)/100):1;
+          const textureTone=(lotCorners||isSidewalk)?1:textureCategory==='pavedRoad'?(.96+(toneHash%9)/100):(textureCategory==='mountain'||textureCategory==='peak')?(.93+(toneHash%13)/100):textureCategory?(.82+(toneHash%33)/100):1;
           // Triangle 1: (0,0), (0,1), (1,1)
           bucket.colors.push(zoneMult * ao00 * textureTone, zoneMult * ao00 * textureTone, zoneMult * ao00 * textureTone);
           bucket.colors.push(zoneMult * ao01 * textureTone, zoneMult * ao01 * textureTone, zoneMult * ao01 * textureTone);
@@ -7834,7 +7839,7 @@ export class RCT3DRenderer {
         // roadRetainingFaces above. Adding the natural cliff sheet here too
         // overlaps those panels (notably at water and void edges), producing
         // z-fighting triangles and apparent holes in the retaining texture.
-        if (tType !== TILE_WATER && !streetCorners) {
+        if (tType !== TILE_WATER && !streetCorners && !lotCorners) {
           const naturalDrop=(x,y)=>isDropAt(x,y)&&!(!isFarmSoil&&isSlopingBeachTile(world,tx,ty)&&this.getTileTypeAt(map,x,y)===TILE_WATER);
           const baseH = 0.0;
           const cliffBaseAO = 0.65 * zoneMult;
@@ -8659,7 +8664,8 @@ export class RCT3DRenderer {
           // Keep the citizen on the outdoor slope until they cross the doorway;
           // the raised foundation only applies to positions inside the shell.
           // Occupied rooms also include balconies outside the shell footprint.
-          surfaceH=citizenBuildingSurfaceHeight(interiorBuilding,indoorLocation,{x:renderX,y:renderY},this.getSurfaceElevation(map,renderX,renderY),shell?.position.y??interiorBuilding.terrain?.base);
+          const graded=buildingLotHeight(world,Math.floor(interiorBuilding.entity.x),Math.floor(interiorBuilding.entity.y))!==null;
+          surfaceH=citizenBuildingSurfaceHeight(interiorBuilding,indoorLocation,{x:renderX,y:renderY},this.getSurfaceElevation(map,renderX,renderY),shell?.position.y??interiorBuilding.terrain?.base,graded);
         }
         else if(cityCitizen){
           const cache=this._entitySurfaceCache??=new WeakMap(),cached=cache.get(e);
@@ -8687,6 +8693,7 @@ export class RCT3DRenderer {
               for(let bi=0;bi<bucket.length;bi++){
                 const b=bucket[bi];
                 if(Math.abs(b.door.x-renderX)>1.1||Math.abs(b.door.y-renderY)>1.1)continue;
+                if(buildingLotHeight(world,Math.floor(b.entity.x),Math.floor(b.entity.y))!==null)continue;
                 const shell=this.cityMeshes?.get(b.officeTenantOf??b.entity.id);
                 const stairH=citizenStairSurfaceHeight(b,stairPt,surfaceH,shell?.position.y??b.terrain?.base);
                 if(stairH>surfaceH)surfaceH=stairH;
@@ -10030,7 +10037,8 @@ export class RCT3DRenderer {
     if(!indoorCitizenVisibleFromOutside(this,room,at))return null;
     const ground=this.currentMap?this.getSurfaceElevation(this.currentMap,at.x,at.y):0;
     const shell=this.cityMeshes?.get(building.officeTenantOf??building.entity.id);
-    const base=citizenBuildingSurfaceHeight(building,room,at,ground,shell?.position.y??building.terrain?.base);
+    const graded=buildingLotHeight(this.currentWorld,Math.floor(building.entity.x),Math.floor(building.entity.y))!==null;
+    const base=citizenBuildingSurfaceHeight(building,room,at,ground,shell?.position.y??building.terrain?.base,graded);
     return {x:at.x,y:at.y,height:base-ground+z};
   }
 

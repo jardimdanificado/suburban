@@ -4,6 +4,7 @@ import {businessStartupCapital} from './city_business_startup.js';
 import {economicPolicy} from './city_economic_policies.js';
 import {buildingInteriorEntrance} from './city_building_geometry.js';
 import {finishBuildingOccupants} from './city_interiors.js?v=citizen-access-1';
+import {syncBuildingTerrain} from './city_terrain.js?v=entrance-retaining-clearance-1';
 const ownsFarm=(city,farm,accountId)=>farm.units.length&&farm.units.every(u=>u.ownerId===accountId||accountId==='treasury'&&city.fiscal.municipal(farm)&&!farm.equityShares?.some(s=>s.accountId!=='treasury')&&u.ownerId===farm.accountId);
 
 export function farmFloorStartupCost(city,tower,row,founder,type='farm'){
@@ -131,6 +132,7 @@ export function completeFarmTowerUpgrade(city,project){
  const lot=city.development.plots.find(p=>p.id===tower.plotId);if(lot){lot.buildingId=tower.id;lot.projectId=null;}
  const entry=buildingInteriorEntrance(tower),entryX=entry&&Math.floor(entry.x),entryY=entry&&Math.floor(entry.y);
  for(let y=tower.entity.y;y<tower.entity.y+tower.depth;y++)for(let x=tower.entity.x;x<tower.entity.x+tower.width;x++)if(x!==entryX||y!==entryY)city.occupied.add(`${x},${y}`);
+ syncBuildingTerrain(city.world,tower);farm.terrain=tower.terrain;
  city.obstacleRevision=(city.obstacleRevision||0)+1;city.structureRevision++;tower.layoutRevision=(tower.layoutRevision||0)+1;
  finishBuildingOccupants(city,tower);
  city.history.record('ownership','Fazenda convertida em empresarial agrícola; produtor original permanece no térreo.',[farm.accountId,tower.accountId],{buildingId:tower.id,sourceBuildingId:farm.id,projectId:project.id});

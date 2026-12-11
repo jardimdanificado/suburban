@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  applyGrassFixtures,
+  clampGrassCircle,
+  clampGrassRectPerimeter,
+  GRASS_LEGACY_HEIGHT,
   GRASS_MAX_HEIGHT,
   GRASS_MOWED_HEIGHT,
   GRASS_TYPES,
@@ -25,7 +29,7 @@ import {
   trimGrassArea,
 } from '../js/grass_growth.js';
 import { World } from '../js/world.js';
-import { TILE_FLOOR, TILE_HILL, TILE_ROAD_GRASS, TILE_WATER } from '../js/world_gen.js';
+import { TILE_FLOOR, TILE_HILL, TILE_ROAD_GRASS, TILE_ROAD_GRASS_STONE, TILE_WATER } from '../js/world_gen.js';
 import { CitySimulation } from '../js/city_simulation.js';
 import { CityStateGraph, bindCityState } from '../js/city_state.js';
 import { NATURAL_PLANTS } from '../js/plant_catalog.js';
@@ -338,4 +342,86 @@ test('new tall meadow plant species produce tall 3D silhouettes and bloom detail
   assert.ok(tallMeadowDetailSurface().length >= 9 * 12);
   const tallMesh = createTallMeadowDetailsMesh(THREE, multiMesh, tallMat, tallDetails);
   assert.ok(tallMesh && tallMesh.userData.terrainMaterialKey === 'tallGrassDetails');
+});
+
+test('benches, fences, lamps, parks, stalls, statues, and curbs stay at compact legacy grass height', () => {
+  const size = 128;
+  const world = flatWorld(size, TILE_FLOOR);
+  // Hill bench tile tests that even hill grass under a fixture stays capped.
+  world.setTile(10, 10, TILE_HILL);
+  // Paved road next to hill tile triggers retaining edge clearance.
+  world.setTile(90, 90, TILE_ROAD_GRASS_STONE);
+  world.setTile(91, 90, TILE_HILL);
+
+  const city = makeCity(world, 99);
+  city.nature.ensureGrassField({ seedInitial: false });
+  const field = city.nature.grass;
+
+  // Fill wide test zones with overgrown tall grass before adding fixtures.
+  for (let y = 8; y <= 95; y++) {
+    for (let x = 8; x <= 95; x++) {
+      const idx = y * size + x;
+      if (world.getTile(x, y) === TILE_FLOOR) field.types[idx] = GRASS_TYPE_TALL;
+      field.heights[idx] = heightToByte(1.25);
+      field.subHeights[idx] = 0;
+    }
+  }
+
+  // 1. Street bench on hill/tall grass clears seat tile + immediate cardinal perimeter.
+  city.furniture.benches.push({ id: 9001, x: 10.5, y: 10.5, angle: 0, kind: 'bench', seats: [null, null] });
+  // 2. Fenced farm clears 1-tile perimeter outside fence without erasing unrelated meadow beyond it.
+  city.buildings.push({ id: 9002, type: 'farm', constructionKind: 'open-air', active: true, width: 4, depth: 4, door: { x: 22.5, y: 24.5 }, entity: { id: 9002, x: 20, y: 20, destroyed: false }, units: [] });
+  // 3. Fenced park with interior benches/pavilion keeps interior + outer fence border at legacy height.
+  city.buildings.push({ id: 9003, type: 'park', constructionKind: 'open-air', active: true, width: 4, depth: 4, door: { x: 35.5, y: 39.5 }, entity: { id: 9003, x: 34, y: 35, destroyed: false }, units: [] });
+  // 4. Lamp post, outdoor sculpture, market stall, and cardboard shelter clear their bases.
+  city.lighting.sites.set('lamp-1', { id: 'lamp-1', x: 50.5, y: 50.5, built: true, status: 'completed' });
+  city.justice.art.push({ id: 9004, kind: 'statue', x: 60.5, y: 60.5, buildingId: null, layers: [], entity: { id: 9004, x: 60.5, y: 60.5, destroyed: false } });
+  city.economy.streetMarkets = [{ id: 'mkt-1', x: 70.5, y: 70.5, vendors: [{ businessId: 1, position: { x: 71.5, y: 71.5 } }] }];
+  city.cardboardShelters.set('80,80', { x: 80, y: 80, citizenId: 1 });
+
+  assert.equal(city.nature.syncGrassFixtures({ force: true }), true);
+
+  // Bench + adjacent cardinal tiles stay <= legacy height (0.22), while distance 3 stays tall.
+  assert.ok(grassHeightAt(field, 10.5, 10.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 11.5, 10.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 10.5, 9.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 14.5, 10.5) > 1.15, 'open tall meadow beyond fixture clearance remains tall');
+
+  // Farm fence outer border (x=19, y=20) & park interior/border stay <= legacy height.
+  assert.ok(grassHeightAt(field, 19.5, 20.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 24.5, 22.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 33.5, 36.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 36.5, 37.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+
+  // Lamps, statues, market stalls, cardboard shelters, and paved retaining curb edges stay <= legacy height.
+  assert.ok(grassHeightAt(field, 50.5, 50.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 60.5, 60.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 71.5, 71.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 80.5, 80.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+  assert.ok(grassHeightAt(field, 91.5, 90.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+
+  // Direct helpers clamp cleanly too.
+  field.heights[88 * size + 88] = heightToByte(1.1);
+  assert.equal(clampGrassCircle(field, 88.5, 88.5, 1.1), true);
+  assert.ok(grassHeightAt(field, 88.5, 88.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+
+  field.heights[85 * size + 84] = heightToByte(1.1);
+  assert.equal(clampGrassRectPerimeter(field, 85, 85, 3, 3, { margin: 1, includeInterior: false }), true);
+  assert.ok(grassHeightAt(field, 84.5, 85.5) <= GRASS_LEGACY_HEIGHT + 0.01);
+
+  // Hourly simulation keeps bench/lamp/fence cells capped even after a full day of growth.
+  for (let hr = 0; hr < 24; hr++) {
+    city.minute += 60;
+    city.nature.updateGrassHourly();
+  }
+  assert.ok(grassHeightAt(field, 10.5, 10.5) <= GRASS_LEGACY_HEIGHT + 0.01, 'hill tile under bench stays legacy height after 24h');
+  assert.ok(grassHeightAt(field, 19.5, 20.5) <= GRASS_LEGACY_HEIGHT + 0.01, 'farm fence border stays legacy height after 24h');
+
+  // If a temporary market stall leaves, the meadow can regrow there again.
+  city.economy.streetMarkets = [];
+  for (let d = 0; d < 2; d++) {
+    city.minute += 1440;
+    stepGrassField(field, world, 1440, 0, city);
+  }
+  assert.ok(grassHeightAt(field, 71.5, 71.5) > GRASS_WAIST_HEIGHT, `removed stall plot regrows, got ${grassHeightAt(field, 71.5, 71.5)}`);
 });

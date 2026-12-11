@@ -50,7 +50,7 @@ export function syncVerticalFarm(renderer,THREE,entity,b,world){
   const highlight=new THREE.Mesh(new THREE.BoxGeometry(.98,.07,.98),new THREE.MeshBasicMaterial({color:0xf8b800,wireframe:true}));highlight.visible=false;group.add(highlight);group.userData.highlight=highlight;
   renderer.decorateCityMaterials?.(group);renderer.cityMeshes.set(b.id,group);renderer.scene.add(group);
  }
- if(group.userData.terrainRevision!==(world.revision||0)){b.terrain=buildingGround(world,entity.x,entity.y,b.width,b.depth,b.door);group.userData.terrainRevision=world.revision||0;}
+ if(group.userData.terrainRevision!==(world.revision||0)){const next=buildingGround(world,entity.x,entity.y,b.width,b.depth,b.door);if(b.terrain)Object.assign(b.terrain,next);else b.terrain=next;group.userData.terrainRevision=world.revision||0;}
  group.position.set(entity.x,b.terrain.base,entity.y);group.visible=true;
  const selected=city?.building(renderer.selectedEntityId),selectedBuilding=selected?.officeTenantOf===b.id?selected:b;
  const unit=(renderer.selectedEntityId===b.id||selected?.officeTenantOf===b.id)?selectedBuilding.units.find(u=>u.id===renderer.selectedCityUnitId):null,visibleFloor=unit?.z??(selected?.officeTenantOf===b.id?selected.officeFloor:b.floors-1);

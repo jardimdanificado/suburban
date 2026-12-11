@@ -1,5 +1,6 @@
 import {equityShares} from './city_equity.js';
 import {inventoryUsed,incomingItems} from './city_inventory.js';
+import {clearBuildingLot} from './city_terrain.js?v=entrance-retaining-clearance-1';
 
 export function playerPropertyAccount(city,c,b){
   if(!c||!b||!b.units.length)return null;
@@ -40,6 +41,7 @@ export function completePlayerDemolition(city,project){
   for(const [id,home]of city.housing.homes)if(home.buildingId===b.id)city.housing.homes.delete(id);
   for(const [id,facility]of city.sanitation.facilities)if(facility.buildingId===b.id)city.sanitation.removeFacility(id);
   for(let y=b.entity.y;y<b.entity.y+b.depth;y++)for(let x=b.entity.x;x<b.entity.x+b.width;x++)city.occupied.delete(`${x},${y}`);
+  if(b.constructionKind!=='open-air'&&!b.officeTenantOf)clearBuildingLot(city.world,b.entity.x,b.entity.y,b.width,b.depth);
   const lot=city.development.plots.find(p=>p.id===b.plotId);if(lot){lot.buildingId=null;lot.projectId=null;}
   c.businessIds=c.businessIds.filter(id=>id!==b.id);b.active=false;b.entity.destroyed=true;
   city.structureRevision=(city.structureRevision||0)+1;city.obstacleRevision=(city.obstacleRevision||0)+1;

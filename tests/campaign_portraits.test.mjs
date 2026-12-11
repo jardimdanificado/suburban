@@ -7,7 +7,7 @@ import {CAMPAIGN_PORTRAIT_POSES,campaignPortraitPose} from '../js/city_campaign_
 import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,splitGarmentSurface} from '../js/city_citizen_models.js';
 import {citizenHairFrame} from '../js/city_hair_geometry.js';
 import {createPoseWeightMorph} from '../js/city_citizen_weight_morph.js';
-import {syncCampaignDecorations} from '../js/city_campaign_renderer.js';
+import {syncCampaignDecorations,campaignPreviewPortrait} from '../js/city_campaign_renderer.js';
 
 class Vector {
   constructor(...values){this.set(...values);}
@@ -215,6 +215,40 @@ function canvasDocument(images=[]){
     createImageData:(width,height)=>({data:new Uint8ClampedArray(width*height*4)}),putImageData:image=>images.push(image)},
     {get:(target,key)=>key in target?target[key]:()=>{}})})};
 }
+
+test('campaign desk shares the existing photo budget, cache and eventual cleanup',()=>{
+  const prior=globalThis.document;globalThis.document=canvasDocument();
+  try{
+    const {models,candidate,d}=fixture(),gpu=gpuFixture(),city={society:{citizen:()=>candidate}},
+      renderer={cityCitizenModels:models,renderer:gpu,cityDevelopment:{city},scene:new Group()};
+    assert.deepEqual(campaignPreviewPortrait({},d),{portrait:null,version:0});
+    syncCampaignDecorations(renderer,THREE,[],{});
+    const first=campaignPreviewPortrait(city,d),second=campaignPreviewPortrait(city,d);
+    assert(first.portrait);assert.equal(first.portrait,second.portrait);assert.equal(first.version,1);assert.equal(gpu.renders,1);
+    assert.equal(renderer.campaignPortraitBudget,0);
+    syncCampaignDecorations(renderer,THREE,[],{});
+    assert.equal(campaignPreviewPortrait(city,d).portrait,first.portrait);assert.equal(gpu.renders,1);
+    syncCampaignDecorations(renderer,THREE,[],{});syncCampaignDecorations(renderer,THREE,[],{});
+    assert.equal(renderer.campaignPortraits.size,0,'closing the campaign desk releases unreferenced photos');
+  }finally{globalThis.document=prior;}
+});
+
+test('material content edits regenerate a cached poster without photographing the citizen again',()=>{
+  const prior=globalThis.document;globalThis.document=canvasDocument();
+  try{
+    const {models,candidate,d}=fixture(),gpu=gpuFixture(),city={society:{citizen:()=>candidate}},
+      renderer={cityCitizenModels:models,renderer:gpu,cityDevelopment:{city},scene:new Group()},
+      decoration={...d,kind:'poster',height:0,candidateName:'Ana Silva',campaignFormat:'cartazete',slogan:'Cuidar da cidade'},
+      entity={id:1,x:10,y:10,properties:{campaignDecoration:decoration}};
+    syncCampaignDecorations(renderer,THREE,[entity],{});
+    const group=renderer.campaignMeshes.get(1),texture=group.children[0].userData.partyFlagTexture,first=texture.image;
+    decoration.slogan='Uma cidade para todas as pessoas';syncCampaignDecorations(renderer,THREE,[entity],{});
+    assert.notEqual(texture.image,first);assert.equal(gpu.renders,1);
+    const updated=texture.image;syncCampaignDecorations(renderer,THREE,[entity],{});assert.equal(texture.image,updated);
+    entity.destroyed=true;syncCampaignDecorations(renderer,THREE,[entity],{});
+    assert.equal(renderer.campaignMeshes.size,0);assert.equal(texture.disposed,true);
+  }finally{globalThis.document=prior;}
+});
 
 test('photography caches repeated posters, flips GPU pixels and restores the city renderer',()=>{
   const prior=globalThis.document,images=[];

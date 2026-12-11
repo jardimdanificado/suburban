@@ -80,6 +80,7 @@ export class CityLighting {
     post.status = 'completed'; post.built = true; post.builtAt = this.city.minute;
     if (!this.posts.includes(post)) this.posts.push(post);
     this.city.world.cityLampPosts = this.posts;
+    this.city.nature?.syncGrassFixtures?.();
     return post;
   }
   cancelPost(post) {

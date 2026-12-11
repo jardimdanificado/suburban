@@ -153,7 +153,7 @@ export function roadSurfaceCorners(world,x,y){
 // Each panel closes the actual gap between the road mesh and the bank mesh.
 // Splitting where the two profiles cross avoids a slab above either surface.
 const sidewalkAt=(world,x,y)=>{
-  if(!world.sidewalkTiles?.has(y*world.width+x))return false;
+  if(!world.sidewalkTiles?.has(y*world.width+x)||buildingLotHeight(world,x,y)!==null)return false;
   return [[0,-1],[1,0],[0,1],[-1,0]].some(([dx,dy])=>ROADS.has(at(world,x+dx,y+dy)));
 };
 export function sidewalkSurfaceCorners(world,x,y){
@@ -179,41 +179,68 @@ export function sidewalkSurfaceCorners(world,x,y){
   }
   cache?.sidewalks.set(key,corners);return corners;
 }
+export function buildingLotHeight(world,x,y){
+  if(!world?.buildingLotTiles?.size||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=world.width||y>=world.height)return null;
+  const h=world.buildingLotTiles.get(y*world.width+x);
+  return Number.isFinite(h)?h:null;
+}
+export function buildingLotCorners(world,x,y){
+  const h=buildingLotHeight(world,x,y);
+  return h===null?null:[h,h,h,h];
+}
 export function streetSurfaceCorners(world,x,y){return roadSurfaceCorners(world,x,y)||sidewalkSurfaceCorners(world,x,y);}
+export function engineeredSurfaceCorners(world,x,y){return buildingLotCorners(world,x,y)||streetSurfaceCorners(world,x,y);}
 
-export function roadRetainingFaces(world,x,y,ownsSharedBoundary=null){
-  const surface=streetSurfaceCorners(world,x,y);if(!surface)return [];
+function surfaceRetainingFaces(world,x,y,surface,ownsSharedBoundary=null,{lotHeight=null}={}){
+  if(!surface)return [];
   const faces=[];
   for(let side=0;side<EDGES.length;side++){
-    const edge=EDGES[side],nx=x+edge.dx,ny=y+edge.dy,neighbor=at(world,nx,ny),neighborIsStreet=!!streetSurfaceCorners(world,nx,ny);
+    const edge=EDGES[side],nx=x+edge.dx,ny=y+edge.dy,neighbor=at(world,nx,ny);
+    const otherEngineered=engineeredSurfaceCorners(world,nx,ny);
+    if(otherEngineered&&(ownsSharedBoundary?!ownsSharedBoundary(nx,ny):ny*world.width+nx<y*world.width+x))continue;
+    const opposite=side===0?[3,2]:side===1?[0,3]:side===2?[0,1]:[1,2];
+    const neighborLotHeight=otherEngineered?buildingLotHeight(world,nx,ny):null;
     const [ax,ay]=CORNERS[edge.a],[bx,by]=CORNERS[edge.b];
-    if(neighborIsStreet){
-      if(ownsSharedBoundary?!ownsSharedBoundary(nx,ny):ny*world.width+nx<y*world.width+x)continue;
-      const other=streetSurfaceCorners(world,nx,ny);if(!other)continue;
-      const opposite=side===0?[3,2]:side===1?[0,3]:side===2?[0,1]:[1,2],surfaceA=surface[edge.a],surfaceB=surface[edge.b],otherA=other[opposite[0]],otherB=other[opposite[1]],deltaA=otherA-surfaceA,deltaB=otherB-surfaceB;
-      if(Math.max(Math.abs(deltaA),Math.abs(deltaB))<.015)continue;
-      const cuts=deltaA*deltaB<0?[0,deltaA/(deltaA-deltaB),1]:[0,1];
-      for(let i=1;i<cuts.length;i++){
-        const from=cuts[i-1],to=cuts[i],a=surfaceA+(surfaceB-surfaceA)*from,b=surfaceA+(surfaceB-surfaceA)*to,c=otherA+(otherB-otherA)*from,d=otherA+(otherB-otherA)*to;
-        faces.push({side,from,to,ax:x+ax+(bx-ax)*from,ay:y+ay+(by-ay)*from,bx:x+ax+(bx-ax)*to,by:y+ay+(by-ay)*to,lowA:Math.min(a,c),lowB:Math.min(b,d),highA:Math.max(a,c),highB:Math.max(b,d)});
-      }
-      continue;
+    let otherA,otherB,minDrop;
+    if(otherEngineered){
+      otherA=otherEngineered[opposite[0]];otherB=otherEngineered[opposite[1]];minDrop=.015;
+    }else{
+      const stone=terrainTileSurfaceCorners(world,nx,ny);
+      const waterOrVoid=neighbor===TILE_WATER||neighbor===TILE_VOID,base=neighbor===TILE_WATER?WATER_LEVEL:waterOrVoid?0.08:null;
+      otherA=base??stone?.[opposite[0]]??terrainCornerHeight(world,x+ax,y+ay);
+      otherB=base??stone?.[opposite[1]]??terrainCornerHeight(world,x+bx,y+by);
+      minDrop=.02;
     }
-    const stone=terrainTileSurfaceCorners(world,nx,ny),opposite=side===0?[3,2]:side===1?[0,3]:side===2?[0,1]:[1,2];
-    const waterOrVoid=neighbor===TILE_WATER||neighbor===TILE_VOID,base=neighbor===TILE_WATER?WATER_LEVEL:waterOrVoid?0.08:null,groundA=base??stone?.[opposite[0]]??terrainCornerHeight(world,x+ax,y+ay),groundB=base??stone?.[opposite[1]]??terrainCornerHeight(world,x+bx,y+by),surfaceA=surface[edge.a],surfaceB=surface[edge.b];
-    const deltaA=groundA-surfaceA,deltaB=groundB-surfaceB;
-    if(Math.max(Math.abs(deltaA),Math.abs(deltaB))<.02)continue;
+    const surfaceA=surface[edge.a],surfaceB=surface[edge.b],deltaA=otherA-surfaceA,deltaB=otherB-surfaceB;
+    if(Math.max(Math.abs(deltaA),Math.abs(deltaB))<minDrop)continue;
     const cuts=deltaA*deltaB<0?[0,deltaA/(deltaA-deltaB),1]:[0,1];
     for(let i=1;i<cuts.length;i++){
-      const from=cuts[i-1],to=cuts[i],ra=surfaceA+(surfaceB-surfaceA)*from,rb=surfaceA+(surfaceB-surfaceA)*to,ga=groundA+(groundB-groundA)*from,gb=groundA+(groundB-groundA)*to;
-      faces.push({side,from,to,ax:x+ax+(bx-ax)*from,ay:y+ay+(by-ay)*from,bx:x+ax+(bx-ax)*to,by:y+ay+(by-ay)*to,lowA:Math.min(ra,ga),lowB:Math.min(rb,gb),highA:Math.max(ra,ga),highB:Math.max(rb,gb)});
+      const from=cuts[i-1],to=cuts[i],a=surfaceA+(surfaceB-surfaceA)*from,b=surfaceA+(surfaceB-surfaceA)*to,c=otherA+(otherB-otherA)*from,d=otherA+(otherB-otherA)*to;
+      const midDelta=(c+d-a-b)*.5;
+      // Offset sunken building-lot retaining panels 4mm behind the wall plane so
+      // cutaway walls and exterior masonry never z-fight on the shared boundary.
+      let sunkenDx=0,sunkenDz=0;
+      if(lotHeight!==null&&midDelta>0){sunkenDx=edge.dx;sunkenDz=edge.dy;}
+      else if(neighborLotHeight!==null&&midDelta<0){sunkenDx=-edge.dx;sunkenDz=-edge.dy;}
+      faces.push({side,from,to,ax:x+ax+(bx-ax)*from,ay:y+ay+(by-ay)*from,bx:x+ax+(bx-ax)*to,by:y+ay+(by-ay)*to,lowA:Math.min(a,c),lowB:Math.min(b,d),highA:Math.max(a,c),highB:Math.max(b,d),sunkenDx,sunkenDz});
     }
   }
   return faces;
 }
+export function roadRetainingFaces(world,x,y,ownsSharedBoundary=null){
+  return surfaceRetainingFaces(world,x,y,streetSurfaceCorners(world,x,y),ownsSharedBoundary);
+}
+export function lotRetainingFaces(world,x,y,ownsSharedBoundary=null){
+  const lotHeight=buildingLotHeight(world,x,y);
+  if(lotHeight===null)return [];
+  return surfaceRetainingFaces(world,x,y,[lotHeight,lotHeight,lotHeight,lotHeight],ownsSharedBoundary,{lotHeight});
+}
 
 export function terrainSurfaceElevation(world,x,y){
-  const tx=Math.floor(x),ty=Math.floor(y);if(at(world,tx,ty)===TILE_WATER)return WATER_LEVEL;
+  const tx=Math.floor(x),ty=Math.floor(y);
+  const lot=buildingLotHeight(world,tx,ty);
+  if(lot!==null)return lot;
+  if(at(world,tx,ty)===TILE_WATER)return WATER_LEVEL;
   const street=streetSurfaceCorners(world,tx,ty),stone=!street&&terrainStoneSurface(world,tx,ty);
   if(stone){
     for(let i=0;i<8;i++){

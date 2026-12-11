@@ -3,6 +3,7 @@ import {createBuildingOpeningFaces} from './city_building_openings.js';
 import {ensureWallArtDesign} from './city_wall_art.js';
 import {drawAdvertisement} from './city_advertisement_identity.js';
 import {createWallPosterMesh} from './city_wall_posters.js';
+import {syncCityNoticePosters} from './city_notice_posters.js';
 import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
 import {graffitiSurfaceExists,graffitiSurfaceVertices} from './city_graffiti_surfaces.js';
 import {graffitiCanvasSize,graffitiTextCapacity} from './city_graffiti_size.js';
@@ -29,7 +30,7 @@ import { partyFlagCanvas,drawPartyFlag } from './city_party_flags.js';
 import {citizenIsSleeping} from './city_citizen_models.js?v=head-flag-crown-1';
 import { HOUSE_STYLES, architectureFor } from './city_culture.js?v=colonial-colored-trim-1';
 import { INDUSTRIES } from './city_industries.js';
-import { buildingGround, surfaceElevation, flagNightFactor, isRoadAt } from './city_terrain.js?v=entrance-retaining-clearance-1';
+import { buildingGround, surfaceElevation, flagNightFactor, isRoadAt, buildingLotHeight, tileEdgeMaxElevation } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {quarryDeposits} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {addArchitectureVariations} from './city_architecture_variations.js?v=legacy-window-ornaments-2';
 import {syncSkybridges} from './city_skybridges.js?v=seeded-business-visual-v1';
@@ -49,6 +50,21 @@ function buildingTextureVariant(id){let hash=2166136261;for(const char of String
 function artworkStreetFacingRotation(world,x,y,seed=0){
   const tx=Math.floor(x),ty=Math.floor(y),directions=[[0,-1,Math.PI],[1,0,Math.PI/2],[0,1,0],[-1,0,-Math.PI/2]],roads=directions.filter(([dx,dy])=>isRoadAt(world,tx+dx,ty+dy));
   return roads.length?roads[((seed>>>0)%roads.length)][2]:null;
+}
+function buriedGroundWindowMask(world,entity,unit,base){
+  if(unit.z!==0)return 0;
+  let mask=0;
+  for(const bit of [1,2,4,8])if(tileEdgeMaxElevation(world,entity.x+unit.x,entity.y+unit.y,bit)>base+.48)mask|=bit;
+  return mask;
+}
+function buildingBuriedWindowKey(world,entity,b,base){
+  const parts=[];
+  for(const u of b.units){
+    if(u.z!==0||!u.hasWindow)continue;
+    const mask=buriedGroundWindowMask(world,entity,u,base);
+    if(mask)parts.push(`${u.x},${u.y}:${mask}`);
+  }
+  return parts.join(';');
 }
 function facadeLocalCell(building,unit){
   switch((building.rotation||0)%4){
@@ -1148,15 +1164,22 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
     if(b.type==='farm_tower'||b.type==='farm'&&b.constructionKind==='building'){syncVerticalFarm(renderer,THREE,entity,b,world);continue;}
     if (b.constructionKind === 'open-air' && b.type !== 'market' && b.type !== 'greengrocer') { syncOpenAir(renderer, THREE, entity, b, world); continue; }
     let group = renderer.cityMeshes.get(entity.id);
+    const terrainRev=world.revision||0;
+    let sunkenWindowKey=group?.userData.sunkenWindowKey??'';
+    if(!group||group.userData.terrainRevision!==terrainRev){
+      const nextTerrain=buildingGround(world,entity.x,entity.y,b.width,b.depth,b.door);
+      if(b.terrain)Object.assign(b.terrain,nextTerrain);else b.terrain=nextTerrain;
+      sunkenWindowKey=buildingBuriedWindowKey(world,entity,b,b.terrain.base);
+    }
     const bridgeDoors=renderer.skybridgeDoors?.get(b.id),bridgeDoorKey=bridgeDoors?[...bridgeDoors].map(([id,mask])=>`${id}:${mask}`).join('|'):'';
-    if (group && (group.userData.buildingStyleVersion!==41 || group.userData.architecture!==b.architecture || group.userData.bridgeDoorKey!==bridgeDoorKey || group.userData.floorCount !== b.floors || group.userData.layoutRevision !== (b.layoutRevision||0) || group.userData.rotation !== (b.rotation||0)||group.userData.paintRevision!==(b.paintRevision||0)||group.userData.campaignPaintId!==(b.campaignPaint?.id??null))) {
+    if (group && (group.userData.buildingStyleVersion!==42 || group.userData.architecture!==b.architecture || group.userData.bridgeDoorKey!==bridgeDoorKey || group.userData.floorCount !== b.floors || group.userData.layoutRevision !== (b.layoutRevision||0) || group.userData.rotation !== (b.rotation||0)||group.userData.paintRevision!==(b.paintRevision||0)||group.userData.campaignPaintId!==(b.campaignPaint?.id??null)||group.userData.sunkenWindowKey!==sunkenWindowKey)) {
       renderer.parkPalmWindDecorations.delete(entity.id);
       renderer.cityMeshVisualRevision=(renderer.cityMeshVisualRevision||0)+1;
       renderer.scene.remove(group); group.traverse(object => { object.geometry?.dispose(); object.material?.dispose();object.userData.partyFlagTexture?.dispose();object.userData.mineSignTexture?.dispose();object.userData.marketSignTexture?.dispose(); }); renderer.cityMeshes.delete(entity.id); group = null;
     }
     if (!group) {
       renderer.cityMeshVisualRevision=(renderer.cityMeshVisualRevision||0)+1;
-      group = new THREE.Group();group.userData.buildingStyleVersion=41;group.userData.architecture=b.architecture;group.userData.cityBuilding=b;group.userData.bridgeDoorKey=bridgeDoorKey;group.userData.floorCount = b.floors;group.userData.paintRevision=b.paintRevision||0;group.userData.layoutRevision=b.layoutRevision||0;group.userData.rotation=b.rotation||0;group.userData.campaignPaintId=b.campaignPaint?.id??null;
+      group = new THREE.Group();group.userData.buildingStyleVersion=42;group.userData.architecture=b.architecture;group.userData.cityBuilding=b;group.userData.bridgeDoorKey=bridgeDoorKey;group.userData.floorCount = b.floors;group.userData.paintRevision=b.paintRevision||0;group.userData.layoutRevision=b.layoutRevision||0;group.userData.rotation=b.rotation||0;group.userData.campaignPaintId=b.campaignPaint?.id??null;group.userData.sunkenWindowKey=sunkenWindowKey;
       const material = buildingMaterial(renderer,THREE,'wall',0xffffff,buildingTextureVariant(b.id??entity.id));material.side=THREE.DoubleSide;material.vertexColors=true;material.needsUpdate=true;
       const style = HOUSE_STYLES[b.architecture] || HOUSE_STYLES.modern;
       const residential = ['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'].includes(b.type),mine=['iron_mine','bauxite_mine','clay_pit','sand_pit'].includes(b.type);
@@ -1173,7 +1196,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       for(const s of leisureSpaces)if(s.kind==='balcony')doorByUnit.set(s.unitId,(doorByUnit.get(s.unitId)||0)|s.doorBit);
       for (const u of b.units) {
         let facadeMask=0;if(!occupiedCells.has(`${u.x},${u.y-1},${u.z}`))facadeMask|=1;if(!occupiedCells.has(`${u.x},${u.y+1},${u.z}`))facadeMask|=2;if(!occupiedCells.has(`${u.x-1},${u.y},${u.z}`))facadeMask|=4;if(!occupiedCells.has(`${u.x+1},${u.y},${u.z}`))facadeMask|=8;
-        const doorMask=doorByUnit.get(u.id)||0,safeWindowSides=facadeMask&~doorMask;
+        const doorMask=doorByUnit.get(u.id)||0,buriedMask=buriedGroundWindowMask(world,entity,u,b.terrain.base),safeWindowSides=facadeMask&~doorMask&~buriedMask;
         let openingMask=0;
         if(u.hasWindow&&safeWindowSides&&u.id!==entranceDoor?.unitId){
           openingMask=buildingFacadeWindowMask(b,u,safeWindowSides);
@@ -1225,7 +1248,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       for(const parts of cellSourcesByFloor.values())for(const {source} of parts)source.dispose();
       group.userData.cellMeshes=cellMeshes;
       const floorCells=[...b.units,...(b.circulation||[])],roomFloors=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.06,1),new THREE.MeshLambertMaterial({color:0x928571}),floorCells.length);
-      for(let i=0;i<floorCells.length;i++){const unit=floorCells[i];matrix.makeTranslation(unit.x+.5,unit.z*CITY_FLOOR_HEIGHT-.03,unit.y+.5);roomFloors.setMatrixAt(i,matrix);}
+      for(let i=0;i<floorCells.length;i++){const unit=floorCells[i];matrix.makeTranslation(unit.x+.5,unit.z*CITY_FLOOR_HEIGHT+(unit.z===0?-.024:-.03),unit.y+.5);roomFloors.setMatrixAt(i,matrix);}
       roomFloors.receiveShadow=true;roomFloors.castShadow=false;group.add(roomFloors);group.userData.roomFloors=roomFloors;
       const roof = new THREE.Mesh(new THREE.BoxGeometry(b.width + .15, .14, b.depth + .15), buildingMaterial(renderer,THREE,'roof',mine?0x454b49:style.roof));
       roof.position.set(b.width / 2, b.floors*CITY_FLOOR_HEIGHT + .03, b.depth / 2); roof.castShadow = true; group.add(roof);group.userData.roof=roof;
@@ -1329,30 +1352,40 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
     group.visible=true;group.userData.cityBuilding=b;
     if(['townhall','council_chamber'].includes(b.type))syncTownhallFlag(renderer,group,THREE,b,flagNightFactor(world));
     if (group.userData.terrainRevision !== (world.revision || 0)) {
-      b.terrain = buildingGround(world, entity.x, entity.y, b.width, b.depth,b.door);
       const base = b.terrain.base, matrix = new THREE.Matrix4();
-      let index = 0;
-      for (let y = 0; y < b.depth; y++) for (let x = 0; x < b.width; x++) {
-        const ground = renderer.getSurfaceElevation(map, entity.x + x + .5, entity.y + y + .5);
-        const height = Math.max(.02, base - ground);
-        matrix.makeScale(1, height, 1); matrix.setPosition(x + .5, -height / 2, y + .5);
-        group.userData.supports.setMatrixAt(index++, matrix);
+      const gradedLot = buildingLotHeight(world, entity.x, entity.y) !== null;
+      if (gradedLot) {
+        group.userData.supports.count = 0;
+        group.userData.stairs.count = 0;
+      } else {
+        let index = 0, anySupport = false;
+        for (let y = 0; y < b.depth; y++) for (let x = 0; x < b.width; x++) {
+          const ground = surfaceElevation(world, entity.x + x + .5, entity.y + y + .5);
+          const height = Math.max(.02, base - ground);
+          if (height > .025) anySupport = true;
+          matrix.makeScale(1, height, 1); matrix.setPosition(x + .5, -height / 2, y + .5);
+          group.userData.supports.setMatrixAt(index++, matrix);
+        }
+        group.userData.supports.count = anySupport ? index : 0;
+        group.userData.supports.instanceMatrix.needsUpdate = true;
+        const entrance = surfaceElevation(world, b.door.x, b.door.y);
+        if (base > entrance + .04) {
+          const stairRise = (base - entrance) / 4;
+          const entry = buildingEntranceDoor(b), entryUnit = entry && b.units.find(unit => unit.id === entry.unitId);
+          const bit = entry?.bit ?? 2, nx = bit === 8 ? 1 : bit === 4 ? -1 : 0, nz = bit === 2 ? 1 : bit === 1 ? -1 : 0;
+          const wallX = entryUnit ? entryUnit.x + .5 + nx * .5 : b.door.x - entity.x - nx * .5;
+          const wallZ = entryUnit ? entryUnit.y + .5 + nz * .5 : b.door.y - entity.y - nz * .5;
+          const sideTurn = (bit === 4 || bit === 8) ? 1 : 0;
+          for (let i = 0; i < 4; i++) {
+            const distance = .11 + i * .22;
+            const top = base - stairRise * i;
+            matrix.makeRotationY(sideTurn * Math.PI / 2); matrix.scale(new THREE.Vector3(1.12, stairRise, .24 / .22)); matrix.setPosition(wallX + nx * distance, top - stairRise / 2 - base, wallZ + nz * distance);
+            group.userData.stairs.setMatrixAt(i, matrix);
+          }
+          group.userData.stairs.count = 4;
+          group.userData.stairs.instanceMatrix.needsUpdate = true;
+        } else group.userData.stairs.count = 0;
       }
-      group.userData.supports.instanceMatrix.needsUpdate = true;
-      const entrance = renderer.getSurfaceElevation(map, b.door.x, b.door.y);
-      const stairRise=Math.max(.08,base-entrance)/4;
-      const entry=buildingEntranceDoor(b),entryUnit=entry&&b.units.find(unit=>unit.id===entry.unitId);
-      const bit=entry?.bit??2,nx=bit===8?1:bit===4?-1:0,nz=bit===2?1:bit===1?-1:0;
-      const wallX=entryUnit?entryUnit.x+.5+nx*.5:b.door.x-entity.x-nx*.5;
-      const wallZ=entryUnit?entryUnit.y+.5+nz*.5:b.door.y-entity.y-nz*.5;
-      const sideTurn=(bit===4||bit===8)?1:0;
-      for (let i = 0; i < 4; i++) {
-        const distance=.11+i*.22;
-        const top=base-stairRise*i;
-        matrix.makeRotationY(sideTurn*Math.PI/2);matrix.scale(new THREE.Vector3(1.12,stairRise,.24/.22));matrix.setPosition(wallX+nx*distance,top-stairRise/2-base,wallZ+nz*distance);
-        group.userData.stairs.setMatrixAt(i, matrix);
-      }
-      group.userData.stairs.instanceMatrix.needsUpdate = true;
       group.userData.terrainRevision = world.revision || 0;
     }
     if(group.position.x!==entity.x||group.position.y!==b.terrain.base||group.position.z!==entity.y){group.position.set(entity.x,b.terrain.base,entity.y);renderer.cityMeshVisualRevision=(renderer.cityMeshVisualRevision||0)+1;}
@@ -1382,6 +1415,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
   }
   syncCampaignDecorations(renderer,THREE,entities,world);
   syncUrbanArt(renderer,THREE,renderer.cityDevelopment?.city,world);
+  syncCityNoticePosters(renderer,THREE,renderer.cityDevelopment?.city,world);
   const foliageTick=renderer.foliageAnimationTick||0;
   for(const [id,crowns] of renderer.parkPalmWindDecorations){
     if(!renderer.cityMeshes.get(id)?.visible)continue;

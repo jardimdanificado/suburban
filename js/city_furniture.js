@@ -79,7 +79,7 @@ export class CityFurniture{
   for(const b of city.buildings)if(b.type==='farm'&&!b.farmSoilReady)cultivateFarmTerrain(city,b);
   for(const b of city.buildings)for(const p of [b.door,...(b.accessPath||[])])candidates.set(`${Math.floor(p.x)},${Math.floor(p.y)}`,p);
   for(const [key,count]of city.traffic)if(count>5){const [x,y]=key.split(',').map(Number);candidates.set(key,{x:x+.5,y:y+.5});}
-  const limit=Math.min(128,Math.max(4,Math.ceil(city.citizens.length/12)));if(this.benches.length>=limit)return;
+  const limit=Math.min(128,Math.max(4,Math.ceil(city.citizens.length/12)));if(this.benches.length>=limit){city.nature?.syncGrassFixtures?.();return;}
   for(const p of candidates.values()){
    const rx=Math.floor(p.x),ry=Math.floor(p.y);if(!ROAD_TILES.has(tileAt(city.world,rx,ry)))continue;
    for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const x=rx+dx,y=ry+dy,tile=tileAt(city.world,x,y);
@@ -90,6 +90,7 @@ export class CityFurniture{
     const bench={id:this.nextId++,x:x+.5,y:y+.5,angle:Math.atan2(-dx,-dy),kind:'bench',seats:[null,null],builtAt:city.minute};bench.angle=furnitureFacingAngle(city,bench);this.benches.push(bench);city.obstacleRevision=(city.obstacleRevision||0)+1;break;
    }if(this.benches.length>=limit)break;
   }
+  city.nature?.syncGrassFixtures?.();
  }
  release(c){if(c.seatId){const [id,slot]=seatIdParts(c.seatId),b=this.benches.find(b=>b.id===id);if(b?.seats[slot]===c.id)b.seats[slot]=null;if(b&&!BEACH_SEATS.has(b.kind)&&c.entity&&Math.hypot(c.entity.x-b.x,c.entity.y-b.y)<.7)c._benchExitPoint=this.seatApproachPoint(b,slot);}c.seatId=null;c.seated=false;c.furnitureUse=null;c.sitStartedAt=null;c.sitUntil=null;}
  claimBench(c,origin=c.entity,maxDistance=14){

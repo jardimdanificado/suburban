@@ -50,7 +50,7 @@ function facadeSurface(city,building,{checkApproach=true,placement=null,floor=pl
   if(floor>0){
     for(let offset=Math.max(0,Math.floor(along-.84));offset<Math.min(horizontal?building.width:building.depth,Math.ceil(along+.84));offset++)if(!units.some(unit=>(horizontal?unit.x:unit.y)===offset))return null;
   }
-  if(checkApproach&&!walkable(city,approach)||graffitiWallHasWindow(building,wall)||graffitiWallHasBalcony(building,wall)||graffitiWallHasDoor(building,wall))return null;
+  if(checkApproach&&!walkable(city,approach)||graffitiWallHasWindow(building,wall,city.world)||graffitiWallHasBalcony(building,wall)||graffitiWallHasDoor(building,wall))return null;
   return {...banner,key:`advertisement:facade:${building.id}:${banner.side}${floor?`:${floor}`:''}`,position,approach,width:1.68,height:.72,unitIds,buildingAnchor:footprint(building),
     ...(floor?{floor,accessPoint:{x:position.x-normal.x*.225,y:position.y-normal.y*.225,z:floor*CITY_FLOOR_HEIGHT}}:{})};
 }

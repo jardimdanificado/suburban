@@ -52,6 +52,7 @@ import {CityEducation} from './city_education.js';
 import { CitySociety,ensureAgeClock } from './city_society.js?v=ff2-speed-1';
 import { CityServiceInvestment } from './city_service_investment.js?v=service-demand-shared-waste-1';
 import { World, WorldClock } from './world.js?v=terrain-generation-reset-1';
+import { syncBuildingTerrain } from './city_terrain.js?v=entrance-retaining-clearance-1';
 
 const prototypes = new Map([CityResourceCatalog,CityResourceExtraction,CityEducation,CitySubstances,CityFurniture,CitySupplies,CityWater,CityPaint,CityFiscal,CityInterventions,CityVehicles,CityOfficialJournal,CityCampaignMaterials,CityCouncilChamber,CityResearch,CityGovernmentAgenda,CityVoting,CityPoliticalStanding,CityPartyOrganization,CityPublications,CityGovernment, CityCouncil, CityCampaigns, CityMandates, CityRelationships, CityNature, CityFauna, CityPolitics, CityReputation, CitySimulation, CityHistory, CityWelfare, CityBank, CityLighting,
   CityCurrency, CityHousing, CitySanitation, CityLife, CityWorkMeals, CityDevelopment,
@@ -445,6 +446,10 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.buildingsById ??= new Map();
   city.childrenByGuardian ??= new Map();
   if(rebuildIndexes){city.buildingsById.clear();for(const b of city.buildings||[])city.buildingsById.set(b.id,b);}
+  if(city.world&&Number.isInteger(city.world.width)&&Number.isInteger(city.world.height)&&!city.world.buildingLotTiles){
+    city.world.buildingLotTiles=new Map();
+    for(const b of city.buildings||[])if(b&&!b.entity?.destroyed&&b.constructionKind!=='open-air'&&!b.officeTenantOf)syncBuildingTerrain(city.world,b,{silent:true});
+  }
   city.justice??=new CityJustice(city);
   if(Object.getPrototypeOf(city.justice)!==CityJustice.prototype)Object.setPrototypeOf(city.justice,CityJustice.prototype);
   city.justice.city=city;city.justice.ensureState();

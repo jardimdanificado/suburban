@@ -461,6 +461,9 @@ for(const key of ['common','left','right','green','authority','liberty'])for(con
   politicalQualifiers.set(normalize(forms.m),forms);politicalQualifiers.set(normalize(forms.f),forms);
 }
 const agreeFlavor=(word,gender)=>word?(politicalQualifiers.get(normalize(word))?.[gender]||word):null;
+// Nomes de doutrinas são substantivos, não qualificadores: uma frente pode
+// ser socialista ou do socialismo. A palavra do catálogo mantém sua forma.
+const flavorComplement=word=>/ismo$/iu.test(word)?`do ${word}`:word;
 const electricalWord=word=>/eletric|electr|eletro|eletrao|voltag|voltaic|voltimet|amper|watt|ohm|transistor|capacitor|galvanomet|^dinamos?$/u.test(normalize(word));
 // Keep vocabulary words recognizable but occasional in ordinary party names.
 const VOCABULARY_NAME_CHANCE=.15;
@@ -547,7 +550,7 @@ export function makePartyName(city,ideology,parties,id,{parentParty=null}={}){
     if(!extra&&(parentCore||city.random()<.5))extra=pick(city,causes);
     if(!extra&&city.random()<.55)extra=agree(pick(city,pool));
     if(extra&&(!compatible(extra)||extra.split(/\s+/).some(word=>!NAME_CONNECTORS.has(normalize(word))&&wordMatch(normalize(core),word))))continue;
-    const result=register(extra?[core,extra]:[core],core,unique);
+    const result=register(extra?[core,unique?flavorComplement(extra):extra]:[core],core,unique);
     if(result)return result;
   }
   // Acronym collisions must be visible in the registered name, not hidden by an ID suffix.
@@ -555,7 +558,7 @@ export function makePartyName(city,ideology,parties,id,{parentParty=null}={}){
   for(let attempt=0;attempt<48;attempt++){
     const extra=agreeFlavor(flavor(city),fallbackGender);
     if(!extra||!compatible(extra)||wordMatch(normalize(fallbackCore),extra))continue;
-    const result=register([fallbackCore,extra],fallbackCore,extra);if(result)return result;
+    const result=register([fallbackCore,flavorComplement(extra)],fallbackCore,extra);if(result)return result;
   }
   // A deterministic lexical scan guarantees progress even with a constant random source.
   for(const word of [...POLITICAL_WORDS.common,...causes]){

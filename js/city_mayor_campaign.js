@@ -1,5 +1,6 @@
 import {partyNetworkAction} from './city_party_network.js';
 import {partyMediaAction} from './city_party_media.js';
+import {campaignFormat} from './city_campaign_formats.js';
 import {partyActivity} from './city_party_player.js';
 import {syncMayorReviews,selectReviewPromises,confirmMayorReview,selectReviewCandidate} from './city_mayor_decisions.js';
 import {acceptMayorChallenge,updateMayorChallenges} from './city_mayor_challenges.js';
@@ -339,10 +340,11 @@ export function mayorAction(city,action,options={}) {
   }else if(action==='campaignMaterial'){
     const election=p.active,n=election?.candidates?.find(n=>n.partyId===s.partyId);
     if(election?.status!=='campaign'||!n)return city.fail('Sem candidatura própria em campanha.');
-    if(!['pamphlet','poster','flag','banner','paint'].includes(options.kind))return city.fail('Material de campanha inválido.');
+    const format=options.campaignFormat!=null?campaignFormat(options.campaignFormat):null;
+    if(options.campaignFormat!=null?!format:!['pamphlet','poster','flag','banner','paint'].includes(options.kind))return city.fail('Material de campanha inválido.');
     const materials=p.campaigns.getMaterials(),firstId=materials.nextId;
-    materials.plan(election,{candidateId:n.citizenId,kind:options.kind});
-    result=materials.missions.find(m=>m.id>=firstId&&m.candidateId===n.citizenId&&m.kind===options.kind);
+    materials.plan(election,{candidateId:n.citizenId,...(format?{campaignFormat:format.id}:{kind:options.kind})});
+    result=materials.missions.find(m=>m.id>=firstId&&m.candidateId===n.citizenId&&(format?m.campaignFormat===format.id:m.kind===options.kind));
     if(!result)return city.fail('Sem contratação: confira horário (7h–22h), material, caixa partidário, trabalhador, destino e limite diário.');
     details={missionId:result.id};
   }else if(action==='pauseWork'){

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartazes de emprego e aluguel na cidade</title>
+<link rel="stylesheet" href="../data/fonts/cartazismo.css">
+<style>
+  body{margin:0;background:#c8ddd5;color:#25382e;font:15px system-ui}canvas{display:block}header{position:absolute;top:20px;left:24px;right:24px}h1{margin:0 0 6px;font-size:23px}p{margin:0 0 12px}button{border:0;padding:9px 14px;background:#314b3a;color:#fff8df;margin-right:8px;cursor:pointer}#status{position:absolute;bottom:20px;left:24px}
+</style>
+<header><h1>Vagas e aluguel no bairro</h1><p>A oferta acompanha a empresa e a moradia disponíveis.</p><button id="hire">Preencher vagas</button><button id="rent">Alugar moradia</button></header>
+<div id="status">Carregando…</div>
+<script type="module">
+  import {syncCityNoticePosters} from '../js/city_notice_posters.js';
+  const THREE=await import(new URLSearchParams(location.search).get('three')||'https://esm.sh/three@0.160.0');
+  try{
+    await Promise.all([document.fonts.load('400 32px "Suburban Cartaz"'),document.fonts.load('400 32px "Suburban Preco"')]);
+    const world={width:40,height:40,revision:0,getTile:()=>0},
+      make=(id,x,type,name)=>({id,type,active:true,jobs:0,workers:[],wage:30,balance:100000,accountId:`building:${id}`,width:4,depth:3,floors:1,rotation:0,terrain:{base:0},entity:{id:100+id,x,y:8,properties:{name}},door:{x:x+2.5,y:11.5},units:[]}),
+      bakery=make(1,2,'bakery','Padaria da Praça'),home=make(2,9,'residential','Casa das Flores');
+    bakery.jobs=3;
+    for(const b of [bakery,home])for(let y=0;y<b.depth;y++)for(let x=0;x<b.width;x++)b.units.push({id:`${b.id}:${x}:${y}:0`,buildingId:b.id,x,y,z:0,roomType:'workspace',rent:250,ownerId:'citizen:7',forRent:false});
+    const rooms=home.units.slice(0,2),rental={id:'home:2',buildingId:home.id,unitIds:rooms.map(u=>u.id)};
+    for(const [index,u]of rooms.entries())Object.assign(u,{homeId:rental.id,forRent:true,roomType:index?'bathroom':'bedroom'});
+    const city={minute:10,structureRevision:0,buildings:[bakery,home],units:new Map([...bakery.units,...home.units].map(u=>[u.id,u])),world,
+      building:id=>city.buildings.find(b=>b.id===id),economy:{workingOwner:()=>null,jobSkill:()=> 'baking'},currency:{price:n=>n},politics:{policy:{}},
+      housing:{homes:new Map([[rental.id,rental]]),isSocial:()=>false,units:h=>h.unitIds.map(id=>city.units.get(id))},
+      walkable:(x,y)=>x>=0&&y>=0&&x<40&&y<40&&!city.buildings.some(b=>x>=b.entity.x&&x<b.entity.x+b.width&&y>=b.entity.y&&y<b.entity.y+b.depth),
+      justice:{art:[]},gigs:{jobs:[]},citizens:[],furniture:{benches:[]}};
+    const scene=new THREE.Scene(),gpu=new THREE.WebGLRenderer({antialias:true});gpu.setPixelRatio(Math.min(devicePixelRatio,2));document.body.append(gpu.domElement);
+    scene.background=new THREE.Color('#c8ddd5');scene.add(new THREE.HemisphereLight(0xfff8dd,0x879f85,2.3));
+    const sun=new THREE.DirectionalLight(0xffe6bb,1.8);sun.position.set(-3,8,12);scene.add(sun);
+    const camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(7.5,3.1,21);camera.lookAt(7.5,.9,10);
+    const box=(w,h,d,x,y,z,color)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));mesh.position.set(x,y,z);scene.add(mesh);return mesh;};
+    box(20,.1,14,7.5,-.1,9,0xcab694);box(15,.04,1.5,7.5,-.02,11.75,0xe7d6ae);
+    const renderer={scene,cityMeshes:new Map()};
+    for(const b of city.buildings){
+      const block=box(b.width,1.8,b.depth,b.entity.x+b.width/2,.9,9.5,b===bakery?0xe5bd86:0xcfd5b0);renderer.cityMeshes.set(b.entity.id,block);
+      box(b.width+.25,.12,b.depth+.25,b.entity.x+b.width/2,1.85,9.5,0x9d6048);
+      box(.65,1.22,.04,b.door.x,.61,11.025,0x665448);
+    }
+    const render=()=>{gpu.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();syncCityNoticePosters(renderer,THREE,city,world);gpu.render(scene,camera);};
+    const status=()=>{document.getElementById('status').textContent=`${renderer.noticePosterMeshes.size} cartaz(es) com ofertas disponíveis.`;};
+    document.getElementById('hire').onclick=()=>{bakery.workers=bakery.workers.length?[]:[1,2,3];city.minute++;render();status();};
+    document.getElementById('rent').onclick=()=>{for(const u of rooms)u.tenantId=u.tenantId?null:'citizen:8';city.minute++;render();status();};
+    window.noticeFixture={renderer,city,bakery,home,rooms,render};
+    addEventListener('resize',render);render();status();window.done=true;
+  }catch(error){window.error=error.stack||String(error);document.getElementById('status').textContent=window.error;}
+</script>
+</html>

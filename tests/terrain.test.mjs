@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { World, WorldClock } from '../js/world.js';
 import { CitySimulation } from '../js/city_simulation.js';
-import { ROAD_TILES, tileHeight, terrainWalkable, canStep, findTerrainPath, inspectBuildingSite, roadFor, dirtRoadFor, buildingGround } from '../js/city_terrain.js';
+import { ROAD_TILES, tileHeight, terrainWalkable, canStep, findTerrainPath, inspectBuildingSite, roadFor, dirtRoadFor, buildingGround, surfaceElevation } from '../js/city_terrain.js';
 import { resolveWorldSettings, randomWorldSeed } from '../js/world_settings.js';
 
 function cityOn(world, seed = world.seed ?? 42) {
@@ -43,7 +43,8 @@ test('settlements across all landscape presets preserve every natural height and
     assert(roads > 0);
     for (const b of city.buildings) {
       if(b.constructionKind!=='open-air'&&!['quarry','iron_mine','bauxite_mine'].includes(b.type))assert(b.terrain.variation<=1.3);
-      assert(b.terrain.base >= b.terrain.max);
+      assert(Number.isFinite(b.terrain.base));
+      if(b.constructionKind!=='open-air'&&!b.officeTenantOf)assert.equal(surfaceElevation(world,b.entity.x+.5,b.entity.y+.5),b.terrain.base);
       for (let y = b.entity.y; y < b.entity.y + b.depth; y++) for (let x = b.entity.x; x < b.entity.x + b.width; x++) {
         if(b.constructionKind==='open-air'&&ROAD_TILES.has(world.getTile(x,y)))assert.equal(tileHeight(world.getTile(x,y)),tileHeight(natural[y*world.width+x]));else assert.equal(baseTerrainTile(world.getTile(x,y)),natural[y*world.width+x]);
         assert(terrainWalkable(world, x, y) || ['quarry','iron_mine','bauxite_mine'].includes(b.type) && world.getTile(x,y)===4);
@@ -84,7 +85,7 @@ test('construction accepts gentle slopes using raised foundations without changi
   const before = world.map.slice(), site = inspectBuildingSite(city, 10, 12, 4, 3);
   assert.equal(site.error, undefined); assert(site.variation > 0);
   const b = city.addBuilding('residential', 10, 12, { width: 4, depth: 3, floors: 2, free: true });
-  assert(b); assert.equal(b.terrain.base, buildingGround(world, 10, 12, 4, 3).base);
+  assert(b); assert.equal(b.terrain.base, buildingGround(world, 10, 12, 4, 3, b.door).base);
   for (let y = 12; y < 15; y++) for (let x = 10; x < 14; x++) assert.equal(world.getTile(x, y), before[y * world.width + x]);
   const treasury = city.treasury;
   world.setTile(23, 13, 10);

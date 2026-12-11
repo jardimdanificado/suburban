@@ -5,6 +5,8 @@ import {issuePartyCap} from './city_party_caps.js?v=party-apparel-1';
 import {SUBSTANCES} from './city_substance_catalog.js';
 import {substanceStance} from './city_substances.js?v=economic-flow-7';
 import {gerarFalaCampanha} from './gerador_falas_campanha.js';
+import {campaignMaterialData} from './city_campaign_formats.js';
+import {gerarSloganPartidario} from './gerador_slogans_politicos.js';
 const clamp=(n,a=0,b=100)=>Math.max(a,Math.min(b,n));
 const DEBATE_METRICS=[
   [/emprego|renda/,['employed','wage','publicJobs','companyProductivity','smallFirms']],
@@ -178,6 +180,7 @@ export class CityCampaigns {
     const nomination=e.candidates.find(n=>n.citizenId===campaign.candidateId);if(!nomination)return;
     if(campaign.type==='rally'&&!campaign.flagPlanted&&c.campaignInventory?.bandeiras>0&&campaign.destination&&Math.hypot(c.entity.x-campaign.destination.x,c.entity.y-campaign.destination.y)<=1.5){
       const party=p.party(campaign.partyId),candidate=city.society.citizen(nomination.citizenId),materials=this.getMaterials(),d={id:materials.nextId++,kind:'flag',source:'rally',partyId:party.id,partyNumber:party.number,candidateId:nomination.citizenId,candidateName:nomination.name,candidateSkinColor:candidate?.skinColor,candidateClothingColor:candidate?.wardrobe?.[candidate.wearingIndex]?.color,partyName:party.name,flag:party.flag,color:party.flag.background,electionId:e.id,until:e.voteAt,installedAt:city.minute,rallyEventId:campaign.eventId};
+      Object.assign(d,campaignMaterialData(city,e,nomination,{campaignFormat:'bandeira'}));
       c.campaignInventory.bandeiras--;city.economy.consumed.bandeiras++;city.economy.recordGoods('campaign-rally-planting','bandeiras',1,null,null,{electionId:e.id,partyId:party.id,candidateId:nomination.citizenId});
       d.entity=city.createEntity({x:campaign.destination.x,y:campaign.destination.y,properties:{name:`Bandeira de ${nomination.name} · ${party.number}`,campaignDecoration:d,render:{size:1,color:parseInt(d.color.slice(1),16)}}});materials.decorations.push(d);campaign.flagPlanted=true;campaign.flag=null;
       this.event(e,`${c.entity.properties.name} fincou uma bandeira de ${party.short}, número ${party.number}, com a candidatura de ${nomination.name}.`,'campaign-flag-planted',[c.id,nomination.citizenId],{partyId:party.id,partyNumber:party.number,candidateId:nomination.citizenId,decorationId:d.id,x:d.entity.x,y:d.entity.y,rallyEventId:campaign.eventId});
@@ -191,7 +194,7 @@ export class CityCampaigns {
   }
   daily(election) {
     for(const party of this.city.politics.parties){delete party.slogan;delete party.sloganVersion;}
-    for(const nomination of election.candidates||[]){if(!nomination.slogan)nomination.slogan=gerarSloganPartidario({random:()=>this.city.random()});delete nomination.partySlogan;}
+    for(const nomination of election.candidates||[]){if(!nomination.slogan)nomination.slogan=gerarSloganPartidario({random:()=>this.city.random(),proposta:nomination.promises?.[0],cityName:this.city.municipalIdentity?.name});delete nomination.partySlogan;}
     for(const nomination of election.councilCandidates||[])delete nomination.slogan;
     const day=Math.floor((this.city.minute-election.startedAt)/1440);if(election.lastCampaignDay===day)return false;election.lastCampaignDay=day;
     for(const nomination of election.candidates.filter(n=>this.city.mayorCampaign?.programReview?.candidateId!==n.citizenId&&this.city.politics.party(n.partyId)?.active&&this.city.society.citizen(n.citizenId))){const candidate=this.city.society.citizen(nomination.citizenId);if(candidate)this.event(election,`${nomination.name} apresentou o programa sob o slogan “${nomination.slogan||'—'}”, pelo partido ${this.city.politics.party(nomination.partyId).name}: ${nomination.promises.map(describePromise).join('; ')}.`,'campaign-program',[nomination.citizenId],{candidateId:nomination.citizenId,partyId:nomination.partyId,truth:true,slogan:nomination.slogan,promises:nomination.promises.map(pr=>({...pr}))});const audience=this.audience(Math.max(1,Math.ceil(this.city.citizens.length*.2)));for(const c of audience)this.hearPromises(c,nomination,election);this.defame(nomination,election);this.criticize(nomination,election);this.buyVotes(nomination,election);}

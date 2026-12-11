@@ -1,7 +1,7 @@
 import {CITY_FLOOR_HEIGHT,buildingEntranceDoor} from './city_building_geometry.js?v=banner-placement-2';
 import {buildingLeisureSpaces} from './city_balconies.js?v=sertanejo-house-styles-1';
 import {buildingFacadeWindowMask} from './city_facade_patterns.js';
-import {surfaceElevation,tileAt,terrainWalkable,PAVED_ROAD_TILES} from './city_terrain.js?v=entrance-retaining-clearance-1';
+import {surfaceElevation,tileAt,terrainWalkable,PAVED_ROAD_TILES,tileEdgeMaxElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {roadRetainingFaces} from './road_terrain_geometry.js?v=stone-road-edge-seam-1';
 import {GRAFFITI_TILE_WIDTH,GRAFFITI_WALL_TILE_HEIGHT} from './city_graffiti_size.js';
 import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
@@ -31,22 +31,26 @@ export function canPosterCoverArtwork(piece,support){
   return ['tileX','tileY','side','from','to'].every(key=>painted[key]===support[key])&&Math.cos((painted.rotation||0)-(support.rotation||0))>.99;
 }
 
-export function graffitiWallHasWindow(building,support){
+export function graffitiWallHasWindow(building,support,world=null){
   const ids=Array.isArray(support?.unitIds)?support.unitIds:[],
     units=ids.length?ids.map(id=>(building.units||[]).find(u=>u.id===id)).filter(Boolean):null;
-  if(units?.length)return units.some(unit=>wallUnitHasWindow(building,unit,support.side,support.floor??0));
+  if(units?.length)return units.some(unit=>wallUnitHasWindow(building,unit,support.side,support.floor??0,world));
   const edge=edges[support.side],p=support.position,
     x=Math.floor(p.x-building.entity.x-edge.dx*.05),y=Math.floor(p.y-building.entity.y-edge.dy*.05),
     unit=(building.units||[]).find(u=>u.z===(support.floor??0)&&u.x===x&&u.y===y);
-  return wallUnitHasWindow(building,unit,support.side,support.floor??0);
+  return wallUnitHasWindow(building,unit,support.side,support.floor??0,world);
 }
 
-function wallUnitHasWindow(building,unit,side,floor=0){
+function wallUnitHasWindow(building,unit,side,floor=0,world=null){
   if(!unit?.hasWindow)return false;
   const entrance=buildingEntranceDoor(building);if(floor===0&&entrance?.unitId===unit.id)return false;
   const occupied=new Set([...(building.units||[]),...(building.circulation||[])].map(u=>`${u.x},${u.y},${u.z}`));
   let safe=0;
   for(const [dx,dy,bit] of [[0,-1,1],[0,1,2],[-1,0,4],[1,0,8]])if(!occupied.has(`${unit.x+dx},${unit.y+dy},${unit.z}`))safe|=bit;
+  if(world&&floor===0&&building.entity){
+    const base=building.terrain?.base??surfaceElevation(world,building.entity.x+unit.x+.5,building.entity.y+unit.y+.5);
+    for(const bit of [1,2,4,8])if(tileEdgeMaxElevation(world,building.entity.x+unit.x,building.entity.y+unit.y,bit)>base+.48)safe&=~bit;
+  }
   for(const space of buildingLeisureSpaces(building))if(space.kind==='balcony'&&space.unitId===unit.id)safe&=~space.doorBit;
   const opening=buildingFacadeWindowMask(building,unit,safe);
   return !!(opening&[1,8,2,4][side]);
@@ -198,7 +202,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
         const position={x:x+edge.dx*.025,y:y+edge.dy*.025,z},key=`wall:${b.id}:${side}:${offset}`,
           unit=(b.units||[]).find(u=>u.z===0&&u.x===Math.floor(position.x-b.entity.x-edge.dx*.05)&&u.y===Math.floor(position.y-b.entity.y-edge.dy*.05)),
           probe={kind:'street-graffiti',surface:'wall',key,buildingId:b.id,side,rotation:edge.rotation,position,approach,width:WALL_TILE_WIDTH,height:.42,...(unit?{unitIds:[unit.id]}:{})};
-        if(graffitiWallHasWindow(b,probe)||graffitiWallHasBalcony(b,probe)||graffitiWallHasDoor(b,probe))continue;
+        if(graffitiWallHasWindow(b,probe,city.world)||graffitiWallHasBalcony(b,probe)||graffitiWallHasDoor(b,probe))continue;
         fitGraffitiToWall(city,probe);
         const segment={offset,position:probe.position,approach,key,height:probe.height,unitId:unit?.id??null};
         segments.push(segment);

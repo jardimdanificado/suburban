@@ -1,0 +1,92 @@
+{
+  "initial": 2,
+  "supports": [
+    {
+      "key": "job:1",
+      "support": {
+        "kind": "street-graffiti",
+        "surface": "wall",
+        "key": "notice:wall:1:1:0:2:0:2",
+        "buildingId": 1,
+        "side": 2,
+        "unitIds": [
+          "1:0:2:0"
+        ],
+        "floor": 0,
+        "position": {
+          "x": 2.5,
+          "y": 11.015,
+          "z": 0.87
+        },
+        "approach": {
+          "x": 2.5,
+          "y": 11.565000000000001
+        },
+        "rotation": 0,
+        "width": 0.86,
+        "height": 0.43,
+        "paper": {
+          "angle": 0.17453292519943295,
+          "width": 0.6068594751229345,
+          "height": 0.30342973756146724
+        }
+      },
+      "signature": {
+        "kind": "job",
+        "id": 1,
+        "title": "Panificação",
+        "details": "3 vagas disponíveis",
+        "amount": 1800,
+        "period": "BASE / HORA",
+        "issuer": "Padaria da Praça"
+      }
+    },
+    {
+      "key": "rent:2",
+      "support": {
+        "kind": "street-graffiti",
+        "surface": "wall",
+        "key": "notice:wall:2:2:0:2:0:2",
+        "buildingId": 2,
+        "side": 2,
+        "unitIds": [
+          "2:0:2:0"
+        ],
+        "floor": 0,
+        "position": {
+          "x": 9.5,
+          "y": 11.015,
+          "z": 0.87
+        },
+        "approach": {
+          "x": 9.5,
+          "y": 11.565000000000001
+        },
+        "rotation": 0,
+        "width": 0.86,
+        "height": 0.43,
+        "paper": {
+          "angle": -0.19198621771937624,
+          "width": 0.5929967809891206,
+          "height": 0.2964983904945603
+        }
+      },
+      "signature": {
+        "kind": "rent",
+        "id": 2,
+        "title": "Moradia",
+        "details": "2 cômodos · térreo",
+        "amount": 500,
+        "period": "/ DIA",
+        "issuer": "Casa das Flores",
+        "homeId": "home:2"
+      }
+    }
+  ],
+  "afterHiring": 1,
+  "afterRental": 0,
+  "restored": 2,
+  "errors": [],
+  "browser": "159.0.8154.6",
+  "softwareRendering": true
+}

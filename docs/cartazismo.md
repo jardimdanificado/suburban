@@ -1,8 +1,20 @@
-# Cartazismo comercial
+# Cartazismo: comércio, emprego e aluguel
 
-Os anúncios agora usam letras e números próprios de ponta chata: produto preto, preço vermelho, papel amarelo ou branco, margens e identificação discreta do estabelecimento. As seis composições continuam estáveis por anúncio, com 78 combinações de composição e setor. A prévia e as peças instaladas usam o mesmo `drawAdvertisement`.
+Os anúncios usam letras e números próprios de ponta chata: produto preto, preço vermelho, papel amarelo ou branco, margens e identificação discreta do estabelecimento. Há doze composições comerciais, com 156 combinações de composição e setor, além de seis composições para vagas e seis para aluguel. A prévia e as peças instaladas usam os mesmos renderers Canvas.
 
-![Seis composições com as fontes próprias](cartazismo/previa.png)
+![Doze composições comerciais com as fontes próprias](cartazismo/previa.png)
+
+## Emprego e aluguel na cidade
+
+![Cartazes de emprego e aluguel](cartazismo/avisos.png)
+
+`city_notice_posters.js` deriva os avisos das ofertas atuais, na sincronização dos edifícios. Vagas usam `openPositions`, respeitando o proprietário que trabalha na empresa e exigindo caixa para pelo menos uma hora de folha. O cartaz informa a atividade, quantidade de vagas e salário-base por hora; não inventa cargos específicos, requisitos ou jornada.
+
+O aluguel anuncia uma moradia realmente disponível, escolhida pelo menor valor, com a soma dos aluguéis de seus cômodos. Todos precisam estar livres e disponíveis para locação. Moradias sociais são excluídas. O anúncio identifica quantidade de cômodos e andar, sem confundir cômodos com quartos. Torres comerciais, industriais e agrícolas precisam estar ativas para anunciar; usam o valor da locação do andar, incluindo piso e desconto municipal aplicáveis. A cobrança do jogo é diária, por isso aparece `/ DIA`.
+
+Os cartazes preferem uma parede sólida próxima à entrada, preservando portas, janelas, varandas e instalações existentes. Sem parede adequada, procuram espaço livre para uma placa junto à entrada. A disponibilidade, o valor e a identificação atualizam a textura; preencher as vagas, ocupar o imóvel ou demolir o edifício remove o aviso. A decoração é derivada: não cria cobrança, contrato ou estado persistente na simulação.
+
+As seis novas composições comerciais variam a ordem e a distribuição: preço à esquerda, preço acima do produto, composição em cantos, círculo simples, moldura aberta e preço alto à direita. Os seis arranjos anteriores conservam seu desenho. A escolha continua determinística por identidade; ampliar o conjunto de seis para doze redistribui parte dos anúncios antigos quando redesenhados.
 
 ## Gesto e implementação
 
@@ -27,12 +39,20 @@ O encaixe considera os limites reais dos glifos, inclusive acentos e cedilha. Pa
 
 ## Verificação
 
-Os testes de anúncios, contratação, demanda, importação, estado, superfícies e interface passaram. Os 16 cenários de layout verificam identidade, combinações estáveis, preço exato, unidade, quantidade, hierarquia, palavras, escalas, limites, estado Canvas e carregamento assíncrono.
+Os testes de anúncios, contratação, demanda, importação, estado, superfícies, interface e papel na parede passaram. Os 22 cenários de layout verificam identidade, combinações estáveis, preço exato, unidade, quantidade, hierarquia, palavras, escalas, limites, estado Canvas e carregamento assíncrono. Os testes de integração de avisos cobrem ofertas reais, base por hora, aluguel diário, ocupação, colocação, atualização, descarte e reaproveitamento entre frames.
 
-A [validação no Chromium](cartazismo/validacao.json) verificou 360 renderizações com as TTF reais e rede externa bloqueada: seis arranjos, 12 mensagens e cinco combinações de tamanho/deslocamento. Não houve erros de JavaScript, texto fora do canvas ou colisão entre preço e os demais textos. As 78 composições da galeria e os exemplos extremos foram inspecionados visualmente. Essa é uma prova do renderer Canvas compartilhado; não mede FPS nem legibilidade de todos os níveis de zoom da cena 3D.
+A [validação no Chromium](cartazismo/validacao.json) verificou 1.020 renderizações com as TTF reais e rede externa bloqueada: 720 comerciais e 300 avisos, em cinco combinações de tamanho/deslocamento. Não houve erros de JavaScript, texto fora do canvas ou colisão entre textos. As composições da galeria e os exemplos extremos foram inspecionados visualmente.
 
-Para repetir os testes: `node --test tests/city_advertisement_layouts.test.mjs tests/city_advertising*.test.mjs`.
+Uma [cena 3D de verificação](cartazismo/validacao-cena.json), com Three.js real e renderização por software, confirmou dois avisos presentes, um após preencher vagas, zero após alugar a moradia e dois ao restaurar disponibilidade. Essa prova não mede FPS nem legibilidade em todos os níveis de zoom.
+
+![Cartazes aplicados às fachadas da cena 3D](cartazismo/cena.png)
+
+Para repetir os testes: `node --test tests/city_advertisement_layouts.test.mjs tests/city_notice_posters.test.mjs tests/city_advertising*.test.mjs tests/wall_posters.test.mjs`.
+
+A execução adicional de `tests/presential_employment_meals.test.mjs` encontrou quatro falhas existentes: cadeia inicial, dois cenários de entrevista e quantidade de lugares do refeitório. As mesmas quatro falhas foram reproduzidas substituindo os módulos alterados por suas versões de `HEAD` por um hook de carregamento Node. Nenhuma regra de contratação, refeições ou inicialização foi alterada neste trabalho.
 
 Para repetir a validação visual, aponte `SUBURBAN_BENCH_PLAYWRIGHT` para o módulo Playwright instalado e `SUBURBAN_BENCH_CHROMIUM` para o executável Chromium. Execute `node scripts/validate-cartazismo.mjs /tmp/suburban-cartazismo`. O script usa apenas servidor local e gera imagens e JSON; não adiciona dependências ao jogo.
 
 A galeria manual está em [advertisement_layouts_preview.html](../tests/advertisement_layouts_preview.html), servida junto com o projeto.
+
+A cena de integração está em [notice_posters_preview.html](../tests/notice_posters_preview.html). O parâmetro `?three=/caminho/three.mjs` permite usar um módulo Three.js servido localmente; os botões preenchem as vagas e ocupam a moradia da fixture para conferir a remoção dos avisos.

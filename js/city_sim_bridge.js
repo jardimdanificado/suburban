@@ -275,6 +275,7 @@ export class CitySimulationBridge {
       previousMap=this._prevMapScratch;
     }
     const sidewalks=world.sidewalkTiles,sidewalkId=sidewalks&&this.graph.ids.get(sidewalks),sidewalksChanged=sidewalkId!=null&&data.packet.nodes.some(node=>node.id===sidewalkId&&node.kind==='Set'),previousSidewalks=sidewalksChanged?new Set(sidewalks):null;
+    const buildingLots=world.buildingLotTiles,buildingLotId=buildingLots&&this.graph.ids.get(buildingLots),buildingLotsChanged=buildingLotId!=null&&data.packet.nodes.some(node=>node.id===buildingLotId&&node.kind==='Map'),previousBuildingLots=buildingLotsChanged?new Map(buildingLots):null;
     for(const c of this.city.citizens){
       let sample=this.motionSamples.get(c.id);
       if(!sample){sample={id:c.id,from:{},to:{},entity:c.entity};this.motionSamples.set(c.id,sample);}
@@ -292,8 +293,8 @@ export class CitySimulationBridge {
     const terrainChanged=revision!==world.revision;
     let terrainTiles;
     if(terrainChanged){
-      const currentMap=world.map,currentSidewalks=world.sidewalkTiles;
-      const unknown=mapChanged&&(map!==currentMap||previousMap?.length!==currentMap.length)||!sidewalks&&currentSidewalks;
+      const currentMap=world.map,currentSidewalks=world.sidewalkTiles,currentBuildingLots=world.buildingLotTiles;
+      const unknown=mapChanged&&(map!==currentMap||previousMap?.length!==currentMap.length)||!sidewalks&&currentSidewalks||!buildingLots&&currentBuildingLots;
       if(!unknown){
         const dirty=new Set(),addIndex=index=>{if(Number.isInteger(index)&&index>=0&&index<world.width*world.height)dirty.add(index);},addPointKey=key=>{
           if(Number.isInteger(key)){addIndex(key);return;}
@@ -302,6 +303,7 @@ export class CitySimulationBridge {
         };
         if(previousMap)for(let i=0;i<previousMap.length;i++)if(previousMap[i]!==currentMap[i])addIndex(i);
         if(previousSidewalks){for(const key of previousSidewalks)if(!currentSidewalks?.has(key))addPointKey(key);for(const key of currentSidewalks||[])if(!previousSidewalks.has(key))addPointKey(key);}
+        if(previousBuildingLots){for(const [key,val]of previousBuildingLots)if(currentBuildingLots?.get(key)!==val)addPointKey(key);for(const [key,val]of currentBuildingLots||[])if(previousBuildingLots.get(key)!==val)addPointKey(key);}
         terrainTiles=[...dirty].map(index=>({x:index%world.width,y:Math.floor(index/world.width)}));
       }
     }

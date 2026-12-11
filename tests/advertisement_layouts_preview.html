@@ -7,10 +7,10 @@
 <style>
   *{box-sizing:border-box}body{margin:0;background:#d6cdb6;color:#25221d;font:14px system-ui,sans-serif}header{position:sticky;top:0;z-index:1;padding:18px 24px;background:#2d382e;color:#fff2ce;box-shadow:0 3px 12px #0003}h1{margin:0 0 4px;font-size:22px}p{margin:0;color:#e1d3ad}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding:18px}.card{padding:10px;background:#f5eddf;box-shadow:0 3px 8px #493d3233}.card canvas{display:block;width:100%;height:auto;image-rendering:auto;border:1px solid #493d3266}.label{display:flex;justify-content:space-between;gap:8px;padding-top:8px;font-size:12px;font-weight:700;text-transform:uppercase;color:#40372e}.label span:last-child{color:#76664b;text-align:right}
 </style>
-<header><h1>Cartazismo comercial: variações por tema</h1><p>Seis arranjos em cada família; oferta e preço em destaque, com marca legível e chamadas curtas.</p></header>
+<header><h1>Cartazismo: comércio, emprego e aluguel</h1><p>Letras de ponta chata, informações reais e novas composições para o bairro.</p></header>
 <main class="grid" id="grid"></main>
 <script type="module">
-  import {ADVERTISEMENT_LAYOUTS,advertisementLayoutFor,drawAdvertisement} from '../js/city_advertisement_identity.js';
+  import {ADVERTISEMENT_LAYOUTS,ADVERTISEMENT_COMPOSITIONS,NOTICE_POSTER_LAYOUTS,advertisementLayoutFor,drawAdvertisement,noticePosterLayoutFor,drawNoticePoster} from '../js/city_advertisement_identity.js';
   const samples=[
     ['feira','greengrocer','Banana prata (unidade) por R$ 2,50.'],['acougue','market','Carne bovina por R$ 25,75.'],
     ['peixaria','fishery','Filé de peixe por R$ 18,90.'],['padaria','bakery','Pão por R$ 5,00.'],
@@ -22,13 +22,21 @@
   ];
   await Promise.all([document.fonts.load('400 32px "Suburban Cartaz"'),document.fonts.load('400 32px "Suburban Preco"')]);
   const logo={background:'#b62e36',foreground:'#fff1c8',pattern:1},grid=document.querySelector('#grid');let id=0;
-  for(const [theme,type,message]of samples)for(let variation=0;variation<6;variation++){
+  for(const [theme,type,message]of samples)for(let variation=0;variation<ADVERTISEMENT_COMPOSITIONS.length;variation++){
     const ad={id:variation,companyId:100+id,companyType:type,companyName:theme==='feira'?'Hortifruti da Praça':theme==='acougue'?'Casa de Carnes Central':theme==='peixaria'?'Peixaria do Porto':theme==='padaria'?'Pão da Esquina':theme==='cozinha'?'Cozinha da Vila':theme==='mercearia'?'Mercado do Bairro':theme==='moda'?'Ateliê Avenida':theme==='oficina'?'Ferramentas União':theme==='mobilidade'?'Pedal Livre':theme==='saude'?'Farmácia Aurora':theme==='servicos'?'Lavanderia São Jorge':theme==='cultura'?'Papel & História':'Pousada Horizonte',sellerName:'Bia',companyLogo:logo,message};
     const card=document.createElement('article'),canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
     drawAdvertisement(canvas.getContext('2d'),ad,0,0,512,256);
     const label=document.createElement('div');label.className='label';label.innerHTML=`<span>${theme}</span><span>${advertisementLayoutFor(ad)}</span>`;
     card.className='card';card.append(canvas,label);grid.append(card);id++;
   }
-  document.querySelector('header p').textContent=`${ADVERTISEMENT_LAYOUTS.length} composições desenhadas em ${samples.length} temas de comércio.`;
+  for(const kind of ['job','rent'])for(let variation=0;variation<NOTICE_POSTER_LAYOUTS.length/2;variation++){
+    const notice=kind==='job'?{kind,id:variation,title:'Atendimento',details:'3 vagas abertas',amount:1890,period:'BASE / HORA',issuer:'Mercado da Praça'}
+      :{kind,id:variation,title:'Moradia',details:'3 cômodos · 1º andar',amount:1250,period:'/ DIA',issuer:'Edifício das Flores'};
+    const card=document.createElement('article'),canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+    drawNoticePoster(canvas.getContext('2d'),notice,0,0,512,256);
+    const label=document.createElement('div');label.className='label';label.innerHTML=`<span>${kind==='job'?'Emprego':'Aluguel'}</span><span>${noticePosterLayoutFor(notice)}</span>`;
+    card.className='card';card.append(canvas,label);grid.append(card);
+  }
+  document.querySelector('header p').textContent=`${ADVERTISEMENT_LAYOUTS.length} composições comerciais e ${NOTICE_POSTER_LAYOUTS.length} cartazes de emprego e aluguel.`;
 </script>
 </html>

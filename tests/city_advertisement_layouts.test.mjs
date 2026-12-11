@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ADVERTISEMENT_LAYOUTS,advertisementLayoutFor,advertisementThemeFor,drawAdvertisement} from '../js/city_advertisement_identity.js';
+import {ADVERTISEMENT_COMPOSITIONS,ADVERTISEMENT_LAYOUTS,advertisementLayoutFor,advertisementThemeFor,drawAdvertisement,NOTICE_POSTER_LAYOUTS,noticePosterLayoutFor,drawNoticePoster} from '../js/city_advertisement_identity.js';
 
 const fontSize=font=>Number(String(font).match(/([\d.]+)px/u)?.[1]||0);
 const cartazFamily=/"Suburban Cartaz"/u,priceFamily=/"Suburban Preco"/u;
@@ -65,12 +65,13 @@ const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b
 
 // The recorder checks layout invariants. Actual glyph contours and small-scale
 // readability are additionally inspected in the browser preview.
-test('advertising has 78 theme and layout combinations with stable choice per installation',()=>{
-  assert.equal(ADVERTISEMENT_LAYOUTS.length,78);
+test('advertising theme and layout combinations stay distinct and stable per installation',()=>{
+  assert.equal(ADVERTISEMENT_COMPOSITIONS.length,12);
+  assert.equal(ADVERTISEMENT_LAYOUTS.length,themes.length*ADVERTISEMENT_COMPOSITIONS.length);
   const rendered=[];
   for(const [themeId,companyType,message] of themes){
     const layouts=new Set();
-    for(let id=0;id<6;id++){
+    for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++){
       const item=advertisement(id,[themeId,companyType,message]),{ctx,operations}=recordingContext();
       assert.equal(advertisementThemeFor(item).id,themeId);
       const layout=advertisementLayoutFor(item);layouts.add(layout);
@@ -81,9 +82,22 @@ test('advertising has 78 theme and layout combinations with stable choice per in
       rendered.push(JSON.stringify(operations));
       assert.equal(advertisementLayoutFor(item),layout,'redraws keep the selected layout');
     }
-    assert.equal(layouts.size,6,`${themeId} has six layouts`);
+    assert.equal(layouts.size,ADVERTISEMENT_COMPOSITIONS.length,`${themeId} exposes every arrangement`);
   }
-  assert.equal(new Set(rendered).size,78,'every theme and arrangement has a distinct composition');
+  assert.equal(new Set(rendered).size,ADVERTISEMENT_LAYOUTS.length,'every theme and arrangement has a distinct composition');
+});
+
+test('the original six layout identities are preserved while new arrangements add variety',()=>{
+  const original=['price-seal','market-strip','product-column','big-price','handbill','double-board'];
+  assert.deepEqual(ADVERTISEMENT_COMPOSITIONS.slice(0,original.length),original);
+  for(let id=0;id<original.length;id++)assert.equal(advertisementLayoutFor(advertisement(id)),`feira-${original[id]}`);
+  const records=[];
+  for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++){
+    const item={...advertisement(id),message:'Lavagem completa para suas roupas.'},{ctx,operations}=recordingContext();
+    drawAdvertisement(ctx,item,0,0,512,256);
+    records.push(JSON.stringify(operations));
+  }
+  assert.equal(new Set(records).size,ADVERTISEMENT_COMPOSITIONS.length,'service advertisements also use distinct visual arrangements');
 });
 
 test('cartaz de hortifruti highlights the exact price without changing ad copy',()=>{
@@ -108,7 +122,7 @@ test('price units and product quantities remain visible as secondary details',()
     ['Banana prata por R$ 2,50/kg.',['/KG']],
     ['Açúcar cristal (pacote de 500g) por R$ 4,99.',['PACOTE DE 500G']],
     ['Café por R$ 12,90 o pacote de 500g.',['O PACOTE DE 500G']],
-  ])for(let id=0;id<6;id++){
+  ])for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++){
     const item={...advertisement(id),message},{ctx,operations}=recordingContext();
     drawAdvertisement(ctx,item,0,0,512,256);
     for(const expected of required){
@@ -155,7 +169,7 @@ test('short poster copy preserves local slogans and concrete financial claims',(
 });
 
 test('price numerals stay large and dominate the product in every composition',()=>{
-  for(let id=0;id<6;id++){
+  for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++){
     const item=advertisement(id),{ctx,operations}=recordingContext();drawAdvertisement(ctx,item,0,0,512,256);
     const reais=priceOps(operations).find(op=>op[1]==='2'),cents=priceOps(operations).find(op=>op[1]===',50'),currency=priceOps(operations).find(op=>op[1]==='R$');
     assert(reais&&fontSize(reais[7])>=40,`price remains large in composition ${id}`);
@@ -176,7 +190,7 @@ test('merchant-specific themes win while broad markets and farms follow their ad
 });
 
 test('large retail prices retain the exact thousands and readable numerals in every composition',()=>{
-  for(let id=0;id<6;id++){
+  for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++){
     const item={...advertisement(id),companyType:'market',message:'Arroz especial por R$ 1.234,56.'},{ctx,operations}=recordingContext();
     drawAdvertisement(ctx,item,0,0,512,256);
     const numerals=priceOps(operations).find(op=>op[1]==='1.234');
@@ -187,7 +201,7 @@ test('large retail prices retain the exact thousands and readable numerals in ev
 });
 
 test('short merchandise names use the original lettering without splitting ordinary words',()=>{
-  for(let id=0;id<6;id++){
+  for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++){
     const item=advertisement(id),{ctx,operations}=recordingContext();drawAdvertisement(ctx,item,0,0,512,256);
     const title=headlineOps(operations,item);
     assert(title.some(op=>op[1].includes('BANANA')&&fontSize(op[7])>=28),`short title stays prominent in composition ${id}`);
@@ -221,7 +235,7 @@ test('poster shortens generic paragraphs while preserving their actual content a
 
 test('prices fit at offsets and different scales without invading the product or merchant',()=>{
   for(const [x,y,width,height] of [[0,0,512,256],[73,29,256,128],[-41,17,1024,512],[19,101,320,180]]){
-    for(let id=0;id<6;id++)for(const value of ['2,50','1.234,56','123.456.789,00']){
+    for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++)for(const value of ['2,50','1.234,56','123.456.789,00']){
       const item={...advertisement(id),message:`Açúcar especial por R$ ${value}.`},{ctx,operations}=recordingContext();
       drawAdvertisement(ctx,item,x,y,width,height);
       const title=headlineOps(operations,item).map(inkBounds),price=priceOps(operations).map(inkBounds),merchant=textOps(operations).find(op=>op[1]==='MERCADO DA PRAÇA');
@@ -253,21 +267,99 @@ test('drawing restores the surrounding canvas state and rejects missing identity
   assert.equal(operations.length,count);
 });
 
+const noticeCompositionCount=NOTICE_POSTER_LAYOUTS.length/2;
+const notice=(kind,id=0,overrides={})=>({kind,id,title:kind==='job'?'Atendente de padaria':'Apartamento com dois quartos',
+  details:kind==='job'?'2 vagas · Turno da manhã':'3 unidades disponíveis',amount:kind==='job'?1850:85000,
+  period:kind==='job'?'BASE / HORA':'/ DIA',issuer:kind==='job'?'Padaria São José':'Residencial da Praça',...overrides});
+
+test('job and rent notices each expose six distinct stable arrangements without a company logo',()=>{
+  assert.equal(NOTICE_POSTER_LAYOUTS.length,12);
+  for(const kind of ['job','rent']){
+    const layouts=new Set(),rendered=new Set();
+    for(let id=0;id<noticeCompositionCount;id++){
+      const item=notice(kind,id),before=structuredClone(item),{ctx,operations}=recordingContext();
+      assert.equal(drawNoticePoster(ctx,item,0,0,512,256),true);
+      const layout=noticePosterLayoutFor(item);layouts.add(layout);rendered.add(JSON.stringify(operations));
+      assert(NOTICE_POSTER_LAYOUTS.includes(layout));
+      assert.equal(noticePosterLayoutFor(item),layout,'a notice keeps its arrangement on redraw');
+      assert.equal(noticePosterLayoutFor(JSON.parse(JSON.stringify(item))),layout,'saved notice data keeps its arrangement');
+      const copy=joined(textOps(operations));
+      assert(copy.includes(kind==='job'?'CONTRATA-SE':'ALUGA-SE'));
+      assert(copy.includes(item.title.toLocaleUpperCase('pt-BR')),'the actual role or property remains identifiable');
+      assert(copy.includes(item.details.toLocaleUpperCase('pt-BR')),'availability remains visible');
+      assert(copy.includes(item.issuer.toLocaleUpperCase('pt-BR')),'the issuer remains identifiable');
+      assert.deepEqual(item,before,'drawing never mutates a notice');
+    }
+    assert.equal(layouts.size,noticeCompositionCount);assert.equal(rendered.size,noticeCompositionCount,`${kind} has six genuinely different drawings`);
+  }
+});
+
+test('notice amounts retain exact centavos and their explicit wage or rent period',()=>{
+  for(const kind of ['job','rent'])for(let id=0;id<noticeCompositionCount;id++){
+    const item=notice(kind,id),{ctx,operations}=recordingContext();
+    drawNoticePoster(ctx,item,0,0,512,256);
+    const money=priceOps(operations),expected=kind==='job'?'18,50':'850,00';
+    assert.equal(money.filter(op=>op[1]!=='R$').map(op=>op[1]).join(''),expected);
+    const period=textOps(operations).find(op=>op[1]===item.period.toLocaleUpperCase('pt-BR'));
+    assert(period,'the exact period is printed alongside every amount');
+    for(const part of money)assert(!overlaps(inkBounds(part),inkBounds(period)),'the period remains separate from the amount');
+  }
+});
+
+test('notice posters never invent an amount or an unspecified price period',()=>{
+  for(const kind of ['job','rent'])for(const overrides of [{amount:null},{amount:-1},{amount:1.5},{amount:1850,period:''},{amount:1850,period:null}]){
+    const item=notice(kind,2,overrides),{ctx,operations}=recordingContext();
+    assert.equal(drawNoticePoster(ctx,item,0,0,512,256),true);
+    assert.equal(priceOps(operations).length,0,'an amount needs explicit data and a period');
+    assert(joined(textOps(operations)).includes(item.title.toLocaleUpperCase('pt-BR')));
+  }
+});
+
+test('notice lettering fits small and offset supports without crossing price or issuer',()=>{
+  for(const [x,y,width,height]of [[0,0,512,256],[17,23,256,128],[0,0,320,180],[11,9,1024,512],[8,9,128,64]]){
+    for(const kind of ['job','rent'])for(let id=0;id<noticeCompositionCount;id++)for(const amount of [0,1850,12345678900]){
+      const item=notice(kind,id,{amount}),{ctx,operations}=recordingContext();
+      drawNoticePoster(ctx,item,x,y,width,height);
+      const all=textOps(operations),money=priceOps(operations);
+      assert.equal(money.length,3,'a valid amount includes reais, centavos and currency');
+      for(const op of all){
+        const b=inkBounds(op);
+        assert(b.left>=x-1e-6&&b.right<=x+width+1e-6&&b.top>=y-1e-6&&b.bottom<=y+height+1e-6,`${kind} ${op[1]} fits ${width}x${height} layout ${id}`);
+      }
+      for(const part of money)for(const other of all.filter(op=>!money.includes(op))){
+        assert(!overlaps(inkBounds(part),inkBounds(other)),`${kind} price does not overlap ${other[1]} in layout ${id}`);
+      }
+      assert(all.every(op=>op[4]===undefined),'notice letters are never horizontally distorted');
+    }
+  }
+});
+
+test('notice drawing restores Canvas state and ignores unsupported kinds or empty supports',()=>{
+  const {ctx,operations}=recordingContext();ctx.font='700 23px serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#123456';
+  const state={font:ctx.font,textAlign:ctx.textAlign,textBaseline:ctx.textBaseline,fillStyle:ctx.fillStyle};
+  assert.equal(drawNoticePoster(ctx,notice('job'),0,0,512,256),true);
+  assert.deepEqual(Object.fromEntries(Object.keys(state).map(key=>[key,ctx[key]])),state);
+  const count=operations.length;
+  for(const [item,w,h]of [[notice('other'),512,256],[notice('job'),0,256],[notice('rent'),512,0]])assert.equal(drawNoticePoster(ctx,item,0,0,w,h),false);
+  assert.equal(operations.length,count);
+});
+
 const flushPromises=()=>new Promise(resolve=>setImmediate(resolve));
 test('font loading is shared and redraws pending canvases once fonts become available',async()=>{
   const previous=globalThis.document,loaded=new Set(),requests=[];
   globalThis.document={fonts:{check:spec=>loaded.has(spec),load:spec=>new Promise(resolve=>requests.push({spec,resolve}))}};
   try{
-    let firstReady=0,secondReady=0;
-    const first=recordingContext(),second=recordingContext();
+    let firstReady=0,secondReady=0,noticeReady=0;
+    const first=recordingContext(),second=recordingContext(),third=recordingContext();
     drawAdvertisement(first.ctx,advertisement(0),0,0,512,256,()=>firstReady++);
     drawAdvertisement(second.ctx,advertisement(1),0,0,512,256,()=>secondReady++);
+    drawNoticePoster(third.ctx,notice('job'),0,0,512,256,()=>noticeReady++);
     assert.equal(requests.length,2,'only one request per original font');
     const beforeFirst=first.operations.length,beforeSecond=second.operations.length;
     for(const request of requests)loaded.add(request.spec);
     for(const request of requests)request.resolve([{}]);
     await flushPromises();
-    assert(firstReady>0&&secondReady>0,'both waiting canvases are notified');
+    assert(firstReady>0&&secondReady>0&&noticeReady>0,'commercial and notice canvases are notified');
     assert(first.operations.length>beforeFirst&&second.operations.length>beforeSecond,'both canvases repaint with the available fonts');
     assert.equal(requests.length,2,'a completed load does not start a redraw/load loop');
   }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}

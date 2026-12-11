@@ -99,3 +99,38 @@ test('campaign slogans draw discussion topics from the full thematic vocabulary'
     assert.doesNotMatch(texto, /eletric|elétric|eletro|voltagem|semáforo|ônibus/iu);
   }
 });
+
+test('campaign identity slogans follow the actual program instead of unrelated dictionary topics', () => {
+  const casos = [
+    [{metric:'publicHomes',title:'Construção de moradia pública perto do emprego'}, /moradia pública/u],
+    [{metric:'clinics',title:'Clínicas de bairro com custeio garantido'}, /saúde|clínicas/iu],
+    [{metric:'recycling',title:'Incentivo à reciclagem e compra de material recuperado'}, /reciclagem/u],
+    [{metric:'treasuryHealth',title:'Auditoria de contratos e equilíbrio do caixa público'}, /contas públicas|auditoria/iu],
+  ];
+  for(const [proposta,pauta] of casos)for(let seed=0;seed<100;seed++){
+    const options={proposta,cityName:'Vila das Águas',random:seeded(seed)};
+    const text=gerarSloganPartidario(options);
+    assert.equal(text,gerarPelaApi({...options,random:seeded(seed)}));
+    assert.equal(text,gerarPeloCatalogo({...options,random:seeded(seed)}));
+    assert.match(text,pauta);assert(text.length<=90,text);
+    assert.doesNotMatch(text,/cumprid[oa]|inaugurad[oa]|entregamos|realizamos|concluímos|vote|venceu/iu);
+    assert.doesNotMatch(text,/\s{2}|undefined|null/iu);
+  }
+  const options={proposta:casos[0][0],cityName:'Vila das Águas'};
+  const texts=Array.from({length:150},(_,seed)=>gerarSloganPartidario({...options,random:seeded(seed)}));
+  assert(texts.some(text=>text.includes('Vila das Águas')),'local identity participates in short compositions');
+  assert(texts.includes('Proposta: Construção de moradia pública perto do emprego.'),'a concrete initiative can keep its original title');
+  assert(new Set(texts).size>=12,'program-bound slogans retain rhetorical and verbal variety');
+});
+
+test('unknown proposals keep their factual title and long inputs preserve complete ideas',()=>{
+  assert.equal(gerarSloganPartidario({proposta:{metric:'futureMetric',title:'Ponte de madeira sobre o riacho'},random:()=>0}),'Proposta: Ponte de madeira sobre o riacho.');
+  const proposta={metric:'publicHomes',title:'Uma proposta longa '.repeat(20)};
+  const cityName='Uma cidade com um nome muito longo '.repeat(10);
+  for(let seed=0;seed<80;seed++){
+    const text=gerarSloganPartidario({proposta,cityName,random:seeded(seed)});
+    assert(text.length<=90,text);assert.match(text,/moradia pública/u);
+    assert.doesNotMatch(text,/…|\.\.\.|Uma cidade com um nome/u);
+  }
+  assert.equal(gerarSloganPartidario({proposta:null,random:()=>0}),'Defender a gestão participativa para quem vive aqui.');
+});

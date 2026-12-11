@@ -83,7 +83,7 @@ import { inventoryFree } from './city_inventory.js';
 import { CityEconomy, PUBLIC_TYPES, JOB_SKILL, ECONOMY_RULES } from './city_economy.js?v=econ-fix-7';
 import {CityEducation,SCHOOL_SPEC} from './city_education.js';
 import { CitySociety, EVENT_CATEGORIES, ensureAgeClock } from './city_society.js?v=ff2-speed-1';
-import { chooseBuildingSite, terrainWalkable, canStep, inspectBuildingSite, findTerrainPath, findSharedTerrainPath, layDirtPath, generateSettlement, hasSettlementAccess, settlementConnected, tileAt, roadTravelCost, ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, wearRoad } from './city_terrain.js?v=minimal-settlement-2';
+import { chooseBuildingSite, terrainWalkable, canStep, inspectBuildingSite, findTerrainPath, findSharedTerrainPath, layDirtPath, generateSettlement, hasSettlementAccess, settlementConnected, tileAt, roadTravelCost, ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, wearRoad, syncBuildingTerrain } from './city_terrain.js?v=minimal-settlement-2';
 import {findBoatPath,BOAT_CLASSES} from './city_water_transport.js?v=regional-supply-4';
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
 const NON_FOOD_BUILDING_TYPES=new Set(['house','apartment','villa','shack','quarry','iron_mine','bauxite_mine','builder','cleaner','carrier','lamp_service','waste_collector','office_tower','industrial_tower','school']);
@@ -841,6 +841,17 @@ export class CitySimulation {
     if (plot) { plot.buildingId = b.id;plot.door={...b.door}; b.plotId = plot.id; } else this.development.attachBuilding(b, ownerAccountId);
     b.accessPath = [terrain.door, ...access];
     layDirtPath(this.world,b.accessPath);
+    if (kind !== 'open-air') syncBuildingTerrain(this.world, b);
+    if (b.accessPath.length) {
+      const roadCells = new Set(b.accessPath.map(p => `${Math.floor(p.x)},${Math.floor(p.y)}`));
+      for (const other of this.buildings) {
+        if (other === b || other.entity?.destroyed || other.constructionKind === 'open-air' || other.officeTenantOf || !other.door) continue;
+        const dx = Math.floor(other.door.x), dy = Math.floor(other.door.y);
+        for (const [ox, oy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
+          if (roadCells.has(`${dx + ox},${dy + oy}`)) { syncBuildingTerrain(this.world, other); break; }
+        }
+      }
+    }
     this.history.ownership(b, null, ownerAccountId, {action:'construction'});
     this.lastError = '';
     this.log(`${entity.properties.name}: ${b.units.length} espaços de 1×1×1.`, 'city', [], { kind: 'construction', buildingId: b.id });

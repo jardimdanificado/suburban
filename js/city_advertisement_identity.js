@@ -37,7 +37,11 @@ function wrap(ctx, text, width) {
   return lines;
 }
 
-const COMPOSITIONS = Object.freeze(['price-seal','market-strip','product-column','big-price','handbill','double-board']);
+export const ADVERTISEMENT_COMPOSITIONS=Object.freeze([
+  'price-seal','market-strip','product-column','big-price','handbill','double-board',
+  'price-left','price-first','corner-price','price-circle','open-frame','high-price',
+]);
+const COMPOSITIONS=ADVERTISEMENT_COMPOSITIONS;
 // Original flat-nib lettering and a heavier hand for the numerals; both CC0.
 const CARTAZ_FONT='"Suburban Cartaz", sans-serif';
 const PRICE_FONT='"Suburban Preco", sans-serif';
@@ -82,7 +86,7 @@ export function advertisementThemeFor(advertisement) {
   return THEMES[12];
 }
 
-/** Choose one of six arrangements in a theme, stable for a saved installation. */
+/** Choose an arrangement in a theme, stable across redraws and saved identities. */
 export function advertisementLayoutFor(advertisement) {
   const theme=advertisementThemeFor(advertisement),id=Number.isSafeInteger(advertisement?.id)?advertisement.id:Number.isSafeInteger(advertisement?.companyId)?advertisement.companyId:0;
   return `${theme.id}-${COMPOSITIONS[((id%COMPOSITIONS.length)+COMPOSITIONS.length)%COMPOSITIONS.length]}`;
@@ -220,7 +224,7 @@ function drawPrice(ctx,price,box) {
 function drawCartaz(ctx,ad,x,y,width,height,theme,index,onReady) {
   const price=textPrice(ad.text??ad.message),{headline,detail}=posterCopy(ad,price),u=Math.min(width/512,height/256),
     rect=(rx,ry,rw,rh)=>({x:x+width*rx,y:y+height*ry,w:width*rw,h:height*rh}),
-    paper=index===1?'#fffdf4':index===4?'#fff4b8':index===3?'#ffed22':'#ffeb36',ink='#171713',
+    paper=[1,7,10].includes(index)?'#fffdf4':index===4?'#fff4b8':index===3?'#ffed22':'#ffeb36',ink='#171713',
     text=(value,box,options={})=>drawLettering(ctx,value,box,{maxSize:72*u,...options}),
     rule=(rx,ry,rw,rh,color)=>{ctx.fillStyle=color;ctx.fillRect(x+rx*width,y+ry*height,rw*width,rh*height);};
   ctx.fillStyle=paper;ctx.fillRect(x,y,width,height);
@@ -240,14 +244,46 @@ function drawCartaz(ctx,ad,x,y,width,height,theme,index,onReady) {
   }else if(index===4){
     ctx.strokeStyle=PRICE_INK;ctx.lineWidth=2*u;ctx.strokeRect(x+width*.025,y+height*.035,width*.95,height*.93);
     text(theme.label,rect(.08,.06,.84,.085),{color:PRICE_INK,maxSize:20*u,maxLines:1});
-  }else{
+  }else if(index===5){
     rule(.52,.06,.44,.10,PRICE_INK);
     text(theme.label,rect(.535,.065,.41,.085),{color:paper,maxSize:21*u,maxLines:1});
+  }else if(index===6){
+    rule(.60,.065,.34,.09,PRICE_INK);
+    text(theme.label,rect(.61,.07,.32,.075),{color:paper,maxSize:20*u,maxLines:1});
+    if(price)rule(.57,.22,.004,.51,PRICE_INK);
+  }else if(index===7){
+    text(theme.label,rect(.05,.045,.90,.07),{color:PRICE_INK,maxSize:18*u,maxLines:1});
+    if(price)rule(.20,.53,.60,.006,PRICE_INK);
+  }else if(index===8){
+    text(theme.label,rect(.66,.06,.29,.085),{color:PRICE_INK,maxSize:20*u,maxLines:1});
+    if(price)rule(.065,.43,.24,.008,PRICE_INK);
+  }else if(index===9){
+    text(theme.label,rect(.055,.065,.43,.085),{color:PRICE_INK,maxSize:20*u,maxLines:1});
+    if(price){
+      ctx.strokeStyle=PRICE_INK;ctx.lineWidth=2*u;ctx.beginPath();
+      ctx.ellipse(x+width*.75,y+height*.465,width*.215,height*.31,0,0,Math.PI*2);ctx.stroke();
+    }
+  }else if(index===10){
+    // Four open corners are a single frame treatment, leaving the words clear.
+    for(const [rx,ry]of [[.035,.06],[.825,.06],[.035,.83],[.825,.83]])rule(rx,ry,.14,.008,PRICE_INK);
+    for(const rx of [.035,.963])for(const ry of [.06,.71])rule(rx,ry,.004,.12,PRICE_INK);
+  }else{
+    text(theme.label,rect(.055,.09,.39,.10),{color:PRICE_INK,maxSize:23*u,maxLines:1});
+    rule(.06,.25,.30,.008,PRICE_INK);
   }
-  const products=[rect(.055,.23,.40,.49),rect(.07,.17,.86,.24),rect(.07,.20,.37,.56),rect(.06,.095,.88,.24),rect(.07,.19,.86,.22),rect(.055,.14,.40,.58)],
-    prices=[rect(.48,.23,.47,.55),rect(.14,.445,.72,.40),rect(.51,.22,.44,.56),rect(.10,.38,.81,.45),rect(.13,.45,.74,.38),rect(.49,.25,.46,.55)];
+  const products=[
+    rect(.055,.23,.40,.49),rect(.07,.17,.86,.24),rect(.07,.20,.37,.56),
+    rect(.06,.095,.88,.24),rect(.07,.19,.86,.22),rect(.055,.14,.40,.58),
+    rect(.61,.24,.33,.48),rect(.07,.57,.86,.18),rect(.06,.14,.54,.24),
+    rect(.055,.23,.43,.46),rect(.07,.14,.86,.20),rect(.06,.39,.39,.34),
+  ],prices=[
+    rect(.48,.23,.47,.55),rect(.14,.445,.72,.40),rect(.51,.22,.44,.56),
+    rect(.10,.38,.81,.45),rect(.13,.45,.74,.38),rect(.49,.25,.46,.55),
+    rect(.055,.20,.49,.56),rect(.15,.135,.70,.36),rect(.34,.46,.60,.30),
+    rect(.57,.27,.36,.40),rect(.12,.41,.76,.35),rect(.49,.16,.46,.53),
+  ];
   if(price){
-    text(headline,products[index],{color:ink,maxSize:(index===1||index===3||index===4?54:68)*u});
+    text(headline,products[index],{color:ink,maxSize:([1,3,4,7,8,10].includes(index)?54:68)*u});
     if(detail){
       const detailBox=rect(.07,.795,.86,.055);
       prices[index].h=Math.min(prices[index].h,detailBox.y-prices[index].y-height*.025);
@@ -256,7 +292,8 @@ function drawCartaz(ctx,ad,x,y,width,height,theme,index,onReady) {
     if(detail)text(detail,rect(.07,.795,.86,.055),{maxSize:14*u,maxLines:1});
   }else{
     // Service advertisements keep the actual short claim, with no fabricated price.
-    text(headline,rect(.07,index===3?.15:.23,.86,index===3?.61:.54),{color:ink,maxSize:88*u});
+    const top=[3,10].includes(index)?.15:[6,8,11].includes(index)?.30:.23;
+    text(headline,rect(.07,top,.86,.78-top),{color:ink,maxSize:88*u});
   }
   // The merchant identifies the seller; it is intentionally smaller than the offer.
   rule(.055,.865,.89,.004,ink);
@@ -265,7 +302,7 @@ function drawCartaz(ctx,ad,x,y,width,height,theme,index,onReady) {
   text(ad.companyName,rect(.055,.89,.81,.065),{maxSize:14*u,maxLines:1});
 }
 
-/** All 78 arrangements use the same renderer in previews and installed artwork. */
+/** All arrangements use the same renderer in previews and installed artwork. */
 export function drawAdvertisement(ctx,advertisement,x,y,width,height,onReady=null) {
   if(!advertisement?.companyLogo||!(width>0&&height>0))return false;
   const theme=advertisementThemeFor(advertisement),layout=advertisementLayoutFor(advertisement),
@@ -276,4 +313,71 @@ export function drawAdvertisement(ctx,advertisement,x,y,width,height,onReady=nul
   ctx.save();ctx.beginPath();ctx.rect(x,y,width,height);ctx.clip();
   drawCartaz(ctx,advertisement,x,y,width,height,theme,Math.max(0,index),redraw);
   ctx.restore();return true;
+}
+
+const NOTICE_COMPOSITIONS=Object.freeze(['header-band','type-sheet','side-callout','bottom-callout','corner-frame','value-column']);
+export const NOTICE_POSTER_LAYOUTS=Object.freeze(['job','rent'].flatMap(kind=>NOTICE_COMPOSITIONS.map(name=>`${kind}-${name}`)));
+
+export function noticePosterLayoutFor(notice) {
+  if(!['job','rent'].includes(notice?.kind))return null;
+  const id=Number.isSafeInteger(notice.id)?notice.id:0;
+  return `${notice.kind}-${NOTICE_COMPOSITIONS[((id%NOTICE_COMPOSITIONS.length)+NOTICE_COMPOSITIONS.length)%NOTICE_COMPOSITIONS.length]}`;
+}
+
+function noticePrice(notice) {
+  if(!Number.isSafeInteger(notice.amount)||notice.amount<0||!String(notice.period||'').trim())return null;
+  return {value:`${Math.floor(notice.amount/100).toLocaleString('pt-BR')},${String(notice.amount%100).padStart(2,'0')}`};
+}
+
+function drawNotice(ctx,notice,x,y,width,height,index) {
+  const price=noticePrice(notice),callout=notice.kind==='job'?'CONTRATA-SE':'ALUGA-SE',
+    paper=[1,3].includes(index)?'#fffdf4':index===4?'#fff4b8':'#ffeb36',ink='#171713',u=Math.min(width/512,height/256),
+    rect=(rx,ry,rw,rh)=>({x:x+width*rx,y:y+height*ry,w:width*rw,h:height*rh}),
+    text=(value,box,options={})=>drawLettering(ctx,value,box,{color:ink,maxSize:56*u,...options}),
+    rule=(rx,ry,rw,rh,color=PRICE_INK)=>{ctx.fillStyle=color;ctx.fillRect(x+width*rx,y+height*ry,width*rw,height*rh);};
+  ctx.fillStyle=paper;ctx.fillRect(x,y,width,height);
+  const headers=[rect(.055,.06,.89,.13),rect(.06,.06,.88,.17),rect(.045,.15,.30,.42),rect(.055,.70,.89,.12),rect(.08,.08,.84,.14),rect(.09,.06,.85,.14)],
+    titles=[rect(.06,.29,.42,.33),rect(.07,.28,.86,.18),rect(.42,.10,.52,.22),rect(.06,.09,.41,.33),rect(.08,.29,.84,.18),rect(.06,.28,.42,.32)],
+    amounts=[rect(.53,.29,.41,.32),rect(.18,.50,.64,.25),rect(.43,.39,.49,.27),rect(.52,.09,.42,.35),rect(.17,.51,.66,.25),rect(.56,.29,.38,.31)],
+    periods=[rect(.53,.65,.41,.065),rect(.16,.77,.68,.055),rect(.43,.70,.49,.06),rect(.52,.48,.42,.065),rect(.17,.78,.66,.055),rect(.56,.65,.38,.06)],
+    details=[rect(.06,.77,.88,.07),rect(.07,.85,.86,.05),rect(.42,.79,.52,.065),rect(.06,.58,.88,.07),rect(.08,.85,.84,.05),rect(.06,.77,.88,.07)];
+  if(index===0||index===3){
+    const band=headers[index];ctx.fillStyle=PRICE_INK;ctx.fillRect(band.x-width*.015,band.y-height*.015,band.w+width*.03,band.h+height*.03);
+  }else if(index===2){
+    rule(.37,.09,.004,.74);
+  }else if(index===4){
+    for(const rx of [.035,.963])for(const ry of [.045,.77])rule(rx,ry,.004,.15);
+    for(const rx of [.035,.825])for(const ry of [.045,.92])rule(rx,ry,.14,.008);
+  }else if(index===5){
+    rule(.05,.055,.015,.16);if(price)rule(.52,.28,.004,.43);
+  }else{
+    rule(.16,.245,.68,.006);
+  }
+  text(callout,headers[index],{color:index===0||index===3?paper:PRICE_INK,maxSize:48*u,maxLines:index===2?2:1});
+  if(price){
+    text(notice.title,titles[index],{maxSize:50*u});
+    drawPrice(ctx,price,amounts[index]);
+    // The charging period is part of the offer, never inferred from the amount.
+    text(notice.period,periods[index],{maxSize:18*u,maxLines:1});
+  }else{
+    const area=index===2?rect(.42,.12,.52,.60):index===3?rect(.06,.09,.88,.42):rect(.07,.29,.86,.42);
+    text(notice.title,area,{maxSize:70*u});
+  }
+  text(notice.details,details[index],{maxSize:18*u,maxLines:1});
+  if(notice.issuer){
+    if(index!==4)rule(.06,.91,.88,.004,ink);
+    text(notice.issuer,rect(.06,.935,.88,.045),{maxSize:12*u,maxLines:1});
+  }
+}
+
+/** Employment and rental offers share the original lettering without a merchant logo. */
+export function drawNoticePoster(ctx,notice,x,y,width,height,onReady=null) {
+  const layout=noticePosterLayoutFor(notice);
+  if(!layout||!(width>0&&height>0))return false;
+  const index=NOTICE_COMPOSITIONS.findIndex(name=>layout===`${notice.kind}-${name}`),
+    redraw=()=>{drawNoticePoster(ctx,notice,x,y,width,height);onReady?.();};
+  requestPosterFont(CARTAZ_FONT,`${notice.title} ${notice.details} ${notice.issuer}`,redraw);
+  if(noticePrice(notice))requestPosterFont(PRICE_FONT,'0123456789,.',redraw);
+  ctx.save();ctx.beginPath();ctx.rect(x,y,width,height);ctx.clip();
+  drawNotice(ctx,notice,x,y,width,height,index);ctx.restore();return true;
 }

@@ -120,6 +120,74 @@ const ALIASES = {arte: 'educacao_cultura', cultura: 'educacao_cultura', educacao
 const TEMAS = Object.keys(CONTEXTOS);
 const capitalizar = value => value.charAt(0).toLocaleUpperCase('pt-BR') + value.slice(1);
 
+// O programa informa a pauta, sem converter uma meta em realização. Métricas
+// compartilhadas por instrumentos diferentes mantêm um compromisso amplo;
+// o título original pode preservar a proposta concreta em outra composição.
+const PAUTAS = [
+  [['housed'], 'moradia', 'acesso à moradia', 'ampliar o acesso à moradia'],
+  [['publicHomes'], 'moradia', 'moradia pública', 'ampliar a moradia pública'],
+  [['rentVouchers'], 'moradia', 'apoio ao aluguel', 'ampliar o apoio ao aluguel'],
+  [['employed'], 'trabalho', 'trabalho e renda', 'ampliar as oportunidades de trabalho'],
+  [['wage'], 'trabalho', 'valorização do trabalho', 'valorizar o trabalho'],
+  [['publicJobs'], 'trabalho', 'trabalho no serviço público', 'ampliar o trabalho no serviço público'],
+  [['smallFirms', 'developmentStartups'], 'economia', 'negócios locais', 'apoiar os negócios locais'],
+  [['stateFirms', 'stateEquityLoans'], 'economia', 'empresas públicas', 'fortalecer as empresas públicas'],
+  [['marketRecoveries'], 'economia', 'recuperação dos mercados', 'apoiar a recuperação dos mercados'],
+  [['companyProductivity'], 'economia', 'produção e trabalho', 'fortalecer a produção e o trabalho'],
+  [['treasuryHealth', 'operatingHealth'], 'politica', 'contas públicas', 'cuidar das contas públicas'],
+  [['serviceHealth'], 'politica', 'continuidade dos serviços', 'manter os serviços essenciais'],
+  [['tax'], 'economia', 'imposto sobre salários', 'rever o imposto sobre salários'],
+  [['inflation'], 'economia', 'estabilidade dos preços', 'conter a inflação'],
+  [['banks', 'savers', 'paidLoans'], 'economia', 'vida financeira', 'cuidar da vida financeira'],
+  [['fed', 'kitchens', 'publicMeals'], 'alimentacao', 'alimentação na cidade', 'ampliar o acesso à alimentação'],
+  [['foodReserve'], 'alimentacao', 'reserva alimentar', 'formar uma reserva alimentar'],
+  [['foodVariety'], 'alimentacao', 'diversidade de alimentos', 'diversificar a produção de alimentos'],
+  [['health', 'clinics'], 'saude', 'saúde no bairro', 'ampliar o cuidado com a saúde'],
+  [['water', 'waterWorks'], 'cidade', 'abastecimento de água', 'ampliar o abastecimento de água'],
+  [['rest', 'parks'], 'esportes_lazer', 'descanso e convivência', 'cuidar dos espaços de convivência'],
+  [['hygiene', 'clean', 'cleaners'], 'cidade', 'limpeza da cidade', 'cuidar da limpeza da cidade'],
+  [['waste'], 'meio_ambiente', 'coleta de lixo', 'melhorar a coleta de lixo'],
+  [['recycling'], 'meio_ambiente', 'reciclagem', 'ampliar a reciclagem'],
+  [['cultivatedTrees'], 'meio_ambiente', 'cultivo de árvores', 'ampliar o cultivo de árvores'],
+  [['connected'], 'mobilidade', 'ligação entre bairros', 'ligar as ruas da cidade'],
+  [['lamps', 'oilReserve', 'oilMills', 'sunflowerFarms'], 'cidade', 'iluminação das ruas', 'cuidar da iluminação das ruas'],
+  [['deliveries', 'carriers'], 'economia', 'abastecimento local', 'melhorar o abastecimento local'],
+  [['preservation', 'builders'], 'cidade', 'conservação dos imóveis', 'cuidar dos imóveis da cidade'],
+  [['artisans', 'equipped', 'woodStock'], 'trabalho', 'oficinas e artesanato', 'apoiar as oficinas e o artesanato'],
+  [['literacy', 'readers', 'publishedTexts', 'paperStock'], 'educacao_cultura', 'leitura e conhecimento', 'ampliar o acesso à leitura'],
+  [['happiness'], 'cotidiano', 'vida em comunidade', 'cuidar da vida em comunidade'],
+  [['development_agriculture'], 'alimentacao', 'produção do campo', 'fortalecer a produção do campo'],
+  [['development_industry'], 'economia', 'indústria local', 'fortalecer a indústria local'],
+  [['development_commerce'], 'economia', 'comércio local', 'fortalecer o comércio local'],
+  [['development_services'], 'cidade', 'serviços de bairro', 'fortalecer os serviços de bairro'],
+  [['development_culture'], 'educacao_cultura', 'cultura e lazer', 'fortalecer a cultura e o lazer'],
+];
+const PAUTA_POR_METRICA = new Map(PAUTAS.flatMap(([metricas, tema, nome, acao]) => metricas.map(metrica => [metrica, {tema, nome, acao}])));
+const textoSimples = value => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim().replace(/[.!?]+$/gu, '') : '';
+
+function sloganDaProposta(proposta, cityName, random) {
+  if (!proposta || typeof proposta !== 'object') return null;
+  const titulo = textoSimples(proposta.title);
+  const pauta = PAUTA_POR_METRICA.get(proposta.metric) || (String(proposta.metric).startsWith('salesTax_') ? {tema: 'economia', nome: 'tributação local', acao: 'rever os impostos locais'} : null);
+  // Uma proposta nova pode usar o próprio título: não inventar uma pauta para
+  // uma métrica ainda desconhecida, nem cortar o título no meio de uma ideia.
+  if (!pauta) return titulo && titulo.length <= 76 ? `Proposta: ${titulo}.` : null;
+  const local = textoSimples(cityName) || 'nossa cidade';
+  const meio = escolher(CONTEXTOS[pauta.tema].meios, random);
+  const composicoes = [
+    `${pauta.nome} no centro das decisões`,
+    `${pauta.acao} é a nossa proposta`,
+    `por ${pauta.nome}, com ${meio}`,
+    `${local}: vamos ${pauta.acao}`,
+    `planejar, ouvir e ${pauta.acao}`,
+    `${pauta.nome}: compromisso com ${local}`,
+    `${pauta.nome} para o dia a dia`,
+    `com ${meio}, vamos ${pauta.acao}`,
+    ...(titulo && titulo.length <= 76 ? [`proposta: ${titulo}`] : []),
+  ].filter(texto => texto.length <= 89);
+  return `${capitalizar(escolher(composicoes, random))}.`;
+}
+
 function escolher(lista, random) {
   const bruto = Math.floor(Math.max(0, Math.min(.999999999, random())) * 4294967296) >>> 0;
   let misturado = Math.imul(bruto ^ (bruto >>> 16), 2246822507) >>> 0;
@@ -136,8 +204,10 @@ function objetoDaAcao(acaoEscolhida, alvo, qualificacao) {
 }
 
 /** Compõe um lema curto de campanha, preservando o tema e a regência. */
-export function gerarSloganPartidario({random = Math.random, tema = null} = {}) {
+export function gerarSloganPartidario({random = Math.random, tema = null, proposta = null, cityName = null} = {}) {
   if (typeof random !== 'function') throw new TypeError('random precisa ser uma função');
+  const contextual = sloganDaProposta(proposta, cityName, random);
+  if (contextual) return contextual;
   const chave = tema == null ? escolher(TEMAS, random) : normalizar(tema);
   const temaResolvido = ALIASES[chave] || chave;
   const grupo = CONTEXTOS[temaResolvido];
