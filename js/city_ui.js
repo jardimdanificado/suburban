@@ -44,7 +44,7 @@ import { formatMoney } from './city_ui_format.js';
 import { carryCapacity } from './city_markets.js?v=market-one-pass-1';
 import {renderCaseDossier,renderUrbanArt,renderSafety,renderForensics,renderJustice,renderCustody} from './city_justice_ui.js?v=exterior-only-interiors-1';
 import { renderPolitics, renderCitizenPolitics, renderPoliticsNavigation } from './city_politics_ui.js?v=institutions-cleanup-2';
-import {renderBuildingCampaignMaterials} from './city_campaign_ui.js';
+import {renderBuildingCampaignMaterials,renderCampaignInstallationInspector} from './city_campaign_ui.js';
 import {renderMunicipalIdentity} from './city_municipal_identity_ui.js';
 import { BOND_LABELS, ROMANCE_LABELS, ORIENTATION_LABELS, GENDER_LABELS, RELATIONSHIP_RULES } from './city_relationships.js?v=wardrobe-expansion-1';
 import { PREJUDICE_TYPES, initializePrejudices } from './city_prejudice.js?v=discrimination-laws-1';
@@ -212,7 +212,7 @@ export class CityUI {
   setFilter(id) { this.filters[this.tab] = id; this.resetScroll(); }
   setSelection(entity, unitId = null) {
     if (entity !== this.selected || unitId !== this.unitId) this.remember();
-    const target = entity?.properties.cityUrbanArt?'urban-art':entity?.properties.cityVehicle?'transport':entity?.properties.citizen ? 'people' : entity?.properties.cityBuilding ? (this.tab === 'economy' && this.city.economy.businesses.some(b=>b.id===entity.id) ? 'economy' : 'buildings') : this.tab;
+    const target = entity?.properties.campaignDecoration?'campaign-material':entity?.properties.cityUrbanArt?'urban-art':entity?.properties.cityVehicle?'transport':entity?.properties.citizen ? 'people' : entity?.properties.cityBuilding ? (this.tab === 'economy' && this.city.economy.businesses.some(b=>b.id===entity.id) ? 'economy' : 'buildings') : this.tab;
     const sameDirectory = this.tab === target, listScroll = this.scrolls.list || 0;
     this.tab = target; if(target==='economy')this.views.economy='overview'; this.selected = entity; this.unitId = unitId; this.detailTab = unitId ? 'units' : 'profile'; this.visible = true;
     this.mobileDetail = !!entity; if (!sameDirectory) { this.query = ''; this.search.value = ''; } this.menuOpen = false; this.resetScroll(); if (sameDirectory) this.scrolls.list=listScroll;
@@ -355,6 +355,14 @@ export class CityUI {
     }
   }
   detail(p) {
+    if(this.selected?.properties?.campaignDecoration){
+      const d=this.selected.properties.campaignDecoration,piece=this.city.justice?.art?.find(a=>a.id===d.urbanArtId||a.campaignDecorationId===d.id);
+      if(piece?.layers?.length){
+        p.links([['profile','Material eleitoral'],['interventions','Intervenções na peça']].map(([id,label])=>({label,selected:this.detailTab===id,click:()=>this.openPanel({detailTab:id})})));
+        if(this.detailTab==='interventions')return this.artworkInspector(p,piece);
+      }
+      return renderCampaignInstallationInspector(this,p,d);
+    }
     if(this.selected?.properties?.cityUrbanArt)return this.artworkInspector(p,this.selected.properties.cityUrbanArt);
     if(this.selected?.properties?.cityPlant)return this.plantInspector(p,this.selected.properties.cityPlant);
     if(this.selected?.properties?.cityAnimal)return this.animalInspector(p,this.selected.properties.cityAnimal);
@@ -972,6 +980,7 @@ export class CityUI {
     p.rows(events.slice(0,limit),event=>p.record(event.message,`${stamp(event.minute)} · ${EVENT_CATEGORIES[event.category]||event.kind}`,()=>this.openEvent(event.id),false,{value:event.amount!==undefined?money(event.amount):'',color:C.cyan}));
   }
   content(p) {
+    if(this.tab==='campaign-material'&&this.selected?.properties?.campaignDecoration)return this.detail(p);
     if(this.tab==='mayor')return renderMayorCampaign(this,p);
     if(this.tab==='family')return renderFamilyCampaign(this,p);
     if(this.tab==='world')return renderWorldManagement(this,p);

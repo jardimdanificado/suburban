@@ -73,6 +73,7 @@ export function renderBuildingCampaignMaterials(ui,p,building){
     p.table([{label:'Material',weight:2},{label:'Candidatura',weight:2},{label:'Instalado em'}],rows.map(d=>({cells:[installationLabel(d),d.candidateName,stamp(d.installedAt)],click:()=>{
       const election=[city.politics.active,city.politics.lastResult,...(city.politics.elections||[])].find(e=>e?.id===d.electionId);
       if(election)openCampaignTracking(ui,election,d.candidateId,{view:'installations',itemId:`installation:${d.id}`});
+      else ui.select?.(d.entity);
     }})));
   });
 }
@@ -121,21 +122,34 @@ function trackingDetail(ui,p,rows,prefix,draw){
   if(row)draw(row);else p.note('Este registro não está mais disponível nesta candidatura ou eleição.');
   return true;
 }
+/** Inspect the physical snapshot, including installations whose election was pruned from a legacy save. */
+export function renderCampaignInstallationInspector(ui,p,d,{election=null}={}){
+  const city=ui.city;
+  election??=[city.politics?.active,city.politics?.lastResult,...(city.politics?.elections||[])].find(e=>e?.id===d.electionId);
+  p.heading(installationLabel(d));p.kv('Candidatura',d.candidateName||'Não registrada');
+  p.kv('Partido impresso',d.partyName||'Não registrado');
+  p.kv('Número impresso',d.candidateNumber??d.partyNumber??'Não registrado');
+  p.kv('Situação',installationStatus(city,d));
+  p.kv('Local',buildingName(city,d.buildingId)||'Espaço aberto');p.kv('Coordenadas',pointLabel(d.entity));
+  if(d.kind==='window_flag'){const unit=city.units?.get(d.unitId);p.kv('Janela',unit?`${unit.z+1}º andar · unidade ${unit.id}`:'Unidade não disponível');}
+  if(d.controllerId!=null)p.kv('Autorização',d.voluntary?'Cedida voluntariamente':`Remunerada · ${formatMoney(d.fee||0)}`);
+  p.kv('Instalada em',stamp(d.installedAt));p.kv('Prazo previsto',stamp(d.until));
+  if(!d.entity?.destroyed)locateTracking(ui,p,d.entity);
+  if(city.building?.(d.buildingId))p.button('ABRIR IMÓVEL',()=>ui.openBuilding(d.buildingId));
+  if(city.society?.citizen?.(d.candidateId))p.button('ABRIR CANDIDATO',()=>ui.openCitizen(d.candidateId));
+  if(d.partyId!=null&&city.politics?.party?.(d.partyId)&&ui.host)p.button('ABRIR PARTIDO',()=>ui.openParty(d.partyId));
+  if(d.controllerId!=null&&city.society?.citizen?.(d.controllerId))p.button('RESPONSÁVEL PELO LOCAL',()=>ui.openCitizen(d.controllerId));
+  if(election){
+    p.button('ACOMPANHAR CAMPANHA',()=>openCampaignTracking(ui,election,d.candidateId));
+    p.button('VER INSTALAÇÃO NA CENTRAL',()=>openCampaignTracking(ui,election,d.candidateId,{view:'installations',itemId:`installation:${d.id}`}));
+    if(d.missionId!=null)p.button('VER CONTRATO',()=>openCampaignTracking(ui,election,d.candidateId,{view:'contracts',itemId:`mission:${d.missionId}`}));
+  }
+  if(d.rallyEventId!=null)p.button('VER BANDEIRAÇO',()=>ui.openEvent(d.rallyEventId));
+  preservedMaterial(ui,p,d);
+}
 function renderInstallations(ui,p,election,tracking){
   const city=ui.city,rows=tracking.installations;
-  if(trackingDetail(ui,p,rows,'installation',d=>{
-    p.heading(installationLabel(d));p.kv('Candidatura',d.candidateName);p.kv('Situação',installationStatus(city,d));
-    p.kv('Local',buildingName(city,d.buildingId)||'Espaço aberto');p.kv('Coordenadas',pointLabel(d.entity));
-    if(d.kind==='window_flag'){const unit=city.units?.get(d.unitId);p.kv('Janela',unit?`${unit.z+1}º andar · unidade ${unit.id}`:'Unidade não disponível');}
-    if(d.controllerId!=null)p.kv('Autorização',d.voluntary?'Cedida voluntariamente':`Remunerada · ${formatMoney(d.fee||0)}`);
-    p.kv('Instalada em',stamp(d.installedAt));p.kv('Prazo previsto',stamp(d.until));
-    locateTracking(ui,p,d.entity);
-    if(city.building?.(d.buildingId))p.button('ABRIR IMÓVEL',()=>ui.openBuilding(d.buildingId));
-    if(d.controllerId!=null)p.button('RESPONSÁVEL PELO LOCAL',()=>ui.openCitizen(d.controllerId));
-    if(d.missionId!=null)p.button('VER CONTRATO',()=>trackingRoute(ui,'contracts',`mission:${d.missionId}`));
-    if(d.rallyEventId!=null)p.button('VER BANDEIRAÇO',()=>ui.openEvent(d.rallyEventId));
-    preservedMaterial(ui,p,d);
-  }))return;
+  if(trackingDetail(ui,p,rows,'installation',d=>renderCampaignInstallationInspector(ui,p,d,{election})))return;
   trackingFilters(ui,p,{statuses:[['installed','Instaladas'],['ended','Encerradas ou retiradas']]});
   const filtered=rows.filter(d=>matchesFormat(ui,d)&&(ui.campaignTrackingStatus==='all'||!ui.campaignTrackingStatus||(ui.campaignTrackingStatus==='installed')===campaignInstallationActive(city,d))&&matchesTracking(ui,`${d.candidateName} ${installationLabel(d)} ${buildingName(city,d.buildingId)||'Espaço aberto'}`));
   p.note('Inclui fachadas, paredes, bandeiras de janela e telhado e bandeiras plantadas em atos de rua.');

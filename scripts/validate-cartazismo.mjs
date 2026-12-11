@@ -16,7 +16,7 @@ try{
   page.on('pageerror',e=>errors.push(String(e)));
   await page.route('https://**/*',route=>route.abort());
   await page.goto(`http://127.0.0.1:${server.address().port}/tests/advertisement_layouts_preview.html`,{waitUntil:'networkidle'});
-  await page.waitForSelector('.card canvas');
+  await page.waitForFunction(()=>window.cartazismoCopySamples?.length);
   const result=await page.evaluate(async()=>{
     const {drawAdvertisement,ADVERTISEMENT_COMPOSITIONS,drawNoticePoster,NOTICE_POSTER_LAYOUTS}=await import('../js/city_advertisement_identity.js');
     const fixtures=[
@@ -32,7 +32,12 @@ try{
       ['Produto especial '.repeat(45),'market'],
       ['Supermercado'.repeat(10)+' por R$ 2,50.','market'],
       ['Água mineral por R$ 123.456.789,00.','market'],
-    ];
+      ['Açúcar por R$ 4,99. Pacote de 1.000 g.','market'],
+      ['Ferragens por R$ 20,00. Entrega na Av. Brasil.','toolmaker'],
+      ['Café por R$ 8,50. Primeiro o café. Depois a conversa.','market'],
+    ].map(([message,companyType])=>({message,companyType,companyName:'Mercado da Praça'}));
+    const copySamples=window.cartazismoCopySamples;
+    fixtures.push(...copySamples);
     const job={kind:'job',title:'Panificação',details:'3 vagas disponíveis',amount:1800,period:'BASE / HORA',issuer:'Padaria da Praça'},
       rent={kind:'rent',title:'Moradia',details:'2 cômodos · térreo',amount:500,period:'/ DIA',issuer:'Casa das Flores'},
       notices=[job,rent,{...job,amount:0},{...rent,amount:0},{...job,amount:null},{...rent,amount:null},
@@ -60,7 +65,7 @@ try{
     }
     for(const [width,height,x,y]of sizes){
       for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++)for(let f=0;f<fixtures.length;f++){
-        const [message,companyType]=fixtures[f],item={id,companyType,companyName:'Mercado da Praça',companyLogo:logo,message},
+        const item={...fixtures[f],id,companyLogo:logo},
           canvas=render(drawAdvertisement,item,width,height,x,y,{category:'commercial',id,f});
         if(width===512&&id===2)outputs.push(canvas.toDataURL());
         commercialCount++;
@@ -79,15 +84,18 @@ try{
       }
       return canvas.toDataURL();
     }
-    const commercialImages=[...document.querySelectorAll('.card canvas')].slice(0,ADVERTISEMENT_COMPOSITIONS.length).map(c=>c.toDataURL());
+    const commercialImages=[...document.querySelectorAll('#grid .card canvas')].slice(0,ADVERTISEMENT_COMPOSITIONS.length).map(c=>c.toDataURL()),
+      everydayImages=[...document.querySelectorAll('#everyday canvas')].map(c=>c.toDataURL());
     return {count:commercialCount+noticeCount,commercialCount,noticeCount,commercialLayouts:ADVERTISEMENT_COMPOSITIONS.length,noticeLayouts:NOTICE_POSTER_LAYOUTS.length,
-      violations,fonts:[...document.fonts].map(f=>({family:f.family,status:f.status})),edges:await sheet(outputs),six:await sheet(commercialImages),notices:await sheet(noticeImages)};
+      copySamples:copySamples.map(({companyType,message})=>({companyType,message})),
+      violations,fonts:[...document.fonts].map(f=>({family:f.family,status:f.status})),edges:await sheet(outputs),six:await sheet(commercialImages),notices:await sheet(noticeImages),everyday:await sheet(everydayImages)};
   });
   const out=output;await mkdir(out,{recursive:true});
-  for(const key of ['six','edges','notices']){await writeFile(`${out}/${key}.png`,Buffer.from(result[key].split(',')[1],'base64'));delete result[key];}
+  for(const key of ['six','edges','notices','everyday']){await writeFile(`${out}/${key}.png`,Buffer.from(result[key].split(',')[1],'base64'));delete result[key];}
   result.errors=errors;result.browser=browser.version();result.externalNetwork='blocked';result.output=out;
   await writeFile(out+'/verification.json',JSON.stringify(result,null,2));
   await page.screenshot({path:out+'/gallery.png',fullPage:true});
+  await page.locator('#everyday').screenshot({path:out+'/copy-gallery.png'});
   console.log(JSON.stringify(result,null,2));
   if(errors.length||result.violations.length)process.exitCode=1;
 }finally{await browser.close();await new Promise(ok=>server.close(ok));}

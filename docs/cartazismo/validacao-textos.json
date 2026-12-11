@@ -1,0 +1,72 @@
+{
+  "count": 1920,
+  "commercialCount": 1620,
+  "noticeCount": 300,
+  "commercialLayouts": 12,
+  "noticeLayouts": 12,
+  "copySamples": [
+    {
+      "companyType": "bakery",
+      "message": "Pão da Esquina — Pão francês por R$ 1,80. Café sem pão fica só na conversa."
+    },
+    {
+      "companyType": "restaurant",
+      "message": "Cozinha da Vila — Marmita completa por R$ 12,90. Quem trabalha também precisa almoçar."
+    },
+    {
+      "companyType": "market",
+      "message": "Mercado do Bairro — Café por R$ 8,50. Antes do café, até o bom-dia demora."
+    },
+    {
+      "companyType": "brickworks",
+      "message": "Depósito União — Tijolos por R$ 3,20. A obra não anda só no palpite."
+    },
+    {
+      "companyType": "laundromat",
+      "message": "Lavanderia São Jorge — Roupa suja não se lava sozinha. Pergunte pela lavagem."
+    },
+    {
+      "companyType": "barber",
+      "message": "Barbearia do Zé — Seu cabelo tá pedindo tesoura? Pergunte pelos horários."
+    },
+    {
+      "companyType": "thrift_store",
+      "message": "Brechó da Vila — Roupa de segunda mão, ideia de primeira."
+    },
+    {
+      "companyType": "cycle_workshop",
+      "message": "Oficina Duas Rodas — Sua bicicleta tá fazendo barulho? Fale com a oficina."
+    },
+    {
+      "companyType": "carrier",
+      "message": "Fretes da Praça — A carga não vai andando. Pergunte pelo frete."
+    },
+    {
+      "companyType": "bicycle_rental",
+      "message": "Pedal Livre — Alugar bicicleta não faz a subida sumir."
+    },
+    {
+      "companyType": "library",
+      "message": "Biblioteca da Praça — Um livro não precisa de bateria. Venha conhecer o acervo."
+    },
+    {
+      "companyType": "bank",
+      "message": "Banco do Bairro — Poupança e empréstimos: entenda os juros antes de decidir."
+    }
+  ],
+  "violations": [],
+  "fonts": [
+    {
+      "family": "Suburban Cartaz",
+      "status": "loaded"
+    },
+    {
+      "family": "Suburban Preco",
+      "status": "loaded"
+    }
+  ],
+  "errors": [],
+  "browser": "159.0.8154.6",
+  "externalNetwork": "blocked",
+  "output": "/tmp/suburban-commercial-everyday"
+}

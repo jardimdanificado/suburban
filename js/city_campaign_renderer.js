@@ -49,7 +49,7 @@ export function syncCampaignDecorations(renderer,THREE,entities,world){
     }
     group.userData.campaignDecoration=d;
     if(group.userData.candidatePortraitKey!==portraitKey||group.userData.campaignMaterialKey!==materialKey){group.userData.candidatePortrait=portrait;group.userData.candidatePortraitKey=portraitKey;group.userData.candidatePortraitVersion=portraitVersion;group.userData.campaignMaterialKey=materialKey;const texture=group.children[0].userData.partyFlagTexture;texture.image=poster(d,portrait,()=>{texture.image=poster(group.userData.campaignDecoration,group.userData.candidatePortrait);texture.needsUpdate=true;});texture.needsUpdate=true;}
-    group.visible=true;if(group.children[0]?.material)group.children[0].material.color.setScalar(flagNightFactor(world));if(['flag','window_flag','roof_flag'].includes(d.kind))animateClothFlag(group.children[0],flagWindTime(renderer),0);group.rotation.y=d.kind==='banner'?(d.rotation||0)*Math.PI/2:0;
+    group.visible=true;if(group.children[0]?.material)group.children[0].material.color.setScalar(flagNightFactor(world));group.traverse(object=>object.material?.emissive?.setHex(renderer.selectedEntityId===e.id?0x3b2d0c:0));if(['flag','window_flag','roof_flag'].includes(d.kind))animateClothFlag(group.children[0],flagWindTime(renderer),0);group.rotation.y=d.kind==='banner'?(d.rotation||0)*Math.PI/2:0;
     if(d.kind==='poster'&&d.support?.paper){const city=renderer.cityDevelopment?.city;group.position.set(0,0,0);group.visible=!!city&&advertisementSurfaceExists(city,d.support);}
     else group.position.set(e.x,d.height??surfaceElevation(world,e.x,e.y),e.y);
   }

@@ -385059,6 +385059,25 @@ vocabulario.palavras.push(
     'tinturas', 'urbana', 'usadas', 'viabilidade', 'viagens', 'viga', 'zelo',
 );
 
+// Frases comerciais cotidianas: formas faladas e flexões usadas no repertório.
+vocabulario.palavras.push(
+    'acaba', 'aceita', 'acontece', 'acontecendo', 'aconteceu', 'acumulando', 'adiada', 'adianta',
+    'alguma', 'apareceu', 'aquela', 'arrependimento', 'arrumada', 'bateria', 'bateu', 'bora', 'cabe',
+    'calma', 'cantinho', 'comece', 'complicado', 'conhece', 'conserta', 'contando',
+    'conte', 'continua', 'correria', 'cresce', 'crescendo', 'cresceu', 'cuida', 'dando',
+    'dançando', 'decidido', 'demora', 'depende', 'desfazer', 'disponibilidade', 'disse',
+    'empoeirado', 'encostou', 'entenda', 'entrou', 'errado', 'escolhe', 'esperando',
+    'fale', 'faltando', 'faltou', 'fazendo', 'ficando', 'foi', 'gosta', 'grito', 'leia',
+    'lembra', 'lembrou', 'leu', 'listas', 'marcada', 'mediu', 'melhores', 'merece',
+    'mora', 'mudou', 'muita', 'olhada', 'olhe', 'olhou', 'opina', 'ouvindo',
+    'palpite', 'parada', 'parou', 'participa', 'passam', 'passando', 'passeia', 'pedindo',
+    'pergunte', 'pesou', 'precisando', 'preciso', 'prepara', 'principalmente',
+    'procurando', 'põe', 'quebrou', 'reclamando', 'refogado', 'rende', 'resolve',
+    'resto', 'sacola', 'seja', 'sendo', 'separou', 'serve', 'soltando', 'subida',
+    'substitui', 'termina', 'tiver', 'transbordando', 'troque', 'usada', 'vezes',
+    'viaja', 'virou', 'visite', 'viu', 'voltou', 'última',
+);
+
 // Vocabulário e flexões das cenas de ofícios, serviços e convivência.
 vocabulario.palavras.push(
     'acabamento', 'acompanhamentos', 'acompanhantes', 'admira', 'admirada', 'admiradas',

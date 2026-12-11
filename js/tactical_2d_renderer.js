@@ -79,6 +79,7 @@ function citizenSpriteName(c, city) {
 }
 
 function buildingColor(b) {
+  if (b.campaignPaint?.entity && !b.campaignPaint.entity.destroyed) return b.campaignPaint.color || b.campaignPaint.flag?.background || '#6fa0c7';
   if (b.municipal || ['townhall', 'police_station', 'hospital', 'school', 'library', 'courthouse', 'fire_station'].includes(b.type)) {
     return '#6b9464';
   }
@@ -285,16 +286,31 @@ export class Tactical2DRenderer {
 
   getEntityAtScreen(clientX, clientY, entities, world) {
     const pt = this.screenToWorld(clientX, clientY);
+    const scale = this.pixelsPerTile(),point = this.projectWorldToScreen(pt.x,pt.y);
+    // Campaign panels occupy their drawn rectangle, including the portion above
+    // the anchor. Pick the topmost panel before the building behind it.
+    for(let i=(entities?.length||0)-1;i>=0;i--){
+      const e=entities[i],d=e?.properties?.campaignDecoration;
+      if(!d||e.destroyed||d.kind==='paint')continue;
+      const r=this._campaignPanelRect(e);
+      if(point.x>=r.x&&point.x<=r.x+r.w&&point.y>=r.y&&point.y<=r.y+r.h)return e;
+    }
+    const city = this.cityDevelopment?.city;
+    for(const b of city?.buildings||[]){
+      const d=b.campaignPaint;
+      if(b.entity?.destroyed||!d?.entity||d.entity.destroyed)continue;
+      const x=pt.x-b.entity.x,y=pt.y-b.entity.y,edge=Math.min(.2,4/scale);
+      if(x>=0&&y>=0&&x<=b.width&&y<=b.depth&&Math.min(x,y,b.width-x,b.depth-y)<=edge)return d.entity;
+    }
     const hitRadius = Math.max(0.45, 10 / this.pixelsPerTile());
     let best = null, bestDist = hitRadius;
     for (const e of entities || []) {
       if (!e || e.destroyed) continue;
-      if (e.properties?.cityBuilding) continue;
+      if (e.properties?.cityBuilding || e.properties?.campaignDecoration) continue;
       const d = Math.hypot((e.x || 0) - pt.x, (e.y || 0) - pt.y);
       if (d < bestDist) { bestDist = d; best = e; }
     }
     if (best) return best;
-    const city = this.cityDevelopment?.city;
     if (city?.buildings) {
       for (const b of city.buildings) {
         if (b.entity?.destroyed) continue;
@@ -304,6 +320,12 @@ export class Tactical2DRenderer {
       }
     }
     return null;
+  }
+
+  _campaignPanelRect(e){
+    const scale=this.pixelsPerTile(),point=this.projectWorldToScreen(e.x,e.y),flag=['flag','window_flag','roof_flag'].includes(e.properties.campaignDecoration.kind),
+      w=Math.max(10,scale*(flag?1.2:1.8)),h=Math.max(6,w*.55);
+    return {x:point.x,y:point.y-h,w,h};
   }
 
   selectAt(clientX, clientY, entities, world) {
@@ -452,8 +474,9 @@ export class Tactical2DRenderer {
           if (pw >= ph) ctx.fillRect(px + 3, py + ph * 0.5 - 1, Math.max(0, pw - 6), 2);
           else ctx.fillRect(px + pw * 0.5 - 1, py + 3, 2, Math.max(0, ph - 6));
         }
-        ctx.strokeStyle = this.selectedId === b.entity.id || this.outlinedEntityId === b.entity.id ? '#ffe56b' : '#262119';
-        ctx.lineWidth = this.selectedId === b.entity.id ? 2 : 1;
+        const paintSelected=b.campaignPaint?.entity&&!b.campaignPaint.entity.destroyed&&this.selectedId===b.campaignPaint.entity.id;
+        ctx.strokeStyle = this.selectedId === b.entity.id || this.outlinedEntityId === b.entity.id || paintSelected ? '#ffe56b' : '#262119';
+        ctx.lineWidth = this.selectedId === b.entity.id || paintSelected ? 2 : 1;
         ctx.strokeRect(px, py, pw, ph);
         if (b.door && scale >= 6) {
           ctx.fillStyle = '#3b2b18';
@@ -580,6 +603,21 @@ export class Tactical2DRenderer {
           ctx.arc(sx, sy, (drewSprite ? Math.max(8, scale * 0.44) : dotR + 3), 0, Math.PI * 2);
           ctx.stroke();
         }
+      }
+
+      // Campaign symbols overlay the map so their drawn and clickable areas agree.
+      for(const e of entities||[]){
+        const d=e?.properties?.campaignDecoration;
+        if(!d||e.destroyed||d.kind==='paint')continue;
+        const r=this._campaignPanelRect(e),selected=this.selectedId===e.id;
+        if(r.x+r.w<0||r.x>this.cssWidth||r.y+r.h<0||r.y>this.cssHeight)continue;
+        ctx.fillStyle=d.flag?.background||d.color||'#6f785a';
+        ctx.fillRect(r.x,r.y,r.w,r.h);
+        ctx.strokeStyle=selected?'#ffe56b':'#262119';ctx.lineWidth=selected?2:1;
+        ctx.strokeRect(r.x-1,r.y-1,r.w+2,r.h+2);
+        ctx.fillStyle=d.flag?.foreground||'#fff7df';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.font=`bold ${Math.max(7,Math.min(14,r.h*.5))}px Tahoma, sans-serif`;
+        ctx.fillText(String(d.candidateNumber??d.partyNumber??''),r.x+r.w/2,r.y+r.h/2,r.w-4);
       }
 
       // Subtle night tint

@@ -111,9 +111,79 @@ test('cartaz de hortifruti highlights the exact price without changing ad copy',
 });
 
 test('a price is separated from its merchandise without a dangling preposition or invented slogan',()=>{
-  const item={...advertisement(3),message:'Banana por R$ 2,50. Consulte a loja.'},{ctx,operations}=recordingContext();
+  const item={...advertisement(3),message:'Banana por R$ 2,50.'},{ctx,operations}=recordingContext();
   drawAdvertisement(ctx,item,0,0,512,256);
   assert.equal(joined(headlineOps(operations,item)),'BANANA');
+});
+
+test('service openings survive the company dash while legacy company and branch prefixes remain hidden',()=>{
+  for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++)for(const message of [
+    'Barbearia do Zé — Seu cabelo tá pedindo tesoura? Pergunte pelos horários.',
+    'Barbearia do Zé: Barbearia. Seu cabelo tá pedindo tesoura? Pergunte pelos horários.',
+  ]){
+    const item={...advertisement(id),companyName:'Barbearia do Zé',companyType:'barber',message},
+      before=structuredClone(item),{ctx,operations}=recordingContext();
+    drawAdvertisement(ctx,item,0,0,512,256);
+    assert.equal(joined(headlineOps(operations,item)),'SEU CABELO TÁ PEDINDO TESOURA?');
+    assert(textOps(operations).some(op=>op[1]==='BARBEARIA DO ZÉ'),'the business still identifies the poster');
+    assert.equal(priceOps(operations).length,0,'a service invitation does not acquire a price');
+    assert.deepEqual(item,before,'shortening the poster preserves its full saved text');
+  }
+});
+
+test('a short complete callout follows the real price as secondary lettering',()=>{
+  const callout='A conversa começa no café.';
+  for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++){
+    const item={...advertisement(id),message:`Café por R$ 12,90. ${callout}`},
+      before=structuredClone(item),{ctx,operations}=recordingContext();
+    drawAdvertisement(ctx,item,0,0,512,256);
+    const detail=textOps(operations).find(op=>op[1]===callout.toLocaleUpperCase('pt-BR')),
+      product=textOps(operations).find(op=>op[1]==='CAFÉ');
+    assert(detail&&product,`product and complete callout remain visible in composition ${id}`);
+    assert(fontSize(detail[7])<fontSize(product[7]),'the callout remains secondary to the product');
+    assert.equal(priceOps(operations).filter(op=>op[1]!=='R$').map(op=>op[1]).join(''),'12,90');
+    assert(priceOps(operations).every(op=>!overlaps(inkBounds(detail),inkBounds(op))),'the callout leaves the exact price clear');
+    assert(!overlaps(inkBounds(detail),inkBounds(product)),'the callout leaves the product clear');
+    assert.deepEqual(item,before);
+  }
+});
+
+test('short supporting copy retains thousands, abbreviations and complete sentences',()=>{
+  for(const callout of ['Pacote de 1.000 g.','Entrega na Av. Brasil.','Primeiro o café. Depois a conversa.']){
+    const item={...advertisement(3),message:`Produto por R$ 4,99. ${callout} Localização: (2, 4).`},
+      {ctx,operations}=recordingContext();
+    drawAdvertisement(ctx,item,0,0,512,256);
+    assert(textOps(operations).some(op=>op[1]===callout.toLocaleUpperCase('pt-BR')),callout);
+    assert(!joined(textOps(operations)).includes('LOCALIZAÇÃO'));
+    assert.equal(priceOps(operations).filter(op=>op[1]!=='R$').map(op=>op[1]).join(''),'4,99');
+  }
+});
+
+test('explicit price units and quantities take precedence over a supplied callout',()=>{
+  const callout='Não esqueça de levar.';
+  for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++)for(const [offer,detail]of [
+    ['Banana prata (unidade) por R$ 2,50.','UNIDADE'],
+    ['Banana prata por R$ 2,50/kg.','/KG'],
+    ['Café por R$ 12,90 o pacote de 500g.','O PACOTE DE 500G'],
+  ]){
+    const item={...advertisement(id),message:`${offer} ${callout}`},{ctx,operations}=recordingContext();
+    drawAdvertisement(ctx,item,0,0,512,256);
+    assert(textOps(operations).some(op=>op[1]===detail),`${detail} retains its place in composition ${id}`);
+    assert(!joined(textOps(operations)).includes(callout.toLocaleUpperCase('pt-BR')),'a slogan never displaces the unit or quantity');
+  }
+});
+
+test('a long callout is omitted from the small detail line without truncating its sentence',()=>{
+  const callout='A hora do almoço chegou e ninguém quer passar o resto do dia discutindo quem vai lavar a louça da cozinha.';
+  for(let id=0;id<ADVERTISEMENT_COMPOSITIONS.length;id++){
+    const item={...advertisement(id),message:`Marmita por R$ 18,00. ${callout}`},{ctx,operations}=recordingContext();
+    drawAdvertisement(ctx,item,0,0,512,256);
+    const visible=joined(textOps(operations));
+    assert(textOps(operations).some(op=>op[1]==='MARMITA'));
+    assert.equal(priceOps(operations).filter(op=>op[1]!=='R$').map(op=>op[1]).join(''),'18,00');
+    assert(!visible.includes('A HORA')&&!visible.includes('…'),'the callout is not printed as a truncated fragment');
+    assert(item.message.endsWith(callout),'the full sentence remains in the saved advertisement');
+  }
 });
 
 test('price units and product quantities remain visible as secondary details',()=>{

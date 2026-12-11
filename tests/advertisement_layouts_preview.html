@@ -7,10 +7,18 @@
 <style>
   *{box-sizing:border-box}body{margin:0;background:#d6cdb6;color:#25221d;font:14px system-ui,sans-serif}header{position:sticky;top:0;z-index:1;padding:18px 24px;background:#2d382e;color:#fff2ce;box-shadow:0 3px 12px #0003}h1{margin:0 0 4px;font-size:22px}p{margin:0;color:#e1d3ad}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding:18px}.card{padding:10px;background:#f5eddf;box-shadow:0 3px 8px #493d3233}.card canvas{display:block;width:100%;height:auto;image-rendering:auto;border:1px solid #493d3266}.label{display:flex;justify-content:space-between;gap:8px;padding-top:8px;font-size:12px;font-weight:700;text-transform:uppercase;color:#40372e}.label span:last-child{color:#76664b;text-align:right}
 </style>
+<style>
+  h2{margin:22px 24px 0;font-size:19px}.copy{margin:10px 0 0;color:#40372e;font-size:14px;line-height:1.5}
+</style>
 <header><h1>Cartazismo: comércio, emprego e aluguel</h1><p>Letras de ponta chata, informações reais e novas composições para o bairro.</p></header>
+<h2>Textos do balcão: cartaz e anúncio completo</h2>
+<section class="grid" id="everyday"></section>
+<h2>Composições comerciais, emprego e aluguel</h2>
 <main class="grid" id="grid"></main>
 <script type="module">
   import {ADVERTISEMENT_LAYOUTS,ADVERTISEMENT_COMPOSITIONS,NOTICE_POSTER_LAYOUTS,advertisementLayoutFor,drawAdvertisement,noticePosterLayoutFor,drawNoticePoster} from '../js/city_advertisement_identity.js';
+  import {anuncioDoEstabelecimento} from '../js/city_commercial_text.js';
+  import {gerarAnuncioComercial} from '../js/gerador_comercial.js';
   const samples=[
     ['feira','greengrocer','Banana prata (unidade) por R$ 2,50.'],['acougue','market','Carne bovina por R$ 25,75.'],
     ['peixaria','fishery','Filé de peixe por R$ 18,90.'],['padaria','bakery','Pão por R$ 5,00.'],
@@ -22,6 +30,22 @@
   ];
   await Promise.all([document.fonts.load('400 32px "Suburban Cartaz"'),document.fonts.load('400 32px "Suburban Preco"')]);
   const logo={background:'#b62e36',foreground:'#fff1c8',pattern:1},grid=document.querySelector('#grid');let id=0;
+  const products=[['pao','Pão francês','bakery','Pão da Esquina',180],['marmita','Marmita completa','restaurant','Cozinha da Vila',1290],
+      ['cafe','Café','market','Mercado do Bairro',850],['tijolos','Tijolos','brickworks','Depósito União',320]],
+    services=[['laundromat','Lavanderia São Jorge',0],['barber','Barbearia do Zé',.13],['thrift_store','Brechó da Vila',0],
+      ['cycle_workshop','Oficina Duas Rodas',0],['carrier','Fretes da Praça',0],['bicycle_rental','Pedal Livre',.76],
+      ['library','Biblioteca da Praça',0],['bank','Banco do Bairro',.38]];
+  const everydaySamples=[...products.map(([product,name,companyType,companyName,preco],index)=>({
+    id:index,companyType,companyName,companyLogo:logo,
+    message:gerarAnuncioComercial({produto:{id:product,nome:name},preco,estabelecimento:companyName,random:()=>[.51,.88,.51,.51][index]})})),
+    ...services.map(([companyType,companyName,choice],index)=>({id:index+4,companyType,companyName,companyLogo:logo,
+      message:anuncioDoEstabelecimento({random:()=>choice},{type:companyType,active:true,entity:{properties:{name:companyName}}})}))];
+  for(const ad of everydaySamples){
+    const card=document.createElement('article'),canvas=document.createElement('canvas'),copy=document.createElement('p');canvas.width=512;canvas.height=256;
+    drawAdvertisement(canvas.getContext('2d'),ad,0,0,512,256);
+    copy.className='copy';copy.textContent=ad.message;card.className='card';card.append(canvas,copy);document.querySelector('#everyday').append(card);
+  }
+  window.cartazismoCopySamples=everydaySamples;
   for(const [theme,type,message]of samples)for(let variation=0;variation<ADVERTISEMENT_COMPOSITIONS.length;variation++){
     const ad={id:variation,companyId:100+id,companyType:type,companyName:theme==='feira'?'Hortifruti da Praça':theme==='acougue'?'Casa de Carnes Central':theme==='peixaria'?'Peixaria do Porto':theme==='padaria'?'Pão da Esquina':theme==='cozinha'?'Cozinha da Vila':theme==='mercearia'?'Mercado do Bairro':theme==='moda'?'Ateliê Avenida':theme==='oficina'?'Ferramentas União':theme==='mobilidade'?'Pedal Livre':theme==='saude'?'Farmácia Aurora':theme==='servicos'?'Lavanderia São Jorge':theme==='cultura'?'Papel & História':'Pousada Horizonte',sellerName:'Bia',companyLogo:logo,message};
     const card=document.createElement('article'),canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;

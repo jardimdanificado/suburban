@@ -33,21 +33,39 @@ Para reproduzir: `python3 scripts/build-cartaz-fonts.py`. Requer fontTools e Sha
 
 ## Conteúdo e encaixe
 
-O produto aparece como manchete, sem acrescentar slogans promocionais. Reais, vírgula e centavos são medidos como um grupo; os reais predominam e os centavos ficam elevados. Unidades explícitas e quantidade da embalagem permanecem em uma linha secundária. Anúncios sem preço preservam seu texto real. Mensagens extensas são abreviadas com reticências apenas na representação; o texto salvo permanece intacto.
+O produto aparece como manchete. Reais, vírgula e centavos são medidos como um grupo; os reais predominam e os centavos ficam elevados. Unidades explícitas e quantidade da embalagem permanecem em uma linha secundária. Quando não há unidade ou quantidade a explicar, essa linha pode mostrar o texto após o preço, desde que caiba inteiro: até dez palavras e 72 caracteres. O texto vem do próprio anúncio e não é dividido em pontos de milhares ou abreviações. Anúncios sem preço preservam sua chamada inicial, incluindo o humor. Mensagens extensas são abreviadas com reticências apenas na representação; o texto salvo permanece intacto.
 
 O encaixe considera os limites reais dos glifos, inclusive acentos e cedilha. Palavras normais permanecem inteiras; termos excepcionais podem quebrar e ser abreviados para conservar tamanho legível. Valores muito extensos reduzem o corpo para manter todos os dígitos. Essas decisões não criam preço, unidade, desconto ou prazo ausente da mensagem.
 
+## Linguagem de comércio de bairro
+
+O gerador escolhe frases completas escritas para cada produto ou serviço. Os antigos encaixes de pergunta, uso, foco e ideia foram substituídos por um repertório de português cotidiano, com chamadas diretas e humor leve. Há 14 categorias e 25 perfis de produto; pão tem seu próprio repertório, separado de marmitas e refeições. A diversidade vem de frases que fazem sentido sozinhas, em vez de multiplicar fragmentos abstratos.
+
+Exemplos do repertório: “Antes do café, até o bom-dia demora”, “A fome não espera a reunião acabar”, “Seu cabelo tá pedindo tesoura?” e “Alugar bicicleta não faz a subida sumir”. Preço e produto continuam vindo das ofertas reais; serviços não anunciam desconto, resultado, prazo ou disponibilidade que o jogo não informou.
+
+![Frases cotidianas aplicadas nos cartazes](cartazismo/textos-cotidianos.png)
+
+Para contribuir, acrescente frases completas nos repertórios de [produtos](../js/gerador_comercial.js) e [serviços](../js/city_commercial_text.js). A primeira frase de serviço deve identificar o assunto mesmo quando aparece sozinha no cartaz. Evite depender do gênero ou do número de nomes arbitrários de produtos; não prometa características que a simulação não verifica. Novas palavras e flexões são registradas explicitamente no catálogo de [vocabulário](../js/vocabulario.js). A galeria mostra o cartaz e seu anúncio completo lado a lado para conferir o resultado.
+
+As novas frases entram nos próximos anúncios e rascunhos gerados. Obras e publicações existentes conservam o texto registrado.
+
 ## Verificação
 
-Os testes de anúncios, contratação, demanda, importação, estado, superfícies, interface e papel na parede passaram. Os 22 cenários de layout verificam identidade, combinações estáveis, preço exato, unidade, quantidade, hierarquia, palavras, escalas, limites, estado Canvas e carregamento assíncrono. Os testes de integração de avisos cobrem ofertas reais, base por hora, aluguel diário, ocupação, colocação, atualização, descarte e reaproveitamento entre frames.
+Os testes direcionados de geração comercial, adaptação às ofertas, vocabulário, layouts, avisos, estado, superfícies e interface passaram. Os 27 cenários de layout verificam identidade, combinações estáveis, preço exato, unidade, quantidade, hierarquia, palavras, escalas, limites, estado Canvas, carregamento assíncrono e preservação das chamadas. Os testes de integração de avisos cobrem ofertas reais, base por hora, aluguel diário, ocupação, colocação, atualização, descarte e reaproveitamento entre frames.
 
 A [validação no Chromium](cartazismo/validacao.json) verificou 1.020 renderizações com as TTF reais e rede externa bloqueada: 720 comerciais e 300 avisos, em cinco combinações de tamanho/deslocamento. Não houve erros de JavaScript, texto fora do canvas ou colisão entre textos. As composições da galeria e os exemplos extremos foram inspecionados visualmente.
+
+A [validação das frases cotidianas](cartazismo/validacao-textos.json) ampliou essa cobertura para 1.920 renderizações: 1.620 comerciais, incluindo doze anúncios produzidos pelos geradores reais, e 300 avisos. Também terminou sem erros JavaScript, texto fora dos limites ou sobreposições. As novas peças foram inspecionadas visualmente.
 
 Uma [cena 3D de verificação](cartazismo/validacao-cena.json), com Three.js real e renderização por software, confirmou dois avisos presentes, um após preencher vagas, zero após alugar a moradia e dois ao restaurar disponibilidade. Essa prova não mede FPS nem legibilidade em todos os níveis de zoom.
 
 ![Cartazes aplicados às fachadas da cena 3D](cartazismo/cena.png)
 
 Para repetir os testes: `node --test tests/city_advertisement_layouts.test.mjs tests/city_notice_posters.test.mjs tests/city_advertising*.test.mjs tests/wall_posters.test.mjs`.
+
+Para os testes específicos de texto: `node --test tests/gerador_comercial.test.mjs tests/city_commercial_text.test.mjs tests/city_advertisement_layouts.test.mjs tests/expanded_vocabulary.test.mjs tests/vocabulario_qualidade.test.mjs`.
+
+Na revisão dos textos, `city_advertising.test.mjs` apresentou doze falhas em `prepareStreetMarkets` porque a fixture não define `economy.city`, e `wall_posters.test.mjs` apresentou uma falha de campanhas porque o grupo da fixture não implementa `traverse`. As mesmas falhas ocorreram carregando as versões `HEAD` dos três módulos de produção desta mudança por um hook Node, sem modificar o workspace. Elas não foram causadas pela revisão dos textos. A suíte completa não foi validada nesta etapa.
 
 A execução adicional de `tests/presential_employment_meals.test.mjs` encontrou quatro falhas existentes: cadeia inicial, dois cenários de entrevista e quantidade de lugares do refeitório. As mesmas quatro falhas foram reproduzidas substituindo os módulos alterados por suas versões de `HEAD` por um hook de carregamento Node. Nenhuma regra de contratação, refeições ou inicialização foi alterada neste trabalho.
 

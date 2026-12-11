@@ -51,6 +51,10 @@ Abra **Governo → Política → Eleições → Campanha** e escolha a eleição
 
 As listas têm busca, filtros próprios e paginação, sem descartar contratos mais antigos por um limite de cinco ou oito itens. A ficha política de um candidato, o monitor eleitoral e a mesa partidária abrem a central diretamente. O perfil do imóvel reúne suas propagandas eleitorais e abre a peça correspondente.
 
+As peças instaladas também são selecionáveis diretamente no mapa. Em 3D, o clique acompanha a geometria visível de faixas, cartazetes e bandeiras, inclusive as de janela e telhado. A pintura eleitoral é selecionada na parede pintada; telhados, portas e janelas continuam dando acesso ao imóvel. No mapa 2D, os materiais aparecem como símbolos com número e cores preservados; a borda do imóvel pintado abre a pintura e o centro abre o imóvel.
+
+A seleção abre um dossiê da peça com conteúdo preservado, situação, instalação, prazo e links para candidatura, partido, imóvel e central, quando esses registros existem. Materiais que receberam pichações oferecem também a aba **Intervenções na peça**. Peças retiradas não deixam alvos invisíveis no mapa, e registros antigos sem eleição preservada continuam consultáveis pelo material disponível.
+
 Bandeiras de janela e telhado registram eleição e aparência no momento da instalação. Saves antigos sem retrato preservado mostram os dados disponíveis sem reconstruir uma fotografia atual como se fosse a original. Instalações removidas pelo ciclo da simulação podem deixar de aparecer na lista de peças; contratos e exemplares ainda retidos continuam consultáveis. O histórico respeita a retenção existente do jogo.
 
 A prévia interativa da interface está em `tests/campaign_tracking_preview.html`, com dados de demonstração e os componentes Canvas reais. Ela usa retrato substituto; o jogo continua usando seu compositor e cache de retratos 3D.

@@ -6316,7 +6316,7 @@ export class RCT3DRenderer {
 
     for (let i = 0; i < entities.length; i++) {
       const e = entities[i];
-      if (!e || e.destroyed || !e.properties || (!e.properties.render&&!e.properties.cityUrbanArt) || e.properties.species === "effect") continue;
+      if (!e || e.destroyed || !e.properties || (!e.properties.render&&!e.properties.cityUrbanArt&&!e.properties.campaignDecoration) || e.properties.species === "effect") continue;
 
       if(e.properties.cityBuilding?.officeTenantOf)continue;
       if(e.properties.cityVehicle){
@@ -6330,6 +6330,17 @@ export class RCT3DRenderer {
         const v=e.properties.cityVehicle,h=v.altitude??1,length=v.boatClass?(v.pickLength||2)/2:(v.good==='carrinho'?.95:v.good==='bicicleta_carga'?1:v.good==='patins'?.3:v.good==='bicicleta'?.72:.55),halfWidth=v.boatClass?(v.pickWidth||.8)/2:(v.good==='carrinho'||v.good==='bicicleta_carga'?.4:.24),sin=Math.abs(Math.sin(v.angle||0)),cos=Math.abs(Math.cos(v.angle||0)),ex=sin*length+cos*halfWidth,ez=cos*length+sin*halfWidth;
         const box=new THREE.Box3(new THREE.Vector3(e.x-ex,h,e.y-ez),new THREE.Vector3(e.x+ex,h+(v.pickHeight||.95),e.y+ez)),hit=ray.intersectBox(box,new THREE.Vector3());
         if(hit){const d=ray.origin.distanceTo(hit);if(d<closestDist){closestDist=d;bestEntId=e.id;this.selectedCityUnitId=null;}}continue;
+      }
+      if(e.properties.campaignDecoration){
+        const decoration=e.properties.campaignDecoration;
+        for(const group of [this.campaignMeshes?.get(e.id),this.urbanArtMeshes?.get(decoration.urbanArtId)]){
+          if(!group?.visible)continue;
+          group.updateWorldMatrix(true,true);
+          const hit=this.raycaster.intersectObject(group,true).find(item=>{for(let object=item.object;object;object=object.parent){if(object.visible===false)return false;if(object===group)break;}return true;});
+          if(hit&&hit.distance<closestDist){closestDist=hit.distance;bestEntId=e.id;this.selectedCityUnitId=null;}
+        }
+        // Facade paint belongs to the building surface, never a generic item on the sidewalk.
+        continue;
       }
       if(e.properties.cityUrbanArt){
         const group=this.urbanArtMeshes?.get(e.properties.cityUrbanArt.id);
@@ -6360,9 +6371,19 @@ export class RCT3DRenderer {
         const box = new THREE.Box3(new THREE.Vector3(e.x, base, e.y), new THREE.Vector3(e.x + b.width, top, e.y + b.depth));
         const hit = ray.intersectBox(box, new THREE.Vector3());
         if (hit) {
-          const distance = ray.origin.distanceTo(hit);
+          let distance = ray.origin.distanceTo(hit),targetId=e.id;
+          const paint=b.campaignPaint,group=this.cityMeshes?.get(e.id);
+          if(paint?.entity&&!paint.entity.destroyed&&group?.visible&&group.userData.facade?.visible!==false){
+            group.updateWorldMatrix(true,true);
+            const surface=this.raycaster.intersectObject(group,true).find(item=>{for(let object=item.object;object;object=object.parent){if(object.visible===false)return false;if(object===group)break;}return true;}),cells=group.userData.cellMeshes||(group.userData.cells?[group.userData.cells]:[]),colors=surface?.object.geometry?.attributes?.color;
+            if(surface?.face&&Math.abs(surface.face.normal.y)<.5&&cells.includes(surface.object)&&colors){
+              const ink=new THREE.Color(paint.color),painted=['a','b','c'].every(vertex=>{const i=surface.face[vertex];return Math.abs(colors.getX(i)-ink.r)<.00001&&Math.abs(colors.getY(i)-ink.g)<.00001&&Math.abs(colors.getZ(i)-ink.b)<.00001;});
+              if(painted){distance=surface.distance;targetId=paint.entity.id;}
+            }
+          }
           if (distance < closestDist) {
-            closestDist = distance; bestEntId = e.id;
+            closestDist = distance; bestEntId = targetId;
+            if(targetId!==e.id){this.selectedCityUnitId=null;continue;}
             hit.addScaledVector(ray.direction, .001);
             const x = Math.max(0, Math.min(b.width - 1, Math.floor(hit.x - e.x)));
             const y = Math.max(0, Math.min(b.depth - 1, Math.floor(hit.z - e.y)));

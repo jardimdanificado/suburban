@@ -33,10 +33,10 @@ test('anúncios preservam nome, estabelecimento e valor em centavos', () => {
 
 test('contextos comerciais separam refeição, obra, vestuário e leitura', () => {
   const produtos = [
-    {id: 'marmita', nome: 'Marmita completa', esperado: /refeiç|mesa|comer|almoço|pausa/iu, proibido: /obra|vestir|leitura|despensa/iu},
-    {id: 'tijolos', nome: 'Tijolos', esperado: /obra|reforma|materiais|projeto|construç/iu, proibido: /sabor|refeiç|vestir|leitura/iu},
-    {id: 'roupas', nome: 'Roupas', esperado: /estilo|visual|vestir|guarda-roupa|combina/iu, proibido: /obra|refeiç|leitura/iu},
-    {id: 'livros', nome: 'Livros', esperado: /leitura|ler|ideias|histórias|página|curiosidade|assuntos|descobertas/iu, proibido: /obra|refeiç|vestir/iu},
+    {id: 'marmita', nome: 'Marmita completa', esperado: /refeiç|mesa|comer|almoç|pausa|fome|barriga|comida/iu, proibido: /obra|vestir|leitura|despensa/iu},
+    {id: 'tijolos', nome: 'Tijolos', esperado: /obra|reforma|materiais|projeto|construç|medid|medir|parede/iu, proibido: /sabor|refeiç|vestir|leitura/iu},
+    {id: 'roupas', nome: 'Roupas', esperado: /estilo|visual|vestir|guarda-roupa|combina|espelho/iu, proibido: /obra|refeiç|leitura/iu},
+    {id: 'livros', nome: 'Livros', esperado: /leitura|ler|ideias|história|página|curiosidade|assuntos|descobertas/iu, proibido: /obra|refeiç|vestir/iu},
   ];
   for (const produto of produtos) {
     for (let seed = 1; seed <= 150; seed++) {
@@ -53,9 +53,9 @@ test('contextos comerciais separam refeição, obra, vestuário e leitura', () =
 
 test('categoria explícita atende produtos novos; desconhecidos usam contexto genérico', () => {
   const produto = {nome: 'Coleção Aurora', categoria: 'moda'};
-  assert.match(gerarSloganComercial({produto, random: () => 0}), /estilo|combinaç/iu);
+  assert.match(gerarSloganComercial({produto, random: () => 0}), /roupa|estilo|combinaç/iu);
   assert.match(gerarSloganComercial({produto: 'Protótipo X', random: () => 0}), /escolha|possibilidades/iu);
-  assert.match(gerarSloganComercial({produto: 'Café', random: () => 0}), /conversa|encontros/iu);
+  assert.match(gerarSloganComercial({produto: 'Café', random: () => 0}), /café|conversa|encontros/iu);
   for (const categoria of CATEGORIAS_COMERCIAIS) {
     assert(gerarChamadaComercial({produto: 'Produto de teste', categoria, random: semente(42)}));
   }
@@ -66,9 +66,28 @@ test('geradores são determinísticos, variados e acessíveis pela API pública'
     const opcoes = {produto: {id: 'bicicleta', nome: 'Bicicleta Horizonte'}, preco: 14000};
     assert.equal(gerar({...opcoes, random: semente(1234)}), gerar({...opcoes, random: semente(1234)}));
     const textos = new Set(Array.from({length: 400}, (_, seed) => gerar({...opcoes, random: semente(seed * 977)})));
-    assert(textos.size >= (gerar === gerarAnuncioComercial ? 70 : 10), `${gerar.name}: ${textos.size}`);
+    assert(textos.size >= (gerar === gerarAnuncioComercial ? 8 : 4), `${gerar.name}: ${textos.size}`);
     assert.equal(fachada[gerar.name], gerar);
     assert.equal(vocabulario[gerar.name], gerar);
+  }
+});
+
+test('a oferta começa pelo produto e usa uma frase inteira em vez de fragmentos abstratos', () => {
+  const produtos = [
+    {id:'pao',nome:'Pão (porção de 3 unidades)'},
+    {id:'cafe',nome:'As Três Marias'},
+    {id:'tijolos',nome:'Tijolos da Praça'},
+    {id:'roupas',nome:'Roupas da Ana'},
+  ];
+  for(const produto of produtos)for(let i=0;i<8;i++){
+    const opcoes={produto,preco:1290,random:()=>i/8},anuncio=gerarAnuncioComercial(opcoes);
+    assert(anuncio.startsWith(`${produto.nome} por R$ 12,90. `),anuncio);
+    for(const gerar of [gerarAnuncioComercial,gerarChamadaComercial,gerarSloganComercial]){
+      const value=gerar(opcoes);
+      assert.doesNotMatch(value,/novas possibilidades|em primeiro plano|uma opção para|planeje suas escolhas|um convite para|explore suas/iu);
+      assert.doesNotMatch(value,/undefined|null|\s{2}|[.!?][.!?]/u);
+      assert.match(value,/[.!?]$/u);
+    }
   }
 });
 
@@ -86,18 +105,19 @@ test('entrada incompleta e preços inválidos falham sem inventar oferta', () =>
 
 test('product-specific selections distinguish boats, cargo, parts and ingredients from finished uses', () => {
   const profiles = [
-    ['canoe', /água|navega|travessia|embarcação/u, /pedal|ruas|salada|cozinhar|insumos/u],
-    ['bicicleta_carga', /carga|compras|materiais|transporte/u, /navega|embarcação|receita|forno/u],
-    ['file_peixe', /peixe|pescado|cozinha|refeição|mesa/u, /fruteira|navega|estaleiro|montagem/u],
-    ['grao_cafe', /processamento|insumos|matéria-prima|lote|beneficiamento/u, /tomar café|hora do café|café da mesa/u],
-    ['cafe', /café|conversa|encontro|mesa/u, /beneficiamento|matéria-prima|estaleiro/u],
-    ['casco_naval', /naval|navais|embarcaç|estaleiro|barco/u, /pedal|receita|cozinhar|sapateira/u],
-    ['rolamentos', /mobilidade|peças|componentes|montagem|projeto/u, /embarcação|receita|refeição/u],
-    ['fezes', /compostagem|adubo|resíduos|reaproveitamento/u, /horta|receita|mesa|almoço|cozinhar/u],
-    ['papel', /papel|escrita|publicação|textos|página|gráfica|encadernação|materiais/u, /refeição|vestir|sapateira/u],
-    ['jornais', /jornal|notícias|cidade|curiosidade|página|leitura|assuntos|ideias/u, /refeição|beneficiamento|produção/u],
-    ['calcados', /calç|visual|sapateira|estilo/u, /refeição|leitura|matéria-prima/u],
-    ['carvao', /forno|fornada|combustível|aquecimento/u, /elétric|eletric|café|cozinhar receitas/u],
+    ['canoe', /água|navega|travessia|embarcação/iu, /pedal|ruas|salada|cozinhar|insumos/iu],
+    ['bicicleta_carga', /carga|compra|materiais|transporte|mochila/iu, /navega|embarcação|receita|forno/iu],
+    ['file_peixe', /peixe|pescado|cozinha|refeição|mesa/iu, /fruteira|navega|estaleiro|montagem/iu],
+    ['grao_cafe', /processamento|insumo|matéria-prima|lote|beneficiamento/iu, /tomar café|hora do café|café da mesa/iu],
+    ['cafe', /café|conversa|encontro|mesa/iu, /beneficiamento|matéria-prima|estaleiro/iu],
+    ['pao', /pão|café/iu, /almoço|refeição|beneficiamento|matéria-prima/iu],
+    ['casco_naval', /naval|navais|embarcaç|estaleiro|barco/iu, /pedal|receita|cozinhar|sapateira/iu],
+    ['rolamentos', /mobilidade|peça|componentes|montagem|projeto/iu, /embarcação|receita|refeição/iu],
+    ['fezes', /compostagem|adubo|resíduo|reaproveitamento/iu, /horta|receita|mesa|almoço|cozinhar/iu],
+    ['papel', /papel|escrita|publicação|texto|página|gráfica|encadernação|materia|rascunho/iu, /refeição|vestir|sapateira/iu],
+    ['jornais', /jornal|notícia|cidade|curiosidade|página|leitura|assunto|ideias|ler/iu, /refeição|beneficiamento|produção/iu],
+    ['calcados', /calç|visual|sapateira|estilo|pés/iu, /refeição|leitura|matéria-prima/iu],
+    ['carvao', /forno|fornada|combustível|aquecimento/iu, /elétric|eletric|café|cozinhar receitas/iu],
   ];
   for (const [id, expected, forbidden] of profiles) {
     for (const generate of [gerarAnuncioComercial, gerarChamadaComercial, gerarSloganComercial]) {
@@ -109,7 +129,7 @@ test('product-specific selections distinguish boats, cargo, parts and ingredient
         assert.doesNotMatch(value,/(?<![\p{L}])(?:de|em|a) (?:o|a|os|as)(?=\s)|undefined|\s{2}/u,value);
         results.add(value);
       }
-      assert(results.size>=80,`${id}/${generate.name}: ${results.size}`);
+      assert(results.size>=(generate===gerarAnuncioComercial?8:4),`${id}/${generate.name}: ${results.size}`);
     }
   }
   const explicit=gerarChamadaComercial({produto:{id:'canoe',nome:'Marca Íris'},categoria:'moda',random:()=>0});

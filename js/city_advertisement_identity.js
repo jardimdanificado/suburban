@@ -99,8 +99,8 @@ function textPrice(text) {
 
 function compactPosterCopy(ad,price) {
   let text=String(ad.text??ad.message??'').replace(/\bLocaliza(?:ç|c)ão:\s*\([^)]*\)\.?/giu,' ').replace(/\s{2,}/gu,' ').trim();
-  const company=String(ad.companyName||'').trim();let hadCompanyPrefix=false;
-  if(company){const escaped=company.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&'),prefix=new RegExp(`^\\s*${escaped}\\s*(?:[—–:·-]\\s*)?`,'iu');hadCompanyPrefix=prefix.test(text);text=text.replace(prefix,'').trim();}
+  const company=String(ad.companyName||'').trim();let hadBranchPrefix=false;
+  if(company){const escaped=company.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&'),prefix=new RegExp(`^\\s*${escaped}\\s*(?:[—–:·-]\\s*)?`,'iu');hadBranchPrefix=new RegExp(`^\\s*${escaped}\\s*:`,'iu').test(text);text=text.replace(prefix,'').trim();}
   if(price){
     const priceOffset=text.indexOf(price.source),headline=text.slice(0,priceOffset<0?price.index:priceOffset)
       .replace(/^\s*(?:(?:na sua próxima compra|uma opção na sua lista|conheça esta opção|para conferir|anote na sua lista|confira)\s*:\s*)/iu,'')
@@ -109,7 +109,9 @@ function compactPosterCopy(ad,price) {
     return limitPosterCopy((headline||fallback).replace(/\s*([,.;:!?])\s*/gu,'$1').trim());
   }
   text=text.replace(/^\s*[:—–·-]\s*/u,'').trim();
-  if(hadCompanyPrefix){
+  // Older generated copy starts with "Company: Branch.". A dash introduces
+  // the actual message, whose opening sentence belongs on the poster.
+  if(hadBranchPrefix){
     const first=text.match(/^[^.?!]{1,35}[.!?]\s*/u)?.[0];
     if(first&&!/[\d%]/u.test(first)&&text.slice(first.length).trim())text=text.slice(first.length).trim();
   }
@@ -129,7 +131,12 @@ function posterCopy(ad,price) {
     suffix=before.trim()?after.match(/^[^.!?]+/u)?.[0]?.trim()||'':'';
   // A new sentence such as "Consulte a loja" is not part of the unit/conditions.
   const detail=limitPosterCopy([...qualifiers,...(original.slice(price.index+price.source.length).trim().startsWith('.')?[]:[suffix])].filter(Boolean).join(' · '));
-  return {headline:headline.replace(/\s*\([^)]*\)/gu,'').trim(),detail};
+  // Keep the whole supporting copy if it fits, so dots in quantities or
+  // abbreviations never get mistaken for the end of a sentence.
+  const tail=original.slice(price.index+price.source.length).replace(/\bLocaliza(?:ç|c)ão:\s*\([^)]*\)\.?/giu,'').trim(),
+    callout=tail.startsWith('.')?tail.slice(1).trim():'',
+    shortCallout=/[.!?]$/u.test(callout)&&callout.length<=72&&callout.split(/\s+/u).length<=10?callout:'';
+  return {headline:headline.replace(/\s*\([^)]*\)/gu,'').trim(),detail:detail||shortCallout};
 }
 
 function limitPosterCopy(text) {

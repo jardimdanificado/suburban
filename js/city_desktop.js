@@ -205,6 +205,7 @@ export class CityDesktop {
     if(entity?.properties?.cityPlant){const state=this.create(`plant:${entity.id}`,'city',{title:entity.properties.name,entity,kind:'dossier'});state.detailTab='botany';state.resetScroll();this.lastSelected=entity;return;}
     if(entity?.properties?.cityAnimal){const state=this.create(`animal:${entity.id}`,'city',{title:entity.properties.name,entity,kind:'dossier'});state.detailTab='fauna';state.resetScroll();this.lastSelected=entity;return;}
     if(entity?.properties?.cityNest){const state=this.create(`nest:${entity.id}`,'city',{title:entity.properties.name,entity,kind:'dossier'});state.detailTab='fauna';state.resetScroll();this.lastSelected=entity;return;}
+    if(entity?.properties?.campaignDecoration){const d=entity.properties.campaignDecoration;this.create(`campaign-material:${d.id}`,'campaign-material',{title:`Material eleitoral · ${d.candidateName||entity.properties.name}`,entity,kind:'dossier'});this.lastSelected=entity;return;}
     if(!entity)return;const citizen=entity.properties?.citizen,building=entity.properties?.cityBuilding,artwork=entity.properties?.cityUrbanArt;if(!citizen&&!building&&!entity.properties?.cityVehicle&&!artwork)return;
     if(entity.properties.cityVehicle){const state=this.create(`vehicle:${entity.id}`,'transport',{title:entity.properties.name,entity,kind:'dossier'});this.lastSelected=entity;return;}
     if(artwork){this.create(`artwork:${artwork.id}`,'urban-art',{title:entity.properties.name,entity,kind:'dossier'});this.lastSelected=entity;return;}

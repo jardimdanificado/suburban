@@ -140,30 +140,36 @@ test('commercial adapter stays deterministic and rejects missing or invalid cata
   assert.equal(anuncioDoEstabelecimento(city, null), '');
 });
 
-test('institutional ads compose varied invitations tied to implemented services', () => {
+test('institutional ads use complete everyday sentences tied to implemented services', () => {
   const domains = [
-    [['laundromat'], /roupas|vestuário/u],
-    [['tailor', 'clothing_store'], /roupas|vestuário|guarda-roupa/u],
-    [['thrift_store'], /roupas usadas|segunda mão/u],
-    [['cycle_shop', 'cycle_assembler'], /bicicletas|mobilidade/u],
-    [['cycle_workshop'], /reparo de bicicletas|manutenção de patins|consertos de equipamentos/u],
-    [['bicycle_rental'], /aluguel de bicicletas|locação de bicicletas|bicicletas alugadas/u],
-    [['skate_workshop'], /skate/u],
-    [['boat_shop', 'shipyard'], /embarcaç|barcos|canoas/u],
-    [['boat_workshop'], /reparo de embarcações|manutenção de barcos|consertos de barcos/u],
-    [['barber'], /cabelo/u],
-    [['bank'], /depósitos|crédito bancário|poupança/u],
-    [['legal_office'], /jurídic|defesa criminal|advocacia/u],
-    [['hotel'], /hospedagem|estadia/u],
-    [['show_house', 'theater'], /culturais|música e teatro/u],
-    [['gym', 'sports_center'], /atividades físicas|prática de esportes|exercícios/u],
-    [['publisher'], /livros|publicações em papel/u],
-    [['newsroom'], /jornais|notícias|publicidade em jornal/u],
-    [['library'], /livros|leitura/u],
-    [['research_institute'], /eleitorais|entrevistas presenciais|opinião eleitoral/u],
-    [['repair_shop'], /móveis|utensílios|equipamentos domésticos/u],
-    [['cleaner'], /limpeza de banheiros|remoção de fezes|limpeza de manchas/u],
-    [['carrier'], /fretes de mercadorias|transporte de cargas|entregas entre estabelecimentos/u],
+    [['laundromat'], /roupa|lavanderia|lavagem/iu],
+    [['tailor', 'clothing_store'], /roupa|vestir|guarda-roupa/iu],
+    [['thrift_store'], /roupa|segunda mão|brechó/iu],
+    [['cycle_shop', 'cycle_assembler'], /bicicleta/iu],
+    [['cycle_workshop'], /bicicleta|pedal|patins/iu],
+    [['vehicle_wash'], /lavagem|limpeza/iu],
+    [['bicycle_rental'], /aluguel|alugar/iu],
+    [['skate_workshop'], /skate/iu],
+    [['boat_shop', 'shipyard'], /embarcaç|barco|canoa/iu],
+    [['boat_workshop'], /barco|embarcaç/iu],
+    [['barber'], /cabelo/iu],
+    [['bank'], /banco|empréstimo|depósitos|crédito bancário|poupança/iu],
+    [['legal_office'], /jurídic|defesa criminal|advocacia/iu],
+    [['hotel'], /hospeda|estadia/iu],
+    [['show_house', 'theater'], /cultur|espetáculo|música e teatro/iu],
+    [['gym', 'sports_center'], /atividades? físicas?|exercício|esporte|treino/iu],
+    [['publisher'], /livro|panfleto|publicaç/iu],
+    [['newsroom'], /jornal|notícia/iu],
+    [['library'], /livro|leitura|biblioteca/iu],
+    [['research_institute'], /eleitor|pesquisa de opinião|entrevistas presenciais/iu],
+    [['repair_shop'], /móvel|móveis|utensílio|equipamentos domésticos|reparo|cadeira/iu],
+    [['cleaner'], /banheiro|mancha|limpeza/iu],
+    [['carrier'], /frete|mercadoria|carga|entrega/iu],
+    [['market', 'greengrocer'], /mercado|despensa|compras|produtos|lista/iu],
+    [['bakery'], /café|padaria|pão/iu],
+    [['restaurant', 'kitchen'], /fome|cozinhar|refeição|almoço|cardápio/iu],
+    [['pharmacy'], /remédio|farmácia/iu],
+    [['clinic'], /saúde|consulta|clínica/iu],
   ];
   for (const [types, domain] of domains) for (const type of types) {
     const {city, firm} = fixture(type), random = seed(123);
@@ -173,11 +179,15 @@ test('institutional ads compose varied invitations tied to implemented services'
       const text = anuncioDoEstabelecimento(city, firm, {random});
       assert(domain.test(text), `${type}: ${text}`);
       assert(text.includes('Estrela do Bairro') && text.includes('(12, 34)'), text);
+      assert(text.startsWith('Estrela do Bairro — '), 'the company is separate from the actual invitation');
+      const invitation = text.slice('Estrela do Bairro — '.length).replace(/ Localização:.*$/u, '');
+      assert.match(invitation, /^[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ].*[.!?]$/u, invitation);
       assert(!/R\$|desconto|promoção|garantid|pronta entrega|estoque limitado|elétric/iu.test(text), text);
       assert(!/undefined|null|\s{2}/u.test(text), text);
+      assert(!/(?<![\p{L}])(?:por|de|em) (?:o|a|os|as)(?=\s)/iu.test(text), text);
       results.add(text);
     }
-    assert(results.size >= 45, `${type}: only ${results.size} invitations`);
+    assert(results.size >= 6, `${type}: ${results.size} complete invitations`);
     assert.equal(JSON.stringify(firm), before);
     assert.equal(anuncioDoEstabelecimento(city, firm, {random: seed(83)}),
       anuncioDoEstabelecimento(city, firm, {random: seed(83)}));
@@ -189,11 +199,11 @@ test('unknown branches use varied neutral copy without inventing services or ope
   firm.inventory = {};
   for (let i = 0; i < 300; i++) {
     const text = anuncioDoEstabelecimento(city, firm, {random});
-    assert(/atendimento ao público|funcionamento do estabelecimento|contato com o estabelecimento/u.test(text), text);
+    assert(/pergunt|convers|funciona|dúvida|conheça|conta/iu.test(text), text);
     assert(!/cabelo|empréstimo|roupas|barcos|R\$/u.test(text), text);
     results.add(text);
   }
-  assert(results.size >= 45, `only ${results.size} neutral invitations`);
+  assert(results.size >= 6, `${results.size} complete neutral invitations`);
   firm.active = false;
   const unavailableRandom = () => {throw Error('Closed copy must not select a service');};
   const text = anuncioDoEstabelecimento(city, firm, {random: unavailableRandom});
