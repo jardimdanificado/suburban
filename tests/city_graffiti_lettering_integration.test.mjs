@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {drawStyledStreetGraffiti,drawArtworkPreview} from '../js/city_renderer_3d.js';
+import {graffitiCanvasSize} from '../js/city_graffiti_size.js';
+
+function context(width=512,height=256){
+  const calls={paths:0,pixels:0,fonts:0};
+  const ctx={canvas:{width,height},globalAlpha:1,save(){},restore(){},beginPath(){calls.paths++;},
+    moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},closePath(){},stroke(){},fill(){},arc(){},
+    fillRect(){},clearRect(){},translate(){},rotate(){},scale(){},drawImage(){},
+    fillText(){calls.fonts++;},measureText(text){return{width:String(text).length*10};},
+    getImageData(){return{data:new Uint8ClampedArray(width*height*4)};},putImageData(){calls.pixels++;}};
+  return{ctx,calls};
+}
+const wall={kind:'street-graffiti',surface:'wall',width:1.72,height:1.64};
+const piece=(extra={})=>({id:10,kind:'graffiti',creatorId:42,graffitiStyle:'pixo',message:'AÇÃO NA RUA 2026!',layers:[],support:wall,...extra});
+
+test('the installed street renderer draws all four vector families without font paint calls',()=>{
+  for(const style of ['pixo','tag','bomb','bubble']){
+    const art=piece({graffitiStyle:style}),{ctx,calls}=context(),plan=drawStyledStreetGraffiti(ctx,art,art,0x983e32);
+    assert.equal(plan.style,style);assert.equal(plan.writerSeed,42);
+    assert.equal(plan.glyphs.map(g=>g.char).join(''),art.message);
+    assert.ok(calls.paths>20);assert.equal(calls.fonts,0);
+  }
+});
+
+test('repeated inscriptions retain the visible author profile across piece ids and layers',()=>{
+  const a=piece({id:10}),b=piece({id:999}),layer={id:2,creatorId:87,graffitiStyle:'pixo',message:a.message};
+  const first=drawStyledStreetGraffiti(context().ctx,a,a,0x222128),second=drawStyledStreetGraffiti(context().ctx,b,b,0x222128);
+  assert.deepEqual(first.writer,second.writer);
+  assert.deepEqual(first.glyphs.map(g=>g.paths),second.glyphs.map(g=>g.paths));
+  const overlaid=drawStyledStreetGraffiti(context().ctx,a,layer,0x222128);
+  assert.equal(overlaid.writerSeed,87);assert.notDeepEqual(overlaid.writer,first.writer);
+});
+
+test('cleaning and footprints are still applied after vector lettering',()=>{
+  const art=piece({groundSmudges:[{u:.5,v:.5,dx:1,dz:0,kind:1}]}),{ctx,calls}=context();
+  const plan=drawStyledStreetGraffiti(ctx,art,art,0x222128,.4);
+  assert.equal(plan.style,'pixo');assert.equal(calls.fonts,0);assert.equal(calls.pixels,2);
+});
+
+test('the artwork inspector uses the visible layer and the same vector drawing as the installed wall',()=>{
+  const art=piece(),layer={id:2,creatorId:81,graffitiStyle:'tag',message:'MEMÓRIA DA RUA',color:0x4488aa};
+  art.layers.push(layer);
+  const originalDocument=globalThis.document,size=graffitiCanvasSize(art.support,{preserveAspect:true}),offscreen=context(size.width,size.height),{ctx,calls}=context();
+  globalThis.document={createElement:()=>{offscreen.ctx.canvas.getContext=()=>offscreen.ctx;return offscreen.ctx.canvas;}};
+  let imageArgs;ctx.drawImage=(...args)=>{imageArgs=args;};
+  try{
+    const preview=drawArtworkPreview(ctx,art),installed=drawStyledStreetGraffiti(context(size.width,size.height).ctx,art,layer,layer.color);
+    assert.equal(calls.fonts,0);assert.ok(offscreen.calls.paths>0);
+    assert.equal(preview.text,layer.message);assert.equal(preview.writerSeed,81);
+    assert.deepEqual(preview,installed,'inspector must preserve the wall texture layout, including line breaks and bounds');
+    const [,x,y,w,h]=imageArgs;
+    assert.ok(x>=0&&y>=0&&x+w<=ctx.canvas.width&&y+h<=ctx.canvas.height);
+    assert.ok(Math.abs(w/h-size.width/size.height)<1e-9,'inspector must contain the physical surface without stretching');
+  }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
+});
+
+test('unknown graphemes and legacy styles retain the existing visible text fallback',()=>{
+  const originalDocument=globalThis.document;
+  let fontCalls=0;
+  globalThis.document={createElement:()=>{const {ctx}=context();ctx.fillText=()=>fontCalls++;ctx.canvas.getContext=()=>ctx;return ctx.canvas;}};
+  try{
+    for(const art of [piece({message:'SALVE 漢'}),piece({graffitiStyle:'spray'})]){
+      fontCalls=0;drawStyledStreetGraffiti(context().ctx,art,art,0x222128);
+      assert.ok(fontCalls>0);
+    }
+  }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
+});
+
+test('vector texture dimensions match the physical surface and stay within the existing resource ceiling',()=>{
+  for(const [width,height] of [[.86,1.64],[1.72,.42],[.86,.86],[6.02,14.76],[20,.4],[.1,200]]){
+    const size=graffitiCanvasSize({...wall,width,height},{preserveAspect:true});
+    assert.ok(size.width>=1&&size.height>=1&&size.width<=2048&&size.height<=2048);
+    assert.ok(Math.abs(size.width*height-size.height*width)<=(width+height)*.51,'ratio error must be limited to rounding each pixel axis');
+  }
+  assert.deepEqual(graffitiCanvasSize(wall),{width:256,height:256},'legacy texture sizing keeps its established contract');
+});

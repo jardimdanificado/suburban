@@ -40,12 +40,18 @@ export function graffitiTextLimit(support) {
   return Math.max(180, Math.min(640, Math.round(graffitiTextCapacity(support) * 1.8)));
 }
 
-// Resolução do canvas. A textura acompanha a proporção física da peça para o
-// texto não esticar: 128 px por tile, com piso de 256 px por eixo e teto de
-// 2048 px. Um mural 7x9 vira 896x1152; uma faixa de 12 tiles, 1536x256.
-export function graffitiCanvasSize(support) {
+// Resolução padrão: 128 px por tile, piso de 256 px por eixo e teto de 2048.
+// preserveAspect acompanha a proporção física para o lettering não esticar;
+// nesse modo o eixo menor pode ficar abaixo de 256 px para respeitar o teto.
+export function graffitiCanvasSize(support, { preserveAspect = false } = {}) {
   if (!support) return { width: 256, height: 256 };
-  const { tilesX, tilesY } = graffitiTileSpan(support);
+  const { width, height, tilesX, tilesY } = graffitiTileSpan(support);
   const axis = tiles => Math.max(256, Math.min(2048, Math.round(128 * tiles)));
+  if (preserveAspect) {
+    // The texture is stretched onto the physical support. Its pixel ratio must
+    // match that support so a circular spray mark stays circular on the wall.
+    const density = Math.min(2048 / Math.max(width, height), Math.max(axis(tilesX) / width, axis(tilesY) / height));
+    return { width: Math.max(1, Math.round(width * density)), height: Math.max(1, Math.round(height * density)) };
+  }
   return { width: axis(tilesX), height: axis(tilesY) };
 }

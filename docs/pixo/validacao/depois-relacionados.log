@@ -1,0 +1,200 @@
+✔ graffiti uses the existing vocabulary grammar with the city random source (401.590995ms)
+✔ graffiti varies across seeds and stays deterministic when a city seed is restored (2.599702ms)
+✔ the live graffiti path reaches the complete general insult catalogue (2.563175ms)
+✔ large pieces receive longer text with more themes and remain deterministic (11.507887ms)
+✔ protest vocabulary reflects known needs and preserves the named target within the text limit (0.579962ms)
+✔ political graffiti includes the author party and its actual number (0.820076ms)
+✔ known proven corruption produces named accusations with the target party number (0.420025ms)
+✔ heard corruption rumors stay accusations rather than magically becoming known proof (0.229499ms)
+✔ negative political memories can produce directed insults without alleging theft (0.270984ms)
+✔ political wall text stays on its target and preserves the scandal metadata (5.298928ms)
+✔ rumors stay questions on large walls and never acquire asserted continuations (2.436274ms)
+✔ political graffiti respects the target gender and keeps party identification within its limit (0.404661ms)
+✔ rain defers offscreen graffiti canvases and visible rebuilds converge while paused (47.133087ms)
+✔ removed graffiti leaves the deferred rebuild queue without creating a mesh (3.138667ms)
+✖ urban artworks render at their physical interior and skybridge supports (1.236749ms)
+✔ graffiti replaces decorative painting, flag and vase faces with its visible message (1.003759ms)
+✔ mounted facade banners retain their selected floor height while legacy banners stay at street level (0.991886ms)
+✖ street graffiti renders directly on ground, walls and retaining faces without stands or relocation (10.654357ms)
+✔ wall painting keeps its generated art transparent and removes flag background pixels (1.646927ms)
+✖ wall paintings share wall geometry without a frame and can receive a visible graffiti layer (14.629513ms)
+✔ graffiti uses white on retaining walls, pavement and dark facades, preserving paint on light walls (0.217974ms)
+✖ advertisement previews and installed faces preserve logo and offer independently of the host property (8.927741ms)
+✔ bench advertisements use the existing backrest and standalone signs have posts reaching the ground (2.614718ms)
+✔ pickGraffitiColor chooses non-disliked RGB colors biased toward tagger taste (3.121416ms)
+✔ graffitiInkColor preserves high-contrast custom colors and enforces contrast when too low (0.385804ms)
+✔ street graffiti renders all font styles including irregular mixed letter sizes (7.87237ms)
+✖ cleaning an active graffiti layer smears and fades pixels progressively (17.710981ms)
+✖ walking across ground graffiti smudges the paint and leaves colored footprints on shoes (5.647785ms)
+✔ long street graffiti messages condense to large uppercase text legible at 50% scale (18.67493ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 23
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1106.644379
+
+✖ failing tests:
+
+test at tests/city_urban_art_rendering.test.mjs:75:1
+✖ urban artworks render at their physical interior and skybridge supports (1.236749ms)
+  TypeError: Cannot read properties of undefined (reading 'filter')
+      at sideCandidates (file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:12:58)
+      at file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:44:65
+      at Array.from (<anonymous>)
+      at buildingLeisureSpaces (file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:44:21)
+      at artworkWallExists (file:///home/jardel/repos/suburban/js/city_renderer_3d.js:400:6)
+      at syncUrbanArt (file:///home/jardel/repos/suburban/js/city_renderer_3d.js:957:11)
+      at settleUrbanArt (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:69:3)
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:81:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+
+test at tests/city_urban_art_rendering.test.mjs:114:1
+✖ street graffiti renders directly on ground, walls and retaining faces without stands or relocation (10.654357ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:123:141)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/city_urban_art_rendering.test.mjs:134:1
+✖ wall paintings share wall geometry without a frame and can receive a visible graffiti layer (14.629513ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" not to be reference-equal to "expected":
+  
+  Group {
+    children: [
+      Mesh {
+        frustumCulled: false,
+        geometry: BufferGeometry {
+          args: [],
+          attributes: {
+            position: Attribute {
+              array: [
+                5.86,
+                1.1800000000000002,
+                3.975,
+                4.14,
+                1.1800000000000002,
+                3.975,
+                4.14,
+                2.82,
+                3.975,
+                5.86,
+                2.82,
+                3.975
+              ],
+              itemSize: 3
+            },
+            uv: Attribute {
+              array: [
+                0,
+                0,
+                1,
+                0,
+                1,
+                1,
+                0,
+                1
+              ],
+              itemSize: 2
+            }
+          },
+          index: [
+            0,
+            1,
+            2,
+            0,
+            2,
+            3
+          ]
+  ...
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:143:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Group],
+    expected: [Group],
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/city_urban_art_rendering.test.mjs:158:1
+✖ advertisement previews and installed faces preserve logo and offer independently of the host property (8.927741ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(preview.texts.includes('Mercado Aurora'))
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:169:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/graffiti_styles_colors.test.mjs:191:1
+✖ cleaning an active graffiti layer smears and fades pixels progressively (17.710981ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/graffiti_styles_colors.test.mjs:237:12)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/graffiti_styles_colors.test.mjs:251:1
+✖ walking across ground graffiti smudges the paint and leaves colored footprints on shoes (5.647785ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(soiled.length >= 1 && soiled.every(s => s.kind === 'tinta' && s.zone === 'feet' && s.color === 0x33ddff))
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/graffiti_styles_colors.test.mjs:293:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

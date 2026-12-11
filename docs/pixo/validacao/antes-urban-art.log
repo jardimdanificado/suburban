@@ -1,0 +1,144 @@
+✔ rain defers offscreen graffiti canvases and visible rebuilds converge while paused (34.310723ms)
+✔ removed graffiti leaves the deferred rebuild queue without creating a mesh (5.952922ms)
+✖ urban artworks render at their physical interior and skybridge supports (1.80875ms)
+✔ graffiti replaces decorative painting, flag and vase faces with its visible message (7.667247ms)
+✔ mounted facade banners retain their selected floor height while legacy banners stay at street level (2.282343ms)
+✖ street graffiti renders directly on ground, walls and retaining faces without stands or relocation (10.921083ms)
+✔ wall painting keeps its generated art transparent and removes flag background pixels (1.462407ms)
+✖ wall paintings share wall geometry without a frame and can receive a visible graffiti layer (16.869676ms)
+✔ graffiti uses white on retaining walls, pavement and dark facades, preserving paint on light walls (0.411226ms)
+✖ advertisement previews and installed faces preserve logo and offer independently of the host property (13.053408ms)
+✔ bench advertisements use the existing backrest and standalone signs have posts reaching the ground (2.958198ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 7
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 105.375636
+
+✖ failing tests:
+
+test at tests/city_urban_art_rendering.test.mjs:75:1
+✖ urban artworks render at their physical interior and skybridge supports (1.80875ms)
+  TypeError: Cannot read properties of undefined (reading 'filter')
+      at sideCandidates (file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:12:58)
+      at file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:44:65
+      at Array.from (<anonymous>)
+      at buildingLeisureSpaces (file:///home/jardel/repos/suburban/js/city_balconies.js?v=sertanejo-house-styles-1:44:21)
+      at artworkWallExists (file:///home/jardel/repos/suburban/js/city_renderer_3d.js:399:6)
+      at syncUrbanArt (file:///home/jardel/repos/suburban/js/city_renderer_3d.js:934:11)
+      at settleUrbanArt (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:69:3)
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:81:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+
+test at tests/city_urban_art_rendering.test.mjs:114:1
+✖ street graffiti renders directly on ground, walls and retaining faces without stands or relocation (10.921083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:123:141)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests/city_urban_art_rendering.test.mjs:134:1
+✖ wall paintings share wall geometry without a frame and can receive a visible graffiti layer (16.869676ms)
+  AssertionError [ERR_ASSERTION]: Expected "actual" not to be reference-equal to "expected":
+  
+  Group {
+    children: [
+      Mesh {
+        frustumCulled: false,
+        geometry: BufferGeometry {
+          args: [],
+          attributes: {
+            position: Attribute {
+              array: [
+                5.86,
+                1.1800000000000002,
+                3.975,
+                4.14,
+                1.1800000000000002,
+                3.975,
+                4.14,
+                2.82,
+                3.975,
+                5.86,
+                2.82,
+                3.975
+              ],
+              itemSize: 3
+            },
+            uv: Attribute {
+              array: [
+                0,
+                0,
+                1,
+                0,
+                1,
+                1,
+                0,
+                1
+              ],
+              itemSize: 2
+            }
+          },
+          index: [
+            0,
+            1,
+            2,
+            0,
+            2,
+            3
+          ]
+  ...
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:143:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [Group],
+    expected: [Group],
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests/city_urban_art_rendering.test.mjs:158:1
+✖ advertisement previews and installed faces preserve logo and offer independently of the host property (13.053408ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert(preview.texts.includes('Mercado Aurora'))
+  
+      at TestContext.<anonymous> (file:///home/jardel/repos/suburban/tests/city_urban_art_rendering.test.mjs:169:3)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

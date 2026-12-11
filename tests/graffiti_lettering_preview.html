@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixo e graffiti · Suburban</title>
+<style>
+:root{color-scheme:dark;--bg:#121715;--panel:#1c2420;--line:#3a453d;--text:#f1efdf;--muted:#adb8ad;--accent:#dfed82}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:40px 32px 70px}header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}.eyebrow{text-transform:uppercase;letter-spacing:.17em;font-size:11px;color:var(--accent);margin:0 0 7px}h1{font-weight:530;letter-spacing:-.045em;font-size:clamp(30px,4.6vw,58px);line-height:1.05;margin:0}header p{max-width:430px;color:var(--muted);font-size:13px;margin:0}a{color:var(--accent)}form{display:grid;grid-template-columns:minmax(220px,1fr) repeat(2,minmax(95px,140px)) minmax(110px,150px) minmax(110px,145px);gap:12px;border:1px solid var(--line);background:var(--panel);padding:16px;margin-bottom:12px}label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em}input,select,button{font:inherit;border:1px solid #65705d;border-radius:2px;padding:9px 10px;background:#111713;color:var(--text);min-width:0}input:focus,select:focus,button:focus{outline:2px solid var(--accent);outline-offset:2px}input[type=checkbox]{accent-color:var(--accent)}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:22px}.toolbar button{font-size:12px;cursor:pointer;background:transparent;padding:6px 10px}.toolbar .bounds-toggle{flex-direction:row;margin-left:auto;align-items:center;text-transform:none;letter-spacing:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.specimen{min-width:0;border:1px solid var(--line);background:var(--panel)}.caption{display:flex;justify-content:space-between;align-items:baseline;padding:12px 15px;gap:10px}.caption h2,.caption h3{font-size:14px;font-weight:550;margin:0}.caption span{color:var(--muted);font-size:11px}.wall{position:relative;background-color:#c5c2b0;background-image:linear-gradient(0deg,#00000005 1px,transparent 1px),linear-gradient(90deg,#00000004 1px,transparent 1px);background-size:90px 53px,90px 53px;overflow:visible}.wall.dark{background-color:#242c31;background-image:linear-gradient(0deg,#ffffff05 1px,transparent 1px),linear-gradient(90deg,#ffffff05 1px,transparent 1px)}canvas{display:block;max-width:100%;width:100%;height:auto}.description{font-size:12px;color:var(--muted);margin:0;padding:10px 15px;border-top:1px solid var(--line)}.section-title{display:flex;justify-content:space-between;align-items:baseline;gap:20px;margin:44px 0 14px}.section-title h2{font-size:21px;font-weight:450;letter-spacing:-.025em;margin:0}.section-title p{font-size:12px;color:var(--muted);margin:0}.repertoire{display:grid;gap:14px}.repertoire canvas{height:auto}.authors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ratio-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;align-items:start}.ratio-grid .band{grid-column:1/-1}.ratio-grid .wall{min-height:0}.scale-scene{padding:24px;background:#303730;border:1px solid var(--line)}.facade{position:relative;background:#a9a38d;max-width:1160px;margin:auto;padding:35px 30px 22px;display:grid;grid-template-columns:repeat(5,1fr);gap:35px 25px;border-bottom:20px solid #716d5e;box-shadow:0 20px 0 #565a51}.window{height:68px;background:#363e3b;border:6px solid #898977;box-shadow:inset 2px 0 0 #c2bba3,inset 0 -4px 0 #242b28;position:relative}.window:after{content:"";position:absolute;left:48%;top:0;bottom:0;border-left:3px solid #8b927d}.facade .street-mark{grid-column:1/4;height:105px;display:flex;align-items:center;justify-content:center}.facade .street-mark canvas{width:320px;height:105px}.door{grid-column:5;grid-row:3/5;background:#343b36;height:142px;border:7px solid #777b6b;border-bottom:0}.pavement{height:40px;background:#60645a;border-top:8px solid #b0aa94;margin-top:20px}.footnote{font-size:12px;color:var(--muted);max-width:900px;margin-top:28px}#status{color:var(--muted);font-size:11px;margin:0 0 20px}.error{color:#ffae9d!important}body[data-proof] .controls,body[data-proof] .secondary,body[data-proof] .footnote{display:none}body[data-proof] main{padding:25px}body[data-proof] header{margin-bottom:18px}body[data-proof] h1{font-size:42px}@media(max-width:850px){main{padding:25px 16px}header{align-items:flex-start;flex-direction:column}form{grid-template-columns:repeat(2,minmax(0,1fr))}form label:first-child{grid-column:1/-1}.grid{grid-template-columns:1fr}.authors{grid-template-columns:1fr}.ratio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ratio-grid .wide{grid-column:1/-1}.facade{padding:20px 15px;gap:25px 12px}.window{height:40px;border-width:4px}.facade .street-mark{height:75px}.facade .street-mark canvas{width:100%;height:auto}.door{height:100px}.section-title{align-items:flex-start;flex-direction:column;gap:3px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><p class="eyebrow">Suburban · caderno visual</p><h1>A letra ocupa a rua.</h1></div><p>Quatro construções, o mesmo texto. Compare desenho, autoria, tinta e encaixe na superfície.</p></header>
+<div class="controls">
+<form id="controls">
+<label>Inscrição<input id="message" value="SUBURBAN" maxlength="640" aria-label="Texto da inscrição"></label>
+<label>Autor<input id="writer" type="number" value="77" step="1"></label>
+<label>Execução<input id="seed" type="number" value="19" step="1"></label>
+<label>Ferramenta<select id="tool"><option value="spray">Spray</option><option value="roller">Rolo</option></select></label>
+<label>Superfície<select id="surface"><option value="light">Muro claro</option><option value="dark">Muro escuro</option></select></label>
+</form>
+<div class="toolbar"><button type="button" data-text="SUBURBAN">Assinatura</button><button type="button" data-text="A RUA É NOSSA!">Frase curta</button><button type="button" data-text="NINGUÉM APAGA A MEMÓRIA DE UMA CIDADE QUE INSISTE EM CRIAR.">Frase longa</button><button type="button" id="new-writer">Outro autor</button><button type="button" id="new-seed">Outra execução</button><label class="bounds-toggle"><input type="checkbox" id="show-bounds">Ver limites da tinta</label></div>
+</div>
+<p id="status" role="status">Preparando os desenhos…</p>
+<div id="main-grid" class="grid"></div>
+<div class="secondary">
+<div class="section-title"><h2>Uma identidade, três encontros.</h2><p>O autor mantém sua construção entre execuções. O terceiro desenho muda de autor.</p></div>
+<div id="authors" class="authors"></div>
+<div class="section-title"><h2>O instrumento deixa sua marca.</h2><p>Mesmo texto, autor, execução e dimensão. Apenas a ferramenta muda.</p></div>
+<div id="materials" class="grid"></div>
+<div class="section-title"><h2>O muro muda de proporção.</h2><p>Ajuste integral do texto em faixa, pano de parede, quadrado e pilar.</p></div>
+<div id="ratios" class="ratio-grid"></div>
+<div class="section-title"><h2>Na distância da calçada.</h2><p>Mesma inscrição em uma fachada ilustrativa, reduzida à escala de leitura urbana.</p></div>
+<div class="scale-scene"><div class="facade" id="facade"><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="street-mark"><canvas id="street-canvas" width="640" height="210" aria-label="Pixo em escala de fachada"></canvas></div><div class="door"></div></div><div class="pavement"></div></div>
+<div class="section-title"><h2>Alfabetos, acentos e sinais.</h2><p>Repertório vetorial disponível, com as mesmas decisões de autor.</p></div>
+<div id="repertoire" class="repertoire"></div>
+</div>
+<p class="footnote">Desenhos originais construídos para o Suburban. As amostras são aproximações específicas de pixo, tag e letras de massa; não representam toda a diversidade regional. <a href="../docs/pixo/README.md">Documentação técnica</a>.</p>
+</main>
+<script type="module">
+import { layoutGraffitiLettering, drawGraffitiLettering } from '../js/city_graffiti_lettering.js';
+const $=id=>document.getElementById(id);
+const styles=[{id:'pixo',title:'Pixo',note:'Esqueleto alto, traços angulares e espaços internos abertos.'},{id:'tag',title:'Tag',note:'Gesto cursivo, retornos, laços e conexões entre letras.'},{id:'bomb',title:'Bomb',note:'Massa compacta, ombros dobrados e contorno compartilhado.'},{id:'bubble',title:'Bubble',note:'Letras mais largas, curvas abertas e volumes arredondados.'}];
+const results=[],errors=[];
+function specimen(parent,{label,sub='',note='',width=640,height=240,cls=''}){
+ const article=document.createElement('article');article.className='specimen '+cls;
+ const caption=document.createElement('div');caption.className='caption';
+ const title=document.createElement('h3');title.textContent=label;const extra=document.createElement('span');extra.textContent=sub;caption.append(title,extra);
+ const wall=document.createElement('div');wall.className='wall';
+ const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;canvas.setAttribute('aria-label',label);wall.append(canvas);article.append(caption,wall);
+ if(note){const p=document.createElement('p');p.className='description';p.textContent=note;article.append(p);}
+ parent.append(article);return{canvas,wall,extra};
+}
+const main=styles.map(style=>({style,...specimen($('main-grid'),{label:style.title,note:style.note})}));
+const authors=[0,1,2].map(index=>specimen($('authors'),{label:index===2?'Outro autor':`Mesmo autor · execução ${index+1}`,width:640,height:260}));
+const materials=['spray','roller'].map(tool=>({tool,...specimen($('materials'),{label:tool==='spray'?'Spray':'Rolo',sub:'Mesmo autor e execução',width:640,height:240})}));
+const ratios=[{label:'Faixa',w:1280,h:144,cls:'band'},{label:'Parede',w:760,h:390,cls:'wide'},{label:'Quadrado',w:380,h:380},{label:'Pilar',w:192,h:680}].map(item=>({...item,...specimen($('ratios'),{label:item.label,sub:`${item.w} × ${item.h}`,width:item.w,height:item.h,cls:item.cls})}));
+const alphabet='ABCDEFGHIJKLM\nNOPQRSTUVWXYZ\n0123456789 ÀÁÂÃÄ ÈÉÊË ÌÍÎÏ ÒÓÔÕÖ ÙÚÛÜ Ç\n.,:;!? “RUA” (26) [2026] +−= / #@&%';
+// The mathematical minus is a separate glyph; use the ordinary hyphen supported
+// by the inscription repertoire rather than silently changing user text at draw time.
+const repertoireText=alphabet.replace('−','-');
+const repertoire=styles.map(style=>({style,...specimen($('repertoire'),{label:style.title,width:1280,height:480})}));
+function paint(item,text,opts){
+ const {canvas,wall}=item,ctx=canvas.getContext('2d'),dark=$('surface').value==='dark';
+ wall?.classList.toggle('dark',dark);ctx.clearRect(0,0,canvas.width,canvas.height);
+ const color=(opts.style==='bomb'||opts.style==='bubble')?(dark?'#d6d98b':'#819caa'):(dark?'#f0edd9':'#181d1b');
+ const plan=drawGraffitiLettering(ctx,text,{...opts,width:canvas.width,height:canvas.height,color,outlineColor:dark?'#0d1211':'#252d29'});
+ if(!plan){item.extra&&(item.extra.textContent='Repertório externo: usar fallback da cena');errors.push({style:opts.style,text,reason:'unsupported'});return null;}
+ if($('show-bounds').checked){ctx.save();ctx.strokeStyle='#b83527';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.strokeRect(plan.bounds.x,plan.bounds.y,plan.bounds.width,plan.bounds.height);ctx.restore();}
+ if(plan.glyphs.map(g=>g.char).join('')!==text)errors.push({style:opts.style,reason:'text-lost'});
+ const b=plan.bounds;if(b.minX<-.001||b.minY<-.001||b.maxX>canvas.width+.001||b.maxY>canvas.height+.001)errors.push({style:opts.style,reason:'overflow',bounds:b});
+ results.push({style:opts.style,text,width:canvas.width,height:canvas.height,bounds:b,lines:plan.lines.length,fontSize:plan.fontSize,writerSeed:opts.writerSeed,seed:opts.seed});
+ return plan;
+}
+function render(){
+ results.length=0;errors.length=0;
+ const text=$('message').value,opts={writerSeed:Number($('writer').value)||0,seed:Number($('seed').value)||0,tool:$('tool').value};
+ try{
+  for(const item of main){const p=paint(item,text,{...opts,style:item.style.id});if(p)item.extra.textContent=`${p.lines.length} linha${p.lines.length===1?'':'s'} · ${p.glyphs.filter(g=>g.paths.length).length} glifos`;}
+  for(let i=0;i<authors.length;i++)paint(authors[i],text,{...opts,style:'tag',writerSeed:opts.writerSeed+(i===2?19:0),seed:opts.seed+(i===1?83:0)});
+  for(const item of materials)paint(item,text,{...opts,style:'pixo',tool:item.tool});
+  for(const item of ratios)paint(item,text,{...opts,style:'pixo'});
+  const street=$('street-canvas');paint({canvas:street},text,{...opts,style:'pixo'});
+  for(const item of repertoire)paint(item,repertoireText,{...opts,style:item.style.id});
+  $('status').className=errors.length?'error':'';$('status').textContent=errors.length?'Há caracteres fora do repertório vetorial. O renderer da cena preserva a mensagem com sua fonte de fallback.':`${results.length} composições · texto integral preservado · limites geométricos conferidos`;
+ }catch(error){errors.push({reason:'exception',message:error.message});$('status').className='error';$('status').textContent=error.message;throw error;}
+ document.documentElement.dataset.ready='true';
+}
+$('controls').addEventListener('submit',event=>event.preventDefault());
+for(const id of ['message','writer','seed','tool','surface','show-bounds'])$(id).addEventListener('input',render);
+for(const button of document.querySelectorAll('[data-text]'))button.addEventListener('click',()=>{$('message').value=button.dataset.text;render();});
+$('new-writer').addEventListener('click',()=>{$('writer').value=(Number($('writer').value)||0)+19;render();});
+$('new-seed').addEventListener('click',()=>{$('seed').value=(Number($('seed').value)||0)+83;render();});
+const query=new URLSearchParams(location.search);if(query.has('proof'))document.body.dataset.proof='true';
+for(const [key,id]of [['text','message'],['writer','writer'],['seed','seed'],['tool','tool'],['surface','surface']])if(query.has(key))$(id).value=query.get(key);
+window.letteringPreview={render,results,errors,layoutGraffitiLettering,drawGraffitiLettering};
+render();
+</script>
+</body>
+</html>

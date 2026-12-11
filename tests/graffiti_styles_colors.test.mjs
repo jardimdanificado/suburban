@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pickGraffitiColor, dislikesColor } from '../js/city_colors.js';
 import { GRAFFITI_STYLES } from '../js/city_justice.js';
-import { graffitiInkColor, syncUrbanArt } from '../js/city_renderer_3d.js';
+import { graffitiInkColor, syncUrbanArt, drawStyledStreetGraffiti } from '../js/city_renderer_3d.js';
 
 class Group {
   constructor() {
@@ -361,7 +361,10 @@ test('long street graffiti messages condense to large uppercase text legible at 
       layers: []
     };
     syncUrbanArt(renderer, THREE, { ...city, justice: { art: [insultPiece] } }, world);
-    const rendered = drawnTexts.join('').toUpperCase();
+    // Pixo is now drawn as original paths. Inspect the actual renderer's plan
+    // to verify its verbal content without requiring a font paint call.
+    const plan = drawStyledStreetGraffiti(makeFakeCanvas().getContext('2d'), insultPiece, insultPiece, 0xffffff);
+    const rendered = (plan?.glyphs.map(glyph => glyph.char).join('') || drawnTexts.join('')).replace(/\s+/g, '').toUpperCase();
     assert.ok(rendered.includes('INCAPAZDAPORRA') || rendered.includes('INCAPAZ'), `expected insult preserved, got "${rendered}"`);
     assert.ok(rendered.includes('JOANILSON') || rendered.includes('FEFETAR'), `expected short name preserved, got "${rendered}"`);
   } finally {

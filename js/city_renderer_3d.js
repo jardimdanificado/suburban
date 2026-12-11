@@ -6,7 +6,8 @@ import {createWallPosterMesh} from './city_wall_posters.js';
 import {syncCityNoticePosters} from './city_notice_posters.js';
 import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
 import {graffitiSurfaceExists,graffitiSurfaceVertices} from './city_graffiti_surfaces.js';
-import {graffitiCanvasSize,graffitiTextCapacity} from './city_graffiti_size.js';
+import {graffitiCanvasSize,graffitiTextCapacity} from './city_graffiti_size.js?v=lettering-aspect-1';
+import {drawGraffitiLettering} from './city_graffiti_lettering.js';
 import {addBuildingRoof} from './city_building_roof.js';
 import {createFarmPlants,syncFarmPlants} from './city_farm_renderer.js';
 import {syncVerticalFarm} from './city_vertical_farm_renderer.js';
@@ -423,6 +424,15 @@ export function drawArtworkPreview(ctx,piece){
   const advertisement=piece.layers?.at(-1)||piece;
   if(advertisement.companyLogo){ctx.clearRect(0,0,512,256);drawAdvertisement(ctx,advertisement,0,0,512,256);return;}
   if(piece.kind==='painting'&&piece.support?.kind==='street-graffiti'&&!piece.layers?.length&&piece.materialUsed!=='fezes'){ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece,()=>{ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece);});return;}
+  if(piece.support?.kind==='street-graffiti'&&(piece.kind==='graffiti'||piece.layers?.length||piece.materialUsed==='fezes')){
+    const ink=parseHexInt(advertisement.color??piece.color),w=ctx.canvas?.width||512,h=ctx.canvas?.height||256;
+    ctx.clearRect(0,0,w,h);ctx.fillStyle=srgbLuminance(ink)>.35?'#34343a':'#e8ddc7';ctx.fillRect(0,0,w,h);
+    const canvas=document.createElement('canvas'),size=streetGraffitiCanvasSize(piece,advertisement);
+    canvas.width=size.width;canvas.height=size.height;
+    const plan=drawStyledStreetGraffiti(canvas.getContext('2d'),piece,advertisement,ink),scale=Math.min(w/canvas.width,h/canvas.height);
+    ctx.drawImage(canvas,(w-canvas.width*scale)/2,(h-canvas.height*scale)/2,canvas.width*scale,canvas.height*scale);
+    return plan;
+  }
   const face=piece.layers?.at(-1)||piece;ctx.clearRect(0,0,512,256);
   if(piece.kind==='painting'){
     if(face.design)drawArtworkComposition(ctx,face,0,0,512,256,{caption:false});
@@ -695,7 +705,7 @@ function condenseGraffitiWallText(rawText,maxChars=42,seed=0){
   return truncateWords(noParens,maxChars);
 }
 
-function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress=0){
+export function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress=0){
   const style=resolveGraffitiStyle(piece,face);
   const seed=((piece?.id||1)*2654435761+(face?.id||0)*977)>>>0;
   const inkHex=`#${inkColor.toString(16).padStart(6,'0')}`;
@@ -708,6 +718,15 @@ function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress=0){
   const wideLow=sh<1&&physAspect>1.5;
   const maxChars=Math.max(1,Math.round(graffitiTextCapacity(support)*(wideLow?.8:1)));
   const wallText=condenseGraffitiWallText(face.message||'',maxChars,seed);
+  const writerSeed=face.creatorId??piece.creatorId??wallText;
+  const lettering=drawGraffitiLettering(ctx,wallText,{style,width:canvasW,height:canvasH,seed,writerSeed,inkColor,
+    tool:piece.materialUsed==='fezes'?'roller':style==='pixo'&&graffitiHash(Number.isInteger(writerSeed)?writerSeed:seed,17)>.55?'roller':'spray',
+    outlineColor:srgbLuminance(inkColor)>.35?'#17161b':'#c7beb0'});
+  if(lettering){
+    if(piece?.groundSmudges?.length)applyFootSmudges(ctx,canvasW,canvasH,piece.groundSmudges,seed);
+    if(cleaningProgress>0)applyCleaningSmudges(ctx,canvasW,canvasH,cleaningProgress,seed);
+    return lettering;
+  }
   const tokens=wallText.split(/\s+/).filter(Boolean);
   const fontSpec=(size,idx=0)=>{
     if(style==='pixo')return `900 ${size}px "Sedgwick Ave Display", "VT323", "JetBrains Mono", cursive`;
@@ -836,9 +855,13 @@ function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress=0){
   if(cleaningProgress>0)applyCleaningSmudges(ctx,canvasW,canvasH,cleaningProgress,seed);
 }
 
+function streetGraffitiCanvasSize(piece,face){
+  const vectorLettering=!face.companyLogo&&(piece.kind!=='painting'||piece.layers?.length||piece.materialUsed==='fezes')&&['pixo','tag','bomb','bubble'].includes(resolveGraffitiStyle(piece,face));
+  return piece.support.paper?{width:512,height:256}:graffitiCanvasSize(piece.support,{preserveAspect:vectorLettering});
+}
 function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgress=0){
   let texture;
-  const canvas=document.createElement('canvas');const canvasSize=piece.support.paper?{width:512,height:256}:graffitiCanvasSize(piece.support);canvas.width=canvasSize.width;canvas.height=canvasSize.height;
+  const canvas=document.createElement('canvas');const canvasSize=streetGraffitiCanvasSize(piece,face);canvas.width=canvasSize.width;canvas.height=canvasSize.height;
   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.fillStyle=`#${inkColor.toString(16).padStart(6,'0')}`;ctx.textAlign='center';ctx.textBaseline='middle';
   if(face.companyLogo){
     const repaint=()=>{
@@ -967,7 +990,7 @@ export function syncUrbanArt(renderer,THREE,city,world){
     const streetFacing=!piece.entity.destroyed&&!support&&!piece.campaignDecorationId&&piece.buildingId==null?artworkStreetFacingRotation(world,x,y,piece.id):null;
     const jsonKeyCache=renderer._artJsonKeyCache??=new WeakMap();
     const cachedJson=obj=>{if(!obj)return 'null';let s=jsonKeyCache.get(obj);if(s===undefined){s=JSON.stringify(obj);jsonKeyCache.set(obj,s);}return s;};
-    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??0}:${world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyType||''}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
+    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??0}:${world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${face.creatorId??piece.creatorId??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyType||''}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
     if(group?.userData.key!==key){
       if(streetVisual){
         if(streetArtRebuilds>=4||streetArtRebuilds>0&&performance.now()-streetArtRebuildStarted>=4){pending.add(piece.id);continue;}
