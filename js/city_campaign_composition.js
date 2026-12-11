@@ -174,22 +174,23 @@ function drawBack(ctx,data,identity,w,h,{folder=false,colinha=false}={}){
   if(colinha){
     fitCampaignText(ctx,'ANOTE O SEU VOTO',{x:margin,y:top,w:w-margin*2,h:h*.1},{maxSize:h*.075,minSize:9,weight:'800',family:identity.displayFont,color:identity.paperInk});
     const main={role:String(data.candidateRole||data.officeLabel||'PREFEITO').toLocaleUpperCase('pt-BR'),name:data.candidateName||'',number:String(data.candidateNumber??data.partyNumber??'')},
-      ticket=[main,...campaignTicketLines(data)].filter((row,index,rows)=>rows.findIndex(prior=>prior.name===row.name&&String(prior.number)===String(row.number))===index);
-    drawTicket(ctx,{ticket},identity,margin,h*.29,w-margin*2,h*.43,{compact:false});
+      slate=campaignTicketLines(data),ticket=[main,...slate.filter(row=>/prefeito|vice/iu.test(row.role)),...slate].filter((row,index,rows)=>rows.findIndex(prior=>prior.name===row.name&&String(prior.number)===String(row.number))===index),visible=ticket.slice(0,4);
+    drawTicket(ctx,{ticket:visible},identity,margin,h*.29,w-margin*2,h*.43,{compact:false});
+    if(ticket.length>visible.length)fitCampaignText(ctx,`+ ${ticket.length-visible.length} candidaturas na chapa`,{x:margin,y:h*.725,w:w-margin*2,h:h*.05},{maxSize:h*.025,minSize:8,weight:'600',family:identity.readingFont,color:identity.muted});
     const promises=campaignPromiseLines(data,4);
-    if(promises.length)drawPromises(ctx,{promises},identity,margin,h*.75,w-margin*2,h*.17,{limit:4});
+    if(promises.length)drawPromises(ctx,{promises},identity,margin,h*.79,w-margin*2,h*.13,{limit:2});
     else drawSlogan(ctx,data,identity,margin,h*.78,w-margin*2,h*.12);
     return;
   }
   if(folder){
     fitCampaignText(ctx,'CONHEÇA AS PROPOSTAS',{x:margin,y:top,w:w-margin*2,h:h*.12},{maxSize:h*.08,minSize:9,weight:'800',family:identity.displayFont,color:identity.paperInk});
     drawPromises(ctx,data,identity,margin,h*.3,w-margin*2,h*.48,{limit:5});
-    const ticket=campaignTicketLines(data);if(ticket.length)drawTicket(ctx,data,identity,margin,h*.78,w-margin*2,h*.14,{compact:true});
+    const ticket=campaignTicketLines(data).filter(row=>/vice/iu.test(row.role));if(ticket.length)drawTicket(ctx,{ticket},identity,margin,h*.78,w-margin*2,h*.14,{compact:true});
     return;
   }
-  const promises=campaignPromiseLines(data,5),ticket=campaignTicketLines(data);
+  const promises=campaignPromiseLines(data,5),ticket=campaignTicketLines(data).filter(row=>/vice/iu.test(row.role));
   if(promises.length){fitCampaignText(ctx,'PROPOSTAS',{x:margin,y:top,w:w-margin*2,h:h*.08},{maxSize:h*.065,minSize:9,weight:'800',family:identity.displayFont,color:identity.paperInk});drawPromises(ctx,{promises},identity,margin,h*.25,w-margin*2,h*.48,{limit:5});}
-  if(ticket.length)drawTicket(ctx,data,identity,margin,h*.73,w-margin*2,h*.11,{compact:true});
+  if(ticket.length)drawTicket(ctx,{ticket},identity,margin,h*.73,w-margin*2,h*.11,{compact:true});
   if(!promises.length&&!ticket.length)drawSlogan(ctx,data,identity,margin,h*.35,w-margin*2,h*.2,{align:'center'});
   drawName(ctx,data,identity,margin,h*.865,w*.53,h*.075,{maxSize:h*.06});
   drawNumber(ctx,data,identity,w*.65,h*.865,w*.27,h*.075,{size:h*.063});

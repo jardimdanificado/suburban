@@ -25,6 +25,7 @@ test('campaign identity is deterministic across formats and uses readable party 
   const identity=campaignIdentity(nomination);
   assert.deepEqual(identity,campaignIdentity(JSON.parse(JSON.stringify(nomination))));
   for(const format of CAMPAIGN_FORMATS)assert.deepEqual(campaignIdentity({...nomination,campaignFormat:format.id}),identity);
+  assert.equal(campaignIdentity({...nomination,candidateId:923}).signature,identity.signature,'the party keeps its identity across candidates');
   const colors=['#000000','#ffffff','#777777','#ee9c9c','#345678','#f7c300','#00ffab','#a03d80'];
   for(const color of colors)assert(campaignContrast(color,readableCampaignInk(color))>=4.5,color);
   assert.notDeepEqual(campaignIdentity({...nomination,partyId:4}),identity);
@@ -68,13 +69,23 @@ test('all campaign formats retain the real number, names and separate front/back
 
 test('slate aliases preserve actual office and five-digit candidacy number',()=>{
   const rows=campaignTicketLines(nomination);
-  assert.deepEqual(rows.map(row=>[row.role,row.name,row.number]),[['prefeito','Marina Sá','27'],['vereador','João da Conceição Albuquerque','27321']]);
+  assert.deepEqual(rows.map(row=>[row.role,row.name,row.number]),[['prefeito','Marina Sá','27'],['vereador','João da Conceição Albuquerque','27321'],['VICE-PREFEITO','Ana da Silva','']]);
+});
+
+test('colinha limits dense slates while preserving the principal candidate, mayor and vice',()=>{
+  const {ctx,records}=context(448,640),slate=[...nomination.slate,...Array.from({length:15},(_,index)=>({candidateName:`Vereador ${index}`,candidateRole:'vereador',candidateNumber:27000+index}))];
+  drawCampaignMaterial(ctx,{...nomination,slate},{format:'colinha',side:'back'});
+  const text=records.map(row=>row.text).join(' ');
+  assert(text.includes('João da Conceição Albuquerque'));assert(text.includes('Marina Sá'));assert(text.includes('Ana da Silva'));
+  assert(text.includes('+ 14 candidaturas na chapa'));assert(!text.includes('Vereador 14'));
+  assert(records.some(row=>row.text==='27321'));assert(records.some(row=>row.text==='27'));
 });
 
 test('content keys invalidate name, number, slogan, ticket, layout and photo changes',()=>{
   const key=campaignMaterialKey(nomination,1);
   for(const edit of [{candidateName:'Ana Silva'},{candidateNumber:27322},{slogan:'Outro programa'},{campaignFormat:'colinha'},
-    {slate:[{candidateName:'Lia',candidateNumber:21}]},{flag:{background:'#ffaa00',foreground:'#111111'}},{viceName:'Lia Santos'}]){
+    {slate:[{candidateName:'Lia',candidateNumber:21}]},{flag:{background:'#ffaa00',foreground:'#111111'}},{viceName:'Lia Santos'},
+    {color:'#123456'},{candidateAppearance:{bodyHeightCm:185}},{candidatePose:{clip:'acenar',frame:2}}]){
     assert.notEqual(campaignMaterialKey({...nomination,...edit},1),key,JSON.stringify(edit));
   }
   assert.notEqual(campaignMaterialKey(nomination,2),key);

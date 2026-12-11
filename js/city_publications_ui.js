@@ -1,5 +1,6 @@
 import {renderCompanyLogo} from './city_company_identity.js';
 import {anuncioDoEstabelecimento} from './city_commercial_text.js';
+import {renderCampaignMaterialPreview} from './city_campaign_ui.js';
 const stamp=n=>`D${Math.floor(n/1440)+1} ${String(Math.floor(n%1440/60)).padStart(2,'0')}:${String(Math.floor(n%60)).padStart(2,'0')}`;
 const types={event:'Evento',information:'Informação',propaganda:'Propaganda',advertisement:'Anúncio de negócio',lie:'Mentira'};
 export function renderPublications(ui,p){
@@ -40,7 +41,7 @@ export function renderPublications(ui,p){
   p.links([{label:'CONTEÚDO',selected:ui.publicationTab!=='write',click:()=>ui.openPanel({publicationTab:'read'})},{label:'ESCREVER',selected:ui.publicationTab==='write',click:()=>ui.openPanel({publicationTab:'write'})}]);
   const owner=city.citizens.find(c=>c.accountId===doc.ownerAccountId&&!c.entity.destroyed);
   if(ui.publicationTab==='write'){
-    if(doc.sealed){p.note('Edição fechada: o conteúdo editorial e os anúncios desta edição estão preservados.');return;}
+    if(doc.sealed){p.note('Edição fechada: o conteúdo impresso deste exemplar está preservado.');return;}
     if(!owner||!city.society.isAdult(owner)){p.note('O exemplar precisa ser comprado por um morador adulto para ser escrito.');return;}
     if(doc.entries.length>=library.capacity(doc)){p.note('Este exemplar está cheio. O conteúdo permanece preservado.');return;}
     const source=(city.history.get(ui.publicationSourceEventId)||library.eventSnapshot(ui.publicationSourceEventId)),type=ui.publicationContentType||'information';
@@ -57,6 +58,11 @@ export function renderPublications(ui,p){
     return;
   }
   if(owner)p.button(`LEITURA POR ${owner.entity.properties.name}`,()=>city.publications.read(doc.id,owner.id));
+  if(doc.campaignMaterial){
+    renderCampaignMaterialPreview(ui,p,doc.campaignMaterial);
+    if(doc.campaignMaterial.producerName)p.kv('Produção',doc.campaignMaterial.producerName);
+    if(doc.campaignMaterial.contractorName)p.kv('Contratante',doc.campaignMaterial.contractorName);
+  }
   for(const [i,entry] of doc.entries.entries()){
     p.heading(`PÁGINA ${Math.floor(i/2)+1} · REGISTRO ${i%2+1} · ${types[entry.type]||entry.type}`);
     if(entry.companyLogo)renderCompanyLogo(p,entry.companyLogo);

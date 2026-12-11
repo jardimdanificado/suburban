@@ -21,8 +21,20 @@ export function printNewspaper(city,b,pages,editor){
     b.newsArticles=[...events].filter(e=>e?.message&&!['finance','sale','publication'].includes(e.kind)&&city.minute-(e.minute||0)<7*1440).map(e=>({e,score:(words[genre].test(e.message)?10:0)+(/elei|inaugur|morreu|escând|promess|fome/i.test(e.message)?3:0)})).filter(r=>r.score>0).sort((a,b)=>b.score-a.score||(b.e.minute||0)-(a.e.minute||0)).slice(0,5+Math.floor(culturalSkill/25)).map(({e})=>({sourceEventId:e.id,sourceMinute:e.minute,text:e.message,headline:gerarMancheteJornal({genero:genre,texto:e.message,random}),truth:e.objectiveTruth??e.truth??null,type:'event',targetId:e.targetId??null,corruptionCaseId:e.corruptionCaseId??null}));
     if(!b.newsArticles.length)b.newsArticles=[{type:'information',...gerarInformativoJornal({genero:genre,random}),truth:null}];
     b.newsSponsored=[];const election=city.politics.active;
+    for(const order of b.campaignAdOrders||[]){
+      if(order.status!=='queued')continue;
+      const nomination=election?.candidates?.find(n=>n.citizenId===order.candidateId&&n.partyId===order.partyId),party=city.politics.party(order.partyId),candidate=city.society.citizen(order.candidateId);
+      if(election?.id!==order.electionId||election.status!=='campaign'||city.minute>=order.until||!nomination||!party?.active||!candidate||candidate.entity.destroyed){order.status='cancelled';order.cancelledAt=city.minute;continue;}
+      if(b.newsSponsored.length>=2||b.newsSponsored.some(a=>a.candidateId===order.candidateId))continue;
+      const payer=city.politics.partyAccount(party);if(!city.transfer(payer.accountId,b.accountId,order.fee,'Serviço: Anúncio político encomendado em jornal',{electionId:election.id,partyId:party.id,buildingId:b.id,adOrderId:order.id}))continue;
+      const data={...order.campaignMaterial,printerName:b.entity.properties.name,producerName:b.entity.properties.name,producerId:b.id,contractorName:party.name,contractorAccountId:payer.accountId,printedAt:city.minute},text=`Publicidade paga: ${data.candidateName}, ${data.cargo}, número ${data.candidateNumber}.${data.viceName?` Vice: ${data.viceName}.`:''}${data.slogan?` ${data.slogan}.`:''} ${data.promises.map(p=>p.title).join('; ')}.`;
+      b.newsSponsored.push({type:'propaganda',truth:null,text,targetId:nomination.citizenId,candidateId:nomination.citizenId,electionId:election.id,sponsorAccountId:payer.accountId,paidAmount:order.fee,adOrderId:order.id,campaignMaterial:data});
+      nomination.campaignFinance??={received:0,spent:0,donors:[]};nomination.campaignFinance.spent+=order.fee;order.status='published';order.publishedAt=city.minute;order.editionKey=`${b.id}:${city.day}`;
+      city.politics.campaigns.event(election,`${b.entity.properties.name} imprimiu anúncio pago de ${nomination.name}.`,'campaign-newspaper-published',[nomination.citizenId],{adOrderId:order.id,buildingId:b.id,paidAmount:order.fee});
+    }
     if(election?.status==='campaign')for(const n of election.candidates.slice((b.id+city.day)%Math.max(1,election.candidates.length)).concat(election.candidates).slice(0,2)){
-      if(b.newsSponsored.some(a=>a.candidateId===n.citizenId))continue;
+      if(b.newsSponsored.length>=2)break;
+      if(city.politics.campaigns?.playerDirects?.(n)||b.newsSponsored.some(a=>a.candidateId===n.citizenId))continue;
       const candidate=city.society.citizen(n.citizenId),party=city.politics.party(n.partyId),payer=city.politics.partyAccount(party),fee=city.currency.price(1600);
       if(!candidate||!city.transfer(payer.accountId,b.accountId,fee,'Serviço: Anúncio político em jornal',{electionId:election.id,partyId:party.id,buildingId:b.id}))continue;
       const lie=city.random()>(candidate.traits?.honesty??.5),rival=election.candidates.find(a=>a.citizenId!==n.citizenId);

@@ -72,7 +72,7 @@ test('manual propaganda contracts one real mission, respects daily quota and pre
   assert(!city.mayorAction('campaignMaterial',{kind:'pamphlet'}));assert.equal(materials.missions.length,1);
   assert.equal(city.treasury,treasury);assert.equal(totalMoney(city),cash);
   const buttons=[],p=new Proxy({buttons(rows){buttons.push(...rows);},button(label,click){buttons.push({label,click});}}, {get:(o,k)=>o[k]||(()=>{})});
-  renderMayorElection({city,selectControl(){},host:{}},p);assert(buttons.some(b=>b.label==='CONTRATAR PROPAGANDA'));
+  renderMayorElection({city,selectControl(){},host:{}},p);assert(buttons.some(b=>b.label==='CONTRATAR · SANTINHO'));
 });
 
 test('rally uses the chosen street area and rejects unreachable areas without consuming the hourly call',()=>{

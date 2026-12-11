@@ -1,8 +1,19 @@
+import {campaignMaterialData} from './city_campaign_formats.js';
 export const MEDIA_REPLIES={proposal:'Apresentar propostas',accountability:'Prestar contas',attack:'Confrontar adversários'};
 export const MEDIA_TONES={cordial:'Cordial',analytical:'Analítico',confrontational:'Confrontador'};
 export function partyMediaEvents(city){if(!city.mayorCampaign)return [];return [city.politics.active,city.mayorCampaign?.mediaSession].filter(Boolean).flatMap(e=>(e.mediaEvents||[]).map(media=>({election:e,media}))).filter(({media})=>media.candidates.some(n=>n.partyId===city.mayorCampaign.partyId));}
 export function partyMediaAction(city,options){
  const p=city.politics,s=city.mayorCampaign,party=p.party(s.partyId);
+ if(options.command==='newspaper'){
+  const election=p.active,n=election?.candidates?.find(n=>n.partyId===party.id&&(!options.citizenId||n.citizenId===options.citizenId)),host=city.building(options.buildingId),person=n&&city.society.citizen(n.citizenId);
+  if(election?.status!=='campaign'||!n||!person||person.entity.destroyed||!host?.active||host.entity.destroyed||host.type!=='newsroom'||host.officialJournal)return city.fail('Escolha a candidatura em campanha e uma redação privada ativa.');
+  host.campaignAdOrders??=[];
+  if(host.campaignAdOrders.some(o=>o.electionId===election.id&&o.candidateId===n.citizenId&&(o.status==='queued'||o.requestDay===city.day))||host.newsEditionDay===city.day&&host.newsSponsored?.some(a=>a.electionId===election.id&&a.candidateId===n.citizenId))return city.fail('Esta candidatura já tem anúncio solicitado ou publicado nesta redação hoje.');
+  const fee=city.currency.price(1600);if(p.partyAccount(party).balance<fee)return city.fail('O fundo partidário não cobre o anúncio no jornal.');
+  const order={id:`${election.id}:${n.citizenId}:${host.id}:${city.minute}`,status:'queued',electionId:election.id,candidateId:n.citizenId,partyId:party.id,requestDay:city.day,requestedAt:city.minute,until:election.voteAt,fee,campaignMaterial:campaignMaterialData(city,election,n,{campaignFormat:'folder'})};
+  host.campaignAdOrders.push(order);while(host.campaignAdOrders.length>24){const i=host.campaignAdOrders.findIndex(o=>o.status!=='queued');if(i<0)break;host.campaignAdOrders.splice(i,1);}
+  p.campaigns.event(election,`${n.name} encomendou apresentação do programa no jornal ${host.entity.properties.name}; aguarda impressão e pagamento pelo partido.`,'campaign-newspaper-order',[n.citizenId],{adOrderId:order.id,buildingId:host.id,partyId:party.id,fee});return order;
+ }
  if(options.command==='request'){
   const person=city.society.citizen(options.citizenId),host=city.building(options.buildingId);
   if(!person||person.entity.destroyed||person.political?.partyId!==s.partyId||!p.eligible(person)||!host?.active||host.entity.destroyed||host.type!=='newsroom')return city.fail('Escolha representante elegível e uma redação ativa.');
@@ -48,6 +59,18 @@ export function renderPartyMedia(ui,p,act){
   p.button('SOLICITAR PARTICIPAÇÃO',()=>act('partyMedia',{command:'request',citizenId:person.id,buildingId:host.id,kind:ui.partyMediaKind||'interview',topic:ui.partyMediaTopic||'jobs'}));
  }else p.note('A cidade precisa de uma redação ativa para receber entrevistas e debates.');
  p.note('Uma solicitação por dia. Participantes precisam chegar à redação. Prepare cada fala; propostas, histórico, habilidade e tom afetam a repercussão.');
+ const election=gov.active,nomination=election?.status==='campaign'&&election.candidates.find(n=>n.partyId===s.partyId),adHosts=hosts.filter(b=>!b.officialJournal),adHost=adHosts.find(b=>b.id===ui.partyNewspaperHost)||adHosts[0];
+ if(nomination){
+  p.heading('ANÚNCIO ELEITORAL NO JORNAL');
+  if(adHost){
+   ui.selectControl(p,'Jornal para o anúncio',adHosts.map(b=>[b.id,b.entity.properties.name]),adHost.id,value=>{ui.partyNewspaperHost=Number(value);});
+   p.kv('Candidatura anunciada',nomination.name);p.kv('Custo por edição',`R$ ${(city.currency.price(1600)/100).toFixed(2)} · fundo partidário`);
+   p.button('ENCOMENDAR ANÚNCIO DO PROGRAMA',()=>act('partyMedia',{command:'newspaper',citizenId:nomination.citizenId,buildingId:adHost.id}));
+   p.note('A publicação aguarda papel, trabalho e a próxima edição aberta. O partido paga na impressão. O anúncio identifica a candidatura, o slogan e as propostas escolhidas.');
+   for(const order of (adHost.campaignAdOrders||[]).filter(o=>o.partyId===s.partyId).slice(-6).reverse())p.record(nomination.name,`${{queued:'Aguardando próxima edição',published:'Publicado',cancelled:'Cancelado'}[order.status]||order.status}${order.publishedAt!=null?' · dia '+(Math.floor(order.publishedAt/1440)+1):''}`);
+   p.button('VER EXEMPLARES DESTE JORNAL',()=>ui.openPanel({tab:'publications',publicationOwner:adHost.accountId,selectedPublicationId:null,publicationTab:'read'}));
+  }else p.note('Uma redação privada ativa pode imprimir os anúncios eleitorais.');
+ }
  for(const {election,media:m} of partyMediaEvents(city).slice(-6).reverse()){
   p.status(`${m.kind==='debate'?'Debate':'Entrevista'} · ${m.hostName}`,`${m.topic} · ${m.status}`);
   const target={electionId:election.id,mediaId:m.id};

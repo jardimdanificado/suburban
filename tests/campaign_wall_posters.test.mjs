@@ -177,8 +177,8 @@ test('the campaign screen contracts the selected poster through the mayor comman
   const f=fixture(),buttons=[],controls=[],panel=new Proxy({button(label,click){buttons.push({label,click});},buttons(rows){buttons.push(...rows);}}, {get:(object,key)=>object[key]||(()=>{})});
   const ui={city:f.city,mayorSection:'propaganda',mayorMaterialKind:'poster',host:{},selectControl(p,label,options){controls.push({label,options});}};
   renderMayorElection(ui,panel);
-  assert(controls.find(c=>c.label==='Ação de propaganda').options.some(([kind,label])=>kind==='poster'&&label==='Cartaz colado com retrato'));
-  const hire=buttons.find(b=>b.label==='CONTRATAR PROPAGANDA');assert(hire);hire.click();
+  assert(controls.find(c=>c.label==='Ação de propaganda').options.some(([format,label])=>format==='cartazete'&&label==='Cartazete'));
+  const hire=buttons.find(b=>b.label==='CONTRATAR · CARTAZETE');assert(hire);hire.click();
   assert(f.materials.missions.some(m=>m.kind==='poster'&&m.partyId===f.party.id),ui.notice);
 });
 

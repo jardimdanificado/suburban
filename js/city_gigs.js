@@ -12,6 +12,7 @@ import {createAdvertisementOrder,advertisementOrderValid,advertisementFundsReady
 import {gerarTituloArte} from './gerador_titulos_arte.js';
 import {dirtVisual,washDirt} from './city_dirt.js';
 import {cleanVehicle,freeWashVehicle,vehicleWashReady} from './city_vehicle_wash.js';
+import {postResaleConsignmentGigs,advanceResaleGig,cancelResaleGig} from './city_markets.js?v=market-one-pass-1';
 
 const ACTIVE=new Set(['open','working']);
 const INTERRUPTIBLE=new Set(['leisure','walk','social','sit','outdoor_leisure']);
@@ -339,10 +340,11 @@ export class CityGigs{
   updateAdvertising(this);
   this.postSpontaneousArtwork();
   if(city.minute%30===0&&city.hour>=7&&city.hour<20){if(city.minute%60===0){this.postNeededWork();this.runEnvironmentCleanupProgram();}postServiceDemand(this);}
+  if(city.minute%15===0&&city.hour>=8&&city.hour<16)postResaleConsignmentGigs(city);
   const dispatchInterval=city.fastForward?(city.fastForward2?12:6):3;
   let dispatchSearchBudget=city.fastForward?2:3;
   const dispatchStart=(this.dispatchCursor||0)%Math.max(1,this.jobs.length);this.dispatchCursor=(dispatchStart+dispatchSearchBudget)%Math.max(1,this.jobs.length);
-  for(let offset=0;offset<this.jobs.length;offset++){const job=this.jobs[(dispatchStart+offset)%this.jobs.length];if(!ACTIVE.has(job.status))continue;if(job.advertisement&&!(job.wallAccess?.returning&&job.artworkId)&&!advertisementOrderValid(this,job)){this.cancel(job,'anunciante, superfície ou proprietário mudou');continue;}if(!job.advertisement&&job.artworkFacadeSupport?.kind==='street-graffiti'&&!graffitiSurfaceExists(city,job.artworkFacadeSupport)){this.cancel(job,'parede removida antes de concluir a pintura');continue;}const b=city.building(job.buildingId);if(!b||b.entity.destroyed){this.cancel(job,'imóvel removido');continue;}if(job.serviceEffect&&(city.minute>=job.expiresAt||job.status==='working'&&city.minute-(job.lastProgressAt??job.startedAt)>120)){this.cancel(job,'demanda temporária expirada ou sem acesso ao serviço');continue;}if(job.artworkSupport?.kind==='skybridge'&&(!(city.skybridgeLinksForRevision?.()||[]).some(link=>link.id===job.artworkSupport.linkId)||!b.units.some(unit=>unit.id===job.artworkSupport.unitId))){this.cancel(job,'passarela ou acesso ao prédio removido');continue;}
+  for(let offset=0;offset<this.jobs.length;offset++){const job=this.jobs[(dispatchStart+offset)%this.jobs.length];if(!ACTIVE.has(job.status))continue;if(job.kind==='street-resale'){advanceResaleGig(this,job,city.society.citizen(job.workerId));continue;}if(job.advertisement&&!(job.wallAccess?.returning&&job.artworkId)&&!advertisementOrderValid(this,job)){this.cancel(job,'anunciante, superfície ou proprietário mudou');continue;}if(!job.advertisement&&job.artworkFacadeSupport?.kind==='street-graffiti'&&!graffitiSurfaceExists(city,job.artworkFacadeSupport)){this.cancel(job,'parede removida antes de concluir a pintura');continue;}const b=city.building(job.buildingId);if(!b||b.entity.destroyed){this.cancel(job,'imóvel removido');continue;}if(job.serviceEffect&&(city.minute>=job.expiresAt||job.status==='working'&&city.minute-(job.lastProgressAt??job.startedAt)>120)){this.cancel(job,'demanda temporária expirada ou sem acesso ao serviço');continue;}if(job.artworkSupport?.kind==='skybridge'&&(!(city.skybridgeLinksForRevision?.()||[]).some(link=>link.id===job.artworkSupport.linkId)||!b.units.some(unit=>unit.id===job.artworkSupport.unitId))){this.cancel(job,'passarela ou acesso ao prédio removido');continue;}
    let worker=city.society.citizen(job.workerId);
    if(worker&&(worker.entity.destroyed||worker.dead||worker.custody||job.advertisement&&(worker.unconsciousUntil||0)>city.minute||(job.advertisement||job.serviceEffect)&&(worker.informalJobId!==job.id||!worker.task?.startsWith('informal-'))||city.urgentNeed(worker)&&!job.wallAccess?.returning&&!(job.artworkSupport?.kind==='skybridge'&&job.artworkSupport.phase==='returning'))){this.release(job,worker);worker=null;}
    if(!ACTIVE.has(job.status))continue;
@@ -417,7 +419,9 @@ export class CityGigs{
   city.log(`${worker.entity.properties.name} concluiu um bico de ${label} em ${b?.entity.properties.name||'imóvel'}.`,'work',[worker.id],{kind:'gig-completed',gigId:job.id,buildingId:job.buildingId,accounts:[job.payerAccountId,worker.accountId],amount:job.fee,service:job.kind||'cleaning'});
  }
   cancel(job,reason='cancelado'){
-  if(!ACTIVE.has(job.status))return;const worker=this.city.society.citizen(job.workerId);this.release(job,worker,{reopen:false});
+  if(!ACTIVE.has(job.status))return;
+  if(job.kind==='street-resale'){cancelResaleGig(this,job,this.city.society.citizen(job.workerId),reason);return;}
+  const worker=this.city.society.citizen(job.workerId);this.release(job,worker,{reopen:false});
   if(job.status==='completed')return;
   if(job.serviceEffect)settleServiceWages(this,job);
   const amount=this.city.accounts.get(job.accountId)?.balance||0;if(amount)this.city.transfer(job.accountId,job.payerAccountId,amount,'Estorno de serviço informal',{gigId:job.id,buildingId:job.buildingId});

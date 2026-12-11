@@ -102,9 +102,9 @@ test('campaign slogans draw discussion topics from the full thematic vocabulary'
 
 test('campaign identity slogans follow the actual program instead of unrelated dictionary topics', () => {
   const casos = [
-    [{metric:'publicHomes',title:'Construção de moradia pública perto do emprego'}, /moradia pública/u],
+    [{metric:'publicHomes',title:'Construção de moradia pública perto do emprego'}, /moradia pública/iu],
     [{metric:'clinics',title:'Clínicas de bairro com custeio garantido'}, /saúde|clínicas/iu],
-    [{metric:'recycling',title:'Incentivo à reciclagem e compra de material recuperado'}, /reciclagem/u],
+    [{metric:'recycling',title:'Incentivo à reciclagem e compra de material recuperado'}, /reciclagem/iu],
     [{metric:'treasuryHealth',title:'Auditoria de contratos e equilíbrio do caixa público'}, /contas públicas|auditoria/iu],
   ];
   for(const [proposta,pauta] of casos)for(let seed=0;seed<100;seed++){
@@ -129,8 +129,19 @@ test('unknown proposals keep their factual title and long inputs preserve comple
   const cityName='Uma cidade com um nome muito longo '.repeat(10);
   for(let seed=0;seed<80;seed++){
     const text=gerarSloganPartidario({proposta,cityName,random:seeded(seed)});
-    assert(text.length<=90,text);assert.match(text,/moradia pública/u);
+    assert(text.length<=90,text);assert.match(text,/moradia pública/iu);
     assert.doesNotMatch(text,/…|\.\.\.|Uma cidade com um nome/u);
   }
   assert.equal(gerarSloganPartidario({proposta:null,random:()=>0}),'Defender a gestão participativa para quem vive aqui.');
+});
+
+test('program context preserves the legacy random draw budget and all subsequent simulation draws',()=>{
+  for(let seed=0;seed<250;seed++){
+    const former=seeded(seed*977),contextual=seeded(seed*977);
+    let oldDraws=0,newDraws=0;
+    gerarSloganPartidario({random:()=>{oldDraws++;return former();}});
+    gerarSloganPartidario({random:()=>{newDraws++;return contextual();},proposta:{metric:'publicHomes',title:'Moradia pública'},cityName:'Vila das Águas'});
+    assert.equal(newDraws,oldDraws,'the slogan must not shift the shared city RNG');
+    for(let draw=0;draw<5;draw++)assert.equal(contextual(),former());
+  }
 });

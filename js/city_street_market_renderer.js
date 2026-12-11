@@ -4,66 +4,216 @@ import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {addRetailSign} from './city_retail_signs.js?v=painted-retail-signs-2';
 
-const AWNING_COLORS=[0xb64f42,0x3e7778,0xd3a849,0x55734b,0x496b89,0xa45e83,0xb56c42,0x6e6553];
-const RETAIL_TYPES=new Set(['market','greengrocer','bakery','restaurant','cycle_shop','clothing_store','sports_shop','thrift_store','pharmacy','artisan','publisher']);
-const TYPE_COLORS={market:0xc35d43,greengrocer:0x4f8547,bakery:0xc58b42,restaurant:0x9a5b46,clothing_store:0x6e7b99,sports_shop:0x527e83,thrift_store:0x8b6d8c,pharmacy:0x5e8b82,artisan:0x9a6349,publisher:0x6f6e9b,cycle_shop:0x62766e};
-const GOODS_COLORS={pao:[0xc68a42,0xe2ba6d,0x9d6333],frutas:[0xc9503d,0x76a348,0xe1b23e],peixe:[0x8eb5b7,0x547982,0xd8c8a4],roupas:[0xc45f57,0x557b9b,0xd4ad53],livros:[0x775744,0x60738b,0x9a5e54],moveis:[0x9a6d4d,0x73503c,0x546b5d],flores:[0xc95676,0xe1b846,0x668d52],default:[0xd18a45,0x63844d,0xb85440]};
+const AWNING_COLORS=[0xc44f3d,0x2e7a78,0xd99e32,0x497d4b,0x3c6990,0xa94d78,0xc46735,0x675b49];
+const RETAIL_TYPES=new Set(['market','greengrocer','bakery','restaurant','cycle_shop','clothing_store','sports_shop','thrift_store','pharmacy','artisan','publisher','juice_bar','petiscaria','tailor','pottery','soapworks','shoemaker','jeweler','farm']);
+const TYPE_COLORS={market:0xc35d43,greengrocer:0x4b8744,bakery:0xc8893d,restaurant:0x9c553f,clothing_store:0x5e729e,sports_shop:0x457d84,thrift_store:0x8c638e,pharmacy:0x46887e,artisan:0x9c6142,publisher:0x686599,cycle_shop:0x55756c,juice_bar:0xd27a44,petiscaria:0xb8583c,tailor:0x985b74,pottery:0xb26d47,soapworks:0x668e74,shoemaker:0x6f5542,jeweler:0x8b6796,farm:0x6f8d42};
+const GOODS_PALETTES={
+ produce:[0xc94235,0xe3a830,0x5f9b42,0xd86730],
+ bakery:[0xd49448,0xe6be72,0xa76430],
+ bottles:[0x528d76,0xc97b38,0x457399,0xb94d57],
+ textile:[0xb84c56,0x497496,0xd6a948,0x5d8768],
+ books:[0x8c4740,0x456b87,0xa88244,0x5a7f5d],
+ craft:[0xb3744b,0x8a5842,0xd6c096,0x5e7a6d],
+};
 const hashValue=value=>{let hash=2166136261;for(const char of String(value??''))hash=Math.imul(hash^char.charCodeAt(0),16777619);return hash>>>0;};
 
-function produceTexture(THREE,palette,seed){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const ctx=canvas.getContext('2d');
- const base=`#${palette[seed%palette.length].toString(16).padStart(6,'0')}`;ctx.fillStyle=base;ctx.fillRect(0,0,64,64);
- const shade=ctx.createRadialGradient(20,16,2,32,32,46);shade.addColorStop(0,'rgba(255,244,202,.48)');shade.addColorStop(.58,'rgba(255,255,255,0)');shade.addColorStop(1,'rgba(28,30,21,.42)');ctx.fillStyle=shade;ctx.fillRect(0,0,64,64);
- for(let i=0;i<30;i++){const color=palette[(i+seed)%palette.length],x=(hashValue(`${seed}:x:${i}`)%64),y=(hashValue(`${seed}:y:${i}`)%64),radius=.7+(hashValue(`${seed}:r:${i}`)%22)/10;ctx.fillStyle=`#${color.toString(16).padStart(6,'0')}`;ctx.globalAlpha=.2+(hashValue(`${seed}:a:${i}`)%35)/100;ctx.beginPath();ctx.ellipse(x,y,radius,radius*.72,(i%5)*.3,0,Math.PI*2);ctx.fill();}
- ctx.globalAlpha=1;const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;return texture;
+function goodVisualCategory(good,businessType){
+ const g=String(good||'').toLocaleLowerCase('pt-BR');
+ if(['pao','bolo','biscoito','marmita','marmita_simples','marmita_rustica','marmita_peixe','massa','petisco','refeicoes'].includes(g))return 'bakery';
+ if(['oleo','suco','remedio','cerveja','vinho','aguardente','bebida','conserva'].includes(g))return 'bottles';
+ if(['roupas','tecido','bandeiras','faixas','calcados','botas'].includes(g))return 'textile';
+ if(['livros','panfletos','jornais','papel'].includes(g))return 'books';
+ if(['cesta','carrinho','ceramica','moveis','sabao','joias_artesanais','porrete','faca','ferramentas','capacete'].includes(g))return 'craft';
+ if(g)return 'produce';
+ if(['bakery','restaurant','petiscaria'].includes(businessType))return 'bakery';
+ if(['pharmacy','juice_bar','brewery'].includes(businessType))return 'bottles';
+ if(['clothing_store','thrift_store','tailor','shoemaker'].includes(businessType))return 'textile';
+ if(['publisher','newsroom'].includes(businessType))return 'books';
+ if(['artisan','pottery','furniture','soapworks','jeweler','sports_shop'].includes(businessType))return 'craft';
+ return 'produce';
 }
 
- const updateProduce=(produce,THREE,vendor,business,seed)=>{
-  const stock=Object.entries(vendor?.stock||{}).filter(([,quantity])=>quantity>0).sort((a,b)=>b[1]-a[1]);
-  const preferred=business?.type==='greengrocer'?['frutas','verduras','maca','goiaba','tomate','banana']:business?.type==='bakery'?['pao','bolo','biscoito']:business?.type==='publisher'?['livros','panfletos']:business?.type==='clothing_store'||business?.type==='thrift_store'?['roupas','tecido']:business?.type==='artisan'?['cestas','moveis']:business?.type==='restaurant'?['refeicoes','pao','frutas']:[];
-  let goods=stock.map(([good])=>good).filter(good=>preferred.includes(good));if(!goods.length)goods=preferred.length?preferred:stock.map(([good])=>good);
-  const firstGood=String(goods[0]||'').toLocaleLowerCase('pt-BR'),palette=GOODS_COLORS[goods[0]]||Object.entries(GOODS_COLORS).find(([key])=>key!=='default'&&firstGood.includes(key))?.[1]||GOODS_COLORS.default;
-  const productCount=Math.min(11,stock.reduce((sum,[,quantity])=>sum+quantity,0));
-  const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),scale=new THREE.Vector3(),color=new THREE.Color(),quat=new THREE.Quaternion();
-  for(let i=0;i<productCount;i++){
-    const row=i<6?0:1,col=i%6,x=-.31+col*.124,z=row===0?.01:.25,y=.94+(row===0?0:.02),c=palette[(i+(seed>>>7))%palette.length];
-    position.set(x,y,z);scale.setScalar(.72+(i%3)*.12);matrix.compose(position,quat,scale);
-    produce.setMatrixAt(i,matrix);produce.setColorAt(i,color.setHex(c));
-  }
-  produce.count=productCount;produce.visible=productCount>0;
-  if(productCount>0){produce.instanceMatrix.needsUpdate=true;if(produce.instanceColor)produce.instanceColor.needsUpdate=true;}
-  return {palette,stockCount:stock.length};
- };
+function addMerchandiseItem(THREE,parent,category,x,y,z,seed,slot){
+ const palette=GOODS_PALETTES[category]||GOODS_PALETTES.produce;
+ const color=palette[(seed+slot)%palette.length];
+ const mat=new THREE.MeshLambertMaterial({color});
+ let mesh;
+ if(category==='produce'){
+  if(slot%3===0){mesh=new THREE.Mesh(new THREE.SphereGeometry(.044,7,5),mat);mesh.scale.set(1,.88,1);}
+  else if(slot%3===1){mesh=new THREE.Mesh(new THREE.DodecahedronGeometry(.046,0),new THREE.MeshLambertMaterial({color:0x5b9640,flatShading:true}));mesh.scale.set(1.05,.82,1.05);}
+  else{mesh=new THREE.Mesh(new THREE.CylinderGeometry(.022,.028,.105,6),mat);mesh.rotation.z=.65;mesh.rotation.y=(slot*.7)%Math.PI;}
+ }else if(category==='bakery'){
+  if(slot%2===0){mesh=new THREE.Mesh(new THREE.SphereGeometry(.046,7,5),mat);mesh.scale.set(1.45,.66,.86);mesh.rotation.y=(slot%3)*.35;}
+  else{mesh=new THREE.Mesh(new THREE.CylinderGeometry(.048,.052,.038,8),mat);}
+ }else if(category==='bottles'){
+  mesh=new THREE.Mesh(new THREE.CylinderGeometry(.020,.026,.095,7),mat);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.011,.013,.025,6),new THREE.MeshLambertMaterial({color:0xe8d9b5}));
+  cap.position.y=.058;mesh.add(cap);
+ }else if(category==='textile'){
+  mesh=new THREE.Mesh(new THREE.BoxGeometry(.11,.034,.09),mat);
+  mesh.rotation.y=((slot%3)-1)*.18;
+ }else if(category==='books'){
+  mesh=new THREE.Mesh(new THREE.BoxGeometry(.034,.095,.075),mat);
+  mesh.rotation.z=((slot%3)-1)*.14;
+ }else{
+  mesh=new THREE.Mesh(new THREE.CylinderGeometry(.044,.032,.072,8),mat);
+ }
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;mesh.receiveShadow=true;
+ mesh.userData.skipStaticMerge=true;
+ parent.add(mesh);
+ return mesh;
+}
+
+function addResellerBadgeTexture(THREE,label){
+ const canvas=document.createElement('canvas');canvas.width=192;canvas.height=84;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#243133';ctx.fillRect(0,0,192,84);
+ ctx.strokeStyle='#f2d27a';ctx.lineWidth=4;ctx.strokeRect(5,5,182,74);
+ ctx.fillStyle='#fff6de';ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.font='bold 24px monospace';drawPixelText(ctx,label,96,30,164);
+ ctx.fillStyle='#f2d27a';ctx.font='bold 18px monospace';drawPixelText(ctx,'CONSIGNADO',96,58,164);
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;
+ return texture;
+}
+
+function updateProduce(produceGroup,THREE,vendor,business,seed){
+ while(produceGroup.children.length){
+  const child=produceGroup.children.pop();
+  child.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+ }
+ const stock=Object.entries(vendor?.stock||{}).filter(([,quantity])=>quantity>0).sort((a,b)=>b[1]-a[1]);
+ const totalUnits=stock.reduce((sum,[,quantity])=>sum+quantity,0);
+ if(totalUnits<=0){produceGroup.visible=false;return 0;}
+ produceGroup.visible=true;
+ const categories=[];
+ for(const [good,qty] of stock){
+  const cat=goodVisualCategory(good,business?.type);
+  const weight=Math.min(3,Math.max(1,Math.ceil(qty/3)));
+  for(let i=0;i<weight;i++)categories.push(cat);
+ }
+ if(!categories.length)categories.push(goodVisualCategory('',business?.type));
+ const slotsPerCrate=Math.min(18,Math.max(3,totalUnits));
+ const crateXs=[-.29,0,.29];
+ for(let i=0;i<slotsPerCrate;i++){
+  const crateIndex=i%3,localIdx=Math.floor(i/3),row=localIdx<3?0:1,col=localIdx%3;
+  const cx=crateXs[crateIndex]+(col-1)*.065,cz=.15+row*.10,cy=.535+row*.025;
+  const cat=categories[i%categories.length];
+  addMerchandiseItem(THREE,produceGroup,cat,cx,cy,cz,seed,i);
+ }
+ return stock.length;
+}
 
 function stallGroup(THREE,site,vendor,business){
- const group=new THREE.Group(),seed=hashValue(`${site.id}:${vendor.businessId}`),variant=seed%4,wood=variant===1?0x674c37:variant===2?0x75513a:0x835c3d,trim=variant===3?0xf0d9ad:0xe6d1ad,canopy=TYPE_COLORS[business?.type]||AWNING_COLORS[seed%AWNING_COLORS.length],accent=AWNING_COLORS[(seed>>>5)%AWNING_COLORS.length];
- const box=(w,h,d,x,y,z,color)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;};
+ const group=new THREE.Group(),seed=hashValue(vendor.id||`${site.id}:${vendor.businessId}`),variant=seed%4;
+ const wood=variant===1?0x684831:variant===2?0x7b5338:0x8a5e3c;
+ const iron=0x373c3f,cream=0xf3e4c3,burlap=0xb89660;
+ const canopy=vendor.multiSource?0x2f7d78:(TYPE_COLORS[business?.type]||AWNING_COLORS[seed%AWNING_COLORS.length]);
+ const accent=vendor.multiSource?0xd99b32:AWNING_COLORS[(seed>>>5)%AWNING_COLORS.length];
+ const stripeThird=vendor.multiSource?0xc44f3d:cream;
 
- // Folded striped cloth, scalloped front valance, and light timber frame.
- for(const x of [-.46,.46])for(const z of [-.34,.34])box(.055,1.9,.055,x,.95,z,wood);
- for(const z of [-.37,.37])box(.98,.06,.06,0,1.88,z,wood);
- for(let stripe=0;stripe<6;stripe++)box(.164,.08,.76,-.41+stripe*.164,1.98,0,stripe%2?trim:canopy);
- for(let stripe=0;stripe<6;stripe++)box(.164,.12,.08,-.41+stripe*.164,1.88,.39,stripe%2?trim:canopy);
+ const box=(w,h,d,x,y,z,color,{rx=0,ry=0,rz=0,parent=group}={})=>{
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
+  mesh.position.set(x,y,z);
+  if(rx)mesh.rotation.x=rx;if(ry)mesh.rotation.y=ry;if(rz)mesh.rotation.z=rz;
+  mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+ };
+ const cyl=(r1,r2,h,x,y,z,color,{segs=8,rx=0,rz=0,parent=group}={})=>{
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segs),new THREE.MeshLambertMaterial({color}));
+  mesh.position.set(x,y,z);if(rx)mesh.rotation.x=rx;if(rz)mesh.rotation.z=rz;
+  mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;
+ };
 
- // Counter top and two open crates keep the seller visible behind the goods.
- for(const x of [-.36,.36])for(const z of [-.18,.37])box(.045,.64,.045,x,.32,z,wood);
- for(let plank=0;plank<4;plank++)box(.96,.045,.13,0,.68,.06+plank*.12,plank%2?wood:trim);
- for(const x of [-.29,.29]){
-  box(.29,.18,.26,x,.81,.1,0x91683f);
-  box(.29,.035,.035,x,.90,-.035,trim);box(.29,.035,.035,x,.90,.235,trim);
+ // Timber posts matched to 1.05u citizens, with iron feet and diagonal braces.
+ for(const x of [-.47,.47]){
+  box(.048,1.40,.048,x,.70,-.30,wood);
+  box(.078,.06,.078,x,.03,-.30,iron);
+  box(.048,1.24,.048,x,.62,.27,wood);
+  box(.078,.06,.078,x,.03,.27,iron);
+  box(.04,.04,.60,x,1.24,-.01,wood,{rx:.26});
+  box(.032,.22,.032,x,1.12,.17,wood,{rx:.78});
+  box(.032,.22,.032,x,1.22,-.20,wood,{rx:-.78});
  }
- box(.22,.16,.2,-.34,.83,-.24,0x79543a);box(.12,.1,.12,-.34,.96,-.24,variant%2?0xb6a06c:0x67828a);
+ box(.98,.045,.048,0,1.38,-.30,wood);
+ box(.98,.045,.048,0,1.22,.27,wood);
 
- const productGeometry=new THREE.DodecahedronGeometry(.105,0),produce=new THREE.InstancedMesh(productGeometry,new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true}),11);
- const {palette,stockCount}=updateProduce(produce,THREE,vendor,business,seed);
- const productMap=produceTexture(THREE,palette,seed);
- produce.material.map=productMap;produce.material.needsUpdate=true;
- produce.castShadow=true;produce.receiveShadow=true;group.add(produce);group.userData.marketProduceTexture=productMap;group.userData.produceMesh=produce;
+ // Pitched striped canvas awning with scalloped valance.
+ const roof=new THREE.Group();roof.position.set(0,1.33,.03);roof.rotation.x=.25;group.add(roof);
+ for(let i=0;i<7;i++){
+  const col=vendor.multiSource?[canopy,cream,stripeThird,accent][i%4]:(i%2?cream:canopy);
+  box(.156,.038,.88,-.468+i*.156,0,0,col,{parent:roof});
+ }
+ box(1.12,.022,.04,0,.02,-.43,wood,{parent:roof});
+ box(1.12,.022,.04,0,.02,.43,wood,{parent:roof});
+ for(let i=0;i<7;i++){
+  const col=vendor.multiSource?[canopy,cream,stripeThird,accent][i%4]:(i%2?cream:canopy);
+  box(.156,.085,.025,-.468+i*.156,1.17,.45,col);
+  if(i%2===0)box(.11,.03,.025,-.468+i*.156,1.115,.45,col);
+ }
 
- // A painted shop sign makes neighboring vendors read as distinct businesses.
- const sign=addRetailSign(THREE,group,{type:business?.type||'market',id:vendor.businessId,name:vendor.name||'FEIRA',width:.88,height:.31,y:1.58,z:.405});
- for(const x of [-.48,.48]){box(.07,.12,.07,x,1.59,.4,wood);box(.06,.06,.06,x,1.68,.4,accent);}
- mergeStaticMeshes(THREE,group);group.userData.marketStockCount=stockCount;group.userData.marketSeed=seed;group.userData.retailSign=sign;return group;
+ // Warm hanging stall lantern under front beam.
+ box(.016,.09,.016,0,1.18,.21,iron);
+ cyl(.038,.052,.035,0,1.13,.21,iron);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.032,7,5),new THREE.MeshLambertMaterial({color:0xfff0b2,emissive:0xffcf6a,emissiveIntensity:.45}));
+ bulb.position.set(0,1.105,.21);group.add(bulb);
+
+ // Waist-height counter (y=0.45) so seller torso and head stay cleanly visible.
+ for(const x of [-.43,.43])for(const z of [-.01,.34])box(.04,.44,.04,x,.22,z,wood);
+ box(.94,.032,.36,0,.13,.16,wood);
+ for(let plank=0;plank<4;plank++)box(.98,.034,.095,0,.45,.02+plank*.10,plank%2?wood:0x9c6e46);
+ // Front striped fabric counter skirt + trim.
+ for(let i=0;i<7;i++){
+  const col=vendor.multiSource?[canopy,cream,stripeThird,accent][i%4]:(i%2?cream:canopy);
+  box(.128,.31,.02,-.384+i*.128,.275,.365,col);
+ }
+ box(.92,.035,.028,0,.42,.368,accent);
+
+ // Under-counter burlap grain sacks and reserve crate.
+ for(const [sx,sz]of [[-.26,.16],[-.11,.18]]){
+  cyl(.072,.084,.16,sx,.22,sz,burlap);
+  cyl(.035,.055,.04,sx,.31,sz,0x997947);
+ }
+ box(.26,.14,.22,.22,.21,.17,0x8c633b);
+
+ // Three tilted wooden display crates facing the customer.
+ for(const cx of [-.29,0,.29]){
+  const crate=new THREE.Group();crate.position.set(cx,.495,.20);crate.rotation.x=.22;group.add(crate);
+  box(.25,.02,.24,0,0,0,0x91673c,{parent:crate});
+  box(.25,.075,.02,0,.04,.11,0xa17648,{parent:crate});
+  box(.25,.09,.02,0,.048,-.11,0x825b34,{parent:crate});
+  for(const sx of [-.115,.115])box(.02,.08,.24,sx,.042,0,0x8d6338,{parent:crate});
+ }
+
+ // Counter scale or wicker basket + chalkboard price/reseller sign.
+ const propX=.40,propZ=.04;
+ cyl(.038,.045,.02,propX,.48,propZ,iron);
+ cyl(.008,.008,.11,propX,.54,propZ,iron);
+ box(.12,.01,.012,propX,.59,propZ,0xc7a354);
+ for(const panX of [-.05,.05])cyl(.026,.02,0.015,propX+panX,.545,propZ,0xd6b462);
+
+ if(vendor.multiSource){
+  const tagTex=addResellerBadgeTexture(THREE,'REVENDEDOR');
+  const board=new THREE.Mesh(new THREE.BoxGeometry(.26,.13,.02),new THREE.MeshLambertMaterial({color:0x684831}));
+  board.position.set(.47,.88,.29);board.rotation.y=-.3;group.add(board);
+  const tagFace=new THREE.Mesh(new THREE.PlaneGeometry(.24,.11),new THREE.MeshLambertMaterial({map:tagTex,side:THREE.DoubleSide}));
+  tagFace.position.set(.47,.88,.302);tagFace.rotation.y=-.3;tagFace.userData.skipStaticMerge=true;tagFace.userData.marketTagTexture=tagTex;group.add(tagFace);
+  group.userData.marketTagTexture=tagTex;
+ }
+
+ const produceGroup=new THREE.Group();
+ produceGroup.userData.skipStaticMerge=true;
+ const stockCount=updateProduce(produceGroup,THREE,vendor,business,seed);
+ group.add(produceGroup);group.userData.produceGroup=produceGroup;
+
+ // Painted overhead shop sign mounted cleanly on the canopy crest.
+ const signName=vendor.multiSource?(vendor.name||'REVENDEDOR'):(vendor.name||'FEIRA');
+ const sign=addRetailSign(THREE,group,{type:business?.type||'market',id:vendor.businessId,name:signName,width:.96,height:.26,y:1.43,z:.31});
+ for(const x of [-.49,.49])box(.045,.20,.045,x,1.40,.31,wood);
+
+ mergeStaticMeshes(THREE,group);
+ group.userData.marketStockCount=stockCount;group.userData.marketSeed=seed;group.userData.retailSign=sign;
+ return group;
 }
 
 export function advertiserGroup(THREE,vendor,business){
@@ -77,16 +227,30 @@ export function advertiserGroup(THREE,vendor,business){
  mergeStaticMeshes(THREE,group);group.userData.marketAdTexture=texture;return group;
 }
 
+function disposeStallMesh(renderer,id,mesh){
+ renderer.scene.remove(mesh);
+ mesh.traverse(o=>{
+  o.geometry?.dispose();
+  o.material?.dispose();
+  o.userData.marketSignTexture?.dispose();
+  o.userData.marketAdTexture?.dispose();
+  o.userData.marketTagTexture?.dispose();
+ });
+ mesh.userData.marketAdTexture?.dispose();
+ mesh.userData.marketTagTexture?.dispose();
+ renderer.streetMarketStallMeshes.delete(id);
+}
+
 export function syncStreetMarketStalls(renderer,THREE,world){
  const city=renderer.cityDevelopment?.city,active=new Set(),markets=city?.economy?.streetMarkets||[];
  renderer.streetMarketStallMeshes??=new Map();
  const open=city&&city.hour>=8&&city.hour<17&&city.economy.streetMarketsDay===city.day;
  if(open)for(const site of markets)for(const vendor of site.vendors||[]){
-  const id=`${site.id}:${vendor.businessId}`;active.add(id);const x=vendor.position.x,y=vendor.position.y;
-  let mesh=renderer.streetMarketStallMeshes.get(id);const business=city.building(vendor.businessId),retail=RETAIL_TYPES.has(business?.type),signature=`${vendor.name}:${business?.type||''}:${retail}:${city.day}`,stockRev=vendor.stockRevision||0;
-  if(mesh&&mesh.userData.signature!==signature){renderer.scene.remove(mesh);mesh.traverse(o=>{o.geometry?.dispose();if(o!==mesh&&o.material?.map===mesh.userData.marketSignTexture)o.material.dispose();else o.material?.dispose();o.userData.marketSignTexture?.dispose();o.userData.marketAdTexture?.dispose();});mesh.userData.marketProduceTexture?.dispose();mesh.userData.marketAdTexture?.dispose();renderer.streetMarketStallMeshes.delete(id);mesh=null;}
+  const id=vendor.id||`${site.id}:${vendor.businessId}`;active.add(id);const x=vendor.position.x,y=vendor.position.y;
+  let mesh=renderer.streetMarketStallMeshes.get(id);const business=city.building(vendor.businessId),retail=vendor.multiSource||RETAIL_TYPES.has(business?.type),signature=`${vendor.name}:${business?.type||''}:${retail}:${!!vendor.multiSource}:${!!vendor.credentialed}:${city.day}`,stockRev=vendor.stockRevision||0;
+  if(mesh&&mesh.userData.signature!==signature){disposeStallMesh(renderer,id,mesh);mesh=null;}
   if(!mesh){mesh=retail?stallGroup(THREE,site,vendor,business):advertiserGroup(THREE,vendor,business);mesh.userData.signature=signature;mesh.userData.stockRevision=stockRev;renderer.streetMarketStallMeshes.set(id,mesh);renderer.scene.add(mesh);}
-  else if(retail&&mesh.userData.stockRevision!==stockRev&&mesh.userData.produceMesh){updateProduce(mesh.userData.produceMesh,THREE,vendor,business,mesh.userData.marketSeed);mesh.userData.stockRevision=stockRev;}
+  else if(retail&&mesh.userData.stockRevision!==stockRev&&mesh.userData.produceGroup){updateProduce(mesh.userData.produceGroup,THREE,vendor,business,mesh.userData.marketSeed);mesh.userData.stockRevision=stockRev;}
   const dx=site.x-x,dy=site.y-y,angle=Math.hypot(dx,dy)>.1?Math.atan2(dx,dy):((hashValue(id)%4)*Math.PI/2);
   // Keep the real vendor at their assigned spot, just behind the counter.
   // The stall faces inward toward the market gathering point.
@@ -94,5 +258,5 @@ export function syncStreetMarketStalls(renderer,THREE,world){
   mesh.rotation.y=angle;mesh.position.set(stallX,surfaceElevation(world,stallX,stallY),stallY);
   mesh.visible=!Number.isFinite(renderer.renderedMinTx)||(x>=renderer.renderedMinTx-1&&x<=renderer.renderedMaxTx+1&&y>=renderer.renderedMinTy-1&&y<=renderer.renderedMaxTy+1);
  }
- for(const [id,mesh]of renderer.streetMarketStallMeshes)if(!active.has(id)){renderer.scene.remove(mesh);mesh.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.userData.marketSignTexture?.dispose();o.userData.marketAdTexture?.dispose();});mesh.userData.marketProduceTexture?.dispose();mesh.userData.marketAdTexture?.dispose();renderer.streetMarketStallMeshes.delete(id);}
+ for(const [id,mesh]of renderer.streetMarketStallMeshes)if(!active.has(id))disposeStallMesh(renderer,id,mesh);
 }

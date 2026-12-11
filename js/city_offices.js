@@ -5,18 +5,26 @@ import {INDUSTRIES} from './city_industries.js';
 import {businessStartupCapital} from './city_business_startup.js';
 export const OFFICE_BUSINESSES=new Set(['legal_office','council_oversight_office','newsroom','research_institute','publisher','bank','builder','carrier','lamp_service','cleaner','clinic','library','clothing_store','thrift_store','pharmacy','sports_shop','market','greengrocer','bakery','restaurant','school','cycle_shop','cycle_workshop','bicycle_rental','domestic_trader','import_exporter','laundromat','barber','repair_shop','gym']);
 export const OFFICE_ONLY_TYPES=new Set(['legal_office','council_oversight_office','newsroom','research_institute','publisher','bank']);
+export const WHOLESALE_DEPOT_TYPES=new Set(['market','greengrocer']);
+export const DEPOT_RETAIL_TYPES=new Set(['market','greengrocer','clothing_store','thrift_store','pharmacy','sports_shop','cycle_shop','artisan']);
 // Extraction, cultivation and waterfront assembly retain their dedicated sites.
-// A shared industrial floor houses a complete processing firm, including its stock.
-export const INDUSTRIAL_BUSINESSES=new Set(['botanical_processor','bakery','mill',...Object.entries(INDUSTRIES).filter(([type,spec])=>!OFFICE_ONLY_TYPES.has(type)&&!['shipyard','charcoal'].includes(type)&&Object.keys(spec.inputs).length&&Object.keys(spec.outputs).length).map(([type])=>type)]);
+// A shared industrial floor houses a complete processing firm or wholesale depot, including its stock.
+export const INDUSTRIAL_BUSINESSES=new Set(['botanical_processor','bakery','mill',...DEPOT_RETAIL_TYPES,...Object.entries(INDUSTRIES).filter(([type,spec])=>!OFFICE_ONLY_TYPES.has(type)&&!['shipyard','charcoal'].includes(type)&&Object.keys(spec.inputs).length&&Object.keys(spec.outputs).length).map(([type])=>type)]);
+export function isWholesaleDepot(city,b){return !!(b&&WHOLESALE_DEPOT_TYPES.has(b.type)&&(b.wholesaleDepot||city?.building?.(b.officeTenantOf)?.type==='industrial_tower'));}
 const sharedTowerTypes=new Set(['office_tower','farm_tower','industrial_tower']);
 export const AGRICULTURAL_BUSINESSES=new Set(['fiber_farm','herb_farm']);
 export function acceptsSharedBusiness(tower,type,crop=null){return tower?.type==='farm_tower'?type==='farm'&&canFarmVertically(crop)||AGRICULTURAL_BUSINESSES.has(type):tower?.type==='industrial_tower'?INDUSTRIAL_BUSINESSES.has(type):tower?.type==='office_tower'&&OFFICE_BUSINESSES.has(type);}
 export function industrialOperatingCapital(city,type){return city.currency.price(type==='cycle_assembler'?600000:['bearing_factory','frame_factory','deck_factory','tire_factory','chain_factory','safety_equipment','saddle_factory','ropeworks','sailmaker','marine_fittings','marine_lumberyard','mast_factory'].includes(type)?180000:60000);}
 const industrialInputs=type=>type==='bakery'?{trigo:2}:type==='mill'?{girassol:1}:INDUSTRIES[type]?.inputs||{};
+const depotSuppliersReady=(firms,type)=>{
+ if(WHOLESALE_DEPOT_TYPES.has(type))return firms.some(b=>['farm','bakery','mill'].includes(b.type));
+ const req=INDUSTRIES[type]?.inputs||{};
+ return Object.entries(req).every(([good,quantity])=>firms.some(b=>(b.inventory?.[good]||0)>=quantity||Object.hasOwn(INDUSTRIES[b.type]?.outputs||{},good)));
+};
 export function industrialSpaceDemand(city){
  const firms=city.economy.businesses,towers=firms.filter(b=>b.type==='industrial_tower'),projects=city.development.projects.filter(p=>!p.cancelled&&p.status!=='completed');
  const vacant=towers.reduce((n,tower)=>n+officeFloors(city,tower).filter(f=>!f.tenantId&&f.units.length&&f.units.every(u=>u.forRent)).length,0),planned=projects.filter(p=>p.type==='industrial_tower').reduce((n,p)=>n+(p.floors||3),0);
- const types=[...new Set(city.economy.demands.filter(d=>d.score>=30&&INDUSTRIAL_BUSINESSES.has(d.type)&&!firms.some(b=>b.type===d.type)&&!projects.some(p=>p.type===d.type)&&Object.entries(industrialInputs(d.type)).every(([good,quantity])=>firms.some(b=>(b.inventory?.[good]||0)>=quantity||b.type==='farm'&&b.crop===good||Object.hasOwn(INDUSTRIES[b.type]?.outputs||{},good)||b.type==='mill'&&good==='oleo'||b.type==='bakery'&&good==='pao'))).map(d=>d.type))];
+ const types=[...new Set(city.economy.demands.filter(d=>d.score>=30&&INDUSTRIAL_BUSINESSES.has(d.type)&&!firms.some(b=>b.type===d.type)&&!projects.some(p=>p.type===d.type)&&(DEPOT_RETAIL_TYPES.has(d.type)?depotSuppliersReady(firms,d.type):Object.entries(industrialInputs(d.type)).every(([good,quantity])=>firms.some(b=>(b.inventory?.[good]||0)>=quantity||b.type==='farm'&&b.crop===good||Object.hasOwn(INDUSTRIES[b.type]?.outputs||{},good)||b.type==='mill'&&good==='oleo'||b.type==='bakery'&&good==='pao')))).map(d=>d.type))];
  const needed=types.length,missing=needed>=2||towers.length?Math.max(0,needed-vacant-planned):0;
  return {vacant,planned,needed,missing,types};
 }
@@ -53,30 +61,41 @@ function searchOwnsOffice(tower,founder,search){
 export function setupOfficeTower(city,tower){if(!sharedTowerTypes.has(tower.type))return;for(const u of tower.units){if(u.occupantId&&u.occupantId!==tower.accountId)continue;u.occupantId=null;u.tenantId=null;u.forSale=false;u.forRent=true;}tower.officeLeases??=[];}
 function officeFloorRent(city,tower,floor,founder,search=null){return searchOwnsOffice(tower,founder,search)?0:Math.max(city.currency.price(100),Math.round(floor.rent*(tower.municipal?1-economicPolicy(city,'municipalRentDiscount'):1)));}
 export function officeStartupCost(city,founder,search=null,type=null){if(type&&!OFFICE_BUSINESSES.has(type))return Infinity;let best=Infinity;for(const tower of search?.towers||city.economy.businesses)if(tower.type==='office_tower')for(const floor of search?.vacantFloors.get(tower.id)||officeFloors(city,tower))if(floor.units.length&&(search||!floor.tenantId&&floor.units.every(u=>u.forRent)))best=Math.min(best,businessStartupCapital(city,type)+officeFloorRent(city,tower,floor,founder,search));return best;}
+function createSharedFloorBuilding(city,tower,row,floor,type,spec,{essentialChain=false}={}){
+ const entity=city.createEntity({x:tower.entity.x,y:tower.entity.y,properties:{name:city.life.buildingName(spec.label),species:'city-building',render:{color:spec.color,style:type}}});
+ const b={id:entity.id,entity,type,essentialChain,constructionKind:'building',rotation:tower.rotation,width:tower.width,depth:tower.depth,floors:tower.floors,color:spec.color,condition:100,units:[],balance:0,jobs:spec.jobs||2,wage:5,stock:0,workers:[],terrain:tower.terrain,door:{...tower.door},accessPath:tower.accessPath,officeTenantOf:tower.id,officeFloor:floor};
+ city.reputation.setup(b);city.economy.setupBuilding(b);
+ if(tower.type==='industrial_tower'&&WHOLESALE_DEPOT_TYPES.has(type)){b.wholesaleDepot=true;b.inventoryCapacity=Math.max(320,b.width*b.depth*32);b.jobs=Math.max(spec.jobs||3,3);}
+ else if(tower.type==='farm_tower'||tower.type==='industrial_tower')b.inventoryCapacity=Math.max(160,b.width*b.depth*16);
+ if(tower.type==='industrial_tower'&&!b.wholesaleDepot)b.jobs=spec.jobs??2;
+ b.accountId=`business:${b.id}`;entity.properties.cityBuilding=b;city.accounts.set(b.accountId,b);city.buildings.push(b);city.buildingsById.set(b.id,b);
+ for(const source of row.units){const u={...source,id:`office:${b.id}:${source.x}:${source.y}:${floor}`,buildingId:b.id,ownerId:tower.accountId,tenantId:null,occupantId:b.accountId,rent:0,price:0,forSale:false,forRent:false,homeId:null,activityReservedIds:[]};b.units.push(u);city.units.set(u.id,u);source.occupantId=b.accountId;source.forRent=false;}
+ return b;
+}
+function finalizeSharedFloorLease(city,tower,row,b,floor,rent,own){
+ const lease={buildingId:b.id,floor,rent,ownerOccupied:own,startedAt:city.minute,lastPaidAt:city.minute,arrears:0,missedDays:0,status:'active'};
+ tower.officeLeases??=[];tower.officeLeases.push(lease);b.officeLease=lease;
+ city.sanitation.setupBuilding(b);city.sanitation.setupBusinessRooms(b);
+ for(const u of b.units){const original=row.units.find(x=>x.x===u.x&&x.y===u.y);if(original)original.roomType=u.roomType;}
+ tower.layoutRevision=(tower.layoutRevision||0)+1;city.structureRevision++;
+}
 export function createMunicipalOffice(city,tower,floor,type,budget=0,crop=null,{essentialChain=false}={}){
  const spec=city.buildingTypes[type],row=officeFloors(city,tower).find(r=>r.floor===floor);if(!tower?.active||!acceptsSharedBusiness(tower,type,crop)||!spec||!row||row.tenantId||!row.units.length||!row.units.every(u=>u.forRent))return null;
  const rent=tower.municipal?0:Math.max(city.currency.price(100),row.rent);
  if(city.treasury<city.fiscal.reserve()+budget+rent)return null;
- const entity=city.createEntity({x:tower.entity.x,y:tower.entity.y,properties:{name:city.life.buildingName(spec.label),species:'city-building',render:{color:spec.color,style:type}}});
- const b={id:entity.id,entity,type,essentialChain,constructionKind:'building',rotation:tower.rotation,width:tower.width,depth:tower.depth,floors:tower.floors,color:spec.color,condition:100,units:[],balance:0,jobs:spec.jobs||2,wage:5,stock:0,workers:[],terrain:tower.terrain,door:{...tower.door},accessPath:tower.accessPath,officeTenantOf:tower.id,officeFloor:floor};
- city.reputation.setup(b);city.economy.setupBuilding(b);if(tower.type==='farm_tower'||tower.type==='industrial_tower')b.inventoryCapacity=Math.max(160,b.width*b.depth*16);if(tower.type==='industrial_tower')b.jobs=spec.jobs??2;b.accountId=`business:${b.id}`;entity.properties.cityBuilding=b;city.accounts.set(b.accountId,b);city.buildings.push(b);city.buildingsById.set(b.id,b);
- for(const source of row.units){const u={...source,id:`office:${b.id}:${source.x}:${source.y}:${floor}`,buildingId:b.id,ownerId:tower.accountId,tenantId:null,occupantId:b.accountId,rent:0,price:0,forSale:false,forRent:false,homeId:null,activityReservedIds:[]};b.units.push(u);city.units.set(u.id,u);source.occupantId=b.accountId;source.forRent=false;}
+ const b=createSharedFloorBuilding(city,tower,row,floor,type,spec,{essentialChain});
  city.economy.activateMunicipalBusiness(b,budget,crop);
  if(rent){city.transfer('treasury',tower.accountId,rent,'Primeiro aluguel empresarial',{buildingId:tower.id,tenantBuildingId:b.id,floor});city.recordBusinessRevenue(tower,rent);}
- const lease={buildingId:b.id,floor,rent,ownerOccupied:!!tower.municipal,startedAt:city.minute,lastPaidAt:city.minute,arrears:0,missedDays:0,status:'active'};tower.officeLeases??=[];tower.officeLeases.push(lease);b.officeLease=lease;
- city.sanitation.setupBuilding(b);city.sanitation.setupBusinessRooms(b);for(const u of b.units){const original=row.units.find(x=>x.x===u.x&&x.y===u.y);if(original)original.roomType=u.roomType;}tower.layoutRevision=(tower.layoutRevision||0)+1;city.structureRevision++;return b;
+ finalizeSharedFloorLease(city,tower,row,b,floor,rent,!!tower.municipal);return b;
 }
 export function rentOffice(city,towerId,floor,type,founderId,crop=null,options={}){
  const tower=city.building(towerId),founder=city.society.citizen(founderId),spec=city.buildingTypes[type];
  if(!tower?.active||tower.entity.destroyed||!acceptsSharedBusiness(tower,type,crop)||!founder||!city.politics.canOwnBusiness(founder)||!spec)return city.fail('Empresarial, atividade ou responsável indisponível.');
  const row=officeFloors(city,tower).find(f=>f.floor===floor);if(!row||row.tenantId||!row.units.length||!row.units.every(u=>u.forRent))return city.fail('Andar indisponível para locação.');
  const own=ownsOfficeTower(tower,founder),rent=officeFloorRent(city,tower,row,founder),minimumCapital=tower.type==='industrial_tower'?Math.max(businessStartupCapital(city,type),industrialOperatingCapital(city,type)):businessStartupCapital(city,type),capital=Math.max(minimumCapital,Number.isSafeInteger(options.capital)&&options.capital>=0?options.capital:minimumCapital);if(founder.balance<rent+capital)return city.fail('Saldo insuficiente para primeiro aluguel e capital de operação.');
- const entity=city.createEntity({x:tower.entity.x,y:tower.entity.y,properties:{name:city.life.buildingName(spec.label),species:'city-building',render:{color:spec.color,style:type}}});
- const b={id:entity.id,entity,type,constructionKind:'building',rotation:tower.rotation,width:tower.width,depth:tower.depth,floors:tower.floors,color:spec.color,condition:100,units:[],balance:0,jobs:spec.jobs||2,wage:5,stock:0,workers:[],terrain:tower.terrain,door:{...tower.door},accessPath:tower.accessPath,officeTenantOf:tower.id,officeFloor:floor};
- city.reputation.setup(b);city.economy.setupBuilding(b);if(tower.type==='farm_tower'||tower.type==='industrial_tower')b.inventoryCapacity=Math.max(160,b.width*b.depth*16);if(tower.type==='industrial_tower')b.jobs=spec.jobs??2;b.accountId=`business:${b.id}`;entity.properties.cityBuilding=b;city.accounts.set(b.accountId,b);city.buildings.push(b);city.buildingsById.set(b.id,b);
- for(const source of row.units){const u={...source,id:`office:${b.id}:${source.x}:${source.y}:${floor}`,buildingId:b.id,ownerId:tower.accountId,tenantId:null,occupantId:b.accountId,rent:0,price:0,forSale:false,forRent:false,homeId:null,activityReservedIds:[]};b.units.push(u);city.units.set(u.id,u);source.occupantId=b.accountId;source.forRent=false;}
+ const b=createSharedFloorBuilding(city,tower,row,floor,type,spec);
  if(rent)city.transfer(founder.accountId,tower.accountId,rent,'Primeiro aluguel empresarial',{buildingId:tower.id,tenantBuildingId:b.id,floor});if(rent)city.recordBusinessRevenue(tower,rent);city.economy.activateBusiness(b,founder,crop,true,{capital});
- const lease={buildingId:b.id,floor,rent,ownerOccupied:own,startedAt:city.minute,lastPaidAt:city.minute,arrears:0,missedDays:0,status:'active'};tower.officeLeases??=[];tower.officeLeases.push(lease);b.officeLease=lease;city.sanitation.setupBuilding(b);city.sanitation.setupBusinessRooms(b);for(const u of b.units){const original=row.units.find(x=>x.x===u.x&&x.y===u.y);if(original)original.roomType=u.roomType;}tower.layoutRevision=(tower.layoutRevision||0)+1;city.structureRevision++;
+ finalizeSharedFloorLease(city,tower,row,b,floor,rent,own);
  city.log(`${b.entity.properties.name} ${own?'ocupou seu próprio':'alugou o'} ${floor+1}º andar de ${tower.entity.properties.name}.`,'business',[founder.id],{kind:'office-lease',buildingId:tower.id,tenantBuildingId:b.id,floor,rent,ownerOccupied:own});return b;
 }
 export function rentAvailableOffice(city,type,founder,{ownOnly=false,search=null}={}){

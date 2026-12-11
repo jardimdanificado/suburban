@@ -4,7 +4,7 @@ import {campaignFormat} from './city_campaign_formats.js';
 import {partyActivity} from './city_party_player.js';
 import {syncMayorReviews,selectReviewPromises,confirmMayorReview,selectReviewCandidate} from './city_mayor_decisions.js';
 import {acceptMayorChallenge,updateMayorChallenges} from './city_mayor_challenges.js';
-import {OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,officeFloors,createMunicipalOffice} from './city_offices.js?v=office-demand-rollout-1';
+import {OFFICE_BUSINESSES,INDUSTRIAL_BUSINESSES,OFFICE_ONLY_TYPES,acceptsSharedBusiness,officeFloors,createMunicipalOffice} from './city_offices.js?v=office-demand-rollout-1';
 import {businessStartupCapital} from './city_business_startup.js';
 import {SECRETARIATS, secretarySkillScore} from './city_secretariats.js';
 import {canFarmVertically} from './city_farm_layout.js';
@@ -110,13 +110,14 @@ function expandBuilding(city,buildingId,floors=1) {
   return project;
 }
 export function municipalOfficeVacancies(city) {
-  return city.economy.businesses.filter(tower=>tower.type==='office_tower'&&tower.municipal&&tower.active&&!tower.entity.destroyed)
+  return city.economy.businesses.filter(tower=>['office_tower','industrial_tower'].includes(tower.type)&&tower.municipal&&tower.active&&!tower.entity.destroyed)
     .flatMap(tower=>officeFloors(city,tower).filter(row=>!row.tenantId&&row.units.length&&row.units.every(unit=>unit.forRent)).map(row=>({tower,floor:row.floor,rent:row.rent})));
 }
 function openMunicipalOffice(city,type,towerId,floorNumber,budget) {
-  if(!OFFICE_BUSINESSES.has(type))return city.fail('Escolha uma atividade que ocupe andar empresarial.');
+  if(!OFFICE_BUSINESSES.has(type)&&!INDUSTRIAL_BUSINESSES.has(type))return city.fail('Escolha uma atividade que ocupe andar empresarial ou industrial.');
   const tower=city.building(towerId);
-  if(!tower||tower.entity.destroyed||!tower.active||tower.type!=='office_tower'||!tower.municipal)return city.fail('Escolha um empresarial municipal em atividade.');
+  if(!tower||tower.entity.destroyed||!tower.active||!['office_tower','industrial_tower'].includes(tower.type)||!tower.municipal)return city.fail('Escolha um empresarial ou industrial municipal em atividade.');
+  if(!acceptsSharedBusiness(tower,type))return city.fail('Esta atividade não é compatível com o prédio selecionado.');
   const row=officeFloors(city,tower).find(item=>item.floor===floorNumber);
   if(!row||row.tenantId||!row.units.length||!row.units.every(unit=>unit.forRent))return city.fail('Este andar não está disponível para instalação municipal.');
   const capital=Math.max(businessStartupCapital(city,type),Number.isSafeInteger(budget)&&budget>0?budget:city.currency.price(type==='bank'?2000000:100000));

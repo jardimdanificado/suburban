@@ -18,7 +18,7 @@ import {justiceServiceSpec} from './city_justice_services.js';
 import {barberOffer,advanceBarberVisit} from './city_barber.js';
 import {JUSTICE_SKILLS,ensureJusticeSkills} from './city_justice_skills.js';
 import {businessFloors,businessJobCapacity} from './city_business_heights.js';
-import {rentOffice,rentAvailableOffice,rentAvailableIndustry,officeStartupCost,industrialStartupCost,prepareOfficeSearch,officeSpaceDemand,industrialSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,INDUSTRIAL_BUSINESSES,createMunicipalOffice,AGRICULTURAL_BUSINESSES} from './city_offices.js?v=office-demand-rollout-1';
+import {rentOffice,rentAvailableOffice,rentAvailableIndustry,officeStartupCost,industrialStartupCost,prepareOfficeSearch,officeSpaceDemand,industrialSpaceDemand,setupOfficeTower,officeFloors,OFFICE_BUSINESSES,OFFICE_ONLY_TYPES,INDUSTRIAL_BUSINESSES,createMunicipalOffice,AGRICULTURAL_BUSINESSES,isWholesaleDepot,WHOLESALE_DEPOT_TYPES} from './city_offices.js?v=office-demand-rollout-1';
 import {taxCategory,taxRate} from './city_sales_tax.js';
 import {equityShares,offerShares,buyShares,cancelShareOffer,tradeSharesHourly,distributeShareDividends,distributeWorkerProfitShare} from './city_equity.js?v=daily-mayor-privatization-2';
 import {TILE_FLOOR,TILE_SAND,TILE_HILL} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
@@ -31,7 +31,7 @@ import {productionPlan,investProductionPlan} from './city_production_planner.js?
 import {manufactureClothes,clothingOffer,buyClothes,updateClothes,initializeClothes,washWardrobe,washGarment} from './city_clothing.js?v=party-apparel-1';
 import {newspaperOffer,printNewspaper} from './city_newspapers.js';
 import {oilSupply,investOilChain} from './city_oil_supply.js';
-import { updateMarket, planSupplyChains, bootstrapEnterprise, carryCapacity, kitchenWork, preparedOffer, streetVendorReady, settleStreetVendorSale } from './city_markets.js?v=market-one-pass-1';
+import { updateMarket, planSupplyChains, bootstrapEnterprise, carryCapacity, kitchenWork, preparedOffer, streetVendorReady, settleStreetVendorSale, vendorMealSelection, vendorConsumerSelection, consumeBorrowedLotSale } from './city_markets.js?v=market-one-pass-1';
 import { CityServiceInvestment, ESSENTIAL_SERVICES } from './city_service_investment.js?v=econ-fix-7';
 import { INDUSTRIES, INDUSTRIAL_GOODS, INDUSTRIAL_FOODS, MEAL_COMPONENTS, KITCHEN_RECIPES } from './city_industries.js';
 import { beginBuildingSiteSearch, quarryDeposits } from './city_terrain.js?v=entrance-retaining-clearance-1';
@@ -335,11 +335,15 @@ export class CityEconomy {
     // Keep staple portions affordable to households with modest cash. Premium
     // foods can round out the basket, but must not crowd every low-cost option
     // off a new shop's shelves.
-    const staples=candidates.filter(g=>['pao','feijao','milho','mandioca','arroz','alface','tomate','cebola'].includes(g)).sort(rank).slice(0,2);
-    b.retailAssortment=[...staples,...candidates.filter(g=>!staples.includes(g)).sort(rank)].slice(0,4);
+    const depot=isWholesaleDepot(this.city,b),limit=depot?(b.type==='market'?8:6):4;
+    const staples=candidates.filter(g=>['pao','feijao','milho','mandioca','arroz','alface','tomate','cebola'].includes(g)).sort(rank).slice(0,depot?4:2);
+    b.retailAssortment=[...staples,...candidates.filter(g=>!staples.includes(g)).sort(rank)].slice(0,limit);
     if(b.type==='market')b.retailAssortment=[...new Set([...b.retailAssortment,'oleo'])];
     b.retailAssortmentDay=this.city.day;
     return b.retailAssortment;
+  }
+  depotStockTarget(b,assortmentLength=4){
+    return isWholesaleDepot(this.city,b)?Math.min(48,Math.max(24,Math.floor((b.inventoryCapacity||320)/Math.max(4,assortmentLength+1)))):12;
   }
   updateDemand(force=false) {
     if(!force&&!reducedCadence(this.city,this,'economic-demand',120,180,`${this.city.buildings.length}:${this.businesses.length}:${this.city.citizens.length}:${this.city.development.projects.length}`))return false;
@@ -360,7 +364,7 @@ export class CityEconomy {
       const area=Math.max(1,plannedFarmArea(p.width||10,p.depth||10,p.floors||1,p.kind)),staff=Math.ceil(area/18)+(p.accountId==='treasury'?0:1),labor=Math.ceil(area*ECONOMY_RULES.farmLabor/12),cycle=Math.max(CROPS[p.crop].grow,labor/staff),capacity=Math.floor(area*540/(cycle+CROPS[p.crop].grow));
       pendingFarmCapacityByCrop.set(p.crop,(pendingFarmCapacityByCrop.get(p.crop)||0)+capacity);
     }
-    for (const b of businesses) b.inputDemand = b.type==='kitchen'?Object.fromEntries([...new Set(KITCHEN_RECIPES.flatMap(r=>Object.keys(r.inputs)))].map(g=>[g,Math.max(0,18-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])):b.type==='mill'?{girassol:Math.max(0,36-b.inventory.girassol-(b.incoming.girassol||0)-(b.worldIncoming?.girassol||0)-(b.importIncoming?.girassol||0))}:INDUSTRIES[b.type] ? Object.fromEntries(Object.entries(this.recipeInputs(b)).map(([g,n])=>[g,Math.max(0,(b.type==='boat_shop'?1:b.type==='cycle_assembler'?n*Math.max(6,b.vehicleBatchSize||3):b.type==='publisher'&&g==='papel'?Math.max(12,(b.bookPages||5)*3):n*6)-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : b.type === 'bakery' ? { trigo: Math.max(0, 24 - b.inventory.trigo-(b.incoming?.trigo||0)-(b.worldIncoming?.trigo||0)-(b.importIncoming?.trigo||0)) } : b.type==='restaurant' ? Object.fromEntries(restaurantGoods.map(g=>[g,Math.max(0,6-b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : ['market','greengrocer'].includes(b.type) ? Object.fromEntries(this.retailAssortment(b).map(g=>[g,Math.max(0,12-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : !retailTypes.has(b.type) ? {} : Object.fromEntries(edible.filter(g => this.accepts(b, g)).map(g => [g, Math.max(0, 12 - b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
+    for (const b of businesses) b.inputDemand = b.type==='kitchen'?Object.fromEntries([...new Set(KITCHEN_RECIPES.flatMap(r=>Object.keys(r.inputs)))].map(g=>[g,Math.max(0,18-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])):b.type==='mill'?{girassol:Math.max(0,36-b.inventory.girassol-(b.incoming.girassol||0)-(b.worldIncoming?.girassol||0)-(b.importIncoming?.girassol||0))}:INDUSTRIES[b.type] ? Object.fromEntries(Object.entries(this.recipeInputs(b)).map(([g,n])=>[g,Math.max(0,(b.type==='boat_shop'?1:b.type==='cycle_assembler'?n*Math.max(6,b.vehicleBatchSize||3):b.type==='publisher'&&g==='papel'?Math.max(12,(b.bookPages||5)*3):n*6)-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : b.type === 'bakery' ? { trigo: Math.max(0, 24 - b.inventory.trigo-(b.incoming?.trigo||0)-(b.worldIncoming?.trigo||0)-(b.importIncoming?.trigo||0)) } : b.type==='restaurant' ? Object.fromEntries(restaurantGoods.map(g=>[g,Math.max(0,6-b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))])) : ['market','greengrocer'].includes(b.type) ? (()=>{const assort=this.retailAssortment(b),goal=this.depotStockTarget(b,assort.length);return Object.fromEntries(assort.map(g=>[g,Math.max(0,goal-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));})() : !retailTypes.has(b.type) ? {} : Object.fromEntries(edible.filter(g => this.accepts(b, g)).map(g => [g, Math.max(0, 12 - b.inventory[g]-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
     for(const b of businesses)this.requestProductionResources(b);
     for(const order of this.city.extraction?.orders||[])if(!['completed','cancelled'].includes(order.status)){const buyer=this.city.building(order.buildingId);if(buyer){buyer.inputDemand??={};buyer.inputDemand[order.good]=Math.max(buyer.inputDemand[order.good]||0,order.quantity-order.delivered-(buyer.inventory[order.good]||0)-(buyer.incoming?.[order.good]||0));}}
     for(const b of businesses)if(b.type==='fishmonger')b.inputDemand=Object.fromEntries(Object.keys(fishSupplyInputs(this)).map(g=>[g,Math.max(0,6-(b.inventory[g]||0)-(b.incoming[g]||0)-(b.worldIncoming?.[g]||0)-(b.importIncoming?.[g]||0))]));
@@ -665,6 +669,23 @@ export class CityEconomy {
     if(project.status!=='completed')founder.startupProjectId=project.id;
     this.hire(); this.updateDemand(); return project;
   }
+  investInIndustrialDepot({types=['market','greengrocer']}={}) {
+    if(industrialSpaceDemand(this.city).vacant<1)return false;
+    const missingFood=type=>WHOLESALE_DEPOT_TYPES.has(type)&&!this.businesses.some(b=>b.type===type);
+    const banks=this.city.bank.available();
+    for(const demand of this.demands.filter(d=>types.includes(d.type)&&PRIVATE_TYPES.has(d.type)&&INDUSTRIAL_BUSINESSES.has(d.type)&&d.score>=30).sort((a,b)=>Number(missingFood(b.type))-Number(missingFood(a.type))||b.score-a.score)){
+      const founders=this.city.citizens.filter(c=>!c.playerManaged&&!c.entity.destroyed&&this.city.politics.canOwnBusiness(c)&&c.businessIds.length<3&&!c.startupProjectId).sort((a,b)=>Number(b.businessIds.some(id=>this.city.building(id)?.type==='industrial_tower'))-Number(a.businessIds.some(id=>this.city.building(id)?.type==='industrial_tower'))||b.balance-a.balance).slice(0,24);
+      for(const founder of founders){
+        const budget=industrialStartupCost(this.city,founder,demand.type),deficit=budget-founder.balance;
+        let loan=null;
+        if(Number.isFinite(budget)&&deficit>0&&demand.score>=60&&founder.creditAllowed!==false)for(const bank of banks){loan=this.city.bank.lendForBusiness(bank,founder,deficit,{type:demand.type,score:demand.score,budget});if(loan)break;}
+        const depot=rentAvailableIndustry(this.city,demand.type,founder,{capital:startupCash(this.city,demand.type)});
+        if(depot){if(loan)loan.buildingId=depot.id;this.hire();this.updateDemand();return true;}
+        if(loan)this.city.bank.cancelBusinessLoan(loan);
+      }
+    }
+    return false;
+  }
   investInOfficeBusiness({types=null}={}) {
     const search=prepareOfficeSearch(this.city);if(!search.towers.length)return false;
     const available=search.vacant>search.reserved;
@@ -723,9 +744,9 @@ export class CityEconomy {
     const finishSiteSearch=beginBuildingSiteSearch(this.city,profile?(profile.siteSearch={}):null);
     try {
       this.updateDemand();nextStage('officeSearchMs');
-      // Give the first viable food retailer access to private bank liquidity
-      // before office and production projects compete for it.
-      if(this.demands.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30)&&this.investInOfficeBusiness({types:['market','greengrocer']}))anyStarted=true;
+      // Give the first viable food depot/retailer access to industrial floors
+      // or office space before unrelated office and production projects compete.
+      if(this.demands.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30)&&(this.investInIndustrialDepot({types:['market','greengrocer']})||this.investInOfficeBusiness({types:['market','greengrocer']})))anyStarted=true;
       if(this.demands.some(d=>['market','greengrocer'].includes(d.type)&&d.score>=30)&&bootstrapEnterprise(this))anyStarted=true;
       if(this.investInOfficeBusiness())anyStarted=true;
       // Construction and transport must be staffed before the first factories can receive their materials.
@@ -921,6 +942,7 @@ export class CityEconomy {
       else if(b.type==='mill'){if(b.inventory.oleo>0)addSeller('oleo',b);}
       else if(b.type==='kitchen'){for(const g of goodKeys)if(MEAL_COMPONENTS[g]&&b.inventory[g]>0)addSeller(g,b);}
       else if(b.type==='import_exporter'){for(const g of goodKeys)if(b.inventory[g]>0)addSeller(g,b);}
+      else if(['market','greengrocer'].includes(b.type)){for(const g of goodKeys)if((b.inventory[g]||0)>0&&(this.accepts(b,g)||g==='oleo'||g==='pao'||edible.includes(g)))addSeller(g,b);}
       else{const out={...INDUSTRIES[b.type]?.outputs,...b.resourceOutputs};for(const g of Object.keys(out))if(b.inventory[g]>0)addSeller(g,b);}
     }
     for(const b of this.city.buildings){
@@ -951,19 +973,19 @@ export class CityEconomy {
         if(good==='lixo' && buyer.type==='composting')continue;
         const batch=buyerInputs?.[good];
         const scarce=batch&&(available[good]||0)<(batchDemand[good]||0);
-        const target = scarce?batch:buyer.type==='boat_shop'?1:buyer.type==='publisher'&&good==='papel'?Math.max(12,(buyer.bookPages||5)*3):buyer.type==='kitchen'?18:buyer.type==='restaurant'?6:retailAssort?(retailAssort.includes(good)?12:0):batch ? batch*6 : buyer.type === 'bakery' ? 24 : 18;
+        const target = scarce?batch:buyer.type==='boat_shop'?1:buyer.type==='publisher'&&good==='papel'?Math.max(12,(buyer.bookPages||5)*3):buyer.type==='kitchen'?18:buyer.type==='restaurant'?6:retailAssort?(retailAssort.includes(good)?this.depotStockTarget(buyer,retailAssort.length):0):batch ? batch*6 : buyer.type === 'bakery' ? 24 : 18;
         const worldIncoming=buyer.worldIncoming?.[good]||0;
         const importIncoming=buyer.importIncoming?.[good]||0;
         if (buyer.inventory[good] + (buyer.incoming[good] || 0) + worldIncoming + importIncoming > target / 2) continue;
         let remaining = Math.max(0, target - buyer.inventory[good] - (buyer.incoming[good] || 0) - worldIncoming - importIncoming);
-        const pool=sellersByGood.get(good);
+        const pool=sellersByGood.get(good),buyerDepot=WHOLESALE_DEPOT_TYPES.has(buyer.type);
         let sellers=[];
         if(pool){
-          for(const b of pool)if(b!==buyer&&b.inventory[good]>0)sellers.push(b);
+          for(const b of pool)if(b!==buyer&&b.inventory[good]>0&&!(buyerDepot&&WHOLESALE_DEPOT_TYPES.has(b.type)))sellers.push(b);
         }
         if(sellers.length>1){
-          const scored=sellers.map(s=>({s,agree:activeAgreements?.has(`${s.id}:${buyer.id}:${good}`)?1:0,score:Math.hypot(s.door.x-buyer.door.x,s.door.y-buyer.door.y)+this.city.reputation.providerPenalty(s)+this.city.relationships.businessPenalty(buyerPerson,s)}));
-          scored.sort((a,b)=>(b.agree-a.agree)||(a.score-b.score));
+          const scored=sellers.map(s=>({s,depot:WHOLESALE_DEPOT_TYPES.has(s.type)?1:0,agree:activeAgreements?.has(`${s.id}:${buyer.id}:${good}`)?1:0,score:Math.hypot(s.door.x-buyer.door.x,s.door.y-buyer.door.y)+this.city.reputation.providerPenalty(s)+this.city.relationships.businessPenalty(buyerPerson,s)}));
+          scored.sort((a,b)=>(b.agree-a.agree)||(a.depot-b.depot)||(a.score-b.score));
           sellers=scored.map(x=>x.s);
         }
         if(importDepot?.inventory[good]>0&&importDepotClaim(importDepot,buyer,good)>0)sellers.push(importDepot);
@@ -975,7 +997,7 @@ export class CityEconomy {
         // while allowing a small firm to put its working capital to work.
         const reserve = buyer.workers.length * buyer.wage * 90;
         for (const seller of sellers) {
-          const agreement=activeAgreements?.get(`${seller.id}:${buyer.id}:${good}`),unitPrice=seller===importDepot?0:agreement?.unitPrice??(seller.type==='import_exporter'?Math.ceil((seller.importedUnitPrice?.[good]||this.goods[good].price)*1.12):this.goods[good].price);
+          const agreement=activeAgreements?.get(`${seller.id}:${buyer.id}:${good}`),unitPrice=seller===importDepot?0:agreement?.unitPrice??(seller.type==='import_exporter'?Math.ceil((seller.importedUnitPrice?.[good]||this.goods[good].price)*1.12):WHOLESALE_DEPOT_TYPES.has(seller.type)?Math.max(this.goods[good].price,Math.ceil((seller.inventoryUnitCost?.[good]||this.goods[good].price)*1.15)):this.goods[good].price);
           const quotedPrice=seller.playerPrices?.[good]>0?seller.playerPrices[good]:unitPrice;
           const quantity = Math.min(this.city.logistics.transportLimit(seller,buyer), inventoryFree(buyer), remaining, seller.inventory[good], seller===importDepot?importDepotClaim(importDepot,buyer,good):Infinity, quotedPrice?Math.max(0,Math.floor((buyer.balance-reserve)/quotedPrice)):Infinity);
           const shipment=quantity>0?this.transferGoods(seller,buyer,good,quantity,unitPrice,{reserveBalance:reserve,partial:true}):false;if(shipment){const deliveredQuantity=shipment.quantity;if(seller===importDepot){importDepot.claims[buyer.id][good]-=deliveredQuantity;shipment.importDepotClaim={buyerId:buyer.id,good,quantity:deliveredQuantity};}remaining-=deliveredQuantity;}
@@ -1082,7 +1104,8 @@ export class CityEconomy {
     // Residents who can pay should give nearby private grocers a fair chance
     // to win customers instead of routing every meal through the public hall.
     const paidPublicMeal=['popular_refectory','townhall'].includes(b.type)&&this.city.welfare&&!this.city.welfare.mealAssistanceEligible(c)?24:0;
-    return Math.hypot(b.door.x - c.entity.x, b.door.y - c.entity.y) + paidPublicMeal - ((c.knownAdvertisements?.[b.id]||0)>this.city.minute?2:0) + choice*(offer.price / Math.max(1, this.city.currency.price(100)) * priceSensitivity - this.mealTaste(c, offer) * 45 - restaurantBonus + this.city.reputation.providerPenalty(b) + this.city.relationships.businessPenalty(c,b));
+    const depotPenalty=isWholesaleDepot(this.city,b)&&this.streetMarketVendors().length>0?16:0;
+    return Math.hypot(b.door.x - c.entity.x, b.door.y - c.entity.y) + paidPublicMeal + depotPenalty - ((c.knownAdvertisements?.[b.id]||0)>this.city.minute?2:0) + choice*(offer.price / Math.max(1, this.city.currency.price(100)) * priceSensitivity - this.mealTaste(c, offer) * 45 - restaurantBonus + this.city.reputation.providerPenalty(b) + this.city.relationships.businessPenalty(c,b));
   }
   enjoyMeal(c, offer, showBillboard = true) {
     const taste = this.mealTaste(c, offer);
@@ -1272,55 +1295,72 @@ export class CityEconomy {
   }
   streetMarketVendors(){
     const city=this.city;if(city.hour<8||city.hour>=17||city.economy.streetMarketsDay!==city.day)return [];
-    return (city.economy.streetMarkets||[]).flatMap(site=>(site.vendors||[]).map(vendor=>({site,vendor,business:city.building(vendor.businessId)}))).filter(row=>row.business?.active&&!row.business.entity.destroyed&&Object.values(row.vendor.stock||{}).some(quantity=>quantity>0));
+    return (city.economy.streetMarkets||[]).flatMap(site=>(site.vendors||[]).map(vendor=>({site,vendor,business:city.building(vendor.businessId)}))).filter(row=>(row.vendor.lots?.some(l=>l.remaining>0&&city.building(l.businessId)?.active&&!city.building(l.businessId)?.entity?.destroyed)||(row.business?.active&&!row.business.entity.destroyed))&&Object.values(row.vendor.stock||{}).some(quantity=>quantity>0));
   }
   streetMarketMealOffer(c,vendor){
-    const b=this.city.building(vendor?.businessId);if(!b?.active||b.entity.destroyed||!streetVendorReady(this,vendor))return null;
-    const fairBusiness={...b,inventory:Object.fromEntries(Object.keys(b.inventory||{}).map(good=>[good,Math.min(b.inventory[good]||0,vendor.stock?.[good]||0)]))},offer=this.mealOffer(fairBusiness,c);if(!offer||offer.price>(this.city.accounts.get(this.city.payerFor(c))?.balance||0))return null;
+    if(!streetVendorReady(this,vendor))return null;
+    const selection=vendorMealSelection(this,vendor,c),offer=selection?.offer;
+    if(!offer||offer.price>(this.city.accounts.get(this.city.payerFor(c))?.balance||0))return null;
     return offer;
   }
   streetMarketMealScore(c,row){
-    const {vendor,business:b}=row,offer=this.streetMarketMealOffer(c,vendor);if(!offer)return Infinity;
+    const {vendor}=row;if(!streetVendorReady(this,vendor))return Infinity;
+    const selection=vendorMealSelection(this,vendor,c),offer=selection?.offer,b=selection?.originBusiness||row.business;
+    if(!offer||!b||offer.price>(this.city.accounts.get(this.city.payerFor(c))?.balance||0))return Infinity;
     const choice=Math.min(1,Math.max(0,(c.needs.food-10)/30)),cash=this.city.accounts.get(this.city.payerFor(c))?.balance||0,wealth=Math.min(1,cash/Math.max(1,this.city.currency.price(12000))),priceSensitivity=(.65+(c.traits?.frugality??.5)*.7)*(1-wealth*.8),restaurantBonus=b.type==='restaurant'?wealth*10:0;
     const distance=Math.hypot(vendor.position.x-c.entity.x,vendor.position.y-c.entity.y),paidPublicMeal=['popular_refectory','townhall'].includes(b.type)&&this.city.welfare&&!this.city.welfare.mealAssistanceEligible(c)?24:0;
     return distance+paidPublicMeal-((c.knownAdvertisements?.[b.id]||0)>this.city.minute?2:0)+choice*(offer.price/Math.max(1,this.city.currency.price(100))*priceSensitivity-this.mealTaste(c,offer)*45-restaurantBonus+this.city.reputation.providerPenalty(b)+this.city.relationships.businessPenalty(c,b));
   }
   consumeStreetMarketMeal(c,row){
-    const {site,vendor}=row||{},b=this.city.building(vendor?.businessId),offer=this.streetMarketMealOffer(c,vendor),position=vendor?.position;
-    if(!offer||!b||!position||Math.hypot(position.x-c.entity.x,position.y-c.entity.y)>2)return false;
-    if(!this.city.transfer(this.city.payerFor(c),b.accountId,offer.price,`Serviço: Refeição na feira de rua (${offer.label||offer.good})`,{good:offer.good,quantity:offer.quantity||1,marketId:site.id,buildingId:b.id}))return false;
-    for(const [good,amount]of Object.entries(offer.inputs)){b.inventory[good]-=amount;vendor.stock[good]-=amount;this.consumed[good]+=amount;this.recordGoods('street-market-sale',good,amount,b.id,c.id,{marketId:site.id,vendorBusinessId:b.id});}
-    vendor.stockRevision=(vendor.stockRevision||0)+1;settleStreetVendorSale(this,vendor,offer.price);
-    this.city.history.record('sale',`Refeição: ${c.entity.properties.name} comprou ${offer.label||offer.good} na banca de ${b.entity.properties.name}.`,[c.accountId,b.accountId],{amount:offer.price,meal:offer.label||offer.good,ingredients:{...(offer.ingredients||offer.inputs)},consumedProducts:{...offer.inputs},quality:offer.quality,marketId:site.id,buildingId:b.id});
+    const {site,vendor}=row||{},position=vendor?.position;
+    if(!vendor||!position||Math.hypot(position.x-c.entity.x,position.y-c.entity.y)>2||!streetVendorReady(this,vendor))return false;
+    const selection=vendorMealSelection(this,vendor,c),offer=selection?.offer,b=selection?.originBusiness;
+    if(!offer||!b||offer.price>(this.city.accounts.get(this.city.payerFor(c))?.balance||0))return false;
+    if(!this.city.transfer(this.city.payerFor(c),b.accountId,offer.price,`Serviço: Refeição na feira de rua (${offer.label||offer.good})`,{good:offer.good,quantity:offer.quantity||1,marketId:site.id,buildingId:b.id,gigId:vendor.gigId??null}))return false;
+    if(selection.borrowed){
+      for(const [good,amount]of Object.entries(offer.inputs)){this.consumed[good]+=amount;this.recordGoods('street-market-sale',good,amount,b.id,c.id,{marketId:site.id,vendorBusinessId:b.id,gigId:vendor.gigId});}
+      consumeBorrowedLotSale(this,vendor,b,offer.inputs,offer.price);
+    }else{
+      for(const [good,amount]of Object.entries(offer.inputs)){b.inventory[good]-=amount;vendor.stock[good]-=amount;this.consumed[good]+=amount;this.recordGoods('street-market-sale',good,amount,b.id,c.id,{marketId:site.id,vendorBusinessId:b.id});}
+      vendor.stockRevision=(vendor.stockRevision||0)+1;settleStreetVendorSale(this,vendor,offer.price,b);
+    }
+    this.city.history.record('sale',`Refeição: ${c.entity.properties.name} comprou ${offer.label||offer.good} na banca de ${b.entity.properties.name}.`,[c.accountId,b.accountId],{amount:offer.price,meal:offer.label||offer.good,ingredients:{...(offer.ingredients||offer.inputs)},consumedProducts:{...offer.inputs},quality:offer.quality,marketId:site.id,buildingId:b.id,gigId:vendor.gigId??null});
     this.enjoyMeal(c,offer);c.lastMealQuality=offer.quality;c.needs.food=Math.min(100,c.needs.food+26+offer.quality*4);c.lastMealAt=this.city.minute;b.lastSaleAt=this.city.minute;return true;
   }
   streetMarketConsumerOffer(c,vendor){
-    const b=this.city.building(vendor?.businessId);if(!b?.active||b.entity.destroyed||!streetVendorReady(this,vendor))return null;
-    const fairBusiness={...b,inventory:Object.fromEntries(Object.keys(b.inventory||{}).map(good=>[good,Math.min(b.inventory[good]||0,vendor.stock?.[good]||0)]))},offer=this.consumerOffer(c,fairBusiness);if(!offer||offer.service||!offer.good||(vendor.stock?.[offer.good]||0)<1||(b.inventory[offer.good]||0)<1)return null;
-    return offer;
+    if(!streetVendorReady(this,vendor))return null;
+    return vendorConsumerSelection(this,vendor,c)?.offer||null;
   }
   buyConsumerGood(c,b,streetVendor=null) {
     if(b?.type==='barber')return !streetVendor&&advanceBarberVisit(this.city,c,b);
-    const offer=streetVendor?this.streetMarketConsumerOffer(c,streetVendor):this.consumerOffer(c,b);
-    const salePoint=streetVendor?.position||b.door;
-    if(!offer || streetVendor&&(!this.streetMarketConsumerOffer(c,streetVendor)||streetVendor.businessId!==b.id||Math.hypot(salePoint.x-c.entity.x,salePoint.y-c.entity.y)>2)||!streetVendor&&c.indoorLocation?.buildingId!==b.id&&Math.hypot(salePoint.x-c.entity.x,salePoint.y-c.entity.y)>2) return false;
+    const selection=streetVendor?vendorConsumerSelection(this,streetVendor,c):null;
+    const offer=streetVendor?(streetVendorReady(this,streetVendor)?selection?.offer:null):this.consumerOffer(c,b);
+    const sellerBusiness=streetVendor?(selection?.originBusiness||b):b;
+    const salePoint=streetVendor?.position||sellerBusiness?.door;
+    if(!offer || !sellerBusiness || streetVendor&&((!streetVendor.lots?.length&&streetVendor.businessId!==b.id)||Math.hypot(salePoint.x-c.entity.x,salePoint.y-c.entity.y)>2)||!streetVendor&&c.indoorLocation?.buildingId!==sellerBusiness.id&&Math.hypot(salePoint.x-c.entity.x,salePoint.y-c.entity.y)>2) return false;
     const {good,spec,price}=offer;
     if(offer.service==='laundry'){
-      if(!this.city.transfer(c.accountId,b.accountId,price,'Lavagem de roupas',{good:'sabao',quantity:1}))return false;
-      b.inventory.sabao--;this.consumed.sabao++;this.recordGoods('laundry-soap','sabao',1,b.id,null);const washed=washWardrobe(c,this.city.minute,b.entity.properties.name);
-      if(washed){c.lastLaundryAt=this.city.minute;c.lastShoppingAt=this.city.minute;this.city.log(`${c.entity.properties.name} levou ${washed} peça(s) para lavar em ${b.entity.properties.name}.`,'economy',[c.id],{kind:'clothes-laundered',buildingId:b.id,quantity:washed});}
+      if(!this.city.transfer(c.accountId,sellerBusiness.accountId,price,'Lavagem de roupas',{good:'sabao',quantity:1}))return false;
+      sellerBusiness.inventory.sabao--;this.consumed.sabao++;this.recordGoods('laundry-soap','sabao',1,sellerBusiness.id,null);const washed=washWardrobe(c,this.city.minute,sellerBusiness.entity.properties.name);
+      if(washed){c.lastLaundryAt=this.city.minute;c.lastShoppingAt=this.city.minute;this.city.log(`${c.entity.properties.name} levou ${washed} peça(s) para lavar em ${sellerBusiness.entity.properties.name}.`,'economy',[c.id],{kind:'clothes-laundered',buildingId:sellerBusiness.id,quantity:washed});}
       return washed>0;
     }
-    if(!this.city.transfer(c.accountId,b.accountId,price,`Serviço: Venda de ${this.goods[good].label}`,{good,quantity:1}))return false;
-    b.inventory[good]--;if(streetVendor){streetVendor.stock[good]--;streetVendor.stockRevision=(streetVendor.stockRevision||0)+1;settleStreetVendorSale(this,streetVendor,price);}const publication=['livros','panfletos','jornais'].includes(good),durable=publication||good==='roupas'||good==='oleo'||['porrete','barra_ferro','faca','garrucha','cesta','carrinho'].includes(good);if(!durable)this.consumed[good]++;this.recordGoods(streetVendor?'street-market-sale':durable?'durable-purchase':'household-consumption',good,1,b.id,c.id,streetVendor?{marketId:streetVendor.marketId,vendorBusinessId:b.id}:{});
+    if(!this.city.transfer(c.accountId,sellerBusiness.accountId,price,`Serviço: Venda de ${this.goods[good].label}`,{good,quantity:1,gigId:streetVendor?.gigId??null}))return false;
+    if(streetVendor&&selection?.borrowed){
+      consumeBorrowedLotSale(this,streetVendor,sellerBusiness,{[good]:1},price);
+    }else{
+      sellerBusiness.inventory[good]--;if(streetVendor){streetVendor.stock[good]--;streetVendor.stockRevision=(streetVendor.stockRevision||0)+1;settleStreetVendorSale(this,streetVendor,price,sellerBusiness);}
+    }
+    const publication=['livros','panfletos','jornais'].includes(good),durable=publication||good==='roupas'||good==='oleo'||['porrete','barra_ferro','faca','garrucha','cesta','carrinho'].includes(good);if(!durable)this.consumed[good]++;this.recordGoods(streetVendor?'street-market-sale':durable?'durable-purchase':'household-consumption',good,1,sellerBusiness.id,c.id,streetVendor?{marketId:streetVendor.marketId,vendorBusinessId:sellerBusiness.id,gigId:streetVendor.gigId??null}:{});
+    sellerBusiness.lastSaleAt=this.city.minute;
     if(good==='oleo'){c.inventory??={};c.inventory.oleo=(c.inventory.oleo||0)+1;return true;}
-    if(good==='roupas'){buyClothes(this.city,c,b,offer.garmentIndex);return true;}
-    if(['porrete','barra_ferro','faca','garrucha'].includes(good)){c.inventory??={};c.inventory[good]=(c.inventory[good]||0)+1;equipCarriedWeapon(c,good,{boughtAt:this.city.minute,buildingId:b.id});return true;}
+    if(good==='roupas'){const garmentHolder=selection?.borrowed&&selection.lot?.garments?{id:sellerBusiness.id,type:sellerBusiness.type,entity:sellerBusiness.entity,garments:selection.lot.garments}:sellerBusiness;buyClothes(this.city,c,garmentHolder,offer.garmentIndex);return true;}
+    if(['porrete','barra_ferro','faca','garrucha'].includes(good)){c.inventory??={};c.inventory[good]=(c.inventory[good]||0)+1;equipCarriedWeapon(c,good,{boughtAt:this.city.minute,buildingId:sellerBusiness.id});return true;}
     if(good==='jornais'){const doc=this.city.publications.documents.get(offer.documentId);this.city.publications.move(doc,c.accountId);c.newspaperEditions??=[];c.newspaperEditions.push(doc.editionKey);c.newspaperEditions=c.newspaperEditions.slice(-32);this.city.publications.read(doc.id,c.id);return true;}
-    if(good==='cesta'||good==='carrinho'){c.equipment??={};c.equipment[good]={boughtAt:this.city.minute,buildingId:b.id};if(good==='carrinho')this.city.vehicles?.activateProducedCart(b,c.accountId,b,price,'Compra pessoal em loja artesanal');return true;}
+    if(good==='cesta'||good==='carrinho'){c.equipment??={};c.equipment[good]={boughtAt:this.city.minute,buildingId:sellerBusiness.id};if(good==='carrinho')this.city.vehicles?.activateProducedCart(sellerBusiness,c.accountId,sellerBusiness,price,'Compra pessoal em loja artesanal');return true;}
     c.needs[spec.use.need]=Math.min(100,c.needs[spec.use.need]+spec.use.boost);
     if(spec.use.need==='shelter'){c.homeComfort??={};c.homeComfort[good]=this.city.minute+7*1440;}
-    if(good==='livros'||good==='panfletos'){this.city.publications.takeStock(b,c,good);this.practice(c,'management',60);}
+    if(good==='livros'||good==='panfletos'){this.city.publications.takeStock(sellerBusiness,c,good);this.practice(c,'management',60);}
     if(good==='ferramentas')c.toolUntil=this.city.minute+1440;
     return true;
   }

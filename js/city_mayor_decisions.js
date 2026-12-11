@@ -1,3 +1,4 @@
+import {gerarSloganPartidario} from './gerador_slogans_politicos.js';
 /** Government reviews block time; council approvals remain actionable only during the veto deadline. */
 export function pendingMayorDecisions(city){
   const s=city.mayorCampaign;if(s?.mode!=='play'||s.status!=='active')return [];
@@ -77,7 +78,10 @@ export function confirmMayorReview(city,kind){
     }
     for(const coalition of election.coalitions||[])if(coalition.mayorId===oldId){coalition.mayorId=n.citizenId;coalition.viceId=n.viceId;}
     for(const row of election.nominationReport||[])if(row.candidateId===oldId)row.candidateId=n.citizenId;
-    n.promises=promises;delete n.memoryPromises;s.programConfirmedKey=`${election.id}:${n.citizenId}`;s.programReview=null;
+    // Revisar o conteúdo não deve consumir os sorteios da disputa eleitoral.
+    let sloganState=(Math.imul(election.id,2654435761)^n.citizenId)>>>0;
+    const sloganRandom=()=>((sloganState=(Math.imul(sloganState,1664525)+1013904223)>>>0)/4294967296);
+    n.promises=promises;n.slogan=gerarSloganPartidario({random:sloganRandom,proposta:promises[0],cityName:city.municipalIdentity?.name});delete n.memoryPromises;s.programConfirmedKey=`${election.id}:${n.citizenId}`;s.programReview=null;
     p.campaigns.event(election,`${n.name} definiu o programa escolhido pelo jogador: ${promises.map(pr=>pr.title).join('; ')}.`,'campaign-program',[n.citizenId],{partyId:s.partyId});
   }
   return true;

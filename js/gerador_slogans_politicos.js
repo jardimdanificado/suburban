@@ -203,11 +203,7 @@ function objetoDaAcao(acaoEscolhida, alvo, qualificacao) {
   return `${inicio} ${alvo.nome} ${qualificacao}`;
 }
 
-/** Compõe um lema curto de campanha, preservando o tema e a regência. */
-export function gerarSloganPartidario({random = Math.random, tema = null, proposta = null, cityName = null} = {}) {
-  if (typeof random !== 'function') throw new TypeError('random precisa ser uma função');
-  const contextual = sloganDaProposta(proposta, cityName, random);
-  if (contextual) return contextual;
+function sloganTematico(random, tema) {
   const chave = tema == null ? escolher(TEMAS, random) : normalizar(tema);
   const temaResolvido = ALIASES[chave] || chave;
   const grupo = CONTEXTOS[temaResolvido];
@@ -250,4 +246,21 @@ export function gerarSloganPartidario({random = Math.random, tema = null, propos
     default: texto = `${meio} para ${acaoRealizada}`;
   }
   return `${capitalizar(texto)}.`;
+}
+
+/** Compõe o lema sem deslocar os sorteios que governam a simulação. */
+export function gerarSloganPartidario({random = Math.random, tema = null, proposta = null, cityName = null} = {}) {
+  if (typeof random !== 'function') throw new TypeError('random precisa ser uma função');
+  if (!proposta || typeof proposta !== 'object') return sloganTematico(random, tema);
+  // Realiza os mesmos 7/8 sorteios do caminho antigo. A composição contextual
+  // usa uma sequência própria derivada deles, sem consumir sorteios extras
+  // nem mudar o estado que chegará às decisões de campanha e ao eleitorado.
+  let state = 2166136261;
+  const tematico = sloganTematico(() => {
+    const value = random();
+    state = Math.imul(state ^ (Math.floor(Number(value) * 4294967296) >>> 0), 16777619) >>> 0;
+    return value;
+  }, tema);
+  const localRandom = () => ((state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296);
+  return sloganDaProposta(proposta, cityName, localRandom) || tematico;
 }

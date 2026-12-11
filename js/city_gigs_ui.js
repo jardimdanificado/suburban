@@ -15,6 +15,7 @@ const CATEGORIES=[
   ['teaching','Ensino'],
   ['production','Produção'],
   ['art','Arte e anúncios'],
+  ['resale','Revenda'],
   ['haul','Entregas'],
 ];
 const CATEGORY_LABELS=Object.fromEntries(CATEGORIES);
@@ -26,6 +27,7 @@ const entityName=entity=>entity?.properties?.name||'';
 
 function gigCategory(job){
   const kind=job?.kind;
+  if(kind==='street-resale')return 'resale';
   if(!kind||kind==='cleaning'||kind==='public-cleaning'||kind==='vehicle-wash')return 'cleaning';
   if(kind==='gardening')return 'garden';
   if(['art-installation','art-cleaning','art-removal'].includes(kind))return 'art';
@@ -81,15 +83,17 @@ export function collectUnifiedGigs(city){
     const category=gigCategory(job);
     const baseLabel=gigServiceLabel(job);
     const service=job.advertisement?`Anúncio comercial (${AD_FORMATS[job.advertisement.format]||job.advertisement.format||'publicidade'})`:baseLabel;
-    const buildingLabel=entityName(building?.entity)||(job.kind==='public-cleaning'?'Via pública':'Imóvel removido');
+    const buildingLabel=job.kind==='street-resale'&&job.supplierIds?.length>1?`${job.supplierIds.length} empresas fornecedoras`:entityName(building?.entity)||(job.kind==='public-cleaning'?'Via pública':'Imóvel removido');
     const payerName=accountDisplay(city,job.payerAccountId);
     const workerName=entityName(worker?.entity);
     const status=job.status||'open';
+    const consign=job.consignment;
+    const resaleProgress=consign?`${consign.totalSold||0} vend. / ${consign.totalBorrowed||0} empr.`:'';
     const subtitleParts=[
       CATEGORY_LABELS[category],
       STATUS_LABELS[status]||status,
       workerName||payerName,
-      status==='working'&&job.required?`${Math.floor(job.progress||0)}/${job.required}`:'',
+      consign?resaleProgress:(status==='working'&&job.required?`${Math.floor(job.progress||0)}/${job.required}`:''),
       status==='cancelled'&&job.cancelReason?job.cancelReason:'',
       status==='open'&&job.waitingReason?job.waitingReason:'',
     ].filter(Boolean);
@@ -211,6 +215,14 @@ function renderGigDetail(ui,p,item,clearDetail){
     if(job.artwork){
       p.kv('Obra / anúncio',job.artwork.message||'Sem texto');
       if(job.artworkMaterial?.good)p.kv('Material',`${city.economy?.goods?.[job.artworkMaterial.good]?.label||job.artworkMaterial.good} × ${job.artworkMaterial.quantity}`);
+    }
+    if(job.consignment){
+      const c=job.consignment,suppliers=(job.supplierIds||[]).map(id=>entityName(findBuildingById(city,id)?.entity)).filter(Boolean);
+      p.kv('Fase da consignação',({pickup:'Retirada de mercadorias',vending:'Vendendo na feira',returning:'Devolvendo sobra sem prejuízo',completed:'Acerto diário concluído'})[c.phase]||c.phase);
+      p.kv('Fornecedores',suppliers.join(', ')||'—');
+      p.kv('Comissão diária',`${Math.round((c.commissionRate||.2)*100)}% · ${money(c.dailyCommission||0)}`);
+      p.kv('Movimentação',`${c.totalBorrowed||0} emprestados · ${c.totalSold||0} vendidos · ${c.totalReturned||0} devolvidos`);
+      p.kv('Vendas brutas',money(c.totalSalesRevenue||0));
     }
   }else{
     const s=item.shipment;

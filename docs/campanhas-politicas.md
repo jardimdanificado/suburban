@@ -56,10 +56,18 @@ Proporção de retrato, fonte, grid e paleta são decisões de cada identidade. 
 
 Esse procedimento organiza decisões de produção visual. As regras e o calendário de uma eleição real exigem fontes vigentes do respectivo ciclo.
 
+## Lemas de campanha e nomes partidários na simulação
+
+Lemas passam a poder partir da primeira proposta eleitoral real da chapa e de uma pauta correspondente à métrica já existente (por exemplo, moradia, saúde, trabalho, cultura, água, conservação e contas públicas). O texto conserva o caráter de proposta ou compromisso; não declara que um resultado já ocorreu nem chama o eleitor a votar. O nome municipal pode compor algumas variantes. Um título de proposta curto e ainda sem um mapeamento de métrica é preservado como proposta genérica, em vez de receber uma pauta inventada. A geração é aplicada na abertura da eleição e no segundo turno; confirmar um programa novo pelo jogador também atualiza o lema. Slogans presentes em chapas salvas permanecem ao reorganizar a cidade ou planejar o dia, e materiais já impressos conservam seus registros de conteúdo.
+
+As siglas e nomes de partidos conservam os eixos ideológicos e a origem já definidos no gerador. A revisão pontual corrige complemento nominal de nomes doutrinários (por exemplo, “do Trotskismo”) e mantém a forma sorteada disponível no vocabulário e nas regras de herança, unicidade e deterministicidade. Isso não estabelece uma linha ideológica preferencial.
+
+Os lemas agora podem aparecer como parte da identidade da candidatura e das peças eleitorais produzidas pela simulação, além de seguirem no registro do programa. A coerência verbal/visual conecta o conjunto; cores, estilos e assinaturas concretas continuam próprios de cada identidade.
+
 ## Utilidade do Esenho e relação com o projeto
 
 O Esenho oferece objetos SVG, tipografia SVG, imagens, recortes, camadas raster, composição e efeitos materiais. O estudo verificou diferenças entre esses recursos, o núcleo bitmap e a fachada do SDK. Há métodos de alto nível sem comando padrão registrado e limites de fontes, medição e exportação; o nome de uma API, isoladamente, não prova um fluxo completo funcional.
 
-O Suburban já possui retratos dos cidadãos, identidade partidária, materiais físicos e instalação. O compositor atual de campanha é um Canvas de 512 × 256 em [city_campaign_renderer.js](/home/jardel/repos/suburban/js/city_campaign_renderer.js:34), com número partidário, nome, bandeira e retrato. Sua existência é um ponto de entrada para uma eventual tarefa de composição; exige decisões próprias de formato e composição. A auditoria detalha o que já existe e quais decisões dependem de trabalho futuro em [esenho.md](/home/jardel/repos/suburban/docs/campanhas-politicas/esenho.md).
+O Suburban já possuía retratos dos cidadãos, identidade partidária, materiais físicos e instalação. Na expansão, o compositor único de 512 × 256 foi substituído por composições próprias para cada suporte, frente/verso e dobra. A implementação reutiliza Canvas e os retratos existentes, com o mesmo orçamento de fotografia e cache do mundo. A [descrição da expansão](/home/jardel/repos/suburban/docs/campanhas-politicas/expansao.md) registra formatos, circulação, interface e validação. A auditoria original em [esenho.md](/home/jardel/repos/suburban/docs/campanhas-politicas/esenho.md) permanece como registro do estado estudado.
 
-Este trabalho registra conhecimento e observações de código. Nenhum comportamento da simulação, renderer ou arquivo do Esenho foi alterado.
+O estudo inicial do Esenho foi somente leitura. A expansão subsequente alterou o compositor, os materiais eleitorais, a imprensa e a identidade de campanha no Suburban.

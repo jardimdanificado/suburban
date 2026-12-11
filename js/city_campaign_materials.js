@@ -50,6 +50,11 @@ function candidateAppearanceSnapshot(candidate,seed){
   const render=candidate.entity?.properties?.render||{},metrics=initializeBodyMetrics({id:candidate.id,bodyHeightCm:candidate.bodyHeightCm,bodyWeightKg:candidate.bodyWeightKg,bodyMetricsSeed:candidate.bodyMetricsSeed},seed);
   return {id:candidate.id,skinColor:candidate.skinColor??render.color??0xe8e8e8,bodyHeightCm:metrics.bodyHeightCm,bodyWeightKg:metrics.bodyWeightKg,bodyMetricsSeed:metrics.bodyMetricsSeed,render:{color:render.color??candidate.skinColor??0xe8e8e8,size:render.size??1}};
 }
+function formatPosterSupport(wall,seed,formatId){
+  const support=wallPosterSupport(wall,seed),format=campaignFormat(formatId);if(!support.paper||!format)return support;
+  const ratio=format.width/format.height,angle=support.paper.angle,cos=Math.abs(Math.cos(angle)),sin=Math.abs(Math.sin(angle)),height=Math.min(.86,(support.width||.86)*.94/(ratio*cos+sin),(support.height||.86)*.94/(cos+ratio*sin));
+  return {...support,paper:{angle,width:height*ratio,height}};
+}
 export class CityCampaignMaterials {
   constructor(city){this.city=city;this.missions=[];this.decorations=[];this.nextId=1;this.lastDay=null;}
   posterCrewLimit(candidateCount){
@@ -76,7 +81,7 @@ export class CityCampaignMaterials {
     }
     return null;
   }
-  property(n,kind='paint',{occupancy=null,maxPermissionFee=Infinity,options:precomputedOptions=null}={}){
+  property(n,kind='paint',{occupancy=null,maxPermissionFee=Infinity,options:precomputedOptions=null,campaignFormat:formatId=null}={}){
     const city=this.city,party=city.politics.party(n.partyId),candidate=city.society.citizen(n.citizenId),consent=new Map();
     const accepts=owner=>{
       if(kind==='poster'&&consent.has(owner.id))return consent.get(owner.id);
@@ -95,7 +100,7 @@ export class CityCampaignMaterials {
             const amount=index===owners.length-1?permissionFee-allocated:Math.floor(permissionFee*owner.share);allocated+=amount;
             return {...owner,controllerId:controllers[index].id,amount};
           });
-          const support=wallPosterSupport(wall,this.nextId+n.citizenId+(city.initialSeed||0)),point=support.approach;
+          const support=formatPosterSupport(wall,this.nextId+n.citizenId+(city.initialSeed||0),formatId),point=support.approach;
           return {x:point.x,y:point.y,rotation:Math.round(support.rotation/(Math.PI/2)),support,buildingId:b.id,ownerId:controllers[0].id,ownerAccountId:owners[0].accountId,permissionFee,permissionOwners};
         }
         continue;
@@ -184,7 +189,7 @@ export class CityCampaignMaterials {
           else if(kind==='pamphlet')destination=researchSites[0];
           else{
             if(kind==='poster')occupancy??=surfaceOccupancyIndex(city);
-            destination=this.property(n,kind,{occupancy,maxPermissionFee:maxPermFee,options:kindOptions});
+            destination=this.property(n,kind,{occupancy,maxPermissionFee:maxPermFee,options:kindOptions,campaignFormat:format.id});
           }
           if(!destination){if(kind==='flag'||kind==='pamphlet')break;continue;}
           const quantity=kind==='paint'?Math.max(1,Math.ceil(city.building(destination.buildingId).width*city.building(destination.buildingId).depth/6)):format.quantity;
@@ -234,13 +239,14 @@ export class CityCampaignMaterials {
       city.paint.discard(shop,m.good,m.quantity,m.good==='tinta'?party.flag.background:null);shop.inventory[m.good]-=m.quantity;city.economy.recordGoods('campaign-pickup',m.good,m.quantity,shop.id,null);m.paid+=cost;n.campaignFinance.spent+=cost;
       const format=campaignFormatOrDefault(m.campaignFormat,m.kind);
       m.campaignFormat=format.id;
-      m.materialData??={...campaignMaterialData(city,e,n,{campaignFormat:format.id}),producerId:shop.id,producerName:shop.entity?.properties?.name||shop.name||party.name,contractorAccountId:city.politics.partyAccount(party).accountId,contractorName:party.name,printRun:m.quantity,printedAt:city.minute};
+      m.materialData??={...campaignMaterialData(city,e,n,{campaignFormat:format.id}),candidateSkinColor:candidate.skinColor??candidate.entity?.properties?.render?.color??null,candidateClothingColor:candidate.wardrobe?.[candidate.wearingIndex]?.color??null,candidateAppearance:candidateAppearanceSnapshot(candidate,city.initialSeed??0),producerId:shop.id,producerName:shop.entity?.properties?.name||shop.name||party.name,printerName:shop.entity?.properties?.name||shop.name||party.name,contractorAccountId:city.politics.partyAccount(party).accountId,contractorName:party.name,printRun:m.quantity,printedAt:city.minute};
+      m.materialData.candidatePose={...campaignPortraitPose({...m.materialData,id:m.id,candidatePose:null})};
       if(m.kind==='poster')city.publications.loseStock(shop,m.good,m.quantity);
       if(m.kind==='pamphlet')for(let i=0;i<m.quantity;i++){
         const data=m.materialData,slate=data.slate.map(row=>`${row.candidateRole==='vereador'?'Vereador':'Prefeito'}: ${row.candidateName}, número ${row.candidateNumber}`).join('; '),program=data.promises.map(pr=>pr.title).join('; '),text=format.id==='colinha'?`${format.label}: ${slate||`${data.cargo}: ${data.candidateName}, número ${data.candidateNumber}`}.`:`${format.label}: ${data.candidateName}, ${data.cargo}, número ${data.candidateNumber}, ${data.partyName}.${data.viceName?` Vice: ${data.viceName}.`:''}${data.slogan?` ${data.slogan}.`:''}${program?` Propostas: ${program}.`:''}`;
-        const doc=city.publications.takeStock(shop,c,'panfletos'),event=city.history.record('government',text,[candidate.accountId],{kind:'campaign-leaflet',campaignFormat:format.id,electionId:e.id,candidateId:n.citizenId,partyId:party.id,partyNumber:party.number,missionId:m.id});
+        const doc=city.publications.takeStock(shop,c,'panfletos'),event=city.history.record('government',text,[candidate.accountId],{kind:'campaign-leaflet',campaignFormat:format.id,campaignMaterial:m.materialData,electionId:e.id,candidateId:n.citizenId,partyId:party.id,partyNumber:party.number,missionId:m.id});
         doc.campaignMaterial={...data,formatWidth:format.width,formatHeight:format.height,sides:format.sides,panels:format.panels,shape:format.shape};
-        city.publications.write(doc.id,c.id,{eventId:event.id,type:'propaganda'});doc.title=`${format.label}: ${data.candidateName} · ${data.candidateNumber}`;m.docIds.push(doc.id);
+        city.publications.write(doc.id,c.id,{eventId:event.id,type:'propaganda'});doc.title=`${format.label}: ${data.candidateName} · ${data.candidateNumber}`;doc.sealed=true;m.docIds.push(doc.id);
       }
       else c.campaignInventory[m.good]=(c.campaignInventory[m.good]||0)+m.quantity;
       if(!city.transfer(city.politics.partyAccount(party).accountId,c.accountId,m.fee,'Serviço: Propaganda eleitoral contratada',{electionId:e.id,missionId:m.id,workerId:c.id}))return;
@@ -278,8 +284,8 @@ export class CityCampaignMaterials {
     if((c.campaignInventory[m.good]||0)<m.quantity){this.release(c,'Material não está com o instalador');return;}c.campaignInventory[m.good]-=m.quantity;this.consumeMaterial(m);
     const d={id:m.id,kind:m.kind,rotation:['banner','poster'].includes(m.kind)?(m.destination.rotation??0):(building?.rotation??0),height:['banner','poster'].includes(m.kind)?undefined:null,support:m.destination.support||null,buildingId:building?.id??null,partyId:party.id,partyNumber:party.number,candidateId:n.citizenId,candidateName:n.name,candidateSkinColor:candidate.skinColor,candidateClothingColor:candidate.wardrobe?.[candidate.wearingIndex]?.color,slogan:n.slogan||null,partyName:party.name,flag:party.flag,color:party.flag.background,electionId:e.id,until:e.voteAt+1440,installedAt:city.minute,missionId:m.id};
     Object.assign(d,m.materialData||campaignMaterialData(city,e,n,{campaignFormat:campaignFormatOrDefault(m.campaignFormat,m.kind).id}));
-    d.candidateAppearance=candidateAppearanceSnapshot(candidate,city.initialSeed??0);
-    d.candidatePose={...campaignPortraitPose(d)};
+    d.candidateAppearance=m.materialData?.candidateAppearance||candidateAppearanceSnapshot(candidate,city.initialSeed??0);
+    d.candidatePose=m.materialData?.candidatePose||{...campaignPortraitPose(d)};
     const point=m.kind==='poster'?d.support.position:m.destination;
     d.entity=city.createEntity({x:point.x,y:point.y,properties:{name:`${n.name} · ${party.number}`,campaignDecoration:d,render:{size:1,color:parseInt(d.color.slice(1),16)}}});this.decorations.push(d);city.justice?.registerCampaignDecoration(d,c.id);if(m.kind==='paint'){building.campaignPaint=d;building.geometryRevision=(building.geometryRevision||0)+1;}
     city.politics.campaigns.event(e,`${c.entity.properties.name} concluiu ${campaignFormatOrDefault(d.campaignFormat,d.kind).label.toLocaleLowerCase('pt-BR')} de ${n.name}, número ${d.candidateNumber??party.number}.`,'campaign-installation',[n.citizenId,c.id],{missionId:m.id,campaignFormat:d.campaignFormat,buildingId:building?.id,x:d.entity.x,y:d.entity.y,good:m.good,quantity:m.quantity});

@@ -60,7 +60,7 @@ export function campaignIdentity(data={}){
   const partyId=data.partyId??data.partyNumber??data.partyName??'party',candidateId=data.candidateId??data.candidateName??'candidate',
     partySeed=stableCampaignHash(`party:${partyId}`),candidateSeed=stableCampaignHash(`candidate:${candidateId}`),
     background=normalizeCampaignColor(data.flag?.background||data.color),foreground=normalizeCampaignColor(data.flag?.foreground,'#ffffff'),
-    brandInk=readableCampaignInk(background),signature=SIGNATURE_COLORS[(partySeed+candidateSeed)%SIGNATURE_COLORS.length],
+    brandInk=readableCampaignInk(background),signature=SIGNATURE_COLORS[partySeed%SIGNATURE_COLORS.length],
     signatureInk=readableCampaignInk(signature);
   return Object.freeze({
     partyId,candidateId,background,foreground,brandInk,
@@ -76,15 +76,15 @@ export function campaignIdentity(data={}){
 export function campaignMaterialKey(data={},portraitVersion=0,options={}){
   return JSON.stringify([
     data.kind,campaignFormatId(data,options.format),options.side||'front',options.width||0,options.height||0,portraitVersion,
-    data.partyId,data.partyNumber,data.partyName,data.candidateId,data.candidateName,data.candidateNumber,data.candidateRole,data.officeLabel,
-    data.slogan,data.flag,data.viceCandidateName,data.viceName,data.vicePartyName,data.endorsements,data.ticket,data.slate,data.promises,data.printRun,data.printerName,
+    data.partyId,data.partyNumber,data.partyName,data.partyShort,data.candidateId,data.candidateName,data.candidateNumber,data.candidateRole,data.officeLabel,data.cargo,
+    data.slogan,data.flag,data.color,data.candidateAppearance,data.candidatePose,data.candidateSkinColor,data.candidateClothingColor,data.viceId,data.viceNumber,data.viceCandidateNumber,data.viceCandidateName,data.viceName,data.vicePartyName,data.endorsements,data.ticket,data.slate,data.promises,data.printRun,data.printerName,
     data.support?.paper?.width,data.support?.paper?.height,data.shape
   ]);
 }
 
 export function campaignTicketLines(data={}){
   const rows=Array.isArray(data.ticket)?data.ticket:Array.isArray(data.slate)?data.slate:[];
-  if(rows.length)return rows.map(row=>({
+  const ticket=rows.map(row=>({
     role:String(row.role||row.office||row.cargo||row.candidateRole||''),
     name:String(row.name||row.candidateName||''),
     number:String(row.number??row.candidateNumber??row.partyNumber??''),
@@ -92,8 +92,8 @@ export function campaignTicketLines(data={}){
   })).filter(row=>row.role||row.name||row.number);
   const viceName=data.viceCandidateName||data.viceName||'';
   const viceNumber=data.viceNumber??data.viceCandidateNumber??'';
-  if(!viceName&&!viceNumber)return [];
-  return [{role:'VICE-PREFEITO',name:String(viceName),number:String(viceNumber),partyName:String(data.vicePartyName||'')}];
+  if((viceName||viceNumber)&&!ticket.some(row=>row.name===String(viceName)&&/vice/iu.test(row.role)))ticket.push({role:'VICE-PREFEITO',name:String(viceName),number:String(viceNumber),partyName:String(data.vicePartyName||'')});
+  return ticket;
 }
 
 export const campaignCompositionKey=campaignMaterialKey;

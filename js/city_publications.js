@@ -49,7 +49,7 @@ export class CityPublications {
   write(documentId,authorId,{eventId=null,text='',type='information',truth=null,targetId=null,buildingId=null}={}){
     const city=this.city,doc=this.documents.get(documentId),author=city.society.citizen(authorId);
     if(!doc||!author||doc.ownerAccountId!==author.accountId||!city.society.isAdult(author))return city.fail('É preciso ser dono do livro ou panfleto para escrever.');
-    if(doc.sealed)return city.fail('Edição de jornal encerrada pela redação.');
+    if(doc.sealed)return city.fail('Edição impressa encerrada pelo produtor.');
     if(doc.entries.length>=this.capacity(doc))return city.fail('Todas as páginas estão preenchidas.');
     if(!['event','information','propaganda','advertisement','lie'].includes(type))return city.fail('Tipo de publicação inválido.');
     const source=eventId!=null?(city.history.get(eventId)||this.eventSnapshot(eventId)):null;
@@ -88,7 +88,13 @@ export class CityPublications {
     city.relationships.remember(c,{id:`publication:${doc.id}:${entry.id}`,eventId:entry.eventId,kind:'publication',actorId:entry.authorId,targetId:entry.targetId,minute:city.minute,description:`Leu ${entry.truth===false?(believes?'e acreditou':'e desconfiou'):''}: ${entry.text}`,truth:entry.truth},{otherId:entry.authorId,firsthand:false,truth:believes?entry.truth:null});
     if(entry.corruptionCaseId!=null){const scandal=city.politics.scandals.find(s=>s.id===entry.corruptionCaseId&&s.discoveredAt!=null);if(scandal&&believes){scandal.awareIds??=[];if(!scandal.awareIds.includes(c.id))scandal.awareIds.push(c.id);}}
     if(entry.targetId!=null){city.politics.remember(c,{kind:entry.truth===false?'defamation':'published-account',candidateId:entry.targetId,eventId:entry.eventId,publicationId:doc.id,electionId:entry.electionId,believes,truth:entry.truth,effect:entry.truth===false&&believes?-5:0,description:`Leu em ${doc.title}: ${entry.text}`});}
-    if(believes&&entry.type==='propaganda'&&city.politics.active?.id===entry.electionId){const nomination=city.politics.active.candidates.find(n=>n.citizenId===entry.candidateId);if(nomination)city.politics.campaigns.hearPromises(c,nomination,city.politics.active,'Leitura de propaganda impressa');}
+    if(believes&&entry.type==='propaganda'&&city.politics.active?.id===entry.electionId){
+      const nomination=city.politics.active.candidates.find(n=>n.citizenId===entry.candidateId),printed=entry.campaignMaterial||doc.campaignMaterial||entry.sourceSnapshot?.campaignMaterial;
+      if(nomination){
+        const program=printed?.candidateId===nomination.citizenId&&printed.electionId===entry.electionId?{...nomination,name:printed.candidateName,partyId:printed.partyId,promises:printed.promises||[],memoryPromises:undefined}:nomination;
+        city.politics.campaigns.hearPromises(c,program,city.politics.active,'Leitura de propaganda impressa');
+      }
+    }
     if(believes&&entry.type==='advertisement'&&entry.buildingId){c.knownAdvertisements??={};c.knownAdvertisements[entry.buildingId]=city.minute+3*1440;}
     c.lastReadPublication={documentId:doc.id,entryId:entry.id,minute:city.minute,believes};return true;
   }

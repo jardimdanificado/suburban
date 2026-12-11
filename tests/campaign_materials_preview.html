@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prévia de formatos eleitorais — Suburban</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;padding:24px;background:#e6e9ed;color:#172334;font:15px/1.45 Arial,Helvetica,sans-serif}
+  header{max-width:1500px;margin:0 auto 18px}h1{margin:0;font-size:26px}p{margin:5px 0;color:#526175}
+  #status{font-weight:700;color:#526175}.grid{max-width:1500px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}
+  article{min-width:0;background:#fff;border:1px solid #cbd2d9;border-radius:8px;padding:10px;box-shadow:0 2px 8px #17233412}
+  h2{margin:0 0 8px;font-size:15px}.faces{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0;min-width:0}canvas{display:block;width:100%;height:auto;background:#fff}
+  figcaption{padding-top:4px;text-align:center;color:#64748b;font-size:11px;font-weight:700}.error{color:#9b241b;white-space:pre-wrap}
+  @media(max-width:1100px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:680px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header><h1>Materiais de campanha</h1><p>Prévia em escala reduzida com o retrato existente do candidato, frente e verso quando disponíveis.</p><div id="status">Carregando modelo e composições…</div></header>
+<main id="grid" class="grid"></main>
+<script type="module">
+import {CAMPAIGN_FORMATS,campaignMaterialData} from '../js/city_campaign_formats.js';
+import {drawCampaignMaterial} from '../js/city_campaign_composition.js';
+import {campaignCanvasAspect} from '../js/city_campaign_identity.js';
+import {CityCitizenModels} from '../js/city_citizen_models.js';
+import {campaignPortrait} from '../js/city_campaign_portraits.js';
+import {makePartyFlag} from '../js/city_party_flags.js';
+const status=document.querySelector('#status'),grid=document.querySelector('#grid');
+try{
+  const THREE=await import('https://esm.sh/three@0.160.0');
+  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  renderer.setSize(132,174,false);
+  const models=new CityCitizenModels(THREE,new THREE.Group(),{lazySecondaryClips:true});await models.loading;
+  if(!models.ready)throw Error(models.error||'Modelos não carregaram.');
+  models.ensurePortraitPoseLoaded('acenar',2);await models._portraitChain;
+  const photoHost={renderer,cityCitizenModels:models};
+  const city={minute:600,society:{citizen(id){return id===41?candidate:null;}},politics:{party(id){return parties.get(id);}}},
+    candidate={id:41,skinColor:0xb57e61,bodyHeightCm:168,bodyWeightKg:66,bodyMetricsSeed:413,
+      political:{partyId:2},entity:{properties:{render:{color:0xb57e61,size:1}}},wardrobe:[],wearingIndex:-1},
+    parties=new Map([[2,{id:2,number:27,name:'Partido da Cidade',short:'PC',flag:{background:'#23564a',foreground:'#f2e5c6',skin:'Feature_Flower.png'}}]]),
+    election={id:2048,round:1,candidates:[{citizenId:41,name:'João da Conceição Albuquerque',partyId:2,partyNumber:27,number:27,viceId:42,
+      viceName:'Ana da Silva',slogan:'Uma cidade melhor para todos',promises:[{title:'Ampliar o abastecimento de água',metric:'water'},{title:'Construir duas clínicas públicas',metric:'clinics'}]}],
+      councilCandidates:[{citizenId:43,name:'Rui de Almeida',partyId:2,number:27321,promises:[{title:'Ampliar o abastecimento de água'}]}]};
+  let flagSeed=2710;const party=parties.get(2);party.flag={...makePartyFlag({random:()=>((flagSeed=(Math.imul(flagSeed,1664525)+1013904223)>>>0)/4294967296)},1,[],party),background:'#23564a',foreground:'#f2e5c6'};
+  for(const definition of CAMPAIGN_FORMATS.filter(item=>item.id!=='pintura')){
+    const data=campaignMaterialData(city,election,election.candidates[0],{campaignFormat:definition.id});
+    const portrait=campaignPortrait(photoHost,THREE,{...data,candidatePose:{clip:'acenar',frame:2},candidateAppearance:{id:41,skinColor:0xb57e61,bodyHeightCm:168,bodyWeightKg:66,bodyMetricsSeed:413,render:{color:0xb57e61,size:1}}},candidate),
+      article=document.createElement('article'),title=document.createElement('h2'),faces=document.createElement('div');
+    title.textContent=`${definition.label} · ${definition.width} × ${definition.height} cm`;faces.className='faces';article.append(title,faces);
+    const sides=definition.sides===2?['Frente','Verso']:['Frente'];
+    for(const [index,label]of sides.entries()){
+      const figure=document.createElement('figure'),canvas=document.createElement('canvas'),caption=document.createElement('figcaption'),ctx=canvas.getContext('2d'),aspect=campaignCanvasAspect(data,definition),long=480;
+      canvas.width=Math.round(aspect>=1?long:long*aspect);canvas.height=Math.round(aspect>=1?long/aspect:long);
+      const draw=()=>drawCampaignMaterial(ctx,data,{format:definition.id,side:index===0?'front':'back',portrait,onReady:draw});draw();caption.textContent=label;figure.append(canvas,caption);faces.append(figure);
+    }
+    grid.append(article);
+  }
+  status.textContent='Prévia renderizada · retrato 3D real · sem alterar estado eleitoral.';renderer.dispose();
+}catch(error){status.className='error';status.textContent=error.stack||String(error);}
+</script>
+</html>
