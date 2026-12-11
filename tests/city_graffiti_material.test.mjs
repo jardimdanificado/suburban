@@ -87,6 +87,22 @@ test('particle and sampling budgets remain bounded for an exceptionally long pat
  assert.ok(ctx.records.every(r=>r.path.length<1320),'curve and ribbon sampling has a fixed per-path ceiling');
 });
 
+test('a long thin triangular eye uses its internal clearance and remains reserved in the cast shadow',()=>{
+ for(const scale of [1,3]){
+  const p=plan('spray','bomb'),ctx=context(),map=points=>points.map(([x,y],i)=>({op:i?'L':'M',x:x*scale,y:y*scale}));
+  p.fontSize=100*scale;p.strokeWidth=20*scale;p.outlineWidth=3*scale;
+  p.material={filled:true,shadowX:2.8*scale,shadowY:3.7*scale};
+  const outer=map([[10,10],[85,10],[85,85],[10,85],[10,10]]),eye=map([[40,20],[54,50],[52,50],[40,20]]);
+  Object.assign(p.lines[0].glyphs[0],{paths:[outer,eye],facePathCount:2});
+  drawGraffitiMaterial(ctx,p,{paintMode:'mono'});
+  const shadow=ctx.records.find(r=>r.op==='fill');
+  assert.deepEqual(shadow.path.filter(c=>c.op==='moveTo').at(-1).args,[40*scale,20*scale],'shadow keeps the original opening registered');
+  const rings=ctx.records.filter(r=>r.op==='stroke'&&r.path[0].args[0]===40*scale);
+  const inradius=60/(Math.hypot(14,30)+2+Math.hypot(12,30))*scale;
+  assert(rings.length&&rings.every(r=>r.width/2<inradius*.5),'a diagonal negative needs a narrower lining than its bounding box suggests');
+ }
+});
+
 test('dry contact removes only the new temporary ink, preserving the wall and caller alpha',async()=>{
  const {drawGraffitiMaterial:drawIsolated}=await import('../js/city_graffiti_material.js?isolated-scratch-test');
  const wall=context(),layer=context();layer.canvas.getContext=()=>layer;

@@ -13,7 +13,7 @@
 </head>
 <body>
 <main>
-<header><div><p class="eyebrow">Suburban · caderno visual</p><h1>A letra ocupa a rua.</h1></div><p>Dezoito famílias de letras em sete repertórios. Compare gesto, matriz, bloco e sua versão com volume pintado usando o mesmo texto.</p></header>
+<header><div><p class="eyebrow">Suburban · caderno visual</p><h1>A letra ocupa a rua.</h1></div><p>Vinte e quatro famílias de letras e nove execuções. Compare gesto, matriz, ponta larga, massa, contorno e volume pintado usando o mesmo texto.</p></header>
 <div class="controls">
 <form id="controls">
 <label>Inscrição<input id="message" value="SUBURBAN" maxlength="640" aria-label="Texto da inscrição"></label>
@@ -27,7 +27,7 @@
 <p id="status" role="status">Preparando os desenhos…</p>
 <div id="main-grid" class="grid"></div>
 <div class="secondary">
-<div class="section-title"><h2>Atlas de construções.</h2><p class="atlas-note">Seis famílias de pixo, quatro de tag e duas de cada repertório de massa, matriz e bloco. Selecione uma amostra para usar seu autor; texto, ferramenta e muro acompanham os controles.</p></div>
+<div class="section-title"><h2>Atlas de construções.</h2><p class="atlas-note">24 famílias originais em 30 combinações: o volume compartilha os dois blocos e o throw-up vazado compartilha as quatro massas bomb. Selecione uma amostra para usar seu autor; texto, ferramenta e muro acompanham os controles.</p></div>
 <div id="atlas" class="atlas"></div>
 <div class="section-title"><h2>Uma identidade, três encontros.</h2><p>O autor mantém sua construção entre execuções. O terceiro desenho muda de autor.</p></div>
 <div id="authors" class="authors"></div>
@@ -42,7 +42,7 @@
 <div class="section-title"><h2>Alfabetos, acentos e sinais.</h2><p>Repertório vetorial disponível, com as mesmas decisões de autor.</p></div>
 <div id="repertoire" class="repertoire"></div>
 </div>
-<p class="footnote">Desenhos originais construídos para o Suburban. As amostras exploram pixo, tag, massa, estêncil e letras de bloco. Em 3D, a profundidade é pintada por planos no mesmo muro; não há relevo geométrico. O repertório não representa toda a diversidade regional. <a href="../docs/pixo/README.md">Documentação técnica</a>.</p>
+<p class="footnote">Desenhos originais construídos para o Suburban. As amostras exploram pixo, tag, massa, estêncil, letras de bloco e ponta larga. Em 3D, a profundidade é pintada por planos no mesmo muro; não há relevo geométrico. O repertório não representa toda a diversidade regional. <a href="graffiti_paint_preview.html">Galeria de cores e acabamentos</a> · <a href="../docs/pixo/README.md">Documentação técnica</a>.</p>
 </main>
 <script type="module">
 import { layoutGraffitiLettering, drawGraffitiLettering } from '../js/city_graffiti_lettering.js';
@@ -51,11 +51,13 @@ const $=id=>document.getElementById(id);
 const styleDescriptions={
  pixo:{title:'Pixo',note:'Hastes, grade e meandros: seis construções de traço com parentesco entre letras.'},
  tag:{title:'Tag',note:'Retornos, laços, cortes e espirais: quatro gestos com ataques e saídas contextuais.'},
- bomb:{title:'Bomb',note:'Massa compacta: lóbulos pinçados ou cunhas e coroas planas.'},
- bubble:{title:'Bubble',note:'Bojo de ar ou coroas fendidas com terminais pendentes.'},
+ bomb:{title:'Bomb',note:'Quatro massas: lóbulos, cunhas, terminais em gancho e bases em quilha.'},
+ bubble:{title:'Bubble',note:'Quatro construções arredondadas: ar, almofada, gomos e anel.'},
  stencil:{title:'Estêncil',note:'Matrizes originais de placa ou curva. Pontes mantêm olhos e partes internas ligados à matriz.'},
  block:{title:'Bloco',note:'Barras construídas e olhos abertos: painel compacto ou chanfro largo.'},
  '3d':{title:'3D pintado',note:'As mesmas frentes de bloco com planos de profundidade externos e internos, pintados na parede.'},
+ calligraffiti:{title:'Calligraffiti',note:'Fita e angular: trajetórias originais pintadas com uma ponta larga de ângulo estável.'},
+ throwup:{title:'Throw-up vazado',note:'As quatro mãos bomb em contorno; o próprio muro participa do interior da peça.'},
 };
 const styles=VECTOR_GRAFFITI_STYLES.map(id=>({id,...styleDescriptions[id]}));
 const results=[],errors=[];
@@ -70,8 +72,8 @@ function specimen(parent,{label,sub='',note='',width=640,height=240,cls='',style
 }
 const main=styles.map(style=>({style,...specimen($('main-grid'),{label:style.title,note:style.note,styleId:style.id})}));
 const familyOrder=GRAFFITI_LETTER_FAMILIES;
-const familyLabels={travessa:'Travessa',arco:'Arco',forquilha:'Forquilha',dobra:'Dobra',grade:'Grade',meandro:'Meandro',retorno:'Retorno','laço':'Laço',corte:'Corte',espiral:'Espiral',lobo:'Lobo',cunha:'Cunha',ar:'Barriga de ar',almofada:'Almofada',placa:'Placa',curva:'Curva',painel:'Painel',chanfro:'Chanfro'};
-const familyNotes={travessa:'Hastes e travessas.',arco:'Arcos altos, vãos abertos.',forquilha:'Bifurcações e diagonais.',dobra:'Retornos angulares.',grade:'Hastes e ligações em grade.',meandro:'Percursos e retornos em meandro.',retorno:'Voltas em um gesto.','laço':'Laços e ligações.',corte:'Quebras no gesto.',espiral:'Enrolamentos e saídas em espiral.',lobo:'Dobras e massa compacta.',cunha:'Cunhas e coroas planas.',ar:'Lobos de ar desiguais.',almofada:'Coroas fendidas, terminais baixos.',placa:'Matriz de barras e pontes retas.',curva:'Matriz de ombros curvos e pontes.',painel:'Barras compactas, olhos abertos.',chanfro:'Frente larga, encontros chanfrados.'};
+const familyLabels={travessa:'Travessa',arco:'Arco',forquilha:'Forquilha',dobra:'Dobra',grade:'Grade',meandro:'Meandro',retorno:'Retorno','laço':'Laço',corte:'Corte',espiral:'Espiral',lobo:'Lobo',cunha:'Cunha',gancho:'Gancho',quilha:'Quilha',ar:'Barriga de ar',almofada:'Almofada',gomos:'Gomos',anel:'Anel',placa:'Placa',curva:'Curva',painel:'Painel',chanfro:'Chanfro',fita:'Fita',angular:'Angular'};
+const familyNotes={travessa:'Hastes e travessas.',arco:'Arcos altos, vãos abertos.',forquilha:'Bifurcações e diagonais.',dobra:'Retornos angulares.',grade:'Hastes e ligações em grade.',meandro:'Percursos e retornos em meandro.',retorno:'Voltas em um gesto.','laço':'Laços e ligações.',corte:'Quebras no gesto.',espiral:'Enrolamentos e saídas em espiral.',lobo:'Dobras e massa compacta.',cunha:'Cunhas e coroas planas.',gancho:'Terminais dobrados, olhos angulares.',quilha:'Coroas pesadas, bases em ponta.',ar:'Lobos de ar desiguais.',almofada:'Coroas fendidas, terminais baixos.',gomos:'Lóbulos segmentam o corpo.',anel:'Massa tubular, olhos arredondados.',placa:'Matriz de barras e pontes retas.',curva:'Matriz de ombros curvos e pontes.',painel:'Barras compactas, olhos abertos.',chanfro:'Frente larga, encontros chanfrados.',fita:'Ombros curvos e ponta larga oblíqua.',angular:'Coroas quebradas e contato direcional.'};
 const atlas=styles.flatMap(style=>{
  const seeds=new Map(),families=familyOrder[style.id];
  for(let writerSeed=0;writerSeed<256&&seeds.size<families.length;writerSeed++){
@@ -79,7 +81,7 @@ const atlas=styles.flatMap(style=>{
   const name=plan?.writer.familyName;if(name&&!seeds.has(name))seeds.set(name,writerSeed);
  }
  return [...seeds.keys()].sort((a,b)=>families.indexOf(a)-families.indexOf(b)).map(family=>{
-  const label=familyLabels[family]||family[0].toUpperCase()+family.slice(1),writerSeed=seeds.get(family),item={style,family,writerSeed,...specimen($('atlas'),{label,sub:`${style.title} · autor ${writerSeed}`,note:(style.id==='3d'?'Planos de profundidade. ':'')+(familyNotes[family]||'Construção estável do autor.'),width:480,height:230,styleId:style.id})};
+  const label=familyLabels[family]||family[0].toUpperCase()+family.slice(1),writerSeed=seeds.get(family),item={style,family,writerSeed,...specimen($('atlas'),{label,sub:`${style.title} · autor ${writerSeed}`,note:(style.id==='3d'?'Planos de profundidade. ':style.id==='throwup'?'Contorno vazado. ':'')+(familyNotes[family]||'Construção estável do autor.'),width:480,height:230,styleId:style.id})};
   item.article.dataset.family=family;item.article.dataset.writer=String(writerSeed);
   const button=document.createElement('button');button.type='button';button.textContent='Usar autor';button.setAttribute('aria-label',`Usar autor ${writerSeed}: ${style.title}, ${label}`);button.setAttribute('aria-pressed','false');
   button.addEventListener('click',()=>{$('writer').value=writerSeed;render();});item.canvas.closest('.specimen').querySelector('.description').append(button);item.button=button;return item;
@@ -97,7 +99,7 @@ function paint(item,text,opts){
  const silhouette=$('silhouette').checked,ink=dark?'#f0edd9':'#181d1b';
  const palette={bomb:dark?'#d6d98b':'#819caa',bubble:dark?'#d6d98b':'#819caa',block:dark?'#e6bc80':'#b7874f','3d':dark?'#acdce2':'#75a7bb'};
  const color=silhouette?ink:palette[opts.style]||ink;
- const plan=drawGraffitiLettering(ctx,text,{...opts,width:canvas.width,height:canvas.height,color,outlineColor:silhouette?ink:dark?'#0d1211':'#252d29',shadowColor:silhouette?ink:'#151319'});
+ const plan=drawGraffitiLettering(ctx,text,{...opts,width:canvas.width,height:canvas.height,color,paintMode:silhouette?'mono':'auto',outlineColor:silhouette?ink:dark?'#0d1211':'#252d29',shadowColor:silhouette?ink:'#151319'});
  if(plan&&silhouette){ctx.save();ctx.globalCompositeOperation='source-in';ctx.fillStyle=ink;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
  if(!plan){item.extra&&(item.extra.textContent='Repertório externo: usar fallback da cena');errors.push({style:opts.style,text,reason:'unsupported'});return null;}
  if($('show-bounds').checked){ctx.save();ctx.strokeStyle='#b83527';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.strokeRect(plan.bounds.x,plan.bounds.y,plan.bounds.width,plan.bounds.height);ctx.restore();}

@@ -1,0 +1,369 @@
+{
+  "browser": "159.0.8154.6",
+  "gallery": {
+    "checks": [
+      {
+        "name": "initial rendering",
+        "passed": true
+      },
+      {
+        "name": "text, palette, finish, mono and tool controls",
+        "passed": true,
+        "errors": [],
+        "main": {
+          "colorful": false,
+          "filled": true,
+          "hollow": false,
+          "paletteId": "pitanga",
+          "treatment": "solid",
+          "seed": 2157630078,
+          "ink": "#df7e35",
+          "outline": "#df7e35",
+          "shadow": "#df7e35",
+          "stops": [
+            "#df7e35",
+            "#df7e35",
+            "#df7e35",
+            "#df7e35"
+          ],
+          "accent": "#df7e35",
+          "highlight": "#df7e35",
+          "keyline": "#df7e35",
+          "side": "#df7e35"
+        },
+        "text": "AÇÃO & UNIÃO 2026!"
+      },
+      {
+        "name": "explicit finish activates colored pixo for exploration",
+        "passed": true
+      },
+      {
+        "name": "author default preserves economical pixo and six explicit colored comparisons",
+        "passed": true
+      },
+      {
+        "name": "native scale and no overflow at 1440",
+        "passed": true,
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "native": [
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          }
+        ]
+      },
+      {
+        "name": "native scale and no overflow at 850",
+        "passed": true,
+        "viewport": 850,
+        "documentWidth": 850,
+        "native": [
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          }
+        ]
+      },
+      {
+        "name": "native scale and no overflow at 375",
+        "passed": true,
+        "viewport": 375,
+        "documentWidth": 375,
+        "native": [
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          }
+        ]
+      },
+      {
+        "name": "native scale and no overflow at 320",
+        "passed": true,
+        "viewport": 320,
+        "documentWidth": 320,
+        "native": [
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          }
+        ]
+      }
+    ],
+    "initialErrors": []
+  },
+  "pageErrors": [],
+  "violations": []
+}

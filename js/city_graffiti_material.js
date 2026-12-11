@@ -1,7 +1,9 @@
 // Paint execution for the original lettering paths. The skeleton belongs to
-// city_graffiti_lettering; only contact, coverage and pigment vary here.
+// city_graffiti_lettering; colour fields, contact, coverage and light vary here.
 // See docs/pixo/esenho.md: distance-based deposition, local seeds and a
 // distinction between the instrument and the writer, rather than noisy letters.
+import {resolveGraffitiPaint,graffitiFill,graffitiFillPattern} from './city_graffiti_paint.js';
+import {drawGraffitiNib} from './city_graffiti_nib.js';
 const TAU=Math.PI*2;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -30,16 +32,15 @@ function cellHash(seed,x,y){
  let h=seed^Math.imul(x,374761393)^Math.imul(y,668265263);
  h=Math.imul(h^(h>>>13),1274126177);return(h^(h>>>16))>>>0;
 }
-function color(value,fallback){return typeof value==='number'?`#${(value>>>0&0xffffff).toString(16).padStart(6,'0')}`:typeof value==='string'&&value?value:fallback;}
 
 /** Normalized paint envelope, in units of the lettering cap height. All
  * width profiles reduce this maximum; effects never enlarge the skeleton. */
 export function graffitiMaterialMetrics(style,tool='spray'){
  tool=tool==='roller'||tool==='rolo'?'roller':'spray';
- const filled=['bomb','bubble','stencil','block','3d'].includes(style),mass=style==='bomb'||style==='bubble';
- const stroke=mass?(style==='bubble'?.205:.174):filled?.09:style==='tag'?(tool==='roller'?.110:.087):(tool==='roller'?.070:.044);
+ const filled=['bomb','bubble','stencil','block','3d','throwup'].includes(style),mass=['bomb','bubble','throwup'].includes(style);
+ const stroke=mass?(style==='bubble'?.205:.174):filled?.09:style==='calligraffiti'?(tool==='roller'?.17:.145):style==='tag'?(tool==='roller'?.110:.087):(tool==='roller'?.070:.044);
  const outline=mass?.035:style==='block'||style==='3d'?.018:0;
- return{stroke,outline,radius:filled?stroke/2+outline:tool==='roller'?stroke*Math.SQRT2/2:stroke*.8,
+ return{stroke,outline,radius:filled?stroke/2+outline:style==='calligraffiti'?stroke/2:tool==='roller'?stroke*Math.SQRT2/2:stroke*.8,
   shadowX:mass?.028:0,shadowY:mass?.037:0,filled};
 }
 
@@ -47,7 +48,7 @@ export function graffitiMaterialMetrics(style,tool='spray'){
  * shadow offsets extend the right/bottom edge by the indicated amount. */
 export function graffitiMaterialEnvelope(plan){
  const filled=plan.material?.filled??['bomb','bubble'].includes(plan.style),w=plan.strokeWidth||0,o=plan.outlineWidth||0;
- return{radius:filled?w/2+o:plan.tool==='roller'||plan.tool==='rolo'?w*Math.SQRT2/2:w*.8,
+ return{radius:filled?w/2+o:plan.style==='calligraffiti'?w/2:plan.tool==='roller'||plan.tool==='rolo'?w*Math.SQRT2/2:w*.8,
   shadowX:filled?(plan.material?.shadowX??(plan.fontSize||0)*.028):0,
   shadowY:filled?(plan.material?.shadowY??(plan.fontSize||0)*.037):0};
 }
@@ -68,17 +69,31 @@ function point(c,p,t){
 }
 function length(a,b){return Math.hypot(b.x-a.x,b.y-a.y);}
 function counterContact(path,outline){
- let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity,previous=null;
- const add=p=>{minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);};
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity,previous=null;const polygon=[];
+ const add=p=>{polygon.push(p);minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);};
  for(const c of path){
   if(c.op==='M'||!previous)add(c);
   else for(let i=0;i<=16;i++)add(point(c,previous,i/16));
   previous=c;
  }
  const span=Math.max(0,Math.min(maxX-minX,maxY-minY));
- // An eye needs a smaller lining than the external silhouette at game scale.
- // Keep its geometry; reduce pigment and the internal shadow's displacement.
- return{outlineRatio:outline>0?Math.min(1,span*.12/outline):1,shadowScale:clamp((span-6)/8,0,1)};
+ // A triangular eye can have a large bounding box and almost no room for
+ // lining. Estimate its internal clearance, as well as its overall span.
+ let clearance=0;
+ for(let iy=1;iy<10;iy++)for(let ix=1;ix<10;ix++){
+  const x=minX+(maxX-minX)*ix/10,y=minY+(maxY-minY)*iy/10;let inside=false,distance=Infinity;
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+   const a=polygon[j],b=polygon[i],dx=b.x-a.x,dy=b.y-a.y;
+   if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+   const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+   distance=Math.min(distance,Math.hypot(x-a.x-t*dx,y-a.y-t*dy));
+  }
+  if(inside)clearance=Math.max(clearance,distance);
+ }
+ const lining=Math.min(span*.12,clearance*.35);
+ // Reserve the original negative in the cast shadow. Displacing a narrow
+ // triangular opening by a full shadow vector can paint it entirely solid.
+ return{outlineRatio:outline>0?Math.min(1,lining/outline):1,shadowScale:0};
 }
 
 // First approximate the curves, then place samples by travelled distance.
@@ -126,7 +141,7 @@ function prepare(plan){
    const faceCount=glyph.facePathCount||0;
    if(faceCount){
     const paths=glyph.paths.slice(0,faceCount);
-    faces.push({paths,counters:paths.slice(1).map(path=>counterContact(path,plan.outlineWidth)),details:glyph.details||[],
+    faces.push({paths,outlineLimit:plan.outlineWidth*2,counters:paths.slice(1).map(path=>counterContact(path,plan.outlineWidth)),details:glyph.details||[],
      facets:glyph.facets||[],backPaths:glyph.backPaths||[],bounds:glyph.bounds,index:index++});
    }
    for(let i=faceCount;i<(glyph.paths||[]).length;i++){
@@ -204,18 +219,19 @@ function facePass(ctx,face,fill,alpha,outline,width,dx=0,dy=0,shadowCounters=fal
    // The cast shadow belongs to the outer mass. A second, full-width ring on
    // the inside would paint a small eye solid even when the face has a hole.
    if(shadowCounters&&i>0)continue;
-   const shift=offset(i);ctx.lineWidth=width*(i?face.counters[i-1].outlineRatio:1);
+   const shift=offset(i),lining=width*(i?face.counters[i-1].outlineRatio:1);if(lining<=0)continue;ctx.lineWidth=lining;
    ctx.beginPath();append(ctx,face.paths[i],dx*shift,dy*shift);ctx.stroke();
   }
  }
 }
-function inkFaces(ctx,faces,plan,ink,outline,shadow,alpha){
+function inkFaces(ctx,faces,plan,ink,outline,shadow,alpha,finish){
  const envelope=graffitiMaterialEnvelope(plan),roller=plan.tool==='roller'||plan.tool==='rolo';
+ const fill=graffitiFill(ctx,plan,finish);
  if(plan.style==='3d'){
   // Canvas resolves named, short-hex and rgb colours to its canonical form.
   // A recording context may retain the source string; keep that ink rather
   // than substituting an unrelated colour when no RGB triplet is available.
-  ctx.fillStyle=ink;const resolved=ctx.fillStyle;
+  ctx.fillStyle=finish.colorful?finish.side:ink;const resolved=ctx.fillStyle;
   const shade=t=>{
    let hex=resolved.replace('#','');if(/^[0-9a-f]{3}$/i.test(hex))hex=[...hex].map(c=>c+c).join('');
    if(!/^[0-9a-f]{6}$/i.test(hex))return resolved;
@@ -227,20 +243,102 @@ function inkFaces(ctx,faces,plan,ink,outline,shadow,alpha){
    ctx.beginPath();for(const path of face.backPaths)append(ctx,path);ctx.fill('evenodd');ctx.stroke();
    for(const facet of face.facets){
     ctx.fillStyle=shade(facet.tone);ctx.beginPath();append(ctx,facet.path);ctx.fill();ctx.stroke();
+    if(finish.colorful&&plan.fontSize>=24){
+     // Thin reflected light follows a real plane boundary; it is not a
+     // repeated gloss pasted in the centre of each letter.
+     const path=facet.path;ctx.globalAlpha=alpha*.45;ctx.strokeStyle=finish.accent;ctx.lineWidth=Math.max(.4,plan.fontSize*.008);
+     ctx.beginPath();ctx.moveTo(path[1].x,path[1].y);ctx.lineTo(path[2].x,path[2].y);ctx.stroke();
+     ctx.globalAlpha=alpha;ctx.strokeStyle=outline;ctx.lineWidth=plan.outlineWidth;
+    }
    }
   }
  }
- if(envelope.shadowX||envelope.shadowY)for(const face of faces)facePass(ctx,face,shadow,alpha*.32,shadow,plan.outlineWidth*2,envelope.shadowX,envelope.shadowY,true);
+ if(!finish.hollow&&(envelope.shadowX||envelope.shadowY))for(const face of faces)facePass(ctx,face,shadow,alpha*.32,shadow,plan.outlineWidth*2,envelope.shadowX,envelope.shadowY,true);
  for(const face of faces){
+  if(finish.hollow){
+   // A throw-up leaves the wall and earlier writing visible throughout its
+   // body. Outline the contours directly; never erase an already painted fill.
+   faceContour(ctx,face,finish.colorful?finish.keyline:outline,alpha,plan.outlineWidth*3.6);
+   faceContour(ctx,face,outline,alpha,plan.outlineWidth*2.15);
+   faceContour(ctx,face,finish.colorful?fill:ink,alpha,plan.outlineWidth*.82);
+   continue;
+  }
   // Aerosol sits immediately beside the filled boundary, including counters.
   // Its extent is smaller than the normalized paint envelope above.
   if(!roller)facePass(ctx,face,ink,alpha*.06,ink,plan.outlineWidth*3);
+  if(finish.colorful&&plan.outlineWidth>0)faceContour(ctx,face,finish.keyline,alpha,plan.outlineWidth*4.3);
   facePass(ctx,face,outline,alpha,outline,plan.outlineWidth*2);
-  facePass(ctx,face,ink,alpha*(roller?.88:.97),ink,0);
+  facePass(ctx,face,fill,alpha*(roller?.88:.97),ink,0);
+  faceEmbellishment(ctx,face,plan,finish,alpha);
   faceDetails(ctx,[face],plan,outline,alpha);
  }
 }
+function faceContour(ctx,face,color,alpha,width){
+ ctx.strokeStyle=color;ctx.globalAlpha=alpha;ctx.lineJoin='round';ctx.lineCap='round';
+ for(let i=0;i<face.paths.length;i++){
+  // A wide external keyline must not become a wider internal ring. The
+  // contact ratio was measured for the standard two-outline-width lining.
+  const lining=i?Math.min(width,face.outlineLimit)*face.counters[i-1].outlineRatio:width;if(lining<=0)continue;ctx.lineWidth=lining;
+  ctx.beginPath();append(ctx,face.paths[i]);ctx.stroke();
+ }
+}
+
+function faceEmbellishment(ctx,face,plan,finish,alpha){
+ if(!finish.colorful||typeof ctx.createLinearGradient!=='function'||!face.bounds||plan.fontSize<12)return;
+ const b=face.bounds,left=Math.floor(b.minX),top=Math.floor(b.minY);
+ const mask=temporaryContext(ctx,true,{width:Math.max(1,Math.ceil(b.maxX)-left),height:Math.max(1,Math.ceil(b.maxY)-top)});if(!mask)return;
+ mask.save();
+ try{
+  mask.translate(-left,-top);graffitiFillPattern(mask,plan,finish,1,b);
+  // Broken light on the upper/left-facing outer contour. The exact front mask
+  // keeps every highlight on paint and keeps all internal eyes transparent.
+  mask.strokeStyle=finish.highlight;mask.globalAlpha=.78;mask.lineCap='round';mask.lineJoin='round';
+  mask.lineWidth=Math.max(.5,plan.fontSize*.024);
+  let previous=null,index=0;
+  for(const c of face.paths[0]){
+   if(c.op==='M'){previous=c;continue;}
+   const steps=c.op==='L'?2:10;
+   for(let i=1;i<=steps;i++){
+    const a=point(c,previous,(i-1)/steps),p=point(c,previous,i/steps),dx=p.x-a.x,dy=p.y-a.y;
+    // Outer paths in the mass/block alphabets are clockwise. Counterclockwise
+    // forms still retain a directional glint; this never changes silhouette.
+    if(dx-dy>Math.hypot(dx,dy)*.24&&(index+++face.index)%7<5){
+     mask.beginPath();mask.moveTo(a.x,a.y);mask.lineTo(p.x,p.y);mask.stroke();
+    }
+   }
+   previous=c;
+  }
+  mask.globalAlpha=1;mask.globalCompositeOperation='destination-in';mask.fillStyle='#000';mask.beginPath();
+  for(const path of face.paths)append(mask,path);mask.fill('evenodd');
+  ctx.globalAlpha=alpha;ctx.drawImage(mask.canvas,left,top);
+ }finally{mask.restore();}
+}
 function circle(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}
+function edgeAccents(ctx,faces,plan,finish,alpha){
+ if(!finish.colorful||!plan.outlineWidth||plan.fontSize<18||typeof ctx.createLinearGradient!=='function')return;
+ const cap=plan.fontSize,budget=Math.min(32,faces.length);
+ for(let i=0;i<budget;i++){
+  const face=faces[i],r=random(`${plan.seed}:accents:${face.index}`);
+  const runs=samplePaths(face.paths[0],Math.max(2,plan.strokeWidth));
+  const points=runs.flatMap(run=>run.points);if(points.length<3)continue;
+  let area=0;for(let j=1;j<points.length;j++)area+=points[j-1].x*points[j].y-points[j].x*points[j-1].y;
+  const sign=area>=0?1:-1;
+  const low=points.filter(p=>-p.tx*sign>.78);
+  if(low.length&&r()<.38){
+   const p=low[Math.floor(r()*low.length)],drop=cap*(.024+r()*.027);
+   ctx.strokeStyle=finish.stops[3];ctx.fillStyle=finish.stops[3];ctx.globalAlpha=alpha*.86;ctx.lineCap='round';ctx.lineWidth=cap*(.009+r()*.007);
+   ctx.beginPath();ctx.moveTo(p.x,p.y-cap*.008);ctx.lineTo(p.x,p.y+drop);ctx.stroke();circle(ctx,p.x,p.y+drop,ctx.lineWidth*.64);
+  }
+  if(r()<.48){
+   const p=points[Math.floor(r()*points.length)],nx=p.ty*sign,ny=-p.tx*sign;
+   ctx.fillStyle=finish.accent;
+   for(let j=0;j<3;j++){
+    const offset=cap*(.027+r()*.017),radius=cap*(.003+r()*.005);
+    ctx.globalAlpha=alpha*(.26+r()*.4);circle(ctx,p.x+nx*offset+p.tx*(r()-.5)*cap*.018,p.y+ny*offset+p.ty*(r()-.5)*cap*.018,radius);
+   }
+  }
+ }
+}
 function borderPigment(ctx,entries,plan,ink,alpha){
  if(plan.tool==='roller'||plan.tool==='rolo')return;
  ctx.fillStyle=ink;
@@ -340,7 +438,7 @@ function faceDetails(ctx,faces,plan,outline,alpha){
  * Browser canvases use a reusable transparent layer so dry contact removes
  * new pigment only, never the wall or older inscriptions. Without an available
  * canvas factory the geometric deposition still renders in a recording context.
- * Two scratch surfaces (the second only for face details) are shared,
+ * Two scratch surfaces (the second for masked fill patterns and face details) are shared,
  * synchronous and bounded by the target texture;
  * no per-artwork bitmap cache or font/DOM dependency is retained. */
 export function drawGraffitiMaterial(ctx,plan,options={}){
@@ -348,7 +446,7 @@ export function drawGraffitiMaterial(ctx,plan,options={}){
  const opacity=Number.isFinite(options.opacity)?clamp(options.opacity,0,1):1;
  if(opacity===0||!plan.strokeWidth)return plan;
  const previousAlpha=Number.isFinite(ctx.globalAlpha)?ctx.globalAlpha:1;
- const ink=color(options.color??options.inkColor,'#18171b'),outline=color(options.outlineColor,'#17161b'),shadow=color(options.shadowColor,'#151319');
+ const finish=resolveGraffitiPaint(plan,options),{ink,outline,shadow}=finish;
  const {entries,faces}=prepare(plan),layer=temporaryContext(ctx),paint=layer||ctx,alpha=layer?1:previousAlpha*opacity;
  ctx.save();if(layer)paint.save();
  try{
@@ -358,9 +456,26 @@ export function drawGraffitiMaterial(ctx,plan,options={}){
   const transform=layer&&typeof ctx.getTransform==='function'?ctx.getTransform():null;
   if(transform)paint.setTransform(transform);
   paint.lineJoin='round';paint.lineCap='round';
-  inkFaces(paint,faces,plan,ink,outline,shadow,alpha);
-  inkStrokes(paint,entries,plan,ink,outline,shadow,alpha);
-  borderPigment(paint,entries,plan,ink,alpha);
+  inkFaces(paint,faces,plan,ink,outline,shadow,alpha,finish);
+  if(plan.style==='calligraffiti'){
+   if(finish.colorful){
+    // Two swept rectangular contacts keep a thin dark edge even where the
+    // front becomes silver/white. Both stay inside the original nib envelope.
+    drawGraffitiNib(paint,entries,plan,outline,alpha);
+    const core=entries.map(entry=>({...entry,widths:entry.widths.map(w=>w*.83)}));
+    drawGraffitiNib(paint,core,plan,graffitiFill(paint,plan,finish),alpha);
+   }else drawGraffitiNib(paint,entries,plan,ink,alpha);
+  }
+  else inkStrokes(paint,entries,plan,finish.colorful?graffitiFill(paint,plan,finish):ink,outline,shadow,alpha);
+  if(layer&&finish.colorful&&(!faces.length||finish.hollow)){
+   // Thin gestures and hollow contours have no front face to use as a mask.
+   // Source-atop confines the pattern to this new pigment layer, preserving
+   // both its alpha and the wall visible through the unpainted body.
+   paint.save();
+   try{paint.globalCompositeOperation='source-atop';graffitiFillPattern(paint,plan,finish,1);}finally{paint.restore();}
+  }
+  if(plan.style!=='calligraffiti')borderPigment(paint,entries,plan,ink,alpha);
+  edgeAccents(paint,faces,plan,finish,alpha);
   if(layer){
    dryContact(paint,entries,faces,plan);
    if(transform)ctx.setTransform(1,0,0,1,0,0);

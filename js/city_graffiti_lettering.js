@@ -3,6 +3,7 @@ import {massLetterProfile,massLetterGlyph,massPairAdjustment} from './city_graff
 import {drawGraffitiMaterial,graffitiMaterialMetrics} from './city_graffiti_material.js';
 import {stencilLetterProfile,stencilLetterGlyph} from './city_graffiti_stencil_letters.js';
 import {blockLetterProfile,blockLetterGlyph,blockLetterDepth,blockLetterVolume} from './city_graffiti_block_letters.js';
+import {calligraphyLetterProfile,calligraphyLetterGlyph} from './city_graffiti_calligraphy_letters.js';
 import {isVectorGraffitiStyle} from './city_graffiti_styles.js';
 
 // Original vector lettering for Suburban. No font files,
@@ -40,10 +41,11 @@ const PUNCT={
 
 function profile(style,seed){
  if(style==='pixo'||style==='tag')return strokeLetterProfile(style,seed);
+ if(style==='calligraffiti')return calligraphyLetterProfile(seed);
  if(style==='stencil')return stencilLetterProfile(seed);
  if(style==='block'||style==='3d')return blockLetterProfile(seed,style==='3d');
- const mass=massLetterProfile(style,seed);
- return{...mass,width:1,slant:0,archetype:mass.family,rise:0,arch:style==='bomb'?.018:.03,flourish:0};
+ const mass=massLetterProfile(style==='throwup'?'bomb':style,seed);
+ return{...mass,width:1,slant:0,archetype:mass.family,rise:0,arch:style==='bomb'||style==='throwup'?.018:.03,flourish:0};
 }
 function commands(source){
  const tokens=source.match(/[MLQCZ]|[-+]?(?:\d*\.\d+|\d+\.?\d*)(?:e[-+]?\d+)?/gi)||[];
@@ -119,7 +121,8 @@ function atom(char,style,writer,writerSeed,context={}){
  if(/^\s+$/u.test(char))return{char,base:null,kind:'space',width:char==='\t'?1.2:.33,advance:char==='\t'?1.2:.33,paths:[],bounds:null};
  const decomposed=Array.from(char.normalize('NFD')),base=decomposed[0]?.toUpperCase(),marks=decomposed.slice(1);
  const letter=style==='pixo'||style==='tag'?strokeLetterGlyph(base,style,writer,context):
-  style==='stencil'?stencilLetterGlyph(base,writerSeed):style==='block'||style==='3d'?blockLetterGlyph(base,writerSeed):massLetterGlyph(base,style,writerSeed);
+  style==='calligraffiti'?calligraphyLetterGlyph(base,writerSeed):style==='stencil'?stencilLetterGlyph(base,writerSeed):
+  style==='block'||style==='3d'?blockLetterGlyph(base,writerSeed):massLetterGlyph(base,style==='throwup'?'bomb':style,writerSeed);
  const data=letter||PUNCT[base],kind=letter?'letter':'punctuation';
  if(base?.length!==1||!data||marks.some(m=>!MARKS.has(m))){
   return{char,base:null,kind:'unsupported',width:0,advance:0,paths:[],bounds:null};
@@ -160,9 +163,9 @@ function pairAdjustment(a,b,style,writer,writerSeed){
  for(let i=0;i<18;i++)if(Number.isFinite(a.edges[i].right)&&Number.isFinite(b.edges[i].left))gaps.push(a.advance+b.edges[i].left-a.edges[i].right);
  if(!gaps.length)return 0;
  gaps.sort((a,b)=>a-b);
- const target=style==='pixo'?.066:style==='tag'?-.025:style==='bomb'?-.075:style==='bubble'?-.045:style==='stencil'?.09:.045;
+ const target=style==='pixo'?.066:style==='tag'?-.025:style==='bomb'||style==='throwup'?-.075:style==='bubble'?-.045:style==='stencil'?.09:style==='calligraffiti'?.1:.045;
  const optical=target-gaps[Math.floor(gaps.length*.35)];
- const structural=style==='bomb'||style==='bubble'?massPairAdjustment(a.base,b.base,style,writerSeed):0;
+ const structural=style==='bomb'||style==='bubble'||style==='throwup'?massPairAdjustment(a.base,b.base,style==='throwup'?'bomb':style,writerSeed):0;
  const limit=style==='pixo'?.09:style==='tag'?.12:.055;
  return Math.max(-limit,Math.min(limit,optical*.65+structural));
 }

@@ -118,7 +118,9 @@ test('unsupported text hands back the whole message before painting any partial 
 
 test('families use different letter constructions and roller has a different paint treatment from spray', () => {
   const plans = STYLES.map(style => layoutGraffitiLettering('SUBURBAN', { style, width: 700, height: 250, seed: 11, writerSeed: 77 }));
-  assert.equal(new Set(plans.map(p => JSON.stringify(p.glyphs.map(g => g.paths)))).size, STYLES.length);
+  const shapes=new Map(plans.map(p=>[p.style,JSON.stringify(p.glyphs.map(g=>g.paths))]));
+  assert.equal(shapes.get('throwup'),shapes.get('bomb'),'hollow execution intentionally retains the author bomb anatomy');
+  assert.equal(new Set(plans.filter(p=>p.style!=='throwup').map(p=>shapes.get(p.style))).size,STYLES.length-1,'other repertories need their own geometry or volume fitting');
   for (const style of STYLES) {
     const opts = { style, width: 700, height: 250, seed: 11, writerSeed: 77 };
     const spray = recordingContext(), roller = recordingContext();

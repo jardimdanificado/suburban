@@ -1,0 +1,875 @@
+{
+  "startedAt": "2026-12-11T20:56:58.577Z",
+  "scope": "Procedural paint, native raster and installed renderer",
+  "externalNetwork": "blocked",
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "violations": [],
+  "browser": "159.0.8154.6",
+  "raster": {
+    "styles": [
+      "pixo",
+      "tag",
+      "bomb",
+      "bubble",
+      "stencil",
+      "block",
+      "3d",
+      "calligraffiti",
+      "throwup"
+    ],
+    "families": {
+      "pixo": [
+        {
+          "family": "forquilha",
+          "writerSeed": 0
+        },
+        {
+          "family": "arco",
+          "writerSeed": 1
+        },
+        {
+          "family": "travessa",
+          "writerSeed": 2
+        },
+        {
+          "family": "meandro",
+          "writerSeed": 3
+        },
+        {
+          "family": "dobra",
+          "writerSeed": 8
+        },
+        {
+          "family": "grade",
+          "writerSeed": 27
+        }
+      ],
+      "tag": [
+        {
+          "family": "laço",
+          "writerSeed": 0
+        },
+        {
+          "family": "corte",
+          "writerSeed": 2
+        },
+        {
+          "family": "espiral",
+          "writerSeed": 4
+        },
+        {
+          "family": "retorno",
+          "writerSeed": 5
+        }
+      ],
+      "bomb": [
+        {
+          "family": "lobo",
+          "writerSeed": 0
+        },
+        {
+          "family": "cunha",
+          "writerSeed": 1
+        },
+        {
+          "family": "gancho",
+          "writerSeed": 3
+        },
+        {
+          "family": "quilha",
+          "writerSeed": 5
+        }
+      ],
+      "bubble": [
+        {
+          "family": "ar",
+          "writerSeed": 0
+        },
+        {
+          "family": "almofada",
+          "writerSeed": 1
+        },
+        {
+          "family": "anel",
+          "writerSeed": 4
+        },
+        {
+          "family": "gomos",
+          "writerSeed": 6
+        }
+      ],
+      "stencil": [
+        {
+          "family": "curva",
+          "writerSeed": 0
+        },
+        {
+          "family": "placa",
+          "writerSeed": 1
+        }
+      ],
+      "block": [
+        {
+          "family": "chanfro",
+          "writerSeed": 0
+        },
+        {
+          "family": "painel",
+          "writerSeed": 1
+        }
+      ],
+      "3d": [
+        {
+          "family": "chanfro",
+          "writerSeed": 0
+        },
+        {
+          "family": "painel",
+          "writerSeed": 1
+        }
+      ],
+      "calligraffiti": [
+        {
+          "family": "fita",
+          "writerSeed": 0
+        },
+        {
+          "family": "angular",
+          "writerSeed": 1
+        }
+      ],
+      "throwup": [
+        {
+          "family": "lobo",
+          "writerSeed": 0
+        },
+        {
+          "family": "cunha",
+          "writerSeed": 1
+        },
+        {
+          "family": "gancho",
+          "writerSeed": 3
+        },
+        {
+          "family": "quilha",
+          "writerSeed": 5
+        }
+      ]
+    },
+    "paletteCount": 12,
+    "treatments": [
+      "fade",
+      "split",
+      "chrome",
+      "bands",
+      "spots",
+      "rays"
+    ],
+    "boundsCases": 648,
+    "counterCases": 5616,
+    "determinismCases": 108,
+    "gestureFinishCases": 24,
+    "gestureFinishHashes": [
+      {
+        "style": "pixo",
+        "finishes": [
+          {
+            "paintTreatment": "fade",
+            "hash": 2699519912,
+            "paintedPixels": 24987
+          },
+          {
+            "paintTreatment": "split",
+            "hash": 2371845536,
+            "paintedPixels": 24987
+          },
+          {
+            "paintTreatment": "chrome",
+            "hash": 4067936762,
+            "paintedPixels": 24987
+          },
+          {
+            "paintTreatment": "bands",
+            "hash": 2271589948,
+            "paintedPixels": 24987
+          },
+          {
+            "paintTreatment": "spots",
+            "hash": 2516855905,
+            "paintedPixels": 24987
+          },
+          {
+            "paintTreatment": "rays",
+            "hash": 1409215490,
+            "paintedPixels": 24987
+          }
+        ]
+      },
+      {
+        "style": "tag",
+        "finishes": [
+          {
+            "paintTreatment": "fade",
+            "hash": 2503609518,
+            "paintedPixels": 19271
+          },
+          {
+            "paintTreatment": "split",
+            "hash": 1097806254,
+            "paintedPixels": 19271
+          },
+          {
+            "paintTreatment": "chrome",
+            "hash": 3915488324,
+            "paintedPixels": 19271
+          },
+          {
+            "paintTreatment": "bands",
+            "hash": 3937478367,
+            "paintedPixels": 19271
+          },
+          {
+            "paintTreatment": "spots",
+            "hash": 1556563875,
+            "paintedPixels": 19271
+          },
+          {
+            "paintTreatment": "rays",
+            "hash": 1968967727,
+            "paintedPixels": 19271
+          }
+        ]
+      },
+      {
+        "style": "calligraffiti",
+        "finishes": [
+          {
+            "paintTreatment": "fade",
+            "hash": 1153654122,
+            "paintedPixels": 14749
+          },
+          {
+            "paintTreatment": "split",
+            "hash": 469735708,
+            "paintedPixels": 14749
+          },
+          {
+            "paintTreatment": "chrome",
+            "hash": 4115420070,
+            "paintedPixels": 14749
+          },
+          {
+            "paintTreatment": "bands",
+            "hash": 1364483770,
+            "paintedPixels": 14749
+          },
+          {
+            "paintTreatment": "spots",
+            "hash": 1345528424,
+            "paintedPixels": 14749
+          },
+          {
+            "paintTreatment": "rays",
+            "hash": 2376500533,
+            "paintedPixels": 14749
+          }
+        ]
+      },
+      {
+        "style": "throwup",
+        "finishes": [
+          {
+            "paintTreatment": "fade",
+            "hash": 3427495141,
+            "paintedPixels": 22026
+          },
+          {
+            "paintTreatment": "split",
+            "hash": 1026072084,
+            "paintedPixels": 22026
+          },
+          {
+            "paintTreatment": "chrome",
+            "hash": 790294270,
+            "paintedPixels": 22026
+          },
+          {
+            "paintTreatment": "bands",
+            "hash": 3333050473,
+            "paintedPixels": 22026
+          },
+          {
+            "paintTreatment": "spots",
+            "hash": 2892121374,
+            "paintedPixels": 22026
+          },
+          {
+            "paintTreatment": "rays",
+            "hash": 1506062691,
+            "paintedPixels": 22026
+          }
+        ]
+      }
+    ],
+    "paletteCases": 21,
+    "transformCases": 216,
+    "wallCases": 18,
+    "rendererCases": 18,
+    "paletteHashes": [
+      {
+        "paletteId": "manga",
+        "hash": 3203522310,
+        "colors": 460
+      },
+      {
+        "paletteId": "maré",
+        "hash": 2883268361,
+        "colors": 369
+      },
+      {
+        "paletteId": "pitanga",
+        "hash": 2751057789,
+        "colors": 259
+      },
+      {
+        "paletteId": "lima",
+        "hash": 1236065966,
+        "colors": 425
+      },
+      {
+        "paletteId": "crepúsculo",
+        "hash": 900289428,
+        "colors": 364
+      },
+      {
+        "paletteId": "elétrico",
+        "hash": 3551014265,
+        "colors": 444
+      },
+      {
+        "paletteId": "barro",
+        "hash": 2002661245,
+        "colors": 239
+      },
+      {
+        "paletteId": "caju",
+        "hash": 2213917035,
+        "colors": 350
+      },
+      {
+        "paletteId": "violeta",
+        "hash": 47600444,
+        "colors": 242
+      },
+      {
+        "paletteId": "oceano",
+        "hash": 704753549,
+        "colors": 246
+      },
+      {
+        "paletteId": "floresta",
+        "hash": 3571814811,
+        "colors": 243
+      },
+      {
+        "paletteId": "festa",
+        "hash": 4181443477,
+        "colors": 278
+      }
+    ],
+    "timingsMs": {
+      "count": 4680,
+      "p50": 1.2000000029802322,
+      "p95": 4.200000002980232,
+      "max": 46
+    },
+    "violations": []
+  },
+  "gallery": {
+    "checks": [
+      {
+        "name": "initial rendering",
+        "passed": true
+      },
+      {
+        "name": "text, palette, finish, mono and tool controls",
+        "passed": true,
+        "errors": [],
+        "main": {
+          "colorful": false,
+          "filled": true,
+          "hollow": false,
+          "paletteId": "pitanga",
+          "treatment": "solid",
+          "seed": 2157630078,
+          "ink": "#df7e35",
+          "outline": "#df7e35",
+          "shadow": "#df7e35",
+          "stops": [
+            "#df7e35",
+            "#df7e35",
+            "#df7e35",
+            "#df7e35"
+          ],
+          "accent": "#df7e35",
+          "highlight": "#df7e35",
+          "keyline": "#df7e35",
+          "side": "#df7e35"
+        },
+        "text": "AÇÃO & UNIÃO 2026!"
+      },
+      {
+        "name": "explicit finish activates colored pixo for exploration",
+        "passed": true
+      },
+      {
+        "name": "author default preserves economical pixo and six explicit colored comparisons",
+        "passed": true
+      },
+      {
+        "name": "native scale and no overflow at 1440",
+        "passed": true,
+        "viewport": 1440,
+        "documentWidth": 1440,
+        "native": [
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          }
+        ]
+      },
+      {
+        "name": "native scale and no overflow at 850",
+        "passed": true,
+        "viewport": 850,
+        "documentWidth": 850,
+        "native": [
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          }
+        ]
+      },
+      {
+        "name": "native scale and no overflow at 375",
+        "passed": true,
+        "viewport": 375,
+        "documentWidth": 375,
+        "native": [
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          }
+        ]
+      },
+      {
+        "name": "native scale and no overflow at 320",
+        "passed": true,
+        "viewport": 320,
+        "documentWidth": 320,
+        "native": [
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          },
+          {
+            "w": 128,
+            "h": 64,
+            "cw": 128,
+            "ch": 64
+          },
+          {
+            "w": 256,
+            "h": 128,
+            "cw": 256,
+            "ch": 128
+          }
+        ]
+      }
+    ],
+    "initialErrors": []
+  },
+  "scene3d": {
+    "fixtureCount": 9,
+    "frames": 7,
+    "textures": [
+      {
+        "style": "pixo",
+        "width": 512,
+        "height": 488,
+        "colors": 1,
+        "opaque": 37047
+      },
+      {
+        "style": "tag",
+        "width": 512,
+        "height": 488,
+        "colors": 2,
+        "opaque": 17554
+      },
+      {
+        "style": "bomb",
+        "width": 512,
+        "height": 488,
+        "colors": 205,
+        "opaque": 132818
+      },
+      {
+        "style": "bubble",
+        "width": 512,
+        "height": 488,
+        "colors": 196,
+        "opaque": 62274
+      },
+      {
+        "style": "stencil",
+        "width": 512,
+        "height": 488,
+        "colors": 8,
+        "opaque": 33879
+      },
+      {
+        "style": "block",
+        "width": 512,
+        "height": 488,
+        "colors": 457,
+        "opaque": 39627
+      },
+      {
+        "style": "3d",
+        "width": 512,
+        "height": 488,
+        "colors": 395,
+        "opaque": 55110
+      },
+      {
+        "style": "calligraffiti",
+        "width": 512,
+        "height": 488,
+        "colors": 303,
+        "opaque": 20379
+      },
+      {
+        "style": "throwup",
+        "width": 512,
+        "height": 488,
+        "colors": 232,
+        "opaque": 75421
+      }
+    ],
+    "cacheStable": true,
+    "webglError": 0,
+    "violations": []
+  },
+  "images": [
+    {
+      "name": "acabamentos.jpg",
+      "bytes": 89673
+    },
+    {
+      "name": "gestosAcabamentos.jpg",
+      "bytes": 344701
+    },
+    {
+      "name": "paletas.jpg",
+      "bytes": 197942
+    },
+    {
+      "name": "autores.jpg",
+      "bytes": 176679
+    },
+    {
+      "name": "repertorios.jpg",
+      "bytes": 353209
+    },
+    {
+      "name": "escala.jpg",
+      "bytes": 251138
+    },
+    {
+      "name": "suportes.jpg",
+      "bytes": 83870
+    },
+    {
+      "name": "familias.jpg",
+      "bytes": 565117
+    },
+    {
+      "name": "contraformas.jpg",
+      "bytes": 410854
+    },
+    {
+      "name": "galeria.jpg",
+      "bytes": 122788
+    },
+    {
+      "name": "cena3d.jpg",
+      "bytes": 82100
+    }
+  ],
+  "passed": true,
+  "completedAt": "2026-12-11T20:57:31.205Z"
+}

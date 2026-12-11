@@ -720,8 +720,9 @@ export function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgres
   const wallText=condenseGraffitiWallText(face.message||'',maxChars,seed);
   const writerSeed=face.creatorId??piece.creatorId??wallText;
   const lettering=drawGraffitiLettering(ctx,wallText,{style,width:canvasW,height:canvasH,seed,writerSeed,inkColor,
+    paintMode:piece.materialUsed==='fezes'?'mono':'auto',
     tool:piece.materialUsed==='fezes'?'roller':style==='pixo'&&graffitiHash(Number.isInteger(writerSeed)?writerSeed:seed,17)>.55?'roller':'spray',
-    outlineColor:srgbLuminance(inkColor)>.35?'#17161b':'#c7beb0'});
+    outlineColor:piece.materialUsed!=='fezes'&&['bomb','bubble','block','3d','throwup','calligraffiti'].includes(style)?'#181623':srgbLuminance(inkColor)>.35?'#17161b':'#c7beb0'});
   if(lettering){
     if(piece?.groundSmudges?.length)applyFootSmudges(ctx,canvasW,canvasH,piece.groundSmudges,seed);
     if(cleaningProgress>0)applyCleaningSmudges(ctx,canvasW,canvasH,cleaningProgress,seed);

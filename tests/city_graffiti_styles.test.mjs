@@ -4,6 +4,7 @@ import {CityJustice} from '../js/city_justice.js';
 import {CityStateGraph} from '../js/city_state.js';
 import {drawStyledStreetGraffiti} from '../js/city_renderer_3d.js';
 import {graffitiCanvasSize} from '../js/city_graffiti_size.js';
+import {resolveGraffitiPaint} from '../js/city_graffiti_paint.js';
 
 function fixture(seed){
  const citizen={id:1,task:'leisure',entity:{x:4.5,y:3.5,properties:{name:'Artista'}},
@@ -30,8 +31,8 @@ function context(width,height){
  return{ctx,calls};
 }
 
-test('citizens autonomously select stencil, block and 3d, finish multi-tile works and retain their vector style after serialization',()=>{
- const wanted=new Set(['stencil','block','3d']),found=new Set();
+test('citizens autonomously select new vector styles, finish multi-tile works and retain their paint and style after serialization',()=>{
+ const wanted=new Set(['stencil','block','3d','calligraffiti','throwup']),found=new Set();
  // Exercise the real selector with seeded city randomness. No mission or
  // artwork receives an injected graffitiStyle, and no exact RNG call count
  // is part of the assertion.
@@ -55,6 +56,8 @@ test('citizens autonomously select stencil, block and 3d, finish multi-tile work
   const {width,height}=graffitiCanvasSize(restored.support,{preserveAspect:true}),{ctx,calls}=context(width,height);
   const plan=drawStyledStreetGraffiti(ctx,restored,face,0x222128);
   assert.equal(plan?.style,style);assert.equal(plan.writerSeed,citizen.id);
+  const before=drawStyledStreetGraffiti(context(width,height).ctx,piece,piece.layers.at(-1),0x222128);
+  assert.deepEqual(resolveGraffitiPaint(plan,{inkColor:0x222128}),resolveGraffitiPaint(before,{inkColor:0x222128}),'serialization retains the author palette and execution finish');
   assert(calls.paths>0);assert.equal(calls.fonts,0,'the selected style must reach the vector renderer');
   found.add(style);
  }

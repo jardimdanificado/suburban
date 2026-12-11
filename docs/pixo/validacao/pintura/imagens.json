@@ -1,0 +1,72 @@
+[
+  {
+    "file": "acabamentos.jpg",
+    "bytes": 89673,
+    "sha256": "0e1eee6e8d79b47a153faf23e96267e1931cafdbd6c2ac17a74aba525d75d330"
+  },
+  {
+    "file": "autores.jpg",
+    "bytes": 176679,
+    "sha256": "16aa88d6d9f657a7ee06c8157e5087af10133dfa2a1204534c04bdd02762b81e"
+  },
+  {
+    "file": "bomb-familias.jpg",
+    "bytes": 224855,
+    "sha256": "f60fa45c1a7d876ccb03c24876d2dbff21f2b90a69cdb5d92189ffd37bd951c9"
+  },
+  {
+    "file": "bubble-familias.jpg",
+    "bytes": 224343,
+    "sha256": "2b1926761ae018093c91cacb3b9a81d1d88bf9377f355a1cd47428c1628e450f"
+  },
+  {
+    "file": "cena3d.jpg",
+    "bytes": 82100,
+    "sha256": "582a092bf9f56a23b99191e4b2afd97b671f4e61a152abbb01dd2fe77e18e7de"
+  },
+  {
+    "file": "contraformas.jpg",
+    "bytes": 410854,
+    "sha256": "f49502fb07467da39eac3c3cceedc5ee55ac29979c43534fc3e3ce773a659da9"
+  },
+  {
+    "file": "cor-viva.jpg",
+    "bytes": 161893,
+    "sha256": "016d55d8a3461b0bf8fedf50810c506dd3af1f38b50e71f517c8d11c22349c2d"
+  },
+  {
+    "file": "escala.jpg",
+    "bytes": 251138,
+    "sha256": "bc503cfb5fed7f86ac0e140c225926e4f04221178c78795d5efdc732ffc371f3"
+  },
+  {
+    "file": "familias.jpg",
+    "bytes": 565117,
+    "sha256": "78838144d7fc0822d9c11339c44ad526a36819ffcd95f7e41ff4e02c4285d5eb"
+  },
+  {
+    "file": "galeria.jpg",
+    "bytes": 122788,
+    "sha256": "45c5e9b989c5f9a44e2b1f9afbbe15d68247f928b81888f6522747f2986abcd3"
+  },
+  {
+    "file": "gestosAcabamentos.jpg",
+    "bytes": 344701,
+    "sha256": "bf31cb40025f55dae8d40d234b28865dcb07f33dcf691e5d6f84d7f1046deea9"
+  },
+  {
+    "file": "paletas.jpg",
+    "bytes": 197942,
+    "sha256": "9c8bd2eb5acaedc38b9747cdf9cd0ecc675f8e40b78a65f0606808d55e4c95fc"
+  },
+  {
+    "file": "repertorios.jpg",
+    "bytes": 353209,
+    "sha256": "336704d26f96f89964ff2cf8702914e3a320eefcf1db10eaf92ffed518d9d396"
+  },
+  {
+    "file": "suportes.jpg",
+    "bytes": 83870,
+    "sha256": "70ae03dda28f94ee9e871041b05f1a1fe3dff001c544f9dad92e14925f323824"
+  }
+]
