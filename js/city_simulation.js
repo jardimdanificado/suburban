@@ -53,6 +53,7 @@ import { CityOfficialJournal } from './city_official_journal.js';
 import { architectureFor, initializeCharacter, HOUSE_STYLES } from './city_culture.js?v=colonial-colored-trim-1';
 import { CityRelationships } from './city_relationships.js?v=wardrobe-expansion-1';
 import { CityNature } from './city_nature.js?v=royal-palm-control-1';
+import { grassSpeedMultiplier } from './grass_growth.js';
 import { CityFauna } from './city_fauna.js?v=fauna-nest-2';
 import {skybridgeLinks} from './city_skybridges.js?v=seeded-business-visual-v1';
 import { CityGovernment as CityPolitics } from './city_government.js?v=party-number-random-1';
@@ -2027,7 +2028,7 @@ export class CitySimulation {
         const lane=!elevated&&!boatWaypoint&&!c.playerControlled&&c.path.length>1?SUBTILE_WALK_OFFSETS[c.id&3]:null;
         const targetX=lane?tx+0.5+lane[0]:p.x,targetY=lane?ty+0.5+lane[1]:p.y;
         const dx=targetX-c.entity.x,dy=targetY-c.entity.y,dz=(p.z||0)-(c.skybridgeZ||0),len=Math.hypot(dx,dy,dz);
-        const boatSpec=boatWaypoint?BOAT_CLASSES[p.boatClass]:null,cost=elevated?1.05:boatWaypoint?1/Math.max(.1,boatSpec?.speed||1):swimTile?2.2:roadTravelCost(tile),available=distance/cost,travelled=Math.min(len,available);
+        const boatSpec=boatWaypoint?BOAT_CLASSES[p.boatClass]:null,grassFactor=(!elevated&&!boatWaypoint&&!swimTile)?grassSpeedMultiplier(this.nature?.grass,this.world,c.entity.x,c.entity.y,((c.bodyHeightCm||170)/170)*(c.entity.properties.render?.size||1)*(c.ridingAnimalId?1.25:1)):1,cost=(elevated?1.05:boatWaypoint?1/Math.max(.1,boatSpec?.speed||1):swimTile?2.2:roadTravelCost(tile))/Math.max(.45,grassFactor),available=distance/cost,travelled=Math.min(len,available);
         if(len<=available){c.entity.x=targetX;c.entity.y=targetY;c.skybridgeZ=p.z||0;c.skybridgeId=pBridge||null;const curTile=tile;c.boatClass=boatWaypoint?p.boatClass:curTile===TILE_WATER?c.boatClass:null;if(!elevated&&!boatWaypoint&&!swimTile){this.recordTraffic(p);discoverStreetMarket(this.economy,c,p);}c.path.shift();distance=Math.max(0,distance-len*cost);c.swimming=!elevated&&!boatWaypoint&&curTile===TILE_WATER;}
         else{const ratio=available/len;c.entity.x+=dx*ratio;c.entity.y+=dy*ratio;c.skybridgeZ=(c.skybridgeZ||0)+dz*ratio;c.skybridgeId=elevated?pBridge:null;const curTile=this.world.getTile(Math.floor(c.entity.x),Math.floor(c.entity.y));c.boatClass=boatWaypoint?p.boatClass:curTile===TILE_WATER?c.boatClass:null;distance=0;c.swimming=!elevated&&!boatWaypoint&&curTile===TILE_WATER;}
         if(travelled>0){
@@ -2042,7 +2043,7 @@ export class CitySimulation {
             this.sanitation?.washCitizenDirt?.(c,washFrac);
             c.needs.hygiene=clamp(c.needs.hygiene+travelled*35);
           }
-          if(!elevated&&!boatWaypoint&&!swimTile){wearRoad(this.world,tx,ty,travelled*ROAD_RULES.wearPerCell);
+          if(!elevated&&!boatWaypoint&&!swimTile){this.nature?.trampleGrass?.(c.entity.x,c.entity.y,travelled*.015);wearRoad(this.world,tx,ty,travelled*ROAD_RULES.wearPerCell);
           if(DIRT_ROAD_TILES.has(tile)){c.needs.hygiene=clamp(c.needs.hygiene-travelled*ROAD_RULES.hygienePerDirtCell*.6);c.mood=Math.max(-25,(c.mood||0)-travelled*ROAD_RULES.moodPerDirtCell);}}
         }
       }

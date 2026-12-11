@@ -17,6 +17,7 @@ import {gerarNomeModeloVeiculo} from './gerador_nomes_modelos.js';
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
 import {dirtVisual} from './city_dirt.js';
 import {washWork,reconcileVehicleWashJobs} from './city_vehicle_wash.js';
+import {grassSpeedMultiplier} from './grass_growth.js';
 
 const GROUND_VEHICLE_SPECS={
   bicicleta:{label:'Bicicleta',speed:8,seats:2,cargo:36},
@@ -533,10 +534,10 @@ export class CityVehicles {
             {kind:'hard-braking',vehicleId:v.id,position:{x:v.x,y:v.y},direction:{x:Math.sin(v.angle||0),y:Math.cos(v.angle||0)}});
           c.path=[];c.task=null;blocked=true;break;
         }
-        const road=ROAD_TILES.has(tile),speed=boatLeg?BOAT_CLASSES[p.boatClass].speed:(road?VEHICLE_SPECS[v.good].speed:4)*(PERSONAL_MOBILITY.has(v.good)?1+cyclingBonus:1)*injuryMovementFactor(c)*injuryWorkFactor(c)/roadTravelCost(tile),dx=p.x-c.entity.x,dy=p.y-c.entity.y,len=Math.hypot(dx,dy),travel=Math.min(len,elapsed*speed);
+        const road=ROAD_TILES.has(tile),grassFactor=(!road&&!boatLeg)?grassSpeedMultiplier(city.nature?.grass,city.world,c.entity.x,c.entity.y,1.05):1,speed=(boatLeg?BOAT_CLASSES[p.boatClass].speed:(road?VEHICLE_SPECS[v.good].speed:4)*(PERSONAL_MOBILITY.has(v.good)?1+cyclingBonus:1)*injuryMovementFactor(c)*injuryWorkFactor(c)*grassFactor)/roadTravelCost(tile),dx=p.x-c.entity.x,dy=p.y-c.entity.y,len=Math.hypot(dx,dy),travel=Math.min(len,elapsed*speed);
         if(len>0){c.entity.x+=dx/len*travel;c.entity.y+=dy/len*travel;v.angle=Math.atan2(dx,dy);}
         elapsed-=travel/speed;v.distance+=travel;this.stats.distance+=travel;if(boatLeg)c.boatClass=p.boatClass;else if(!water)c.boatClass=null;v.ferrying=boatLeg;v.ferryBoatClass=boatLeg?p.boatClass:null;const dirtLevel=dirtVisual(v).level,dirtWear=dirtLevel>=30?1+(dirtLevel-25)/100:1;v.condition=Math.max(0,v.condition-travel*(road?.012:.004)*(1-safetyBonus)*dirtWear);if(dirtLevel>=55&&c.needs)c.needs.hygiene=Math.max(0,c.needs.hygiene-travel*.08*((dirtLevel-50)/50));
-        if(!boatLeg)wearRoad(city.world,tx,ty,travel*ROAD_RULES.wearPerCell);
+        if(!boatLeg){if(!road)city.nature?.trampleGrass?.(c.entity.x,c.entity.y,travel*.028);wearRoad(city.world,tx,ty,travel*ROAD_RULES.wearPerCell);}
         if(len<=travel+.0001){c.entity.x=p.x;c.entity.y=p.y;c.path.shift();city.recordTraffic(p);}
         v.x=c.entity.x;v.y=c.entity.y;v.altitude=surfaceElevation(city.world,v.x,v.y);v.entity.x=v.x;v.entity.y=v.y;
         v.carpoolScanDistance=(v.carpoolScanDistance||0)+travel;

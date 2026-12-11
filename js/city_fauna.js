@@ -1,4 +1,5 @@
 import { ANIMAL_SPECIES, ANIMAL_SPECIES_IDS } from './animal_catalog.js?v=fauna-scale-2';
+import { grassSpeedMultiplier } from './grass_growth.js';
 import { NATURAL_PLANTS } from './plant_catalog.js';
 import { BOTANICAL_TREE_MODELS } from './botanical_trees.js?v=species-colors-3';
 import { CITY_FLOOR_HEIGHT } from './city_building_geometry.js?v=banner-placement-2';
@@ -306,6 +307,7 @@ export class CityFauna {
   }
 
   grazeCell(tx, ty, duration = 90, exactX = tx + 0.5, exactZ = ty + 0.5, radius = 0.38) {
+    this.city.nature?.grazeGrass?.(exactX, exactZ, 0.28);
     const key = `${tx},${ty}`;
     const due = this.city.minute + duration;
     const patch = { x: exactX, z: exactZ, r2: radius * radius, due };
@@ -537,7 +539,10 @@ export class CityFauna {
     const dx = tx - animal.x, dy = ty - animal.y;
     const dist = Math.hypot(dx, dy);
     if (dist < 0.12) return true;
-    const step = Math.min(dist, (spec?.speed || 1) * 3.0 * speedScale * dt);
+    const grassFactor = (!spec?.canFly && !spec?.aquatic && (animal.altitude || 0) <= 0.12)
+      ? grassSpeedMultiplier(this.city.nature?.grass, this.city.world, animal.x, animal.y, Math.max(0.45, (spec?.size || 0.7) * 0.95))
+      : 1;
+    const step = Math.min(dist, (spec?.speed || 1) * 3.0 * speedScale * grassFactor * dt);
     const baseAngle = Math.atan2(dx, dy);
     for (const offset of [0, 0.55, -0.55, 1.1, -1.1, 1.65, -1.65]) {
       const a = baseAngle + offset;

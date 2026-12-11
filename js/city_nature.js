@@ -5,6 +5,17 @@ import { TILE_WATER } from './world_gen.js?v=terrain-generation-reset-2-map-defa
 import {reducedCadence} from './city_fast_forward.js';
 import {NATURAL_PLANTS} from './plant_catalog.js';
 import {FARM_CROPS} from './farm_crop_catalog.js';
+import {
+  createGrassField,
+  stepGrassField,
+  trampleGrassAt,
+  grazeGrassAt,
+  trimGrassArea,
+  grassHeightAt as readGrassHeightAt,
+  grassTypeAt as readGrassTypeAt,
+  GRASS_TYPE_URBAN,
+  GRASS_WAIST_HEIGHT,
+} from './grass_growth.js';
 export const PLANT_SPECIES={...NATURAL_PLANTS};
 for(const [good,crop] of Object.entries(FARM_CROPS)){
  const species=crop.plantSpecies||good;if(PLANT_SPECIES[species])continue;
@@ -16,9 +27,35 @@ export const NATURE_RULES = { maxPlants: 1000, maxSeeds: 240, germinationMinutes
 export const NATURE_SPECIES_RULES = Object.freeze({
   royal_palm:Object.freeze({maxWildPopulation:32,naturalSeedChance:.1,naturalSeedCooldown:14*1440,naturalSeedSpacing:5,naturalSeedRadius:6}),
 });
+const TALL_MEADOW_PLANT_SPECIES = new Set(['capim_coloniao','taboa','girassol_mexicano','cosmos_gigante','capim_dourado']);
 /** Bounded vegetation population. Seeds are records until germination, not extra entities. */
 export class CityNature {
-  constructor(city) { this.city = city; this.plants = new Map(); this.tiles = new Map(); this.seeds = []; this.growthEvents=new Map();this.growthEventsInitialized=false;this.germinated = 0; this.harvested = 0; this.lost = 0; }
+  constructor(city) { this.city = city; this.plants = new Map(); this.tiles = new Map(); this.seeds = []; this.growthEvents=new Map();this.growthEventsInitialized=false;this.germinated = 0; this.harvested = 0; this.lost = 0; this.grass = null; }
+  ensureGrassField({ seedInitial = false } = {}) {
+    const world = this.city?.world;
+    if (!world?.width || !world?.height) return null;
+    const size = world.width * world.height;
+    if (this.grass?.heights?.length === size && this.grass?.types?.length === size) {
+      if (!this.grass.subHeights || this.grass.subHeights.length !== size) {
+        this.grass.subHeights = new Uint8Array(size);
+      }
+      return this.grass;
+    }
+    this.grass = createGrassField(world, this.city, { seedInitial });
+    return this.grass;
+  }
+  updateGrassHourly() {
+    if (!this.grass) return false;
+    const elapsed = Math.max(0, (this.city?.minute || 0) - (this.grass.lastGrowthMinute ?? this.city?.minute ?? 0));
+    this.grass.lastGrowthMinute = this.city?.minute || 0;
+    if (!(elapsed > 0)) return false;
+    return stepGrassField(this.grass, this.city.world, elapsed, this.city.weather?.wetness ?? 0);
+  }
+  trampleGrass(x, y, amount = 0.015) { return trampleGrassAt(this.grass, x, y, amount); }
+  grazeGrass(x, y, amount = 0.28) { return grazeGrassAt(this.grass, x, y, amount); }
+  trimGrass(x, y, radius = 2.6, options = {}) { return trimGrassArea(this.grass, x, y, radius, options); }
+  grassHeightAt(x, y) { return readGrassHeightAt(this.grass, x, y); }
+  grassTypeAt(x, y) { return readGrassTypeAt(this.grass, x, y); }
   scheduleGrowth(plant){
     const grow=PLANT_SPECIES[plant.species]?.grow;if(!grow)return;
     const dueAt=plant.stage==='seedling'?plant.plantedAt+Math.ceil(grow/2):plant.stage==='young'?plant.plantedAt+grow:Infinity;
@@ -80,6 +117,7 @@ export class CityNature {
     return spec;
   }
   initialize() {
+    this.ensureGrassField({ seedInitial: true });
     const hall=this.city.buildings.find(b=>b.type==='townhall'); if(!hall)return;
     const species=Object.keys(PLANT_SPECIES);
     for(let attempt=0;attempt<2600 && this.plants.size<320;attempt++) {
@@ -87,12 +125,12 @@ export class CityNature {
       const x=Math.floor(hall.door.x+Math.cos(angle)*distance),y=Math.floor(hall.door.y+Math.sin(angle)*distance);
       this.spawn(x,y,species[attempt%species.length],{mature:true});
     }
-    // Add a dense, irregular fringe of palms along any reachable shoreline.
+    // Add a dense, irregular fringe of palms and marsh reeds along any reachable shoreline.
     // Sampling the whole map keeps bays and small coves from being overlooked.
     const waterSide=(x,y)=>[[0,-1],[0,1],[-1,0],[1,0],[-1,-1],[1,-1],[-1,1],[1,1]].some(([dx,dy])=>tileAt(this.city.world,x+dx,y+dy)===TILE_WATER);
     for(let attempt=0;attempt<9000&&this.plants.size<460;attempt++){
       const x=Math.floor(this.city.random()*this.city.world.width),y=Math.floor(this.city.random()*this.city.world.height);
-      if(waterSide(x,y)){const shoreline=['coconut_palm','royal_palm','traveller_palm','licuala_palm','jeriva_palm','buriti_palm','mangrove','sea_grape'];this.spawn(x,y,shoreline[Math.floor(this.city.random()*shoreline.length)],{mature:true});}
+      if(waterSide(x,y)){const shoreline=['coconut_palm','royal_palm','traveller_palm','licuala_palm','jeriva_palm','buriti_palm','mangrove','sea_grape','taboa'];this.spawn(x,y,shoreline[Math.floor(this.city.random()*shoreline.length)],{mature:true});}
     }
     this.city.log(`${this.plants.size} árvores e arbustos compõem a vegetação inicial.`, 'nature', [], {kind:'vegetation-founded',quantity:this.plants.size});
   }
@@ -123,6 +161,7 @@ export class CityNature {
   }
   hourly() {
     const city=this.city;this.reviewFellingLicenses();
+    this.updateGrassHourly();
     const reconcilePlants=reducedCadence(city,this,'plant-reconciliation',360,360,`${city.world.revision}:${city.buildings.length}:${this.plants.size}`);
     this.seedNewFloraForExistingCities();
     if(reconcilePlants)for(const plant of this.plants.values())this.normalizePlantSpecies(plant);
@@ -153,6 +192,7 @@ export class CityNature {
       const radius=rule?.naturalSeedRadius??4,dx=Math.floor(city.random()*(radius*2+1))-radius,dy=Math.floor(city.random()*(radius*2+1))-radius;
       if(city.minute<(parent.nextNaturalSeedAt??0))continue;
       const x=parent.x+dx,y=parent.y+dy;
+      if(TALL_MEADOW_PLANT_SPECIES.has(parent.species)&&this.grass&&this.grassTypeAt(x,y)===GRASS_TYPE_URBAN&&this.grassHeightAt(x,y)<GRASS_WAIST_HEIGHT*.65)continue;
       const minSpacing=Math.max(NATURE_RULES.naturalSeedSpacing,rule?.naturalSeedSpacing??0),minSpacingSquared=minSpacing**2;
       if(plants.some(p=>!p.entity.destroyed&&(p.x-x)**2+(p.y-y)**2<minSpacingSquared)||this.seeds.some(seed=>(seed.x-x)**2+(seed.y-y)**2<minSpacingSquared))continue;
       if(this.sow(x,y,parent.species))parent.nextNaturalSeedAt=city.minute+(rule?.naturalSeedCooldown??NATURE_RULES.naturalSeedCooldown);

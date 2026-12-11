@@ -3,6 +3,7 @@ import {DIRT_COLORS,soilDirt,washDirt} from './city_dirt.js';
 import {surfaceElevation} from './city_terrain.js';
 import {BOAT_HULL_DIMENSIONS,BOAT_CLASSES} from './boat_types.js';
 import {baseTerrainTile,TILE_WATER,TILE_VOID,TILE_SAND,TILE_ROAD_SAND,TILE_FLOOR,TILE_HILL,TILE_ROAD_GRASS,TILE_ROAD_HILL,FARM_TILES} from './world_gen.js';
+import {grassDirtMultiplier} from './grass_growth.js';
 
 // Only physical dirt/load lives in the state graph. All indexes and sampling
 // history stay local to the authoritative city and never enlarge snapshots.
@@ -39,7 +40,7 @@ function contactDirtAt(city,x,y,sources){
   if(tile===TILE_SAND||tile===TILE_ROAD_SAND)return {kind:'areia',color:DIRT_COLORS.areia,amount:.16};
   if(tile===TILE_ROAD_GRASS||tile===TILE_ROAD_HILL)return {kind:'barro',color:DIRT_COLORS.barro,amount:city.weather?.wetness>.35?.32:.25};
   if(FARM_TILES.has(tile))return {kind:'barro',color:DIRT_COLORS.barro,amount:.28};
-  if(baseTerrainTile(tile)===TILE_FLOOR||baseTerrainTile(tile)===TILE_HILL)return {kind:'terra',color:DIRT_COLORS.terra,amount:.08};
+  if(baseTerrainTile(tile)===TILE_FLOOR||baseTerrainTile(tile)===TILE_HILL)return {kind:'terra',color:DIRT_COLORS.terra,amount:Math.min(.22,.08*grassDirtMultiplier(city.nature?.grass,world,x,y))};
   return null;
 }
 

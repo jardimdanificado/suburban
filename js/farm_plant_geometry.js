@@ -6,9 +6,12 @@ import {FARM_CROPS} from './farm_crop_catalog.js';
 const TAU=Math.PI*2;
 const grain=new Set(['arroz','trigo','cevada','milho','cana']);
 const mushrooms=new Set(['cubensis','amanita']);
+const tallMeadow=new Set(['capim_coloniao','taboa','girassol_mexicano','cosmos_gigante','capim_dourado']);
 /** Authored crop silhouettes, one shared mesh per species and GPU instances. */
 export function farmPlantSurface(good){
- if(!FARM_CROPS[good])return null;
+ const resolved=FARM_CROPS[good]?good:NATURAL_PLANTS[good]?.crop||good;
+ if(!FARM_CROPS[resolved])return null;
+ good=resolved;
  let seed=7;for(const c of good)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
  const species=FARM_CROPS[good].plantSpecies,natural=NATURAL_PLANTS[species];
  const b=botanicalMeshBuilder(seed),leaf=foliageColor(0x35872b),light=foliageColor(0x74ab35),stem=foliageColor(0x598735),gold=vegetationColor(0xd8ae46);
@@ -50,6 +53,52 @@ export function farmPlantSurface(good){
   b.tube([0,0,0],[.025,.85,0],.023,.012,stem);leaves(.7,7,.07,.23);
   for(let i=0;i<18;i++){const a=i*TAU/18;b.blade([.025,.85,0],[.025+Math.cos(a)*.16,.85+Math.sin(a)*.16,.015],.035,vegetationColor(0xf5c42b),{part:2,segments:3});}
   b.ellipsoid([.025,.85,.022],[.075,.075,.025],vegetationColor(0x583b1d),2,10,4);
+ }else if(tallMeadow.has(species)){
+  if(species==='capim_coloniao'){
+   const plume=vegetationColor(0xd7c172);
+   for(let i=0;i<14;i++){const a=i*2.399,r=.14+(i%3)*.1,h=.65+(i%5)*.13;b.blade([Math.cos(a)*.03,.02,Math.sin(a)*.03],point(r,h,a),.024,i%2?leaf:light,{shape:'lance',segments:5,fold:.3});}
+   for(let k=0;k<5;k++){
+    const a=k*2.4+0.3,p=point(.045,0,a),h=1.08+(k%3)*.09,top=[p[0]*1.8,h,p[2]*1.8];
+    b.tube(p,top,.011,.004,stem,5);
+    for(let j=0;j<6;j++){const sa=a+j*1.05,y=h-.18+j*.03;b.tube(top,[top[0]+Math.cos(sa)*.075,y+.08,top[2]+Math.sin(sa)*.075],.003,.001,plume,3);b.ellipsoid([top[0]+Math.cos(sa)*.06,y+.05,top[2]+Math.sin(sa)*.06],[.015,.038,.015],plume,1,5,3);}
+   }
+  }else if(species==='taboa'){
+   const brown=vegetationColor(0x5e3418),tipCol=vegetationColor(0xd6bd78);
+   for(let i=0;i<10;i++){const a=i*2.4,p=point(.04,.02,a),h=.86+(i%4)*.11;b.blade(p,[p[0]*2.4,h,p[2]*2.4],.028,i%2?leaf:stem,{shape:'lance',segments:5,fold:.25});}
+   for(let k=0;k<4;k++){
+    const a=k*1.57+.4,p=point(.055,0,a),h=1.18+(k%2)*.14,top=[p[0]*1.3,h,p[2]*1.3];
+    b.tube(p,top,.012,.007,stem,6);
+    b.ellipsoid([top[0],h-.15,top[2]],[.024,.105,.024],brown,0,8,4);
+    b.ellipsoid([top[0],h-.02,top[2]],[.009,.045,.009],tipCol,0,6,3);
+   }
+  }else if(species==='girassol_mexicano'){
+   const petal=vegetationColor(0xf48b1d),center=vegetationColor(0x4b3117);
+   b.tube([0,0,0],[.01,.42,0],.022,.015,stem,6);leaves(1.05,12,.055,.22);
+   for(let k=0;k<4;k++){
+    const a=k*2.4+.2,h=.96+(k%3)*.15,top=point(.14+(k%2)*.07,h,a),tilt=k*.3;
+    b.tube([0,.35,0],top,.012,.007,stem,5);
+    for(let p=0;p<14;p++){const pa=p*TAU/14;b.blade(top,[top[0]+Math.cos(pa)*.12,top[1]+Math.sin(tilt)*.02+.02,top[2]+Math.sin(pa)*.12],.026,petal,{part:2,segments:3});}
+    b.ellipsoid([top[0],top[1]+.012,top[2]],[.038,.024,.038],center,0,8,3);
+   }
+  }else if(species==='cosmos_gigante'){
+   const palette=[0xeb5ca3,0xf6f0f5,0xd94b8c,0xf287b7],center=vegetationColor(0xf5c82e);
+   for(let k=0;k<5;k++){
+    const a=k*2.399,h=.95+(k%4)*.095,top=point(.14+(k%3)*.06,h,a),col=vegetationColor(palette[k%palette.length]);
+    b.tube([0,0,0],top,.009,.004,stem,5);
+    for(let f=0;f<4;f++){const fa=a+f*1.6,y=h*(.28+f*.16);b.blade([top[0]*.4,y,top[2]*.4],[top[0]*.4+Math.cos(fa)*.14,y+.05,top[2]*.4+Math.sin(fa)*.14],.014,leaf,{segments:3});}
+    for(let p=0;p<8;p++){const pa=p*TAU/8;b.blade(top,[top[0]+Math.cos(pa)*.115,top[1]+.018,top[2]+Math.sin(pa)*.115],.034,col,{part:2,segments:3});}
+    b.ellipsoid([top[0],top[1]+.012,top[2]],[.028,.018,.028],center,0,7,3);
+   }
+  }else{
+   const goldStem=vegetationColor(0xcfa836),head=vegetationColor(0xf7e38b);
+   for(let i=0;i<14;i++){const a=i*2.399;b.blade([0,.01,0],point(.16+(i%3)*.05,.18+(i%3)*.06,a),.016,i%2?leaf:light,{segments:3});}
+   for(let k=0;k<11;k++){
+    const a=k*2.4+.15,h=.88+(k%4)*.085,top=point(.11+(k%4)*.05,h,a);
+    b.tube([0,.04,0],top,.005,.003,k%2?goldStem:stem,4);
+    b.ellipsoid(top,[.024,.016,.024],head,0,6,3);
+    b.flower([top[0],top[1]+.012,top[2]],.032,goldStem);
+   }
+  }
  }else{
   const cannabis=good==='flor_cannabis',cassava=good==='mandioca',trumpet=good==='trombeta_anjo',height=trumpet?.9:good==='folha_tabaco'?.75:good==='coentro'?.32:good==='lupulo'?.85:good==='uva'?.5:good==='folha_coca'?.72:good==='grao_cafe'?.68:.6;
   b.tube([0,0,0],[.02,height,0],.023,.006,stem);
@@ -61,7 +110,9 @@ export function farmPlantSurface(good){
  return {positions:b.positions,colors:b.colors,uvs:b.uvs,flex:b.flex,parts:b.parts,woodMask:b.woodMask,anchors:b.anchors};
 }
 export function createFarmPlantGeometry(THREE,good){
- const spec=FARM_CROPS[good];if(!spec)return null;
+ const resolved=FARM_CROPS[good]?good:NATURAL_PLANTS[good]?.crop||good;
+ const spec=FARM_CROPS[resolved];if(!spec)return null;
+ good=resolved;
  const species=spec.plantSpecies;
  let geometry=good==='maca'?createBotanicalTreeGeometry(THREE,'apple',{...BOTANICAL_TREE_MODELS.guava,height:2.5,radius:.95,leaf:0x397a2d,fruit:[0xc72d22,.095,.11,.095]}):species==='traveller_palm'?createTravellerPalmGeometry(THREE):species?createBotanicalTreeGeometry(THREE,species):null;
  if(geometry){geometry.computeBoundingBox();const height=geometry.boundingBox.max.y-geometry.boundingBox.min.y;geometry.scale(1.6/Math.max(height,.1),1.6/Math.max(height,.1),1.6/Math.max(height,.1));for(const [name,size] of [['treeFlex',1],['treePart',1],['treeWood',1],['treeAnchor',4]])if(!geometry.getAttribute(name))geometry.setAttribute(name,new THREE.Float32BufferAttribute(new Float32Array(geometry.getAttribute('position').count*size),size));return geometry;}

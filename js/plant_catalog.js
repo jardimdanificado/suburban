@@ -66,6 +66,11 @@ export const NATURAL_PLANTS = {
   clusia: { label:'Clúsia', scientific:'Clusia rosea', color:0x537c45, grow:4*1440, wood:3, tree:true, form:'tree', terrain:[0,3,9] },
   water_lily: { label:'Vitória-régia', scientific:'Victoria amazonica', color:0x4f8c57, grow:4*1440, wood:0, tree:false, form:'flowering', terrain:[TILE_WATER] },
   canela_de_ema: { label:'Cana-do-brejo', scientific:'Costus spiralis', color:0x557f43, grow:3*1440, wood:0, tree:false, form:'flowering', terrain:[0,3,9] },
+  capim_coloniao: { label:'Capim-colonião', scientific:'Megathyrsus maximus', color:0x628e3d, grow:2*1440, wood:0, tree:false, form:'crop', terrain:[0,9] },
+  taboa: { label:'Taboa', scientific:'Typha domingensis', color:0x4d7d44, grow:2*1440, wood:0, tree:false, form:'crop', terrain:[0,3,9] },
+  girassol_mexicano: { label:'Margaridão-amarelo', scientific:'Tithonia diversifolia', color:0x5c8b3f, grow:2*1440, wood:0, tree:false, form:'crop', terrain:[0,9] },
+  cosmos_gigante: { label:'Cosmo-gigante', scientific:'Cosmos bipinnatus', color:0x5e8a43, grow:2*1440, wood:0, tree:false, form:'crop', terrain:[0,9] },
+  capim_dourado: { label:'Capim-dourado', scientific:'Syngonanthus nitens', color:0x8f923b, grow:3*1440, wood:0, tree:false, form:'crop', terrain:[0,3,9] },
 };
 
 // Products are renewable unless explicitly harvested as timber. Ornamental

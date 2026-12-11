@@ -38,14 +38,10 @@ function wrap(ctx, text, width) {
 }
 
 const COMPOSITIONS = Object.freeze(['price-seal','market-strip','product-column','big-price','handbill','double-board']);
-const LETTERING = Object.freeze([
-  {family:'"Caveat Brush", "Permanent Marker", cursive',weight:'400'},
-  {family:'"Kalam", "Caveat Brush", cursive',weight:'700'},
-  {family:'"Permanent Marker", "Caveat Brush", cursive',weight:'400'},
-  {family:'"Caveat Brush", "Permanent Marker", cursive',weight:'400'},
-  {family:'"Kalam", "Permanent Marker", cursive',weight:'700'},
-  {family:'"Permanent Marker", "Caveat Brush", cursive',weight:'400'},
-]);
+// Original flat-nib lettering and a heavier hand for the numerals; both CC0.
+const CARTAZ_FONT='"Suburban Cartaz", sans-serif';
+const PRICE_FONT='"Suburban Preco", sans-serif';
+const PRICE_INK='#d71920';
 const THEMES = Object.freeze([
   {id:'feira',label:'FEIRA',paper:'#fff29a',accent:'#c92d3a',secondary:'#23834e',ink:'#202719',marker:'#2855ae',motif:'produce',types:['greengrocer','farm']},
   {id:'acougue',label:'AÇOUGUE',paper:'#fff0df',accent:'#b51f32',secondary:'#27252a',ink:'#261b1d',marker:'#e1b83c',motif:'meat',types:['butcher']},
@@ -105,7 +101,8 @@ function compactPosterCopy(ad,price) {
     const priceOffset=text.indexOf(price.source),headline=text.slice(0,priceOffset<0?price.index:priceOffset)
       .replace(/^\s*(?:(?:na sua próxima compra|uma opção na sua lista|conheça esta opção|para conferir|anote na sua lista|confira)\s*:\s*)/iu,'')
       .replace(/^\s*[:—–·-]\s*/u,'').replace(/\s*(?:por|a|de)\s*$/iu,'').trim();
-    return limitPosterCopy(headline.replace(/\s*([,.;:!?])\s*/gu,'$1').trim());
+    const fallback=text.slice((priceOffset<0?price.index:priceOffset)+price.source.length).replace(/^\s*[:—–·-]\s*/u,'').match(/^[^.!?]+/u)?.[0]||'';
+    return limitPosterCopy((headline||fallback).replace(/\s*([,.;:!?])\s*/gu,'$1').trim());
   }
   text=text.replace(/^\s*[:—–·-]\s*/u,'').trim();
   if(hadCompanyPrefix){
@@ -114,178 +111,169 @@ function compactPosterCopy(ad,price) {
   }
   const question=text.match(/^[^.!?]*\?/u)?.[0];
   if(question)return limitPosterCopy(question.trim());
-  if(text.length>60)return posterCallout(ad);
   const opening=limitPosterCopy((text.match(/^[^.!?]+[.!?]?/u)?.[0]||text).trim());
-  return opening.split(/\s+/u).length<=5?opening:posterCallout(ad);
+  return opening;
 }
 
-const PRICE_CALLOUTS=Object.freeze(['VENHA CONHECER','PASSE E CONFIRA','AQUI TEM','CONHEÇA HOJE']);
-const posterCallout=ad=>PRICE_CALLOUTS[(Number.isSafeInteger(ad?.id)?Math.abs(ad.id):0)%PRICE_CALLOUTS.length];
-function posterHeadline(ad,price) {
-  const headline=compactPosterCopy(ad,price),words=headline.split(/\s+/u).filter(Boolean),id=Number.isSafeInteger(ad?.id)?Math.abs(ad.id):0;
-  if(!price||/[!?]/u.test(headline)||words.length>3)return headline;
-  return [()=>`QUER ${headline}?`,()=>headline,()=>`OLHA SÓ: ${headline}`,()=>`TEM ${headline}!`,()=>headline,()=>`PRA LEVAR: ${headline}`][id%6]();
+function posterCopy(ad,price) {
+  // Product qualifiers and the basis of the price remain visible in smaller ink.
+  const headline=compactPosterCopy(ad,price);
+  if(!price)return {headline,detail:''};
+  const original=String(ad.text??ad.message??''),before=original.slice(0,price.index),
+    qualifiers=[...before.matchAll(/\(([^)]+)\)/gu)].map(match=>match[1]),
+    after=original.slice(price.index+price.source.length).replace(/^\s*[.,;]\s*/u,'').trim(),
+    suffix=before.trim()?after.match(/^[^.!?]+/u)?.[0]?.trim()||'':'';
+  // A new sentence such as "Consulte a loja" is not part of the unit/conditions.
+  const detail=limitPosterCopy([...qualifiers,...(original.slice(price.index+price.source.length).trim().startsWith('.')?[]:[suffix])].filter(Boolean).join(' · '));
+  return {headline:headline.replace(/\s*\([^)]*\)/gu,'').trim(),detail};
 }
 
 function limitPosterCopy(text) {
-  const cleaned=String(text||'').replace(/\s*\(unidade\)/iu,'').trim(),words=cleaned.split(/\s+/u).filter(Boolean);
-  if(words.length>5)return `${words.slice(0,5).join(' ')}…`;
+  const cleaned=String(text||'').trim(),words=cleaned.split(/\s+/u).filter(Boolean);
+  if(words.length>10)return `${words.slice(0,10).join(' ')}…`;
   const characters=Array.from(cleaned);
-  return characters.length>42?`${characters.slice(0,41).join('').replace(/\s+\S*$/u,'')}…`:cleaned;
+  return characters.length>100?`${characters.slice(0,99).join('').replace(/\s+\S*$/u,'')}…`:cleaned;
 }
 
-function drawLabel(ctx,text,x,y,width,height,{color='#493d32',size=24,weight='bold',align='left',unit=1,family='sans-serif',maxLines=1}={}) {
-  const value=String(text||''),minimum=8*unit;let fontSize=Math.max(minimum,size*unit),lines=[];
-  do{
-    ctx.font=`${weight} ${fontSize}px ${family}`;lines=wrap(ctx,value,width);
-    if((lines.length<=maxLines&&lines.length*fontSize*1.05<=height)||fontSize<=minimum)break;
-    fontSize=Math.max(minimum,fontSize-unit);
-  }while(fontSize>0);
-  if(lines.length>maxLines){
-    lines=lines.slice(0,maxLines);let last=lines[maxLines-1],ellipsis='…';
-    while(last&&ctx.measureText(last+ellipsis).width>width)last=Array.from(last).slice(0,-1).join('');
-    lines[maxLines-1]=last+ellipsis;
+/** Fit the actual ink, including accents and descenders, without squeezing glyphs. */
+function inkMetrics(ctx,text,size) {
+  const metrics=ctx.measureText(text);
+  return {width:Math.max(metrics.width,(metrics.actualBoundingBoxLeft||0)+(metrics.actualBoundingBoxRight||0)),
+    ascent:metrics.actualBoundingBoxAscent??size*.78,descent:metrics.actualBoundingBoxDescent??size*.16};
+}
+
+function drawLettering(ctx,text,box,{color='#161512',family=CARTAZ_FONT,maxSize=72,maxLines=3,align='center'}={}) {
+  const value=String(text||'').normalize('NFC').toLocaleUpperCase('pt-BR');
+  if(!value||box.w<=0||box.h<=0)return;
+  let size=Math.min(maxSize,box.h),lines,metrics,total;
+  const minimum=Math.max(.5,Math.min(size,maxSize*.30));
+  for(;;){
+    ctx.font=`400 ${size}px ${family}`;
+    // Shrink to fit an intact word before considering letter-by-letter breaks.
+    // Otherwise a name such as BANANA can become BANAN / A in a tall column.
+    lines=wrap(ctx,value,box.w);metrics=lines.map(line=>inkMetrics(ctx,line,size));
+    total=metrics.reduce((sum,m)=>sum+m.ascent+m.descent,0)+Math.max(0,lines.length-1)*size*.12;
+    const wordsFit=value.split(/\s+/u).every(word=>ctx.measureText(word).width<=box.w);
+    if((wordsFit&&lines.length<=maxLines&&total<=box.h&&metrics.every(m=>m.width<=box.w))||size<=minimum)break;
+    size=Math.max(minimum,size-1);
   }
-  const lineHeight=Math.min(fontSize*1.05,height/Math.max(1,lines.length)),anchor=align==='center'?x+width/2:align==='right'?x+width:x;
-  ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';
-  lines.forEach((line,index)=>ctx.fillText(line,anchor,y+height/2+(index-(lines.length-1)/2)*lineHeight));
+  // Long merchant names and unusually small supports still respect the region.
+  if(lines.length>maxLines||total>box.h){
+    const tallest=Math.max(...metrics.map(m=>m.ascent+m.descent),size*.7),
+      count=Math.max(1,Math.min(maxLines,Math.floor((box.h+size*.12)/(tallest+size*.12))));
+    lines=lines.slice(0,count);
+    let last=lines.at(-1);
+    while(last&&inkMetrics(ctx,`${last}…`,size).width>box.w)last=Array.from(last).slice(0,-1).join('');
+    lines[count-1]=`${last}…`;
+    metrics=lines.map(line=>inkMetrics(ctx,line,size));
+    total=metrics.reduce((sum,m)=>sum+m.ascent+m.descent,0)+Math.max(0,lines.length-1)*size*.12;
+  }
+  ctx.fillStyle=color;ctx.textBaseline='alphabetic';ctx.textAlign=align;
+  let top=box.y+(box.h-total)/2;
+  for(let i=0;i<lines.length;i++){
+    const anchor=align==='left'?box.x:align==='right'?box.x+box.w:box.x+box.w/2;
+    ctx.fillText(lines[i],anchor,top+metrics[i].ascent);
+    top+=metrics[i].ascent+metrics[i].descent+size*.12;
+  }
 }
 
 const pendingPosterFonts=new Map();
-function requestPosterFont(family,text,onReady,weight='400') {
-  const match=family.match(/"([^"]+)"/u),fonts=globalThis.document?.fonts;
-  if(!match||!fonts?.check||!fonts?.load||typeof onReady!=='function')return;
-  const name=match[1],spec=`${weight} 32px "${name}"`;
-  if(fonts.check(spec,text))return;
-  const key=`${name}:${weight}`;let pending=pendingPosterFonts.get(key);
+function requestPosterFont(family,text,onReady) {
+  const fonts=globalThis.document?.fonts,spec=`400 32px ${family}`;
+  if(!fonts?.check||!fonts?.load||fonts.check(spec,text))return;
+  let pending=pendingPosterFonts.get(family);
   if(!pending){
-    pending={callbacks:new Set()};pendingPosterFonts.set(key,pending);
+    pending={callbacks:new Set()};pendingPosterFonts.set(family,pending);
     Promise.resolve(fonts.load(spec,text)).then(loaded=>{
-      pendingPosterFonts.delete(key);if(loaded.length)for(const callback of pending.callbacks)callback();
-    },()=>pendingPosterFonts.delete(key));
+      pendingPosterFonts.delete(family);
+      if(loaded.length)for(const callback of pending.callbacks)callback();
+    },()=>pendingPosterFonts.delete(family));
   }
   pending.callbacks.add(onReady);
 }
 
-function drawPaint(ctx,text,x,y,width,height,{color,size=54,outline=null,align='center',unit=1,weight='400',family='"Permanent Marker", Impact, "Arial Narrow", sans-serif'}={}) {
-  const value=String(text||'').toLocaleUpperCase('pt-BR').replace(/\s+([,.;:!?])/gu,'$1');let fontSize=Math.max(8*unit,Math.min(size*unit,height*.82)),lines=[];
-  do{ctx.font=`${weight} ${fontSize}px ${family}`;lines=wrap(ctx,value,width);if(lines.length*fontSize*1.06<=height||fontSize<=8*unit)break;fontSize=Math.max(8*unit,fontSize-unit);}while(fontSize>0);
-  const lineHeight=Math.min(fontSize*1.06,height/Math.max(1,lines.length));ctx.textAlign=align;ctx.textBaseline='middle';
-  const anchor=align==='center'?x+width/2:align==='right'?x+width:x;
-  lines.forEach((line,index)=>{const lineY=y+lineHeight*(index+.5);if(outline&&ctx.strokeText){ctx.lineWidth=Math.max(2*unit,fontSize*.09);ctx.lineJoin='round';ctx.strokeStyle=outline;ctx.strokeText(line,anchor,lineY);}ctx.fillStyle=color;ctx.fillText(line,anchor,lineY);});
-  return lines;
-}
-
-function drawLogo(ctx,ad,x,y,w,h,onReady){drawPartyFlag(ctx,ad.companyLogo,x,y,w,h,onReady);}
-
-function drawMotif(ctx,theme,x,y,width,height,variant,unit) {
-  const side=variant%2? 'left':'right',cx=x+(side==='right'?width*.94:width*.06),cy=y+height*.18;
-  ctx.save();ctx.strokeStyle=theme.marker;ctx.fillStyle=theme.marker;ctx.lineWidth=2*unit;
-  if(theme.motif==='produce'||theme.motif==='market'||theme.motif==='bakery'){
-    for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*8*unit,cy+Math.sin(a)*8*unit);ctx.lineTo(cx+Math.cos(a)*19*unit,cy+Math.sin(a)*19*unit);ctx.stroke();}
-  }else if(theme.motif==='meat'){
-    ctx.beginPath();ctx.moveTo(cx-10*unit,cy-10*unit);ctx.lineTo(cx+10*unit,cy+10*unit);ctx.moveTo(cx+10*unit,cy-10*unit);ctx.lineTo(cx-10*unit,cy+10*unit);ctx.stroke();
-  }else if(theme.motif==='fish'){
-    ctx.beginPath();ctx.ellipse(cx,cy,12*unit,7*unit,0,0,Math.PI*2);ctx.moveTo(cx-12*unit,cy);ctx.lineTo(cx-21*unit,cy-7*unit);ctx.lineTo(cx-21*unit,cy+7*unit);ctx.closePath();ctx.stroke();
-  }else if(theme.motif==='tools'){
-    ctx.beginPath();ctx.moveTo(cx-12*unit,cy+10*unit);ctx.lineTo(cx+9*unit,cy-11*unit);ctx.moveTo(cx+5*unit,cy-14*unit);ctx.lineTo(cx+14*unit,cy-5*unit);ctx.stroke();
-  }else if(theme.motif==='fashion'||theme.motif==='culture'){
-    ctx.beginPath();ctx.arc(cx,cy,11*unit,Math.PI*.15,Math.PI*1.8);ctx.stroke();ctx.beginPath();ctx.arc(cx,cy,4*unit,0,Math.PI*2);ctx.fill();
-  }else{
-    ctx.beginPath();ctx.moveTo(cx-15*unit,cy);ctx.quadraticCurveTo(cx,cy-12*unit,cx+15*unit,cy);ctx.stroke();
+/** Reais, comma and raised cents are measured together as one price. */
+function drawPrice(ctx,price,box) {
+  const [reais,cents='00']=price.value.split(',');
+  let size=box.h*1.30,parts,totalWidth,totalHeight;
+  for(;;){
+    const centsSize=size*.40,currencySize=size*.20,gap=size*.025;
+    const measure=(text,fontSize,family)=>{
+      ctx.font=`400 ${fontSize}px ${family}`;
+      return {text,size:fontSize,family,...inkMetrics(ctx,text,fontSize)};
+    };
+    const main=measure(reais,size,PRICE_FONT),fraction=measure(`,${cents}`,centsSize,PRICE_FONT),currency=measure('R$',currencySize,CARTAZ_FONT);
+    totalWidth=currency.width+main.width+fraction.width+gap*2;
+    totalHeight=Math.max(main.ascent+main.descent,fraction.ascent+fraction.descent,currency.ascent+currency.descent);
+    parts={main,fraction,currency,gap};
+    if((totalWidth<=box.w&&totalHeight<=box.h)||size<=1)break;
+    size=Math.max(1,size-1);
   }
-  ctx.restore();
+  const {main,fraction,currency,gap}=parts,left=box.x+(box.w-totalWidth)/2,top=box.y+(box.h-totalHeight)/2;
+  ctx.fillStyle=PRICE_INK;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  const paint=(part,x,baseline)=>{ctx.font=`400 ${part.size}px ${part.family}`;ctx.fillText(part.text,x,baseline);};
+  paint(currency,left,top+main.ascent);
+  paint(main,left+currency.width+gap,top+main.ascent);
+  paint(fraction,left+currency.width+gap+main.width+gap,top+fraction.ascent);
 }
 
-function drawPrice(ctx,price,x,y,width,height,theme,unit,{circle=true,align='center'}={}) {
-  if(!price)return;
-  const [reais,cents='00']=price.value.split(','),pad=Math.max(2*unit,width*.025),
-    cx=x+width/2,cy=y+height/2,radius=Math.min(width*.49,height*.48);
-  const inset=circle?radius*.17:pad,boxX=cx-(circle?radius:width/2)+inset,boxWidth=(circle?radius*2:width)-inset*2,
-    currencySize=Math.max(12*unit,Math.min(22*unit,height*.18)),digitsTop=y+height*.25,digitsHeight=height*.84,
-    fontFamily='"Anton", "Oswald", "Black Ops One", Impact, "Arial Narrow", sans-serif';
-  const currencyFamily='"Oswald", Impact, "Arial Narrow", sans-serif';
-  ctx.save();ctx.font=`700 ${currencySize}px ${currencyFamily}`;
-  const currencyWidth=ctx.measureText('R$').width;ctx.restore();
-  let fontSize=Math.max(8*unit,digitsHeight*.96),centsSize,measuredReais,measuredCents,gap;ctx.save();ctx.textAlign='right';ctx.textBaseline='middle';
-  do{
-    ctx.font=`400 ${fontSize}px ${fontFamily}`;measuredReais=ctx.measureText(reais).width;
-    centsSize=Math.max(9*unit,Math.min(fontSize*.34,height*.29));gap=Math.max(2*unit,fontSize*.045);
-    ctx.font=`400 ${centsSize}px ${fontFamily}`;measuredCents=ctx.measureText(`,${cents}`).width;
-    if(measuredReais+gap+measuredCents<=boxWidth||fontSize<=8*unit)break;
-    fontSize=Math.max(8*unit,fontSize-unit);
-  }while(fontSize>0);
-  const rowWidth=measuredReais+gap+measuredCents,badgeWidth=circle?width:Math.min(width,Math.max(rowWidth,currencyWidth)+pad*2),
-    badgeX=align==='left'?x:align==='right'?x+width-badgeWidth:x+(width-badgeWidth)/2,
-    contentX=circle?boxX:badgeX+pad,contentWidth=circle?boxWidth:badgeWidth-pad*2,
-    rowX=align==='left'?contentX:align==='right'?contentX+contentWidth-rowWidth:contentX+(contentWidth-rowWidth)/2,
-    digitsX=rowX+measuredReais,baseline=digitsTop+digitsHeight*.57;
-  ctx.save();ctx.fillStyle=theme.marker;ctx.strokeStyle=theme.accent;ctx.lineWidth=Math.max(2,3*unit);
-  if(circle){ctx.beginPath();ctx.arc(cx,cy,radius*.96,0,Math.PI*2);ctx.fill();ctx.stroke();}
-  else{ctx.fillRect(badgeX,y,badgeWidth,height);ctx.strokeRect(badgeX+unit,y+unit,badgeWidth-2*unit,height-2*unit);}
-  ctx.restore();
-  const currencyDrawWidth=Math.min(contentWidth,38*unit);
-  ctx.save();ctx.font=`700 ${currencySize}px ${currencyFamily}`;
-  const currencyScale=Math.min(1,currencyDrawWidth/Math.max(1,currencyWidth));
-  ctx.font=`700 ${currencySize*currencyScale}px ${currencyFamily}`;ctx.fillStyle=theme.ink;ctx.textAlign='left';ctx.textBaseline='middle';
-  ctx.fillText('R$',contentX,y+height*.035+currencySize/2);ctx.restore();
-  ctx.font=`400 ${fontSize}px ${fontFamily}`;
-  ctx.lineJoin='round';ctx.lineWidth=Math.max(2*unit,fontSize*.09);ctx.strokeStyle='#fff7df';ctx.strokeText?.(reais,digitsX,baseline);
-  ctx.fillStyle=theme.accent;ctx.fillText(reais,digitsX,baseline);
-  ctx.font=`400 ${centsSize}px ${fontFamily}`;ctx.textAlign='left';
-  const centsX=digitsX+gap,centsY=y+height*.28;ctx.strokeStyle='#fff7df';ctx.lineWidth=Math.max(1.5*unit,centsSize*.08);ctx.strokeText?.(`,${cents}`,centsX,centsY);
-  ctx.fillStyle=theme.accent;ctx.fillText(`,${cents}`,centsX,centsY);ctx.restore();
-}
-
-function drawCartaz(ctx,ad,x,y,width,height,theme,compositionIndex,unit,onReady) {
-  const pad=13*unit,price=textPrice(ad.text??ad.message),headline=posterHeadline(ad,price),callout=posterCallout(ad),logoW=66*unit,logoH=logoW*76/120;
-  const lettering=LETTERING[compositionIndex]||LETTERING[0],paint=(value,px,py,w,h,options)=>drawPaint(ctx,value,px,py,w,h,{...lettering,...options});
-  ctx.fillStyle=theme.paper;ctx.fillRect(x,y,width,height);ctx.strokeStyle=theme.ink;ctx.lineWidth=Math.max(1,2.5*unit);ctx.strokeRect(x+2*unit,y+2*unit,width-4*unit,height-4*unit);
-  drawMotif(ctx,theme,x,y,width,height,compositionIndex,unit);
-  const logoReady=()=>{drawCartaz(ctx,ad,x,y,width,height,theme,compositionIndex,unit);onReady?.();};
-  requestPosterFont(lettering.family,headline,logoReady,lettering.weight);requestPosterFont('"Oswald", Impact, sans-serif',ad.companyName,logoReady,'600');
-  if(price){requestPosterFont('"Anton", Impact, sans-serif',price.value,logoReady);requestPosterFont('"Oswald", Impact, sans-serif','R$',logoReady,'700');}
-  if(compositionIndex===0){
-    ctx.fillStyle=theme.accent;ctx.fillRect(x,y,width,43*unit);
-    drawLabel(ctx,theme.label,x+pad,y,width-logoW-pad*3,43*unit,{color:theme.paper,size:23,unit,family:'"Oswald", Impact, "Arial Narrow", sans-serif'});
-    drawLogo(ctx,ad,x+width-logoW-pad,y+5*unit,logoW,logoH,logoReady);
-    drawLabel(ctx,ad.companyName,x+pad,y+44*unit,width*.56,17*unit,{color:theme.ink,size:15,unit,weight:'600',family:'"Oswald", Impact, sans-serif'});
-    paint(headline,x+pad,y+65*unit,width*.56,height-70*unit-pad,{color:theme.ink,outline:theme.paper,size:82,unit,align:'left'});
-    drawPrice(ctx,price,x+width*.59,y+54*unit,width*.4,height-60*unit,theme,unit);
-  }else if(compositionIndex===1){
-    drawLogo(ctx,ad,x+pad,y+pad,logoW,logoH,logoReady);drawLabel(ctx,ad.companyName,x+pad+logoW+8*unit,y+pad,width-logoW-pad*3,logoH,{color:theme.ink,size:24,unit,weight:'600',family:'"Oswald", Impact, sans-serif',maxLines:2});
-    ctx.fillStyle=theme.secondary;ctx.fillRect(x,y+58*unit,width,29*unit);drawLabel(ctx,callout,x+pad,y+58*unit,width-pad*2,29*unit,{color:theme.paper,size:20,unit,align:'center',family:'"Oswald", Impact, sans-serif'});
-    paint(headline,x+pad*1.5,y+91*unit,width-pad*3,height-91*unit-(price?80*unit:pad),{color:theme.accent,outline:theme.paper,size:78,unit});
-    if(price)drawPrice(ctx,price,x+width*.12,y+height-80*unit,width*.76,74*unit,theme,unit,{circle:false});
-  }else if(compositionIndex===2){
-    const sidebar=width*.29;ctx.fillStyle=theme.secondary;ctx.fillRect(x,y,sidebar,height);
-    drawLogo(ctx,ad,x+(sidebar-logoW*.78)/2,y+pad,logoW*.78,logoH*.78,logoReady);drawLabel(ctx,theme.label,x+pad*.55,y+pad+logoH*.8,sidebar-pad*1.1,54*unit,{color:theme.paper,size:19,unit,align:'center',family:'"Oswald", Impact, sans-serif'});
-    drawLabel(ctx,ad.companyName,x+pad*.5,y+height*.48,sidebar-pad,height*.3,{color:theme.paper,size:21,unit,align:'center',family:'"Oswald", Impact, "Arial Narrow", sans-serif',maxLines:3});
-    paint(headline,x+sidebar+pad,y+pad,width-sidebar-pad*2,height-pad*2-(price?94*unit:0),{color:theme.ink,outline:theme.paper,size:72,unit,align:'left'});
-    if(price)drawPrice(ctx,price,x+sidebar+pad,y+height-94*unit,width-sidebar-pad*2,88*unit,theme,unit,{circle:false,align:'left'});
-  }else if(compositionIndex===3){
-    drawLogo(ctx,ad,x+pad,y+pad,logoW*.76,logoH*.76,logoReady);drawLabel(ctx,ad.companyName,x+pad+logoW*.76+8*unit,y+pad,width*.36,height*.2,{color:theme.ink,size:25,unit,weight:'700',family:'"Oswald", Impact, sans-serif',maxLines:2});
-    if(price){paint(headline,x+pad,y+height*.29,width*.46,height*.62,{color:theme.ink,outline:theme.paper,size:66,unit,align:'left'});drawPrice(ctx,price,x+width*.5,y+height*.12,width*.48,height*.82,theme,unit,{circle:false});}
-    else paint(headline,x+pad,y+height*.3,width-pad*2,height*.6,{color:theme.accent,outline:theme.paper,size:78,unit});
-  }else if(compositionIndex===4){
-    ctx.fillStyle=theme.secondary;ctx.fillRect(x+7*unit,y+7*unit,width-14*unit,height-14*unit);ctx.fillStyle=theme.paper;ctx.fillRect(x+13*unit,y+13*unit,width-26*unit,height-26*unit);
-    ctx.fillStyle=theme.accent;ctx.fillRect(x+pad,y+pad,width-pad*2,38*unit);drawLabel(ctx,callout,x+pad,y+pad,width-pad*2,38*unit,{color:theme.paper,size:22,unit,align:'center',family:'"Oswald", Impact, sans-serif'});
-    drawLogo(ctx,ad,x+width-pad-logoW*.68,y+pad+43*unit,logoW*.68,logoH*.68,logoReady);drawLabel(ctx,ad.companyName,x+pad,y+pad+43*unit,width-logoW-pad*3,logoH,{color:theme.ink,size:22,unit,weight:'700',family:'"Oswald", Impact, sans-serif',maxLines:2});
-    paint(headline,x+pad*1.5,y+pad+80*unit,width-pad*3,height-pad*2-80*unit-(price?72*unit:0),{color:theme.accent,outline:theme.marker,size:74,unit});
-    if(price)drawPrice(ctx,price,x+width*.2,y+height-76*unit,width*.6,70*unit,theme,unit,{circle:false});
+function drawCartaz(ctx,ad,x,y,width,height,theme,index,onReady) {
+  const price=textPrice(ad.text??ad.message),{headline,detail}=posterCopy(ad,price),u=Math.min(width/512,height/256),
+    rect=(rx,ry,rw,rh)=>({x:x+width*rx,y:y+height*ry,w:width*rw,h:height*rh}),
+    paper=index===1?'#fffdf4':index===4?'#fff4b8':index===3?'#ffed22':'#ffeb36',ink='#171713',
+    text=(value,box,options={})=>drawLettering(ctx,value,box,{maxSize:72*u,...options}),
+    rule=(rx,ry,rw,rh,color)=>{ctx.fillStyle=color;ctx.fillRect(x+rx*width,y+ry*height,rw*width,rh*height);};
+  ctx.fillStyle=paper;ctx.fillRect(x,y,width,height);
+  // Thin rules and one header treatment provide variation without crowding the ink.
+  if(index===0){
+    rule(.035,.055,.36,.10,PRICE_INK);text(theme.label,rect(.045,.06,.34,.085),{color:paper,maxSize:22*u,maxLines:1});
+    rule(.035,.175,.93,.006,PRICE_INK);
+  }else if(index===1){
+    text(theme.label,rect(.06,.035,.88,.07),{color:PRICE_INK,maxSize:19*u,maxLines:1});
+    rule(.20,.12,.60,.006,PRICE_INK);
+  }else if(index===2){
+    rule(.035,.045,.012,.79,PRICE_INK);
+    text(theme.label,rect(.07,.045,.85,.09),{color:PRICE_INK,maxSize:22*u,maxLines:1});
+    if(price)rule(.47,.19,.004,.59,PRICE_INK);
+  }else if(index===3){
+    rule(.035,.035,.93,.008,PRICE_INK);
+  }else if(index===4){
+    ctx.strokeStyle=PRICE_INK;ctx.lineWidth=2*u;ctx.strokeRect(x+width*.025,y+height*.035,width*.95,height*.93);
+    text(theme.label,rect(.08,.06,.84,.085),{color:PRICE_INK,maxSize:20*u,maxLines:1});
   }else{
-    const badge=width*.34;ctx.fillStyle=theme.accent;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+badge,y);ctx.lineTo(x+badge*.7,y+38*unit);ctx.lineTo(x,y+38*unit);ctx.closePath();ctx.fill();
-    drawLabel(ctx,theme.label,x+6*unit,y,badge-12*unit,38*unit,{color:theme.paper,size:19,unit,align:'center',family:'"Oswald", Impact, sans-serif'});
-    drawLogo(ctx,ad,x+width-logoW-pad,y+pad,logoW*.76,logoH*.76,logoReady);drawLabel(ctx,ad.companyName,x+pad,y+44*unit,width-pad*2,26*unit,{color:theme.ink,size:24,unit,align:'center',weight:'700',family:'"Oswald", Impact, sans-serif',maxLines:2});
-    if(price){paint(headline,x+pad,y+75*unit,width*.49,height-80*unit,{color:theme.ink,outline:theme.paper,size:68,unit,align:'left'});drawPrice(ctx,price,x+width*.52,y+65*unit,width*.46,height-72*unit,theme,unit,{circle:false});}
-    else paint(headline,x+pad*1.5,y+75*unit,width-pad*3,height-82*unit,{color:theme.accent,outline:theme.paper,size:72,unit});
+    rule(.52,.06,.44,.10,PRICE_INK);
+    text(theme.label,rect(.535,.065,.41,.085),{color:paper,maxSize:21*u,maxLines:1});
   }
-  if(compositionIndex===0||compositionIndex===4){ctx.fillStyle=theme.marker;ctx.fillRect(x+width*.08,y+height-8*unit,width*.84,2*unit);}
+  const products=[rect(.055,.23,.40,.49),rect(.07,.17,.86,.24),rect(.07,.20,.37,.56),rect(.06,.095,.88,.24),rect(.07,.19,.86,.22),rect(.055,.14,.40,.58)],
+    prices=[rect(.48,.23,.47,.55),rect(.14,.445,.72,.40),rect(.51,.22,.44,.56),rect(.10,.38,.81,.45),rect(.13,.45,.74,.38),rect(.49,.25,.46,.55)];
+  if(price){
+    text(headline,products[index],{color:ink,maxSize:(index===1||index===3||index===4?54:68)*u});
+    if(detail){
+      const detailBox=rect(.07,.795,.86,.055);
+      prices[index].h=Math.min(prices[index].h,detailBox.y-prices[index].y-height*.025);
+    }
+    drawPrice(ctx,price,prices[index]);
+    if(detail)text(detail,rect(.07,.795,.86,.055),{maxSize:14*u,maxLines:1});
+  }else{
+    // Service advertisements keep the actual short claim, with no fabricated price.
+    text(headline,rect(.07,index===3?.15:.23,.86,index===3?.61:.54),{color:ink,maxSize:88*u});
+  }
+  // The merchant identifies the seller; it is intentionally smaller than the offer.
+  rule(.055,.865,.89,.004,ink);
+  const logo=rect(.89,.89,.055,.07);
+  drawPartyFlag(ctx,ad.companyLogo,logo.x,logo.y,logo.w,logo.h,onReady);
+  text(ad.companyName,rect(.055,.89,.81,.065),{maxSize:14*u,maxLines:1});
 }
 
-/** Seventy-eight stable cartazismo compositions share the installed and preview render path. */
+/** All 78 arrangements use the same renderer in previews and installed artwork. */
 export function drawAdvertisement(ctx,advertisement,x,y,width,height,onReady=null) {
-  if(!advertisement?.companyLogo)return false;
-  const unit=Math.min(width/512,height/256),theme=advertisementThemeFor(advertisement),layout=advertisementLayoutFor(advertisement),index=COMPOSITIONS.findIndex(name=>layout===`${theme.id}-${name}`),redraw=()=>{drawAdvertisement(ctx,advertisement,x,y,width,height);onReady?.();};
-  ctx.save();drawCartaz(ctx,advertisement,x,y,width,height,theme,Math.max(0,index),unit,redraw);ctx.restore();return true;
+  if(!advertisement?.companyLogo||!(width>0&&height>0))return false;
+  const theme=advertisementThemeFor(advertisement),layout=advertisementLayoutFor(advertisement),
+    index=COMPOSITIONS.findIndex(name=>layout===`${theme.id}-${name}`),
+    redraw=()=>{drawAdvertisement(ctx,advertisement,x,y,width,height);onReady?.();};
+  requestPosterFont(CARTAZ_FONT,`${advertisement.companyName} ${advertisement.text??advertisement.message}`,redraw);
+  if(textPrice(advertisement.text??advertisement.message))requestPosterFont(PRICE_FONT,'0123456789,.',redraw);
+  ctx.save();ctx.beginPath();ctx.rect(x,y,width,height);ctx.clip();
+  drawCartaz(ctx,advertisement,x,y,width,height,theme,Math.max(0,index),redraw);
+  ctx.restore();return true;
 }

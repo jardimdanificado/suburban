@@ -1,3 +1,5 @@
+import { GRASS_TYPE_URBAN } from './grass_growth.js';
+
 const GARDEN_SPECIES=['ixora','hibiscus','anthurium','caladium','prayer_plant','silver_vase_bromeliad'];
 const MAX_GARDEN_PLANTS=2,SPACING_SQUARED=9;
 const active=job=>job.kind==='gardening'&&['open','working'].includes(job.status);
@@ -22,6 +24,26 @@ export function plantGarden(city,building,point){
  const plants=nearbyPlants(city,b),species=GARDEN_SPECIES.includes(point.species)?point.species:GARDEN_SPECIES[(b.id+plants.length)%GARDEN_SPECIES.length];
  if(plants.length>=MAX_GARDEN_PLANTS||crowded(plants,city.nature.seeds,point.tileX,point.tileY))return null;
  return city.nature.spawn(point.tileX,point.tileY,species,{buildingId:b.id});
+}
+
+export function mowPoint(city,building,jobs){
+ const b=gardenBuilding(city,building),grass=city.nature?.grass;
+ if(!b||!grass||b.entity.destroyed||(b.constructionKind==='open-air'&&b.type!=='park'))return null;
+ if(jobs.some(job=>active(job)&&gardenBuilding(city,city.building(job.buildingId))?.id===b.id))return null;
+ const x=Math.floor(b.entity.x),y=Math.floor(b.entity.y),points=[];
+ if(b.type==='park'){
+  for(let py=y;py<y+b.depth;py++)for(let px=x;px<x+b.width;px++)points.push([px,py]);
+ }else{
+  for(let px=x-1;px<=x+b.width;px++)points.push([px,y-1],[px,y+b.depth]);
+  for(let py=y;py<y+b.depth;py++)points.push([x-1,py],[x+b.width,py]);
+ }
+ let best=null,bestH=0;
+ for(const [gx,gy] of points){
+  if(!city.walkable(gx,gy))continue;
+  const h=city.nature.grassHeightAt?.(gx+.5,gy+.5)??0,type=city.nature.grassTypeAt?.(gx+.5,gy+.5)??0;
+  if((h>=.42||(type!==GRASS_TYPE_URBAN&&h>=.34))&&h>bestH){bestH=h;best={x:gx+.5,y:gy+.5,tileX:gx,tileY:gy,mowOnly:true};}
+ }
+ return best;
 }
 
 /** Repair only the berry borders created by the old automatic gardening jobs. */

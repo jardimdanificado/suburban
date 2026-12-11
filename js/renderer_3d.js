@@ -17,7 +17,8 @@ import {createTravellerPalmGeometry} from './traveller_palm.js?v=ravenala-colors
 import {cursorLightPlacement} from './cursor_light.js?v=above-roofs-1';
 import {createBeachShellMesh} from './beach_shells.js?v=filtered-roots-2';
 import {floweringShrubSurfaceTextures,floweringShrubLeavesGeometry,floweringShrubFlowersGeometry} from './flowering_shrub_surface.js?v=leaf-bract-detail-2';
-import {createGrassDetailsMesh,grassDetailInstanceSteps} from './grass_details.js?v=incremental-details-3';
+import {createGrassDetailsMesh,createTallMeadowDetailsMesh,grassDetailInstanceSteps,tallMeadowDetailInstances} from './grass_details.js?v=incremental-details-3';
+import {packGrassFieldTextureData,GRASS_MAX_HEIGHT} from './grass_growth.js';
 import {addShoreFoamShader,cachedShoreFoamTileSurface} from './water_foam.js?v=zoom-coast-12';
 import {farmSurfaceTile} from './city_farm_ground.js?v=whole-farm-soil-1';
 import {createTerrainTrackUniforms,addSandTracksToMaterial,addGrassTracksToMaterial,addSandDepositsToMaterial,TerrainTracks} from './terrain_tracks.js?v=animal-tracks-1';
@@ -4482,6 +4483,20 @@ export class RCT3DRenderer {
     }
 
     this.grassWindTickUniform = {value: 0};
+    const fallbackGrassTex = THREE.DataTexture ? new THREE.DataTexture(new Uint8Array([60, 1, 255, 255]), 1, 1, THREE.RGBAFormat) : null;
+    if (fallbackGrassTex) {
+      fallbackGrassTex.minFilter = THREE.NearestFilter;
+      fallbackGrassTex.magFilter = THREE.NearestFilter;
+      fallbackGrassTex.generateMipmaps = false;
+      fallbackGrassTex.flipY = false;
+      fallbackGrassTex.needsUpdate = true;
+    }
+    this.grassFieldUniforms = {
+      map: {value: fallbackGrassTex},
+      worldSize: {value: THREE.Vector2 ? new THREE.Vector2(128, 128) : {x: 128, y: 128, set(x, y) { this.x = x; this.y = y; }}},
+      enabled: {value: 0},
+      maxHeight: {value: GRASS_MAX_HEIGHT},
+    };
     this.terrainTrackUniforms = createTerrainTrackUniforms(THREE);
     this.terrainTracks = new TerrainTracks(THREE,this.terrainTrackUniforms);
     for (const dict of [this.materialsIso, this.materialsPerspective]) {
@@ -4511,12 +4526,14 @@ export class RCT3DRenderer {
       const weatherSurfaceKey=key=>/^(terrainRock|terrainMountain|terrainPeak|terrainDirtRoad|terrainPavedRoad|terrainSidewalk)/.test(key)||
         ['farmSoil','sandClean','shoreSand',String(TILE_FLOOR),String(TILE_HILL),String(TILE_SAND),String(TILE_STONE),String(TILE_MOUNTAIN),String(TILE_PEAK),String(TILE_ROAD_GRASS),String(TILE_ROAD_SAND),String(TILE_ROAD_HILL),String(TILE_ROAD_GRASS_STONE),String(TILE_ROAD_SAND_STONE),String(TILE_ROAD_HILL_STONE)].includes(key);
       for(const [key,value]of Object.entries(dict))if(weatherSurfaceKey(key))for(const material of Array.isArray(value)?value:[value])addWeatherWetnessShader(material,this.weatherWetnessUniform);
-      dict.grassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true,distanceBand:this.foliageDistanceBandUniforms});
-      dict.volumetricGrass = createVolumetricGrassMaterial(THREE, dict[TILE_FLOOR], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms});
-      dict.volumetricHillGrass = createVolumetricGrassMaterial(THREE, dict[TILE_HILL], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms});
-      for(const material of [dict.grassDetails,dict.volumetricGrass,dict.volumetricHillGrass])applyRetroDitherToMaterial(material);
+      dict.grassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true,distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms});
+      dict.tallGrassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true,tallMeadow:true,distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms});
+      dict.volumetricGrass = createVolumetricGrassMaterial(THREE, dict[TILE_FLOOR], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms});
+      dict.volumetricHillGrass = createVolumetricGrassMaterial(THREE, dict[TILE_HILL], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms});
+      for(const material of [dict.grassDetails,dict.tallGrassDetails,dict.volumetricGrass,dict.volumetricHillGrass])applyRetroDitherToMaterial(material);
     }
     this.materials.grassDetails = this.materialsIso.grassDetails;
+    this.materials.tallGrassDetails = this.materialsIso.tallGrassDetails;
     this.materials.volumetricGrass = this.materialsIso.volumetricGrass;
     this.materials.volumetricHillGrass = this.materialsIso.volumetricHillGrass;
 
@@ -5647,6 +5664,50 @@ export class RCT3DRenderer {
     let variants=this._terrainTransitionMaterials.get(baseMaterial);
     if(!variants){variants=[];this._terrainTransitionMaterials.set(baseMaterial,variants);}
     return variants[side]||=addTerrainDitherToMaterial(baseMaterial,side);
+  }
+
+  _addTallMeadowDetails(grass, chunk, zoomDetail) {
+    if (!this.materials?.tallGrassDetails || !grass?.geometry?.getAttribute('grassRoot')?.count) return;
+    const roots = grass.geometry.getAttribute('grassRoot').array;
+    const shades = grass.geometry.getAttribute('grassShade').array;
+    const prepared = tallMeadowDetailInstances(roots, shades, { densityBoost: zoomDetail?.detailDensityBoost || 1 });
+    const tall = createTallMeadowDetailsMesh(THREE, grass, this.materials.tallGrassDetails, prepared);
+    if (tall) chunk.terrain.add(tall);
+  }
+
+  syncGrassFieldTexture(world, city) {
+    const uniforms = this.grassFieldUniforms;
+    if (!uniforms) return;
+    const field = city?.nature?.grass;
+    if (!field?.heights?.length || !field.width || !field.height) {
+      uniforms.enabled.value = 0;
+      return;
+    }
+    const revision = field.revision || 1;
+    uniforms.worldSize.value.set(field.width, field.height);
+    if (this._grassFieldRef === field && this._grassFieldTextureRevision === revision && uniforms.map.value?.image?.width === field.width && uniforms.map.value?.image?.height === field.height) {
+      uniforms.enabled.value = 1;
+      return;
+    }
+    let tex = this._grassFieldTexture;
+    if (!tex || tex.image.width !== field.width || tex.image.height !== field.height) {
+      if (tex) tex.dispose();
+      const data = packGrassFieldTextureData(field);
+      tex = new THREE.DataTexture(data, field.width, field.height, THREE.RGBAFormat);
+      tex.minFilter = THREE.NearestFilter;
+      tex.magFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.flipY = false;
+      this._grassFieldTexture = tex;
+      this._grassFieldTextureData = data;
+      uniforms.map.value = tex;
+    } else {
+      packGrassFieldTextureData(field, this._grassFieldTextureData);
+    }
+    tex.needsUpdate = true;
+    this._grassFieldRef = field;
+    this._grassFieldTextureRevision = revision;
+    uniforms.enabled.value = 1;
   }
 
   syncActiveMaterials(isPersp = this.isPerspectiveActive()) {
@@ -7938,20 +7999,20 @@ export class RCT3DRenderer {
         if (zoomDetail.grassAxis&&(matKey === String(TILE_FLOOR) || matKey === String(TILE_HILL))) {
           const materialKey=matKey===String(TILE_HILL)?'volumetricHillGrass':'volumetricGrass';
           if(this.terrainOptimizationsEnabled===false||this._terrainSynchronousBuild){
-            const grass=createVolumetricGrassMesh(THREE,geom,this.materials[materialKey],{excludedCells:this._grassExclusionCells,excludedCircles:this._grazedCircles,materialKey,bladesPerAxis:zoomDetail.grassAxis});
+            const grass=createVolumetricGrassMesh(THREE,geom,this.materials[materialKey],{excludedCells:this._grassExclusionCells,excludedCircles:this._grazedCircles,materialKey,bladesPerAxis:zoomDetail.grassAxis,segments:zoomDetail.band===2?3:1});
             tintGrass(grass);chunk.terrain.add(grass);
-            if(zoomDetail.smallDetails){const details=createGrassDetailsMesh(THREE,grass,this.materials.grassDetails);if(details)chunk.terrain.add(details);}
+            if(zoomDetail.smallDetails){const details=createGrassDetailsMesh(THREE,grass,this.materials.grassDetails);if(details)chunk.terrain.add(details);this._addTallMeadowDetails?.(grass,chunk,zoomDetail);}
           }else{
           const emptyRoots={roots:new Float32Array(),shapes:new Float32Array(),shades:new Float32Array()};
           const jobs=this.grassRootJobs??=new GrassRootJobs();
           let grass;
-          const grassDetailsMaterial=this.materials.grassDetails,grassMaterial=this.materials[materialKey];
+          const grassDetailsMaterial=this.materials.grassDetails,tallMeadowMaterial=this.materials.tallGrassDetails,grassMaterial=this.materials[materialKey];
           const detailOptions=zoomDetail.smallDetails?(zoomDetail.detailDensityBoost?{densityBoost:zoomDetail.detailDensityBoost}:true):false;
           const install=function*(data){
             if(chunk.disposed)return;
             // A new instanced geometry also refreshes Three's cached instance
             // capacity after the initially empty mesh has reached the GPU.
-            const readyMesh=createVolumetricGrassMesh(THREE,geom,grassMaterial,{materialKey,rootData:data});
+            const readyMesh=createVolumetricGrassMesh(THREE,geom,grassMaterial,{materialKey,rootData:data,segments:zoomDetail.band===2?3:1});
             grass.geometry.dispose();grass.geometry=readyMesh.geometry;
             yield;
             if(!data.tints)for(let from=0;from<data.roots.length/3;from+=2048){
@@ -7960,6 +8021,7 @@ export class RCT3DRenderer {
             if(zoomDetail.smallDetails){
               const prepared=data.details??(yield* grassDetailInstanceSteps(data.roots,data.shades,typeof detailOptions==='object'?detailOptions:undefined));
               const details=createGrassDetailsMesh(THREE,grass,grassDetailsMaterial,prepared);if(details)chunk.terrain.add(details);
+              if(tallMeadowMaterial&&data.roots?.length){const tallPrepared=tallMeadowDetailInstances(data.roots,data.shades,{densityBoost:zoomDetail.detailDensityBoost||1});const tall=createTallMeadowDetailsMesh(THREE,grass,tallMeadowMaterial,tallPrepared);if(tall)chunk.terrain.add(tall);}
             }
             chunk.pendingRoots--;
           };
@@ -7968,9 +8030,9 @@ export class RCT3DRenderer {
           const tint=tintGrass({material:grassMaterial,geometry:{getAttribute:key=>key==='grassRoot'?{count:0}:{}},userData:{}});
           const ready=jobs.request(world,rootKey,geom,this._grassExclusionCells,zoomDetail.grassAxis,()=>!chunk.disposed,install,()=>this.visibleTerrainChunkKeys.has(rootChunkKey)?1:0,{details:detailOptions,tint,excludedCircles:this._grazedCircles});
           if(!ready)chunk.pendingRoots=(chunk.pendingRoots||0)+1;
-          grass=createVolumetricGrassMesh(THREE,geom,this.materials[materialKey],{excludedCells:this._grassExclusionCells,excludedCircles:this._grazedCircles,materialKey,bladesPerAxis:zoomDetail.grassAxis,rootData:ready??emptyRoots});
+          grass=createVolumetricGrassMesh(THREE,geom,this.materials[materialKey],{excludedCells:this._grassExclusionCells,excludedCircles:this._grazedCircles,materialKey,bladesPerAxis:zoomDetail.grassAxis,rootData:ready??emptyRoots,segments:zoomDetail.band===2?3:1});
           if(!ready?.tints)tintGrass(grass);chunk.terrain.add(grass);
-          if(ready&&zoomDetail.smallDetails){const details=createGrassDetailsMesh(THREE,grass,this.materials.grassDetails,ready.details);if(details)chunk.terrain.add(details);}
+          if(ready&&zoomDetail.smallDetails){const details=createGrassDetailsMesh(THREE,grass,this.materials.grassDetails,ready.details);if(details)chunk.terrain.add(details);this._addTallMeadowDetails(grass,chunk,zoomDetail);}
           }
         }
       }
@@ -9862,6 +9924,7 @@ export class RCT3DRenderer {
     syncMovementDust(THREE,this,world,entities,citizenRenderOffsets,dt*effectiveSpeed,this.graphicOptions?.dust!==false);
     const activeCam = this.isPerspectiveActive() ? this.fpCamera : this.camera;
     const simCity=this.cityDevelopment?.city;
+    this.syncGrassFieldTexture(world, simCity);
     const blockerRev=`${simCity?.structureRevision||0}:${simCity?.buildings?.length||0}:${world?.revision||0}`;
     if(!this._lightBlockersCache||this._lightBlockersCache.rev!==blockerRev){
       const blockers=[];

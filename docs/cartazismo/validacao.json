@@ -1,0 +1,18 @@
+{
+  "count": 360,
+  "violations": [],
+  "fonts": [
+    {
+      "family": "Suburban Cartaz",
+      "status": "loaded"
+    },
+    {
+      "family": "Suburban Preco",
+      "status": "loaded"
+    }
+  ],
+  "errors": [],
+  "browser": "159.0.8154.6",
+  "externalNetwork": "blocked",
+  "output": "/tmp/suburban-cartazismo"
+}
