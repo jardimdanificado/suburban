@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cartazismo comercial — Suburban</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Black+Ops+One&family=JetBrains+Mono:wght@400;600;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#d6cdb6;color:#25221d;font:14px system-ui,sans-serif}header{position:sticky;top:0;z-index:1;padding:18px 24px;background:#2d382e;color:#fff2ce;box-shadow:0 3px 12px #0003}h1{margin:0 0 4px;font-size:22px}p{margin:0;color:#e1d3ad}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding:18px}.card{padding:10px;background:#f5eddf;box-shadow:0 3px 8px #493d3233}.card canvas{display:block;width:100%;height:auto;image-rendering:auto;border:1px solid #493d3266}.label{display:flex;justify-content:space-between;gap:8px;padding-top:8px;font-size:12px;font-weight:700;text-transform:uppercase;color:#40372e}.label span:last-child{color:#76664b;text-align:right}
+</style>
+<header><h1>Cartazismo comercial: variações por tema</h1><p>Seis arranjos em cada família; preço, produto, empresa e vendedor acompanham o mesmo anúncio.</p></header>
+<main class="grid" id="grid"></main>
+<script type="module">
+  import {ADVERTISEMENT_LAYOUTS,advertisementLayoutFor,drawAdvertisement} from '../js/city_advertisement_identity.js';
+  const samples=[
+    ['feira','greengrocer','Banana prata (unidade) por R$ 2,50.'],['acougue','market','Carne bovina por R$ 25,75.'],
+    ['peixaria','fishery','Filé de peixe por R$ 18,90.'],['padaria','bakery','Pão por R$ 5,00.'],
+    ['cozinha','restaurant','Marmita completa por R$ 18,00.'],['mercearia','market','Óleo de girassol por R$ 9,50.'],
+    ['moda','clothing_store','Calçados por R$ 50,00.'],['oficina','toolmaker','Ferramentas por R$ 22,00.'],
+    ['mobilidade','cycle_shop','Bicicleta por R$ 120,00.'],['saude','pharmacy','Remédio por R$ 16,50.'],
+    ['servicos','laundromat','Lavagem completa para suas roupas.'],['cultura','publisher','Conheça nossos livros e panfletos.'],
+    ['geral','hotel','Hospedagem para sua próxima viagem.'],
+  ];
+  const logo={background:'#b62e36',foreground:'#fff1c8',pattern:1},grid=document.querySelector('#grid');let id=0;
+  for(const [theme,type,message]of samples)for(let variation=0;variation<6;variation++){
+    const ad={id:variation,companyId:100+id,companyType:type,companyName:theme==='feira'?'Hortifruti da Praça':theme==='acougue'?'Casa de Carnes Central':theme==='peixaria'?'Peixaria do Porto':theme==='padaria'?'Pão da Esquina':theme==='cozinha'?'Cozinha da Vila':theme==='mercearia'?'Mercado do Bairro':theme==='moda'?'Ateliê Avenida':theme==='oficina'?'Ferramentas União':theme==='mobilidade'?'Pedal Livre':theme==='saude'?'Farmácia Aurora':theme==='servicos'?'Lavanderia São Jorge':theme==='cultura'?'Papel & História':'Pousada Horizonte',sellerName:'Bia',companyLogo:logo,message};
+    const card=document.createElement('article'),canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+    drawAdvertisement(canvas.getContext('2d'),ad,0,0,512,256);
+    const label=document.createElement('div');label.className='label';label.innerHTML=`<span>${theme}</span><span>${advertisementLayoutFor(ad)}</span>`;
+    card.className='card';card.append(canvas,label);grid.append(card);id++;
+  }
+  document.querySelector('header p').textContent=`${ADVERTISEMENT_LAYOUTS.length} composições desenhadas em ${samples.length} temas de comércio.`;
+</script>
+</html>

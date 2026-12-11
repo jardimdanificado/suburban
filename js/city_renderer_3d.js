@@ -951,7 +951,7 @@ export function syncUrbanArt(renderer,THREE,city,world){
     const streetFacing=!piece.entity.destroyed&&!support&&!piece.campaignDecorationId&&piece.buildingId==null?artworkStreetFacingRotation(world,x,y,piece.id):null;
     const jsonKeyCache=renderer._artJsonKeyCache??=new WeakMap();
     const cachedJson=obj=>{if(!obj)return 'null';let s=jsonKeyCache.get(obj);if(s===undefined){s=JSON.stringify(obj);jsonKeyCache.set(obj,s);}return s;};
-    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??0}:${world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
+    const key=`${support?.kind==='street-graffiti'?`${world.topologyRevision??0}:${world.revision??0}:${inkColor}:${cleaningStep}:${smudgeRev}`:''}:${piece.id}:${piece.entity.destroyed&&!cleanedGhost?'debris':`${piece.layers.length}:${face.message}:${face.graffitiStyle??piece.graffitiStyle??''}:${piece.damaged}:${piece.materialUsed||''}:${piece.color??''}:${cachedJson(face.narrative)}:${cachedJson(face.design)}:${cachedJson(face.companyLogo)}:${face.companyType||''}:${face.companyName||''}:${face.sellerName||''}`}:${cachedJson(support)}`;
     if(group?.userData.key!==key){
       if(streetVisual){
         if(streetArtRebuilds>=4||streetArtRebuilds>0&&performance.now()-streetArtRebuildStarted>=4){pending.add(piece.id);continue;}

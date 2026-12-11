@@ -34,3 +34,12 @@ test('advertising orders, escrow and installed identity survive save restoration
   assert.equal(delta.justice.art.find(item=>item.id===piece.id),savedPiece);assert.equal(savedPiece.expiresAt,piece.expiresAt);
   assert.equal(delta.accounts.get(job.accountId).balance,700);assert.equal(delta.gigs.advertisingCursor,10);
 });
+
+test('legacy installed advertisements recover their merchant type when city state is restored',()=>{
+  const city=setup({starter:true,population:24}),company=city.economy.businesses[0],piece={
+    id:9101,kind:'banner',companyId:company.id,commercial:true,message:'Visite nosso estabelecimento.',
+    layers:[],entity:{x:company.entity.x,y:company.entity.y,destroyed:false,properties:{}}
+  };
+  city.justice.art.push(piece);city.justice.ensureState();
+  assert.equal(piece.companyType,company.type);
+});

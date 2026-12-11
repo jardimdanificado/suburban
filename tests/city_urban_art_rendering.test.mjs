@@ -166,9 +166,9 @@ test('advertisement previews and installed faces preserve logo, offer and seller
   assert.equal(pieces[0].buildingId,3);assert.equal(pieces[0].companyId,10);
   const preview=fakeCanvas();preview.texts=[];preview.getContext('2d').fillText=text=>preview.texts.push(String(text));
   drawArtworkPreview(preview.getContext('2d'),pieces[0]);
-  assert(preview.texts.includes('Mercado Aurora'));assert(preview.texts.includes('Vendedor: Bia Vendas'));assert(preview.texts.join(' ').includes('R$ 2,50'));
+  assert(preview.texts.includes('Mercado Aurora'));assert(preview.texts.includes('Vendedor: Bia Vendas'));assert(preview.texts.includes('R$'));assert(preview.texts.includes('2'));assert(preview.texts.includes(',50'));
   city.justice.art=pieces;const renderer={scene:{add(){},remove(){}}};settleUrbanArt(renderer,city,world);
-  for(const piece of pieces){const group=renderer.urbanArtMeshes.get(piece.id),card=group.children.map(child=>child.material?.options?.map?.canvas).find(canvas=>canvas?.texts.includes('Vendedor: Bia Vendas'));assert(card,`seller must appear on ${piece.support.kind}`);assert(card.paints.includes('#123456'),'company logo must be painted');assert(card.texts.join(' ').includes('R$ 2,50'));}
+  for(const piece of pieces){const group=renderer.urbanArtMeshes.get(piece.id),card=group.children.map(child=>child.material?.options?.map?.canvas).find(canvas=>canvas?.texts.includes('Vendedor: Bia Vendas'));assert(card,`seller must appear on ${piece.support.kind}`);assert(card.paints.includes('#123456'),'company logo must be painted');assert(card.texts.includes('R$'));assert(card.texts.includes('2'));assert(card.texts.includes(',50'));}
   pieces[0].layers.push({kind:'graffiti',message:'Mensagem sobreposta',color:0x222128});city.justice.artRevision=1;settleUrbanArt(renderer,city,world);
   const replacement=renderer.urbanArtMeshes.get(pieces[0].id).children[0].material.options.map.canvas;
   assert(!replacement.texts.includes('Vendedor: Bia Vendas'),'vandalism must replace the commercial face');
