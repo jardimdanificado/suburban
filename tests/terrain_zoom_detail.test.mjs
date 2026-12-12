@@ -24,6 +24,13 @@ test('orthographic terrain detail follows framebuffer resolution at a fixed zoom
     assert.equal(terrainZoomDetail(.3, true, mobile, 2), terrainZoomDetail(2, true, mobile));
   }
 });
+test('overview uses low tufts without enlarged flower clusters',()=>{
+ for(const pixels of [4,8,11.9]){
+  const detail=terrainZoomDetail(1.2,false,false,pixels);
+  assert.equal(detail.smallDetails,false);
+  assert.ok((detail.detailDensityBoost??1)<=1);
+ }
+});
 test('grass density falls from 576 to 144 to zero roots per tile, retaining slope and lot exclusions',()=>{
  for(const zoom of [2,.7,.3]){
    const {grassAxis}=terrainZoomDetail(zoom),options={bladesPerAxis:grassAxis},positions=[...tile(0,0),...tile(1,0)];

@@ -1,6 +1,7 @@
 import {interiorRoute} from './city_interior_layout.js?v=route-cache-512-index-1';
 import {invalidateActivitySearch} from './city_activity_search.js';
 import {buildingInteriorEntrance,CITY_FLOOR_HEIGHT} from './city_building_geometry.js?v=banner-placement-2';
+import {canStep} from './city_terrain.js?v=minimal-settlement-2';
 const foodQueueKinds=new Set(['workmeal','supplies']);
 const queueKind=kind=>foodQueueKinds.has(kind)?'food':kind;
 const taskQueueKind=task=>task==='workmeal'||task==='supplies'?'food':task;
@@ -24,7 +25,7 @@ function ticketIsValid(person,ticket){return !!person&&!person.entity.destroyed&
 function stopWatching(object){const watched=watchedProperties.get(object);if(!watched)return;for(const [key,entry]of watched){const descriptor=entry.descriptor;if('value'in descriptor)Object.defineProperty(object,key,{...descriptor,value:entry.read()});else Object.defineProperty(object,key,descriptor);}watchedProperties.delete(object);}
 function serviceGroup(state,buildingId,kind,resource,create=false){let byKind=state.groups.get(buildingId);if(!byKind&&create)state.groups.set(buildingId,byKind=new Map());let byResource=byKind?.get(queueKind(kind));if(!byResource&&create)byKind.set(queueKind(kind),byResource=new Map());let group=byResource?.get(resource);if(!group&&create)byResource.set(resource,group=new Set());return group;}
 function queueChanged(entrance){const state=queueStates.get(entrance);if(state)state.revision++;}
-function waitingTickets(entrance,buildingId){const state=queueStates.get(entrance);let cached=state.waitingByBuilding.get(buildingId);if(!cached||cached.revision!==state.revision){const tickets=entrance.serviceQueue.filter(ticket=>ticket.buildingId===buildingId).sort((a,b)=>a.sequence-b.sequence),indexes=new Map();for(let i=0;i<tickets.length;i++)indexes.set(tickets[i],i);cached={revision:state.revision,tickets,indexes};state.waitingByBuilding.set(buildingId,cached);}return cached;}
+function waitingTickets(entrance,buildingId=null){const state=queueStates.get(entrance),cacheKey=buildingId==null?'__entrance__':buildingId;let cached=state.waitingByBuilding.get(cacheKey);if(!cached||cached.revision!==state.revision){const tickets=entrance.serviceQueue.filter(ticket=>buildingId==null||ticket.buildingId===buildingId).sort((a,b)=>a.sequence-b.sequence),indexes=new Map();for(let i=0;i<tickets.length;i++)indexes.set(tickets[i],i);cached={revision:state.revision,tickets,indexes};state.waitingByBuilding.set(cacheKey,cached);}return cached;}
 function detachGroup(state,ticket,info){const group=info.group;if(!group)return;group.delete(ticket);info.group=null;if(group.size)return;const byKind=state.groups.get(info.buildingId),byResource=byKind?.get(info.kind);byResource?.delete(info.resource);if(!byResource?.size)byKind?.delete(info.kind);if(!byKind?.size)state.groups.delete(info.buildingId);}
 function untrackTicket(ticket){const info=ticketInfo.get(ticket);if(!info)return;ticketInfo.delete(ticket);const state=queueStates.get(info.entrance);state?.dirty.delete(ticket);state?.tickets.delete(ticket);if(state)detachGroup(state,ticket,info);const tickets=ticketsByPerson.get(info.person);tickets?.delete(ticket);if(tickets&&!tickets.size){ticketsByPerson.delete(info.person);stopWatching(info.person);if(info.person.entity)stopWatching(info.person.entity);}}
 function flagPersonTickets(person){for(const ticket of ticketsByPerson.get(person)||[]){if(ticketIsValid(person,ticket))continue;const info=ticketInfo.get(ticket),state=info&&queueStates.get(info.entrance);state?.dirty.add(ticket);if(state)invalidateActivitySearch(state.city,info.buildingId);}}
@@ -39,7 +40,7 @@ function pruneQueue(city,entrance){
 }
 function removeTicket(entrance,ticket){const queue=entrance.serviceQueue,index=queue.indexOf(ticket);if(index>=0){queue.splice(index,1);queueChanged(entrance);}untrackTicket(ticket);}
 function slots(city,b){
- const key=`${city.world.revision||0}:${city.obstacleRevision||0}:${b.door.x}:${b.door.y}`,cached=slotCaches.get(b);if(cached?.key===key)return cached.points;
+ const worldCapacity=Math.max(1,(city.world.width||128)*(city.world.height||128)),limit=Math.min(worldCapacity,Math.max(256,city.citizens?.length||512)),key=`${city.world.revision||0}:${city.obstacleRevision||0}:${b.door.x}:${b.door.y}:${limit}`,cached=slotCaches.get(b);if(cached?.key===key)return cached.points;
  const startX=Math.floor(b.door.x),startY=Math.floor(b.door.y);
  const dx=b.door.x-(b.entity.x+b.width/2),dy=b.door.y-(b.entity.y+b.depth/2),axisX=Math.abs(dx)>Math.abs(dy);
  const outX=axisX?(Math.sign(dx)||1):0,outY=axisX?0:(Math.sign(dy)||1);
@@ -49,7 +50,7 @@ function slots(city,b){
  if(city.walkable(startX,startY))addTile(startX,startY);
  else{
   for(const [ox,oy]of [[outX,outY],[outY,outX],[-outY,-outX],[-outX,-outY]]){
-   if(city.walkable(startX+ox,startY+oy)&&!insideFootprint(startX+ox,startY+oy)){addTile(startX+ox,startY+oy);break;}
+   if(city.walkable(startX+ox,startY+oy)&&!insideFootprint(startX+ox,startY+oy)&&canStep(city.world,startX,startY,startX+ox,startY+oy)){addTile(startX+ox,startY+oy);break;}
   }
  }
  let stepX=outX,stepY=outY;
@@ -59,7 +60,7 @@ function slots(city,b){
   let next=null;
   for(const [ox,oy]of dirs){
    const nx=cur.x+ox,ny=cur.y+oy,k=`${nx},${ny}`;
-   if(visited.has(k)||insideFootprint(nx,ny)||!city.walkable(nx,ny))continue;
+   if(visited.has(k)||insideFootprint(nx,ny)||!city.walkable(nx,ny)||!canStep(city.world,cur.x,cur.y,nx,ny))continue;
    next={x:nx,y:ny,ox,oy};break;
   }
   if(!next)break;
@@ -74,12 +75,25 @@ function slots(city,b){
    points.push({x:curr.x+.5,y:curr.y+.5});
   }
  }
- if(points.length<24){
-  const extra=[];
-  for(let r=1;r<=8;r++)for(let ox=-r;ox<=r;ox++){const oy=r-Math.abs(ox);for(const sign of oy?[-1,1]:[1]){const px=startX+ox,py=startY+oy*sign,k=`${px},${py}`;if(visited.has(k)||insideFootprint(px,py)||!city.walkable(px,py))continue;visited.add(k);extra.push({x:px+.5,y:py+.5});}}
-  const rank=p=>{const px=Math.floor(p.x)-startX,py=Math.floor(p.y)-startY,forward=(axisX?px:py)*(axisX?outX:outY),side=Math.abs(axisX?py:px);return (forward<1?10000:0)+side*100+Math.abs(forward);};
-  extra.sort((a,z)=>rank(a)-rank(z));
-  points.push(...extra);
+ // Grow overflow positions from the entrance's connected ground component.
+ // A geometric radius scan used to pick isolated tiles, and every ticket
+ // beyond the 39-point line then fell back onto the same last tile.
+ if(tiles.length){
+  const frontier=tiles.slice(),distance=new Map(tiles.map(tile=>[`${tile.x},${tile.y}`,0]));
+  for(let head=0;head<frontier.length&&points.length<limit;head++){
+   const cur=frontier[head],curDistance=distance.get(`${cur.x},${cur.y}`)||0;
+   if(curDistance>=32)continue;
+   const neighbors=[[outX,outY],[stepX,stepY],[outY,outX],[-outY,-outX],[-outX,-outY],[1,0],[-1,0],[0,1],[0,-1]];
+   for(const [ox,oy] of neighbors){
+    const nx=cur.x+ox,ny=cur.y+oy,k=`${nx},${ny}`;
+    if(visited.has(k)||insideFootprint(nx,ny)||!city.walkable(nx,ny)||!canStep(city.world,cur.x,cur.y,nx,ny))continue;
+    visited.add(k);distance.set(k,curDistance+1);frontier.push({x:nx,y:ny});
+    const previous=frontier[frontier.length-2];
+    if(previous&&Math.abs(previous.x-nx)+Math.abs(previous.y-ny)===1)points.push({x:(previous.x+nx)*.5+.5,y:(previous.y+ny)*.5+.5});
+    points.push({x:nx+.5,y:ny+.5});
+    if(points.length>=limit)break;
+   }
+  }
  }
  slotCaches.set(b,{key,points});return points;
 }
@@ -154,7 +168,7 @@ export function queueService(city,c,b,kind,resource,ready,room=null,roomKind=nul
   return false;
  }
  if(city.furniture?.queueSeat(c,b)){ticket.slot=`bench:${c.seatId}`;return false;}
- const positions=slots(city,entrance),waiting=waitingTickets(entrance,b.id),ordinal=Math.max(0,waiting.indexes.get(ticket)??0);
+ const positions=slots(city,entrance),waiting=waitingTickets(entrance),ordinal=Math.max(0,waiting.indexes.get(ticket)??0);
  const target=positions[ordinal]||positions.at(-1)||null;
  if(target){
   const ahead=ordinal>0?positions[ordinal-1]:b.door;

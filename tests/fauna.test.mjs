@@ -137,16 +137,23 @@ test('CityAnimalModels loads OBJ frames and batches visible animals', async () =
   }
   const THREE = { Group, BufferGeometry, Float32BufferAttribute: BufferAttribute, MeshLambertMaterial, Matrix4, Vector3, Quaternion, Color, InstancedMesh, DynamicDrawUsage: 1 };
   const group = new Group();
+  const missingSpecies = ANIMAL_SPECIES_IDS.find(species => species !== 'vaca');
+  const expectedFrames = ANIMAL_SPECIES_IDS.reduce((total, species) => {
+    if (species === missingSpecies) return total;
+    return total + Object.entries(ANIMAL_CLIPS).reduce((speciesTotal, [clip, frames]) =>
+      speciesTotal + frames.filter(frame => fs.existsSync(path.join('data', 'animals', species, clip, `${frame}.obj`))).length, 0);
+  }, 0);
   const models = new CityAnimalModels(THREE, group, {
     fetchAsset: async (url) => {
       const rel = url.pathname.replace(/^.*\/data\/animals\//, '');
+      if (rel.startsWith(`${missingSpecies}/`)) return { ok: false, status: 404 };
       const text = fs.readFileSync(path.join('data', 'animals', rel), 'utf8');
       return { ok: true, text: async () => text };
     },
   });
   const ok = await models.loading;
   assert.equal(ok, true);
-  assert.equal(models.frames.size, 832);
+  assert.equal(models.frames.size, expectedFrames);
 
   const world = createWorld(24, 24, 0);
   const city = createMockCity(world);
@@ -165,6 +172,7 @@ test('CityAnimalModels loads OBJ frames and batches visible animals', async () =
 
   models.begin(0.016, 1);
   assert.equal(models.add(cow.entity, 1.0), true);
+  assert.equal(models.add({ id: 999, x: 8, y: 8, properties: { cityAnimal: { species: missingSpecies } } }, 1.0), false);
   models.end();
   assert.equal(group.children.length, 1);
   assert.equal(group.children[0].count, 1);

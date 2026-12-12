@@ -193,6 +193,7 @@ function fakeCanvas() {
     fillRect() {},
     strokeRect() {},
     clearRect() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
     fillText() {},
     measureText: text => ({ width: String(text).length * 10 }),
     getTransform: () => ({ transformPoint: p => p }),

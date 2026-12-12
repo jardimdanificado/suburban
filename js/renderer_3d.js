@@ -36,7 +36,7 @@ import {rockSurfaceTextures as buildRockSurfaceTextures} from './rock_surface_te
 import {terrainTransitionTriangles,sampleTerrainQuad} from './terrain_transition_geometry.js';
 import {addTerrainDitherToMaterial} from './terrain_transition_material.js';
 import {waterPollutionAt,waterTint} from './city_water.js';
-import {architecturalRoofTexture,caribbeanBuildingSurfaceTextures,caribbeanGroundSurfaceTextures,weatherPixelTexture} from './caribbean_pixel_materials.js?v=architectural-roof-materials-1';
+import {caribbeanBuildingSurfaceTextures,caribbeanGroundSurfaceTextures,portugueseClayTileTexture,weatherPixelTexture} from './caribbean_pixel_materials.js?v=ground-realism-2';
 // =============================================================================
 // Brutopolis Chronicles - 3D Isometric Tycoon Engine (Volumetric 3D Models)
 // =============================================================================
@@ -3212,19 +3212,24 @@ function createCaribbeanGrassTexture() {
     const broad = noise(x, y, 3), patch = noise(x, y, 8), grain = noise(x, y, 21);
     const tone = Math.max(0, Math.min(1, broad * .58 + patch * .37 + grain * .05));
     const i = (y * size + x) * 4;
-    data[i] = data[i + 1] = data[i + 2] = 210 + tone * 38;
+    data[i] = data[i + 1] = data[i + 2] = 190 + tone * 58;
     data[i + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
-  // Neutral grain lets the shared world palette supply both green and warm hues.
-  for(let i=0;i<4200;i++){
-    const x=hash(i+91,17)*size,y=hash(i+37,83)*size,length=1+hash(i+7,211)*3;
+  // Short overlapping tufts remain legible after mip filtering. The neutral
+  // value texture leaves hue to the world palette and keeps earth brown.
+  for(let i=0;i<1200;i++){
+    const x=hash(i+91,17)*size,y=hash(i+37,83)*size,length=2+hash(i+7,211)*6;
     const angle=hash(i+41,23)*Math.PI*2,dx=Math.cos(angle)*length,dy=Math.sin(angle)*length;
-    ctx.strokeStyle=i%9===0?"rgba(255,255,255,.2)":i%3===0?"rgba(235,235,235,.28)":"rgba(120,120,120,.22)";
-    ctx.lineWidth=.55;
+    ctx.strokeStyle="rgba(45,45,45,.15)";ctx.lineWidth=2.4;
     for(const ox of [-size,0,size])for(const oy of [-size,0,size]){
-      if(x+ox+4<0||x+ox-4>size||y+oy+4<0||y+oy-4>size)continue;
-      ctx.beginPath();ctx.moveTo(x+ox,y+oy);ctx.quadraticCurveTo(x+ox+dx*.6+.5,y+oy+dy*.4,x+ox+dx,y+oy+dy);ctx.stroke();
+      if(x+ox+9<0||x+ox-9>size||y+oy+9<0||y+oy-9>size)continue;
+      ctx.beginPath();ctx.moveTo(x+ox,y+oy);ctx.quadraticCurveTo(x+ox+dx*.5,y+oy+dy*.4,x+ox+dx,y+oy+dy);ctx.stroke();
+      ctx.strokeStyle=i%3?"rgba(255,255,255,.42)":"rgba(250,250,250,.20)";ctx.lineWidth=.8;
+      for(let leaf=-1;leaf<=1;leaf++){
+        ctx.beginPath();ctx.moveTo(x+ox,y+oy);ctx.quadraticCurveTo(x+ox+dx*.45-dy*leaf*.23,y+oy+dy*.45+dx*leaf*.23,x+ox+dx-dy*leaf*.30,y+oy+dy+dx*leaf*.30);ctx.stroke();
+      }
+      ctx.strokeStyle="rgba(45,45,45,.15)";ctx.lineWidth=2.4;
     }
   }
   const texture = new THREE.CanvasTexture(canvas);
@@ -4500,30 +4505,29 @@ export class RCT3DRenderer {
     this.terrainTracks = new TerrainTracks(THREE,this.terrainTrackUniforms);
     this.grassPaletteUniforms = createGrassPaletteUniforms(THREE);
     for (const dict of [this.materialsIso, this.materialsPerspective]) {
-      applyGrassPaletteToMaterial(dict[TILE_FLOOR],this.grassPaletteUniforms);
-      applyGrassPaletteToMaterial(dict[TILE_HILL],this.grassPaletteUniforms);
-      addGrassTracksToMaterial(dict[TILE_FLOOR],this.terrainTrackUniforms);
-      addGrassTracksToMaterial(dict[TILE_HILL],this.terrainTrackUniforms);
+      for(const tile of [TILE_FLOOR,TILE_HILL]){
+        const base=dict[tile],compile=base.onBeforeCompile,key=base.customProgramCacheKey();
+        // Nearby gaps show brown earth; the distance shader represents the
+        // unresolved canopy without enlarging individual blades.
+        for(const band of [1,2]){
+          const soil=base.clone();
+          soil.color.setHex(0x705139);
+          soil.onBeforeCompile=compile;
+          soil.customProgramCacheKey=()=>key+':soil-earth-v1';
+          soil.userData.nightTerrainSlopeLighting=true;
+          applyGrassPaletteToMaterial(soil,this.grassPaletteUniforms,{soil:true,distanceBand:this.foliageDistanceBandUniforms});
+          addGrassTracksToMaterial(soil,this.terrainTrackUniforms);
+          dict[`grassSoil${tile}_${band}`]=soil;
+        }
+        applyGrassPaletteToMaterial(base,this.grassPaletteUniforms);
+        addGrassTracksToMaterial(base,this.terrainTrackUniforms);
+      }
       addSandTracksToMaterial(dict[TILE_SAND],this.terrainTrackUniforms);
       addSandTracksToMaterial(dict.sandClean,this.terrainTrackUniforms);
       for(const [key,material] of Object.entries(dict)){
         const isTerrainSurface=/terrain(Rock|Mountain|Peak|DirtRoad|PavedRoad|Sidewalk)/.test(key)||key==='farmSoil'||key==='sandClean'||key==='shoreSand'||[TILE_FLOOR,TILE_HILL,TILE_SAND,TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE].includes(Number(key));
         if(isTerrainSurface)material.userData.nightTerrainSlopeLighting=true;
         if(/terrain(Rock|Mountain|Peak|DirtRoad|PavedRoad|Sidewalk)/.test(key)||key==='farmSoil'||[TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE].includes(Number(key)))addSandDepositsToMaterial(material,this.terrainTrackUniforms);
-      }
-      // Soil under close grass retains its local hue, texture and contact hooks.
-      for(const tile of [TILE_FLOOR,TILE_HILL])for(const band of [1,2]){
-        const base=dict[tile],soil=base.clone(),compile=base.onBeforeCompile;
-        soil.onBeforeCompile=shader=>{
-          compile?.call(soil,shader);
-          shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
-            float soilGrain=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.62+vec3(.045,.025,.010)*(.55+soilGrain*.6),${band===2?'.55':'.25'});
-            #include <color_fragment>
-          `);
-        };
-        soil.customProgramCacheKey=()=>base.customProgramCacheKey()+':soil:'+band;
-        dict[`grassSoil${tile}_${band}`]=soil;
       }
       const weatherSurfaceKey=key=>/^(terrainRock|terrainMountain|terrainPeak|terrainDirtRoad|terrainPavedRoad|terrainSidewalk)/.test(key)||
         ['farmSoil','sandClean','shoreSand',String(TILE_FLOOR),String(TILE_HILL),String(TILE_SAND),String(TILE_STONE),String(TILE_MOUNTAIN),String(TILE_PEAK),String(TILE_ROAD_GRASS),String(TILE_ROAD_SAND),String(TILE_ROAD_HILL),String(TILE_ROAD_GRASS_STONE),String(TILE_ROAD_SAND_STONE),String(TILE_ROAD_HILL_STONE)].includes(key);
@@ -5930,13 +5934,12 @@ export class RCT3DRenderer {
   createCityBuildingMaterial(kind,color,variant=0){
     variant=(variant>>>0)%32;
     let map,normalMap;
-    if(kind==='roof'||kind.startsWith('roof:')){
-      const roofKind=kind==='roof'?'clay-tile':kind.slice(5);
-      map=architecturalRoofTexture(THREE,roofKind,color,variant%8);
-    }else ({map,normalMap}=caribbeanBuildingSurfaceTextures(THREE,['wood','brick'].includes(kind)?kind:'plaster',variant%8));
-    const roof=kind==='roof'||kind.startsWith('roof:'),materialParams={color:roof&&map?0xffffff:color,...map?{map}:{},side:THREE.DoubleSide};if(normalMap)materialParams.normalMap=normalMap;
+    if(kind==='roof'){
+      map=portugueseClayTileTexture(THREE,color,variant%8);
+    }else ({map,normalMap}=caribbeanBuildingSurfaceTextures(THREE,kind==='wood'?'wood':'plaster',variant%8));
+    const materialParams={color:kind==='roof'?0xffffff:color,map,side:THREE.DoubleSide};if(normalMap)materialParams.normalMap=normalMap;
     const material=this.normalMapControl.register(new THREE.MeshLambertMaterial(materialParams));
-    if(roof)applyRetroDitherToMaterial(material,24,0);
+    if(kind==='roof')applyRetroDitherToMaterial(material,24,0);
     else applyRetroDitherToMaterial(material);
     return material;
   }
@@ -6371,7 +6374,7 @@ export class RCT3DRenderer {
         const b = e.properties.cityBuilding;
         const openAir=b.constructionKind==='open-air',centerX=e.x+b.width/2,centerY=e.y+b.depth/2;
         const terrainBase=b.terrain?.base ?? (map ? this.getTileSurfaceHeight(map,e.x,e.y) : 1),surfaceBase=map?this.getSurfaceElevation(map,centerX,centerY):b.terrain?.base??0;
-        const {base,top}=cityBuildingPickVerticalBounds({constructionKind:b.constructionKind,type:b.type,floors:b.floors,base:terrainBase,surfaceBase,architectureElevation:b.architectureElevation??(b.architecturePlan==='stilt'?1.25:0)});
+        const {base,top}=cityBuildingPickVerticalBounds({constructionKind:b.constructionKind,type:b.type,floors:b.floors,base:terrainBase,surfaceBase});
         const box = new THREE.Box3(new THREE.Vector3(e.x, base, e.y), new THREE.Vector3(e.x + b.width, top, e.y + b.depth));
         const hit = ray.intersectBox(box, new THREE.Vector3());
         if (hit) {

@@ -1,6 +1,5 @@
 import {furnitureInteraction,roomFurniture} from './city_furniture_catalog.js?v=fast-speeds-1';
 import {CITY_FLOOR_HEIGHT,buildingInteriorEntrance} from './city_building_geometry.js';
-import {architecturePlanFor} from './city_architecture_plans.js';
 
 // Logical, renderer-independent walk graph. Nodes are reconstructed from a
 // building's rooms and circulation; only immutable geometry is cached.
@@ -21,11 +20,11 @@ export function interiorStairAxis(building){return building.depth>=building.widt
 
 export function interiorLayout(building){
   const cached=layouts.get(building),units=building.units||NO_CELLS,circulation=building.circulation||NO_CELLS;
-  const {width,depth,floors,type,entity,door}=building,rotation=building.rotation||0,revision=building.layoutRevision||0,architecturalPlan=architecturePlanFor(building);
+  const {width,depth,floors,type,entity,door}=building,rotation=building.rotation||0,revision=building.layoutRevision||0;
   if(cached&&cached.revision===revision&&cached.units===units&&cached.unitCount===units.length&&
     cached.circulation===circulation&&cached.circulationCount===circulation.length&&cached.type===type&&
     cached.width===width&&cached.depth===depth&&cached.floors===floors&&cached.rotation===rotation&&
-    cached.x===entity.x&&cached.y===entity.y&&cached.doorX===door?.x&&cached.doorY===door?.y&&cached.architecture===building.architecturePlan)return cached.layout;
+    cached.x===entity.x&&cached.y===entity.y&&cached.doorX===door?.x&&cached.doorY===door?.y)return cached.layout;
   const nodes=new Map(),byFloor=Array.from({length:floors||1},()=>[]),unitsByCell=new Map(units.map(u=>[keyOf(u.x,u.y,u.z),u]));
   for(const unit of units){
     const key=keyOf(unit.x,unit.y,unit.z),node={key,x:unit.x,y:unit.y,z:unit.z,kind:'room',unitId:unit.id,roomType:unit.roomType};
@@ -37,12 +36,9 @@ export function interiorLayout(building){
   }
   // Narrow/open-air footprints may not have explicit room objects for every
   // tile. Add only missing cells inside the real footprint, never outside it.
-  const walkCells=architecturalPlan?new Set(Array.from({length:building.floors||1},(_,z)=>architecturalPlan.walkCellsForFloor(z).map(({x,y})=>keyOf(x,y,z))).flat()):null;
   for(let z=0;z<(building.floors||1);z++)for(let y=0;y<building.depth;y++)for(let x=0;x<building.width;x++){
-    if(walkCells&&!walkCells.has(keyOf(x,y,z)))continue;
     const key=keyOf(x,y,z);if(nodes.has(key))continue;
-    const court=architecturalPlan?.kind==='courtyard'&&z===0&&x>=architecturalPlan.courtyard.x&&x<architecturalPlan.courtyard.x+architecturalPlan.courtyard.width&&y>=architecturalPlan.courtyard.y&&y<architecturalPlan.courtyard.y+architecturalPlan.courtyard.depth;
-    const node={key,x,y,z,kind:court?'courtyard':'circulation'};nodes.set(key,node);byFloor[z]?.push(node);
+    const node={key,x,y,z,kind:'circulation'};nodes.set(key,node);byFloor[z]?.push(node);
   }
   const neighbors=new Map();
   for(const node of nodes.values()){
@@ -52,8 +48,8 @@ export function interiorLayout(building){
   }
   // A stair is represented by the same footprint cell on each connected
   // floor. If a floor lacks that cell, there is no imaginary vertical route.
-  const stairX=Math.max(0,Math.min(building.width-1,architecturalPlan?.stairCell.x??Math.floor(building.width/2)));
-  const stairY=Math.max(0,Math.min(building.depth-1,architecturalPlan?.stairCell.y??Math.floor(building.depth/2)));
+  const stairX=Math.max(0,Math.min(building.width-1,Math.floor(building.width/2)));
+  const stairY=Math.max(0,Math.min(building.depth-1,Math.floor(building.depth/2)));
   const stairKeys=[];
   for(let z=0;z<(building.floors||1);z++){
     const node=nodes.get(keyOf(stairX,stairY,z));if(!node)continue;
@@ -79,7 +75,7 @@ export function interiorLayout(building){
   // Keep one landing clear for the visible stairwell in compact footprints.
   // The rendered stairs occupy this circulation point; treating it as blocked
   // by a decorative workstation would create a phantom connected floor graph.
-  const stairTileX=architecturalPlan?.stairCell.x??Math.floor(building.width/2),stairTileY=architecturalPlan?.stairCell.y??Math.floor(building.depth/2),gridStairX=stairTileX*scale+Math.floor(scale/2),gridStairY=stairTileY*scale+Math.floor(scale/2);
+  const stairTileX=Math.floor(building.width/2),stairTileY=Math.floor(building.depth/2),gridStairX=stairTileX*scale+Math.floor(scale/2),gridStairY=stairTileY*scale+Math.floor(scale/2);
   if((building.floors||1)>1)for(let z=0;z<(building.floors||1);z++)walkBlocked.delete(`${gridStairX},${gridStairY},${z}`);
   if(door){const sideDistances=[['left',Math.abs(door.x-building.entity.x)],['right',Math.abs(door.x-(building.entity.x+building.width))],['north',Math.abs(door.y-building.entity.y)],['south',Math.abs(door.y-(building.entity.y+building.depth))]],side=sideDistances.sort((a,b)=>a[1]-b[1])[0][0];
     // Only the actual ground-floor doorway is an opening in the exterior wall.
@@ -101,7 +97,6 @@ export function interiorLayout(building){
     }
   }
   for(let z=0;z<(building.floors||1);z++)for(let y=0;y<building.depth*scale;y++)for(let x=0;x<building.width*scale;x++){
-    if(walkCells&&!walkCells.has(keyOf(Math.floor(x/scale),Math.floor(y/scale),z)))continue;
     const key=`${x},${y},${z}`;if(walkBlocked.has(key))continue;
     const index=z*walkArea+y*walkWidth+x;
     const node={key,index,x:entity.x+(x+.5)/scale,y:entity.y+(y+.5)/scale,z:z*CITY_FLOOR_HEIGHT,localX:x,localY:y,floor:z};
@@ -124,7 +119,7 @@ export function interiorLayout(building){
   const layout={nodes,neighbors,byFloor,stairKeys,routes:new Map(),walkRoutes:new Map(),nearestWalkNodes:new Map(),
     walkNodes,walkNodesByFloor,walkGrid,walkLinks,walkOffsets,scale};
   layouts.set(building,{revision,units,unitCount:units.length,circulation,circulationCount:circulation.length,
-    width,depth,floors,type,rotation,x:entity.x,y:entity.y,doorX:door?.x,doorY:door?.y,architecture:building.architecturePlan,layout});
+    width,depth,floors,type,rotation,x:entity.x,y:entity.y,doorX:door?.x,doorY:door?.y,layout});
   return layout;
 }
 
@@ -183,7 +178,6 @@ function findWalkNodes(layout,start,goal,target,targetFloor){
 }
 
 export function interiorRoute(building,from,to){
-  const architecturalPlan=architecturePlanFor(building);
   const outside=from.x<building.entity.x||from.x>=building.entity.x+building.width||from.y<building.entity.y||from.y>=building.entity.y+building.depth;
   if(outside&&(from.z||0)<CITY_FLOOR_HEIGHT/2){
     const entry=buildingInteriorEntrance(building);
@@ -235,7 +229,7 @@ export function interiorRoute(building,from,to){
     const compressed=[];for(let i=0;i<route.length;i++){const prev=route[i-1],cur=route[i],next=route[i+1];if(!prev||!next||prev.z!==cur.z||next.z!==cur.z||((cur.x-prev.x)*(next.y-cur.y)!==(cur.y-prev.y)*(next.x-cur.x)))compressed.push(cur.routePoint??=Object.freeze({x:cur.x,y:cur.y,z:cur.z}));}
     stairPath=[];for(let i=0;i<compressed.length;i++){
       const a=compressed[i],b=compressed[i+1];stairPath.push(a);
-      if(b&&a.z!==b.z){const low=Math.min(a.z,b.z),direction=b.z>a.z?1:-1,baseFloor=Math.round(low/CITY_FLOOR_HEIGHT),axis=interiorStairAxis(building),stairX=architecturalPlan?.stairCell.x??Math.floor(building.width/2),stairY=architecturalPlan?.stairCell.y??Math.floor(building.depth/2),centerX=building.entity.x+stairX+.5,centerY=building.entity.y+stairY+.5;
+      if(b&&a.z!==b.z){const low=Math.min(a.z,b.z),direction=b.z>a.z?1:-1,baseFloor=Math.round(low/CITY_FLOOR_HEIGHT),axis=interiorStairAxis(building),centerX=building.entity.x+Math.floor(building.width/2)+.5,centerY=building.entity.y+Math.floor(building.depth/2)+.5;
         const stairs=layout.stairPoints??=new Map();let steps=stairs.get(baseFloor);
         if(!steps){steps=Array.from({length:10},(_,step)=>Object.freeze({x:axis==='x'?centerX-.32+step*.075:centerX,y:axis==='y'?centerY-.32+step*.075:centerY,z:baseFloor*CITY_FLOOR_HEIGHT+step*.18+.09}));stairs.set(baseFloor,steps);}
         stairPath.push(...(direction<0?steps.slice().reverse():steps));

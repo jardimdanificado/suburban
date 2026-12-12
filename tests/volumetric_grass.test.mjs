@@ -61,6 +61,64 @@ test('grass wind holds seeded canopy poses using simulation ticks, without conti
  assert.ok(shader.vertexShader.includes('sin(windEpoch *'));
  assert.ok(!shader.vertexShader.includes('sin(grassSimTick'));
 });
+
+test('distant blades and meadow accents shrink monotonically instead of inflating their silhouettes',()=>{
+ class Material{constructor(options){Object.assign(this,options);}}
+ const mix=(a,b,t)=>a+(b-a)*t;
+ for(const options of [{},{details:true},{details:true,tallMeadow:true}]){
+  const material=createVolumetricGrassMaterial({MeshLambertMaterial:Material,DoubleSide:2},null,{value:0},null,options);
+  const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+  material.onBeforeCompile(shader);
+  for(const dimension of ['widthScale','heightScale']){
+   const expression=shader.vertexShader.match(new RegExp(`float ${dimension} = ([^;]+);`))?.[1];
+   assert.ok(expression,`${dimension} must be emitted for ${JSON.stringify(options)}`);
+   const values=[];
+   for(let step=0;step<=10;step++){
+    // Evaluate the actual emitted scale, holding shape, growth and density
+    // fixed so this checks only the camera-distance contribution.
+    const state={bandT:step/10,bandFade:1,fieldWidthScale:1.48,bladeWidthRank:.8,fieldScale:6.5,fieldTall:1,tuftShape:1,tallBloomActive:1,tallDetailScale:1.28,detailFieldScale:2.35};
+    const value=new Function('mix',...Object.keys(state),`return (${expression});`)(mix,...Object.values(state));
+    assert.ok(Number.isFinite(value)&&value>0);
+    if(values.length)assert.ok(value<=values.at(-1)+1e-12,`${dimension} grew with distance for ${JSON.stringify(options)}`);
+    values.push(value);
+   }
+   assert.ok(values.at(-1)<values[0],`${dimension} should recede into the distant canopy`);
+  }
+ }
+});
+
+test('folded blade normals vary with orientation and leaf side while staying normalized and upward',()=>{
+ class Material{constructor(options){Object.assign(this,options);}}
+ const material=createVolumetricGrassMaterial({MeshLambertMaterial:Material,DoubleSide:2},null,{value:0});
+ const shader={uniforms:{},vertexShader:'#include <common>\n#include <beginnormal_vertex>\n#include <defaultnormal_vertex>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>\n#include <normal_fragment_begin>'};
+ material.onBeforeCompile(shader);
+ const source=shader.vertexShader;
+ const normalBlock=source.slice(source.indexOf('#include <beginnormal_vertex>'),source.indexOf('#include <defaultnormal_vertex>'));
+ assert.ok(normalBlock.includes('objectNormal=normalize('),'folding must reach the normal before Three transforms it');
+ const expression=name=>normalBlock.match(new RegExp(`${name}=([^;]+);`))?.[1];
+ const across=expression('normalAcross'),forward=expression('normalForward'),tilt=expression('leafTilt'),normal=expression('objectNormal');
+ assert.ok(across&&forward&&tilt&&normal);
+ const vec2=(x,y)=>({x,y}),vec3=(...v)=>v,normalize=v=>{const length=Math.hypot(...v);return v.map(c=>c/length);};
+ const evaluate=new Function('angle','x','vec2','vec3','normalize','cos','sin',`
+  const normalAcross=${across.replaceAll('grassShape.x','angle')};
+  const normalForward=${forward};
+  const leafTilt={};
+  for(const component of ['x','y'])leafTilt[component]=${tilt.replaceAll('normalForward','normalForward[component]').replaceAll('normalAcross','normalAcross[component]').replaceAll('position.x','x')};
+  return ${normal};
+ `);
+ const sample=(angle,x)=>evaluate(angle,x,vec2,vec3,normalize,Math.cos,Math.sin);
+ for(const angle of [0,.7,Math.PI,4.8]){
+  const left=sample(angle,-1),right=sample(angle,1);
+  for(const n of [left,sample(angle,0),right]){
+   assert.ok(n.every(Number.isFinite));
+   assert.ok(Math.abs(Math.hypot(...n)-1)<1e-12);
+   assert.ok(n[1]>0,'folded leaves must not expose downward lighting normals');
+  }
+  assert.ok(Math.hypot(...left.map((c,i)=>c-right[i]))>.1,'opposite leaf sides should catch different light');
+ }
+ assert.notDeepEqual(sample(0,0),sample(Math.PI/2,0),'leaf orientation must change its lighting');
+});
+
 test('each angular blade has only one triangle, two fixed roots and a sharp offset tip',()=>{
  const blade=grassBladeSurface();assert.equal(blade.positions.length,9);assert.deepEqual(blade.indices,[0,1,2]);
  assert.equal(blade.positions[1],0);assert.equal(blade.positions[4],0);assert.equal(blade.positions[7],1);

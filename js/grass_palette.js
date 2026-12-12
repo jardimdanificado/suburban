@@ -2,11 +2,11 @@ import {vegetationColor} from './vegetation_color.js';
 import {TILE_WATER} from './world_gen.js';
 
 export const GRASS_PALETTE = Object.freeze([
-  {key:'verde-escuro',hex:0x355b3c},
-  {key:'verde-medio',hex:0x5e803d},
-  {key:'verde-claro',hex:0x9ab958},
-  {key:'oliva',hex:0x9a9c4e},
-  {key:'amarelo-palha',hex:0xc6ab58},
+  {key:'verde-escuro',hex:0x536c3e},
+  {key:'verde-medio',hex:0x708b50},
+  {key:'verde-claro',hex:0x9cad65},
+  {key:'oliva',hex:0x989d63},
+  {key:'amarelo-palha',hex:0xc6b36f},
   {key:'laranja-cobre',hex:0xd6a157},
 ].map(Object.freeze));
 const COLORS=GRASS_PALETTE.map(({hex})=>vegetationColor(hex));
@@ -109,41 +109,78 @@ const LOOKUP=`
 uniform sampler2D uGrassPaletteMap;
 uniform vec2 uGrassPaletteWorldSize;
 uniform float uGrassPaletteEnabled;
+float grassCanopyHash(vec2 p){
+  vec3 q=fract(vec3(p.xyx)*.1031);
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float grassCanopyNoise(vec2 p){
+  vec2 cell=floor(p),f=fract(p);
+  f=f*f*(3.0-2.0*f);
+  vec4 n=vec4(grassCanopyHash(cell),grassCanopyHash(cell+vec2(1.0,0.0)),grassCanopyHash(cell+vec2(0.0,1.0)),grassCanopyHash(cell+vec2(1.0)));
+  return mix(mix(n.x,n.y,f.x),mix(n.z,n.w,f.x),f.y);
+}
+// Shared by the canopy surface and rooted leaves: small overlapping tufts
+// carry light and shade without independent pixel noise or tile-sized blocks.
+vec3 grassCanopyVariation(vec2 world){
+  vec2 p=mat2(.8,.6,-.6,.8)*world;
+  float clump=grassCanopyNoise(p*.74+vec2(17.3,8.1));
+  float tuft=grassCanopyNoise(p*vec2(4.5,2.8)+vec2(clump*.35,-clump*.22));
+  float light=mix(.76,1.26,smoothstep(.18,.82,tuft))*(.9+clump*.2);
+  vec3 tint=mix(vec3(.96,1.025,.94),vec3(1.045,1.0,.92),clump);
+  return mix(vec3(1.0),tint*light,uGrassPaletteEnabled);
+}
 vec3 grassPaletteAt(vec2 world){
   vec2 uv=clamp(world/uGrassPaletteWorldSize,vec2(0.0),vec2(1.0));
   return mix(vec3(1.0),texture2D(uGrassPaletteMap,uv).rgb,uGrassPaletteEnabled);
 }`;
 
 const bladeAccentColor=index=>`vec3(${COLORS[index].map(channel=>channel.toFixed(6)).join(',')})`;
+const ROOT_COLOR=vegetationColor(0x705139).map(channel=>channel.toFixed(6)).join(',');
 const BLADE_PALETTE=`
-vec3 grassBladePaletteAt(vec2 world){
+vec3 grassBladePaletteAt(vec2 world,float detail){
   vec3 dominant=grassPaletteAt(world);
   float rank=fract(sin(dot(floor(world*128.0),vec2(39.346,11.135)))*47453.5453);
   // A minority of straw, light and dark green leaves break up each region.
   // These accents stay attached to their roots when the camera or wind moves.
   vec3 accent=rank<.047?${bladeAccentColor(4)}:rank<.094?${bladeAccentColor(2)}:${bladeAccentColor(0)};
-  return mix(dominant,accent,(1.0-step(.14,rank))*.88*uGrassPaletteEnabled);
+  return mix(dominant,accent,(1.0-step(.10,rank))*.45*detail*uGrassPaletteEnabled)*grassCanopyVariation(world);
 }`;
 
-export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,details=false}={}){
+export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,details=false,soil=false,distanceBand=null}={}){
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey?.()||'';
   material.onBeforeCompile=(shader,renderer)=>{
     compile?.call(material,shader,renderer);
     shader.uniforms.uGrassPaletteMap=uniforms.map;
     shader.uniforms.uGrassPaletteWorldSize=uniforms.worldSize;
     shader.uniforms.uGrassPaletteEnabled=uniforms.enabled;
-    if(grass){
+    if(soil){
+      shader.uniforms.uGrassCanopyPixelsPerTile=distanceBand.pixelsPerTile;
+      shader.uniforms.uGrassCanopyPerspective=distanceBand.perspective;
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGrassCanopyWorld;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nvGrassCanopyWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${LOOKUP}\nuniform float uGrassCanopyPixelsPerTile;\nuniform float uGrassCanopyPerspective;\nvarying vec3 vGrassCanopyWorld;`)
+        .replace('#include <map_fragment>',`
+          vec3 grassSoilColor=diffuseColor.rgb;
+          #include <map_fragment>
+          // Beyond individual leaves the pixel represents their shared canopy.
+          // Nearby gaps keep the original earth color and texture untouched.
+          float canopyCover=uGrassCanopyPerspective>.5?smoothstep(4.0,24.0,distance(cameraPosition,vGrassCanopyWorld)):1.0-smoothstep(12.0,36.0,uGrassCanopyPixelsPerTile);
+          vec3 canopyColor=diffuseColor.rgb/max(grassSoilColor,vec3(.001))*grassPaletteAt(vGrassCanopyWorld.xz)*grassCanopyVariation(vGrassCanopyWorld.xz)*.82;
+          diffuseColor.rgb=mix(diffuseColor.rgb,canopyColor,canopyCover*.96*uGrassPaletteEnabled);
+        `);
+    }else if(grass){
       shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>\n${LOOKUP}\n${details?'':BLADE_PALETTE}\nvarying vec3 vGrassPaletteColor;`)
-        .replace('#include <project_vertex>',`vGrassPaletteColor=${details?'grassPaletteAt':'grassBladePaletteAt'}((modelMatrix*vec4(grassRoot,1.0)).xz)*mix(.94,1.06,fract(grassShape.w*1.6180339));\n#include <project_vertex>`);
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGrassPaletteColor;')
-        .replace('#include <map_fragment>',`#include <map_fragment>\ndiffuseColor.rgb*=${details?'mix(vec3(1.0),vGrassPaletteColor,1.0-step(.72,vBladeHeight))':'vGrassPaletteColor'};`);
+        .replace('#include <project_vertex>',`vGrassPaletteColor=${details?'grassPaletteAt((modelMatrix*vec4(grassRoot,1.0)).xz)*grassCanopyVariation((modelMatrix*vec4(grassRoot,1.0)).xz)':'grassBladePaletteAt((modelMatrix*vec4(grassRoot,1.0)).xz,1.0-bandT*.8)'}*mix(.97,1.03,fract(grassShape.w*1.6180339));\n#include <project_vertex>`);
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float uGrassPaletteEnabled;\nvarying vec3 vGrassPaletteColor;')
+        .replace('#include <map_fragment>',`#include <map_fragment>\ndiffuseColor.rgb*=${details?'mix(vec3(1.0),vGrassPaletteColor,1.0-step(.72,vBladeHeight))':`mix(mix(vec3(1.0),vec3(${ROOT_COLOR}),uGrassPaletteEnabled),vGrassPaletteColor,smoothstep(0.0,.10,vBladeHeight))`};`);
     }else{
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vGrassPaletteWorld;')
         .replace('#include <begin_vertex>','#include <begin_vertex>\nvGrassPaletteWorld=(modelMatrix*vec4(transformed,1.0)).xz;');
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${LOOKUP}\nvarying vec2 vGrassPaletteWorld;`)
-        .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=grassPaletteAt(vGrassPaletteWorld);');
+        .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=grassPaletteAt(vGrassPaletteWorld)*grassCanopyVariation(vGrassPaletteWorld);');
     }
   };
-  material.customProgramCacheKey=()=>`${key}:grass-palette-atlas-v2:${grass?'blade':'ground'}:${details}`;
+  material.customProgramCacheKey=()=>`${key}:grass-palette-atlas-v4:${soil?'canopy':grass?'blade':'ground'}:${details}`;
   return material;
 }

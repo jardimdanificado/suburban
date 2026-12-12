@@ -109,27 +109,31 @@ export class CityAnimalModels {
         for (const [clip, frames] of Object.entries(ANIMAL_CLIPS)) {
           for (const frame of frames) {
             tasks.push((async () => {
-              const response = await this.fetchAsset(new URL(`${species}/${clip}/${frame}.obj`, this.baseURL));
-              if (!response.ok) throw Error(`Falha em ${species}/${clip}/${frame}.obj (${response.status})`);
-              const text = await response.text();
-              const data = parseCitizenOBJ(text);
-              const uvs = parseAnimalUVs(text);
-              const geometry = new this.THREE.BufferGeometry();
-              geometry.setAttribute('position', new this.THREE.Float32BufferAttribute(data.positions, 3));
-              geometry.setAttribute('normal', new this.THREE.Float32BufferAttribute(data.normals, 3));
-              if (uvs.length === (data.positions.length / 3) * 2) {
-                geometry.setAttribute('uv', new this.THREE.Float32BufferAttribute(uvs, 2));
+              try {
+                const response = await this.fetchAsset(new URL(`${species}/${clip}/${frame}.obj`, this.baseURL));
+                if (!response.ok) throw Error(`Falha em ${species}/${clip}/${frame}.obj (${response.status})`);
+                const text = await response.text();
+                const data = parseCitizenOBJ(text);
+                const uvs = parseAnimalUVs(text);
+                const geometry = new this.THREE.BufferGeometry();
+                geometry.setAttribute('position', new this.THREE.Float32BufferAttribute(data.positions, 3));
+                geometry.setAttribute('normal', new this.THREE.Float32BufferAttribute(data.normals, 3));
+                if (uvs.length === (data.positions.length / 3) * 2) {
+                  geometry.setAttribute('uv', new this.THREE.Float32BufferAttribute(uvs, 2));
+                }
+                geometry.computeBoundingSphere();
+                this.frames.set(`${species}:${clip}:${frame}`, geometry);
+                this.frameBounds.set(`${species}:${clip}:${frame}`, data.bounds);
+              } catch (error) {
+                this.error ||= error;
               }
-              geometry.computeBoundingSphere();
-              this.frames.set(`${species}:${clip}:${frame}`, geometry);
-              this.frameBounds.set(`${species}:${clip}:${frame}`, data.bounds);
             })());
           }
         }
       }
       await Promise.all(tasks);
-      this.ready = true;
-      return true;
+      this.ready = this.frames.size > 0;
+      return this.ready;
     } catch (error) {
       this.error = error;
       this.ready = false;

@@ -1,6 +1,6 @@
 import {buildingFloorDesign,buildingFacadeComposition} from './city_facade_patterns.js';
 import {buildingPoint,modelSize,CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
-import {HOUSE_STYLES} from './city_culture.js?v=architecture-silhouette-1';
+import {HOUSE_STYLES} from './city_culture.js?v=colonial-colored-trim-1';
 const homes=new Set(['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing']);
 const cache=new WeakMap();
 const SIDE_BITS={

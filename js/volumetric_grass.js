@@ -115,6 +115,18 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       varying float vBladeShade;
       ${details ? "varying vec3 vDetailColor;" : ""}
       ${tracks ? "varying vec2 vBladeWorld;" : ""}
+      float grassTuftHeight(vec2 world){
+        vec2 p=world*1.7,cell=floor(p),f=fract(p);
+        f=f*f*(3.0-2.0*f);
+        vec4 n=fract(sin(vec4(dot(cell,vec2(127.1,311.7)),dot(cell+vec2(1.0,0.0),vec2(127.1,311.7)),dot(cell+vec2(0.0,1.0),vec2(127.1,311.7)),dot(cell+vec2(1.0),vec2(127.1,311.7))))*43758.5453);
+        return mix(mix(n.x,n.y,f.x),mix(n.z,n.w,f.x),f.y);
+      }
+    `).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+      ${details?'':`// Soft folded leaves catch light differently on either side.
+      vec2 normalAcross=vec2(cos(grassShape.x),sin(grassShape.x));
+      vec2 normalForward=vec2(-normalAcross.y,normalAcross.x);
+      vec2 leafTilt=normalForward*.48+normalAcross*position.x*.24;
+      objectNormal=normalize(vec3(leafTilt.x,1.0,leafTilt.y));`}
     `).replace('#include <uv_vertex>', `#include <uv_vertex>
       #ifdef USE_MAP
         vMapUv = (mapTransform * vec3(grassRoot.xz / 8.0, 1.0)).xy;
@@ -128,11 +140,10 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       bool bandIsPersp = uGrassPerspective > 0.5 || projectionMatrix[3][3] < 0.5;
       float bandT = 0.0;
       if (bandIsPersp) {
-        bandT = smoothstep(6.0, 38.0, distance(cameraPosition, bandWorldRoot));
+        bandT = smoothstep(10.0, 52.0, distance(cameraPosition, bandWorldRoot));
       } else {
         float pxBand = 1.0 - smoothstep(4.0, 26.0, uGrassPixelsPerTile);
-        float zoomBand = 1.0 - smoothstep(0.50, 1.15, uGrassZoom);
-        bandT = clamp(max(pxBand, zoomBand), 0.0, 1.0);
+        bandT = pxBand;
       }
       float baseRank = fract(grassShape.w * 1.6180339 + fract(grassRoot.x * 13.37 + grassRoot.z * 7.91) * 0.37);
       float fieldHeight = 0.24;
@@ -184,33 +195,34 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       float bandRank = isFlower ? baseRank * 0.72 : 0.30 + baseRank * 0.70;
       float bandKeep = bandIsPersp ? mix(1.0, isFlower ? 0.14 : 0.06, bandT) : mix(1.0, isFlower ? 0.55 : 0.14, bandT);
       float bandFade = 1.0 - smoothstep(max(0.0, bandKeep - 0.14), bandKeep, bandRank);
-      float cupBoost = h > 0.72 ? mix(1.0, isFlower ? 1.40 : 1.0, bandT) : 1.0;
       ${tallMeadow
         ? `float tallBloomActive = uGrassFieldEnabled > 0.5 ? smoothstep(0.42, 0.74, fieldHeight) * step(0.5, fieldType) : 1.0;
       float tallDetailScale = uGrassFieldEnabled > 0.5 ? clamp(fieldHeight / 1.05, 0.45, 1.28) * tallBloomActive : 1.0;
-      float widthScale = mix(1.0, isFlower ? 6.4 : 3.2, bandT) * cupBoost * bandFade * mix(1.0, 1.35, fieldTall) * tallBloomActive;
-      float heightScale = mix(1.0, isFlower ? 1.45 : 1.25, bandT) * bandFade * tallDetailScale;`
+      float widthScale = mix(1.0, .65, bandT) * bandFade * mix(1.0, 1.15, fieldTall) * tallBloomActive;
+      float heightScale = mix(1.0, .65, bandT) * bandFade * tallDetailScale;`
         : `float detailFieldScale = uGrassFieldEnabled > 0.5 ? clamp(fieldHeight / 0.24, 0.68, 2.35) : 1.0;
-      float widthScale = mix(1.0, isFlower ? 7.2 : 3.2, bandT) * cupBoost * bandFade;
-      float heightScale = mix(1.0, isFlower ? 2.6 : 1.55, bandT) * bandFade * detailFieldScale;`}
-      float leanScale = mix(0.065, 0.14, bandT);`
-        : `float bandKeep = bandIsPersp ? mix(1.0, 0.08, bandT) : mix(1.0, 0.24, bandT);
-      float bandFade = 1.0 - smoothstep(max(0.0, bandKeep - 0.14), bandKeep, baseRank);
+      float widthScale = mix(1.0, .65, bandT) * bandFade;
+      float heightScale = mix(1.0, .65, bandT) * bandFade * detailFieldScale;`}
+      float leanScale = 0.065;`
+        : `float bandKeep = bandIsPersp ? mix(1.0, .22, bandT) : mix(1.0, .55, bandT);
+      float bandFade = 1.0 - smoothstep(max(0.0, bandKeep - .10), bandKeep, baseRank);
       float bladeWidthRank = fract(sin(dot(floor(bandWorldRoot.xz * 128.0), vec2(63.31, 27.19))) * 9513.71);
-      float widthScale = mix(1.0, 7.5, bandT) * bandFade * fieldWidthScale * mix(0.55, 1.60, bladeWidthRank);
-      float heightScale = mix(1.0, 2.15, bandT) * bandFade * fieldScale;
-      float leanScale = mix(0.065, 0.19, bandT);`}
+      float tuftShape=mix(.68,1.18,grassTuftHeight(bandWorldRoot.xz));
+      // Retain overlapping tufts at middle distance, then reduce their scale.
+      float widthScale = mix(1.0, .85, bandT) * bandFade * fieldWidthScale * mix(.70, 1.30, bladeWidthRank);
+      float heightScale = mix(1.0, .72, bandT) * bandFade * fieldScale * tuftShape;
+      float leanScale = .070;`}
       // Use the canopy's seeded 15–24 simulation-tick pose interval.
       float windSeed = fract(sin(dot(floor(grassRoot.xz * 2.0), vec2(12.9898, 78.233))) * 43758.5453);
       float interval = 15.0 + floor(windSeed * 10.0);
       float windEpoch = floor((grassSimTick + windSeed * 100.0) / interval);
       float bend = h;
-      float arch = ${!details ? "mix(bend, bend * bend * 1.45, fieldTall)" : "bend"};
+      float arch = ${!details ? "bend * bend * mix(1.0, 1.45, fieldTall)" : "bend"};
       vec2 wind = vec2(.75, .35) * sin(windEpoch * .68 + grassShape.w) * .018 * mix(1.0, 0.45, bandT) * bandFade${!details ? " * (1.0 + fieldTall * 1.25)" : tallMeadow ? " * (1.0 + fieldTall * 0.9)" : ""};
       transformed = grassRoot + vec3(
-        across.x * position.x * grassShape.z * 1.65 * widthScale + forward.x * (arch * leanScale * heightScale + position.z * grassShape.z * widthScale) + wind.x * arch,
+        across.x * position.x * grassShape.z * ${details?'1.65':'1.25'} * widthScale + forward.x * (arch * leanScale * heightScale + position.z * grassShape.z * widthScale) + wind.x * arch,
         h * grassShape.y * heightScale,
-        across.y * position.x * grassShape.z * 1.65 * widthScale + forward.y * (arch * leanScale * heightScale + position.z * grassShape.z * widthScale) + wind.y * arch);
+        across.y * position.x * grassShape.z * ${details?'1.65':'1.25'} * widthScale + forward.y * (arch * leanScale * heightScale + position.z * grassShape.z * widthScale) + wind.y * arch);
       ${tracks ? `float contactStrength = terrainTrackStrength(grassRoot.xz, ${GRASS_TRACK_HOLD.toFixed(1)}, ${GRASS_TRACK_LIFE.toFixed(1)});
       // Expand grass contact by 2.5 cm while keeping sand imprints unchanged.
       for(int side=0;side<4;side++){
@@ -230,8 +242,7 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       vGrassTint = grassTint * ${grassPalette&&!details ? 'mix(fieldTint,vec3(1.0),uGrassPaletteEnabled)' : 'fieldTint'};
       ${tracks ? "vBladeWorld = (modelMatrix * vec4(transformed, 1.0)).xz;" : ""}
     `);
-    // Upward shading normals model a soft canopy. They are shared across the
-    // field, so terrain triangle boundaries cannot create polygonal lighting.
+    // Folded leaf normals give the canopy volume without using terrain facets.
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
       ${tracks ? TERRAIN_TRACK_GLSL : ""}
       varying vec3 vGrassTint;
@@ -245,12 +256,12 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
     `).replace('#include <color_fragment>', `#include <color_fragment>
       if(vGrassShelter.z>vGrassShelter.x && all(greaterThanEqual(vShelterWorld,vGrassShelter.xy)) && all(lessThanEqual(vShelterWorld,vGrassShelter.zw)))discard;
       ${tracks ? `if (terrainTrackStrength(vBladeWorld, ${GRASS_TRACK_HOLD.toFixed(1)}, ${GRASS_TRACK_LIFE.toFixed(1)}) > .98) discard;` : ""}
-      ${details ? "diffuseColor.rgb *= vDetailColor * vBladeShade * mix(1.0, 1.15, vBandT * step(0.72, vBladeHeight));" : `diffuseColor.rgb *= vGrassTint * vBladeShade * mix(${grassPalette ? 'vec3(.62)' : 'vec3(.59, .68, .45)'}, vec3(1.12, 1.10, .92), vBladeHeight);`}
+      ${details ? "diffuseColor.rgb *= vDetailColor * vBladeShade;" : `diffuseColor.rgb *= vGrassTint * vBladeShade * mix(${grassPalette ? 'vec3(.68, .76, .63)' : 'vec3(.59, .68, .45)'}, vec3(1.19, 1.16, 1.02), smoothstep(0.0,1.0,vBladeHeight));`}
     `).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       normal = normalize(vNormal);
     `);
   };
-  material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v6-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}:blade-width-v1`;
+  material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v6-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}:tuft-volume-v3`;
   if(grassPalette)applyGrassPaletteToMaterial(material,grassPalette,{grass:true,details});
   return material;
 }
@@ -294,7 +305,7 @@ export function grassBladeSurface(segments = 1){
   const nSeg = Math.floor(segments);
   for (let s = 0; s < nSeg; s++) {
     const t = s / nSeg;
-    const halfW = 1 - t * 0.72;
+    const halfW = (1 - t) * (1 - t * .4);
     const cx = t * t * 0.22;
     positions.push(cx - halfW, t, 0, cx + halfW, t, 0);
     normals.push(0, 1, 0, 0, 1, 0);

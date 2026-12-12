@@ -2,15 +2,6 @@ import { isMobileDevice } from './options.js';
 
 export const DEFAULT_SETTLEMENT_PRESET = 'growing';
 export const WORLD_PRESETS = { archipelago: { id: 0, label: 'Arquipélago' }, continent: { id: 1, label: 'Continente' }, highlands: { id: 2, label: 'Terras altas' }, coastal: { id: 3, label: 'Planície costeira' }, islands: { id: 4, label: 'Ilhas oceânicas' }, delta: { id: 5, label: 'Costa recortada' } };
-export const DEFAULT_ARCHITECTURE_REGION = 'legacy';
-export const ARCHITECTURE_REGION_OPTIONS = Object.freeze({
-  legacy: 'Seleção padrão do jogo',
-  sao_luis: 'São Luís · Maranhão',
-  amsterdam: 'Amsterdam · Países Baixos',
-  recife: 'Recife · Maurícia',
-  new_amsterdam: 'Nova Amsterdam · Nova York',
-  comparative: 'Tipologias comparativas · Caribe',
-});
 export function randomWorldPreset() {
   const keys = Object.keys(WORLD_PRESETS);
   return keys[Math.floor(Math.random() * keys.length)];
@@ -37,7 +28,5 @@ export function resolveWorldSettings(params = new URLSearchParams()) {
   const population = Number.isSafeInteger(parsedPopulation) && parsedPopulation >= 1 && parsedPopulation <= 2000 ? parsedPopulation : defaultPop;
   const rawSize=params.get('size'),parsedSize=rawSize!==null&&/^\d+$/.test(rawSize)?Number(rawSize):NaN;
   const size=Number.isSafeInteger(parsedSize)&&parsedSize>=128&&parsedSize<=1024?parsedSize:128;
-  const requestedArchitecture=params.get('architecture');
-  const architectureRegion=Object.hasOwn(ARCHITECTURE_REGION_OPTIONS,requestedArchitecture)?requestedArchitecture:DEFAULT_ARCHITECTURE_REGION;
-  return { seed, preset, presetId: WORLD_PRESETS[preset].id, population, size, architectureRegion };
+  return { seed, preset, presetId: WORLD_PRESETS[preset].id, population, size };
 }

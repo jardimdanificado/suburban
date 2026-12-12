@@ -43,9 +43,10 @@ try{
     for(let i=0;i<128*128;i++){const n=(Math.sin(i*12.9898)*43758.5453)%1,tone=210+Math.floor(n*14);image.data.set([tone,tone,tone,255],i*4);}
     ctx.putImageData(image,0,0);const map=new THREE.CanvasTexture(canvas);map.wrapS=map.wrapT=THREE.RepeatWrapping;map.colorSpace=THREE.SRGBColorSpace;return map;
   };
-  const groundMaterial=new THREE.MeshLambertMaterial({color:0xffffff,map:makeTexture(),vertexColors:true,side:THREE.DoubleSide});
-  applyGrassPaletteToMaterial(groundMaterial,paletteUniforms);
-  const grassMaterial=createVolumetricGrassMaterial(THREE,groundMaterial,time,null,{distanceBand,grassPalette:paletteUniforms});
+  const bladeBase=new THREE.MeshLambertMaterial({color:0xffffff,map:makeTexture(),vertexColors:true,side:THREE.DoubleSide});
+  const groundMaterial=bladeBase.clone();groundMaterial.color.setHex(0x705139);
+  applyGrassPaletteToMaterial(groundMaterial,paletteUniforms,{soil:true,distanceBand});
+  const grassMaterial=createVolumetricGrassMaterial(THREE,bladeBase,time,null,{distanceBand,grassPalette:paletteUniforms});
   const height=(x,z)=>Math.max(0,(x-30)/20)*1.7+Math.sin(x*.12)*Math.cos(z*.13)*.38;
   const chunks=[],excludedCells=new Set(Array.from({length:36},(_,z)=>`23,${z}`));let blades=0;
   for(let cz=0;cz<3;cz++)for(let cx=0;cx<4;cx++){
@@ -57,7 +58,7 @@ try{
     }
     const surface=new THREE.BufferGeometry();surface.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));surface.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));surface.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));surface.computeVertexNormals();
     const ground=new THREE.Mesh(surface,groundMaterial);ground.receiveShadow=true;scene.add(ground);
-    const grass=createVolumetricGrassMesh(THREE,surface,grassMaterial,{bladesPerAxis:5,segments:3,excludedCells});grassGroup.add(grass);blades+=grass.geometry.instanceCount;chunks.push({ground,grass});
+    const grass=createVolumetricGrassMesh(THREE,surface,grassMaterial,{bladesPerAxis:12,segments:3,excludedCells});grassGroup.add(grass);blades+=grass.geometry.instanceCount;chunks.push({ground,grass});
   }
   // One narrow stone strip gives the scene a stable scale reference.
   const pathGeometry=new THREE.PlaneGeometry(1,36,1,36);pathGeometry.rotateX(-Math.PI/2);
@@ -68,7 +69,7 @@ try{
   const close=new THREE.PerspectiveCamera(48,aspect,.05,200);close.position.set(28,1.8,22);close.lookAt(24,.18,14);
   let camera=overview;
   const api={renderer,scene,cameras:{overview,close},chunks,grassGroup,world,paletteUniforms,distanceBand,shaderErrors,errors,ready:false,
-    render(){renderer.render(scene,camera);status.textContent=shaderErrors.length?'Erro de shader':`${blades.toLocaleString('pt-BR')} folhas · ${chunks.length} trechos · shader OK`;},
+    render(){paletteUniforms.enabled.value=grassGroup.visible?1:0;renderer.render(scene,camera);status.textContent=shaderErrors.length?'Erro de shader':`${blades.toLocaleString('pt-BR')} folhas · ${chunks.length} trechos · shader OK`;},
     setView(view){camera=view==='close'?close:overview;distanceBand.perspective.value=view==='close'?1:0;distanceBand.pixelsPerTile.value=view==='close'?60:24;this.render();},
     setSeed(seed){world.seed=Number(seed);syncGrassPalette(THREE,paletteUniforms,world);document.querySelector('#seed').value=seed;this.render();},
     setGrassVisible(visible){grassGroup.visible=visible;this.render();}

@@ -28,12 +28,6 @@ export function buildingFacadeWindowMask(building,unit,availableSides){
  for(const bit of [1,2,4,8]){
   if(!(availableSides&bit))continue;
   const horizontal=!!(bit&3),length=horizontal?building.width:building.depth,along=horizontal?unit.x:unit.y;
-  if(building.architectureContext==='amsterdam'&&horizontal){
-   const bayCount=Math.max(1,Math.ceil(length/3.6)),bayWidth=length/bayCount;
-   const bayCenters=Array.from({length:bayCount},(_,index)=>Math.min(length-1,Math.floor((index+.5)*bayWidth)));
-   if(!bayCenters.includes(along))continue;
-   mask|=bit;continue;
-  }
   const density=[.6,.75,.5,.67][family],count=length<=2?length:Math.min(length-1,Math.max(2,Math.ceil(length*density)));
   // Evenly spaced groups keep openings on small fronts and solid bays on larger walls.
   for(let i=0;i<count;i++){

@@ -10,6 +10,7 @@ import {
   applyGrassPaletteToMaterial,
 } from '../js/grass_palette.js';
 import {TILE_FLOOR,TILE_WATER} from '../js/world_gen.js';
+import {addGrassTracksToMaterial} from '../js/terrain_tracks.js';
 
 const decode=byte=>{
   const value=byte/255;
@@ -57,11 +58,17 @@ test('common seeds form distinct color regions with copper as a rare accent',()=
 
 test('warm grass stays bright enough to distinguish its copper accent from dark soil',()=>{
   const copper=paletteColor(GRASS_PALETTE.find(({key})=>key==='laranja-cobre').hex);
-  const straw=paletteColor(GRASS_PALETTE.find(({key})=>key==='amarelo-palha').hex);
+  const soil=paletteColor(0x705139);
   const oldCopper=paletteColor(0xb97c48);
   assert.ok(luminance(copper)>luminance(oldCopper)*1.4,'copper should be visibly lighter than the former brownish tone');
-  assert.ok(luminance(copper)>=luminance(straw)*.90,'the warm accent should retain the brightness of dry grass');
+  assert.ok(luminance(copper)>luminance(soil)*2.5,'the warm accent should remain clearly lighter than exposed earth');
   assert.ok(copper[0]>copper[1]&&copper[1]>copper[2],'bright copper keeps its warm hue');
+});
+
+test('dark grass retains a warm green hue and enough light above its former near-black shade',()=>{
+  const dark=paletteColor(GRASS_PALETTE.find(({key})=>key==='verde-escuro').hex);
+  assert.ok(luminance(dark)>luminance(paletteColor(0x355b3c))*1.4);
+  assert.ok(dark[1]>dark[0]&&dark[0]>dark[2],'dark foliage stays green with a warm red-to-blue balance');
 });
 
 test('palette remains continuous across tile, chunk and noise lattice boundaries',()=>{
@@ -189,4 +196,39 @@ test('ground and blade shaders retain existing hooks and share live palette unif
   assert.deepEqual([ground.customProgramCacheKey(),grass.customProgramCacheKey()],keys,'seeds share compiled programs');
   assert.ok(keys.every(key=>key.startsWith('existing-program:')));
   assert.notEqual(keys[0],keys[1],'ground and blade programs need distinct shader identity');
+});
+
+test('earth stays exposed nearby and blends continuously into the canopy with distance',()=>{
+  const {THREE}=mockThree(),uniforms=createGrassPaletteUniforms(THREE);
+  const distanceBand={pixelsPerTile:{value:48},perspective:{value:1}},renderer={};
+  const material={customProgramCacheKey:()=> 'earth',onBeforeCompile(shader,actualRenderer){
+    assert.equal(this,material);assert.equal(actualRenderer,renderer);shader.uniforms.original={value:true};
+  }};
+  applyGrassPaletteToMaterial(material,uniforms,{soil:true,distanceBand});
+  const makeShader=()=>({uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <map_fragment>\n#include <color_fragment>'});
+  const shader=makeShader();material.onBeforeCompile(shader,renderer);
+  assert.equal(shader.uniforms.original.value,true);
+  for(const [name,ref] of Object.entries({uGrassPaletteMap:uniforms.map,uGrassPaletteWorldSize:uniforms.worldSize,uGrassPaletteEnabled:uniforms.enabled,uGrassCanopyPixelsPerTile:distanceBand.pixelsPerTile,uGrassCanopyPerspective:distanceBand.perspective}))assert.equal(shader.uniforms[name],ref);
+  const expression=shader.fragmentShader.match(/float canopyCover\s*=\s*([^;]+);/)?.[1];
+  assert.ok(expression);
+  const smoothstep=(low,high,value)=>{const t=Math.max(0,Math.min(1,(value-low)/(high-low)));return t*t*(3-2*t);};
+  const cover=new Function('smoothstep','distance','cameraPosition','vGrassCanopyWorld','uGrassCanopyPerspective','uGrassCanopyPixelsPerTile',`return (${expression});`);
+  const evaluate=(perspective,distance,pixels)=>cover(smoothstep,(a,b)=>Math.abs(a-b),distance,0,perspective,pixels);
+  for(const values of [Array.from({length:101},(_,distance)=>evaluate(1,distance,48)),Array.from({length:101},(_,i)=>evaluate(0,0,101-i))]){
+    assert.equal(values[0],0,'nearby gaps must retain the earth color');
+    assert.equal(values.at(-1),1,'distant unresolved grass must contribute canopy color');
+    for(let i=1;i<values.length;i++)assert.ok(values[i]>=values[i-1]&&values[i]-values[i-1]<.1,'the canopy transition must be gradual and monotonic');
+  }
+  const ground={customProgramCacheKey:()=> 'earth',onBeforeCompile(){}};
+  applyGrassPaletteToMaterial(ground,uniforms);
+  assert.notEqual(material.customProgramCacheKey(),ground.customProgramCacheKey(),'canopy and ordinary ground require distinct shader programs');
+  // Contact marks compose after the canopy calculation, with shared live
+  // references, so distance blending does not erase the existing track hook.
+  const canopyMaterial={customProgramCacheKey:()=> 'earth',onBeforeCompile(){}};
+  applyGrassPaletteToMaterial(canopyMaterial,uniforms,{soil:true,distanceBand});
+  const trackMap={value:null};addGrassTracksToMaterial(canopyMaterial,{terrainTrackMap:trackMap});
+  const tracked=makeShader();canopyMaterial.onBeforeCompile(tracked);
+  assert.equal(tracked.uniforms.terrainTrackMap,trackMap);
+  assert.equal(tracked.uniforms.uGrassCanopyPixelsPerTile,distanceBand.pixelsPerTile);
+  assert.ok(tracked.fragmentShader.indexOf('canopyCover')<tracked.fragmentShader.indexOf('vec4 deposit'));
 });

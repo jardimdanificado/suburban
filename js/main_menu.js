@@ -1,5 +1,5 @@
 import { MANAGEMENT_THEME, bevel, readableLabel } from './management_ui.js';
-import { randomWorldSeed, randomWorldPreset, randomSettlementPreset, DEFAULT_SETTLEMENT_PRESET, DEFAULT_ARCHITECTURE_REGION, ARCHITECTURE_REGION_OPTIONS, WORLD_PRESETS } from './world_settings.js';
+import { randomWorldSeed, randomWorldPreset, randomSettlementPreset, DEFAULT_SETTLEMENT_PRESET, WORLD_PRESETS } from './world_settings.js';
 import { SETTLEMENT_PRESETS } from './city_terrain.js?v=minimal-settlement-2';
 
 const T = MANAGEMENT_THEME;
@@ -109,7 +109,6 @@ export class MainMenu {
     // World generation parameters
     this.selectedPreset = worldSettings.preset || 'archipelago';
     this.selectedSettlementPreset = worldSettings.settlementPreset || DEFAULT_SETTLEMENT_PRESET;
-    this.selectedArchitectureRegion = Object.hasOwn(ARCHITECTURE_REGION_OPTIONS,worldSettings.architectureRegion)?worldSettings.architectureRegion:DEFAULT_ARCHITECTURE_REGION;
     this.selectedSize = worldSettings.size || 128;
     this.selectedPopulation = worldSettings.population || 512;
     this.selectedSeed = worldSettings.seed || 482910;
@@ -576,10 +575,6 @@ export class MainMenu {
     ui.button(contentX,curY,contentW,24,`PAISAGEM: ${presetLabel.toUpperCase()} ▸`,()=>{const keys=Object.keys(WORLD_PRESETS);this.selectedPreset=keys[(keys.indexOf(this.selectedPreset)+1)%keys.length];});
     curY += 28;
 
-    const architectureLabel=ARCHITECTURE_REGION_OPTIONS[this.selectedArchitectureRegion]||ARCHITECTURE_REGION_OPTIONS[DEFAULT_ARCHITECTURE_REGION];
-    ui.button(contentX,curY,contentW,24,`REFERÊNCIA ARQUITETÔNICA: ${architectureLabel.toUpperCase()} ▸`,()=>{const keys=Object.keys(ARCHITECTURE_REGION_OPTIONS),index=keys.indexOf(this.selectedArchitectureRegion);this.selectedArchitectureRegion=keys[(index+1)%keys.length];});
-    curY += 28;
-
     const settlementLabel = SETTLEMENT_PRESETS[this.selectedSettlementPreset]?.label || SETTLEMENT_PRESETS[DEFAULT_SETTLEMENT_PRESET].label;
     ui.button(contentX, curY, contentW, 24, `CIDADE INICIAL: ${settlementLabel.toUpperCase()} ▸`, () => {
       const keys = Object.keys(SETTLEMENT_PRESETS);
@@ -654,7 +649,6 @@ export class MainMenu {
       this.onStartNewCity({
         preset: this.selectedPreset,
         settlementPreset: this.selectedSettlementPreset,
-        architectureRegion: this.selectedArchitectureRegion,
         seed: this.selectedSeed,
         size: this.selectedSize,
         population: this.selectedPopulation

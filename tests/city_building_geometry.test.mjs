@@ -12,9 +12,3 @@ test('regular one-floor buildings keep a full-floor picking volume',()=>{
  const bounds=cityBuildingPickVerticalBounds({type:'clinic',constructionKind:'building',floors:1,base:3,surfaceBase:3.4});
  assert.deepEqual(bounds,{base:3,top:3+CITY_FLOOR_HEIGHT});
 });
-
-test('stilt buildings include their raised dwelling deck in vertical selection bounds',()=>{
- const bounds=cityBuildingPickVerticalBounds({type:'residential',constructionKind:'building',floors:2,base:3,surfaceBase:3.4,architectureElevation:1.25});
- assert.equal(bounds.base,3);
- assert.equal(bounds.top,3+1.25+2*CITY_FLOOR_HEIGHT);
-});
