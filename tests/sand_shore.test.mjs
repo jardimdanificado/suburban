@@ -70,8 +70,12 @@ test('sand normal field is continuous across the dry beach and apron, independen
  let previousHook=false;const material={onBeforeCompile(){previousHook=true;},customProgramCacheKey(){return 'normal-mapped';}};
  addSandWetnessShader(material);
  const shader={vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};material.onBeforeCompile(shader);
- assert.ok(previousHook);assert.ok(shader.fragmentShader.includes('smoothstep('));assert.ok(shader.fragmentShader.includes('sandGrain*.035'));
+ assert.ok(previousHook);assert.ok(shader.fragmentShader.includes('smoothstep('));assert.ok(shader.fragmentShader.includes('sandWetnessGrain*.035'));
+ assert.ok(shader.fragmentShader.includes('float sandNoise(vec2 p)'));
+ assert.ok(shader.fragmentShader.includes('float sandFine=sandNoise(vSandWorld.xz*52.0)'));
+ assert.ok(shader.fragmentShader.includes('diffuseColor.rgb*=1.0+sandAlbedo'));
  assert.ok(material.customProgramCacheKey().includes('normal-mapped'));
+ assert.ok(material.customProgramCacheKey().includes('continuous-sand-grain-wetness-v2'));
 });
 
 test('run-up coverage follows ground height in both wave phases instead of the tile mask',()=>{

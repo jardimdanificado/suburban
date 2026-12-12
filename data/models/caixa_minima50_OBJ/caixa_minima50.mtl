@@ -1,0 +1,26 @@
+# Blender 5.2.4 LTS MTL File: 'caixa_minima50.blend'
+# www.blender.org
+
+newmtl Atlas_dupla_face_MASK
+Ns 372.100006
+Ka 1.000000 1.000000 1.000000
+Ks 0.280000 0.280000 0.280000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+illum 2
+Kd 1.000000 1.000000 1.000000
+d 1.000000
+map_Kd caixa_minima50_albedo.png
+map_d caixa_minima50_opacidade.png
+map_Bump -bm 1.000000 caixa_minima50_normal.png
+norm caixa_minima50_normal.png
+
+newmtl Plastico_borda
+Ns 372.100006
+Ka 1.000000 1.000000 1.000000
+Kd 0.002200 0.037000 0.065000
+Ks 0.280000 0.280000 0.280000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2

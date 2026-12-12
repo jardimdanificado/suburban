@@ -303,13 +303,13 @@ function composeHorizontal(atoms,style,tool,availableWidth,availableHeight,write
   if(key===lastKey)continue;lastKey=key;
   const layout=measureRows(rows,style,metrics,1,writer,writerSeed,cache,signatureMode),
    size=Math.min(availableWidth/Math.max(.0001,layout.width),availableHeight/Math.max(.0001,layout.height)),
-   score=size/rows.length**.75;
+   score=size/rows.length**.61;
   if(!best||score>best.score+1e-8)best={size,score,layout:{...layout,width:layout.width*size,height:layout.height*size}};
   // Even a zero-height path has this much paint around it. Later candidates
   // cannot beat the current reading size once their minimum height is too tall.
   const next=count+1,gap=style==='tag'||style==='pixo'?.13:.1,
    minimumHeight=next*(metrics.radius*2+metrics.shadowY+gap)-gap;
-  if(best&&availableHeight/minimumHeight/next**.75<=best.score)break;
+  if(best&&availableHeight/minimumHeight/next**.61<=best.score)break;
  }
  return best;
 }

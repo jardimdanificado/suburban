@@ -3,7 +3,8 @@ import {citizenDrawGeometry} from './city_citizen_index.js';
 import {citizenHeadAttachment,createHeadFlag} from './city_head_flag.js';
 import {CityCitizenHair,headwearWorldMatrix} from './city_citizen_hair_renderer.js';
 import {advanceCitizenGait} from './city_citizen_gait.js';
-import {wickerBasketSurface,cargoCrateSurface} from './city_mobility_models.js?v=cargo-box-rear-1';
+import {wickerBasketSurface} from './city_mobility_models.js?v=cargo-box-rear-1';
+import {crateGeometry,cargoCrateMaterial,CARGO_CRATE_DIMENSIONS} from './city_cargo_crate.js';
 import {partyFlagCanvas,drawPartyFlag} from './city_party_flags.js';
 import {clothFlagGeometry,animateClothFlag} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {bodyFatAmount} from './city_body_metrics.js?v=citizen-access-1';
@@ -309,13 +310,33 @@ function partyNumberSurface(THREE,number){
   const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.computeBoundingSphere();return geometry;
 }
 export function carryBoxGeometry(THREE){
-  const data=cargoCrateSurface();
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(data.normals,3));g.setAttribute('color',new THREE.Float32BufferAttribute(data.colors,3));g.computeBoundingSphere();return g;
+  return crateGeometry(THREE,CARGO_CRATE_DIMENSIONS);
 }
-export function carryBoxAnchor(data){
-  const pos=data.positions;let x=0,y=0,z=0,count=0;
-  for(const base of [82,205])for(let f=base;f<base+12;f++)for(let c=0;c<3;c++){const i=f*9+c*3;x+=pos[i];y+=pos[i+1];z+=pos[i+2];count++;}
-  return {x:x/(count||1),y:y/(count||1)+.03,z:z/(count||1)+.04};
+export function carryBoxAnchor(data,morphVertex=()=>[0,0,0]){
+  const hand=base=>{
+    const position=handCenter(data.positions,base),delta=[0,0,0];
+    for(let face=base;face<base+12;face++)for(let corner=0;corner<3;corner++){
+      const at=face*9+corner*3,morph=morphVertex(Array.from(data.positions.subarray(at,at+3)));
+      for(let axis=0;axis<3;axis++)delta[axis]+=morph[axis]/36;
+    }
+    return {position,delta};
+  };
+  return {left:hand(82),right:hand(205)};
+}
+/** Position the rigid crate at the hands in world units, without inheriting body scale. */
+export function carryBoxFit(anchor,fat=0,body=null){
+  const point=hand=>{
+    const p=hand.position.map((v,i)=>v+fat*hand.delta[i]),a=body?.elements;
+    return a?[0,1,2].map(row=>a[row]*p[0]+a[4+row]*p[1]+a[8+row]*p[2]+a[12+row]):p;
+  };
+  const left=point(anchor.left),right=point(anchor.right),{width,height,depth}=CARGO_CRATE_DIMENSIONS;
+  const dx=right[0]-left[0],dz=right[2]-left[2],span=Math.max(.001,Math.hypot(dx,dz)),vertical=Math.abs(right[1]-left[1]);
+  const cosine=dx/span,sine=-dz/span,forward=depth/2-.009-Math.max(0,span-.52)*.15;
+  return {
+    position:{x:(left[0]+right[0])*.5+sine*forward,y:Math.min(left[1],right[1])-(height-vertical)*.45,z:(left[2]+right[2])*.5+cosine*forward},
+    right:{x:cosine,y:0,z:-sine},up:{x:0,y:1,z:0},forward:{x:sine,y:0,z:cosine},
+    scale:{x:1,y:1,z:1},width,height,depth
+  };
 }
 function handCenter(pos,base){
   let x=0,y=0,z=0,count=0;
@@ -804,6 +825,14 @@ if (vCitizenDirt.a > 0.05) {
       if(key==='idle:0')this._loadContext.idleBodyPos=new Float32Array(positions);
       const idleBodyPos=this._loadContext.idleBodyPos;
       const morphVertex=createPoseWeightMorph(data);
+      if(key==='sentado_no_banco:0'){
+        // The shared pelvic faces retain the seat contact in every body size.
+        // Measure after normalization, whose origin also depends on lazy loading.
+        let at=9*9;
+        for(const face of [9,10,132,133])for(let corner=0;corner<3;corner++){const i=face*9+corner*3;if(positions[i+1]<positions[at+1])at=i;}
+        const point=Array.from(positions.subarray(at,at+3));
+        this.benchSeatAnchor={y:point[1],morphY:morphVertex(point)[1]};
+      }
       this.hair.setFrame(key,data,morphVertex);
       const attachment=citizenHeadAttachment(data);
       const attachPt=attachment.position;
@@ -927,7 +956,7 @@ if (vCitizenDirt.a > 0.05) {
           g.setAttribute('position',new this.THREE.Float32BufferAttribute(part.positions,3));g.setAttribute('normal',new this.THREE.Float32BufferAttribute(part.normals,3));attachElevatedBodyPos(g,0.92);g.computeBoundingSphere();this.headwear.set(`static:${piece}`,g);
         }
       }
-      if(key.startsWith('carregar:')||key.startsWith('carregar_parado:')){this.carryAnchors.set(key,carryBoxAnchor(data));if(!this.headwear.has('static:carry-box'))this.headwear.set('static:carry-box',attachElevatedBodyPos(carryBoxGeometry(this.THREE),0.55));}
+      if(key.startsWith('carregar:')||key.startsWith('carregar_parado:')){this.carryAnchors.set(key,carryBoxAnchor(data,morphVertex));if(!this.headwear.has('static:carry-box'))this.headwear.set('static:carry-box',attachElevatedBodyPos(carryBoxGeometry(this.THREE),0.55));}
       const toolKind=TOOL_CLIPS[key.split(':')[0]];
       if(toolKind){this.carryAnchors.set(key,toolAnchor(data,toolKind));if(!this.headwear.has(`static:tool:${toolKind}`))this.headwear.set(`static:tool:${toolKind}`,attachElevatedBodyPos(toolPropGeometry(this.THREE,toolKind),0.55));}
     }
@@ -1032,7 +1061,11 @@ if (vCitizenDirt.a > 0.05) {
       }batch.capacity=capacity;
     }
     const bikeRider=c.ridingVehicleId&&BIKE_KINDS.has(c.ridingVehicleKind),riderLift=bikeRider?(c.ridingAsPassenger?0.23:0.38):c.ridingVehicleKind==='patinete'?0.14:c.ridingVehicleKind==='skate'?0.136:c.ridingVehicleKind==='patins'?0.09:c.ridingVehicleKind==='carrinho'?0:c.ridingVehicleId?0.18:0;
-    const baseSurfaceH=waterSurfaceY!=null&&(clip==='nadar'||clip==='boiar')?(clip==='boiar'?waterSurfaceY-0.77*size*heightScale:waterSurfaceY-0.32*size):surfaceH,insideZ=location?(inside?.z??0):0,positionY=baseSurfaceH+(posePoint?.z??insideZ)+(motion.renderClimbZ||0)+riderLift,bodyIndex=batch.count;
+    const seatAnchor=key==='sentado_no_banco:0'&&!traveling&&!lying&&furnitureUse?.seated&&(furnitureUse.type==='bench'||furnitureUse.type==='beach_chair')?this.benchSeatAnchor:null;
+    // Furniture stays at world scale: place the scaled, morphed pelvis on the
+    // bench slats or beach-chair fabric instead of shrinking it into the seat.
+    const seatLift=seatAnchor?(furnitureUse.type==='beach_chair'?.33:.2825)-(seatAnchor.y+poseBodyShape.fat*seatAnchor.morphY)*size*heightScale:0;
+    const baseSurfaceH=waterSurfaceY!=null&&(clip==='nadar'||clip==='boiar')?(clip==='boiar'?waterSurfaceY-0.77*size*heightScale:waterSurfaceY-0.32*size):surfaceH,insideZ=location?(inside?.z??0):0,positionY=baseSurfaceH+(posePoint?.z??insideZ)+(motion.renderClimbZ||0)+riderLift+seatLift,bodyIndex=batch.count;
     const transformUnchanged=motion.bodyBatch===batch&&motion.bodyMesh===batch.mesh&&motion.clothingMesh===batch.clothingMesh&&motion.bodyIndex===bodyIndex&&motion.bodyFrame===this.frameToken-1&&motion.bodyX===renderX&&motion.bodyY===positionY&&motion.bodyZ===renderY&&motion.bodyAngle===renderAngle&&motion.bodySize===size&&motion.bodyHeightScale===heightScale&&motion.bodyLying===lying;
     this.position.set(renderX,positionY,renderY);
     // Accessory meshes can change batch/index even while the body keeps its
@@ -1092,22 +1125,24 @@ if (vCitizenDirt.a > 0.05) {
         outline.add(source,isStaticHeadwear?this.accessoryMatrix:this.matrix,isFittedClothing?poseBodyShape.fat:0);
       }
     }
-    if((clip==='carregar'||clip==='carregar_parado')&&this.headwear.has('static:carry-box')){
+    if((clip==='carregar'||clip==='carregar_parado')&&this.headwear.has('static:carry-box')&&this.carryAnchors.has(key)){
       const source=this.headwear.get('static:carry-box');
-      if(!this.carryBoxMaterial){const mat=new this.THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:this.THREE.DoubleSide});this.decorateMaterial(mat);this.carryBoxMaterial=mat;}
+      if(!this.carryBoxMaterial){const mat=cargoCrateMaterial(this.THREE);this.decorateMaterial(mat);this.carryBoxMaterial=mat;}
       let boxBatch=this.headwearBatches.get('carry-box');
       if(!boxBatch){boxBatch={count:0,capacity:0,mesh:null};this.headwearBatches.set('carry-box',boxBatch);}
       this.activeHeadwearBatches.add(boxBatch);
       if(boxBatch.count===boxBatch.capacity){
         const capacity=Math.max(16,boxBatch.capacity*2),mesh=new this.THREE.InstancedMesh(source,this.carryBoxMaterial,capacity);
         mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
-        if(boxBatch.mesh){for(let i=0;i<boxBatch.count;i++){boxBatch.mesh.getMatrixAt(i,this.matrix);mesh.setMatrixAt(i,this.matrix);boxBatch.mesh.getColorAt(i,this.color);this.setInstanceColor(mesh,i,this.color);}mesh.userData.instanceMatrixDirty=true;mesh.userData.matrixDirtyMin=0;mesh.userData.matrixDirtyMax=boxBatch.count-1;this.group.remove(boxBatch.mesh);boxBatch.mesh.dispose();}
+        if(boxBatch.mesh){for(let i=0;i<boxBatch.count;i++){boxBatch.mesh.getMatrixAt(i,this.accessoryMatrix);mesh.setMatrixAt(i,this.accessoryMatrix);boxBatch.mesh.getColorAt(i,this.color);this.setInstanceColor(mesh,i,this.color);}mesh.userData.instanceMatrixDirty=true;mesh.userData.matrixDirtyMin=0;mesh.userData.matrixDirtyMax=boxBatch.count-1;this.group.remove(boxBatch.mesh);boxBatch.mesh.dispose();}
         this.group.add(mesh);boxBatch.mesh=mesh;boxBatch.capacity=capacity;
       }
       if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}
       const anchor=this.carryAnchors.get(key);
-      this.accessoryOffset.set(anchor?.x||0,anchor?.y||.55,(anchor?.z||.2)+Math.max(0,poseBodyShape.fat)*.07).applyMatrix4(this.matrix);
-      this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);
+      if(!transformUnchanged||motion.carryFitAnchor!==anchor||motion.carryFitFat!==poseBodyShape.fat){motion.carryFit=carryBoxFit(anchor,poseBodyShape.fat,this.matrix);motion.carryFitAnchor=anchor;motion.carryFitFat=poseBodyShape.fat;}
+      const fit=motion.carryFit,elements=this.accessoryMatrix.elements;
+      for(const [column,axis]of [fit.right,fit.up,fit.forward].entries()){const at=column*4;elements[at]=axis.x;elements[at+1]=axis.y;elements[at+2]=axis.z;elements[at+3]=0;}
+      elements[12]=fit.position.x;elements[13]=fit.position.y;elements[14]=fit.position.z;elements[15]=1;
       this.setInstanceMatrix(boxBatch.mesh,boxBatch.count,this.accessoryMatrix);
       this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:c.forestryJob?.stage==='return'?0xd8c3a5:0xffffff);
       this.setInstanceColor(boxBatch.mesh,boxBatch.count,this.color);
@@ -1116,15 +1151,15 @@ if (vCitizenDirt.a > 0.05) {
     const toolKind=TOOL_CLIPS[clip];
     if(toolKind&&this.headwear.has(`static:tool:${toolKind}`)){
       const source=this.headwear.get(`static:tool:${toolKind}`);
-      if(!this.carryBoxMaterial){const mat=new this.THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:this.THREE.DoubleSide});this.decorateMaterial(mat);this.carryBoxMaterial=mat;}
+      if(!this.toolMaterial){const mat=new this.THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:this.THREE.DoubleSide});this.decorateMaterial(mat);this.toolMaterial=mat;}
       const batchKey=`tool:${toolKind}`;
       let toolBatch=this.headwearBatches.get(batchKey);
       if(!toolBatch){toolBatch={count:0,capacity:0,mesh:null};this.headwearBatches.set(batchKey,toolBatch);}
       this.activeHeadwearBatches.add(toolBatch);
       if(toolBatch.count===toolBatch.capacity){
-        const capacity=Math.max(16,toolBatch.capacity*2),mesh=new this.THREE.InstancedMesh(source,this.carryBoxMaterial,capacity);
+        const capacity=Math.max(16,toolBatch.capacity*2),mesh=new this.THREE.InstancedMesh(source,this.toolMaterial,capacity);
         mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
-        if(toolBatch.mesh){for(let i=0;i<toolBatch.count;i++){toolBatch.mesh.getMatrixAt(i,this.matrix);mesh.setMatrixAt(i,this.matrix);toolBatch.mesh.getColorAt(i,this.color);this.setInstanceColor(mesh,i,this.color);}mesh.userData.instanceMatrixDirty=true;mesh.userData.matrixDirtyMin=0;mesh.userData.matrixDirtyMax=toolBatch.count-1;this.group.remove(toolBatch.mesh);toolBatch.mesh.dispose();}
+        if(toolBatch.mesh){for(let i=0;i<toolBatch.count;i++){toolBatch.mesh.getMatrixAt(i,this.accessoryMatrix);mesh.setMatrixAt(i,this.accessoryMatrix);toolBatch.mesh.getColorAt(i,this.color);this.setInstanceColor(mesh,i,this.color);}mesh.userData.instanceMatrixDirty=true;mesh.userData.matrixDirtyMin=0;mesh.userData.matrixDirtyMax=toolBatch.count-1;this.group.remove(toolBatch.mesh);toolBatch.mesh.dispose();}
         this.group.add(mesh);toolBatch.mesh=mesh;toolBatch.capacity=capacity;
       }
       if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}

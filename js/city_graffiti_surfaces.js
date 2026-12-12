@@ -13,7 +13,7 @@ export const graffitiSurfaceLabel=support=>({wall:'Muro / parede externa',ground
 // 2x2, 4x4, 7x9 and larger rectangles.
 const MAX_WIDE_GRAFFITI_TILES=12;
 const WALL_TILE_WIDTH=GRAFFITI_TILE_WIDTH;
-const WIDE_WALL_PREFERENCE=.75;
+const WIDE_WALL_PREFERENCE=1.4;
 // Formatos procurados em cada canto superior esquerdo. Retângulos maiores que
 // o formato máximo continuam sendo oferecidos pelo retângulo máximo do lote.
 const GROUND_SHAPES=[[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,9],[9,7],[7,7],[8,8],[9,9]];
@@ -105,9 +105,11 @@ export function fitGraffitiToWall(city,support){
 export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,surface:requestedSurface=null,groundRectangles=true,visit=null,occupancy=null,buildingId=null}={}){
   const candidates=[],cx=Math.floor(c.entity.x),cy=Math.floor(c.entity.y),world=city.world;
   if(!world?.getTile||!Number.isFinite(world.width)||!Number.isFinite(world.height))return candidates;
-  const add=(surface,key,position,approach,extra={})=>{
-    if(Math.hypot(approach.x-c.entity.x,approach.y-c.entity.y)>radius||!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return false;
+  const isFree=(surface,key,position,approach,extra={})=>{
+    if(!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return false;
     const width=extra.width||.86,height=extra.height||.86;
+    const sameWallHeight=(other)=>surface!=='wall'||!Number.isFinite(other?.position?.z)||!Number.isFinite(position.z)||
+      Math.abs(other.position.z-position.z)<(height+(other.height||1.64))/2-.01;
     // Ground paint is an axis-aligned rectangle; wall paint is a strip along a
     // facade. Both must reject any piece or reserved mission that intersects.
     const overlaps=(other)=>{
@@ -117,6 +119,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
         const ow=other.width||.86,oh=other.height||.86;
         return Math.abs(other.position.x-position.x)<(width+ow)/2-.01&&Math.abs(other.position.y-position.y)<(height+oh)/2-.01;
       }
+      if(!sameWallHeight(other))return false;
       return (width>WALL_TILE_WIDTH+.001||(other.width||.86)>WALL_TILE_WIDTH+.001)&&
         Math.hypot(other.position.x-position.x,other.position.y-position.y)<(width+(other.width||.86))/2-.01;
     };
@@ -124,13 +127,19 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
     occupancy??=surfaceOccupancyIndex(city);
     for(const record of occupancy(support)){
       const {kind,value,support:reserved}=record;
-      if(kind==='art'&&!(allowPaintedWalls&&canPosterCoverArtwork(value,support))&&(overlaps(reserved)||Math.hypot(value.entity.x-position.x,value.entity.y-position.y)<1.1))return false;
-      if(kind==='graffiti'&&overlaps(reserved))return false;
+      if(kind==='art'&&!(allowPaintedWalls&&canPosterCoverArtwork(value,support))&&(overlaps(reserved)||(!reserved||reserved.surface!==surface||sameWallHeight(reserved))&&Math.hypot(value.entity.x-position.x,value.entity.y-position.y)<1.1))return null;
+      if(kind==='graffiti'&&overlaps(reserved))return null;
       if(kind==='job'&&reserved?.position){
         const sameWall=reserved.kind==='facade-banner'?{...reserved,surface:'wall'}:reserved;
-        if(overlaps(sameWall)||Math.hypot(reserved.position.x-position.x,reserved.position.y-position.y)<1.1)return false;
+        if(overlaps(sameWall)||sameWallHeight(sameWall)&&Math.hypot(reserved.position.x-position.x,reserved.position.y-position.y)<1.1)return null;
       }
     }
+    return support;
+  };
+  const add=(surface,key,position,approach,extra={})=>{
+    if(Math.hypot(approach.x-c.entity.x,approach.y-c.entity.y)>radius)return false;
+    const support=isFree(surface,key,position,approach,extra);
+    if(!support)return false;
     fitGraffitiToWall(city,support);if(visit)visit(support);else candidates.push(support);return true;
   };
   const groundTiles=[],groundEligible=new Set();
@@ -189,7 +198,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
   }
   const wallBuildings=buildingId==null?city.buildings:typeof city.building==='function'?[city.building(buildingId)].filter(Boolean):city.buildings.filter(b=>b.id===buildingId);
   if(!requestedSurface||requestedSurface==='wall')for(const b of wallBuildings){
-    if(b.entity.destroyed||b.constructionKind==='open-air'||b.active===false||!b.width||!b.depth)continue;
+    if(b.entity.destroyed||b.constructionKind==='open-air'||b.active===false||buildingId==null&&b.officeTenantOf||!b.width||!b.depth)continue;
     if(b.entity.x>cx+radius+1||b.entity.y>cy+radius+1||b.entity.x+b.width<cx-radius||b.entity.y+b.depth<cy-radius)continue;
     for(let side=0;side<4;side++){
       const edge=edges[side],horizontal=side%2===0,length=horizontal?b.width:b.depth,segments=[];
@@ -204,28 +213,31 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
           probe={kind:'street-graffiti',surface:'wall',key,buildingId:b.id,side,rotation:edge.rotation,position,approach,width:WALL_TILE_WIDTH,height:.42,...(unit?{unitIds:[unit.id]}:{})};
         if(graffitiWallHasWindow(b,probe,city.world)||graffitiWallHasBalcony(b,probe)||graffitiWallHasDoor(b,probe))continue;
         fitGraffitiToWall(city,probe);
-        const segment={offset,position:probe.position,approach,key,height:probe.height,unitId:unit?.id??null};
+        const extra={buildingId:b.id,side,rotation:edge.rotation,width:WALL_TILE_WIDTH,height:probe.height,tileWidth:1,tileHeight:1,...(unit?{unitIds:[unit.id]}:{})};
+        const available=!!isFree('wall',key,probe.position,approach,extra);
+        const segment={offset,position:probe.position,approach,key,height:probe.height,unitId:unit?.id??null,available};
         segments.push(segment);
-        const added=add('wall',key,segment.position,approach,{buildingId:b.id,side,rotation:edge.rotation,width:WALL_TILE_WIDTH,height:segment.height,tileWidth:1,tileHeight:1,...(segment.unitId!=null?{unitIds:[segment.unitId]}:{})});
-        segment.added=added;
+        if(available)add('wall',key,segment.position,approach,extra);
       }
       // Merge 2..MAX_WIDE_GRAFFITI_TILES neighbours whose wall band is identical, so multi-tile
       // pieces never cross a window line or a terrain step.
       for(let span=2;span<=Math.min(MAX_WIDE_GRAFFITI_TILES,segments.length);span++){
         for(let i=0;i+span<=segments.length;i++){
           const slice=segments.slice(i,i+span);
-          if(slice.some(s=>!s.added))continue;
+          if(slice.some(s=>!s.available))continue;
           const first=slice[0];
-          let contiguous=true;
+          let contiguous=true,closest=first,bestDist=Math.hypot(first.approach.x-c.entity.x,first.approach.y-c.entity.y);
           for(let k=1;k<slice.length;k++){
             if(Math.abs(slice[k].offset-slice[k-1].offset-1)>1e-6||Math.abs(slice[k].position.z-first.position.z)>.001||Math.abs(slice[k].height-first.height)>.001){contiguous=false;break;}
+            const d=Math.hypot(slice[k].approach.x-c.entity.x,slice[k].approach.y-c.entity.y);
+            if(d<bestDist){bestDist=d;closest=slice[k];}
           }
-          if(!contiguous)continue;
+          if(!contiguous||bestDist>radius)continue;
           const unitIds=slice.map(s=>s.unitId).filter((id,index,list)=>id!=null&&list.indexOf(id)===index);
           const avg=fn=>slice.reduce((sum,s)=>sum+fn(s),0)/span;
           add('wall',`wall:${b.id}:${side}:${slice.map(s=>s.offset).join('+')}`,
             {x:avg(s=>s.position.x),y:avg(s=>s.position.y),z:first.position.z},
-            {x:avg(s=>s.approach.x),y:avg(s=>s.approach.y)},
+            closest.approach,
             {buildingId:b.id,side,rotation:edge.rotation,width:WALL_TILE_WIDTH*span,height:first.height,tileWidth:span,tileHeight:1,...(unitIds.length?{unitIds}:{})});
         }
       }

@@ -1,0 +1,15 @@
+CAIXA — OBJ / 50 TRIANGULOS
+
+40 vertices e 50 triangulos. Unidade: metro; eixo vertical: Y.
+
+Mantenha todos os arquivos juntos na mesma pasta e importe caixa_minima50.obj.
+O arquivo MTL referencia as texturas de cor, opacidade e normal map.
+Vazados e detalhes dependem dessas texturas.
+
+Se o programa nao configurar o material automaticamente:
+- cor: caixa_minima50_albedo.png;
+- opacidade: caixa_minima50_opacidade.png, com corte alpha em 0,5;
+- normal map tangente: caixa_minima50_normal.png;
+- exibir ambas as faces / desativar backface culling.
+
+Alguns importadores tratam map_Bump como altura. Nesse caso, defina essa imagem como normal map tangente manualmente.

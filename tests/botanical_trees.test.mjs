@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PLANT_SPECIES} from '../js/city_nature.js';
-import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,botanicalTreeSurface,addBotanicalTreeWind,BotanicalTreeInstances} from '../js/botanical_trees.js';
+import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,botanicalTreeSurface,botanicalTreeTextures,createBotanicalTreeGeometry,addBotanicalTreeWind,BotanicalTreeInstances} from '../js/botanical_trees.js';
 
 const excluded=new Set(['coconut_palm','traveller_palm']);
 test('every existing tree and broad-leaf model has a species model; revised reference models stay excluded',()=>{
@@ -40,7 +40,7 @@ test('all species produce finite, aligned, deterministic geometry within the per
   for(const id of Object.keys(BOTANICAL_TREE_MODELS)){
     const a=botanicalTreeSurface(id),b=botanicalTreeSurface(id),vertices=a.positions.length/3;
     assert.ok(vertices>100,id);assert.ok(vertices/3<=4500,`${id}: ${vertices/3} triangles`);
-    assert.equal(a.colors.length,vertices*3,id);assert.equal(a.uvs.length,vertices*2,id);
+    assert.equal(a.colors.length,vertices*3,id);assert.equal(a.normals.length,vertices*3,id);assert.equal(a.uvs.length,vertices*2,id);
     assert.equal(a.flex.length,vertices,id);assert.equal(a.parts.length,vertices,id);assert.equal(a.woodMask.length,vertices,id);
     for(const array of Object.values(a))assert.ok(array.every(Number.isFinite),id);
     assert.ok(a.uvs.every(v=>v>=0&&v<=1),id);
@@ -49,6 +49,93 @@ test('all species produce finite, aligned, deterministic geometry within the per
     signatures.add(JSON.stringify(a.positions));
   }
   assert.equal(signatures.size,Object.keys(BOTANICAL_TREE_MODELS).length);
+});
+test('tree leaves carry folded lighting normals and a coherent base-to-tip color gradient',()=>{
+  const leaf=botanicalMeshBuilder(2026);
+  leaf.blade([0,0,0],[0,1,0],.2,[.2,.5,.1],{shape:'lance',segments:4,fold:.24});
+  assert.equal(leaf.normals.length,leaf.positions.length);
+  assert.ok(leaf.normals.every(Number.isFinite));
+  const widths=[],greens=[];
+  for(let i=0;i<leaf.positions.length;i+=3){
+    const n=leaf.normals.slice(i,i+3);assert.ok(Math.abs(Math.hypot(...n)-1)<1e-6);
+    widths.push(n[0]);greens.push(leaf.colors[i+1]);
+  }
+  assert.ok(Math.max(...widths)-Math.min(...widths)>.1,'folded sides receive different normals');
+  assert.ok(Math.max(...greens)-Math.min(...greens)>.08,'midrib and tip receive different values');
+  for(let i=0;i<leaf.positions.length;i+=9){
+    const p=leaf.positions.slice(i,i+3),q=leaf.positions.slice(i+3,i+6),r=leaf.positions.slice(i+6,i+9);
+    const u=q.map((value,axis)=>value-p[axis]),v=r.map((value,axis)=>value-p[axis]);
+    const face=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    for(let vertex=0;vertex<3;vertex++){
+      const offset=i+vertex*3,normal=leaf.normals.slice(offset,offset+3);
+      assert.ok(face[0]*normal[0]+face[1]*normal[1]+face[2]*normal[2]>0,'leaf normal faces the visible DoubleSide winding');
+    }
+  }
+  const oak=botanicalTreeSurface('oak'),geometry=createBotanicalTreeGeometry(THREE,'oak');
+  assert.equal(geometry.attributes.normal.array.length,oak.normals.length);
+  assert.equal(geometry.attributes.normal.array[0],oak.normals[0],'authored vertex normals reach the rendered geometry');
+});
+test('single-segment needles and leaflets keep a visible nonzero blade area',()=>{
+  const leaf=botanicalMeshBuilder(31);
+  leaf.blade([0,0,0],[0,1,0],.04,[.18,.44,.12],{shape:'lance',segments:1});
+  assert.equal(leaf.positions.length/9,2);
+  assert.ok(leaf.positions.every(Number.isFinite));
+  assert.ok(leaf.normals.every(Number.isFinite));
+});
+test('branch tubes keep continuous smooth radial normals across their bark facets',()=>{
+  const branch=botanicalMeshBuilder(71);
+  branch.tube([0,0,0],[0,1,0],.1,.09,[.4,.3,.2],8,true,0,[.25,.75]);
+  const ringVertices=new Map();
+  for(let i=0;i<branch.positions.length;i+=3){
+    const [x,y,z]=branch.positions.slice(i,i+3);if(Math.abs(y)>1e-5)continue;
+    const key=[x,y,z].map(value=>value.toFixed(5)).join(',');
+    const normal=branch.normals.slice(i,i+3);assert.ok(Math.abs(Math.hypot(...normal)-1)<1e-6);
+    assert.ok(normal[0]*x+normal[2]*z>.99*Math.hypot(x,z),'bark normal follows the branch surface');
+    const previous=ringVertices.get(key);if(previous)assert.ok(previous.every((value,index)=>Math.abs(value-normal[index])<1e-6));else ringVertices.set(key,normal);
+  }
+  assert.ok(ringVertices.size>=8,'tube retains the full rounded cross section');
+  const barkV=branch.uvs.filter((_,index)=>index%2===1);
+  assert.ok(barkV.every(value=>value>=.25&&value<=.75),'tree trunk segments can share a continuous bark texture interval');
+  for(let i=0;i<branch.positions.length;i+=9){
+    const p=branch.positions.slice(i,i+3),q=branch.positions.slice(i+3,i+6),r=branch.positions.slice(i+6,i+9);
+    const u=q.map((value,axis)=>value-p[axis]),v=r.map((value,axis)=>value-p[axis]);
+    const face=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const center=[(p[0]+q[0]+r[0])/3,0,(p[2]+q[2]+r[2])/3];
+    if(Math.hypot(center[0],center[2])<.01)continue;
+    const normal=branch.normals.slice(i,i+3);
+    assert.ok(face[0]*normal[0]+face[1]*normal[1]+face[2]*normal[2]>0,'bark normal faces the visible DoubleSide winding');
+  }
+});
+test('bark texture carries broad vertical grooves and matching surface relief',()=>{
+  const canvases=[],previous=Object.getOwnPropertyDescriptor(globalThis,'document');
+  globalThis.document={createElement(){
+    const canvas={width:0,height:0};
+    canvas.getContext=()=>({
+      createImageData(width,height){return {data:new Uint8ClampedArray(width*height*4)};},
+      putImageData(image){canvas.image=image;}
+    });
+    canvases.push(canvas);return canvas;
+  }};
+  class Texture{constructor(image){this.image=image;}}
+  try{
+    const {map,normalMap}=botanicalTreeTextures({CanvasTexture:Texture,SRGBColorSpace:'srgb',LinearFilter:'linear'});
+    const image=map.image.image.data,wood=[];
+    for(let y=0;y<128;y++)for(let x=0;x<64;x++)wood.push(image[(y*192+x)*4]);
+    assert.ok(Math.max(...wood)-Math.min(...wood)>50,'bark albedo has visible tonal structure');
+    const normals=normalMap.image.image.data,red=[];
+    for(let y=0;y<128;y++)for(let x=0;x<64;x++)red.push(normals[(y*192+x)*4]);
+    assert.ok(Math.max(...red)-Math.min(...red)>20,'bark grooves also shape the normal map');
+  }finally{
+    if(previous)Object.defineProperty(globalThis,'document',previous);
+    else Reflect.deleteProperty(globalThis,'document');
+  }
+});
+test('distant tree LOD keeps enough leaves without magnifying them into spikes',()=>{
+  const material={userData:{},customProgramCacheKey:()=>''};addBotanicalTreeWind(material);
+  const shader={uniforms:{},vertexShader:'#include <beginnormal_vertex>\n#include <begin_vertex>'};material.onBeforeCompile(shader);
+  assert.match(shader.vertexShader,/float keep=mix\(1\.0,0\.40,treeBandT\)/);
+  assert.match(shader.vertexShader,/leafScale=mix\(1\.0,1\.55,treeBandT\)/);
+  assert.doesNotMatch(shader.vertexShader,/leafScale=mix\(1\.0,(?:3\.85|4\.6),treeBandT\)/);
 });
 test('cacao, jackfruit and jabuticaba bear fruit against the trunk instead of the generic crown offsets',()=>{
   for(const id of ['cacao','jackfruit','jabuticaba']){
@@ -63,6 +150,13 @@ test('mangrove stilt roots extend outward to the ground and fan palm remains sho
   assert.ok(roots.some((x,i)=>i%3===0&&Math.hypot(x,roots[i+2])>.7&&roots[i+1]<.08));
   const palm=botanicalTreeSurface('licuala_palm').positions;
   assert.ok(Math.max(...palm.filter((_,i)=>i%3===1))<2);
+});
+test('broad tree branches attach at staggered heights along the trunk',()=>{
+  const tree=botanicalTreeSurface('oak'),height=BOTANICAL_TREE_MODELS.oak.height,hasWoodAt=y=>tree.woodMask.some((wood,index)=>
+    wood>.5&&Math.abs(tree.positions[index*3+1]-y)<.08&&Math.hypot(tree.positions[index*3],tree.positions[index*3+2])<.22);
+  assert.ok(hasWoodAt(height*.30));
+  assert.ok(hasWoodAt(height*.415));
+  assert.ok(hasWoodAt(height*.53),'upper boughs connect higher on the trunk');
 });
 test('tree wind preserves prior shader hooks, uses the existing stepped clock and hides immature fruit and blooms',()=>{
   const material={userData:{},customProgramCacheKey:()=> 'lighting',onBeforeCompile(shader){shader.kept=true;}};

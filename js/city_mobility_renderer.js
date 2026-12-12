@@ -1,5 +1,6 @@
 import {partyFlagCanvas} from './city_party_flags.js';
-import {mobilityModelGeometry} from './city_mobility_models.js?v=ground-contacts-1';
+import {mobilityModelGeometry} from './city_mobility_models.js?v=cargo-crate-obj-1';
+import {cargoCrateMaterial} from './city_cargo_crate.js';
 import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {surfaceElevation,flagNightFactor} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {enableInstancedDirt,instancedDirtGeometry,setInstanceDirt,flushInstanceDirt} from './entity_dirt_renderer.js';
@@ -45,17 +46,20 @@ export function syncCityMobility(renderer,THREE,entities,world){
     const makeMaterial=()=>new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide});
     const fixed=batch(renderer,THREE,`cycle-detail-${kind}`,()=>model.fixed,makeMaterial,list.length);
     const painted=batch(renderer,THREE,`cycle-paint-${kind}`,()=>model.paint,makeMaterial,list.length);
+    const cargo=model.cargo?batch(renderer,THREE,`cycle-cargo-${kind}`,()=>model.cargo,()=>cargoCrateMaterial(THREE),list.length):null;
     for(let i=0;i<list.length;i++){
       const e=list[i],v=e.properties.cityVehicle,angle=v.angle||0,h=displayHeight(e,world);
       const along=kind==='carrinho'?.3:.42,dx=Math.sin(angle)*along,dz=Math.cos(angle)*along;
       const pitch=Number.isInteger(v.displayFloor)?0:Math.atan2(surfaceElevation(world,e.x+dx,e.y+dz)-surfaceElevation(world,e.x-dx,e.y-dz),along*2);
       position.set(e.x,h,e.y);scale.set(1,1,1);quaternion.setFromAxisAngle(axis,angle);pitchRotation.setFromAxisAngle(pitchAxis,-pitch);quaternion.multiply(pitchRotation);matrix.compose(position,quaternion,scale);
       fixed.mesh.setMatrixAt(i,matrix);painted.mesh.setMatrixAt(i,matrix);
+      if(cargo)cargo.mesh.setMatrixAt(i,matrix);
       const tint=typeof v.color==='number'?v.color:typeof v.color==='string'&&/^#[0-9a-f]{6}$/i.test(v.color)?parseInt(v.color.slice(1),16):colors[kind]||0x52879a;
       painted.mesh.setColorAt(i,color.setHex(tint));
       setInstanceDirt(fixed.mesh,i,v);setInstanceDirt(painted.mesh,i,v);
+      if(cargo)setInstanceDirt(cargo.mesh,i,v);
     }
-    for(const b of [fixed,painted]){b.mesh.count=list.length;b.mesh.instanceMatrix.needsUpdate=true;if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;flushInstanceDirt(b.mesh);}
+    for(const b of cargo?[fixed,painted,cargo]:[fixed,painted]){b.mesh.count=list.length;b.mesh.instanceMatrix.needsUpdate=true;if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;flushInstanceDirt(b.mesh);}
   }
   syncCycleFlags(renderer,THREE,vehicles,world,entities);
 }

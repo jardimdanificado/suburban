@@ -48,11 +48,30 @@ export function addSandWetnessShader(material){
     compile?.call(material,shader);
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSandWorld;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvSandWorld=(modelMatrix*vec4(position,1.0)).xyz;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSandWorld;')
-      .replace('#include <color_fragment>',`#include <color_fragment>
-        float sandGrain=fract(sin(dot(floor(vSandWorld.xz*48.0),vec2(127.1,311.7)))*43758.5453)-.5;
-        float drySand=smoothstep(${WATER_LEVEL.toFixed(3)},${(WATER_LEVEL+.35).toFixed(3)},vSandWorld.y+sandGrain*.035);
-        diffuseColor.rgb*=mix(.78,1.0,drySand);`);
+    const grainCommon=[
+      'varying vec3 vSandWorld;',
+      'float sandHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+      'float sandNoise(vec2 p){',
+      '  vec2 cell=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);',
+      '  float a=sandHash(cell),b=sandHash(cell+vec2(1.0,0.0));',
+      '  float c=sandHash(cell+vec2(0.0,1.0)),d=sandHash(cell+vec2(1.0,1.0));',
+      '  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);',
+      '}'
+    ].join('\n');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+grainCommon);
+    const wetStart=WATER_LEVEL.toFixed(3),wetEdge=(WATER_LEVEL+.35).toFixed(3);
+    const grainColor=[
+      '#include <color_fragment>',
+      'float sandCoarse=sandNoise(vSandWorld.xz*4.0);',
+      'float sandGrain=sandNoise(vSandWorld.xz*24.0);',
+      'float sandFine=sandNoise(vSandWorld.xz*52.0);',
+      'float sandAlbedo=(sandCoarse-.5)*.055+(sandGrain-.5)*.105+(sandFine-.5)*.045;',
+      'diffuseColor.rgb*=1.0+sandAlbedo;',
+      'float sandWetnessGrain=fract(sin(dot(floor(vSandWorld.xz*48.0),vec2(269.5,183.3)))*24634.6345)-.5;',
+      'float drySand=smoothstep('+wetStart+','+wetEdge+',vSandWorld.y+sandWetnessGrain*.035);',
+      'diffuseColor.rgb*=mix(.78,1.0,drySand);'
+    ].join('\n');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',grainColor);
   };
-  material.customProgramCacheKey=()=>`${key}|continuous-sand-wetness-v1`;
+  material.customProgramCacheKey=()=>key+'|continuous-sand-grain-wetness-v2';
 }

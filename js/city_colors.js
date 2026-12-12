@@ -1,3 +1,5 @@
+import {isPixoGraffitiStyle,isColorfulGraffitiStyle} from './city_graffiti_styles.js';
+export const PIXO_BLACK_COLOR=0x18171b;
 export const COLOR_PALETTE=Object.freeze([
  ['vermelho','#bd4545'],['azul','#467cc1'],['verde','#479461'],['amarelo','#dfbf4b'],['laranja','#d78b44'],['roxo','#9164b7'],['rosa','#d78bb1'],['turquesa','#4da8a3'],['branco','#e9e5da'],['preto','#34383e'],['cinza','#90999e'],['marrom','#966d4d'],['bege','#cbb991'],['vinho','#803f55'],['azul-marinho','#344e79'],['verde-oliva','#828d48'],['coral','#df7966'],['lilás','#b3a0d5'],['creme','#e1d4ae'],['ciano','#5fb8d2']
 ].map(([name,hex])=>Object.freeze({name,hex})));
@@ -53,17 +55,29 @@ function hslToRgb(h,s,l){
  const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
  return [Math.round(hue2rgb(p,q,h+1/3)*255),Math.round(hue2rgb(p,q,h)*255),Math.round(hue2rgb(p,q,h-1/3)*255)];
 }
-export function pickGraffitiColor(c,random=Math.random){
- if(!c)return 0x222128;
- const ranked=favoriteColors(c),pool=ranked.slice(0,Math.min(6,ranked.length));
- const chosen=pool[Math.floor(random()*pool.length)]||ranked[0];
- if(!chosen?.hex)return 0x222128;
+export function pickGraffitiColor(c,random=Math.random,{style=null}={}){
+ const pixo=isPixoGraffitiStyle(style),stencil=style==='stencil',colorful=isColorfulGraffitiStyle(style);
+ if(pixo&&random()<.9)return PIXO_BLACK_COLOR;
+ if(stencil&&random()<.65)return PIXO_BLACK_COLOR;
+ if(!c){
+  if(pixo||stencil)return 0xb64335;
+  if(colorful){const [r,g,b]=hslToRgb(random(),.85,.5);return (r<<16)|(g<<8)|b;}
+  return 0x222128;
+ }
+ if(pixo&&random()<.22&&!dislikesColor(c,'#e9e5da'))return 0xe9e5da;
+ const ranked=favoriteColors(c),chromatic=ranked.filter(p=>{const [r,g,b]=rgb(p.hex);return rgbToHsl(r,g,b)[1]>.2;});
+ const baseList=(pixo||stencil||colorful)&&chromatic.length?chromatic:ranked;
+ const nonBlack=pixo||stencil||colorful?baseList.filter(p=>p.hex!=='#34383e'):baseList;
+ const source=nonBlack.length?nonBlack:ranked;
+ const pool=source.slice(0,Math.min(6,source.length));
+ const chosen=pool[Math.floor(random()*pool.length)]||source[0];
+ if(!chosen?.hex)return pixo||stencil?0xb64335:0x222128;
  const [r0,g0,b0]=rgb(chosen.hex),[h0,s0]=rgbToHsl(r0,g0,b0);
- // Map the tagger's preferred hue into vivid spray-paint colors across any lightness.
+ // Map the tagger's preferred hue into vivid spray-paint colors.
  for(let attempt=0;attempt<6;attempt++){
   const hueShift=(random()-.5)*.18+(random()<.12?.5:0);
-  const sat=Math.max(.58,Math.min(1,s0*.65+.45+(random()-.5)*.22));
-  const light=.24+random()*.58;
+  const sat=colorful?Math.max(.72,Math.min(1,s0*.55+.55+(random()-.5)*.16)):Math.max(.58,Math.min(1,s0*.65+.45+(random()-.5)*.22));
+  const light=colorful?.38+random()*.26:.24+random()*.58;
   const [r,g,b]=hslToRgb(h0+hueShift,sat,light);
   const intColor=(r<<16)|(g<<8)|b;
   if(!dislikesColor(c,`#${intColor.toString(16).padStart(6,'0')}`))return intColor;

@@ -24,7 +24,7 @@ export function upperGraffitiSurfaces(city,c,radius=4,options={}){
 
 // Route validation is expensive in tall buildings. Consumers choosing a single
 // surface can stop as soon as they find an accessible wall.
-export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false,buildingId=null}={}){
+export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false,buildingId=null,preferLarge=false}={}){
  let occupancy=null;
  const installationReserved=support=>{
   if(ignoreOccupancy)return false;
@@ -34,8 +34,8 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy
  };
  const buildings=buildingId==null?city.buildings:typeof city.building==='function'?[city.building(buildingId)].filter(Boolean):city.buildings.filter(b=>b.id===buildingId);
  for(const b of buildings){
-  if(b.entity.destroyed||b.active===false||b.constructionKind==='open-air'||!b.door||Math.hypot(b.door.x-c.entity.x,b.door.y-c.entity.y)>radius)continue;
-  const records=[];
+  if(b.entity.destroyed||b.active===false||b.constructionKind==='open-air'||buildingId==null&&b.officeTenantOf||!b.door||Math.hypot(b.door.x-c.entity.x,b.door.y-c.entity.y)>radius)continue;
+  const records=[],singles=[];
   for(const unit of b.units||[]){
    if(unit.z<1)continue;
    const sides=[unit.y===0,unit.x===b.width-1,unit.y===b.depth-1,unit.x===0];
@@ -51,10 +51,23 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy
     fitGraffitiToWall(city,support);
     if(installationReserved(support))continue;
     records.push({support,unit,side,floor:unit.z,offset:side%2?unit.y+.5:unit.x+.5});
-    yield support;
+    if(preferLarge)singles.push(support);else yield support;
    }
   }
-  for(const support of mergedUpperWallSupports(b,records))if(!installationReserved(support))yield support;
+  if(preferLarge){
+   const merged=[];
+   for(const support of mergedUpperWallSupports(b,records))if(!installationReserved(support))merged.push(support);
+   // Offer largest continuous upper walls first so multi-tile murals fill empty facades.
+   const ordered=[...merged,...singles].sort((a,z)=>
+    ((z.tileWidth||1)*(z.tileHeight||1))-((a.tileWidth||1)*(a.tileHeight||1))||
+    (z.width*z.height)-(a.width*a.height)||
+    (z.tileWidth||1)-(a.tileWidth||1)||
+    (a.floor??0)-(z.floor??0)
+   );
+   for(const support of ordered)yield support;
+  }else{
+   for(const support of mergedUpperWallSupports(b,records))if(!installationReserved(support))yield support;
+  }
  }
 }
 
@@ -67,26 +80,33 @@ function* mergedUpperWallSupports(b,records){
  for(let side=0;side<4;side++){
   const list=bySide[side];
   if(list.length<2)continue;
-  const byKey=new Map(list.map(record=>[`${record.floor}:${record.offset}`,record]));
+  const byKey=new Map(list.map(record=>[`${record.floor}:${record.offset}`,record])),seen=new Set();
   for(const start of list){
-   if(byKey.has(`${start.floor-1}:${start.offset}`)||byKey.has(`${start.floor}:${start.offset-1}`))continue;
    let maxW=0;while(maxW<MAX_UPPER_WALL_TILES&&byKey.has(`${start.floor}:${start.offset+maxW}`))maxW++;
-   let maxH=1;
+   const maxHByWidth=new Array(maxW+1).fill(1);
    if((start.support.height||0)>=1){
-    maxH=0;
-    grow:while(maxH<MAX_UPPER_WALL_TILES){
-     const floor=start.floor+maxH;
-     for(let dx=0;dx<maxW;dx++){
-      const record=byKey.get(`${floor}:${start.offset+dx}`);
-      if(!record||Math.abs((record.support.height||0)-(start.support.height||0))>.001)break grow;
+    for(let w=1;w<=maxW;w++){
+     let h=0;
+     grow:while(h<MAX_UPPER_WALL_TILES){
+      const floor=start.floor+h;
+      for(let dx=0;dx<w;dx++){
+       const record=byKey.get(`${floor}:${start.offset+dx}`);
+       if(!record||Math.abs((record.support.height||0)-(start.support.height||0))>.001)break grow;
+      }
+      h++;
      }
-     maxH++;
+     maxHByWidth[w]=Math.max(1,h);
     }
    }
    const shapes=UPPER_WALL_SHAPES.slice();
-   if(!shapes.some(([w,h])=>w===maxW&&h===maxH))shapes.push([maxW,maxH]);
+   for(let w=1;w<=maxW;w++){
+    const h=maxHByWidth[w];
+    if(w*h>1&&!shapes.some(([sw,sh])=>sw===w&&sh===h))shapes.push([w,h]);
+   }
    for(const [w,h] of shapes){
-    if(w<1||h<1||w>maxW||h>maxH||w*h<=1)continue;
+    if(w<1||h<1||w>maxW||h>maxHByWidth[w]||w*h<=1)continue;
+    const key=`wall:${b.id}:${side}:${start.offset}+${w}x${h}:${start.floor}`;
+    if(seen.has(key))continue;
     const rowStart=start.support.position,rowEnd=byKey.get(`${start.floor}:${start.offset+w-1}`).support.position,inside=[];
     let valid=true;
     for(let dy=0;dy<h&&valid;dy++)for(let dx=0;dx<w;dx++){
@@ -98,8 +118,9 @@ function* mergedUpperWallSupports(b,records){
     const minZ=Math.min(...inside.map(record=>record.support.position.z-record.support.height/2)),
       maxZ=Math.max(...inside.map(record=>record.support.position.z+record.support.height/2)),
       unitIds=[...new Set(inside.map(record=>record.unit.id))];
-    const support={kind:'street-graffiti',surface:'wall',key:`wall:${b.id}:${side}:${start.offset}+${w}x${h}:${start.floor}`,buildingId:b.id,unitId:start.unit.id,unitIds,floor:start.floor,side,accessPoint:start.support.accessPoint,approach:start.support.approach,rotation:start.support.rotation,position:{x:(rowStart.x+rowEnd.x)/2,y:(rowStart.y+rowEnd.y)/2,z:(minZ+maxZ)/2},width:GRAFFITI_TILE_WIDTH*w,height:maxZ-minZ,tileWidth:w,tileHeight:h};
+    const support={kind:'street-graffiti',surface:'wall',key,buildingId:b.id,unitId:start.unit.id,unitIds,floor:start.floor,side,accessPoint:start.support.accessPoint,approach:start.support.approach,rotation:start.support.rotation,position:{x:(rowStart.x+rowEnd.x)/2,y:(rowStart.y+rowEnd.y)/2,z:(minZ+maxZ)/2},width:GRAFFITI_TILE_WIDTH*w,height:maxZ-minZ,tileWidth:w,tileHeight:h};
     if(graffitiWallHasWindow(b,support)||graffitiWallHasBalcony(b,support)||graffitiWallHasDoor(b,support))continue;
+    seen.add(key);
     yield support;
    }
   }

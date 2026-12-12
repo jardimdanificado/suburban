@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {streetSurfacePixels} from '../js/street_surface_textures.js';
 import {groundGrassSurface} from '../js/ground_grass_geometry.js';
-import {mobilityModelSurface,wickerBasketSurface} from '../js/city_mobility_models.js';
+import {mobilityModelSurface,wickerBasketSurface,CARGO_BIKE_CRATE} from '../js/city_mobility_models.js';
 import {syncCityMobility} from '../js/city_mobility_renderer.js';
 
 test('granite uses mostly cool natural stone with sparse warm mineral seams and reproducible relief',()=>{
@@ -52,14 +52,37 @@ test('a woven basket has an open mouth and a physical bottom instead of a solid 
   }
   assert(Number.isFinite(highestCenter));assert(highestCenter<.025,'a ray through the open mouth reaches the woven floor');
 });
+test('the imported cargo crate rests on a deck that supports every lower corner',()=>{
+  const model=mobilityModelSurface('bicicleta_carga'),crate=model.cargo,p=crate.positions;
+  assert.equal(p.length/9,50);assert.equal(crate.uvs.length,p.length/3*2);
+  assert(crate.uvs.every(value=>Number.isFinite(value)&&value>=0&&value<=1));
+  const minY=Math.min(...p.filter((_,i)=>i%3===1)),deck=[];
+  for(let i=0;i<model.fixed.positions.length;i+=9){
+    const triangle=model.fixed.positions.subarray(i,i+9);
+    if([1,4,7].every(offset=>Math.abs(triangle[offset]-CARGO_BIKE_CRATE.y)<1e-6))deck.push(...triangle);
+  }
+  assert.equal(deck.length,18,'a solid deck supports the crate');
+  const xs=deck.filter((_,i)=>i%3===0),zs=deck.filter((_,i)=>i%3===2);
+  assert(Math.abs(minY-CARGO_BIKE_CRATE.y)<1e-6,'the crate base touches the top of the deck without a gap');
+  let contacts=0;
+  for(let i=0;i<p.length;i+=3)if(Math.abs(p[i+1]-minY)<1e-6){
+    assert(p[i]>=Math.min(...xs)&&p[i]<=Math.max(...xs),'the lower corner stays over the rack width');
+    assert(p[i+2]>=Math.min(...zs)&&p[i+2]<=Math.max(...zs),'the lower corner stays over the rack depth');
+    contacts++;
+  }
+  assert(contacts>=12,'contact includes all sides of the lower perimeter');
+  const maxY=Math.max(...p.filter((_,i)=>i%3===1)),width=Math.max(...p.filter((_,i)=>i%3===0))-Math.min(...p.filter((_,i)=>i%3===0));
+  assert(Math.abs((maxY-minY)/width-.3205/.612)<1e-6,'the imported shape keeps its proportions');
+  for(const kind of ['bicicleta','carrinho','patinete','skate','patins'])assert.equal(mobilityModelSurface(kind).cargo,undefined,`${kind} keeps its own accessories`);
+});
 
-class Vector3{set(x,y,z){Object.assign(this,{x,y,z});return this;}}
-class Quaternion{setFromAxisAngle(axis,angle){this.angle=angle;return this;}multiply(){return this;}}
-class Matrix4{compose(position){this.position={...position};return this;}}
+class Vector3{constructor(x=0,y=0,z=0){this.set(x,y,z);}set(x,y,z){Object.assign(this,{x,y,z});return this;}}
+class Quaternion{setFromAxisAngle(axis,angle){this.rotations=[{axis:{...axis},angle}];return this;}multiply(other){this.rotations.push(...structuredClone(other.rotations));return this;}}
+class Matrix4{compose(position,quaternion,scale){this.position={...position};this.rotations=structuredClone(quaternion.rotations);this.scale={...scale};return this;}}
 class Color{setHex(value){this.value=value;return this;}}
 class BufferGeometry{constructor(){this.attributes={};}setAttribute(name,value){this.attributes[name]=value;}computeBoundingSphere(){}}
 class Attribute{constructor(array,itemSize){Object.assign(this,{array,itemSize});}}
-class InstancedMesh{constructor(geometry,material,capacity){Object.assign(this,{geometry,material,capacity,instanceMatrix:{setUsage(){}},matrices:[],colors:[]});}setMatrixAt(i,m){this.matrices[i]={...m.position};}setColorAt(i,c){this.colors[i]=c.value;this.instanceColor??={};}dispose(){}}
+class InstancedMesh{constructor(geometry,material,capacity){Object.assign(this,{geometry,material,capacity,instanceMatrix:{setUsage(){}},matrices:[],colors:[]});}setMatrixAt(i,m){this.matrices[i]={...m.position,rotations:structuredClone(m.rotations),scale:{...m.scale}};}setColorAt(i,c){this.colors[i]=c.value;this.instanceColor??={};}dispose(){this.disposed=true;}}
 const THREE={Vector3,Quaternion,Matrix4,Color,BufferGeometry,Float32BufferAttribute:Attribute,InstancedMesh,MeshLambertMaterial:class{},DoubleSide:2,DynamicDrawUsage:1};
 test('a thousand bicycles share two batches and disappear cleanly when removed from view',()=>{
   const added=[],renderer={scene:{add:m=>added.push(m),remove(){}}},world={width:64,height:64,map:new Uint8Array(4096),revision:1,getTile:()=>0};
@@ -68,4 +91,32 @@ test('a thousand bicycles share two batches and disappear cleanly when removed f
   const paint=renderer.mobilityBatches.get('cycle-paint-bicicleta').mesh;assert.equal(paint.count,1024);assert.equal(paint.colors[0],0xa83c47);assert.equal(paint.matrices[0].y,1.1);
   syncCityMobility(renderer,THREE,entities.slice(0,12),world);assert.equal(paint.count,12);assert.equal(added.length,2);
   syncCityMobility(renderer,THREE,[],world);assert([...renderer.mobilityBatches.values()].every(b=>b.mesh.count===0));
+});
+test('cargo bikes share a crate batch that follows their terrain tilt and grows with the fleet',()=>{
+  const added=[],removed=[],renderer={scene:{add:m=>added.push(m),remove:m=>removed.push(m)}},world={width:64,height:64,map:new Uint8Array(4096),revision:1,getTile:(x,y)=>y>=12?9:0};
+  world.map.fill(9,12*world.width);
+  const entities=Array.from({length:70},(_,i)=>({x:i%10+10.5,y:11.7,properties:{cityVehicle:{id:i,good:'bicicleta_carga',angle:i%2?.35:0,color:'#a83c47'}}}));
+  const keys=['cycle-detail-bicicleta_carga','cycle-paint-bicicleta_carga','cycle-cargo-bicicleta_carga'];
+  syncCityMobility(renderer,THREE,entities.slice(0,2),world);assert.equal(added.length,3);
+  const original=keys.map(key=>renderer.mobilityBatches.get(key)),crate=original[2];
+  assert.equal(crate.mesh.geometry.attributes.position.array.length/9,50);
+  assert.equal(crate.mesh.geometry.attributes.uv.itemSize,2);
+  assert.notEqual(crate.material,original[0].material,'the atlas does not change tires or frame paint');
+  assert.equal(original[1].mesh.colors[0],0xa83c47);
+  assert(Math.abs(crate.mesh.matrices[0].rotations[1].angle)>.01,'the fixture exercises a visible slope');
+  for(let i=0;i<2;i++){
+    assert.deepEqual(crate.mesh.matrices[i],original[0].mesh.matrices[i]);
+    assert.deepEqual(crate.mesh.matrices[i],original[1].mesh.matrices[i]);
+  }
+  syncCityMobility(renderer,THREE,entities.slice(0,12),world);assert.equal(added.length,3);
+  assert.equal(renderer.mobilityBatches.get(keys[2]),crate,'a growing visible subset reuses the batch while it fits');
+  syncCityMobility(renderer,THREE,entities,world);assert.equal(added.length,6);assert.equal(removed.length,3);
+  for(const [i,key]of keys.entries()){
+    const next=renderer.mobilityBatches.get(key);assert.equal(next.mesh.count,70);assert(next.capacity>=70);
+    assert.equal(next.source,original[i].source);assert.equal(next.material,original[i].material);assert(original[i].mesh.disposed);
+  }
+  const grown=renderer.mobilityBatches.get(keys[2]);
+  assert.deepEqual(grown.mesh.matrices[69],renderer.mobilityBatches.get(keys[0]).mesh.matrices[69]);
+  syncCityMobility(renderer,THREE,entities.slice(0,1),world);assert(keys.every(key=>renderer.mobilityBatches.get(key).mesh.count===1));
+  syncCityMobility(renderer,THREE,[],world);assert(keys.every(key=>renderer.mobilityBatches.get(key).mesh.count===0));
 });

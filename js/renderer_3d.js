@@ -2,7 +2,7 @@ import {NormalMapControl} from './normal_map_control.js';
 import {SelectionOutline} from './selection_outline.js';
 import {terrainSurfaceNormals} from './terrain_surface_normals.js';
 import {createFarmPlantGeometry} from './farm_plant_geometry.js?v=onion-model-1';
-import {BOTANICAL_TREE_MODELS,botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances,foliageDistanceBandGLSL,bindFoliageDistanceUniforms} from './botanical_trees.js?v=species-colors-4';
+import {BOTANICAL_TREE_MODELS,botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances,foliageDistanceBandGLSL,bindFoliageDistanceUniforms} from './botanical_trees.js?v=tree-canopy-8';
 import {dirtRoadGround} from './dirt_road_visuals.js';
 import {scheduleTerrainIdleWork,stopTerrainIdleWork} from './terrain_idle_work.js';
 import {beginTerrainFade,finishTerrainFade,advanceTerrainFades,clearTerrainFadeMaterials} from './terrain_quality_fade.js';
@@ -10,7 +10,7 @@ import {syncCardboardGrass} from './cardboard_grass.js?v=batched-cutouts-1';
 import {setWaterGeometryCacheEnabled} from './water_geometry_cache.js?v=terrain-revision-2';
 import {GrassRootJobs} from './grass_root_jobs.js?v=worker-roots-11';
 import {terrainZoomDetail} from './terrain_zoom_detail.js?v=zoom-density-4';
-import {sandNormalField,sandSurfaceNormalSteps,addSandWetnessShader} from './sand_surface_lighting.js?v=camera-budget-5';
+import {sandNormalField,sandSurfaceNormalSteps,addSandWetnessShader} from './sand_surface_lighting.js?v=sand-grain-1';
 import {WATER_LEVEL,WATER_WAVE_GLSL,waterWaveHeight} from './water_surface.js?v=shore-runup-2';
 import {sandShoreTileSurface,isSlopingBeachTile} from './sand_shore.js?v=zoom-coast-8';
 import {createTravellerPalmGeometry} from './traveller_palm.js?v=ravenala-colors-3';
@@ -1052,6 +1052,15 @@ function mergeBufferGeometries(geometries) {
   return merged;
 }
 
+function remapBotanicalAtlasUV(geometry, band = 'leaf') {
+  const uv=geometry?.getAttribute?.('uv');
+  if(!uv)return geometry;
+  const start=band==='wood'?.022:.355,span=.285;
+  for(let i=0;i<uv.count;i++)uv.array[i*2]=start+uv.array[i*2]*span;
+  uv.needsUpdate=true;
+  return geometry;
+}
+
 function createSaguaroCactusGeometry() {
   const geos = [];
 
@@ -1084,8 +1093,9 @@ function createSaguaroCactusGeometry() {
 }
 
 function createPalmFrondsGeometry() {
-  const positions = [], indices = [];
+  const positions = [], uvs = [], indices = [];
   const fronds = 9, segments = 16;
+  const leafUv=(across,along)=>[.3551+Math.max(0,Math.min(1,across))*.2848,Math.max(0,Math.min(1,along))];
   for (let frond = 0; frond < fronds; frond++) {
     const angle = frond * Math.PI * 2 / fronds;
     const dx = Math.cos(angle), dz = Math.sin(angle), sideX = -dz, sideZ = dx;
@@ -1101,6 +1111,7 @@ function createPalmFrondsGeometry() {
       const halfWidth = 0.012 * (1 - t * 0.55);
       positions.push(x + sideX * halfWidth, y + 0.012, z + sideZ * halfWidth);
       positions.push(x - sideX * halfWidth, y + 0.012, z - sideZ * halfWidth);
+      uvs.push(...leafUv(.47,t),...leafUv(.53,t));
     }
     for (let i = 0; i < segments; i++) {
       const a = ribStart + i * 2;
@@ -1118,31 +1129,36 @@ function createPalmFrondsGeometry() {
         const tipZ = baseZ + sideZ * sign * length - dz * 0.12;
         const tipY = y - 0.16 - length * 0.12;
         positions.push(backX, y + 0.008, backZ, tipX, tipY, tipZ, baseX, y, baseZ);
+        const edge=sign>0?.86:.14;
+        uvs.push(...leafUv(.5,.04),...leafUv(edge,.96),...leafUv(.5,.18));
         indices.push(start, start + 1, start + 2);
       }
     }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
 }
 
 function createBananaLeavesGeometry(){
-  const positions=[],indices=[],leaves=9,segments=12;
+  const positions=[],uvs=[],indices=[],leaves=9,segments=12;
+  const leafUv=(across,along)=>[.3551+across*.2848,along];
   for(let leaf=0;leaf<leaves;leaf++){
     const angle=leaf*Math.PI*2/leaves+(leaf%2)*.12,dx=Math.cos(angle),dz=Math.sin(angle),sx=-dz,sz=dx,start=positions.length/3,length=1.12+(leaf%3)*.16;
     for(let row=0;row<=segments;row++){
       const t=row/segments,radius=.08+t*length,y=1.46+Math.sin(t*Math.PI*.86)*.76-t*.55,halfWidth=.015+Math.sin(Math.PI*t)*(.16+(leaf%3)*.012);
       const x=dx*radius,z=dz*radius;
       positions.push(x-sx*halfWidth,y-.025,z-sz*halfWidth,x,y+.035,z,x+sx*halfWidth,y-.025,z+sz*halfWidth);
+      uvs.push(...leafUv(0,t),...leafUv(.5,t),...leafUv(1,t));
     }
     for(let row=0;row<segments;row++){
       const a=start+row*3,b=a+3;indices.push(a,a+1,b,a+1,b+1,b,a+1,a+2,b+1,a+2,b+2,b+1);
     }
   }
-  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
 
 function createBananaBunchGeometry(){
@@ -1271,11 +1287,19 @@ function createWaterLilyFlowerGeometry(){
 
 function createFanPalmFrondsGeometry(){
   const fronds=[];
+  const leafUv=(across,along)=>[.3551+Math.max(0,Math.min(1,across))*.2848,Math.max(0,Math.min(1,along))];
   for(const angle of [-.62,0,.62]){
     const shape=new THREE.Shape();
     shape.moveTo(0,3.05);shape.quadraticCurveTo(-.16,3.42,-.47,3.64);shape.lineTo(-.66,4.02);shape.lineTo(-.43,3.94);shape.lineTo(-.48,4.33);shape.lineTo(-.25,4.18);shape.lineTo(0,4.56);shape.lineTo(.22,4.18);shape.lineTo(.48,4.32);shape.lineTo(.43,3.94);shape.lineTo(.66,4.01);shape.lineTo(.45,3.63);shape.quadraticCurveTo(.15,3.4,0,3.05);
-    const leaf=new THREE.ShapeGeometry(shape,1);leaf.rotateY(angle);fronds.push(leaf);
-    const vein=new THREE.CatmullRomCurve3([new THREE.Vector3(0,3.06,0),new THREE.Vector3(0,3.7,0),new THREE.Vector3(0,4.55,0)]);const rib=new THREE.TubeGeometry(vein,7,.026,4,false);rib.rotateY(angle);fronds.push(rib);
+    const leaf=new THREE.ShapeGeometry(shape,1),leafPositions=leaf.getAttribute('position'),leafUvs=new Float32Array(leafPositions.count*2);
+    for(let vertex=0;vertex<leafPositions.count;vertex++){
+      const across=(leafPositions.getX(vertex)+.66)/1.32,along=(leafPositions.getY(vertex)-3.05)/1.51;
+      leafUvs.set(leafUv(across,along),vertex*2);
+    }
+    leaf.setAttribute('uv',new THREE.Float32BufferAttribute(leafUvs,2));leaf.rotateY(angle);fronds.push(leaf);
+    const vein=new THREE.CatmullRomCurve3([new THREE.Vector3(0,3.06,0),new THREE.Vector3(0,3.7,0),new THREE.Vector3(0,4.55,0)]);const rib=new THREE.TubeGeometry(vein,7,.026,4,false),ribUvs=rib.getAttribute('uv');
+    if(ribUvs){const mapped=new Float32Array(ribUvs.count*2);for(let vertex=0;vertex<ribUvs.count;vertex++)mapped.set(leafUv(.47+ribUvs.getX(vertex)*.06,ribUvs.getY(vertex)),vertex*2);rib.setAttribute('uv',new THREE.Float32BufferAttribute(mapped,2));}
+    rib.rotateY(angle);fronds.push(rib);
   }
   const geometry=mergeBufferGeometries(fronds);geometry.translate(.48,0,0);return geometry;
 }
@@ -4242,21 +4266,21 @@ export class RCT3DRenderer {
       [TILE_ROAD_SAND_STONE]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Brick_A.png", 0x909098, 0x383842, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normBrickA, 1.1, 0.65, 0.08),
       [TILE_ROAD_HILL_STONE]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Brick_A.png", 0x909098, 0x383842, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normBrickA, 1.1, 0.65, 0.08),
       cliff: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('rock', 1).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('rock', 1).normalMap, 0.65, 0.78, 0.05),
-      treeTrunk: makeMat(normalMapsEnabled, { color: 0x583c1e, dithering: true }, normWood, 0.42, 0.92, 0),
+      treeTrunk: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0x583c1e, dithering: true }, treeSurfaces.normalMap, 0.68, 0.92, 0),
       bananaStem: makeMat(normalMapsEnabled, { color: 0xffffff, dithering: true }, normWood, 0.24, 0.92, 0),
-      oakLeaves: makeMat(normalMapsEnabled, { color: 0x3e8226, dithering: true }, normOak, 1.2, 0.65, 0.02),
+      oakLeaves: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0x3e8226, dithering: true }, treeSurfaces.normalMap, 0.68, 0.72, 0.01),
       tropicalFlora: makeMat(normalMapsEnabled, { color: 0xffffff, side: THREE.DoubleSide, dithering: true }, normOak, 0.72, 0.76, 0),
-      botanicalTree: makeMat(normalMapsEnabled,{map:treeSurfaces.map,alphaTest:.5,color:0xffffff,vertexColors:true,side:THREE.DoubleSide,dithering:true},treeSurfaces.normalMap,.5,.92,0),
-      travellerPalm: makeMat(normalMapsEnabled,{color:0xffffff,vertexColors:true,side:THREE.DoubleSide,dithering:true},normOak,.4,.9,0),
-      palmLeaves: makeMat(normalMapsEnabled, { color: 0x478d32, dithering: true, side: THREE.DoubleSide }, normOak, 0.9, 0.72, 0.01),
-      pineLeaves: makeMat(normalMapsEnabled, { color: 0x205222, dithering: true }, normPine, 1.2, 0.65, 0.02),
+      botanicalTree: makeMat(normalMapsEnabled,{map:treeSurfaces.map,alphaTest:.5,color:0xffffff,vertexColors:true,side:THREE.DoubleSide,dithering:true},treeSurfaces.normalMap,.68,.92,0),
+      travellerPalm: makeMat(normalMapsEnabled,{map:treeSurfaces.map,color:0xffffff,vertexColors:true,side:THREE.DoubleSide,dithering:true},treeSurfaces.normalMap,.55,.9,0),
+      palmLeaves: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0x478d32, dithering: true, side: THREE.DoubleSide }, treeSurfaces.normalMap, 0.65, 0.82, 0.005),
+      pineLeaves: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0x205222, dithering: true }, treeSurfaces.normalMap, 0.68, 0.72, 0.01),
       cactus: makeMat(normalMapsEnabled, { color: 0x3c7c2c, dithering: true }, normCactus, 1.2, 0.75, 0.02),
       cherryTrunk: makeMat(normalMapsEnabled, { color: 0x3e2418, dithering: true }, normWood, 0.42, 0.92, 0),
-      cherryLeaves: makeMat(normalMapsEnabled, { color: 0xffb7c5, dithering: true }, normOak, 1.2, 0.60, 0.01),
-      birchTrunk: makeMat(normalMapsEnabled, { color: 0xeae6dc, dithering: true }, normWood, 0.28, 0.92, 0),
-      birchLeaves: makeMat(normalMapsEnabled, { color: 0xb5dc42, dithering: true }, normOak, 1.2, 0.65, 0.02),
-      mapleTrunk: makeMat(normalMapsEnabled, { color: 0x482c16, dithering: true }, normWood, 0.42, 0.92, 0),
-      mapleLeaves: makeMat(normalMapsEnabled, { color: 0xdc4820, dithering: true }, normOak, 1.2, 0.65, 0.02),
+      cherryLeaves: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0xffb7c5, dithering: true }, treeSurfaces.normalMap, 0.58, 0.72, 0.005),
+      birchTrunk: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0xeae6dc, dithering: true }, treeSurfaces.normalMap, 0.52, 0.92, 0),
+      birchLeaves: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0xb5dc42, dithering: true }, treeSurfaces.normalMap, 0.68, 0.72, 0.01),
+      mapleTrunk: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0x482c16, dithering: true }, treeSurfaces.normalMap, 0.68, 0.92, 0),
+      mapleLeaves: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0xdc4820, dithering: true }, treeSurfaces.normalMap, 0.68, 0.72, 0.01),
       bushLeaves: makeMat(normalMapsEnabled, { color: 0x2e6c26, dithering: true }, normOak, 1.2, 0.65, 0.02),
       bushBerries: makeMat(normalMapsEnabled, { color: 0xd62246, dithering: true }, normOak, 1.0, 0.50, 0.02),
       roseLeaves: makeMat(normalMapsEnabled, { map:shrubLeaves.map,color:0x55923a,dithering:true,side:THREE.DoubleSide },shrubLeaves.normalMap,.85,.88,0),
@@ -4555,12 +4579,12 @@ export class RCT3DRenderer {
     this.maxInstances = 1200;
 
     // Oak Trees
-    const oakTrunkGeo = createTropicalTrunkGeometry();
+    const oakTrunkGeo = remapBotanicalAtlasUV(createTropicalTrunkGeometry(),'wood');
     this.instOakTrunks = new THREE.InstancedMesh(oakTrunkGeo, this.materials.treeTrunk, this.maxInstances);
     this.instOakTrunks.castShadow = true;
     this.instOakTrunks.receiveShadow = true;
 
-    const oakLeafGeo = createTropicalCanopyGeometry();
+    const oakLeafGeo = remapBotanicalAtlasUV(createTropicalCanopyGeometry(),'leaf');
     this.instOakLeaves = new THREE.InstancedMesh(oakLeafGeo, this.materials.oakLeaves, this.maxInstances);
     this.instOakLeaves.castShadow = true;
     this.instOakLeaves.receiveShadow = true;
@@ -4577,6 +4601,7 @@ export class RCT3DRenderer {
     }
     palmTrunkPositions.needsUpdate = true;
     palmTrunkGeo.computeVertexNormals();
+    remapBotanicalAtlasUV(palmTrunkGeo,'wood');
     this.instPalmTrunks = new THREE.InstancedMesh(palmTrunkGeo, this.materials.treeTrunk, this.maxInstances);
     this.instPalmTrunks.castShadow = true;
     this.instPalmTrunks.receiveShadow = true;
@@ -4601,16 +4626,16 @@ export class RCT3DRenderer {
     this.instBananaLeaves=new THREE.InstancedMesh(createBananaLeavesGeometry(),this.materials.oakLeaves,this.maxInstances);
     this.instBananaFruits=new THREE.InstancedMesh(createBananaBunchGeometry(),new THREE.MeshLambertMaterial({color:0xffffff}),this.maxInstances);
     for(const mesh of [this.instBananaStems,this.instBananaLeaves,this.instBananaFruits]){mesh.castShadow=true;mesh.receiveShadow=true;}
-    const papayaTrunkGeo=new THREE.CylinderGeometry(.11,.17,2.25,7);papayaTrunkGeo.translate(0,1.125,0);
+    const papayaTrunkGeo=new THREE.CylinderGeometry(.11,.17,2.25,7);papayaTrunkGeo.translate(0,1.125,0);remapBotanicalAtlasUV(papayaTrunkGeo,'wood');
     this.instPapayaTrunks=new THREE.InstancedMesh(papayaTrunkGeo,this.materials.treeTrunk,this.maxInstances);
-    this.instPapayaLeaves=new THREE.InstancedMesh(createPapayaLeavesGeometry(),this.materials.oakLeaves,this.maxInstances);
+    this.instPapayaLeaves=new THREE.InstancedMesh(remapBotanicalAtlasUV(createPapayaLeavesGeometry(),'leaf'),this.materials.oakLeaves,this.maxInstances);
     this.instPapayaFruits=new THREE.InstancedMesh(createPapayaFruitGeometry(),new THREE.MeshLambertMaterial({color:0xffffff}),this.maxInstances);
     for(const mesh of [this.instPapayaTrunks,this.instPapayaLeaves,this.instPapayaFruits]){mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;}
 
     const floraMaterial=this.materials.tropicalFlora;
     this.instBroadLeafPlants=new THREE.InstancedMesh(createMonsteraLeavesGeometry(),floraMaterial,this.maxInstances);
     this.instTropicalFoliage=new THREE.InstancedMesh(createTropicalFoliageGeometry(),floraMaterial,this.maxInstances);
-    this.instTropicalFlowerStems=new THREE.InstancedMesh(createTropicalFlowerStemsGeometry(),this.materials.oakLeaves,this.maxInstances);
+    this.instTropicalFlowerStems=new THREE.InstancedMesh(createTropicalFlowerStemsGeometry(),this.materials.tropicalFlora,this.maxInstances);
     this.instTropicalFlowerHeads=new THREE.InstancedMesh(createTropicalFlowerHeadsGeometry(),floraMaterial,this.maxInstances);
     this.instWaterLilyPads=new THREE.InstancedMesh(createWaterLilyPadGeometry(),floraMaterial,this.maxInstances);
     this.instWaterLilyFlowers=new THREE.InstancedMesh(createWaterLilyFlowerGeometry(),floraMaterial,this.maxInstances);
@@ -4623,45 +4648,47 @@ export class RCT3DRenderer {
     // Pine Trees
     const pineTrunkGeo = new THREE.CylinderGeometry(0.12, 0.20, 1.25, 5);
     pineTrunkGeo.translate(0, 0.425, 0);
+    remapBotanicalAtlasUV(pineTrunkGeo,'wood');
     this.instPineTrunks = new THREE.InstancedMesh(pineTrunkGeo, this.materials.treeTrunk, this.maxInstances);
     this.instPineTrunks.castShadow = true;
     this.instPineTrunks.receiveShadow = true;
 
     const pineLeafGeo = new THREE.ConeGeometry(0.85, 1.6, 5);
     pineLeafGeo.translate(0, 1.55, 0);
+    remapBotanicalAtlasUV(pineLeafGeo,'leaf');
     this.instPineLeaves = new THREE.InstancedMesh(pineLeafGeo, this.materials.pineLeaves, this.maxInstances);
     this.instPineLeaves.castShadow = true;
     this.instPineLeaves.receiveShadow = true;
 
     // Cherry Blossom Trees (Sakura)
-    const cherryTrunkGeo = createCherryBlossomTrunkGeometry();
+    const cherryTrunkGeo = remapBotanicalAtlasUV(createCherryBlossomTrunkGeometry(),'wood');
     this.instCherryTrunks = new THREE.InstancedMesh(cherryTrunkGeo, this.materials.cherryTrunk, this.maxInstances);
     this.instCherryTrunks.castShadow = true;
     this.instCherryTrunks.receiveShadow = true;
 
-    const cherryLeavesGeo = createCherryBlossomLeavesGeometry();
+    const cherryLeavesGeo = remapBotanicalAtlasUV(createCherryBlossomLeavesGeometry(),'leaf');
     this.instCherryLeaves = new THREE.InstancedMesh(cherryLeavesGeo, this.materials.cherryLeaves, this.maxInstances);
     this.instCherryLeaves.castShadow = true;
     this.instCherryLeaves.receiveShadow = true;
 
     // Birch Trees (Bétula Dourada)
-    const birchTrunkGeo = createBirchTrunkGeometry();
+    const birchTrunkGeo = remapBotanicalAtlasUV(createBirchTrunkGeometry(),'wood');
     this.instBirchTrunks = new THREE.InstancedMesh(birchTrunkGeo, this.materials.birchTrunk, this.maxInstances);
     this.instBirchTrunks.castShadow = true;
     this.instBirchTrunks.receiveShadow = true;
 
-    const birchLeavesGeo = createBirchLeavesGeometry();
+    const birchLeavesGeo = remapBotanicalAtlasUV(createBirchLeavesGeometry(),'leaf');
     this.instBirchLeaves = new THREE.InstancedMesh(birchLeavesGeo, this.materials.birchLeaves, this.maxInstances);
     this.instBirchLeaves.castShadow = true;
     this.instBirchLeaves.receiveShadow = true;
 
     // Maple Trees (Bordo Carmesim)
-    const mapleTrunkGeo = createMapleTrunkGeometry();
+    const mapleTrunkGeo = remapBotanicalAtlasUV(createMapleTrunkGeometry(),'wood');
     this.instMapleTrunks = new THREE.InstancedMesh(mapleTrunkGeo, this.materials.mapleTrunk, this.maxInstances);
     this.instMapleTrunks.castShadow = true;
     this.instMapleTrunks.receiveShadow = true;
 
-    const mapleLeavesGeo = createMapleLeavesGeometry();
+    const mapleLeavesGeo = remapBotanicalAtlasUV(createMapleLeavesGeometry(),'leaf');
     this.instMapleLeaves = new THREE.InstancedMesh(mapleLeavesGeo, this.materials.mapleLeaves, this.maxInstances);
     this.instMapleLeaves.castShadow = true;
     this.instMapleLeaves.receiveShadow = true;

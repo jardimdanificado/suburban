@@ -1,4 +1,4 @@
-import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,createBotanicalTreeGeometry} from './botanical_trees.js?v=species-colors-4';
+import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,createBotanicalTreeGeometry} from './botanical_trees.js?v=tree-canopy-8';
 import {createTravellerPalmGeometry} from './traveller_palm.js?v=ravenala-colors-3';
 import {foliageColor,vegetationColor} from './vegetation_color.js';
 import {NATURAL_PLANTS} from './plant_catalog.js';
@@ -107,7 +107,7 @@ export function farmPlantSurface(good){
   if(trumpet){for(let i=0;i<5;i++){const a=i*2.4,p=point(.15,.45+i*.07,a),q=[p[0],p[1]-.22,p[2]];b.tube([0,p[1]+.06,0],p,.007,.004,stem);b.tube(p,q,.012,.065,vegetationColor(0xf2d7a0),8);b.flower(q,.075,vegetationColor(0xf8deb1));}}
   else if(['tomate','maca','goiaba','grao_cafe','uva','lupulo','feijao'].includes(good)){for(let i=0;i<12;i++){const a=i*2.4,p=point(.12,.2+(i%5)*.06,a),pod=good==='feijao',color=vegetationColor(good==='tomate'||good==='maca'?0xd43822:good==='uva'?0x673286:good==='grao_cafe'?0xb32921:0x94b53a);b.ellipsoid(p,[pod?.014:.03,pod?.08:.035,.025],color,2,6,3);}}
  }
- return {positions:b.positions,colors:b.colors,uvs:b.uvs,flex:b.flex,parts:b.parts,woodMask:b.woodMask,anchors:b.anchors};
+ return {positions:b.positions,colors:b.colors,normals:b.normals,uvs:b.uvs,flex:b.flex,parts:b.parts,woodMask:b.woodMask,anchors:b.anchors};
 }
 export function createFarmPlantGeometry(THREE,good){
  const resolved=FARM_CROPS[good]?good:NATURAL_PLANTS[good]?.crop||good;
@@ -117,6 +117,6 @@ export function createFarmPlantGeometry(THREE,good){
  let geometry=good==='maca'?createBotanicalTreeGeometry(THREE,'apple',{...BOTANICAL_TREE_MODELS.guava,height:2.5,radius:.95,leaf:0x397a2d,fruit:[0xc72d22,.095,.11,.095]}):species==='traveller_palm'?createTravellerPalmGeometry(THREE):species?createBotanicalTreeGeometry(THREE,species):null;
  if(geometry){geometry.computeBoundingBox();const height=geometry.boundingBox.max.y-geometry.boundingBox.min.y;geometry.scale(1.6/Math.max(height,.1),1.6/Math.max(height,.1),1.6/Math.max(height,.1));for(const [name,size] of [['treeFlex',1],['treePart',1],['treeWood',1],['treeAnchor',4]])if(!geometry.getAttribute(name))geometry.setAttribute(name,new THREE.Float32BufferAttribute(new Float32Array(geometry.getAttribute('position').count*size),size));return geometry;}
  const surface=farmPlantSurface(good),g=new THREE.BufferGeometry();
- for(const [name,data,size]of [['position',surface.positions,3],['color',surface.colors,3],['uv',surface.uvs,2],['treeFlex',surface.flex,1],['treePart',surface.parts,1],['treeWood',surface.woodMask,1],['treeAnchor',surface.anchors,4]])g.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
- g.computeVertexNormals();g.computeBoundingSphere();return g;
+ for(const [name,data,size]of [['position',surface.positions,3],['normal',surface.normals,3],['color',surface.colors,3],['uv',surface.uvs,2],['treeFlex',surface.flex,1],['treePart',surface.parts,1],['treeWood',surface.woodMask,1],['treeAnchor',surface.anchors,4]])g.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+ g.computeBoundingSphere();return g;
 }

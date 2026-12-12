@@ -22,6 +22,19 @@ test('traveller palm uses the coconut green reference with its existing tonal va
   }
   assert.ok(blades>1000);
 });
+test('traveller palm keeps bark UVs on the wood strip and foliage UVs on the leaf strip',()=>{
+  const {positions,uvs}=travellerPalmSurface();
+  assert.equal(uvs.length,positions.length/3*2);
+  let barkVertices=0,leafVertices=0;
+  for(let vertex=0;vertex<positions.length/3;vertex++){
+    const y=positions[vertex*3+1],u=uvs[vertex*2],v=uvs[vertex*2+1];
+    assert.ok(v>=0&&v<=1,`vertex ${vertex} v=${v}`);
+    if(y<1.1){assert.ok(u>=.022&&u<=.307,`bark vertex ${vertex} u=${u}`);barkVertices++;}
+    if(y>2){assert.ok(u>=.355&&u<=.640,`leaf vertex ${vertex} u=${u}`);leafVertices++;}
+    assert.ok((u>=.022&&u<=.307)||(u>=.355&&u<=.640),`UV avoids atlas gutter: ${u}`);
+  }
+  assert.ok(barkVertices>100&&leafVertices>100);
+});
 test('new palm leaf colors retain dark saturated channels instead of pastel linear values',()=>{
   const {colors,woodMask}=botanicalTreeSurface('royal_palm');
   const leaves=woodMask.flatMap((wood,i)=>wood?[]:[colors.slice(i*3,i*3+3)]);

@@ -1,3 +1,7 @@
+import {cargoCrateSurface,crateGeometry,CARGO_CRATE_DIMENSIONS} from './city_cargo_crate.js';
+
+export {cargoCrateSurface} from './city_cargo_crate.js';
+
 // Contact dimensions match the wheels built by city_mobility_models.js.
 export const MOBILITY_GROUND_CONTACTS = {
   bicicleta: [[0,-.43,.044],[0,.43,.044]],
@@ -70,9 +74,8 @@ function basket(s,x,y,z,width=.34,depth=.27,height=.23,segments=16,courses=12){
 export function wickerBasketSurface({x=0,y=0,z=0,width=.34,depth=.27,height=.23,segments=16,courses=12}={}){
   const surface=new Surface();basket(surface,x,y,z,width,depth,height,segments,courses);return surface.data();
 }
-export function cargoCrateSurface({x=0,y=-.10,z=0,width=.28,depth=.24,height=.20}={}){
-  const surface=new Surface();woodenCrate(surface,x,y,z,width,depth,height);return surface.data();
-}
+// The crate's outer base sits on the rack deck; preserve the OBJ proportions.
+export const CARGO_BIKE_CRATE=Object.freeze({x:0,y:.5625,z:-.57,...CARGO_CRATE_DIMENSIONS});
 function woodenCrate(s,x,y,z,w,d,h){
   for(let i=0;i<5;i++)s.box(x+(i-2)*w/5,y,z,w/5-.007,.032,d,i%2?0x9c7046:0xad8051);
   for(let course=0;course<3;course++){
@@ -116,7 +119,7 @@ function bicycle(s,p,cargo){
     s.box(sign*.11,.23,sign*.035-.07,.10,.025,.055,0x393f3a);
     s.tube([sign*.10,.28,-.42],[sign*.10,.55,-.44],.007,STEEL);
   }
-  s.box(0,.55,-.44,.20,.025,.30,STEEL);
+  s.box(0,.55,cargo?CARGO_BIKE_CRATE.z:-.44,cargo?.54:.20,.025,cargo?.36:.30,STEEL);
   s.ring(.03,.29,-.07,.043,.006,0x969b91,14,4);
   s.tube([.032,.333,-.07],[.032,.246,-.43],.004,0x747975,4);
   s.tube([.032,.247,-.07],[.032,.213,-.43],.004,0x747975,4);
@@ -126,7 +129,6 @@ function bicycle(s,p,cargo){
     p.tube([-.20,.25,-.42],[-.22,.52,-.68],.019,0xffffff);p.tube([.20,.25,-.42],[.22,.52,-.68],.019,0xffffff);
     p.tube([-.22,.52,-.68],[.22,.52,-.68],.018,0xffffff);p.tube([-.22,.52,-.68],[-.22,.52,-.35],.016,0xffffff);p.tube([.22,.52,-.68],[.22,.52,-.35],.016,0xffffff);
     p.tube(lowerHead,[0,.27,.63],.02,0xffffff);
-    woodenCrate(s,0,.52,-.57,.56,.58,.22);
   }else{
     for(const [x,z,width] of MOBILITY_GROUND_CONTACTS.bicicleta)wheel(s,x,z,.205,width/2);
     basket(s,0,.64,.48);
@@ -185,7 +187,9 @@ export function mobilityModelSurface(kind){
   }else{
     for(const x of [-.13,.13])rollerSkate(s,p,x);
   }
-  return {fixed:s.data(),paint:p.data()};
+  const model={fixed:s.data(),paint:p.data()};
+  if(kind==='bicicleta_carga')model.cargo=cargoCrateSurface(CARGO_BIKE_CRATE);
+  return model;
 }
 export function patinsSkateGeometry(THREE){
   const s=new Surface(),p=new Surface();
@@ -205,5 +209,6 @@ export function mobilityModelGeometry(THREE,kind){
     for(const [name,values]of [['position',data.positions],['normal',data.normals],['color',data.colors]])geometry.setAttribute(name,new THREE.Float32BufferAttribute(values,3));
     geometry.computeBoundingSphere();result[key]=geometry;
   }
+  if(surface.cargo)result.cargo=crateGeometry(THREE,CARGO_BIKE_CRATE);
   return result;
 }

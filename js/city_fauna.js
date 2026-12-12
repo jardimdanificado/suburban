@@ -1,7 +1,7 @@
 import { ANIMAL_SPECIES, ANIMAL_SPECIES_IDS } from './animal_catalog.js?v=fauna-scale-2';
 import { grassSpeedMultiplier } from './grass_growth.js';
 import { NATURAL_PLANTS } from './plant_catalog.js';
-import { BOTANICAL_TREE_MODELS } from './botanical_trees.js?v=species-colors-4';
+import { BOTANICAL_TREE_MODELS } from './botanical_trees.js?v=tree-canopy-8';
 import { CITY_FLOOR_HEIGHT } from './city_building_geometry.js?v=banner-placement-2';
 import { buildingLeisureSpaces } from './city_balconies.js?v=sertanejo-house-styles-1';
 import { tileAt, ROAD_TILES, surfaceElevation } from './city_terrain.js?v=minimal-settlement-1';

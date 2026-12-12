@@ -1,0 +1,37 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Encaixe das caixas</title>
+<style>body{margin:0;background:#d8e0de;font:14px system-ui;color:#253d45}header{position:absolute;top:12px;left:12px;background:#fffffff0;padding:12px;border-radius:8px}label{margin-right:12px}button,select,input{margin:4px}#status{display:block;margin-top:6px}canvas{display:block}</style>
+<header>Caixa do OBJ · bike e mãos em diferentes pesos<br>
+<label>Pose <select id="clip"><option value="carregar">Caminhando</option><option value="carregar_parado">Parado</option></select></label>
+<label>Quadro <input id="frame" type="range" min="0" max="5" value="0"></label>
+<button id="play">Animar</button><button id="turn">Girar</button><span id="status">Carregando…</span></header>
+<script type="module">
+import * as THREE from 'https://esm.sh/three@0.160.0';
+import {CityCitizenModels} from '../js/city_citizen_models.js';
+import {syncCityMobility} from '../js/city_mobility_renderer.js';
+import {surfaceElevation} from '../js/city_terrain.js';
+const status=document.querySelector('#status');
+try{
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.append(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xd8e0de);scene.add(new THREE.HemisphereLight(0xf3f8ff,0x59634e,2));const sun=new THREE.DirectionalLight(0xfff5e2,2.5);sun.position.set(3,7,5);scene.add(sun);
+ let shaderErrors=0;renderer.debug.onShaderError=()=>shaderErrors++;
+ const world={width:16,height:16,map:new Uint8Array(256),revision:1,getTile:()=>0},ground=surfaceElevation(world,5,5);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0xaab6ab,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.set(5,ground,5);scene.add(floor);
+ const grid=new THREE.GridHelper(20,80,0x73857a,0x9ca99e);grid.position.set(5,ground+.001,5);scene.add(grid);
+ const group=new THREE.Group();scene.add(group);const models=new CityCitizenModels(THREE,group);await models.loading;if(!models.ready)throw Error(models.error);
+ const people=[48,72,150].map((weight,i)=>({id:i+1,x:3.6+i*1.1,y:5.2,properties:{render:{color:0xba9476,size:1},citizen:{task:null,path:[],carryLoad:true,bodyHeightCm:[148,170,196][i],bodyWeightKg:weight,wardrobe:[{piece:'camiseta',color:['#796e59','#537978','#8f6159'][i]},{piece:'shorts',color:'#3f4f62'}],wearingIndex:0,lowerWearIndex:1,headwearIndex:-1,handwearIndex:-1,footwearIndex:-1}}}));
+ const bike={id:20,x:7,y:5.1,properties:{cityVehicle:{id:20,good:'bicicleta_carga',color:'#be764d',angle:0}}};
+ const rider={id:21,x:7,y:5.1,properties:{render:{color:0x9b7756,size:1},citizen:{task:null,path:[],ridingVehicleId:20,ridingVehicleKind:'bicicleta_carga',bodyHeightCm:170,bodyWeightKg:72,wardrobe:[{piece:'camiseta',color:'#d5aa47'},{piece:'shorts',color:'#45566c'}],wearingIndex:0,lowerWearIndex:1,headwearIndex:-1,handwearIndex:-1,footwearIndex:-1}}};
+ const mobility={scene};syncCityMobility(mobility,THREE,[bike],world);
+ const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.01,100);let turn=0;const updateCamera=()=>{camera.position.set(5.3+Math.sin(turn)*5,ground+2.2,5+Math.cos(turn)*5);camera.lookAt(5.3,ground+.6,5);};updateCamera();
+ const clip=document.querySelector('#clip'),frame=document.querySelector('#frame');let playing=false,last=0,tick=0;
+ document.querySelector('#turn').onclick=()=>{turn+=Math.PI/4;updateCamera();};document.querySelector('#play').onclick=e=>{playing=!playing;e.target.textContent=playing?'Pausar':'Animar';};
+ clip.onchange=()=>{frame.max=clip.value==='carregar'?5:3;frame.value=0;};
+ await Promise.all([renderer.compileAsync(scene,camera),new Promise(resolve=>THREE.DefaultLoadingManager.onLoad=resolve)]);
+ renderer.setAnimationLoop(time=>{if(playing&&time-last>150){last=time;frame.value=(++tick)%(Number(frame.max)+1);}
+   models.begin(0,0);
+   for(const entity of people){entity.properties.citizen.combatAnimation={clip:clip.value,sequence:1};models.clock=(Number(frame.value)+120-(entity.id*13)%17)/(clip.value==='carregar'?8:4);models.add(entity,ground);}
+   models.add(rider,ground,{vehicleAngle:0});models.end();renderer.render(scene,camera);
+   window.cratePreview={models,mobility,people,bike,rider,shaderErrors,renderer};status.textContent=`Quadro ${frame.value} · 48 / 72 / 150 kg · ${shaderErrors?'ERRO de shader':'shader OK'}`;document.body.dataset.ready=shaderErrors?'error':'true';
+ });
+}catch(error){status.textContent=error.stack;document.body.dataset.ready='error';}
+</script></html>

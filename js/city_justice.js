@@ -23,9 +23,9 @@ import {beginBuildingSiteSearch} from './city_terrain.js?v=entrance-retaining-cl
 import {PREJUDICE_TYPES,PREJUDICE_CRIME_TYPES,prejudiceAgainstTypes,prejudicesInCommon} from './city_prejudice.js?v=discrimination-laws-1';
 import {selectClothes} from './city_clothing.js';
 import {favoriteColors,pickGraffitiColor} from './city_colors.js';
-import {GRAFFITI_STYLES} from './city_graffiti_styles.js';
+import {GRAFFITI_STYLES,VECTOR_GRAFFITI_STYLES,allowedGraffitiStylesForSupport} from './city_graffiti_styles.js';
 export {GRAFFITI_STYLES};
-function pickGraffitiStyle(c,random=Math.random){return GRAFFITI_STYLES[Math.floor(random()*GRAFFITI_STYLES.length)]||'pixo';}
+function pickGraffitiStyle(c,random=Math.random,support=null){const pool=allowedGraffitiStylesForSupport(support,VECTOR_GRAFFITI_STYLES);return pool[Math.floor(random()*pool.length)]||'pixo';}
 // Hate graffiti needs both a bigoted author and an actual victim. The target is
 // taken from the building owner, the mayor or someone walking nearby, so the
 // slur has a named person and the prejudice incident has a victim.
@@ -892,7 +892,7 @@ export class CityJustice {
     if(support?.kind==='street-graffiti'){x=support.position.x;y=support.position.y;}
     if(support?.kind==='facade-banner'&&Number.isFinite(support.position?.x)&&Number.isFinite(support.position?.y)){x=support.position.x;y=support.position.y;rotation=support.rotation??rotation;}
     const account=artworkNarrative(this.city,narrative);if(narrative&&!account)return null;
-    const resolvedStyle=graffitiStyle||(kind==='graffiti'?GRAFFITI_STYLES[Math.abs((creatorId??0)*31+this.nextArtId)%GRAFFITI_STYLES.length]:null);
+    const stylePool=allowedGraffitiStylesForSupport(support,VECTOR_GRAFFITI_STYLES),resolvedStyle=graffitiStyle||(kind==='graffiti'?stylePool[Math.abs((creatorId??0)*31+this.nextArtId)%stylePool.length]:null);
     const fecal=materialUsed==='fezes',publicWindow=support?.kind==='window',publicFacade=support?.kind==='facade-banner'||support?.kind==='street-graffiti',artMessage=(fecal&&!/^protesto\b/i.test(String(message).trim())?`PROTESTO: ${String(message).trim()}`:String(message).trim()).slice(0,commercial?1200:support?.kind==='street-graffiti'?graffitiTextLimit(support):180),id=this.nextArtId++,party=this.city.politics?.party?.(partyId),creatorRecord=Number.isInteger(creatorId)?(this.city.society?.citizen?.(creatorId)||this.city.citizens?.find?.(c=>c.id===creatorId)):null,creatorName=creatorRecord?.entity?.properties?.name||null,piece={narrative:account,id,kind,message:artMessage,...(resolvedStyle?{graffitiStyle:resolvedStyle}:{}),...(design?{design}:{}),...(party?.flag?{partyFlag:party.flag}:{}),creatorId,...(creatorName?{creatorName}:{}),subjectId,sponsorId,sponsorAccountId,purpose:fecal?'protest':(['expression','defamation','protest'].includes(purpose)?purpose:'expression'),buildingId,x,y,rotation,truth:account?account.mode==='faithful':truth,commercial,partyId,color,support:support?{...support}:null,materialUsed:materialUsed||null,scene:support?{buildingId:support.kind==='skybridge'||publicWindow||publicFacade?null:support.buildingId,unitId:support.kind==='roof-terrace'||support.kind==='skybridge'||publicWindow||publicFacade?null:support.unitId,floor:support.kind==='skybridge'||publicWindow||publicFacade?null:support.floor,height:support.kind==='skybridge'?(support.position?.z||0):0}:null,layers:[],seenBy:{},opinions:{},ownershipHistory:[],createdAt:this.city.minute,damaged:0,viewCount:0,positiveOpinions:0,demand:0};piece.ownerAccountId=this.artworkOwnerAccountId(piece);piece.ownershipHistory.push({minute:this.city.minute,accountId:piece.ownerAccountId,reason:'criação',creatorId});piece.baseValue=this.city.currency.price(['statue','monument'].includes(kind)?1200:kind==='painting'?450:180);
     if(kind==='painting'&&support?.kind==='street-graffiti'&&!fecal)ensureWallArtDesign(piece,this.city.initialSeed);
     piece.entity=this.city.createEntity({x,y,properties:{name:`${kind==='statue'?'Estátua':kind==='graffiti'?'Pichação':'Arte urbana'}: ${piece.message.slice(0,42)}`,cityUrbanArt:piece}});this.art.push(piece);this.artRevision++;
@@ -1002,8 +1002,8 @@ export class CityJustice {
   }
   defaceArtwork(artId,creatorId,message,{truth=false,color=null,graffitiStyle=null,prejudiceType=null}={}){
     const city=this.city,piece=this.art.find(a=>a.id===artId&&!a.entity.destroyed);if(!piece)return null;
-    const creator=city.society.citizen(creatorId),inkColor=color??(creator?pickGraffitiColor(creator,()=>city.random()):0xb64335);
-    const layerId=piece.nextLayerId??Math.max(0,...piece.layers.map(l=>l.id))+1,resolvedStyle=graffitiStyle||GRAFFITI_STYLES[Math.abs((creatorId??0)*31+piece.id*7+layerId)%GRAFFITI_STYLES.length];
+    const supportForStyle=piece.support?.kind==='street-graffiti'?piece.support:null,stylePool=allowedGraffitiStylesForSupport(supportForStyle,VECTOR_GRAFFITI_STYLES),layerId=piece.nextLayerId??Math.max(0,...piece.layers.map(l=>l.id))+1,resolvedStyle=graffitiStyle||stylePool[Math.abs((creatorId??0)*31+piece.id*7+layerId)%stylePool.length];
+    const creator=city.society.citizen(creatorId),inkColor=color??(creator?pickGraffitiColor(creator,()=>city.random(),{style:resolvedStyle}):0xb64335);
     const layer={id:layerId,kind:'graffiti',message:String(message).trim().slice(0,graffitiTextLimit(piece.support?.kind==='street-graffiti'?piece.support:null)),creatorId,truth,color:inkColor,graffitiStyle:resolvedStyle,minute:this.city.minute};if(!layer.message)return null;
     piece.nextLayerId=layer.id+1;piece.layers.push(layer);piece.lastDefacedAt=this.city.minute;piece.defacedBy=creatorId;this.artRevision++;
     const owner=city.building(piece.support?.buildingId??piece.buildingId)?.ownerId,ownerAuthorized=piece.graffitiPermission?.authorized===true,record=this.crimeRecord('graffiti',creatorId,null,{artId,artworkKind:piece.kind,buildingId:piece.buildingId,ownerId:owner,ownerAccountId:this.artworkOwnerAccountId(piece),ownerAuthorized,surface:piece.support?.surface??null,cleaningCost:city.currency.price(500),position:{x:piece.entity.x,y:piece.entity.y}});
@@ -1013,7 +1013,9 @@ export class CityJustice {
     const city=this.city;
     if(!c||c.entity.destroyed||c.dead||c.custody||c.graffitiMission||c.task&&!['walk','leisure','social'].includes(c.task)||c.conversation||c.mobilityTrip||c.ridingVehicleId||c.indoorLocation||c.deliveryId||c.cleaningJobId||city.urgentNeed?.(c)||!city.society.isAdult(c)||(c.traits?.honesty??.5)>.35||(c.traits?.riskTolerance??.5)<.5||(c.skills?.artistic??0)<4||city.minute-(c.lastGraffitiAttemptAt??-Infinity)<60||city.minute-(c.lastGraffitiAt??-Infinity)<1440)return false;
     c.lastGraffitiAttemptAt=city.minute;const darkness=city.hour<7||city.hour>=19;if(city.random()>(darkness?0.35:0.12))return false;
-    const upper=upperGraffitiSurfaceCandidates(city,c),first=upper.next(),ground=nearbyGraffitiSurfaces(city,c),preferUpper=!first.done&&city.random()<.4;
+    const upper=upperGraffitiSurfaceCandidates(city,c,4,{preferLarge:true}),first=upper.next(),ground=nearbyGraffitiSurfaces(city,c);
+    const upperArea=first.done?0:(first.value.width||.86)*(first.value.height||1.64),groundArea=ground.length?(ground[0].width||.86)*(ground[0].height||.86):0;
+    const preferUpper=!first.done&&city.random()<(upperArea>groundArea*1.5?.7:.4);
     const targets=(function*(){
       if(preferUpper){yield first.value;yield* upper;}
       yield* ground;
@@ -1030,7 +1032,8 @@ export class CityJustice {
     const content=hateGraffitiContent(city,c,route.support)||(hostilityRoll>=.2
       ? graffitiContent(city,c,{xingamento:true,pixacao:true,targetName:hostileTarget,genero:targetPerson?.gender||'m',intensidade:.65,support:route.support})
       : graffitiContent(city,c,{support:route.support}));
-    c.graffitiMission={status:'to-surface',surface:route.support,artKind:route.support.accessPoint&&city.random()<.3?'painting':'graffiti',graffitiColor:pickGraffitiColor(c,()=>city.random()),graffitiStyle:pickGraffitiStyle(c,()=>city.random()),...content,startedAt:city.minute,completeAt:null,waitingReason:null};c.task='urban-graffiti';c.path=route.path;
+    const graffitiStyle=pickGraffitiStyle(c,()=>city.random(),route.support),graffitiColor=pickGraffitiColor(c,()=>city.random(),{style:graffitiStyle});
+    c.graffitiMission={status:'to-surface',surface:route.support,artKind:route.support.accessPoint&&city.random()<.3?'painting':'graffiti',graffitiColor,graffitiStyle,...content,startedAt:city.minute,completeAt:null,waitingReason:null};c.task='urban-graffiti';c.path=route.path;
     if(!c.path.length&&dist(c.entity,route.support.approach)>.1)c.path=[route.support.approach];
     c.targetId=null;c.action=`Indo pichar: ${graffitiSurfaceLabel(route.support).toLowerCase()}`;return true;
   }
@@ -1070,7 +1073,7 @@ export class CityJustice {
     if(mission.surface&&mission.completeAt==null){mission.status='painting';mission.completeAt=city.minute+Math.max(2,Math.round(12-(c.skills.artistic||0)*.08));}
     if(city.minute<mission.completeAt){c.action=mission.surface?`Pichando: ${graffitiSurfaceLabel(mission.surface).toLowerCase()}`:'Pichando uma obra urbana';return true;}
     if(mission.surface){
-      const support=mission.surface,point=support.position,inkColor=mission.graffitiColor??pickGraffitiColor(c,()=>city.random()),graffitiStyle=mission.graffitiStyle??pickGraffitiStyle(c,()=>city.random()),art=this.createArtwork({kind:mission.artKind||'graffiti',message:mission.message,creatorId:c.id,buildingId:support.buildingId??null,x:point.x,y:point.y,truth:null,color:inkColor,graffitiStyle,support,subjectId:mission.subjectId??null,partyId:mission.partyId??null,materialUsed:mission.material==='fezes'?'fezes':null});
+      const support=mission.surface,point=support.position,graffitiStyle=mission.graffitiStyle??pickGraffitiStyle(c,()=>city.random(),support),inkColor=mission.graffitiColor??pickGraffitiColor(c,()=>city.random(),{style:graffitiStyle}),art=this.createArtwork({kind:mission.artKind||'graffiti',message:mission.message,creatorId:c.id,buildingId:support.buildingId??null,x:point.x,y:point.y,truth:null,color:inkColor,graffitiStyle,support,subjectId:mission.subjectId??null,partyId:mission.partyId??null,materialUsed:mission.material==='fezes'?'fezes':null});
       if(art&&mission.politicalKind){art.politicalKind=mission.politicalKind;art.corruptionCaseId=mission.corruptionCaseId??null;}
       let layer=null;
       if(art&&mission.artKind==='painting'){const paintingRecord=this.crimeRecord('graffiti',c.id,city.building(support.buildingId)?.ownerId??null,{artId:art.id,buildingId:support.buildingId,position:{x:point.x,y:point.y},scene:{buildingId:support.buildingId,unitId:support.unitId,floor:support.floor,height:point.z},purpose:'unauthorized-wall-painting'});layer=paintingRecord||art;if(mission.prejudiceType)this.recordHateGraffiti(art,c,{prejudiceType:mission.prejudiceType,strength:mission.prejudiceStrength??.8,graffitiCaseId:paintingRecord?.id??null,message:mission.message});}

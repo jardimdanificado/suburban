@@ -1,0 +1,38 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Altura nos assentos</title>
+<style>
+body{margin:0;background:#d7e0d7;font:14px system-ui;color:#263d35}canvas{display:block}header{position:absolute;z-index:2;top:12px;left:12px;background:#fffffff0;padding:12px;border-radius:8px}button{margin:6px 4px 0 0;padding:7px 10px}.label{position:absolute;pointer-events:none;transform:translate(-50%,0);text-align:center;background:#ffffffe8;padding:5px 8px;border-radius:5px;font-size:12px;white-space:nowrap}#status{display:block;margin-top:6px}
+</style>
+<header>Altura de apoio · bancos e cadeiras de praia<br>
+<button id="front">Vista frontal</button><button id="side">Vista lateral</button><button id="rear">Vista traseira</button>
+<span id="status">Carregando…</span></header>
+<script type="module">
+import * as THREE from 'https://esm.sh/three@0.160.0';
+import {CityCitizenModels} from '../js/city_citizen_models.js';
+import {furnitureModel} from '../js/city_furniture_models.js';
+const status=document.querySelector('#status');
+try{
+ const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xd7e0d7);scene.add(new THREE.HemisphereLight(0xffffff,0x607754,2));
+ const sun=new THREE.DirectionalLight(0xfff7e9,2.5);sun.position.set(3,7,5);scene.add(sun);
+ let shaderErrors=0;renderer.debug.onShaderError=()=>shaderErrors++;
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,9),new THREE.MeshLambertMaterial({color:0xa4b59c}));floor.rotation.x=-Math.PI/2;floor.position.y=-.01;scene.add(floor);
+ const grid=new THREE.GridHelper(12,48,0x869a80,0x9bad93);grid.position.y=-.005;scene.add(grid);
+ const group=new THREE.Group();scene.add(group);const models=new CityCitizenModels(THREE,group);await models.loading;if(!models.ready)throw Error(models.error);
+ const sizes=[{label:'Adulto · 170 cm',height:170,size:1},{label:'Adulto baixo · 148 cm',height:148,size:1},{label:'Criança · escala 0,8',height:148,size:.8},{label:'Criança pequena · escala 0,55',height:148,size:.55}],fixtures=[];
+ for(const [row,type]of ['bench','beach_chair'].entries())for(const [column,spec]of sizes.entries()){
+  const x=(column-1.5)*1.7,z=(row-.5)*2.1,seat=furnitureModel(THREE,{type,colonialStyle:0,variant:column});seat.position.set(x,.02,z);scene.add(seat);
+  const id=fixtures.length+1,entity={id,x,y:z,properties:{render:{color:0xb88c69,size:spec.size},citizen:{id,task:'sit',path:[],seated:true,furnitureUse:{type,seated:true},facingTarget:{x,y:z+1},bodyHeightCm:spec.height,bodyWeightKg:22*(spec.height/100)**2,wardrobe:[{piece:'camiseta',color:'#607e91'},{piece:'shorts',color:'#775c49'}],wearingIndex:0,lowerWearIndex:1,headwearIndex:-1,footwearIndex:-1,handwearIndex:-1}}};
+  const label=document.createElement('div');label.className='label';label.innerHTML=`${type==='bench'?'Banco':'Cadeira de praia'}<br>${spec.label}`;document.body.append(label);fixtures.push({entity,seat,label,spec});
+ }
+ const camera=new THREE.OrthographicCamera(-5,5,3,-3,.01,100);let view='front';
+ function updateCamera(){const aspect=innerWidth/innerHeight,halfHeight=Math.max(2.9,4.35/aspect);camera.left=-halfHeight*aspect;camera.right=halfHeight*aspect;camera.top=halfHeight;camera.bottom=-halfHeight;camera.updateProjectionMatrix();const position=view==='side'?[7,3.8,7]:view==='rear'?[1,4.4,-9]:[0,4.5,9];camera.position.set(...position);camera.lookAt(0,.3,0);}
+ function draw(){
+  models.begin(0,0);for(const fixture of fixtures)models.add(fixture.entity,0);models.end();renderer.render(scene,camera);
+  for(const fixture of fixtures){const point=new THREE.Vector3(fixture.entity.x,-.02,fixture.entity.y+.52).project(camera);fixture.label.style.left=`${(point.x*.5+.5)*innerWidth}px`;fixture.label.style.top=`${(-point.y*.5+.5)*innerHeight}px`;}
+  status.textContent=`8 pessoas · ${shaderErrors?'erro de shader':'apoio nos dois tipos de assento'}`;document.body.dataset.ready=shaderErrors?'error':'true';
+ }
+ for(const name of ['front','side','rear'])document.querySelector(`#${name}`).onclick=()=>{view=name;updateCamera();draw();};
+ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);updateCamera();draw();});
+ window.seatHeightPreview={models,fixtures,renderer,scene,camera,draw,get shaderErrors(){return shaderErrors;}};updateCamera();draw();
+}catch(error){status.textContent=error.stack;document.body.dataset.ready='error';}
+</script></html>

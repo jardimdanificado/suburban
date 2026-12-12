@@ -3,7 +3,7 @@ import {vegetationColor,foliageColor} from './vegetation_color.js';
 // is built once per species; all planted and wild specimens use GPU instances.
 const broad=(height,radius,leaf,bark,extra={})=>({kind:'broad',height,radius,leaf,bark,leafLength:.29,leafWidth:.105,...extra});
 export const BOTANICAL_TREE_MODELS=Object.freeze({
-  oak:broad(3.15,1.35,0x618541,0x68503a,{roots:true,shape:'lobed',leafWidth:.14}),
+  oak:broad(3.15,1.35,0x618541,0x68503a,{roots:true,shape:'lobed',leafWidth:.14,leafCount:15}),
   mango:broad(3.15,1.55,0x4e7838,0x655141,{shape:'lance',leafLength:.38,leafWidth:.075,fruit:[0xe6a143,.12,.17,.11]}),
   guava:broad(2.65,1.03,0x73984b,0xa28b64,{fork:true,fruit:[0xc4bc69,.11,.12,.11]}),
   jackfruit:broad(3.55,1.18,0x3e713e,0x766249,{shape:'oval',leafLength:.34,fruit:[0x8b9d43,.17,.31,.17],cauliflory:true}),
@@ -30,7 +30,7 @@ export const BOTANICAL_TREE_MODELS=Object.freeze({
   sibipiruna:broad(3.7,1.5,0x6e9247,0x8b7b60,{shape:'compound',umbrella:true,bloom:0xdfc653,flowers:3}),
   pau_ferro:broad(3.65,1.32,0x537d42,0xb6a384,{shape:'bipinnate',leafletPairs:4,sparse:true,mottled:true,fork:true}),
   pitanga:broad(2.35,1.03,0x557e41,0x8d775a,{leafLength:.2,leafWidth:.065,fruit:[0xc34432,.07,.065,.07],ribbed:true}),
-  jabuticaba:broad(2.85,1.08,0x4f7841,0x9b8268,{fork:true,leafLength:.22,leafWidth:.065,fruit:[0x483348,.065,.065,.065],cauliflory:true,grapes:true}),
+  jabuticaba:broad(2.85,1.08,0x4f7841,0x9b8268,{fork:true,leafLength:.22,leafWidth:.065,leafCount:21,fruit:[0x483348,.065,.065,.065],cauliflory:true,grapes:true}),
   frangipani:broad(2.6,1.25,0x73984b,0xa99e7e,{fork:true,succulent:true,sparse:true,leafLength:.47,leafWidth:.115,bloom:0xf3e3b6,flowers:5}),
   canela_de_ema:{kind:'zingiberale',height:1.65,leaf:0x557f43,leafCount:7,bractCount:7},
   clusia:broad(2.6,1.15,0x507d48,0x9c8d6b,{fork:true,shape:'round',leafLength:.3,leafWidth:.15}),
@@ -48,11 +48,12 @@ export const BOTANICAL_TREE_MODELS=Object.freeze({
 });
 const TAU=Math.PI*2;
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=a=>mul(a,1/(Math.hypot(a[0],a[1],a[2])||1));
 const rgb=vegetationColor;
 export function botanicalMeshBuilder(seed,mobile=false){
-  const positions=[],colors=[],uvs=[],flex=[],parts=[],woodMask=[],anchors=[];
+  const positions=[],colors=[],normals=[],uvs=[],flex=[],parts=[],woodMask=[],anchors=[];
   let activeAnchor=[0,0,0,0];
   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const anchorHash=(p,salt=0)=>{
@@ -64,21 +65,31 @@ export function botanicalMeshBuilder(seed,mobile=false){
     activeAnchor=[pivot[0],pivot[1],pivot[2],weight];
     try{return fn();}finally{activeAnchor=previous;}
   };
-  const triangle=(a,b,c,color,wood=false,part=0,bend=[0,0,0],uv=[[0,0],[.5,1],[1,0]])=>{
+  const triangle=(a,b,c,color,wood=false,part=0,bend=[0,0,0],uv=[[0,0],[.5,1],[1,0]],vertexColors=null,vertexNormals=null)=>{
     const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
     if((uy*vz-uz*vy)**2+(uz*vx-ux*vz)**2+(ux*vy-uy*vx)**2<1e-18)return;
-    positions.push(...a,...b,...c);colors.push(...color,...color,...color);flex.push(...bend);parts.push(part,part,part);const mask=wood===true?1:0;woodMask.push(mask,mask,mask);
+    positions.push(...a,...b,...c);
+    colors.push(...(vertexColors?.[0]||color),...(vertexColors?.[1]||color),...(vertexColors?.[2]||color));
+    const faceNormal=unit(cross([ux,uy,uz],[vx,vy,vz]));
+    normals.push(...(vertexNormals?.[0]||faceNormal),...(vertexNormals?.[1]||faceNormal),...(vertexNormals?.[2]||faceNormal));
+    flex.push(...bend);parts.push(part,part,part);const mask=wood===true?1:0;woodMask.push(mask,mask,mask);
     anchors.push(...activeAnchor,...activeAnchor,...activeAnchor);
     for(const [u,v] of uv)uvs.push((wood===true?.022:wood===2?.69:.355)+u*.285,v);
   };
-  const tube=(a,b,r0,r1,color,sides=5,wood=true,part=0)=>{
+  const tube=(a,b,r0,r1,color,sides=5,wood=true,part=0,uvRange=[0,1])=>{
     const axis=unit(add(b,mul(a,-1))),u=unit(cross(axis,Math.abs(axis[1])>.95?[1,0,0]:[0,1,0])),v=cross(axis,u);
     const point=(p,r,i)=>add(p,add(mul(u,Math.cos(i/sides*TAU)*r),mul(v,Math.sin(i/sides*TAU)*r)));
     for(let i=0;i<sides;i++){
-      const p=point(a,r0,i),q=point(b,r1,i),r=point(b,r1,i+1),s=point(a,r0,i+1),tone=.88+random()*.17,col=mul(color,tone);
-      triangle(p,q,r,col,wood,part,[0,0,0],[[i/sides,0],[i/sides,1],[(i+1)/sides,1]]);
-      triangle(p,r,s,col,wood,part,[0,0,0],[[i/sides,0],[(i+1)/sides,1],[(i+1)/sides,0]]);
-      if(sides>5&&r1>.03)triangle(b,r,q,col,wood,part);
+      const p=point(a,r0,i),q=point(b,r1,i),r=point(b,r1,i+1),s=point(a,r0,i+1);
+      // Deterministic bark ridges keep facets legible without salt-and-pepper
+      // color jumps between adjacent sides of a branch.
+      const tone=.94+.035*Math.cos((i+.5)/sides*TAU*3)+.025*Math.sin((i+.5)/sides*TAU*5),col=mul(color,tone);
+      const n0=unit(add(mul(u,Math.cos(i/sides*TAU)),mul(v,Math.sin(i/sides*TAU))));
+      const n1=unit(add(mul(u,Math.cos((i+1)/sides*TAU)),mul(v,Math.sin((i+1)/sides*TAU))));
+      const nr0=unit(add(mul(u,Math.cos((i+.5)/sides*TAU)),mul(v,Math.sin((i+.5)/sides*TAU))));
+      triangle(p,r,q,col,wood,part,[0,0,0],[[i/sides,uvRange[0]],[(i+1)/sides,uvRange[1]],[i/sides,uvRange[1]]],[col,col,col],[n0,n1,n0]);
+      triangle(p,s,r,col,wood,part,[0,0,0],[[i/sides,uvRange[0]],[(i+1)/sides,uvRange[0]],[(i+1)/sides,uvRange[1]]],[col,col,col],[n0,n1,n1]);
+      if(sides>5&&r1>.03)triangle(b,q,r,col,wood,part,undefined,[[0,.5],[.5,.5],[1,.5]]);
     }
   };
   const ellipsoid=(center,size,color,part=0,sides=6,bands=3,organic=false)=>{
@@ -89,11 +100,13 @@ export function botanicalMeshBuilder(seed,mobile=false){
       return add(center,[size[0]*Math.sin(phi)*Math.cos(theta)*warp,size[1]*(Math.cos(phi)+lift),size[2]*Math.sin(phi)*Math.sin(theta)*warp]);
     };
     for(let j=0;j<bands;j++)for(let i=0;i<sides;i++){
-      const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1),col=mul(color,.87+random()*.19);
-      triangle(a,b,c,col,organic?2:false,part);triangle(a,c,d,col,organic?2:false,part);
+      const a=point(i,j),b=point(i+1,j),c=point(i+1,j+1),d=point(i,j+1),tone=.94+.035*Math.sin(i*2.399+j*1.71+center[0]*3),col=mul(color,tone);
+      const smooth=(p)=>unit([(p[0]-center[0])/(size[0]*size[0]||1),(p[1]-center[1])/(size[1]*size[1]||1),(p[2]-center[2])/(size[2]*size[2]||1)]);
+      triangle(a,b,c,col,organic?2:false,part,undefined,undefined,undefined,[smooth(a),smooth(b),smooth(c)]);
+      triangle(a,c,d,col,organic?2:false,part,undefined,undefined,undefined,[smooth(a),smooth(c),smooth(d)]);
     }
   };
-  const blade=(a,b,width,color,{shape='oval',part=0,fold=.12,segments=3}={})=>{
+  const blade=(a,b,width,color,{shape='oval',part=0,fold=.24,segments=3}={})=>{
     const emit=()=>{
       const delta=add(b,mul(a,-1)),side=unit(cross(delta,Math.abs(unit(delta)[1])>.94?[0,0,1]:[0,1,0]));
       if(mobile && shape!=='maple'){
@@ -103,7 +116,7 @@ export function botanicalMeshBuilder(seed,mobile=false){
         triangle(left,b,right,color,false,part,[.5,1,.5],[[0,.5],[.5,1],[1,.5]]);
         return;
       }
-      const normal=unit(cross(side,delta));
+      const normal=unit(cross(delta,side));
       if(shape==='maple'){
         const outline=[[0,0],[.28,-.32],[.29,-.8],[.49,-.5],[.7,-1],[.74,-.36],[1,0],[.74,.36],[.7,1],[.49,.5],[.29,.8],[.28,.32]];
         const center=add(mix(a,b,.52),mul(normal,width*.15));
@@ -111,18 +124,54 @@ export function botanicalMeshBuilder(seed,mobile=false){
         for(let i=0;i<outline.length;i++)triangle(center,point(outline[i]),point(outline[(i+1)%outline.length]),color,false,part,[.5,outline[i][0],outline[(i+1)%outline.length][0]]);
         return;
       }
+      if(shape==='lobed'){
+        const outline=[[0,0],[.18,-.24],[.27,-.6],[.36,-.3],[.48,-.7],[.6,-.3],[.73,-.62],[.84,-.24],[1,0],[.84,.24],[.73,.62],[.6,.3],[.48,.7],[.36,.3],[.27,.6],[.18,.24]];
+        const center=add(mix(a,b,.5),mul(normal,width*.12)),point=([t,w])=>add(mix(a,b,t),mul(side,w*width));
+        for(let i=0;i<outline.length;i++){
+          const one=outline[i],two=outline[(i+1)%outline.length],p=point(one),q=point(two);
+          triangle(center,p,q,color,false,part,[.5,one[0],two[0]],[[.5,.5],[(one[1]+1)*.5,one[0]],[(two[1]+1)*.5,two[0]]],
+            [mul(color,1.07),mul(color,.93),mul(color,.93)],
+            [normal,unit(add(normal,mul(side,one[1]*.2))),unit(add(normal,mul(side,two[1]*.2)))]);
+        }
+        return;
+      }
       const section=t=>{
         let w=Math.pow(Math.sin(t*Math.PI),shape==='lance'?.9:.65)*width;
-        if(shape==='lobed'||shape==='maple')w*=.56+.44*Math.cos(t*Math.PI*(shape==='maple'?6:10))**2;
-        const mid=add(mix(a,b,t),[0,-Math.sin(t*Math.PI)*Math.hypot(...delta)*.08,0]);
-        return [add(mid,mul(side,-w)),add(mid,mul(normal,w*fold)),add(mid,mul(side,w))];
+        if(shape==='lobed'||shape==='maple')w*=.56+.44*Math.cos(t*Math.PI*(shape==='maple'?6:4))**2;
+        const wave=Math.sin(t*Math.PI),length=Math.hypot(...delta);
+        const centerline=add(mix(a,b,t),add(mul(side,Math.sin(t*Math.PI*2+.35)*length*.012),[0,-wave*length*.065,0]));
+        // A shallow raised midrib, cupped edges, and a small twist let light
+        // describe the leaf surface while keeping the species silhouette.
+        const twist=(t-.5)*.18,twistedSide=unit(add(mul(side,Math.cos(twist)),mul(normal,Math.sin(twist))));
+        const twistedNormal=unit(cross(delta,twistedSide));
+        return [add(centerline,add(mul(twistedSide,-w*.94),mul(twistedNormal,-w*.075))),add(centerline,mul(twistedNormal,w*fold)),add(centerline,add(mul(twistedSide,w*1.06),mul(twistedNormal,-w*.04)))];
       };
+      const longitudinal=value=>.83+.31*value;
+      const across=vertex=>vertex===1?1.14:.94;
+      const leafColor=(value,vertex)=>mul(color,longitudinal(value)*across(vertex));
+      const leafNormal=(value,vertex)=>unit(add(normal,mul(side,(vertex-1)*.24)));
+      // Keep a finite midpoint width; connecting only the collapsed tips would
+      // otherwise create zero-area triangles.
+      if(segments===1){
+        const middle=section(.5);
+        triangle(a,middle[0],middle[2],color,false,part,[0,.5,.5],[[.5,0],[0,.5],[1,.5]],
+          [leafColor(0,1),leafColor(.5,0),leafColor(.5,2)],
+          [leafNormal(0,1),leafNormal(.5,0),leafNormal(.5,2)]);
+        triangle(middle[0],b,middle[2],color,false,part,[.5,1,.5],[[0,.5],[.5,1],[1,.5]],
+          [leafColor(.5,0),leafColor(1,1),leafColor(.5,2)],
+          [leafNormal(.5,0),leafNormal(1,1),leafNormal(.5,2)]);
+        return;
+      }
       for(let i=0;i<segments;i++){
-        const t=i/segments,t1=(i+1)/segments,p=section(t),q=section(t1),tone=.9+random()*.19,col=mul(color,tone);
+        const t=i/segments,t1=(i+1)/segments,p=section(t),q=section(t1),tone=.985+(random()-.5)*.025,col=mul(color,tone);
         for(let half=0;half<2;half++){
           const uv0=[half*.5,t],uv1=[half*.5,t1],uv2=[(half+1)*.5,t1],uv3=[(half+1)*.5,t];
-          triangle(p[half],q[half],q[half+1],col,false,part,[t,t1,t1],[uv0,uv1,uv2]);
-          triangle(p[half],q[half+1],p[half+1],col,false,part,[t,t1,t],[uv0,uv2,uv3]);
+          triangle(p[half],q[half],q[half+1],col,false,part,[t,t1,t1],[uv0,uv1,uv2],
+            [leafColor(t,half),leafColor(t1,half),leafColor(t1,half+1)],
+            [leafNormal(t,half),leafNormal(t1,half),leafNormal(t1,half+1)]);
+          triangle(p[half],q[half+1],p[half+1],col,false,part,[t,t1,t],[uv0,uv2,uv3],
+            [leafColor(t,half),leafColor(t1,half+1),leafColor(t,half+1)],
+            [leafNormal(t,half),leafNormal(t1,half+1),leafNormal(t,half+1)]);
         }
       }
     };
@@ -139,7 +188,7 @@ export function botanicalMeshBuilder(seed,mobile=false){
       ellipsoid(add(p,[0,size*.12,0]),[size*.15,size*.11,size*.15],rgb(0xe9c85c),2,5,2);
     });
   };
-  return {mobile,positions,colors,uvs,flex,parts,woodMask,anchors,random,anchorHash,withAnchor,triangle,tube,ellipsoid,blade,flower};
+  return {mobile,positions,colors,normals,uvs,flex,parts,woodMask,anchors,random,anchorHash,withAnchor,triangle,tube,ellipsoid,blade,flower};
 }
 function compound(b,a,end,width,color){
   const d=add(end,mul(a,-1)),side=unit(cross(d,[0,1,0]));
@@ -182,13 +231,28 @@ function bipinnate(b,a,end,pairs,width,color){
 function broadTree(b,s){
   const bark=rgb(s.bark),green=foliageColor(s.leaf),h=s.height,rootY=s.stilt?.65:0,trunkTop=h*(s.tiered?.88:.66);
   const trunkRadius=s.succulent?.12:s.birch?.065:.13;
-  const axis=[[0,rootY,0],[.055,h*.3,-.035],[-.035,trunkTop,.055]];
-  for(let i=0;i<2;i++)b.tube(axis[i],axis[i+1],trunkRadius*(1-i*.22),trunkRadius*(.76-i*.28),bark,7);
+  const bend=b.random()*TAU,axis=Array.from({length:3},(_,i)=>{
+    const t=i/2;return [
+      (Math.sin(t*TAU+bend)-Math.sin(bend))*h*.008+t*.035,
+      rootY+(trunkTop-rootY)*t,
+      (Math.sin(t*TAU+bend*.73)-Math.sin(bend*.73))*h*.007+t*.025
+    ];
+  });
+  const trunkPointAt=y=>{
+    const height=clamp(y,rootY,trunkTop);
+    for(let i=0;i<axis.length-1;i++)if(height<=axis[i+1][1])return mix(axis[i],axis[i+1],(height-axis[i][1])/(axis[i+1][1]-axis[i][1]||1));
+    return axis[axis.length-1];
+  };
+  const trunkRadiusAt=t=>trunkRadius*(1.46-.72*t)*(1+.035*Math.sin(t*TAU*1.4+bend));
+  for(let i=0;i<axis.length-1;i++){
+    const t=i/(axis.length-1),t1=(i+1)/(axis.length-1);
+    b.tube(axis[i],axis[i+1],trunkRadiusAt(t),trunkRadiusAt(t1),bark,8,true,0,[axis[i][1]/h,axis[i+1][1]/h]);
+  }
   if(s.fork)b.tube([0,h*.18,0],[-.23,h*.7,.12],trunkRadius*.7,.04,bark,6);
   if(s.roots||s.stilt)for(let i=0;i<6;i++){
-    const a=i/6*TAU,end=[Math.cos(a)*(s.stilt?.85:.42),0,Math.sin(a)*(s.stilt?.85:.42)];
-    b.tube([0,s.stilt?h*.43:.24,0],mix([0,.3,0],end,.55),s.stilt?.065:.11,.045,bark,5);
-    b.tube(mix([0,.3,0],end,.55),end,.045,.012,bark,5);
+    const a=i/6*TAU,end=[Math.cos(a)*(s.stilt?.85:.34),.012,Math.sin(a)*(s.stilt?.85:.34)],rootStart=[0,s.stilt?h*.43:.2,0],rootMiddle=mix(rootStart,end,.56);
+    b.tube(rootStart,rootMiddle,s.stilt?.09:.15,s.stilt?.058:.075,bark,5);
+    b.tube(rootMiddle,end,s.stilt?.058:.075,s.stilt?.025:.032,bark,5);
   }
   if(s.birch||s.mottled)for(let i=0;i<14;i++){
     const y=.13+i*trunkTop/15,angle=i*2.399,r=trunkRadius*(1-.4*y/trunkTop)+.006;
@@ -202,10 +266,11 @@ function broadTree(b,s){
     const angle=branch/branches*TAU+layer*.85+(b.random()-.5)*.4;
     const level=layer/(layers-1),spread=s.radius*(s.tiered?1-level*.62:s.umbrella?.94-level*.22:.72+Math.sin(level*Math.PI)*.18);
     const crownY=s.tiered?h*(.4+level*.49):s.umbrella?h*(.76+level*.14):h*(.57+level*.34);
-    const end=[Math.cos(angle)*spread,crownY+(b.random()-.5)*.16,Math.sin(angle)*spread*.9];
+    const end=[Math.cos(angle)*spread*.80,crownY+(b.random()-.5)*.16,Math.sin(angle)*spread*.72];
     const joint=[end[0]*.42,s.umbrella?h*.65:crownY*.84,end[2]*.42];
-    b.tube([axis[1][0],s.tiered?crownY-.12:h*.4,axis[1][2]],joint,trunkRadius*.56,.037,bark,5);
-    b.tube(joint,end,.037,s.succulent?.026:.012,bark,4);
+    const branchBaseY=s.tiered?crownY-.12:s.umbrella?h*(.43+level*.12):h*(.30+level*.23),branchBase=trunkPointAt(branchBaseY);
+    b.tube(branchBase,joint,trunkRadius*.46,.027,bark,5);
+    b.tube(joint,end,.027,s.succulent?.022:.009,bark,4);
     if(s.weeping){
       for(let strand=0;strand<5;strand++){
         const start=add(end,[(strand-2)*.11,.03,(b.random()-.5)*.28]),bottom=add(start,[Math.cos(angle)*.16,-(.75+b.random()*.75),Math.sin(angle)*.16]);
@@ -216,19 +281,31 @@ function broadTree(b,s){
       }
       continue;
     }
-    const baseLeafCount=s.shape==='bipinnate'?2:s.shape==='digitate'?2:s.sparse?6:s.shape==='compound'?(s.bloom?(s.umbrella?8:9):11):s.bloom?12:['lobed','maple'].includes(s.shape)?(s.fruit?11:14):22;
+    const baseLeafCount=s.leafCount??(s.shape==='bipinnate'?2:s.shape==='digitate'?2:s.sparse?6:s.shape==='compound'?(s.bloom?(s.umbrella?8:9):11):s.bloom?12:['lobed','maple'].includes(s.shape)?(s.fruit?11:16):22);
     const leafCount=b.mobile?Math.max(4,Math.ceil(baseLeafCount*.45)):baseLeafCount;
+    // Give each branch a quiet color identity, then keep its individual leaves
+    // close in tone. This creates lit and shaded clusters instead of speckles.
+    const branchTone=.86+.22*(.5+.5*Math.sin(layer*2.17+branch*2.399));
+    const sunTint=foliageColor(0x8fa95b),shadeTint=foliageColor(0x355f3b);
     for(let leaf=0;leaf<leafCount;leaf++){
       const a=leaf*2.399+b.random(),r=.12+b.random()*.32;
       const root=add(mix(joint,end,.25+b.random()*.85),[Math.cos(a)*r,(b.random()-.35)*.48,Math.sin(a)*r]);
-      const length=s.shape==='compound' ? .65 : s.shape==='bipinnate' ? .58 : s.leafLength;
-      const tip=add(root,[Math.cos(a)*length,(b.random()-.65)*length*.8-(s.droop||0),Math.sin(a)*length]);
+      const leafSize=.82+b.random()*.34;
+      const length=(s.shape==='compound' ? .65 : s.shape==='bipinnate' ? .58 : s.leafLength)*leafSize;
+      const tip=add(root,[Math.cos(a)*length,(b.random()-.65)*length*.8-(s.droop||0)*leafSize,Math.sin(a)*length]);
       const twig=mix(joint,end,.65),edge=add(root,[.003,.002,.003]);b.triangle(twig,root,edge,bark,true);
-      const col=s.autumn&&leaf%9===0?foliageColor(0xbc7549):mul(green,.84+b.random()*.3);
-      if(s.shape==='compound')compound(b,root,tip,.2,col);
-      else if(s.shape==='digitate')digitate(b,root,tip,3+Math.floor(b.random()*3),s.leafWidth,col);
-      else if(s.shape==='bipinnate')bipinnate(b,root,tip,s.leafletPairs||3,s.leafWidth||.14,col);
-      else b.blade(root,tip,s.leafWidth,col,{shape:s.shape,segments:['lobed','maple'].includes(s.shape)?5:3});
+      const leafVariation=b.random(),radial=clamp(Math.hypot(root[0],root[2])/Math.max(.3,s.radius),0,1);
+      const leafWidth=s.leafWidth*leafSize*(.73+leafVariation*.34)*(s.shape==='lobed'?.78:1);
+      const shade=.92+leafVariation*.18;
+      const depthShade=.82+radial*.13+level*.08;
+      const autumnTip=s.autumn&&leaf%9===0?foliageColor(0xbc7549):null;
+      const youngShoot=leafVariation>.95&&!autumnTip;
+      const base=mix(mix(green,shadeTint,.18),mix(green,sunTint,.22),.18+radial*.64+level*.18);
+      const col=autumnTip|| (youngShoot?mix(mul(base,branchTone*depthShade*shade),sunTint,.16):mul(base,branchTone*depthShade*shade));
+      if(s.shape==='compound')compound(b,root,tip,.2*(leafWidth/s.leafWidth),col);
+      else if(s.shape==='digitate')digitate(b,root,tip,3+Math.floor(b.random()*3),leafWidth,col);
+      else if(s.shape==='bipinnate')bipinnate(b,root,tip,s.leafletPairs||3,leafWidth,col);
+      else b.blade(root,tip,leafWidth,col,{shape:s.shape,segments:['lobed','maple'].includes(s.shape)?5:3});
     }
     if(s.bloom)for(let flower=0;flower<Math.min(8,s.flowers||4);flower++){
       const a=flower*2.399,r=.13+b.random()*.35,point=add(end,[Math.cos(a)*r,.1+b.random()*.24,Math.sin(a)*r]);
@@ -254,17 +331,34 @@ function broadTree(b,s){
   }
 }
 function pineTree(b,s){
-  const green=foliageColor(s.leaf),bark=rgb(s.bark),h=s.height;
-  b.tube([0,0,0],[0,h,0],.15,.012,bark,7);
-  for(let tier=0;tier<6;tier++){const y=.9+tier*.48,r=s.radius*(1-tier*.145);b.ellipsoid([0,y+.17,0],[r*.93,.31,r*.93],mul(green,.82+tier*.025),0,9,5,true);}
-  for(let tier=0;tier<6;tier++)for(let branch=0;branch<5;branch++){
-    const a=branch/5*TAU+tier*.7,y=.9+tier*.48,r=s.radius*(1-tier*.145),end=[Math.cos(a)*r,y+.1,Math.sin(a)*r];
-    b.tube([0,y+.16,0],end,.035,.005,bark,4);
-    for(let tuft=0;tuft<4;tuft++){
-      const p=mix([0,y+.2,0],end,(tuft+1)/4);
-      for(let needle=0;needle<5;needle++){
-        const angle=a+(needle-2)*.45,tip=add(p,[Math.cos(angle)*.28,.14+(needle%2)*.06,Math.sin(angle)*.28]);
-        b.blade(p,tip,.035,mul(green,.78+tier*.045+b.random()*.15),{shape:'lance',segments:2});
+  const green=foliageColor(0x527d54),bark=rgb(s.bark),h=s.height;
+  b.tube([0,0,0],[0,h*.96,0],.15,.012,bark,7);
+  // Build the crown from irregular, overlapping boughs. An opaque cone hides
+  // the needles and reads as a painted shell, so branches now define its form.
+  const tiers=b.mobile?7:14,branches=b.mobile?5:7,clusters=b.mobile?3:4,needles=b.mobile?5:8;
+  for(let tier=0;tier<tiers;tier++)for(let branch=0;branch<branches;branch++){
+    const t=tier/(tiers-1),a=branch/branches*TAU+tier*.43+(b.random()-.5)*.35;
+    const spread=s.radius*(.12+.82*Math.pow(1-t,.72))*(.78+b.random()*.3);
+    const y=.76+t*(h*.94-.76)+(b.random()-.5)*.14;
+    const radial=[Math.cos(a),0,Math.sin(a)],start=[0,y,0],joint=add(start,[radial[0]*spread*.38,.035+(1-t)*.055,radial[2]*spread*.38]);
+    const end=add(start,[radial[0]*spread,.035*(1-t)-.12*Math.pow(1-t,1.4)+(b.random()-.5)*.065,radial[2]*spread]);
+    b.tube(start,joint,.035*(.7+.3*(1-t)),.021,bark,3);
+    b.tube(joint,end,.021,.004,bark,3);
+    const clusterTone=.92+.16*t+.035*Math.sin(tier*1.9+branch*2.4);
+    const clusterFractions=b.mobile?[.14,.52,.9]:[.14,.5,.74,.93];
+    for(let cluster=0;cluster<clusters;cluster++){
+      const along=clamp(clusterFractions[cluster]+(b.random()-.5)*.13,.06,.98),p=mix(joint,end,along);
+      for(let needle=0;needle<needles;needle++){
+        const root=add(p,[radial[0]*(b.random()-.5)*.06,(b.random()-.5)*.045,radial[2]*(b.random()-.5)*.06]);
+        const angle=a+needle/needles*TAU+(b.random()-.5)*.38,length=.085+b.random()*.07;
+        const lift=clamp(Math.sin(needle*2.399+tier*.73)*.48+(b.random()-.5)*.24,-.58,.72),horizontal=Math.sqrt(1-lift*lift);
+        const tip=add(root,[Math.cos(angle)*length*horizontal,length*lift,Math.sin(angle)*length*horizontal]);
+        const needleTone=clusterTone*(.96+b.random()*.09);
+        const color=mul(green,needleTone),axis=unit(add(tip,mul(root,-1))),side=unit(cross(axis,Math.abs(axis[1])>.94?[0,0,1]:[0,1,0])),normal=unit(cross(axis,side)),width=.016+b.random()*.011;
+        const left=add(root,mul(side,-width)),right=add(root,mul(side,width)),pivot=mix(root,tip,.24);
+        b.withAnchor(pivot,b.anchorHash(tip,31),()=>b.triangle(left,tip,right,color,false,0,[0,1,0],[[0,0],[.5,1],[1,0]],
+          [mul(color,.88),mul(color,1.08),mul(color,.88)],
+          [unit(add(normal,mul(side,-.2))),normal,unit(add(normal,mul(side,.2)))]));
       }
     }
   }
@@ -291,8 +385,9 @@ function palms(b,s){
     const top=add(base,[Math.cos(angle)*lean,height,Math.sin(angle)*lean]),radius=s.clump?.045:s.kind==='fan'&&s.divided?.16:s.kind==='fan'?.07:.12;
     const rings=s.kind==='fan'&&s.divided?16:10;
     for(let ring=0;ring<rings;ring++){
-      const t=ring/rings,t1=(ring+1)/rings,swelling=s.shaft?1+Math.sin(t*Math.PI)*.38:1;
-      b.tube(mix(base,top,t),mix(base,top,t1),radius*swelling,radius*swelling*.94,mul(bark,ring%2?.83:1),7);
+      const t=ring/rings,t1=(ring+1)/rings,swelling=s.shaft?1+Math.sin(t*Math.PI)*.38:1,swelling1=s.shaft?1+Math.sin(t1*Math.PI)*.38:1;
+      const scar=.96+.035*Math.cos(t*TAU*rings*1.7);
+      b.tube(mix(base,top,t),mix(base,top,t1),radius*swelling,radius*swelling1,mul(bark,scar),9,true,0,[t,t1]);
     }
     if(s.kind==='pinnate'){
       if(s.shaft)b.tube(add(top,[0,-.55,0]),add(top,[0,.22,0]),radius*.87,radius*.69,rgb(0x6e8e51),7);
@@ -322,7 +417,10 @@ function palms(b,s){
 }
 function bananaTree(b,s){
   const green=foliageColor(s.leaf),h=s.height;
-  for(let ring=0;ring<9;ring++)b.tube([0,ring*h/9,0],[.025,(ring+1)*h/9,.025],.18-ring*.008,.17-ring*.008,rgb(ring%3===0?0x9b865d:s.bark),7);
+  for(let ring=0;ring<9;ring++){
+    const t=ring/9,t1=(ring+1)/9,radiusAt=value=>.18-.07*value+.006*Math.sin(value*TAU*1.5);
+    b.tube([.025*t,h*t,.025*t],[.025*t1,h*t1,.025*t1],radiusAt(t),radiusAt(t1),rgb(s.bark),8,true,0,[t,t1]);
+  }
   for(let leaf=0;leaf<10;leaf++){
     const a=leaf*2.399,length=1.1+(leaf%3)*.2,rise=.24+(leaf%4)*.2,start=[0,h-.15+(leaf%2)*.08,0];
     const point=(t,side=0)=>add(start,[Math.cos(a)*length*t-Math.sin(a)*side,Math.sin(t*Math.PI)*rise-.52*t*t,Math.sin(a)*length*t+Math.cos(a)*side]);
@@ -344,7 +442,10 @@ function bananaTree(b,s){
 }
 function papayaTree(b,s){
   const h=s.height,green=foliageColor(s.leaf);
-  for(let ring=0;ring<12;ring++)b.tube([0,ring*h/12,0],[0,(ring+1)*h/12,0],.105-ring*.002,.104-ring*.002,rgb(ring%3?0xa7a485:0x837e60),7);
+  for(let ring=0;ring<12;ring++){
+    const t=ring/12,t1=(ring+1)/12,radiusAt=value=>.112-.018*value+.003*Math.sin(value*TAU*1.2);
+    b.tube([0,h*t,0],[0,h*t1,0],radiusAt(t),radiusAt(t1),rgb(s.bark),8,true,0,[t,t1]);
+  }
   for(let leaf=0;leaf<11;leaf++){
     const angle=leaf*2.399,length=.74+(leaf%3)*.1,origin=[0,h-.12-(leaf%3)*.08,0],p=add(origin,[Math.cos(angle)*length,.12+(leaf%3)*.12,Math.sin(angle)*length]);
     b.tube(origin,p,.012,.007,rgb(0x8e9b57),4);
@@ -421,13 +522,13 @@ export function botanicalTreeSurface(species,model=null,mobile=false){
   if(s.kind==='broad')broadTree(b,s);else if(s.kind==='zingiberale')zingiberale(b,s);else if(s.kind==='pine')pineTree(b,s);
   else if(['pinnate','fan'].includes(s.kind))palms(b,s);else if(s.kind==='banana')bananaTree(b,s);
   else if(s.kind==='papaya')papayaTree(b,s);else aroid(b,s);
-  return {positions:b.positions,colors:b.colors,uvs:b.uvs,flex:b.flex,parts:b.parts,woodMask:b.woodMask,anchors:b.anchors};
+  return {positions:b.positions,colors:b.colors,normals:b.normals,uvs:b.uvs,flex:b.flex,parts:b.parts,woodMask:b.woodMask,anchors:b.anchors};
 }
 export function createBotanicalTreeGeometry(THREE,species,model=null,mobile=false){
   const surface=botanicalTreeSurface(species,model,mobile);if(!surface)return null;
   const geometry=new THREE.BufferGeometry();
-  for(const [name,data,size] of [['position',surface.positions,3],['color',surface.colors,3],['uv',surface.uvs,2],['treeFlex',surface.flex,1],['treePart',surface.parts,1],['treeWood',surface.woodMask,1],['treeAnchor',surface.anchors,4]])geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
-  geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
+  for(const [name,data,size] of [['position',surface.positions,3],['normal',surface.normals,3],['color',surface.colors,3],['uv',surface.uvs,2],['treeFlex',surface.flex,1],['treePart',surface.parts,1],['treeWood',surface.woodMask,1],['treeAnchor',surface.anchors,4]])geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+  geometry.computeBoundingSphere();return geometry;
 }
 
 // A single bark/leaf/crown atlas supplies fine grain and normals without alpha cards.
@@ -437,22 +538,36 @@ export function botanicalTreeTextures(THREE){
   const ctx=canvas.getContext('2d'),image=ctx.createImageData(size,tall),height=new Float32Array(size*tall);
   let seed=1327;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   for(let y=0;y<tall;y++)for(let x=0;x<128;x++){
-    const u=(x%64)/63,v=y/127,wood=x<64;
-    const vein=Math.exp(-(((u-.5)*65)**2))+Math.max(0,Math.cos((v*13-Math.abs(u-.5)*8)*TAU))**18*.35;
-    const grain=wood?Math.sin(u*TAU*11+Math.sin(v*TAU*2)*.6)*.14+random()*.18:vein*.12+random()*.08;
-    height[y*size+x]=grain;const value=Math.round(wood?194+grain*85:222+grain*80),index=(y*size+x)*4;
-    image.data.set([value,value,Math.max(0,value-(wood?7:2)),255],index);
+    const u=(x%64)/63,v=y/(tall-1),wood=x<64;
+    if(wood){
+      const warpedU=u+.012*Math.sin(v*TAU*2.2+u*TAU*4),grain=warpedU*18+.18*Math.sin(v*TAU*1.8+u*TAU*5),distance=Math.abs(grain-Math.round(grain));
+      const furrow=Math.exp(-((distance/.17)**2)),plate=Math.sin(v*TAU*7+Math.sin(u*TAU*6)*.85),rib=Math.sin(v*TAU*19+u*TAU*3),fiber=Math.sin(u*TAU*39+Math.sin(v*TAU*2.4)*.55);
+      const relief=plate*.18-furrow*.28+rib*.045+fiber*.018;
+      height[y*size+x]=relief;
+      const value=Math.round(225+plate*11-furrow*42+rib*3+fiber*4+random()*1.2),index=(y*size+x)*4;
+      image.data.set([value,value,Math.max(0,value-12),255],index);
+      continue;
+    }
+    const vein=Math.exp(-(((u-.5)*58)**2));
+    const sideVeins=Math.max(0,Math.cos(v*TAU*9+Math.abs(u-.5)*12))**18;
+    const variation=Math.sin((u*7+v*2.1)*TAU)*Math.cos((u*3-v*4.3)*TAU);
+    const relief=vein*.48+sideVeins*.16-Math.abs(u-.5)*.17;
+    height[y*size+x]=relief;
+    const value=Math.round(226+vein*18+sideVeins*7-Math.abs(u-.5)*18+variation*2+random()*.35);
+    const index=(y*size+x)*4;image.data.set([value,value,Math.max(0,value-3),255],index);
   }
   // Leaf islands perforate the interior crown surfaces. Overlapping shells
   // retain depth while their visible faces read as foliage, never smooth blobs.
   for(let leaf=0;leaf<155;leaf++){
     const cx=random()*64,cy=random()*tall,angle=random()*TAU,len=5+random()*8,width=2.3+random()*3;
-    const co=Math.cos(angle),si=Math.sin(angle),tone=.76+random()*.24;
+    const co=Math.cos(angle),si=Math.sin(angle),tone=.82+random()*.18;
     for(let dy=-13;dy<=13;dy++)for(let dx=-13;dx<=13;dx++){
       const u=(dx*co+dy*si)/len,v=(-dx*si+dy*co)/width;
       if(Math.abs(u)>1||Math.abs(v)>1-Math.abs(u)*.78||u*u+v*v>1)continue;
       const x=128+((Math.round(cx+dx)%64)+64)%64,y=((Math.round(cy+dy)%tall)+tall)%tall,index=(y*size+x)*4;
-      const relief=(1-u*u-v*v)*.4+(Math.abs(v)<.12?.12:0),value=Math.round((200+relief*110)*tone);
+      const leafBody=Math.max(0,1-u*u-v*v),midrib=Math.max(0,1-Math.abs(v)*8);
+      const relief=leafBody*.34+midrib*.15;
+      const value=Math.round((226+leafBody*18+midrib*5+Math.sin((u+v)*TAU*3)*2)*tone);
       image.data.set([value,value,Math.max(0,value-5),255],index);height[y*size+x]=relief;
     }
   }
@@ -464,7 +579,7 @@ export function botanicalTreeTextures(THREE){
     normal.data.set([...n.map(v=>Math.round((v*.5+.5)*255)),255],(y*size+x)*4);
   }
   nc.putImageData(normal,0,0);const normalMap=new THREE.CanvasTexture(normalCanvas);
-  map.magFilter=normalMap.magFilter=THREE.NearestFilter;return {map,normalMap};
+  map.magFilter=normalMap.magFilter=THREE.LinearFilter;return {map,normalMap};
 }
 const sharedTreeTextures=new WeakMap();
 /** Farms share identical atlases until their last material is disposed. */
@@ -491,7 +606,7 @@ export function bindFoliageDistanceUniforms(shader,distanceBand=null){
 export function addBotanicalTreeWind(material,distanceBand=null){
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey?.()||'';
   material.defaultAttributeValues={...material.defaultAttributeValues,treeAnchor:[0,0,0,0]};
-  material.customProgramCacheKey=()=>key+':botanical-tree-2';
+  material.customProgramCacheKey=()=>key+':botanical-tree-3';
   material.onBeforeCompile=shader=>{
     previous?.call(material,shader);
     shader.uniforms.uSimTick={value:0};
@@ -525,18 +640,18 @@ export function addBotanicalTreeWind(material,distanceBand=null){
         float leafFade=1.0;
         float leafScale=1.0;
         if(treePart>1.5){
-          float keep=mix(1.0,0.28,treeBandT);
+          float keep=mix(1.0,0.36,treeBandT);
           leafFade=1.0-smoothstep(max(0.0,keep-0.14),keep,treeAnchor.w);
-          leafScale=mix(1.0,4.6,treeBandT)*leafFade;
+          leafScale=mix(1.0,1.9,treeBandT)*leafFade;
         }else if(treePart<0.5){
           if(treeAnchor.w>0.0){
-            float keep=mix(1.0,0.18,treeBandT);
+            float keep=mix(1.0,0.40,treeBandT);
             leafFade=1.0-smoothstep(max(0.0,keep-0.14),keep,treeAnchor.w);
-            leafScale=mix(1.0,3.85,treeBandT)*leafFade;
+            leafScale=mix(1.0,1.55,treeBandT)*leafFade;
           }else{
             float keep=mix(1.0,0.50,treeBandT);
             leafFade=1.0-smoothstep(max(0.0,keep-0.14),keep,-treeAnchor.w);
-            leafScale=mix(1.0,1.75,treeBandT)*leafFade;
+            leafScale=mix(1.0,1.42,treeBandT)*leafFade;
           }
         }
         transformed=treeAnchor.xyz+(transformed-treeAnchor.xyz)*leafScale;

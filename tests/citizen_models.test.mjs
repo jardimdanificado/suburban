@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,headwearSurface,citizenAnimation,citizenFrame,citizenIsSleeping,CityCitizenModels} from '../js/city_citizen_models.js';
+import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,headwearSurface,citizenAnimation,citizenFrame,citizenIsSleeping,carryBoxFit,CityCitizenModels} from '../js/city_citizen_models.js';
 import {createPoseWeightMorph,computeWeightMorphAttributes} from '../js/city_citizen_weight_morph.js';
 import {smoothCitizenNormals} from '../js/city_citizen_shading.js';
 import {citizenDrawIndex,citizenDrawGeometry} from '../js/city_citizen_index.js';
@@ -455,6 +455,39 @@ test('a confirmed bench seat keeps bent legs when an earlier delivery is still m
  assert([...model.batches.entries()].some(([key,b])=>key.startsWith('sentado_no_banco:')&&b.count),'a stationary seated delivery worker must use bent legs, not the running body at the seat anchor');
 });
 
+test('bench and beach-chair seats support short adults and children at every rendered body scale',async()=>{
+ for(const lazySecondaryClips of [false,true]){
+  const {model}=await models({lazySecondaryClips});model.ensureClipLoaded('sentado_no_banco');await model._clipChain;
+  const e=person(93,2,3),c=e.properties.citizen;
+  Object.assign(c,{task:'sit',seated:true,facingTarget:{x:2,y:4}});
+  const a=model.frames.get('sentado_no_banco:0').attributes,contactHeight=(matrix,fat)=>{
+   let min=Infinity;
+   for(const face of [9,10,132,133])for(let corner=0;corner<3;corner++){const at=face*9+corner*3;min=Math.min(min,matrix.position.y+(a.position.array[at+1]+fat*a.weightMorph.array[at+1])*matrix.scale.y);}
+   return min;
+  };
+  for(const type of ['bench','beach_chair'])for(const height of [148,170,196])for(const size of [.55,.8,1])for(const bmi of [17,22,45])for(const perspective of [false,true]){
+   c.bodyHeightCm=height;c.bodyWeightKg=bmi*(height/100)**2;e.properties.render.size=size;
+   c.furnitureUse={type,seated:true,posePoint:{x:2,y:3,z:.18}};
+   model.begin(0,0);model.add(e,2,{perspective});model.end();
+   const motion=model.motion.get(e),matrix=motion.bodyBatch.mesh.matrices[motion.bodyIndex],fat=Math.min(.9,model.bodyShapeFor(c).fat);
+   assert(Math.abs(contactHeight(matrix,fat)-(2+.18+(type==='bench'?.2825:.33)))<1e-7,`${type}: height ${height}, size ${size}, BMI ${bmi}, perspective ${perspective}, lazy ${lazySecondaryClips}: pelvis rests on the seat`);
+   assert.equal(matrix.scale.x,size*(perspective?1.05:1),'seating preserves citizen size');
+  }
+  model.begin(0,0);model.add(e,2,{perspective:true});model.end();
+  assert.equal(model.motion.get(e).bodyBatch.mesh.userData.instanceMatrixDirty,false,'unchanged seated bodies reuse their fitted transform');
+ }
+});
+
+test('seat height correction does not lift travel, ground poses, boat fishing or bicycle passengers',async()=>{
+ const {model}=await models(),e=person(94),c=e.properties.citizen;e.properties.render.size=.55;c.bodyHeightCm=148;
+ const draw=()=>{model.begin(0,0);model.add(e,2);model.end();const motion=model.motion.get(e);return motion.bodyBatch.mesh.matrices[motion.bodyIndex].position.y;};
+ Object.assign(c,{task:'sit',seated:true,furnitureUse:{type:'bench',seated:true},path:[{x:2,y:3}]});assert.equal(draw(),2);
+ c.path=[];c.furnitureUse.pose='ground_sit';assert.equal(draw(),2);
+ c.furnitureUse.pose='lying';assert.equal(draw(),2);
+ c.furnitureUse=null;c.fishingPose={boat:true,water:{x:1,y:2}};assert.equal(draw(),2);
+ c.fishingPose=null;c.ridingVehicleId=1;c.ridingVehicleKind='bicicleta';c.ridingAsPassenger=true;assert.equal(draw(),2.23);
+});
+
 test('anatomical weight morph preserves arm thickness, foot shape and triangle area across all poses',async()=>{
  const {model}=await models();
  const area=(a,b,c)=>{
@@ -504,6 +537,47 @@ test('carrying citizens hold an instanced box anchored between their hands',asyn
  model.begin(.05,1);e.properties.citizen.deliveryId=null;e.properties.citizen.path=[];model.add(e,0);model.end();
  assert.equal(boxBatch.count,0,'non-carrying citizen should not render a box');
 });
+test('the authored crate stays against both morphed hands in every moving and standing carry frame',async()=>{
+ const {model}=await models(),box=model.headwear.get('static:carry-box').attributes,boxPositions=box.position.array;
+ assert.equal(boxPositions.length/9,50,'carriers use the supplied low-poly OBJ');
+ assert.equal(box.uv.array.length,boxPositions.length/3*2,'the cutout atlas retains its UVs');
+ const dot=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]);
+ const segmentDistance=(p,a,b)=>{const v=sub(b,a),t=Math.max(0,Math.min(1,dot(sub(p,a),v)/(dot(v,v)||1)));return Math.hypot(...p.map((n,i)=>n-a[i]-v[i]*t));};
+ const triangleDistance=(p,a,b,c)=>{
+  const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),aa=dot(ab,ab),bb=dot(ac,ac),abac=dot(ab,ac),den=aa*bb-abac*abac;
+  if(den>1e-20){const u=(bb*dot(ap,ab)-abac*dot(ap,ac))/den,v=(aa*dot(ap,ac)-abac*dot(ap,ab))/den;if(u>=0&&v>=0&&u+v<=1)return Math.hypot(...ap.map((n,i)=>n-u*ab[i]-v*ac[i]));}
+  return Math.min(segmentDistance(p,a,b),segmentDistance(p,b,c),segmentDistance(p,c,a));
+ };
+ for(const clip of ['carregar','carregar_parado'])for(const frame of CITIZEN_MODEL_FRAMES[clip])for(const fat of [-.42,0,1.8])for(const height of [148,196])for(const size of [.8,.84,1.2,1.26]){
+  const body=new Matrix4().compose(new Vector3(3,2,4),new Quaternion().setFromAxisAngle(new Vector3(0,1,0),.6),new Vector3(size,size*height/170,size));
+  const key=`${clip}:${frame}`,data=model.frames.get(key).attributes,fit=carryBoxFit(model.carryAnchors.get(key),fat,body),triangles=[];
+  const atBox=at=>{const x=boxPositions[at]*fit.scale.x,y=boxPositions[at+1]*fit.scale.y,z=boxPositions[at+2]*fit.scale.z;return [fit.position.x+fit.right.x*x+fit.forward.x*z,fit.position.y+y,fit.position.z+fit.right.z*x+fit.forward.z*z];};
+  for(let at=0;at<boxPositions.length;at+=9)triangles.push([atBox(at),atBox(at+3),atBox(at+6)]);
+  for(const base of [82,205]){
+   let distance=Infinity;
+   for(let face=base;face<base+12;face++)for(let corner=0;corner<3;corner++){
+    const at=face*9+corner*3,local=Array.from(data.position.array.subarray(at,at+3),(v,i)=>v+fat*data.weightMorph.array[at+i]),matrix=body.elements;
+    const point=[0,1,2].map(row=>matrix[row]*local[0]+matrix[4+row]*local[1]+matrix[8+row]*local[2]+matrix[12+row]);
+    for(const triangle of triangles)distance=Math.min(distance,triangleDistance(point,...triangle));
+   }
+   assert(distance<(size>1.2?.016:.012),`${key}, fat ${fat}, height ${height}, size ${size}, hand ${base}: hand reaches the actual crate wall (${distance})`);
+  }
+  assert(Math.abs(fit.width/fit.height-.612/.3205)<1e-6,'the supplied proportions remain uniform');
+ }
+});
+test('carried crates retain each citizen transform through batch growth and height changes',async()=>{
+ const {model}=await models(),people=Array.from({length:33},(_,i)=>{const e=person(i,i*2,i*3);Object.assign(e.properties.citizen,{carryLoad:true,bodyHeightCm:i%2?148:196,bodyWeightKg:i%2?52:160});return e;});
+ const draw=()=>{model.begin(0,0);for(const e of people)model.add(e,2,{perspective:true});model.end();};
+ draw();const batch=model.headwearBatches.get('carry-box'),mesh=batch.mesh;
+ assert.equal(batch.count,33);assert.equal(batch.capacity,64);
+ const snapshot=Array.from(mesh.instanceMatrix.array.subarray(0,33*16));
+ for(let i=0;i<people.length;i++){
+  const e=people[i],motion=model.motion.get(e),body=motion.bodyBatch.mesh.instanceMatrix.array.subarray(motion.bodyIndex*16,(motion.bodyIndex+1)*16),key=[...model.batches].find(([,b])=>b===motion.bodyBatch)[0].split(':').slice(0,2).join(':'),fit=carryBoxFit(model.carryAnchors.get(key),model.bodyShapeFor(e.properties.citizen).fat,{elements:body});
+  for(const [row,axis]of ['x','y','z'].entries())assert(Math.abs(snapshot[i*16+12+row]-fit.position[axis])<1e-5,`citizen ${i}: crate remains in the hands after a resize`);
+  assert.equal(snapshot[i*16+5],1,'crate height stays fixed across citizen heights');
+ }
+ draw();assert.equal(batch.mesh,mesh);assert.deepEqual(Array.from(mesh.instanceMatrix.array.subarray(0,33*16)),snapshot,'unchanged carriers reuse the fitted transform');
+});
 test('tool-using animations render the matching instanced prop in hand',async()=>{
  const {model}=await models();
  const cases=[
@@ -519,7 +593,12 @@ test('tool-using animations render the matching instanced prop in hand',async()=
   model.begin(.05,1);model.add(e,0);model.end();
   const batch=model.headwearBatches.get(batchKey);
   assert(batch&&batch.count===1,`${batchKey} should render in hand`);
+  assert.equal(batch.mesh.material,model.toolMaterial,'tools retain their vertex-colored material');
+  assert.equal(batch.mesh.material.options.map,undefined,'the crate atlas must not be applied to tools');
  }
+ const carrier=person(104);carrier.properties.citizen.carryLoad=true;model.begin(0,0);model.add(carrier,0);model.end();
+ assert.equal(model.headwearBatches.get('carry-box').mesh.material,model.carryBoxMaterial);
+ assert.notEqual(model.carryBoxMaterial,model.toolMaterial);assert.equal(model.carryBoxMaterial.options.alphaTest,.5);
 });
 
 test('pose resolution retains only the current appearance across daily wardrobe copies',async()=>{

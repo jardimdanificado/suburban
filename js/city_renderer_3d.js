@@ -8,7 +8,8 @@ import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
 import {graffitiSurfaceExists,graffitiSurfaceVertices} from './city_graffiti_surfaces.js';
 import {graffitiCanvasSize,graffitiTextCapacity} from './city_graffiti_size.js?v=lettering-aspect-1';
 import {drawGraffitiLettering} from './city_graffiti_lettering.js';
-import {GRAFFITI_STYLES,isVectorGraffitiStyle} from './city_graffiti_styles.js';
+import {GRAFFITI_PALETTES} from './city_graffiti_paint.js';
+import {GRAFFITI_STYLES,isVectorGraffitiStyle,isColorfulGraffitiStyle} from './city_graffiti_styles.js';
 import {addBuildingRoof} from './city_building_roof.js';
 import {createFarmPlants,syncFarmPlants} from './city_farm_renderer.js';
 import {syncVerticalFarm} from './city_vertical_farm_renderer.js';
@@ -40,7 +41,7 @@ import {buildingLeisureSpaces} from './city_balconies.js?v=sertanejo-house-style
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {narrativeSceneType,narrativeRoleForParticipant} from './city_art_narratives.js';
 import {shackSurfaceTextures} from './shack_surface_textures.js';
-import {createBotanicalTreeGeometry,acquireBotanicalTreeTextures} from './botanical_trees.js?v=species-colors-4';
+import {createBotanicalTreeGeometry,acquireBotanicalTreeTextures} from './botanical_trees.js?v=tree-canopy-8';
 import {floweringShrubSurfaceTextures,floweringShrubLeavesGeometry,floweringShrubFlowersGeometry} from './flowering_shrub_surface.js?v=leaf-bract-detail-2';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 const OPEN_PIT_MINES=new Set(['iron_mine','bauxite_mine']);
@@ -531,8 +532,9 @@ export function graffitiInkColor(city,piece,face=piece){
     }
     if(bgLum!==null){
       const inkLum=srgbLuminance(rawInk);
-      if(contrastRatio(inkLum,bgLum)>=2.2)return rawInk;
-      if(bgLum<.3&&(rawInk===0xb64335||rawInk===0x222128))return 0xffffff;
+      const minContrast=bgLum<=.12&&inkLum<.025?2.6:2.2;
+      if(contrastRatio(inkLum,bgLum)>=minContrast)return rawInk;
+      if(bgLum<.3&&(rawInk===0xb64335||rawInk===0x222128||inkLum<.025))return 0xffffff;
       return adjustColorForContrast(rawInk,bgLum,2.5);
     }
   }
@@ -695,23 +697,27 @@ function condenseGraffitiWallText(rawText,maxChars=42,seed=0){
     const condensed=condenseTargetInsult(targetSeg,maxChars,seed);
     if(condensed)return condensed;
     if(segments.length===2&&/^\d+$/.test(segments[1]))return truncateWords(`${segments[0]} ${segments[1]}`,maxChars);
-    if(segments.length>=3&&/^\d+$/.test(segments[2]))return truncateWords(`${segments[1]} ${segments[2]}`,maxChars);
+    if(segments.length>=3&&/^\d+$/.test(segments[2])){
+      const suffix=`${segments[1]} ${segments[2]}`;
+      if(segments[0].length+suffix.length+1<=maxChars)return `${segments[0]} ${suffix}`;
+      if(maxChars>=suffix.length+10)return `${truncateWords(segments[0],maxChars-suffix.length-1)} ${suffix}`;
+      return truncateWords(segments[0].length<=maxChars?segments[0]:suffix,maxChars);
+    }
     return truncateWords(segments[0].length<=maxChars?segments[0]:`${targetSeg}: ${segments[0]}`,maxChars);
   }
   const main=segments[0];
   const condensed=condenseTargetInsult(main,maxChars,seed);
   if(condensed)return condensed;
   if(main.length<=maxChars)return main;
-  const noParens=main.replace(/\([^)]*\)/g,'').replace(/\s+/g,' ').trim();
+  const noParens=main.replace(/\([^)]*\)/g,'').replace(/\s+([,;!?])/g,'$1').replace(/\s+/g,' ').trim();
   if(noParens.length<=maxChars)return noParens;
-  const words=noParens.split(' ').filter(Boolean);
-  if(words.length>=4){
-    // Keep opening word(s) and ending insult rather than truncating off the insult.
-    const head=words[0],tail=words.slice(-2).join(' ');
-    if(head.length+tail.length+1<=maxChars)return `${head} ${tail}`;
-  }
   const clauses=noParens.split(/[,;!?]+/).map(s=>s.trim()).filter(Boolean);
-  if(clauses[0]&&clauses[0].length<=maxChars)return clauses[0];
+  if(clauses.length>=2){
+    const tail=clauses.slice(1).join(', '),shortHead=shortenTargetName(clauses[0],seed);
+    if(`${shortHead}, ${tail}`.length<=maxChars)return `${shortHead}, ${tail}`;
+    if(clauses[1].length>=8&&clauses[1].length<=maxChars&&clauses[0].split(/\s+/).length<=4)return truncateWords(`${shortHead} ${clauses[1]}`,maxChars);
+  }
+  if(clauses[0]&&clauses[0].length>=Math.min(12,maxChars*.4)&&clauses[0].length<=maxChars)return clauses[0];
   return truncateWords(noParens,maxChars);
 }
 
@@ -782,13 +788,15 @@ export function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgres
       ctx.fillRect(Math.round(sx),Math.round(sy),Math.max(1,Math.round(sz)),Math.max(1,Math.round(sz)));
     }
   }
+  const legacyPalette=piece.materialUsed!=='fezes'&&isColorfulGraffitiStyle(style)?GRAFFITI_PALETTES[seed%GRAFFITI_PALETTES.length]:null;
+  const paletteColors=legacyPalette?[...legacyPalette.stops,legacyPalette.accent]:null;
   const drawWordOrChar=(tok,gx,gy,size,idx,scaleX=1,scaleY=1,rot=0)=>{
     ctx.save();ctx.translate(gx,gy);if(rot)ctx.rotate(rot);if(scaleX!==1||scaleY!==1)ctx.scale?.(scaleX,scaleY);
     ctx.font=fontSpec(size,idx);ctx.textAlign='center';ctx.textBaseline='middle';
-    if(style==='bomb'){
-      ctx.fillStyle=shadowHex;drawPixelText(ctx,tok,4*scale,4*scale,canvasW*.95);
+    if(style==='bomb'||legacyPalette){
+      ctx.fillStyle=legacyPalette?'#171727':shadowHex;drawPixelText(ctx,tok,(legacyPalette?2:4)*scale,(legacyPalette?2:4)*scale,canvasW*.95);
     }
-    ctx.fillStyle=inkHex;drawPixelText(ctx,tok,0,0,canvasW*.95);
+    ctx.fillStyle=paletteColors?paletteColors[Math.abs(idx)%paletteColors.length]:inkHex;drawPixelText(ctx,tok,0,0,canvasW*.95);
     ctx.restore();
   };
   lines.forEach((lineTokens,lineIdx)=>{
