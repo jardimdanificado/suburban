@@ -51,9 +51,8 @@ function candidateAppearanceSnapshot(candidate,seed){
   return {id:candidate.id,skinColor:candidate.skinColor??render.color??0xe8e8e8,bodyHeightCm:metrics.bodyHeightCm,bodyWeightKg:metrics.bodyWeightKg,bodyMetricsSeed:metrics.bodyMetricsSeed,render:{color:render.color??candidate.skinColor??0xe8e8e8,size:render.size??1}};
 }
 function formatPosterSupport(wall,seed,formatId){
-  const support=wallPosterSupport(wall,seed),format=campaignFormat(formatId);if(!support.paper||!format)return support;
-  const ratio=format.width/format.height,angle=support.paper.angle,cos=Math.abs(Math.cos(angle)),sin=Math.abs(Math.sin(angle)),height=Math.min(.86,(support.width||.86)*.94/(ratio*cos+sin),(support.height||.86)*.94/(cos+ratio*sin));
-  return {...support,paper:{angle,width:height*ratio,height}};
+  const format=campaignFormat(formatId);
+  return wallPosterSupport(wall,seed,null,format?format.width/format.height:null);
 }
 export class CityCampaignMaterials {
   constructor(city){this.city=city;this.missions=[];this.decorations=[];this.nextId=1;this.lastDay=null;}
@@ -93,7 +92,8 @@ export class CityCampaignMaterials {
       const permissionFee=city.currency.price(300+b.width*b.depth*30);
       if(permissionFee>maxPermissionFee)continue;
       if(kind==='poster'){
-        for(const wall of advertisementSurfaces(city,b,{surface:'wall',format:'poster',radius:6,buildingId:b.id,occupancy}).filter(s=>s.buildingId===b.id)){
+        // Keep each crew's nearest access tile and a compact reserved work area.
+        for(const wall of advertisementSurfaces(city,b,{surface:'wall',format:'poster',radius:6,buildingId:b.id,preferWideWalls:false,occupancy}).filter(s=>s.buildingId===b.id)){
           const owners=advertisementOwners(city,wall),controllers=owners.map(owner=>posterOwnerController(city,owner.accountId));
           if(!owners.length||controllers.some(owner=>!owner)||!controllers.every(accepts))continue;
           let allocated=0;const permissionOwners=owners.map((owner,index)=>{

@@ -63,7 +63,7 @@ import { MANAGEMENT_THEME as T, readableLabel, bevel } from './management_ui.js'
 import { clipCanvasRegion } from './canvas_widgets.js';
 import { UIPage as Page, UI_COLORS as C, fitText as trim } from './city_ui_widgets.js';
 import { SKILLS, CROPS, GOODS, JOB_SKILL } from './city_economy.js?v=regional-supply-5';
-import { WORLD_PRESETS, DEFAULT_SETTLEMENT_PRESET, randomWorldSeed, randomWorldPreset, randomSettlementPreset } from './world_settings.js?v=random-presets-1';
+import { WORLD_PRESETS, DEFAULT_SETTLEMENT_PRESET, DEFAULT_ARCHITECTURE_REGION, ARCHITECTURE_REGION_OPTIONS, randomWorldSeed, randomWorldPreset, randomSettlementPreset } from './world_settings.js?v=architectural-region-selection-1';
 import { SETTLEMENT_PRESETS } from './city_terrain.js?v=minimal-settlement-2';
 import { EVENT_CATEGORIES, relationLabel, SOCIAL_RULES } from './city_society.js?v=ff2-speed-1';
 import { BUILDING_TYPES, NEED_LABELS } from './city_simulation.js?v=game-approach-camera-9';
@@ -171,6 +171,7 @@ export class CityUI {
     for(const input of this.inputs)input.hidden=true;
     this.terrain = city.world?.preset || randomWorldPreset();
     this.settlementPreset = city.settlementPreset || DEFAULT_SETTLEMENT_PRESET;
+    this.architectureRegion=Object.hasOwn(ARCHITECTURE_REGION_OPTIONS,city.world?.architectureRegion)?city.world.architectureRegion:DEFAULT_ARCHITECTURE_REGION;
     this.profileNextWorld=new URLSearchParams(window.location?.search||'').has('profile');
   }
   get inputs(){return [...Object.values(this.dynamicSelects||{}),...Object.values(this.favoriteColorInputs||{}),this.search,this.seed,this.populationInput,this.mapSizeInput,this.filterInput,this.analyticsTypeInput,this.sortInput,this.publicationDraft,this.advertisingDraft,this.artworkBuildingInput,this.artworkBuyerInput,this.artworkPlacementInput,this.artworkKindInput,this.artworkMaterialInput,this.artworkSubjectInput,this.artworkPartyInput,this.artworkTruthInput,this.artworkPurposeInput,this.artworkNarrativeInput,this.artworkEventInput,this.artworkClaimedPlaceInput,this.artworkClaimedDateInput,this.artworkSourceClaimInput,...this.artworkRoleInputs,this.artworkDraft,this.worksBudgetInput,this.worksTransferInput,this.municipalNameInput,this.municipalSloganInput,this.municipalSloganFromInput,this.municipalSloganToInput,this.municipalFlagColorInput,this.municipalFlagTextInput];}
@@ -1159,11 +1160,13 @@ export class CityUI {
     p.note('Cidadãos iniciais (1 a 2.000)');iy=p.y;p.space(24);this.paneInput(p,this.populationInput,p.x,iy,p.w);
     p.note('Tamanho do mapa (128 a 1024 células por lado)');iy=p.y;p.space(24);this.paneInput(p,this.mapSizeInput,p.x,iy,p.w);
     p.button(`PAISAGEM: ${(WORLD_PRESETS[this.terrain]?.label||'Arquipélago').toUpperCase()} ▸`,()=>{const keys=Object.keys(WORLD_PRESETS);this.terrain=keys[(keys.indexOf(this.terrain)+1)%keys.length];});
+    const architectureLabel=ARCHITECTURE_REGION_OPTIONS[this.architectureRegion]||ARCHITECTURE_REGION_OPTIONS[DEFAULT_ARCHITECTURE_REGION];
+    p.button(`REFERÊNCIA ARQUITETÔNICA: ${architectureLabel.toUpperCase()} ▸`,()=>{const keys=Object.keys(ARCHITECTURE_REGION_OPTIONS),index=keys.indexOf(this.architectureRegion);this.architectureRegion=keys[(index+1)%keys.length];});
     p.button(`CIDADE INICIAL: ${(SETTLEMENT_PRESETS[this.settlementPreset]?.label||SETTLEMENT_PRESETS[DEFAULT_SETTLEMENT_PRESET].label).toUpperCase()} ▸`,()=>{const keys=Object.keys(SETTLEMENT_PRESETS);this.settlementPreset=keys[(keys.indexOf(this.settlementPreset)+1)%keys.length];});
     p.button(`PROFILER NO PRÓXIMO MUNDO: ${this.profileNextWorld?'ATIVADO':'DESATIVADO'}`,()=>{this.profileNextWorld=!this.profileNextWorld;});
     p.note('Quando ativo, mostra métricas na tela e registra engasgos acima de 500 ms no console.');
     p.note('Gerar terreno reinicia a simulação e descarta a cidade atual.',C.red);
-    p.button('GERAR COM ESTA SEMENTE',()=>{if(this.seed.reportValidity()&&this.populationInput.reportValidity()&&this.mapSizeInput.reportValidity())this.startWorld(Number(this.seed.value),this.terrain,Number(this.populationInput.value),Number(this.mapSizeInput.value),this.settlementPreset);});p.button('GERAR TERRENO ALEATÓRIO',()=>{if(this.populationInput.reportValidity()&&this.mapSizeInput.reportValidity()){this.terrain=randomWorldPreset();this.settlementPreset=randomSettlementPreset();this.startWorld(randomWorldSeed(),this.terrain,Number(this.populationInput.value),Number(this.mapSizeInput.value),this.settlementPreset);}});
+    p.button('GERAR COM ESTA SEMENTE',()=>{if(this.seed.reportValidity()&&this.populationInput.reportValidity()&&this.mapSizeInput.reportValidity())this.startWorld(Number(this.seed.value),this.terrain,Number(this.populationInput.value),Number(this.mapSizeInput.value),this.settlementPreset,this.architectureRegion);});p.button('GERAR TERRENO ALEATÓRIO',()=>{if(this.populationInput.reportValidity()&&this.mapSizeInput.reportValidity()){this.terrain=randomWorldPreset();this.settlementPreset=randomSettlementPreset();this.startWorld(randomWorldSeed(),this.terrain,Number(this.populationInput.value),Number(this.mapSizeInput.value),this.settlementPreset,this.architectureRegion);}});
   }
   production(p) {
     if(this.view()==='lighting'){
@@ -1495,14 +1498,15 @@ export class CityUI {
     const blob=new Blob([JSON.stringify({version:2,cityMinute:this.city.minute,total:this.city.history.total,dropped:this.city.history.dropped,retention:HISTORY_LIMIT,filters:{category:this.logCategory,citizenId:this.logCitizenId,buildingId:this.logBuildingId,accountId:this.logAccountId,reference:this.logReference,query:this.query},events,pendingFinance},null,2)],{type:'application/json'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`suburban-historico-dia-${this.city.day}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  startWorld(seed, terrain, population = this.city.initialPopulation ?? 512, size = this.city.world.width ?? 512, settlementPreset = this.settlementPreset) {
+  startWorld(seed, terrain, population = this.city.initialPopulation ?? 512, size = this.city.world.width ?? 512, settlementPreset = this.settlementPreset, architectureRegion = this.architectureRegion) {
     if (this.host?.controls?.startNewCity) {
-      this.host.controls.startNewCity({ preset: terrain, settlementPreset, seed, size, population });
+      this.host.controls.startNewCity({ preset: terrain, settlementPreset, architectureRegion, seed, size, population });
       return;
     }
     const url = new URL(window.location.href);
     url.searchParams.set('seed', seed);
     url.searchParams.set('terrain', terrain);
+    url.searchParams.set('architecture',Object.hasOwn(ARCHITECTURE_REGION_OPTIONS,architectureRegion)?architectureRegion:DEFAULT_ARCHITECTURE_REGION);
     if (settlementPreset) url.searchParams.set('settlement', settlementPreset);
     url.searchParams.set('population', population);
     url.searchParams.set('size',size);

@@ -89,11 +89,25 @@ function occupiedSupport(city,support){
   return {...support,position:{...support.position,z:(building.terrain?.base??surfaceElevation(city.world,support.position.x,support.position.y))+1.59}};
 }
 
+// Installed paper remains underneath a new sheet; active installations still
+// reserve their working area. Keep this allowance local to advertising searches.
+function canPosterCoverInstalledArtwork(piece,support){
+  if(canPosterCoverArtwork(piece,support))return true;
+  const wall=s=>s?.kind==='facade-banner'?{...s,surface:'wall',side:SIDES.indexOf(s.side)}:s,
+    target=wall(support),previous=wall(piece?.support);
+  if(!(previous?.paper||piece?.materialUsed==='panfletos'||piece?.format==='poster')||
+    !['wall','retaining'].includes(target?.surface)||previous?.surface!==target.surface||!target.position||!previous.position)return false;
+  const angle=target.rotation||0,dx=previous.position.x-target.position.x,dy=previous.position.y-target.position.y;
+  if(Math.cos(angle-(previous.rotation||0))<.99||Math.abs(dx*Math.sin(angle)+dy*Math.cos(angle))>=.16)return false;
+  return target.surface==='wall'?previous.buildingId===target.buildingId&&previous.side===target.side:
+    ['tileX','tileY','side','from','to'].every(key=>previous[key]===target[key]);
+}
+
 export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=null,format=null,campaignMissionId=null,occupancy=null}={}){
   if(!support?.position)return false;
   const poster=format==='poster'||format==null&&!!support.paper;
   for(const {kind,value,support:reserved} of (occupancy||surfaceOccupancyIndex(city,support))(support)){
-    if(kind==='art'&&value.id!==artId&&!(poster&&canPosterCoverArtwork(value,support))&&overlaps(support,occupiedSupport(city,reserved)))return false;
+    if(kind==='art'&&value.id!==artId&&!(poster&&canPosterCoverInstalledArtwork(value,support))&&overlaps(support,occupiedSupport(city,reserved)))return false;
     if(kind==='graffiti'&&overlaps(support,reserved))return false;
     if(kind==='campaign'&&value.id!==campaignMissionId&&overlaps(support,reserved))return false;
     if(kind==='job'&&value.id!==jobId&&overlaps(support,occupiedSupport(city,reserved)))return false;
@@ -102,7 +116,7 @@ export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=nul
 }
 
 /** Candidate surfaces include a reachable standing point, separate from the artwork. */
-function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null,buildingId=null,occupancy:sharedOccupancy=null}={},select=null){
+function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null,buildingId=null,preferWideWalls=format==='poster',occupancy:sharedOccupancy=null}={},select=null){
   const area=areaBuildingId==null?company:city.building(areaBuildingId);
   if(areaBuildingId!=null&&!live(area))return [];
   const origin=area?.door||area?.entity;
@@ -112,12 +126,16 @@ function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,area
   const nearbyOccupancy=support=>(occupancy??=surfaceOccupancyIndex(city))(support);
   // The street graffiti search also reserves distance around an artwork's
   // anchor. An installation on another floor does not occupy that ground wall.
-  const groundOccupancy=support=>[...nearbyOccupancy(support)].filter(({support:reserved})=>{
+  const groundOccupancy=support=>[...nearbyOccupancy(support)].filter(({kind,value,support:reserved})=>{
+    if(format==='poster'&&kind==='art'&&canPosterCoverInstalledArtwork(value,support))return false;
     const occupied=occupiedSupport(city,reserved);
     return support.surface!=='wall'||!occupied?.position||occupied.key===support.key||
       Math.abs((support.position.z||0)-(occupied.position.z||0))<((support.height||.86)+(occupied.height||.72))/2-.01;
   });
   const add=support=>{
+    // Routes stop at tile centers; the center of an even-width wall band can
+    // fall between them, outside the installer's working reach.
+    if(format==='poster'&&preferWideWalls&&support?.surface==='wall'&&(support.tileWidth||1)>1)support={...support,approach:{x:Math.floor(support.approach.x)+.5,y:Math.floor(support.approach.y)+.5}};
     if(!support||!walkable(city,support.approach)||Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)>radius||!advertisementSurfaceAvailable(city,support,{format,occupancy:nearbyOccupancy}))return;
     if(support.buildingId!=null){const b=city.building(support.buildingId);if(b)support.buildingAnchor=footprint(b);}
     if(select)select(support,origin);else supports.push(support);
@@ -136,11 +154,13 @@ function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,area
       else for(let floor=0;floor<(building.floors||1);floor++)add(facadeSurface(city,building,{floor}));
     }
   }
-  return supports.sort((a,b)=>compareAdvertisementSurfaces(a,b,origin));
+  return supports.sort((a,b)=>compareAdvertisementSurfaces(a,b,origin,preferWideWalls));
 }
 
-function compareAdvertisementSurfaces(a,b,origin){
-  return Math.hypot(a.approach.x-origin.x,a.approach.y-origin.y)-Math.hypot(b.approach.x-origin.x,b.approach.y-origin.y)||a.key.localeCompare(b.key);
+function compareAdvertisementSurfaces(a,b,origin,preferWideWalls=false){
+  const score=s=>Math.hypot(s.approach.x-origin.x,s.approach.y-origin.y)-
+    (preferWideWalls&&s.surface==='wall'?Math.min(2,Math.max(0,(s.width||.86)-.86))*.8:0);
+  return score(a)-score(b)||a.key.localeCompare(b.key);
 }
 
 export function advertisementSurfaces(city,company,options={}){
@@ -152,7 +172,7 @@ export function selectAdvertisementSurface(city,company,options={},supportKey=nu
   let selected=null;
   searchAdvertisementSurfaces(city,company,options,(support,origin)=>{
     if(supportKey!=null){if(support.key===supportKey)selected=support;}
-    else if(!selected||compareAdvertisementSurfaces(support,selected,origin)<0)selected=support;
+    else if(!selected||compareAdvertisementSurfaces(support,selected,origin,options.preferWideWalls??options.format==='poster')<0)selected=support;
   });
   return selected;
 }

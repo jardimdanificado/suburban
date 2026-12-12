@@ -15,6 +15,7 @@ test('MainMenu initializes with proper default states and scenarios', () => {
   assert.equal(menu.selectedSize, 256);
   assert.equal(menu.selectedPopulation, 512);
   assert.equal(menu.selectedSeed, 482910);
+  assert.equal(menu.selectedArchitectureRegion,'legacy');
   assert.equal(SUBURBAN_PRESETS.length, 6);
   assert.equal(MAP_SIZES.length, 3);
   assert.equal(POPULATION_PRESETS.length, 4);
@@ -261,6 +262,7 @@ test('MainMenu applyAndStartNewCity triggers onStartNewCity callback without pag
   menu.selectedSize = 512;
   menu.selectedPopulation = 1024;
   menu.selectedSeed = 998877;
+  menu.selectedArchitectureRegion = 'recife';
 
   menu.applyAndStartNewCity();
 
@@ -268,6 +270,7 @@ test('MainMenu applyAndStartNewCity triggers onStartNewCity callback without pag
   assert.deepEqual(startParams, {
     preset: 'continent',
     settlementPreset: 'minimal',
+    architectureRegion:'recife',
     seed: 998877,
     size: 512,
     population: 1024

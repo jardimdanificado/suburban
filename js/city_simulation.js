@@ -50,7 +50,7 @@ import {MAX_BUILDING_SIDE,MIN_PLOT_CELLS,CITY_FLOOR_HEIGHT,buildingInteriorEntra
 import { CityPublications } from './city_publications.js';
 import {returnCompanyUniforms} from './city_company_uniforms.js';
 import { CityOfficialJournal } from './city_official_journal.js';
-import { architectureFor, initializeCharacter, HOUSE_STYLES } from './city_culture.js?v=colonial-colored-trim-1';
+import { architectureContextFor, architectureFor, initializeCharacter, HOUSE_STYLES } from './city_culture.js?v=reference-context-styles-1';
 import { CityRelationships } from './city_relationships.js?v=wardrobe-expansion-1';
 import { CityNature } from './city_nature.js?v=royal-palm-control-1';
 import { grassSpeedMultiplier } from './grass_growth.js';
@@ -821,7 +821,12 @@ export class CitySimulation {
     this.clearCardboardSheltersForArea(x,y,width,depth);
     const entity = this.createEntity({ x, y, properties: { name: this.life.buildingName(spec.label), species: 'city-building', render: { color: spec.color, style: type === 'super_popular_housing' ? 'popular' : type === 'popular_luxury_housing' ? 'luxury' : type === 'popular_housing' ? 'popular' : type === 'luxury_housing' ? 'luxury' : type === 'popular_refectory' ? 'refectory' : type } } });
     const b = { id: entity.id, entity, type, constructionKind: kind, crop, rotation:terrain.rotation, width, depth, floors, color: spec.color, condition: 100, units: [], balance: 0, jobs: Math.min(spec.jobs ? Math.max(spec.jobs, Math.floor(count / 6)) : 0, 32), wage: 4 + Math.floor(this.random() * 3), stock: 0, workers: [], terrain, door: terrain.door };
-    b.architecture = architectureFor(type, entity.id, this.initialSeed);
+    const architectureRegion=this.world.architectureRegion;
+    const architectureContext=architectureRegion&&architectureRegion!=='legacy'
+      ?architectureContextFor(type,entity.id,this.initialSeed,x,y,architectureRegion)
+      :null;
+    if(architectureContext)b.architectureContext=architectureContext;
+    b.architecture=architectureFor(type,entity.id,this.initialSeed,architectureContext);
     if (['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'].includes(type)) {
       b.architectureColor = HOUSE_STYLES[b.architecture].wall;
     }

@@ -1,0 +1,166 @@
+{
+  "startedAt": "2026-12-12T02:41:24.667Z",
+  "externalNetwork": "blocked",
+  "pageErrors": [],
+  "consoleErrors": [],
+  "failedRequests": [],
+  "violations": [],
+  "browser": "159.0.8154.6",
+  "before": {},
+  "after": {
+    "rasterCases": 360,
+    "installedCases": 27,
+    "violations": []
+  },
+  "image": {
+    "name": "horizontal-antes-depois.jpg",
+    "bytes": 144308
+  },
+  "samples": {
+    "before": [
+      {
+        "id": "single-wall",
+        "text": "LINDONALDO DOS INFERNOS?",
+        "rows": [
+          "LIND",
+          "ONAL",
+          "DO ",
+          "DOS ",
+          "INFER",
+          "NOS?"
+        ],
+        "fontSize": 51.06984200025909,
+        "bounds": {
+          "x": 17.524216072267464,
+          "y": 11.520000031106688,
+          "width": 220.9515678554651,
+          "height": 464.9599999377867,
+          "minX": 17.524216072267464,
+          "minY": 11.520000031106688,
+          "maxX": 238.47578392773255,
+          "maxY": 476.47999996889337
+        },
+        "orientation": "horizontal",
+        "width": 256,
+        "height": 488
+      },
+      {
+        "id": "inspector",
+        "text": "LINDONALDO DOS INFERNOS?",
+        "rows": [
+          "LIND",
+          "ONAL",
+          "DO ",
+          "DOS ",
+          "INFER",
+          "NOS?"
+        ],
+        "fontSize": 51.06984200025909,
+        "bounds": {
+          "x": 17.524216072267464,
+          "y": 11.520000031106688,
+          "width": 220.9515678554651,
+          "height": 464.9599999377867,
+          "minX": 17.524216072267464,
+          "minY": 11.520000031106688,
+          "maxX": 238.47578392773255,
+          "maxY": 476.47999996889337
+        },
+        "orientation": "horizontal",
+        "width": 512,
+        "height": 256
+      },
+      {
+        "id": "wide-phrase",
+        "text": "A RUA É NOSSA",
+        "rows": [
+          "A RUA É ",
+          "NOSSA"
+        ],
+        "fontSize": 72.89890410751104,
+        "bounds": {
+          "x": 185.32247477805743,
+          "y": 11.520000020949198,
+          "width": 397.35505044388515,
+          "height": 232.95999995810166,
+          "minX": 185.32247477805743,
+          "minY": 11.520000020949198,
+          "maxX": 582.6775252219426,
+          "maxY": 244.47999997905086
+        },
+        "orientation": "horizontal",
+        "width": 768,
+        "height": 256
+      }
+    ],
+    "after": [
+      {
+        "id": "single-wall",
+        "text": "LINDONALDO DOS INFERNOS?",
+        "rows": [
+          "LINDONALDO ",
+          "DOS INFERNOS?"
+        ],
+        "fontSize": 21.9867439490647,
+        "bounds": {
+          "x": 11.519999999999994,
+          "y": 211.15001315712942,
+          "width": 232.95999999999998,
+          "height": 65.69997368574116,
+          "minX": 11.519999999999994,
+          "minY": 211.15001315712942,
+          "maxX": 244.47999999999996,
+          "maxY": 276.8499868428706
+        },
+        "orientation": "horizontal",
+        "width": 256,
+        "height": 488
+      },
+      {
+        "id": "inspector",
+        "text": "LINDONALDO DOS INFERNOS?",
+        "rows": [
+          "LINDONALDO ",
+          "DOS INFERNOS?"
+        ],
+        "fontSize": 21.9867439490647,
+        "bounds": {
+          "x": 11.519999999999994,
+          "y": 211.15001315712942,
+          "width": 232.95999999999998,
+          "height": 65.69997368574116,
+          "minX": 11.519999999999994,
+          "minY": 211.15001315712942,
+          "maxX": 244.47999999999996,
+          "maxY": 276.8499868428706
+        },
+        "orientation": "horizontal",
+        "width": 512,
+        "height": 256
+      },
+      {
+        "id": "wide-phrase",
+        "text": "A RUA É NOSSA",
+        "rows": [
+          "A RUA É NOSSA"
+        ],
+        "fontSize": 72.49881557119375,
+        "bounds": {
+          "x": 11.519999999999982,
+          "y": 67.3557623350386,
+          "width": 744.9599999999999,
+          "height": 121.28847532992279,
+          "minX": 11.519999999999982,
+          "minY": 67.3557623350386,
+          "maxX": 756.4799999999999,
+          "maxY": 188.6442376649614
+        },
+        "orientation": "horizontal",
+        "width": 768,
+        "height": 256
+      }
+    ]
+  },
+  "passed": true,
+  "completedAt": "2026-12-12T02:41:35.645Z"
+}

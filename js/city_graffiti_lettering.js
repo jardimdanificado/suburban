@@ -247,6 +247,9 @@ function lineMeasures(items,metrics,style,writer,writerSeed,allowFlourish){
 function compose(atoms,style,tool,capHeight,availableWidth,allowWordBreaks,writer,writerSeed,cache,signatureMode){
  const metrics=graffitiMaterialMetrics(style,tool),reserve=metrics.radius*2+Math.abs(metrics.shadowX)+.27;
  const rows=wrap(atoms,Math.max(.01,availableWidth/capHeight-reserve),allowWordBreaks);
+ return measureRows(rows,style,metrics,capHeight,writer,writerSeed,cache,signatureMode);
+}
+function measureRows(rows,style,metrics,capHeight,writer,writerSeed,cache,signatureMode){
  const allowFlourish=signatureMode&&rows.length===1;
  const lines=rows.map(items=>{
   const key=(items.length?`${items[0].index}:${items.at(-1).index}`:'empty')+':'+allowFlourish;
@@ -257,6 +260,58 @@ function compose(atoms,style,tool,capHeight,availableWidth,allowWordBreaks,write
  const gap=style==='tag'?.13:style==='pixo'?.13:.1;
  for(const line of lines){line.top=y;maxWidth=Math.max(maxWidth,line.bounds.width);y+=line.bounds.height+gap;}
  return{lines,width:maxWidth*capHeight,height:Math.max(0,y-gap)*capHeight,metrics};
+}
+
+// Choose the line breaks before choosing the letter size. Maximizing cap height
+// alone rewards a tower of short fragments, even on a wide wall. Whole words
+// share balanced rows; a row penalty favors a continuous horizontal
+// reading over the small size gain of adding another row.
+function composeHorizontal(atoms,style,tool,availableWidth,availableHeight,writer,writerSeed,cache,signatureMode){
+ const paragraphs=[[]];let items=[],advance=0,visible=0;
+ const flush=()=>{if(items.length){paragraphs.at(-1).push({items,advance,width:visible});items=[];advance=0;visible=0;}};
+ for(const a of atoms){
+  if(a.kind==='newline'){flush();paragraphs.push([]);continue;}
+  if(a.kind!=='space'&&items.at(-1)?.kind==='space'&&visible>0)flush();
+  items.push(a);advance+=a.advance;
+  if(a.kind!=='space')visible=advance;
+ }
+ flush();
+ const maxRows=paragraphs.reduce((n,p)=>n+Math.max(1,p.length),0),metrics=graffitiMaterialMetrics(style,tool);
+ const minimum=Math.max(0,...paragraphs.flat().map(g=>g.width)),
+  maximum=Math.max(minimum,...paragraphs.map(p=>p.reduce((n,g)=>n+g.advance,0)));
+ function partition(limit,collect=false){
+  let count=0;const rows=[];
+  for(const paragraph of paragraphs){
+   let row=[],cursor=0,occupied=false;
+   for(const group of paragraph){
+    if(occupied&&cursor+group.width>limit){count++;if(collect)rows.push(row);row=[];cursor=0;occupied=false;}
+    if(collect)row.push(...group.items);
+    cursor+=group.advance;occupied=true;
+   }
+   count++;if(collect)rows.push(row);
+  }
+  return collect?rows:count;
+ }
+ let best=null,lastKey='';
+ for(let count=paragraphs.length;count<=maxRows;count++){
+  let low=minimum,high=maximum;
+  for(let i=0;i<24;i++){
+   const middle=(low+high)/2;
+   if(partition(middle)<=count)high=middle;else low=middle;
+  }
+  const rows=partition(high+1e-7,true),key=rows.map(row=>row.at(-1)?.index??'empty').join(':');
+  if(key===lastKey)continue;lastKey=key;
+  const layout=measureRows(rows,style,metrics,1,writer,writerSeed,cache,signatureMode),
+   size=Math.min(availableWidth/Math.max(.0001,layout.width),availableHeight/Math.max(.0001,layout.height)),
+   score=size/rows.length**.75;
+  if(!best||score>best.score+1e-8)best={size,score,layout:{...layout,width:layout.width*size,height:layout.height*size}};
+  // Even a zero-height path has this much paint around it. Later candidates
+  // cannot beat the current reading size once their minimum height is too tall.
+  const next=count+1,gap=style==='tag'||style==='pixo'?.13:.1,
+   minimumHeight=next*(metrics.radius*2+metrics.shadowY+gap)-gap;
+  if(best&&availableHeight/minimumHeight/next**.75<=best.score)break;
+ }
+ return best;
 }
 
 // Upright letters descend along a common spine. One or two balanced columns
@@ -328,7 +383,9 @@ export function layoutGraffitiLettering(text,options={}){
  }
  const singleName=atoms.length>=3&&atoms.length<=12&&atoms.every(a=>a.kind==='letter');
  const signatureMode=atoms.length>=3&&atoms.length<=14&&atoms.every(a=>a.kind==='letter');
- const vertical=style==='pixo'&&singleName&&height/width>=1.8&&options.orientation!=='horizontal';
+ // A normal wall tile is already almost twice as tall as it is wide. Reserve
+ // automatic upright columns for actual pillars, or an explicit composition.
+ const vertical=style==='pixo'&&singleName&&options.orientation!=='horizontal'&&(options.orientation==='vertical'||height/width>=3);
  function fit(allowWordBreaks){
   let lo=0,hi=Math.max(width,height)*2,best=compose(atoms,style,tool,.0001,availableWidth,allowWordBreaks,writer,writerSeed,measureCache,signatureMode);
   for(let i=0;i<36;i++){
@@ -337,14 +394,17 @@ export function layoutGraffitiLettering(text,options={}){
   }
   return{size:lo,layout:best};
  }
- // A larger cap height alone does not justify breaking an identifiable name.
- // Split long words only when preserving them would cost most of the usable
- // letter size (for example on a very tall, narrow surface).
+ // Ordinary words and names remain intact. Only exceptionally long unspaced
+ // strings may fall back to fragments when the intact drawing loses most of
+ // its reading size. Deliberate upright pixo columns are handled separately.
  let chosen;
  if(vertical)chosen=composeColumns(atoms,style,tool,writer,availableWidth,availableHeight);
  else{
-  const intact=fit(false),split=fit(true);
-  chosen=(style==='pixo'&&singleName)||intact.size>=split.size*.58?intact:split;
+  chosen=composeHorizontal(atoms,style,tool,availableWidth,availableHeight,writer,writerSeed,measureCache,signatureMode);
+  if(/\S{25}/u.test(text)){
+   const split=fit(true);
+   if(chosen.size<split.size*.58&&split.size/split.layout.lines.length**.75>chosen.score)chosen=split;
+  }
  }
  const best=chosen.layout,lo=chosen.size;
  const fontSize=lo,metrics=best.metrics,lines=[],glyphs=[],byAtom=new Map();let totalBounds=null;

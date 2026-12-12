@@ -6,6 +6,27 @@ import {INDUSTRIES} from './city_industries.js';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 
 const archTextureCache=new WeakMap();
+export function resolveDutchGableForm(style,variant){
+ if(style?.dutchForm!=='context_gable')return style?.dutchForm;
+ return style.architectureContext==='new_amsterdam'&&variant%3===0?'curved':'stepped';
+}
+export function architectureGalleryPlan(width,depth,floors,galleryDepth,floorHeight=CITY_FLOOR_HEIGHT){
+ const levels=Math.max(1,Math.floor(floors||1)),postsAt=[];
+ const frontPostCount=Math.max(2,Math.ceil(width/1.55));
+ for(let index=0;index<=frontPostCount;index++)postsAt.push({x:index*width/frontPostCount,z:depth+galleryDepth});
+ const sidePostCount=Math.max(2,Math.ceil((depth+galleryDepth)/1.55));
+ for(let index=0;index<=sidePostCount;index++){
+  const z=index*(depth+galleryDepth)/sidePostCount;
+  postsAt.push({x:-galleryDepth,z},{x:width+galleryDepth,z});
+ }
+ const posts=[...new Map(postsAt.map(point=>[`${Math.round(point.x*100)}:${Math.round(point.z*100)}`,point])).values()];
+ const faces=[
+  {side:'front',width,depth:galleryDepth,x:width/2,z:depth+galleryDepth/2,rotationAxis:'x',rotation:.1},
+  {side:'left',width:galleryDepth,depth:depth+galleryDepth,x:-galleryDepth/2,z:(depth+galleryDepth)/2,rotationAxis:'z',rotation:.1},
+  {side:'right',width:galleryDepth,depth:depth+galleryDepth,x:width+galleryDepth/2,z:(depth+galleryDepth)/2,rotationAxis:'z',rotation:-.1},
+ ];
+ return Array.from({length:levels},(_,floor)=>({floor,deckY:floor*floorHeight+.06,coverY:floor*floorHeight+1.72,faces,posts}));
+}
 function architectureSurfaceTextures(THREE,kind){
  if(!THREE?.DataTexture)return null;
  let byKind=archTextureCache.get(THREE);
@@ -262,11 +283,6 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
     box(Math.max(.1,roofWidth-.8),.04,.04,roofX+roofWidth/2,y+1.1,roofY+roofDepth*.5,metal);
     for(let i=0;i<4;i++)box(.3,.5,.035,roofX+.65+i*Math.max(.28,(roofWidth-1.3)/3),y+.84,roofY+roofDepth*.5,[cream,0x9eb9c7,0xc7836d,0xe0c773][i]);
    }
-  }else if(b.type!=='jail'){
-   // Brick chimneys and visible roof dormers differ by building, without
-   // placing an extra room over the real attic.
-   box(.35,1.05,.35,b.width*.24,roof+.72,b.depth*.35,clay);box(.46,.12,.46,b.width*.24,roof+1.26,b.depth*.35,metal);
-   if(variant%2===0){box(.9,.65,.55,b.width*.67,roof+.45,b.depth*.45,cream);box(1,.14,.7,b.width*.67,roof+.82,b.depth*.45,roofColor);}
   }
  }else if(!civic){
   if(b.type==='office_tower'){
@@ -491,38 +507,59 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   }
   buildShutterBatches();
   if(dutch){
+   // The Amsterdam and New Amsterdam presets share a two-water
+   // roof, but their visible gable profiles can differ. Amsterdam's stepped
+   // edge is common; New Amsterdam also shows curved examples. Keep this
+   // variation on the gable face and leave the roof planes to the roof model.
+   const dutchGableForm=resolveDutchGableForm(style,variant);
    const gableZ=front+.13,baseY=roof+.17;
-   if(style.dutchForm==='stepped'){
+   if(dutchGableForm==='stepped'){
     for(let tier=0;tier<4;tier++)for(const side of [-1,1]){
      const x=b.width/2+side*Math.max(.12,b.width*.4-tier*.12),y=baseY+tier*.15;
      box(.22,.11,.13,x,y,gableZ,tier%2?style.trim:style.accent);
      box(.28,.065,.14,x-side*.12,y-.06,gableZ,style.trim);
     }
     box(.24,.14,.14,b.width/2,baseY+.6,gableZ,style.trim);
-   }else if(style.dutchForm==='neck'){
+   }else if(dutchGableForm==='neck'){
     box(b.width*.58,.12,.13,b.width/2,baseY,gableZ,style.trim);
     box(b.width*.38,.14,.13,b.width/2,baseY+.13,gableZ,style.accent);
     box(b.width*.2,.22,.14,b.width/2,baseY+.31,gableZ,style.trim);
     box(.28,.1,.15,b.width/2,baseY+.53,gableZ,style.accent);
-   }else if(style.dutchForm==='curved'){
+   }else if(dutchGableForm==='curved'){
     for(let tier=0;tier<4;tier++){
      const width=b.width*(.82-tier*.16),y=baseY+tier*.13;
      box(width,.075,.13,b.width/2,y,gableZ,tier%2?style.trim:style.accent);
     }
     for(const side of [-1,1])cylinder(.07,.12,b.width/2+side*.13,baseY+.47,gableZ,style.trim);
-   }else if(style.dutchForm==='straight'){
+   }else if(dutchGableForm==='straight'){
     box(b.width*.86,.12,.14,b.width/2,baseY,gableZ,style.trim);
     for(const x of [.2,b.width-.2])box(.11,.2,.15,x,baseY+.12,gableZ,style.accent);
-   }else if(style.dutchForm==='gallery'||style.dutchForm==='shed_gallery'){
-    const porch=Math.min(.58,b.depth*.18),porchZ=front+porch*.58,shed=style.dutchForm==='shed_gallery';
-    if(shed){
-     const awning=box(b.width+.12,.09,porch+.14,b.width/2,1.72,front+porch*.4,style.roof,'roof');if(awning)awning.rotation.x=-.12;
-     for(const x of [.24,b.width-.24]){box(.1,1.66,.1,x,.83,porchZ,style.trim,'wood');box(.17,.09,.17,x,1.66,porchZ,style.accent,'wood');}
-    }else{
-     box(b.width+.08,.1,porch,b.width/2,1.68,front+porch*.42,style.roof,'roof');
-     for(const x of [.24,b.width-.24]){box(.1,1.62,.1,x,.81,porchZ,style.trim,'wood');box(.17,.09,.17,x,1.62,porchZ,style.accent,'wood');}
+   }else if(dutchGableForm==='gallery'||dutchGableForm==='shed_gallery'){
+    // A gallery is an open covered route around the outside of the shell, not
+    // a shallow two-post entry canopy. Its deck and cover wrap the front and
+    // both side elevations while leaving the building plan and rooms intact.
+    if(residential){
+     const galleryDepth=Math.min(.62,Math.max(.44,b.depth*.15)),shed=dutchGableForm==='shed_gallery';
+     const galleryCourses=architectureGalleryPlan(b.width,b.depth,b.floors,galleryDepth);
+     const addPost=(x,z,y)=>{
+      box(.09,1.56,.09,x,y+.82,z,wood,'wood');
+     };
+     for(const course of galleryCourses){
+      const {floor,deckY,coverY,faces,posts}=course,y=floor*CITY_FLOOR_HEIGHT;
+      const decks=[];
+      for(const face of faces){
+       const deck=addBox(face.width,.1,face.depth,face.x,deckY,face.z,wood,'wood');
+       const cover=addBox(face.width,.09,face.depth,face.x,coverY,face.z,style.roof,'roof');
+       decks.push(deck);
+       if(shed&&cover)cover.rotation[face.rotationAxis]=face.rotation;
+      }
+      for(const post of posts)addPost(post.x,post.z,y);
+      // The raised gallery shares its roof/floor line with the next storey;
+      // it remains exterior detail rather than another simulated room.
+      for(const deck of decks)if(deck){deck.castShadow=true;deck.receiveShadow=true;}
+     }
     }
-   }else if(style.dutchForm==='dormer'){
+   }else if(dutchGableForm==='dormer'){
     const count=Math.max(1,Math.floor(b.width/2));
     for(let n=0;n<count;n++){
      const x=(n+.5)*b.width/count,w=Math.min(.62,b.width/count*.62);
@@ -574,26 +611,14 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
    if(rightEnd>rightEdge)box(rightEnd-rightEdge,.18,.2,(rightEdge+rightEnd)/2,.09,front+.04,style.accent);
   }else box(b.width+.12,.18,.2,b.width/2,.09,front+.04,style.accent);
   for(const x of [.09,b.width-.09])box(.15,roof,.14,x,roof/2,front+.045,style.trim);
-  // Tropical creepers stay on the facade edges, clear of doors and window cuts.
-  if(seed%4!==0){
-   const vineX=seed%2?.13:b.width-.13,vineColor=seed%3===0?0x718b43:0x547846;
-   for(let y=.32;y<roof-.12;y+=.22){
-    const sway=Math.sin(y*3+variant)*.035;
-    box(.025,.23,.035,vineX+sway,y,front+.12,vineColor);
-    if(Math.floor(y*5)%2===0){
-     const side=Math.floor(y*7)%2?1:-1;
-     const leafMesh=leaf(.075,vineX+sway+side*.07,y+.035,front+.13,Math.floor(y*3)%2?0x77974e:0x4e7542);
-     leafMesh.scale.set(1.35,.72,.55);
-    }
-   }
-  }
-  if(dutch&&seed%3===1){
-   const planterX=seed%2?.42:b.width-.42;
-   box(.34,.22,.3,planterX,.18,front+.17,0xa86148);
-   for(let stem=0;stem<4;stem++){
-    const plantLeaf=leaf(.095,planterX+(stem-1.5)*.075,.36+(stem%2)*.06,front+.17,stem%2?0x6f934c:0x4e7948);
-    plantLeaf.scale.set(.72,1.6,.7);
-   }
+  // Amsterdam's central hoist is an occasional, context-specific facade
+  // fitting for narrow houses; it is not a universal Dutch ornament.
+  if(dutch&&style.architectureContext==='amsterdam'&&b.width<=4.5){
+   const hookY=roof+.43,hookZ=front+.18;
+   box(.34,.035,.045,b.width/2,hookY+.12,hookZ,style.accent,'metal');
+   box(.035,.2,.045,b.width/2,hookY+.02,hookZ,style.accent,'metal');
+   const pulley=new THREE.Mesh(new THREE.TorusGeometry(.075,.018,5,12),mat(style.accent,'metal'));
+   pulley.position.set(b.width/2,hookY-.11,hookZ+.025);pulley.castShadow=true;root.add(pulley);
   }
   if(colonialForm==='barroco'){
    const pediment=new THREE.Mesh(new THREE.ConeGeometry(Math.max(.38,b.width*.25),.44,3),mat(style.accent));pediment.position.set(b.width/2,roof+.35,front+.08);root.add(pediment);

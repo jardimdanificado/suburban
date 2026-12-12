@@ -51,9 +51,41 @@ test('the artwork inspector uses the visible layer and the same vector drawing a
     assert.equal(calls.fonts,0);assert.ok(offscreen.calls.paths>0);
     assert.equal(preview.text,layer.message);assert.equal(preview.writerSeed,81);
     assert.deepEqual(preview,installed,'inspector must preserve the wall texture layout, including line breaks and bounds');
-    const [,x,y,w,h]=imageArgs;
+    const [,sx,sy,sw,sh,x,y,w,h]=imageArgs,b=preview.bounds;
     assert.ok(x>=0&&y>=0&&x+w<=ctx.canvas.width&&y+h<=ctx.canvas.height);
-    assert.ok(Math.abs(w/h-size.width/size.height)<1e-9,'inspector must contain the physical surface without stretching');
+    assert.ok(sx>=0&&sy>=0&&sx+sw<=size.width&&sy+sh<=size.height);
+    assert.ok(sx<=b.minX&&sy<=b.minY&&sx+sw>=b.maxX&&sy+sh>=b.maxY,'framing must retain the complete paint envelope');
+    assert.ok(Math.abs(w/h-sw/sh)<1e-9,'inspector must preserve the installed lettering proportions');
+  }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
+});
+
+test('the artwork inspector frames horizontal lettering inside a tall single-tile wall',()=>{
+  const art=piece({graffitiStyle:'bomb',message:'LINDONALDO DOS INFERNOS?',support:{...wall,width:.86,height:1.64}});
+  const originalDocument=globalThis.document,size=graffitiCanvasSize(art.support,{preserveAspect:true}),offscreen=context(size.width,size.height),{ctx}=context();
+  globalThis.document={createElement:()=>{offscreen.ctx.canvas.getContext=()=>offscreen.ctx;return offscreen.ctx.canvas;}};
+  let imageArgs;ctx.drawImage=(...args)=>{imageArgs=args;};
+  try{
+    const preview=drawArtworkPreview(ctx,art),installed=drawStyledStreetGraffiti(context(size.width,size.height).ctx,art,art,0x222128),b=preview.bounds;
+    assert.deepEqual(preview,installed,'framing must never recompose or stretch the installed artwork');
+    assert.equal(imageArgs.length,9);
+    const [,sx,sy,sw,sh,x,y,w,h]=imageArgs;
+    assert.ok(sx<=b.minX&&sy<=b.minY&&sx+sw>=b.maxX&&sy+sh>=b.maxY,'all letter paint remains inside the source crop');
+    assert.ok(sh<size.height*.8,'the unused height of the single-tile wall should not shrink the inscription in the inspector');
+    assert.ok(w>ctx.canvas.height*size.width/size.height*1.2,'framing should increase the displayed horizontal extent');
+    assert.ok(Math.abs(w/sw-h/sh)<1e-9,'one uniform scale preserves letter anatomy');
+    assert.ok(x>=0&&y>=0&&x+w<=ctx.canvas.width&&y+h<=ctx.canvas.height);
+  }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
+});
+
+test('the artwork inspector retains full-surface framing without vector paint bounds',()=>{
+  const art=piece({graffitiStyle:'spray'}),originalDocument=globalThis.document,size=graffitiCanvasSize(art.support),offscreen=context(size.width,size.height),{ctx}=context();
+  let first=true;
+  globalThis.document={createElement:()=>{const made=first?offscreen:context();first=false;made.ctx.canvas.getContext=()=>made.ctx;return made.ctx.canvas;}};
+  let imageArgs;ctx.drawImage=(...args)=>{imageArgs=args;};
+  try{
+    assert.equal(drawArtworkPreview(ctx,art),undefined);
+    assert.deepEqual(imageArgs.slice(1,5),[0,0,size.width,size.height]);
+    assert.ok(Math.abs(imageArgs[7]/imageArgs[8]-size.width/size.height)<1e-9);
   }finally{if(originalDocument===undefined)delete globalThis.document;else globalThis.document=originalDocument;}
 });
 

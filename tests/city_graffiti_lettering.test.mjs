@@ -116,6 +116,51 @@ test('unsupported text hands back the whole message before painting any partial 
   assert.equal(ctx.records.length, 0, 'caller must be able to render the full text with its Unicode fallback');
 });
 
+test('ordinary names and phrases retain whole words instead of growing into stacks of fragments', () => {
+  for (const style of STYLES) for (const writerSeed of [0,17,42,81]) {
+    for (const text of ['LINDONALDO DOS INFERNOS?', 'MEMÓRIA E MORADIA JÁ!', 'XANTAZARINA']) {
+      const plan=layoutGraffitiLettering(text,{style,width:256,height:488,writerSeed});
+      checkBounds(plan,text,256,488);
+      assert.deepEqual(plan.lines.flatMap(line=>line.text.trim().split(/\s+/u)),text.split(/\s+/u),
+        `${style}/${writerSeed}: line breaks must preserve recognizable words`);
+    }
+  }
+  const screenshot=layoutGraffitiLettering('LINDONALDO DOS INFERNOS?',{style:'bomb',width:256,height:488,writerSeed:42});
+  assert.deepEqual(screenshot.lines.map(line=>line.text.trim()),['LINDONALDO','DOS INFERNOS?']);
+  assert(screenshot.bounds.width>256*.89,'the horizontal rows should use the available single-tile width');
+  assert(screenshot.bounds.width>screenshot.bounds.height*2,'the phrase should read as a horizontal piece inside the tall wall');
+  for(const style of STYLES){
+    const plan=layoutGraffitiLettering(screenshot.text,{style,width:256,height:488,writerSeed:42});
+    assert.deepEqual(plan.lines.map(line=>line.text.trim()),['LINDONALDO','DOS INFERNOS?'],`${style}: avoid an orphan short word between two long rows`);
+  }
+});
+
+test('wide surfaces favor continuous phrases and short names use one line outside deliberate pixo columns', () => {
+  for (const style of STYLES) {
+    const phrase=layoutGraffitiLettering('A RUA É NOSSA',{style,width:768,height:256,writerSeed:42});
+    assert.equal(phrase.lines.length,1,`${style}: the phrase fits across the wall without an automatic second row`);
+    assert(phrase.bounds.width>768*.9,`${style}: avoid leaving half the horizontal band unused`);
+    for (const [width,height] of [[256,256],[256,488],[768,256]]) {
+      const name=layoutGraffitiLettering('SUBURBAN',{style,width,height,writerSeed:42});
+      assert.equal(name.lines.length,1,`${style}: an ordinary name must not be split to enlarge its letters`);
+      checkBounds(name,'SUBURBAN',width,height);
+    }
+  }
+});
+
+test('balanced rows preserve whitespace, combining marks and mandatory blank lines', () => {
+  const text='  AC\u0327A\u0303O  NA RUA\r\n\r\n  MORADIA JÁ!\n';
+  for (const style of STYLES) {
+    const plan=layoutGraffitiLettering(text,{style,width:768,height:512,writerSeed:42});
+    checkBounds(plan,text,768,512);
+    assert.deepEqual(plan.lines.map(line=>line.text),['  AC\u0327A\u0303O  NA RUA','','  MORADIA JÁ!','']);
+  }
+  const textWithoutSpaces='UMAPALAVRASEMNENHUMESPAÇOPARATESTAROENCAIXE';
+  const plan=layoutGraffitiLettering(textWithoutSpaces,{style:'bomb',width:96,height:640,writerSeed:42});
+  assert(plan.lines.length>1,'exceptionally long unspaced strings retain a fitting fallback');
+  checkBounds(plan,textWithoutSpaces,96,640);
+});
+
 test('families use different letter constructions and roller has a different paint treatment from spray', () => {
   const plans = STYLES.map(style => layoutGraffitiLettering('SUBURBAN', { style, width: 700, height: 250, seed: 11, writerSeed: 77 }));
   const shapes=new Map(plans.map(p=>[p.style,JSON.stringify(p.glyphs.map(g=>g.paths))]));
@@ -223,7 +268,7 @@ test('zero-padding layouts reserve square-cap corners and pigment beyond the let
 test('a short name forms upright balanced columns on pillars, retaining paint bounds and every character', () => {
   for (const tool of ['spray','roller']) for (const [width,height] of [[256,488],[48,640]]) {
     const ctx=recordingContext(),text='SUBURBAN';
-    const plan=drawGraffitiLettering(ctx,text,{style:'pixo',tool,width,height,x:13,y:17,padding:0,writerSeed:42,seed:39});
+    const plan=drawGraffitiLettering(ctx,text,{style:'pixo',tool,width,height,x:13,y:17,padding:0,writerSeed:42,seed:39,...(width===256?{orientation:'vertical'}:{})});
     assert.equal(plan.orientation,'vertical');assert.equal(plan.columnCount,width===256?2:1);
     assert.equal(plan.lines.map(line=>line.text).join(''),text);assert.equal(completeText(plan),text);
     const ink=paintedBounds(ctx.records);
@@ -243,7 +288,7 @@ test('a short name forms upright balanced columns on pillars, retaining paint bo
   }
   const phrase=layoutGraffitiLettering('A RUA É NOSSA',{style:'pixo',width:96,height:640});
   assert.equal(phrase.orientation,'horizontal','a phrase keeps its word boundaries instead of rotating as a signature');
-  const wideName=layoutGraffitiLettering('MMMMMMMMMMMM',{style:'pixo',width:80,height:144,writerSeed:1});
+  const wideName=layoutGraffitiLettering('MMMMMMMMMMMM',{style:'pixo',width:80,height:144,writerSeed:1,orientation:'vertical'});
   assert.equal(completeText(wideName),'MMMMMMMMMMMM');
   assert(wideName.lines.every(line=>line.glyphs.length===12/wideName.columnCount),'columns balance letter counts before fitting');
   const forced=layoutGraffitiLettering('SUBURBAN',{style:'pixo',width:96,height:640,orientation:'horizontal'});

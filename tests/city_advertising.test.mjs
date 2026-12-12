@@ -16,7 +16,7 @@ function fixture(){
   supplier.type='paintworks';supplier.inventory={panfletos:10,faixas:10,tinta:10};supplier.paintLots=[{color:'#3570ad',quantity:10}];
   const citizens=[seller,owner,installer],buildings=[company,site,supplier],accounts=new Map([...citizens,...buildings].map(a=>[a.accountId,a]));accounts.set('treasury',{balance:0});
   let sequence=0;
-  const city={initialSeed:11,minute:3,hour:8,day:1,citizens,buildings,accounts,units:new Map(),occupied:new Set(),
+  const city={initialSeed:11,minute:3,hour:8,day:1,spawn:{x:1.5,y:1.5},citizens,buildings,accounts,units:new Map(),occupied:new Set(),
     world:{width:40,height:40,getTile:(x,y)=>y===16?8:0},traffic:new Map(),
     building:id=>buildings.find(b=>b.id===id),society:{citizen:id=>citizens.find(c=>c.id===id),isAdult:()=>true},
     walkable:(x,y)=>x>=0&&y>=0&&x<40&&y<40&&!buildings.some(b=>!b.entity.destroyed&&x>=b.entity.x&&x<b.entity.x+b.width&&y>=b.entity.y&&y<b.entity.y+b.depth),
@@ -29,7 +29,7 @@ function fixture(){
     transfer(from,to,amount){const a=accounts.get(from),b=accounts.get(to);if(!a||!b||!Number.isSafeInteger(amount)||amount<=0||a.balance<amount)return false;a.balance-=amount;b.balance+=amount;return true;}};
   city.paint={stock:b=>b.paintLots||[],available:b=>(b.paintLots||[]).reduce((n,l)=>n+l.quantity,0),quote:()=>100,
     take(b,n){if(this.available(b)<n)return null;b.paintLots[0].quantity-=n;b.inventory.tinta-=n;return [{quantity:n,color:b.paintLots[0].color}];}};
-  city.economy={businesses:[],goods:{panfletos:{price:40},faixas:{price:80},tinta:{price:100},remedio:{label:'Remédio',price:1290}},consumed:{},recordGoods:()=>{},practice:()=>{}};
+  city.economy={city,businesses:[],goods:{panfletos:{price:40},faixas:{price:80},tinta:{price:100},remedio:{label:'Remédio',price:1290}},consumed:{},recordGoods:()=>{},practice:()=>{}};
   city.justice=new CityJustice(city);city.gigs=new CityGigs(city);city.publications=new CityPublications(city);
   return {city,company,site,supplier,seller,owner,installer};
 }
@@ -237,10 +237,21 @@ test('nearby readers remember the advertised business rather than the host prope
   assert(piece.viewCount>0);
 });
 
-test('a competing pasted sheet cancels installation instead of stacking paid posters',()=>{
-  const f=fixture(),before=f.company.balance,job=order(f);
-  f.city.justice.createArtwork({kind:'banner',materialUsed:'panfletos',message:'Cartaz anterior',x:job.point.x,y:job.point.y,support:job.artworkFacadeSupport});
-  f.city.gigs.updateMinute();assert.equal(job.status,'cancelled');assert.equal(f.company.balance,before);assert.equal(f.owner.balance,0);assert.equal(f.supplier.inventory.panfletos,10);
+test('a new paid poster can overlap existing paper without destroying or paying for the older sheet',()=>{
+  const f=fixture(),job=order(f),money=totalMoney(f.city),
+    previous=f.city.justice.createArtwork({kind:'banner',materialUsed:'panfletos',message:'Cartaz anterior',x:job.point.x,y:job.point.y,support:job.artworkFacadeSupport}),
+    original=structuredClone(previous.support),piece=finish(f.city,job);
+  assert.notEqual(piece.id,previous.id);assert.equal(previous.entity.destroyed,false);assert.deepEqual(previous.support,original);
+  assert.equal(f.supplier.inventory.panfletos,9);assert.equal(f.city.economy.consumed.panfletos,1);assert.equal(totalMoney(f.city),money);
+  f.city.minute=piece.expiresAt;updateAdvertising(f.city.gigs);
+  assert.equal(piece.entity.destroyed,true);assert.equal(previous.entity.destroyed,false,'the old sheet remains after the top one expires');
+});
+
+test('a poster spanning adjacent tiles installs after a route ending at the tile center',()=>{
+  const f=fixture(),support=advertisementSurfaces(f.city,f.company,{surface:'wall',format:'poster'}).find(s=>s.buildingId===f.site.id&&s.tileWidth===2);assert(support);
+  f.city.findPath=(from,to)=>[{x:Math.floor(to.x)+.5,y:Math.floor(to.y)+.5}];
+  const job=f.city.gigs.createAdvertisementOrder(f.company.id,{surface:'wall',format:'poster',supportKey:support.key});assert(job);
+  assert(finish(f.city,job).support.paper);
 });
 
 for(const kind of ['painting','graffiti'])test(`a pasted advertisement covers ${kind} and reveals it again after expiry`,()=>{

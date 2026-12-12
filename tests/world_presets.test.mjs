@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {World} from '../js/world.js';
-import {WORLD_PRESETS,resolveWorldSettings} from '../js/world_settings.js';
+import {ARCHITECTURE_REGION_OPTIONS,DEFAULT_ARCHITECTURE_REGION,WORLD_PRESETS,resolveWorldSettings} from '../js/world_settings.js';
+import {ARCHITECTURE_CONTEXTS} from '../js/city_culture.js';
 import {CitySimulation} from '../js/city_simulation.js';
 import {createSeaEdgeNavigation} from '../js/sea_edge_navigation.js';
 import {SUBURBAN_PRESETS} from '../js/main_menu.js';
@@ -11,6 +12,14 @@ test('every landscape is selectable by URL and present in the new-city menu',()=
   const settings=resolveWorldSettings(new URLSearchParams(`seed=42&terrain=${name}`));assert.equal(settings.preset,name);assert.equal(settings.presetId,preset.id);assert(SUBURBAN_PRESETS.some(p=>p.id===name&&p.presetId===preset.id));
  }
  assert.equal(resolveWorldSettings(new URLSearchParams('terrain=unknown')).preset,'archipelago');
+});
+
+test('architectural region choices match available contexts and validate URL settings',()=>{
+ assert.equal(DEFAULT_ARCHITECTURE_REGION,'legacy');
+ assert.deepEqual(Object.keys(ARCHITECTURE_REGION_OPTIONS).filter(region=>region!=='legacy').sort(),Object.keys(ARCHITECTURE_CONTEXTS).sort());
+ assert.equal(resolveWorldSettings(new URLSearchParams('seed=42')).architectureRegion,'legacy');
+ for(const region of Object.keys(ARCHITECTURE_CONTEXTS))assert.equal(resolveWorldSettings(new URLSearchParams(`seed=42&architecture=${region}`)).architectureRegion,region);
+ for(const bad of ['unknown','coastal','portugal'])assert.equal(resolveWorldSettings(new URLSearchParams(`architecture=${bad}`)).architectureRegion,'legacy');
 });
 
 test('wet and dry profiles have clearly distinct water coverage across seeds',()=>{

@@ -18,7 +18,7 @@ function terrainFixture() {
 test('seeds are random by default, validated in URLs and repeatable when specified', () => {
   const seeds = new Set(Array.from({ length: 16 }, randomWorldSeed)); assert(seeds.size > 1);
   const settings = resolveWorldSettings(new URLSearchParams('seed=12345&terrain=highlands'));
-  assert.deepEqual(settings, { seed: 12345, preset: 'highlands', presetId: 2, population: 512, size: 256 });
+  assert.deepEqual(settings, { seed: 12345, preset: 'highlands', presetId: 2, population: 512, size: 256, architectureRegion:'legacy' });
   assert.deepEqual(settings, resolveWorldSettings(new URLSearchParams('seed=12345&terrain=highlands')));
   for (const bad of ['0', '-1', 'NaN', '123x', '4294967296']) {
     const s = resolveWorldSettings(new URLSearchParams(`seed=${bad}&terrain=bad`));

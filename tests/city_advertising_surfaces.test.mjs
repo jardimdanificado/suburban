@@ -126,14 +126,33 @@ test('wall and retaining posters can cover paint and graffiti without altering e
   }
 });
 
-test('posters cannot cover installed paper, banners, campaign decorations or paint on another support',()=>{
+test('posters can overlap installed commercial and campaign paper on the same masonry',()=>{
+  for(const surface of ['wall','retaining','facade'])for(const type of ['commercial','campaign','legacy']){
+    const {city,company,setTiles}=fixture();if(surface==='retaining')setTiles((x,y)=>x>=7?9:x===6?8:0);
+    const support=advertisementSurfaces(city,company,{surface,format:'poster'})[0];assert(support,surface);
+    const piece={id:1,kind:'banner',format:'poster',materialUsed:'panfletos',commercial:type==='commercial',
+      support:structuredClone(support),entity:{x:support.position.x,y:support.position.y,destroyed:false}};
+    if(type!=='legacy')piece.support.paper={angle:.2,width:.75,height:.5};
+    if(type==='campaign')piece.campaignDecorationId=9;
+    city.justice.art=[piece];const original=structuredClone(piece);
+    assert.equal(advertisementSurfaceAvailable(city,support,{format:'poster'}),true,`${surface}: ${type}`);
+    assert.equal(advertisementSurfaceAvailable(city,{...support,paper:{angle:-.1,width:.75,height:.5}}),true,'saved paper infers its format');
+    assert(advertisementSurfaces(city,company,{surface,format:'poster'}).some(s=>s.key===support.key),'discovery keeps the wall available');
+    assert.equal(advertisementSurfaceAvailable(city,support,{format:'banner'}),false,'cloth still requires a free support');
+    assert.deepEqual(piece,original,'older paper remains intact underneath');
+  }
+});
+
+test('posters cannot cover cloth banners, painted campaign decorations or unrelated supports',()=>{
   const exclusions=[
-    p=>{p.support.paper={angle:0,width:.5,height:.7};},
-    p=>{p.materialUsed='panfletos';},
     p=>{p.kind='banner';},
     p=>{p.campaignDecorationId=9;},
     p=>{p.support.surface='ground';},
-    p=>{p.support.buildingId=99;}
+    p=>{p.support.buildingId=99;},
+    p=>{p.support.paper={angle:0,width:.5,height:.7};p.support.buildingId=99;},
+    p=>{p.support.paper={angle:0,width:.5,height:.7};p.support.side=(p.support.side+1)%4;},
+    p=>{p.support.paper={angle:0,width:.5,height:.7};p.support.rotation+=Math.PI/2;},
+    p=>{p.support.paper={angle:0,width:.5,height:.7};p.support.position.x+=Math.sin(p.support.rotation);p.support.position.y+=Math.cos(p.support.rotation);}
   ];
   for(const exclude of exclusions){
     const {city,company}=fixture(),support=advertisementSurfaces(city,company,{surface:'wall'})[0];
@@ -278,6 +297,15 @@ test('single-candidate selection preserves list order, key selection and ties fo
     assert.deepEqual(selectAdvertisementSurface(city,company,options,all.at(-1).key),all.at(-1),surface);
     assert.equal(selectAdvertisementSurface(city,company,options,'missing'),null,surface);
   }
+});
+
+test('automatic wall posters prefer a continuous masonry band over nearby single tiles',()=>{
+  const {city,company}=fixture(),options={surface:'wall',format:'poster'},
+    support=selectAdvertisementSurface(city,company,options),legacy=selectAdvertisementSurface(city,company,{surface:'wall',format:'banner'});
+  assert(support.tileWidth>1,'a broad solid band leaves room for positions across tile seams');
+  assert.equal(legacy.tileWidth,1,'other formats preserve their nearest-surface selection');
+  assert(advertisementSurfaceExists(city,support));
+  assert.deepEqual(support,advertisementSurfaces(city,company,options)[0]);
 });
 
 test('spatial occupancy includes large surfaces crossing cells and distant artwork entity anchors',()=>{

@@ -35,7 +35,7 @@ import {rockSurfaceTextures as buildRockSurfaceTextures} from './rock_surface_te
 import {terrainTransitionTriangles,sampleTerrainQuad} from './terrain_transition_geometry.js';
 import {addTerrainDitherToMaterial} from './terrain_transition_material.js';
 import {waterPollutionAt,waterTint} from './city_water.js';
-import {caribbeanBuildingSurfaceTextures,caribbeanGroundSurfaceTextures,portugueseClayTileTexture,weatherPixelTexture} from './caribbean_pixel_materials.js?v=ground-realism-2';
+import {architecturalRoofTexture,caribbeanBuildingSurfaceTextures,caribbeanGroundSurfaceTextures,weatherPixelTexture} from './caribbean_pixel_materials.js?v=architectural-roof-materials-1';
 // =============================================================================
 // Brutopolis Chronicles - 3D Isometric Tycoon Engine (Volumetric 3D Models)
 // =============================================================================
@@ -5928,12 +5928,13 @@ export class RCT3DRenderer {
   createCityBuildingMaterial(kind,color,variant=0){
     variant=(variant>>>0)%32;
     let map,normalMap;
-    if(kind==='roof'){
-      map=portugueseClayTileTexture(THREE,color,variant%8);
+    if(kind==='roof'||kind.startsWith('roof:')){
+      const roofKind=kind==='roof'?'clay-tile':kind.slice(5);
+      map=architecturalRoofTexture(THREE,roofKind,color,variant%8);
     }else ({map,normalMap}=caribbeanBuildingSurfaceTextures(THREE,kind==='wood'?'wood':'plaster',variant%8));
-    const materialParams={color:kind==='roof'?0xffffff:color,map,side:THREE.DoubleSide};if(normalMap)materialParams.normalMap=normalMap;
+    const roof=kind==='roof'||kind.startsWith('roof:'),materialParams={color:roof&&map?0xffffff:color,...map?{map}:{},side:THREE.DoubleSide};if(normalMap)materialParams.normalMap=normalMap;
     const material=this.normalMapControl.register(new THREE.MeshLambertMaterial(materialParams));
-    if(kind==='roof')applyRetroDitherToMaterial(material,24,0);
+    if(roof)applyRetroDitherToMaterial(material,24,0);
     else applyRetroDitherToMaterial(material);
     return material;
   }

@@ -127,6 +127,47 @@ export function portugueseClayTileTexture(THREE, baseColor = 0x9b5740, variant =
   textureCache.set(key,texture);return texture;
 }
 
+/** Textures are separated by roof material; color remains a surface property. */
+export function architecturalRoofTexture(THREE, material, baseColor=0x8c6a4b, variant=0){
+  if(material==='clay-tile')return portugueseClayTileTexture(THREE,baseColor,variant);
+  if(!['metal-seam','slate','wood-shingle','thatch'].includes(material))return null;
+  const key=`architectural-roof:${material}:${baseColor>>>0}:${variant>>>0}`;
+  if(textureCache.has(key))return textureCache.get(key);
+  const size=64,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+  const color=[baseColor>>>16&255,baseColor>>>8&255,baseColor&255];
+  const shade=(amount)=>`rgb(${color.map(channel=>Math.max(0,Math.min(255,Math.round(channel*amount)))).join(',')})`;
+  const noise=(x,y)=>((Math.imul((x+variant*17)|0,0x45d9f3b)^Math.imul((y+variant*31)|0,0x119de1f3))>>>0)%13;
+  ctx.fillStyle=shade(.66);ctx.fillRect(0,0,size,size);
+  if(material==='metal-seam'){
+    for(let x=0;x<size;x+=12){ctx.fillStyle=shade(.83);ctx.fillRect(x+1,0,1,size);ctx.fillStyle=shade(1.12);ctx.fillRect(x+3,0,6,size);ctx.fillStyle=shade(.58);ctx.fillRect(x+10,0,1,size);}
+    for(let y=8;y<size;y+=16){ctx.fillStyle=shade(.73);ctx.fillRect(0,y,size,1);}
+  }else if(material==='slate'){
+    for(let row=0;row<8;row++)for(let col=-1;col<5;col++){
+      const x=col*16+(row%2)*8,y=row*8,w=15,h=10,light=.82+noise(col+2,row+2)/100;
+      ctx.fillStyle=shade(light);ctx.fillRect(x+1,y,w,h);
+      ctx.fillStyle=shade(.57);ctx.fillRect(x+1,y+h,w,1);
+      ctx.fillStyle=shade(1.1);ctx.fillRect(x+2,y+1,w-3,1);
+    }
+  }else if(material==='wood-shingle'){
+    for(let row=0;row<8;row++)for(let col=-1;col<5;col++){
+      const x=col*16+(row%2)*8,y=row*8,w=15,h=10,light=.76+noise(col+3,row+4)/70;
+      ctx.fillStyle=shade(light);ctx.fillRect(x+1,y,w,h);
+      ctx.fillStyle=shade(.5);ctx.fillRect(x+1,y+h-1,w,1);
+      ctx.fillStyle=shade(1.08);ctx.fillRect(x+2,y+1,1,h-2);
+    }
+  }else{
+    for(let y=0;y<size;y+=4){
+      const light=.82+noise(y,variant)/55;ctx.fillStyle=shade(light);ctx.fillRect(0,y,size,3);
+      for(let x=(y%3)*2;x<size;x+=7){ctx.fillStyle=shade(.57);ctx.fillRect(x,y,1,4);}
+      ctx.fillStyle=shade(1.04);ctx.fillRect(0,y,size,1);
+    }
+  }
+  const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestMipmapLinearFilter;texture.generateMipmaps=true;
+  texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=2;textureCache.set(key,texture);return texture;
+}
+
 // Keep the game's 16×16 asset drawing and add only a few climate-worn pixels.
 export function weatherPixelTexture(THREE, source, materialKind, variant = 0) {
   if (!source?.image || source.userData?.hasSource === false) return source;

@@ -278,7 +278,7 @@ test('a poster without the full remaining permission fee pays no owner and consu
 });
 
 test('a shared wall pays each legal owner once and preserves the complete permission fee',()=>{
-  const f=fixture(),wall=advertisementSurfaces(f.city,f.site,{surface:'wall',format:'poster',radius:6}).find(s=>s.buildingId===f.site.id&&s.unitIds?.length===2);
+  const f=fixture(),wall=advertisementSurfaces(f.city,f.site,{surface:'wall',format:'poster',radius:6,preferWideWalls:false}).find(s=>s.buildingId===f.site.id&&s.unitIds?.length===2);
   assert(wall,'fixture must expose a real wall across two titled rooms');
   f.site.door={x:wall.approach.x+Math.sin(wall.rotation)*2,y:wall.approach.y+Math.cos(wall.rotation)*2};
   const second=f.city.citizens.find(c=>c.id!==f.owner.id&&c.id!==f.candidate.id&&f.city.society.isAdult(c));

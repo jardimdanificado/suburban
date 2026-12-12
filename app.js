@@ -5,7 +5,7 @@ import {playing,controlledCitizen,movementVector} from './js/character_game.js';
 import { FreeCameraTouchControls } from './js/free_camera_touch_controls.js';
 import {CityFavorites} from './js/city_favorites.js?v=custom-history-limit-1';
 import { CitySimulationBridge } from './js/city_sim_bridge.js?v=motion-idle-work-1';
-import { resolveWorldSettings, DEFAULT_SETTLEMENT_PRESET, WORLD_PRESETS } from './js/world_settings.js';
+import { resolveWorldSettings, DEFAULT_SETTLEMENT_PRESET, DEFAULT_ARCHITECTURE_REGION, ARCHITECTURE_REGION_OPTIONS, WORLD_PRESETS } from './js/world_settings.js';
 import { CitySimulation, BUILDING_TYPES } from "./js/city_simulation.js?v=pathcache-fix-1";
 import { CityDesktop } from "./js/city_desktop.js?v=game-approach-camera-9";
 import { World } from "./js/world.js";
@@ -50,6 +50,7 @@ startupLoading.stage('Gerando terreno…', 0.1);
 await startupLoading.paint();
 const world = new World(worldSettings.presetId, worldSettings.seed, worldSettings.size);
 world.preset = worldSettings.preset;
+world.architectureRegion = worldSettings.architectureRegion;
 const entities = [];
 const entityRegistry=bindEntityRegistry(entities);
 const legacyUI = new ManagementCanvasUI(canvasUI);
@@ -1097,7 +1098,7 @@ booted = true;
   requestAnimationFrame(frame);
 }
 
-export async function startNewCity({ preset = 'archipelago', settlementPreset = DEFAULT_SETTLEMENT_PRESET, seed = 482910, size = 256, population = 512 } = {}) {
+export async function startNewCity({ preset = 'archipelago', settlementPreset = DEFAULT_SETTLEMENT_PRESET, architectureRegion = worldSettings.architectureRegion, seed = 482910, size = 256, population = 512 } = {}) {
   startupLoading.open();
   startupLoading.stage('Preparando o mundo…', 0.05);
   await startupLoading.paint();
@@ -1119,6 +1120,8 @@ export async function startNewCity({ preset = 'archipelago', settlementPreset = 
   worldSettings.preset = preset;
   worldSettings.presetId = presetId;
   worldSettings.settlementPreset = settlementPreset;
+  architectureRegion=Object.hasOwn(ARCHITECTURE_REGION_OPTIONS,architectureRegion)?architectureRegion:DEFAULT_ARCHITECTURE_REGION;
+  worldSettings.architectureRegion = architectureRegion;
   worldSettings.seed = seed;
   worldSettings.size = size;
   worldSettings.population = population;
@@ -1129,9 +1132,11 @@ export async function startNewCity({ preset = 'archipelago', settlementPreset = 
     world.map = new Uint8Array(size * size);
   }
   world.preset = preset;
+  world.architectureRegion = architectureRegion;
   startupLoading.stage('Gerando terreno…', 0.25);
   await startupLoading.paint();
   world.generate(presetId, seed);
+  world.architectureRegion = architectureRegion;
 
   renderer3D.clear();
   renderer3D.mapWidth = world.width;

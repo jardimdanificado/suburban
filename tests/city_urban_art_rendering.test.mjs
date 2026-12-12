@@ -4,15 +4,17 @@ import {nearbyGraffitiSurfaces,graffitiSurfaceVertices} from '../js/city_graffit
 import {syncUrbanArt,drawWallPainting,graffitiInkColor,drawArtworkPreview} from '../js/city_renderer_3d.js';
 import {advertisementIdentity} from '../js/city_advertisement_identity.js';
 import {advertisementSurfaces} from '../js/city_advertising_surfaces.js';
+import {wallPosterSupport} from '../js/city_wall_posters.js';
+import {syncCampaignDecorations} from '../js/city_campaign_renderer.js';
 import {surfaceElevation} from '../js/city_terrain.js';
 import {updateCityWeather,weatherAtMinute} from '../js/city_weather.js';
 
 class Group{constructor(){this.children=[];this.userData={};this.position={set:(...v)=>this.xyz=v};this.rotation={y:0};this.visible=true;}add(o){this.children.push(o);}traverse(f){f(this);for(const o of this.children)o.traverse?.(f);}}
-class Mesh{constructor(geometry,material){this.geometry=geometry;this.material=material;this.position={set:(...v)=>this.xyz=v};this.isMesh=true;}traverse(f){f(this);}}
+class Mesh{constructor(geometry,material){this.geometry=geometry;this.material=material;this.position={set:(...v)=>this.xyz=v};this.userData={};this.isMesh=true;}traverse(f){f(this);}}
 class Geometry{constructor(...args){this.args=args;}dispose(){}}
 class BufferGeometry extends Geometry{constructor(){super();this.attributes={};}setAttribute(name,value){this.attributes[name]=value;}setIndex(value){this.index=value;}computeVertexNormals(){}}
 class Attribute{constructor(values,size){this.array=values;this.itemSize=size;}}
-class Material{constructor(options={}){this.options=options;}dispose(){}}
+class Material{constructor(options={}){this.options=options;this.color={setScalar(){}};}dispose(){}}
 class Texture{constructor(canvas){this.canvas=canvas;}}
 const THREE={Group,Mesh,BufferGeometry,Float32BufferAttribute:Attribute,BoxGeometry:Geometry,PlaneGeometry:Geometry,CylinderGeometry:Geometry,SphereGeometry:Geometry,MeshLambertMaterial:Material,CanvasTexture:Texture,DoubleSide:2,SRGBColorSpace:'srgb'};
 function fakeCanvas(){const canvas={width:0,height:0},ctx={canvas,font:'12px sans-serif',textAlign:'center',textBaseline:'middle',direction:'ltr',fillStyle:'#fff',fillRect(){},strokeRect(){},fillText(){},getTransform(){return{transformPoint:p=>p};},measureText(text){return {width:String(text).length*10};},getImageData(x,y,width,height){return{data:new Uint8ClampedArray(width*height*4)};},putImageData(){},drawImage(){},rect(){},clip(){},ellipse(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},arc(){},closePath(){},stroke(){},fill(){},save(){},restore(){},translate(){},rotate(){}};canvas.getContext=()=>ctx;return canvas;}
@@ -71,6 +73,31 @@ function settleUrbanArt(renderer,city,world){
  }
  assert.fail('visible artwork must finish rebuilding without simulation updates');
 }
+
+test('overlapping commercial and campaign paper keeps installation order above wall paint',()=>{
+ const original=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};
+ try{
+  const building={id:3,width:2,depth:2,floors:1,entity:{x:4,y:4}},world={width:16,height:16,getTile:()=>0},
+    support={kind:'street-graffiti',surface:'wall',buildingId:3,side:2,rotation:0,position:{x:5,y:6.025,z:.9},width:1.5,height:1.5},
+    paper=wallPosterSupport(support,7),city={world,buildings:[building],building:()=>building,society:{citizen:()=>null},justice:{art:[]}};
+  city.justice.art=[{id:100,createdAt:1,support},...[{id:99,createdAt:10},{id:1,createdAt:11},{id:2,createdAt:11}].map(piece=>({...piece,support:paper}))]
+    .map(piece=>({...piece,kind:'graffiti',message:'A RUA VIVE',color:0x222128,layers:[],entity:{x:5,y:6.025}}));
+  const renderer={scene:{add(){},remove(){}},cityDevelopment:{city}};settleUrbanArt(renderer,city,world);
+  const groups=[100,99,1,2].map(id=>renderer.urbanArtMeshes.get(id)),orders=groups.map(group=>group.renderOrder);
+  assert.equal(orders[0],30,'wall paint retains its existing order');
+  for(let i=1;i<orders.length;i++)assert(orders[i]>orders[i-1],'later paper covers earlier paper even when its artwork id is smaller');
+  for(const group of groups)assert.equal(group.children[0].renderOrder,group.renderOrder,'group and mesh sorting must agree');
+  const entities=[{id:201,installedAt:12},{id:202,installedAt:13}].map(({id,installedAt})=>({id,x:5,y:6.025,
+    properties:{campaignDecoration:{id,kind:'poster',candidateId:4,candidateName:'Ana Silva',partyNumber:23,buildingId:3,support:paper,installedAt}}}));
+  syncCampaignDecorations(renderer,THREE,entities,world);
+  const campaign=entities.map(entity=>renderer.campaignMeshes.get(entity.id));
+  assert(campaign[0].renderOrder>orders.at(-1),'campaign paper shares the commercial installation order');
+  assert(campaign[1].renderOrder>campaign[0].renderOrder);
+  for(const group of campaign)assert.equal(group.children[0].renderOrder,group.renderOrder);
+  syncCampaignDecorations(renderer,THREE,[...entities].reverse(),world);
+  assert.deepEqual(entities.map(entity=>renderer.campaignMeshes.get(entity.id)),campaign,'scene iteration preserves the established layering');
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
+});
 
 test('urban artworks render at their physical interior and skybridge supports',()=>{
  const originalDocument=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};
