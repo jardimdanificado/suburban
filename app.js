@@ -118,6 +118,10 @@ export const mainMenu = new MainMenu({
   renderer: renderer3D,
   time,
   getCinematicSubjects: cinematicSubjects,
+  onOpen: () => {
+    music.setSkyFactor(1);
+    music.start({ immediate: true });
+  },
   onStartGame: () => startOrResumeGame(),
   onPlayGame: () => gameUI.choose(),
   onMayorGame: () => {startOrResumeGame();cityUI.openModule('mayor');},
@@ -812,8 +816,6 @@ function frame(now) {
   renderer.showFavoriteBadges=!mainMenu.isActive();
   // As viagens intermunicipais são desenhadas no relógio da cidade observada.
   worldNetCoordinator.prepareForRender(worldNetCoordinator.cityId);
-  music.setSkyFactor(mainMenu.isActive() ? 1 : 0);
-
   if (mainMenu.isActive()) {
     mainMenu.update(dt);
     if (!mainMenu.hasActiveGame) {

@@ -30,11 +30,12 @@ import {syncStreetMarketStalls} from './city_street_market_renderer.js?v=carniva
 import {buildingInteriorColumns,modelSize,buildingPoint,buildingEntranceDoor,buildingFacadeBannerSupport,CITY_FLOOR_HEIGHT,isCityBuildingMeshVisible,isSkybridgeMeshVisible} from './city_building_geometry.js?v=banner-placement-2';
 import { partyFlagCanvas,drawPartyFlag } from './city_party_flags.js';
 import {citizenIsSleeping} from './city_citizen_models.js?v=head-flag-crown-1';
-import { ARCHITECTURE_CONTEXTS,architectureContextFor,HOUSE_STYLES,architectureFor } from './city_culture.js?v=reference-context-styles-1';
+import { ARCHITECTURE_CONTEXTS,architectureContextFor,HOUSE_STYLES,architectureFor } from './city_culture.js?v=architecture-silhouette-1';
 import { INDUSTRIES } from './city_industries.js';
 import { buildingGround, surfaceElevation, flagNightFactor, isRoadAt, buildingLotHeight, tileEdgeMaxElevation } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {quarryDeposits} from './city_terrain.js?v=entrance-retaining-clearance-1';
-import {addArchitectureVariations} from './city_architecture_variations.js?v=legacy-window-ornaments-2';
+import {addArchitectureVariations,amsterdamTownhouseRoofSections} from './city_architecture_variations.js?v=architecture-silhouette-1';
+import {architecturePlanFor} from './city_architecture_plans.js';
 import {syncSkybridges} from './city_skybridges.js?v=seeded-business-visual-v1';
 import {buildingLeisureSpaces} from './city_balconies.js?v=sertanejo-house-styles-1';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
@@ -91,18 +92,19 @@ function facadeLocalSide(side,rotation){
 }
 function facadeSideBit(side){return ({back:1,front:2,left:4,right:8})[side]||0;}
 
-function roomCellGeometry(THREE,facadeMask,openingMask,doorMask=0){
+function roomCellGeometry(THREE,facadeMask,openingMask,doorMask=0,storefrontMask=0){
   const g=new THREE.BufferGeometry(),v=[],uvs=[],colors=[],h=CITY_FLOOR_HEIGHT,half=.5,wy=.96,wh=.4,ww=.17;
   const exterior=[1,1,1],interior=[.72,.65,.53];
   const quad=(a,b,c,d,color,uv)=>{const corners=[[a,uv[0],uv[1]],[b,uv[2],uv[1]],[c,uv[2],uv[3]],[a,uv[0],uv[1]],[c,uv[2],uv[3]],[d,uv[0],uv[3]]];for(const [point,u,vv] of corners){v.push(...point);uvs.push(u,vv);colors.push(...color);}};
   const wall=(axis,sign,bit)=>{
-    const hasWindow=!!(openingMask&bit),hasDoor=!!(doorMask&bit),wallColor=facadeMask&bit?exterior:interior;
+    const hasWindow=!!(openingMask&bit),hasDoor=!!(doorMask&bit),hasStorefront=!!(storefrontMask&bit),wallColor=facadeMask&bit?exterior:interior;
     // Exterior faces reach the edge of their tile. Interior partitions stay
     // slightly inset so neighboring rooms do not draw coplanar wall faces.
     const at=sign*(facadeMask&bit?half:half-.015),innerAt=at-sign*.03,lo=wy-wh,hi=wy+wh;
     const face=(plane,color)=>{
       const rect=(a0,a1,y0,y1)=>{if(a1<=a0||y1<=y0)return;const uv=[a0+half,y0,a1+half,y1];if(axis==='z')quad([a0,y0,plane],[a1,y0,plane],[a1,y1,plane],[a0,y1,plane],color,uv);else quad([plane,y0,a0],[plane,y0,a1],[plane,y1,a1],[plane,y1,a0],color,uv);};
       if(hasDoor){rect(-half,-.22,0,1.45);rect(.22,half,0,1.45);rect(-half,half,1.45,h);return;}
+      if(hasStorefront){rect(-half,-.41,0,1.52);rect(.41,half,0,1.52);rect(-.41,.41,0,.16);rect(-.41,.41,1.52,h);return;}
       if(!hasWindow){rect(-half,half,0,h);return;}
       rect(-half,half,0,lo);rect(-half,half,hi,h);
       rect(-half,-ww,lo,hi);rect(ww,half,lo,hi);
@@ -1216,32 +1218,35 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       sunkenWindowKey=buildingBuriedWindowKey(world,entity,b,b.terrain.base);
     }
     const bridgeDoors=renderer.skybridgeDoors?.get(b.id),bridgeDoorKey=bridgeDoors?[...bridgeDoors].map(([id,mask])=>`${id}:${mask}`).join('|'):'';
-    if (group && (group.userData.buildingStyleVersion!==43 || group.userData.architecture!==b.architecture || group.userData.bridgeDoorKey!==bridgeDoorKey || group.userData.floorCount !== b.floors || group.userData.layoutRevision !== (b.layoutRevision||0) || group.userData.rotation !== (b.rotation||0)||group.userData.paintRevision!==(b.paintRevision||0)||group.userData.campaignPaintId!==(b.campaignPaint?.id??null)||group.userData.sunkenWindowKey!==sunkenWindowKey)) {
+    if (group && (group.userData.buildingStyleVersion!==45 || group.userData.architecture!==b.architecture || group.userData.architecturePlan!==b.architecturePlan || group.userData.bridgeDoorKey!==bridgeDoorKey || group.userData.floorCount !== b.floors || group.userData.layoutRevision !== (b.layoutRevision||0) || group.userData.rotation !== (b.rotation||0)||group.userData.paintRevision!==(b.paintRevision||0)||group.userData.campaignPaintId!==(b.campaignPaint?.id??null)||group.userData.sunkenWindowKey!==sunkenWindowKey)) {
       renderer.parkPalmWindDecorations.delete(entity.id);
       renderer.cityMeshVisualRevision=(renderer.cityMeshVisualRevision||0)+1;
       renderer.scene.remove(group); group.traverse(object => { object.geometry?.dispose(); object.material?.dispose();object.userData.partyFlagTexture?.dispose();object.userData.mineSignTexture?.dispose();object.userData.marketSignTexture?.dispose(); }); renderer.cityMeshes.delete(entity.id); group = null;
     }
     if (!group) {
       renderer.cityMeshVisualRevision=(renderer.cityMeshVisualRevision||0)+1;
-      group = new THREE.Group();group.userData.buildingStyleVersion=43;group.userData.architecture=b.architecture;group.userData.cityBuilding=b;group.userData.bridgeDoorKey=bridgeDoorKey;group.userData.floorCount = b.floors;group.userData.paintRevision=b.paintRevision||0;group.userData.layoutRevision=b.layoutRevision||0;group.userData.rotation=b.rotation||0;group.userData.campaignPaintId=b.campaignPaint?.id??null;group.userData.sunkenWindowKey=sunkenWindowKey;
-      const material = buildingMaterial(renderer,THREE,'wall',0xffffff,buildingTextureVariant(b.id??entity.id));material.side=THREE.DoubleSide;material.vertexColors=true;material.needsUpdate=true;
+      group = new THREE.Group();group.userData.buildingStyleVersion=45;group.userData.architecture=b.architecture;group.userData.architecturePlan=b.architecturePlan;group.userData.cityBuilding=b;group.userData.bridgeDoorKey=bridgeDoorKey;group.userData.floorCount = b.floors;group.userData.paintRevision=b.paintRevision||0;group.userData.layoutRevision=b.layoutRevision||0;group.userData.rotation=b.rotation||0;group.userData.campaignPaintId=b.campaignPaint?.id??null;group.userData.sunkenWindowKey=sunkenWindowKey;
       const style = HOUSE_STYLES[b.architecture] || HOUSE_STYLES.modern;
+      const wallSurfaceKind=style.facadeMaterial==='wood_siding'?'wood':style.facadeMaterial==='brick'?'brick':'wall';
+      const material = buildingMaterial(renderer,THREE,wallSurfaceKind,0xffffff,buildingTextureVariant(b.id??entity.id));material.side=THREE.DoubleSide;material.vertexColors=true;material.needsUpdate=true;
       const residential = ['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'].includes(b.type),mine=['iron_mine','bauxite_mine','clay_pit','sand_pit'].includes(b.type);
       const matrix = new THREE.Matrix4(), color = new THREE.Color(style.wall), campaignColor=b.campaignPaint?new THREE.Color(parseHexInt(b.campaignPaint.color,style.wall)):null;
+      const architecturalPlan=architecturePlanFor(b),visualFloors=architecturalPlan?.singleStorey?1:b.floors,renderBuilding=visualFloors===b.floors?b:{...b,floors:visualFloors};
       const columns=buildingInteriorColumns(b);
       if(columns.length){
-        const pillars=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,CITY_FLOOR_HEIGHT,.18),buildingMaterial(renderer,THREE,'wall',style.trim,buildingTextureVariant(b.id)),columns.length*b.floors);
-        let index=0;for(let z=0;z<b.floors;z++)for(const {x,y} of columns){matrix.makeTranslation(x,z*CITY_FLOOR_HEIGHT+CITY_FLOOR_HEIGHT/2,y);pillars.setMatrixAt(index++,matrix);}
+        const pillars=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,CITY_FLOOR_HEIGHT,.18),buildingMaterial(renderer,THREE,'wall',style.trim,buildingTextureVariant(b.id)),columns.length*visualFloors);
+        let index=0;for(let z=0;z<visualFloors;z++)for(const {x,y} of columns){matrix.makeTranslation(x,z*CITY_FLOOR_HEIGHT+CITY_FLOOR_HEIGHT/2,y);pillars.setMatrixAt(index++,matrix);}
         pillars.castShadow=pillars.receiveShadow=true;group.add(pillars);group.userData.interiorColumns=pillars;pillars.userData.columnsPerFloor=columns.length;
       }
       const cellMasks=new Map(),windowDetails=[],doorByUnit=new Map(bridgeDoors||[]),occupiedCells=new Set(b.units.map(u=>`${u.x},${u.y},${u.z}`)),leisureSpaces=buildingLeisureSpaces(b),sleepingFloors=sleepingFloorsByBuilding.get(b.id)||new Set();for(const cell of b.circulation||[])occupiedCells.add(`${cell.x},${cell.y},${cell.z}`);
       const entranceDoor=buildingEntranceDoor(b);if(entranceDoor)doorByUnit.set(entranceDoor.unitId,(doorByUnit.get(entranceDoor.unitId)||0)|entranceDoor.bit);
       for(const u of b.units)for(const [dx,dy,bit]of [[0,-1,1],[0,1,2],[-1,0,4],[1,0,8]])if(occupiedCells.has(`${u.x+dx},${u.y+dy},${u.z}`))doorByUnit.set(u.id,(doorByUnit.get(u.id)||0)|bit);
       for(const s of leisureSpaces)if(s.kind==='balcony')doorByUnit.set(s.unitId,(doorByUnit.get(s.unitId)||0)|s.doorBit);
+      const localStreetSide=architecturalPlan?.kind==='mercantile_sobrado'?architecturalPlan.streetSide:null,worldStreetSide=localStreetSide?([{front:'front',back:'back',left:'left',right:'right'},{front:'left',back:'right',left:'back',right:'front'},{front:'back',back:'front',left:'right',right:'left'},{front:'right',back:'left',left:'front',right:'back'}][b.rotation||0][localStreetSide]):null,streetSideBit=({back:1,front:2,left:4,right:8})[worldStreetSide]||0;
       for (const u of b.units) {
         let facadeMask=0;if(!occupiedCells.has(`${u.x},${u.y-1},${u.z}`))facadeMask|=1;if(!occupiedCells.has(`${u.x},${u.y+1},${u.z}`))facadeMask|=2;if(!occupiedCells.has(`${u.x-1},${u.y},${u.z}`))facadeMask|=4;if(!occupiedCells.has(`${u.x+1},${u.y},${u.z}`))facadeMask|=8;
-        const doorMask=doorByUnit.get(u.id)||0,buriedMask=buriedGroundWindowMask(world,entity,u,b.terrain.base),safeWindowSides=facadeMask&~doorMask&~buriedMask;
-        let openingMask=0;
+        const doorMask=doorByUnit.get(u.id)||0,buriedMask=architecturalPlan?.kind==='stilt'?0:buriedGroundWindowMask(world,entity,u,b.terrain.base),safeWindowSides=facadeMask&~doorMask&~buriedMask;
+        let openingMask=0,storefrontMask=architecturalPlan?.kind==='mercantile_sobrado'&&u.z===0&&u.roomType==='service'?(facadeMask&~doorMask&streetSideBit):0;
         if(u.hasWindow&&safeWindowSides&&u.id!==entranceDoor?.unitId){
           openingMask=buildingFacadeWindowMask(b,u,safeWindowSides);
           for(const [bit,sideName] of [[1,'back'],[2,'front'],[4,'left'],[8,'right']]){
@@ -1251,9 +1256,10 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
             if(coveredByBalcony)openingMask&=~bit;
           }
         }
+        openingMask|=storefrontMask;
         if(openingMask&&(!(facadeMask&openingMask)||(doorMask&openingMask)))openingMask=0;
         if(openingMask)for(const [bit,side]of [[1,'back'],[2,'front'],[4,'left'],[8,'right']])if(openingMask&bit)windowDetails.push({unit:u,side,openingBit:bit,closed:sleepingFloors.has(u.z)});
-        const key=`${facadeMask}:${openingMask}:${doorMask}`,bucket=cellMasks.get(key)||{units:[],facadeMask,openingMask,doorMask};bucket.units.push(u);cellMasks.set(key,bucket);
+        const key=`${facadeMask}:${openingMask}:${doorMask}:${storefrontMask}`,bucket=cellMasks.get(key)||{units:[],facadeMask,openingMask,doorMask,storefrontMask};bucket.units.push(u);cellMasks.set(key,bucket);
       }
       group.userData.windowCellKeys=new Set(windowDetails.map(({unit})=>`${unit.x},${unit.y},${unit.z}`));
       group.userData.balconyCellKeys=new Set(leisureSpaces.filter(space=>space.kind==='balcony').map(space=>b.units.find(unit=>unit.id===space.unitId)).filter(Boolean).map(unit=>`${unit.x},${unit.y},${unit.z}`));
@@ -1265,8 +1271,8 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       const openingFaces=createBuildingOpeningFaces(THREE,cellMasks.values());
       if(openingFaces)exteriorDoorFrames.add(openingFaces);
       const cellSourcesByFloor=new Map();
-      for(const {units,facadeMask,openingMask,doorMask} of cellMasks.values()){
-        const source=roomCellGeometry(THREE,facadeMask,openingMask,doorMask);
+      for(const {units,facadeMask,openingMask,doorMask,storefrontMask} of cellMasks.values()){
+        const source=roomCellGeometry(THREE,facadeMask,openingMask,doorMask,storefrontMask);
         for(const unit of units){let list=cellSourcesByFloor.get(unit.z);if(!list)cellSourcesByFloor.set(unit.z,list=[]);list.push({source,unit});}
       }
       let totalCellVertices=0;for(const parts of cellSourcesByFloor.values())for(const {source}of parts)totalCellVertices+=source.attributes.position.count;
@@ -1297,16 +1303,17 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       roomFloors.receiveShadow=true;roomFloors.castShadow=false;group.add(roomFloors);group.userData.roomFloors=roomFloors;
       const facade=new THREE.Group(),origin=buildingPoint(b,0,0);facade.rotation.y=(b.rotation||0)*Math.PI/2;facade.position.set(origin.x,0,origin.y);group.add(facade);group.userData.facade=facade;
       const roofGroup=new THREE.Group();roofGroup.rotation.y=facade.rotation.y;roofGroup.position.copy(facade.position);group.add(roofGroup);group.userData.roof=roofGroup;
-      const roofKind=mine?'flat':style.roofKind||'flat',roofBase=b.floors*CITY_FLOOR_HEIGHT+.1;
-      if(roofKind==='flat'&&!b.roofSections?.length){
+      const roofKind=mine?'flat':style.roofKind||'flat',roofBase=visualFloors*CITY_FLOOR_HEIGHT+.1;
+      const roofSections=b.roofSections?.length?b.roofSections:architecturalPlan?.roofSections?.length?architecturalPlan.roofSections:residential&&style.architectureContext==='amsterdam'?amsterdamTownhouseRoofSections(b.width,b.depth,style.roofPitch??.58):undefined;
+      if(roofKind==='flat'&&!roofSections?.length){
         const roof=new THREE.Mesh(new THREE.BoxGeometry(b.width+.15,.1,b.depth+.15),buildingRoofMaterial(renderer,THREE,{...style,roof:mine?0x454b49:style.roof,roofMaterial:style.roofMaterial||'plain'},buildingTextureVariant(b.id)));
         roof.position.set(b.width/2,roofBase-.05,b.depth/2);roof.castShadow=true;roof.receiveShadow=true;roofGroup.add(roof);
       }
       {
-      const b={...entity.properties.cityBuilding,...modelSize(entity.properties.cityBuilding)};
+      const b={...renderBuilding,...modelSize(entity.properties.cityBuilding)};
       if (residential) {
-        if(roofKind!=='flat'||b.roofSections?.length)addBuildingRoof(THREE,roofGroup,b,buildingRoofMaterial(renderer,THREE,style,buildingTextureVariant(b.id)),roofKind,roofBase,{roofAxis:style.roofAxis,roofPitch:style.roofPitch??(style.crown==='parapet'?.28:undefined),roofOverhang:style.roofOverhang,roofSections:b.roofSections});
-        if (b.architecture === 'timber') for (let z=0;z<=b.floors;z++) {
+        if(roofKind!=='flat'||roofSections?.length)addBuildingRoof(THREE,roofGroup,b,buildingRoofMaterial(renderer,THREE,style,buildingTextureVariant(b.id)),roofKind,roofBase,{roofAxis:style.roofAxis,roofPitch:style.roofPitch??(style.crown==='parapet'?.28:undefined),roofOverhang:style.roofOverhang,roofSections,wallMaterial:buildingMaterial(renderer,THREE,wallSurfaceKind,style.wall,buildingTextureVariant(b.id))});
+        if (b.architecture === 'timber') for (let z=0;z<=visualFloors;z++) {
           const beam=new THREE.Mesh(new THREE.BoxGeometry(b.width+.04,.07,.08),new THREE.MeshLambertMaterial({color:0x594736}));
           beam.position.set(b.width/2,z*CITY_FLOOR_HEIGHT+.04,b.depth+.025);facade.add(beam);
         }
@@ -1314,8 +1321,8 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
           for (const x of [.25,b.width-.25]) {const column=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,1.5,6),new THREE.MeshLambertMaterial({color:0xe7d9bf}));column.position.set(x,.75,b.depth+.12);facade.add(column);}
           const porch=new THREE.Mesh(new THREE.BoxGeometry(b.width,.1,.6),buildingMaterial(renderer,THREE,'roof',style.roof));porch.position.set(b.width/2,1.6,b.depth+.1);facade.add(porch);
         }
-      } else if((['gable','hip','mansard','shed'].includes(roofKind)||b.roofSections?.length)&&!mine) {
-        addBuildingRoof(THREE,roofGroup,b,buildingRoofMaterial(renderer,THREE,style,buildingTextureVariant(b.id)),roofKind,roofBase,{roofAxis:style.roofAxis,roofPitch:style.roofPitch??(style.crown==='parapet'?.28:undefined),roofOverhang:style.roofOverhang,roofSections:b.roofSections});
+      } else if((['gable','hip','mansard','shed'].includes(roofKind)||roofSections?.length)&&!mine) {
+        addBuildingRoof(THREE,roofGroup,b,buildingRoofMaterial(renderer,THREE,style,buildingTextureVariant(b.id)),roofKind,roofBase,{roofAxis:style.roofAxis,roofPitch:style.roofPitch??(style.crown==='parapet'?.28:undefined),roofOverhang:style.roofOverhang,roofSections,wallMaterial:buildingMaterial(renderer,THREE,wallSurfaceKind,style.wall,buildingTextureVariant(b.id))});
       }
       if(b.type==='council_chamber'){
         const material=new THREE.MeshLambertMaterial({color:0xe1d5b3});for(let i=0;i<4;i++){const column=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,1.5,6),material);column.position.set(.4+i*(b.width-.8)/3,.75,b.depth+.15);facade.add(column);}
@@ -1364,8 +1371,35 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
         return {...detail,unit:{...detail.unit,...cell},side,openingBit:facadeSideBit(side)};
       });
       const entranceUnit=entranceDoor&&shellBuilding.units.find(unit=>unit.id===entranceDoor.unitId),entrySide=entranceDoor&&({1:'back',2:'front',4:'left',8:'right'})[entranceDoor.bit],localEntrySide=entrySide&&facadeLocalSide(entrySide,shellBuilding.rotation),localEntryCell=entranceUnit&&facadeLocalCell(shellBuilding,entranceUnit),entryDoorDetails=entranceUnit&&localEntryCell?{unit:{...entranceUnit,...localEntryCell},side:localEntrySide,bit:facadeSideBit(localEntrySide)}:null;
-      addArchitectureVariations(THREE,facade,b,leisureSpaces,facadeWindowDetails,entryDoorDetails);
+      addArchitectureVariations(THREE,facade,renderBuilding,leisureSpaces,facadeWindowDetails,entryDoorDetails);
       group.userData.portugueseWindowShutters=facade.userData.portugueseWindowShutters||[];
+      const visualLift=architecturalPlan?.elevation??b.architectureElevation??0;
+      group.userData.visualLift=visualLift;
+      if(visualLift>0){
+        // Raise the complete shell, floors, roof and door frames together so
+        // the empty undercroft is a real volume rather than a painted skirt.
+        for(const object of [cells,roomFloors,facade,roofGroup,doorFrames,exteriorDoorFrames,group.userData.interiorColumns])if(object)object.position.y+=visualLift;
+        const undercroft=new THREE.Group();
+        const timber=new THREE.MeshLambertMaterial({color:style.accent??style.trim??0x76533b});
+        const postGeometry=new THREE.BoxGeometry(.16,visualLift,.16);
+        for(const [x,z] of [[.28,.28],[b.width-.28,.28],[.28,b.depth-.28],[b.width-.28,b.depth-.28]]){
+          const post=new THREE.Mesh(postGeometry,timber);post.position.set(x,-visualLift/2,z);post.castShadow=post.receiveShadow=true;undercroft.add(post);
+        }
+        const beamMaterial=new THREE.MeshLambertMaterial({color:style.trim??0xe5d7b7});
+        for(const [w,d,x,z] of [[b.width+.2,.16,b.width/2,.15],[b.width+.2,.16,b.width/2,b.depth-.15],[.16,b.depth+.2,.15,b.depth/2],[.16,b.depth+.2,b.width-.15,b.depth/2]]){
+          const beam=new THREE.Mesh(new THREE.BoxGeometry(w,.14,d),beamMaterial);beam.position.set(x,-.04,z);beam.castShadow=beam.receiveShadow=true;undercroft.add(beam);
+        }
+        const entry=architecturalPlan.entrySide||'front',steps=5,rise=visualLift/steps,run=.38;
+        const addStep=(width,height,x,y,z)=>{const step=new THREE.Mesh(new THREE.BoxGeometry(width,height,run),beamMaterial);step.position.set(x,y,z);step.castShadow=step.receiveShadow=true;undercroft.add(step);};
+        for(let i=0;i<steps;i++){
+          const h=rise*(i+1),offset=(steps-i-.5)*run,centerY=-visualLift+h/2;
+          if(entry==='front')addStep(Math.min(1.35,b.width*.48),h,b.width/2,centerY,b.depth+offset);
+          else if(entry==='back')addStep(Math.min(1.35,b.width*.48),h,b.width/2,centerY,-offset);
+          else if(entry==='left'){const step=new THREE.Mesh(new THREE.BoxGeometry(run,h,Math.min(1.35,b.depth*.48)),beamMaterial);step.position.set(-offset,centerY,b.depth/2);step.castShadow=step.receiveShadow=true;undercroft.add(step);}
+          else {const step=new THREE.Mesh(new THREE.BoxGeometry(run,h,Math.min(1.35,b.depth*.48)),beamMaterial);step.position.set(b.width+offset,centerY,b.depth/2);step.castShadow=step.receiveShadow=true;undercroft.add(step);}
+        }
+        facade.add(undercroft);group.userData.stiltStructure=undercroft;
+      }
       const entranceX=Math.floor(b.width/2)+.5;
       const awning = new THREE.Mesh(new THREE.BoxGeometry(1.1, .12, .7), new THREE.MeshLambertMaterial({ color: b.type === 'market' ? 0xdca14b : 0xc9d9a1 }));
       const awningColors = { super_popular_housing:0x987f68,popular_luxury_housing:0xb69868,popular_refectory: 0xd88a45, market: 0xdca14b, bakery: 0xc78b52, greengrocer: 0x75a956, clinic: 0xf0eee4, townhall: 0x7693ae, builder: 0xb87c3f, quarry: 0x777f83, luxury_housing: 0xc7a956, popular_housing: 0xa8734d };
@@ -1386,7 +1420,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
         const center={x:b.width/2,y:b.depth/2},offsets=space.kind==='roof_terrace'?[[0,0],[.35,0],[-.35,0],[0,.35]]:[[0,0]];
         offsets.forEach(([dx,dy])=>{const worldX=space.position.x+dx,worldY=space.position.y+dy,item={type:'chair',x:worldX-b.entity.x,y:worldY-b.entity.y,z:space.floor,visualScale:.62,facing:{x:center.x,y:center.y}},model=furnitureModel(THREE,item),floorY=space.kind==='roof_terrace'?b.floors*CITY_FLOOR_HEIGHT:space.floor*CITY_FLOOR_HEIGHT;model.position.set(item.x,floorY,item.y);leisureProps.add(model);});
       }
-      if(leisureProps.children.length){mergeStaticMeshes(THREE,leisureProps,{recursive:true});group.add(leisureProps);}
+      if(leisureProps.children.length){leisureProps.position.y+=group.userData.visualLift||0;mergeStaticMeshes(THREE,leisureProps,{recursive:true});group.add(leisureProps);}
       const stairs = new THREE.InstancedMesh(new THREE.BoxGeometry(.8, 1, .22), buildingStairMaterial(renderer,THREE), 4);
       stairs.receiveShadow = true; group.add(stairs); group.userData.stairs = stairs;
       group.userData.cells = group.userData.cellMeshes?.[0] || null;
@@ -1450,7 +1484,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
     for(const cells of group.userData.cellMeshes || (group.userData.cells ? [group.userData.cells] : [])){const material=cells.material;material.emissive.setHex(renderer.selectedEntityId===entity.id?0x26351a:0x000000);}
     const unit = renderer.selectedEntityId === entity.id ? b.units.find(u => u.id === renderer.selectedCityUnitId) : null;
     group.userData.highlight.visible = renderer.selectedEntityId === entity.id && !!unit;
-    if (unit) group.userData.highlight.position.set(unit.x + .5, unit.z*CITY_FLOOR_HEIGHT + CITY_FLOOR_HEIGHT/2, unit.y + .5);
+    if (unit) group.userData.highlight.position.set(unit.x + .5, unit.z*CITY_FLOOR_HEIGHT + CITY_FLOOR_HEIGHT/2 + (group.userData.visualLift||0), unit.y + .5);
   }
   for (const [id, group] of renderer.cityMeshes) if (!active.has(id)) {
     renderer.parkPalmWindDecorations.delete(id);
@@ -1618,7 +1652,7 @@ function syncOpenAir(renderer, THREE, entity, b, world) {
         const sign = new THREE.Mesh(new THREE.BoxGeometry(.22, .13, .05), new THREE.MeshLambertMaterial({ color: kind === 'bathroom' ? 0xffffff : style.accent??0xe4c775 }));
         sign.position.set(0, 1.52, .46); shed.add(sign);
         const roofKind=style.roofKind||'hip',roof=buildingRoofMaterial(renderer,THREE,style,seed%32),roofHost=new THREE.Group();shed.add(roofHost);
-        addBuildingRoof(THREE,roofHost,{width:.86,depth:.86,roofAxis:style.roofAxis},roof,roofKind,CITY_FLOOR_HEIGHT-.04,{roofAxis:style.roofAxis,roofPitch:style.roofPitch,roofOverhang:style.roofOverhang});
+        addBuildingRoof(THREE,roofHost,{width:.86,depth:.86,roofAxis:style.roofAxis},roof,roofKind,CITY_FLOOR_HEIGHT-.04,{roofAxis:style.roofAxis,roofPitch:style.roofPitch,roofOverhang:style.roofOverhang,wallMaterial:buildingMaterial(renderer,THREE,'wall',wallColor,seed%32)});
         mergeStaticMeshes(THREE,shed,{mergeShadowFlags:true});
         group.add(shed);
         group.userData.sheds.push({ unit, mesh: shed });

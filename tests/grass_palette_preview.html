@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gramas — paleta e transições</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#c8d5dc;color:#243a2b;font:14px system-ui}canvas{display:block}
+  header{position:absolute;z-index:1;top:16px;left:16px;max-width:calc(100% - 32px);padding:14px 18px;background:#f5f3e9ed;border:1px solid #b9c2af;border-radius:10px;box-shadow:0 3px 16px #233c2720}
+  h1{font-size:18px;margin:0 0 4px}p{margin:0 0 10px;color:#62705b}button,label{display:inline-block;margin:3px 5px 3px 0}button{padding:7px 10px;border:1px solid #afbaa3;border-radius:5px;background:#fffdf6;color:inherit;cursor:pointer}input{width:88px;padding:5px;margin-left:5px}#palette{display:flex;gap:6px;margin-top:10px}.swatch{height:14px;width:38px;border-radius:3px}#status{display:block;font-size:12px;margin-top:9px;color:#596953}
+</style>
+<header>
+  <h1>Gramas: verdes, palha e cobre</h1>
+  <p>Manchas contínuas no chão e nas folhas.</p>
+  <button id="overview">Paisagem</button><button id="close">De perto</button><button id="ground">Ver chão</button>
+  <label>Semente <input id="seed" type="number" value="1337" step="1"></label>
+  <div id="palette"></div><span id="status">Carregando…</span>
+</header>
+<script type="module">
+import * as THREE from 'https://esm.sh/three@0.160.0';
+import {createVolumetricGrassMaterial,createVolumetricGrassMesh} from '../js/volumetric_grass.js';
+import {GRASS_PALETTE,createGrassPaletteUniforms,syncGrassPalette,applyGrassPaletteToMaterial} from '../js/grass_palette.js';
+const status=document.querySelector('#status');
+try{
+  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  document.body.append(renderer.domElement);
+  const shaderErrors=[],errors=[];
+  renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
+    shaderErrors.push([gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment)].filter(Boolean).join('\n'));
+    status.textContent='Erro de shader';
+  };
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#c8d5dc');
+  scene.add(new THREE.HemisphereLight(0xe6edee,0x697857,1.5));
+  const sun=new THREE.DirectionalLight(0xfff1d8,2.1);sun.position.set(17,30,12);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-40,right:40,top:36,bottom:-36,near:.1,far:100});sun.shadow.normalBias=.015;scene.add(sun);
+  const world={width:48,height:36,seed:1337,getTile(x,z){return x<0||z<0||x>=this.width||z>=this.height?0:(x>31?9:0);}};
+  const paletteUniforms=createGrassPaletteUniforms(THREE);syncGrassPalette(THREE,paletteUniforms,world);
+  const time={value:180},distanceBand={pixelsPerTile:{value:24},zoom:{value:1},perspective:{value:0}};
+  const grassGroup=new THREE.Group();scene.add(grassGroup);
+  const makeTexture=()=>{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d'),image=ctx.createImageData(128,128);
+    for(let i=0;i<128*128;i++){const n=(Math.sin(i*12.9898)*43758.5453)%1,tone=210+Math.floor(n*14);image.data.set([tone,tone,tone,255],i*4);}
+    ctx.putImageData(image,0,0);const map=new THREE.CanvasTexture(canvas);map.wrapS=map.wrapT=THREE.RepeatWrapping;map.colorSpace=THREE.SRGBColorSpace;return map;
+  };
+  const groundMaterial=new THREE.MeshLambertMaterial({color:0xffffff,map:makeTexture(),vertexColors:true,side:THREE.DoubleSide});
+  applyGrassPaletteToMaterial(groundMaterial,paletteUniforms);
+  const grassMaterial=createVolumetricGrassMaterial(THREE,groundMaterial,time,null,{distanceBand,grassPalette:paletteUniforms});
+  const height=(x,z)=>Math.max(0,(x-30)/20)*1.7+Math.sin(x*.12)*Math.cos(z*.13)*.38;
+  const chunks=[],excludedCells=new Set(Array.from({length:36},(_,z)=>`23,${z}`));let blades=0;
+  for(let cz=0;cz<3;cz++)for(let cx=0;cx<4;cx++){
+    const positions=[],colors=[],uvs=[];
+    for(let z=cz*12;z<(cz+1)*12;z++)for(let x=cx*12;x<(cx+1)*12;x++){
+      for(const [dx,dz] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]){
+        positions.push(x+dx,height(x+dx,z+dz),z+dz);colors.push(1,1,1);uvs.push((x+dx)/8,(z+dz)/8);
+      }
+    }
+    const surface=new THREE.BufferGeometry();surface.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));surface.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));surface.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));surface.computeVertexNormals();
+    const ground=new THREE.Mesh(surface,groundMaterial);ground.receiveShadow=true;scene.add(ground);
+    const grass=createVolumetricGrassMesh(THREE,surface,grassMaterial,{bladesPerAxis:5,segments:3,excludedCells});grassGroup.add(grass);blades+=grass.geometry.instanceCount;chunks.push({ground,grass});
+  }
+  // One narrow stone strip gives the scene a stable scale reference.
+  const pathGeometry=new THREE.PlaneGeometry(1,36,1,36);pathGeometry.rotateX(-Math.PI/2);
+  const attr=pathGeometry.getAttribute('position');for(let i=0;i<attr.count;i++){const x=attr.getX(i)+23.5,z=attr.getZ(i)+18;attr.setXYZ(i,x,height(x,z)+.012,z);}pathGeometry.computeVertexNormals();
+  const path=new THREE.Mesh(pathGeometry,new THREE.MeshLambertMaterial({color:0xa4a18f,side:THREE.DoubleSide}));path.receiveShadow=true;scene.add(path);
+  const aspect=innerWidth/innerHeight;
+  const overview=new THREE.OrthographicCamera(-29*aspect,29*aspect,29,-29,.1,200);overview.position.set(57,56,64);overview.lookAt(24,.6,18);
+  const close=new THREE.PerspectiveCamera(48,aspect,.05,200);close.position.set(28,1.8,22);close.lookAt(24,.18,14);
+  let camera=overview;
+  const api={renderer,scene,cameras:{overview,close},chunks,grassGroup,world,paletteUniforms,distanceBand,shaderErrors,errors,ready:false,
+    render(){renderer.render(scene,camera);status.textContent=shaderErrors.length?'Erro de shader':`${blades.toLocaleString('pt-BR')} folhas · ${chunks.length} trechos · shader OK`;},
+    setView(view){camera=view==='close'?close:overview;distanceBand.perspective.value=view==='close'?1:0;distanceBand.pixelsPerTile.value=view==='close'?60:24;this.render();},
+    setSeed(seed){world.seed=Number(seed);syncGrassPalette(THREE,paletteUniforms,world);document.querySelector('#seed').value=seed;this.render();},
+    setGrassVisible(visible){grassGroup.visible=visible;this.render();}
+  };
+  window.__grassPalettePreview=api;
+  document.querySelector('#overview').onclick=()=>api.setView('overview');document.querySelector('#close').onclick=()=>api.setView('close');
+  document.querySelector('#ground').onclick=()=>api.setGrassVisible(!grassGroup.visible);
+  document.querySelector('#seed').onchange=event=>api.setSeed(event.target.value);
+  for(const color of GRASS_PALETTE){const swatch=document.createElement('div');swatch.className='swatch';swatch.style.background=`#${color.hex.toString(16).padStart(6,'0')}`;swatch.title=color.key;document.querySelector('#palette').append(swatch);}
+  api.render();api.ready=true;
+  addEventListener('resize',()=>{const ratio=innerWidth/innerHeight;renderer.setSize(innerWidth,innerHeight);overview.left=-29*ratio;overview.right=29*ratio;overview.updateProjectionMatrix();close.aspect=ratio;close.updateProjectionMatrix();api.render();});
+}catch(error){window.__grassPaletteError=error.stack;status.textContent=error.stack;}
+</script>
+</html>

@@ -834,6 +834,10 @@ A cada seis horas simuladas, a gestão identifica e compara as perdas reais no c
 
 A promessa eleitoral continua sendo executada separadamente. A resposta não cria outra promessa nem concede bônus por iniciativa. A gestão acompanha a mudança do indicador e da perda de aprovação; após um dia sem melhora, permite que outro problema urgente receba atenção. O painel de governo mostra diagnóstico, prioridade, pendências e revisões recentes. Aprovação só muda pelos resultados e regras existentes.
 
+### Cores das gramas
+
+A grama combina verde escuro, verde médio, verde claro, oliva, amarelo-palha e laranja-cobre em manchas suaves determinadas pela semente do mundo. Solo e folhas compartilham a distribuição, com variações entre touceiras e pontas mais claras; altura e densidade continuam independentes da cor. A proximidade da água favorece os verdes. A paleta permanece estável ao cortar a grama, mover a câmera ou pavimentar ruas e também aparece na vista 2D. A [prévia das gramas](tests/grass_palette_preview.html) permite comparar o chão, as folhas, as distâncias e outras sementes.
+
 ### Estradas de barro visuais
 
 Estradas de barro continuam com as mesmas regras de navegação, velocidade, desgaste, custos, manutenção e geometria. Cortes de nível e muros de arrimo aparecem tanto em ruas de barro quanto pavimentadas, sem gerar corrimãos na transição entre as duas superfícies. Na renderização, usam a superfície natural correspondente — grama, colina ou areia — sem uma textura própria de estrada. As partes ainda não pisadas conservam a vegetação; pegadas, rodas e cascos arrastados deixam marcas permanentes somente dentro das células de estrada de barro. Fora delas, a grama e a areia mantêm seus prazos normais de recuperação. Resíduos transportados pelas pessoas também permanecem nas estradas de barro e não são apagados por novas pisadas. Fora delas, continuam temporários.

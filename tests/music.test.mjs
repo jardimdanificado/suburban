@@ -34,6 +34,66 @@ for (const [random, minutes, track] of [[0, 7, 'a.mp3'], [0.999, 14, 'b.mp3']]) 
   });
 }
 
+test('an immediate start skips the wait without letting its old timer shorten the next wait', async () => {
+  const audio = audioStub();
+  const timers = [];
+  const music = new MusicPlayer({ audio, tracks: ['a.mp3'], random: () => 0,
+    schedule: callback => timers.push(callback) });
+  await music.start();
+  audio.listeners.ended();
+  await music.start({ immediate: true });
+  assert.equal(audio.calls, 2);
+  assert.equal(music.waiting, false);
+
+  audio.listeners.ended();
+  timers[0]();
+  await Promise.resolve();
+  assert.equal(music.waiting, true, 'the cancelled timer cannot end the new wait');
+  assert.equal(audio.calls, 2);
+  timers[1]();
+  await Promise.resolve();
+  assert.equal(music.waiting, false);
+  assert.equal(audio.calls, 3);
+});
+
+test('an immediate start during simulation pause waits for resume instead of the interval', async () => {
+  const audio = audioStub();
+  const timers = [];
+  const music = new MusicPlayer({ audio, tracks: ['a.mp3'],
+    schedule: callback => timers.push(callback) });
+  await music.start();
+  audio.listeners.ended();
+  music.pause();
+  await music.start({ immediate: true });
+  assert.equal(audio.calls, 1);
+  assert.equal(music.waiting, false);
+  assert.equal(music.needsStart, true);
+  music.resume();
+  await Promise.resolve();
+  assert.equal(audio.calls, 2);
+  assert.equal(music.needsStart, false);
+  timers[0]();
+  await Promise.resolve();
+  assert.equal(audio.calls, 2);
+});
+
+test('repeated immediate starts share a pending play request', async () => {
+  const audio = audioStub();
+  let finishPlay;
+  audio.play = () => {
+    audio.calls++;
+    return new Promise(resolve => { finishPlay = resolve; });
+  };
+  const music = new MusicPlayer({ audio, tracks: ['a.mp3'] });
+  const started = music.start({ immediate: true });
+  await music.start({ immediate: true });
+  assert.equal(audio.calls, 1);
+  finishPlay();
+  await started;
+  assert.equal(music.playing, true);
+  assert.equal(music.needsStart, false);
+});
+
 test('blocked autoplay retries on the next start', async () => {
   const audio = audioStub();
   audio.play = async () => { if (++audio.calls === 1) throw new Error('NotAllowedError'); };

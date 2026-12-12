@@ -4,6 +4,7 @@ import {businessFloors} from './city_business_heights.js';
 import {INITIAL_CYCLE_STAGES} from './city_cycle_startup.js?v=initial-cycle-ref-1';
 import {buildingEntrance} from './city_building_geometry.js';
 import {OFFICE_BUSINESSES} from './city_offices.js?v=office-demand-rollout-1';
+import {ARCHITECTURE_CONTEXTS} from './city_culture.js';
 import { TILE_FLOOR, TILE_SAND, TILE_HILL, TILE_STONE, TILE_WATER, TILE_VOID, TILE_ROAD_GRASS, TILE_ROAD_GRASS_STONE, TILE_ROAD_SAND, TILE_ROAD_SAND_STONE, TILE_ROAD_HILL, TILE_ROAD_HILL_STONE } from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 
 export const ROAD_TILES = new Set([TILE_ROAD_GRASS, TILE_ROAD_GRASS_STONE, TILE_ROAD_SAND, TILE_ROAD_SAND_STONE, TILE_ROAD_HILL, TILE_ROAD_HILL_STONE]);
@@ -525,6 +526,16 @@ export const SETTLEMENT_PRESETS = Object.freeze({
   developed: { id: 'developed', label: 'Cidade estruturada' },
 });
 
+function starterHousingSpecs(city,count,legacyFloors){
+  const preferred=ARCHITECTURE_CONTEXTS[city.world.architectureRegion]?.preferredFloors;
+  const bounds=Array.isArray(preferred)?preferred.filter(value=>Number.isInteger(value)&&value>=1):[];
+  if(!bounds.length)return Array.from({length:count},()=>['super_popular_housing',6,6,legacyFloors]);
+  const minFloors=Math.min(...bounds),maxFloors=Math.max(...bounds),pattern=minFloors===maxFloors?[maxFloors]:[maxFloors,minFloors];
+  const targetFloorCount=count*legacyFloors,houses=[];let totalFloors=0,index=0;
+  while(totalFloors<targetFloorCount){const floors=pattern[index++%pattern.length];houses.push(['super_popular_housing',6,6,floors]);totalFloors+=floors;}
+  return houses;
+}
+
 export function generateSettlement(city) {
   const { world } = city;
   const origin = { ...world.spawnCenter };
@@ -534,14 +545,14 @@ export function generateSettlement(city) {
   let officeTypes, specs;
   if (preset === 'developed') {
     officeTypes=['builder','bank','carrier','newsroom','research_institute','research_institute','publisher'].filter(type=>OFFICE_BUSINESSES.has(type));
-    const starterHousing=Array.from({length:Math.max(1,Math.ceil((city.initialPopulation||0)/110))},()=>['super_popular_housing',6,6,4]);
+    const starterHousing=starterHousingSpecs(city,Math.max(1,Math.ceil((city.initialPopulation||0)/110)),4);
     specs = [['townhall', 4, 4, hallFloors], ['office_tower', 4, 4, officeTypes.length+5], ['quarry', 4, 4, 1], ['mint', 3, 3, 1], ['farm', 10, 10, 1], ['bike_rack',4,2,1], ['cycle_assembler',3,3,businessFloors('cycle_assembler','startup')], ['bike_rack',4,2,1], ['public_toilet',4,4,4], ['popular_refectory',4,4,4], ...starterHousing, ['cleaner',3,3,businessFloors('cleaner','startup')]];
   } else if (preset === 'frontier') {
     officeTypes=['builder','bank','carrier'].filter(type=>OFFICE_BUSINESSES.has(type));
     specs = [['townhall', 4, 4, hallFloors], ['office_tower', 4, 4, officeTypes.length + 1], ['quarry', 4, 4, 1]];
   } else if (preset === 'growing') {
     officeTypes=['builder','bank','carrier'].filter(type=>OFFICE_BUSINESSES.has(type));
-    const starterHousing=Array.from({length:Math.max(2,Math.ceil((city.initialPopulation||0)/160))},()=>['super_popular_housing',6,6,3]);
+    const starterHousing=starterHousingSpecs(city,Math.max(2,Math.ceil((city.initialPopulation||0)/160)),3);
     specs = [['townhall', 4, 4, hallFloors], ['office_tower', 4, 4, officeTypes.length+3], ['quarry', 4, 4, 1], ['popular_refectory',4,4,4], ['public_toilet',4,4,4], ...starterHousing];
   } else {
     officeTypes=['builder','bank','carrier'].filter(type=>OFFICE_BUSINESSES.has(type));

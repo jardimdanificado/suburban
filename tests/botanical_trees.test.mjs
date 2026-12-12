@@ -10,6 +10,17 @@ test('every existing tree and broad-leaf model has a species model; revised refe
   }
   for(const id of [...excluded,'water_lily','waterlily'])assert.equal(botanicalTreeSurface(id),null);
 });
+test('ipê and pau-ferro models preserve compound leaf divisions',()=>{
+  assert.equal(BOTANICAL_TREE_MODELS.yellow_ipe.shape,'digitate');
+  assert.equal(BOTANICAL_TREE_MODELS.yellow_ipe.leafletCount,undefined);
+  assert.equal(BOTANICAL_TREE_MODELS.pau_ferro.shape,'bipinnate');
+  assert.equal(BOTANICAL_TREE_MODELS.pau_ferro.leafletPairs,4);
+  for(const id of ['yellow_ipe','pau_ferro']){
+    const surface=botanicalTreeSurface(id);
+    assert.ok(surface.positions.length/3>100,id);
+    assert.ok(surface.positions.every(Number.isFinite),id);
+  }
+});
 test('all species produce finite, aligned, deterministic geometry within the per-model budget',()=>{
   const signatures=new Set();
   for(const id of Object.keys(BOTANICAL_TREE_MODELS)){

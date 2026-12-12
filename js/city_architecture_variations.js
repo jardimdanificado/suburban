@@ -1,14 +1,45 @@
 import {buildingFloorDesign} from './city_facade_patterns.js';
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
-import {HOUSE_STYLES} from './city_culture.js?v=colonial-colored-trim-1';
+import {HOUSE_STYLES} from './city_culture.js?v=architecture-silhouette-1';
 import {INDUSTRIES} from './city_industries.js';
 
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
+import {architecturePlanFor} from './city_architecture_plans.js';
+import {addEstateStructuralDetails} from './city_estate_variations.js';
 
 const archTextureCache=new WeakMap();
 export function resolveDutchGableForm(style,variant){
  if(style?.dutchForm!=='context_gable')return style?.dutchForm;
  return style.architectureContext==='new_amsterdam'&&variant%3===0?'curved':'stepped';
+}
+/** Divide an Amsterdam frontage into narrow bays.
+ * All bays belong to one simulated building. */
+export function amsterdamTownhouseBays(width,maxBayWidth=3.6){
+ const frontage=Number(width),limit=Number(maxBayWidth);
+ if(!(frontage>0&&Number.isFinite(frontage))||!(limit>0&&Number.isFinite(limit)))return [];
+ const count=Math.max(1,Math.ceil(frontage/limit)),bayWidth=frontage/count;
+ return Array.from({length:count},(_,index)=>({index,x:index*bayWidth,width:bayWidth}));
+}
+/** Each attached house receives its own two-slope roof and street gable. */
+export function amsterdamTownhouseRoofSections(width,depth,pitch=.58){
+ const buildingDepth=Number(depth);
+ if(!(buildingDepth>0&&Number.isFinite(buildingDepth)))return [];
+ return amsterdamTownhouseBays(width).map(bay=>({x:bay.x,y:0,width:bay.width,depth:buildingDepth,kind:'gable',axis:'z',pitch,overhang:.045}));
+}
+/** Exterior joints for New Amsterdam's plank or brick wall fabric. */
+export function dutchFacadeCourses(width,depth,floors,material,floorHeight=CITY_FLOOR_HEIGHT){
+ const w=Number(width),d=Number(depth),levels=Math.max(0,Math.floor(Number(floors)||0)),h=Number(floorHeight);
+ if(!(w>0&&d>0&&h>0)||!Number.isFinite(w)||!Number.isFinite(d)||!Number.isFinite(h))return [];
+ if(!['wood_siding','brick'].includes(material))return [];
+ const spacing=material==='wood_siding'?.22:.34,lines=[];
+ for(let floor=0;floor<levels;floor++){
+  const base=floor*h,phase=material==='brick'&&floor%2?spacing/2:0;
+  for(let y=base+spacing;y<base+h-.08;y+=spacing){
+   lines.push({kind:'horizontal',y,width:w,depth:d,offset:phase,material});
+   if(material==='brick')for(let x=phase+.42;x<w;x+=.84)lines.push({kind:'joint',x,y:y-spacing/2,height:spacing,width:.018,depth:d*.025,material});
+  }
+ }
+ return lines;
 }
 export function architectureGalleryPlan(width,depth,floors,galleryDepth,floorHeight=CITY_FLOOR_HEIGHT){
  const levels=Math.max(1,Math.floor(floors||1)),postsAt=[];
@@ -112,6 +143,7 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
  const cylinder=(r,h,x,y,z,color,kind)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,8),mat(color,kind));m.position.set(x,y,z);m.castShadow=true;root.add(m);return m;};
  const leaf=(r,x,y,z,color)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,6,5),mat(color,'foliage'));m.position.set(x,y,z);m.castShadow=true;root.add(m);return m;};
  const style=HOUSE_STYLES[b.architecture]||HOUSE_STYLES.modern,roofColor=style.roof,wood=0x543b2e,metal=0x303b43,cream=style.trim??0xfff3df,green=0x59834e,clay=0xb77856,roof=b.floors*CITY_FLOOR_HEIGHT,front=b.depth,roofX=b.roofX??0,roofY=b.roofY??0,roofWidth=b.roofWidth??b.width,roofDepth=b.roofDepth??b.depth;
+ const structuralPlan=architecturePlanFor(b); if(structuralPlan)addEstateStructuralDetails(THREE,root,b,style,structuralPlan);
  const balcony=space=>{
   const {floor,side,width,depth,planters}=space,along=space.doorAlong??space.along,y=floor*CITY_FLOOR_HEIGHT,axisX=side==='front'||side==='back',normal=side==='front'?1:side==='back'?-1:side==='left'?-1:1,colonial=style.motif==='portuguese_colonial',railStyle=space.balconyStyle||'iron',deckColor=colonial?(colonialForm==='rural'?0x76533b:colonialForm==='quinta'?0xd1c09e:0xc9b99d):railStyle==='wood'?0x76533b:roofColor,railColor=railStyle==='stone'?style.trim:railStyle==='wood'?0x76533b:colonial&&colonialForm==='rural'?0x76533b:metal;
   const wall=side==='front'?b.depth:side==='back'?0:side==='left'?0:b.width,center=wall+normal*depth/2,edge=wall+normal*(depth+.04);
@@ -221,7 +253,7 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
    for(const x of [.2,b.width-.2]){box(.14,b.floors*CITY_FLOOR_HEIGHT,.15,x,b.floors*CITY_FLOOR_HEIGHT/2,front+.06,accent);box(.25,.12,.2,x,b.floors*CITY_FLOOR_HEIGHT-.18,front+.07,trim);}
    const width=Math.min(1.25,b.width-.3);for(let tier=0;tier<4;tier++)box(Math.max(.25,width-tier*.18,.1),.1,.14,b.width/2,1.32+tier*.15,front+.13, tier%2?trim:accent);
    for(let x=.32;x<b.width-.1;x+=1.15)for(let floor=0;floor<b.floors;floor++){box(.09,.68,.1,x,floor*CITY_FLOOR_HEIGHT+.92,front+.14,accent);box(.22,.08,.13,x,floor*CITY_FLOOR_HEIGHT+1.28,front+.16,trim);}
-  }else if(motif==='courtyard'){
+  }else if(motif==='courtyard'&&b.architecturePlan!=='courtyard'){
    const pergolaY=roof+1.22;
    for(const x of [.25,b.width-.25]){box(.11,1.2,.11,x,roof+.6,b.depth*.6,wood,'wood');box(.2,.12,.2,x,roof+1.16,b.depth*.6,accent,'wood');}
    for(let i=0;i<Math.max(3,Math.floor(b.width/.45));i++){const x=.2+i*(b.width-.4)/Math.max(2,Math.floor(b.width/.45)-1);box(.055,.07,b.depth*.35,x,pergolaY,b.depth*.6,trim,'wood');}
@@ -471,6 +503,11 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
     box(.05,.88,.14,x-.19,centerY,z+sign*.025,style.trim);box(.05,.88,.14,x+.19,centerY,z+sign*.025,style.trim);
     box(.42,.07,.15,x,floorY+1.46,z+sign*.02,style.trim);box(.42,.07,.15,x,floorY+.46,z+sign*.02,style.trim);
     for(const shutterSide of [-1,1])addShutter(x+shutterSide*.18,centerY,z+sign*.04,shutterSide,sign,'front',closed,u.z);
+    if(style.facadeScreen==='timber_lattice'){
+     const screenZ=z+sign*.14,screenWood=0x654b36;
+     for(let rail=0;rail<5;rail++)box(.035,.84,.045,x-.25+rail*.125,centerY,screenZ,screenWood,'wood');
+     for(let rail=0;rail<6;rail++)box(.54,.035,.05,x,floorY+.53+rail*.17,screenZ,screenWood,'wood');
+    }
     // Four head treatments add variety without covering the open glazing.
     const hoodDepth=windowStyle===1?.32:windowStyle===3?.2:.25,hoodWidth=windowStyle===2?.54:.46;
     if(windowStyle===1){const arch=new THREE.Mesh(new THREE.TorusGeometry(.2,.035,5,12,Math.PI),mat(style.trim));arch.position.set(x,floorY+1.4,z+sign*.09);root.add(arch);}
@@ -507,30 +544,55 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   }
   buildShutterBatches();
   if(dutch){
+   const courses=dutchFacadeCourses(b.width,b.depth,b.floors,style.facadeMaterial);
+   for(const course of courses){
+    if(course.kind==='horizontal'){
+     const band=style.facadeMaterial==='brick'?.018:.026,color=style.facadeMaterial==='brick'?style.trim:style.accent;
+     box(b.width,band,.035,b.width/2,course.y,b.depth+.025,color,style.facadeMaterial==='brick'?'stone':'wood');
+     box(b.width,band,.035,b.width/2,course.y,-.025,color,style.facadeMaterial==='brick'?'stone':'wood');
+     box(.035,band,b.depth,-.025,course.y,b.depth/2,color,style.facadeMaterial==='brick'?'stone':'wood');
+     box(.035,band,b.depth,b.width+.025,course.y,b.depth/2,color,style.facadeMaterial==='brick'?'stone':'wood');
+    }else{
+     const y=course.y,color=style.trim;
+     const groundDoor=entryDoorDetails?.unit?.z===0&&(entryDoorDetails.side==='front'||entryDoorDetails.side==='back')?entryDoorDetails.unit.x+.5:null;
+     if(groundDoor===null||course.y-course.height/2>1.55||Math.abs(course.x-groundDoor)>.46)
+      for(const z of [.025,b.depth-.025])box(course.width,course.height,course.depth*.025,course.x,y,z,color,'stone');
+    }
+   }
    // The Amsterdam and New Amsterdam presets share a two-water
    // roof, but their visible gable profiles can differ. Amsterdam's stepped
    // edge is common; New Amsterdam also shows curved examples. Keep this
    // variation on the gable face and leave the roof planes to the roof model.
    const dutchGableForm=resolveDutchGableForm(style,variant);
    const gableZ=front+.13,baseY=roof+.17;
+   const gableBays=style.architectureContext==='amsterdam'?amsterdamTownhouseBays(b.width):[{index:0,x:0,width:b.width}];
+   if(style.architectureContext==='amsterdam'&&gableBays.length>1){
+    for(const bay of gableBays.slice(1))box(.11,roof,b.depth,bay.x,roof/2,b.depth/2,style.trim,'stone');
+   }
    if(dutchGableForm==='stepped'){
-    for(let tier=0;tier<4;tier++)for(const side of [-1,1]){
-     const x=b.width/2+side*Math.max(.12,b.width*.4-tier*.12),y=baseY+tier*.15;
-     box(.22,.11,.13,x,y,gableZ,tier%2?style.trim:style.accent);
-     box(.28,.065,.14,x-side*.12,y-.06,gableZ,style.trim);
+    for(const bay of gableBays){
+     const rise=(style.roofPitch??.58)*bay.width/2,steps=Math.max(3,Math.ceil(rise/.14)),stepHeight=rise/steps;
+     for(let tier=0;tier<steps;tier++){
+      const progress=(tier+.5)/steps,courseWidth=Math.max(.12,bay.width*(1-progress)),y=baseY+stepHeight*(tier+.5);
+      box(courseWidth,stepHeight*.72,.13,bay.x+bay.width/2,y,gableZ,tier%2?style.trim:style.accent);
+      if(tier<steps-1){const ledgeWidth=Math.max(.16,bay.width*(1-tier/steps));box(ledgeWidth,.045,.15,bay.x+bay.width/2,y-stepHeight*.42,gableZ,style.trim);}
+     }
+     box(.17,.13,.14,bay.x+bay.width/2,baseY+rise+.04,gableZ,style.trim);
     }
-    box(.24,.14,.14,b.width/2,baseY+.6,gableZ,style.trim);
    }else if(dutchGableForm==='neck'){
     box(b.width*.58,.12,.13,b.width/2,baseY,gableZ,style.trim);
     box(b.width*.38,.14,.13,b.width/2,baseY+.13,gableZ,style.accent);
     box(b.width*.2,.22,.14,b.width/2,baseY+.31,gableZ,style.trim);
     box(.28,.1,.15,b.width/2,baseY+.53,gableZ,style.accent);
    }else if(dutchGableForm==='curved'){
-    for(let tier=0;tier<4;tier++){
-     const width=b.width*(.82-tier*.16),y=baseY+tier*.13;
-     box(width,.075,.13,b.width/2,y,gableZ,tier%2?style.trim:style.accent);
+    for(const bay of gableBays){
+     const rise=(style.roofPitch??.58)*bay.width/2,steps=Math.max(4,Math.ceil(rise/.14));
+     for(let tier=0;tier<steps;tier++){
+      const progress=(tier+.5)/steps,width=bay.width*(.96-progress*.9),y=baseY+rise*progress;
+      box(width,.09,.13,bay.x+bay.width/2,y,gableZ,tier%2?style.trim:style.accent);
+     }
+     cylinder(.055,.12,bay.x+bay.width/2,baseY+rise+.03,gableZ,style.trim);
     }
-    for(const side of [-1,1])cylinder(.07,.12,b.width/2+side*.13,baseY+.47,gableZ,style.trim);
    }else if(dutchGableForm==='straight'){
     box(b.width*.86,.12,.14,b.width/2,baseY,gableZ,style.trim);
     for(const x of [.2,b.width-.2])box(.11,.2,.15,x,baseY+.12,gableZ,style.accent);
@@ -575,8 +637,30 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   }else if(colonialForm==='acores'){
    for(const x of [.12,b.width-.12])for(let row=0;row<Math.ceil(roof/.42);row++)box(.19,.2,.16,x,.24+row*.42,front+.08,row%2?style.trim:style.accent);
   }else if(colonialForm==='mercantil'){
-   box(b.width*.82,.16,.09,b.width/2,1.72,front+.12,style.accent,'stone');
-   for(const x of [.18,b.width-.18])box(.09,1.64,.12,x,.82,front+.13,style.trim,'stone');
+   // A mercantile sobrado has a legible shop floor: a continuous fascia,
+   // deep display bays and masonry piers that separate the public frontage
+   // from the upper dwelling. It is more than a pair of decorative pilasters.
+   const bays=Math.max(2,Math.min(5,Math.floor(b.width/1.2))),bayWidth=(b.width-.24)/bays;
+   box(b.width+.08,.14,.18,b.width/2,1.62,front+.13,style.accent,'stone');
+   box(b.width+.04,.08,.42,b.width/2,1.36,front+.25,style.roof,'roof');
+   for(let index=0;index<=bays;index++){
+    const x=.12+index*bayWidth;
+    if(!frontDoorGap(x,.12))box(.11,1.3,.16,x,.69,front+.16,style.trim,'stone');
+   }
+   for(let index=0;index<bays;index++){
+    const x=.12+(index+.5)*bayWidth;
+    if(!frontDoorGap(x,bayWidth*.32)){
+     box(Math.max(.26,bayWidth-.18),.055,.055,x,.34,front+.25,style.accent,'metal');
+     box(Math.max(.26,bayWidth-.18),.055,.055,x,1.28,front+.25,style.accent,'metal');
+    }
+   }
+   // Upper-floor string course and a compact loading/visitor balcony at the
+   // stair bay make the vertical separation visible at isometric scale.
+   box(b.width+.12,.07,.14,b.width/2,CITY_FLOOR_HEIGHT+.08,front+.1,style.trim,'stone');
+   const stairBay=Math.min(b.width-.3,Math.max(.7,b.width*.22));
+   box(stairBay,.08,.48,b.width-.2-stairBay/2,CITY_FLOOR_HEIGHT+.14,front+.27,style.trim,'stone');
+   box(stairBay,.055,.06,b.width-.2-stairBay/2,CITY_FLOOR_HEIGHT+.78,front+.53,style.accent,'metal');
+   for(let rail=0;rail<=Math.max(2,Math.floor(stairBay/.35));rail++)box(.035,.55,.04,b.width-.2-stairBay+rail*stairBay/Math.max(2,Math.floor(stairBay/.35)),CITY_FLOOR_HEIGHT+.45,front+.53,style.accent,'metal');
   }else if(colonialForm==='terrea'){
    box(b.width+.06,.08,.18,b.width/2,1.72,front+.08,style.accent);
   }

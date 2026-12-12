@@ -8,7 +8,7 @@ import { tileAt, ROAD_TILES, surfaceElevation } from './city_terrain.js?v=minima
 import { TILE_WATER } from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import { fishHabitat, fishingWaters } from './city_fishing.js';
 import { skybridgeLinks } from './city_skybridges.js?v=seeded-business-visual-v1';
-import { HOUSE_STYLES, architectureFor } from './city_culture.js?v=colonial-colored-trim-1';
+import { HOUSE_STYLES, architectureFor } from './city_culture.js?v=architecture-silhouette-1';
 
 export const FAUNA_RULES = Object.freeze({
   maxWildAnimals: 220,

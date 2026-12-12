@@ -10,11 +10,12 @@ export function createBuildingOpeningFaces(THREE,cellMasks){
       const shade=shades[index];colors.push(shade,shade,shade);
     }
   };
-  for(const {units,facadeMask,openingMask,doorMask} of cellMasks)for(const unit of units){
+  for(const {units,facadeMask,openingMask,doorMask,storefrontMask=0} of cellMasks)for(const unit of units){
     for(const [bit,dx,dz] of [[1,0,-1],[2,0,1],[4,-1,0],[8,1,0]]){
+      const storefront=!!(storefrontMask&bit);
       if(!(facadeMask&bit)||!((openingMask|doorMask)&bit))continue;
-      const door=!!(doorMask&bit),halfWidth=door?.22:.17;
-      const low=unit.z*CITY_FLOOR_HEIGHT+(door?0:.56),high=unit.z*CITY_FLOOR_HEIGHT+(door?1.45:1.36);
+      const door=!!(doorMask&bit),halfWidth=door?.22:storefront?.41:.17;
+      const low=unit.z*CITY_FLOOR_HEIGHT+(door?0:storefront?.16:.56),high=unit.z*CITY_FLOOR_HEIGHT+(door?1.45:storefront?1.52:1.36);
       // Recess the opaque back and close its edges so oblique views cannot
       // reveal the empty room behind the wall or its decorative trim.
       const point=(along,height,depth)=>[unit.x+.5+dx*(.5-depth)+(dx?0:along),height,unit.y+.5+dz*(.5-depth)+(dx?along:0)];

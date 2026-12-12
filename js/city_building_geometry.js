@@ -8,7 +8,7 @@ export function automaticBuildingSize(type,lot){
  return width>=minimum&&depth>=minimum&&Math.max(width,depth)<=Math.min(width,depth)*2?{width,depth}:null;
 }
 export const CITY_FLOOR_HEIGHT=1.8;
-export function cityBuildingPickVerticalBounds({constructionKind,type,floors=1,base=0,surfaceBase=base}){
+export function cityBuildingPickVerticalBounds({constructionKind,type,floors=1,base=0,surfaceBase=base,architectureElevation=0}){
   // Quarries are outdoor, ground-level work sites. Keep their picking volume
   // close to the visible surface even if a stale save or caller reports them
   // as a regular building with one floor.
@@ -16,7 +16,8 @@ export function cityBuildingPickVerticalBounds({constructionKind,type,floors=1,b
     const height=['market','greengrocer'].includes(type)?CITY_FLOOR_HEIGHT+.1:.14;
     return {base:surfaceBase,top:surfaceBase+height};
   }
-  return {base,top:base+floors*CITY_FLOOR_HEIGHT};
+  const lift=Number(architectureElevation)||0;
+  return {base,top:base+lift+floors*CITY_FLOOR_HEIGHT};
 }
 export const MIN_PLOT_CELLS=4;
 export const ROTATION_LABELS=['Sul','Leste','Norte','Oeste'];
@@ -84,8 +85,9 @@ export function citizenStairSurfaceHeight(building,position,ground,visualBase=bu
 export function citizenBuildingSurfaceHeight(building,location,position,ground,visualBase=building.terrain?.base,graded=false){
   const inside=position.x>=building.entity.x&&position.x<building.entity.x+building.width&&position.y>=building.entity.y&&position.y<building.entity.y+building.depth;
   const usingRoom=location.unitId!=null&&!location.exiting&&!location.path?.length;
-  if(inside||usingRoom)return visualBase??ground;
-  return graded?ground:citizenStairSurfaceHeight(building,position,ground,visualBase);
+  const lift=Number(building.architectureElevation)||(building.architecturePlan==='stilt'?1.25:0),targetBase=(visualBase??ground)+lift;
+  if(inside||usingRoom)return targetBase;
+  return graded&&!lift?ground:citizenStairSurfaceHeight(building,position,ground,targetBase,graded&&!lift);
 }
 
 /** Interior load-bearing columns repeat through floors without consuming a room. */

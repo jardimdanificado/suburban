@@ -50,7 +50,8 @@ import {MAX_BUILDING_SIDE,MIN_PLOT_CELLS,CITY_FLOOR_HEIGHT,buildingInteriorEntra
 import { CityPublications } from './city_publications.js';
 import {returnCompanyUniforms} from './city_company_uniforms.js';
 import { CityOfficialJournal } from './city_official_journal.js';
-import { architectureContextFor, architectureFor, initializeCharacter, HOUSE_STYLES } from './city_culture.js?v=reference-context-styles-1';
+import { architectureContextFor, architectureFor, initializeCharacter, HOUSE_STYLES } from './city_culture.js?v=architecture-silhouette-1';
+import {architecturePlanIdFor} from './city_architecture_plans.js';
 import { CityRelationships } from './city_relationships.js?v=wardrobe-expansion-1';
 import { CityNature } from './city_nature.js?v=royal-palm-control-1';
 import { grassSpeedMultiplier } from './grass_growth.js';
@@ -827,6 +828,8 @@ export class CitySimulation {
       :null;
     if(architectureContext)b.architectureContext=architectureContext;
     b.architecture=architectureFor(type,entity.id,this.initialSeed,architectureContext);
+    b.architecturePlan=architecturePlanIdFor(b.architecture,b.type);
+    if(b.architecturePlan==='stilt')b.architectureElevation=1.25;
     if (['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing'].includes(type)) {
       b.architectureColor = HOUSE_STYLES[b.architecture].wall;
     }

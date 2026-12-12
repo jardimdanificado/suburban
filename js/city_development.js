@@ -13,6 +13,7 @@ import {floorCells} from './city_housing.js?v=housing-reconcile-1';
 import {MAX_BUILDING_SIDE,automaticBuildingSize,MIN_PLOT_CELLS} from './city_building_geometry.js';
 import { chooseBuildingSite, inspectBuildingSite, findTerrainPath, flatSiteLevel, tileAt, tileHeight, canStep, ROAD_TILES, PAVED_ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, pavePath, roadFor, wearRoad, isRoadAt, syncBuildingTerrain } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { initializeInventory, inventoryFree } from './city_inventory.js';
+import { ARCHITECTURE_CONTEXTS } from './city_culture.js';
 
 const constructionDispatch = new WeakMap();
 const roadAccessCache = new WeakMap();
@@ -22,6 +23,7 @@ const contractorHandles=(type,service)=>type==='builder'||type===contractorForSe
 const FOUNDING_ESSENTIAL_WORKS = Object.freeze([
   ['iml', 220], ['crematorium', 210], ['police_station', 105], ['courthouse', 95], ['jail', 90],
 ]);
+const REGIONAL_RESIDENTIAL_TYPES = new Set(['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing']);
 export function civicMonumentFloors(type,tinyMap=false){
   if(type==='courthouse')return tinyMap?2:4;
   if(['police_station','jail','council_chamber','clinic'].includes(type))return tinyMap?2:3;
@@ -486,6 +488,11 @@ export class CityDevelopment {
     if(type==='farm'&&kind==='building'&&!canFarmVertically(crop))return city.fail('Árvores e palmeiras precisam de cultivo ao ar livre.');
     const autoFloors=floors===null;
     floors ??= urbanBusinessFloors(city,type,plotId,['residential','super_popular_housing','popular_housing','popular_luxury_housing','luxury_housing','office_tower','farm_tower','industrial_tower'].includes(type)?3:businessFloors(type,plotId));
+    if(autoFloors&&kind==='building'&&REGIONAL_RESIDENTIAL_TYPES.has(type)){
+      const preferred=ARCHITECTURE_CONTEXTS[city.world?.architectureRegion]?.preferredFloors;
+      const bounds=Array.isArray(preferred)?preferred.filter(value=>Number.isInteger(value)&&value>=1):[];
+      if(bounds.length)floors=Math.max(Math.min(...bounds),Math.min(floors,Math.max(...bounds)));
+    }
     if ((kind === 'open-air' && !['farm', 'quarry','iron_mine','bauxite_mine', 'park', 'bike_rack', 'leisure'].includes(type)) || !p || p.ownerId !== accountId || p.buildingId || p.projectId || !owner || !city.buildingTypes[type] || !['open-air', 'building'].includes(kind) || !Number.isInteger(floors) || floors < 1 || floors > 8 || (type === 'farm' && (!city.economy.crops[crop] || kind==='building'&&!canFarmVertically(crop)))) return null;
     width ??= p.width; depth ??= p.depth;
     if(width*depth<MIN_PLOT_CELLS||p.width*p.depth<MIN_PLOT_CELLS)return city.fail('Terrenos e prédios precisam de pelo menos 4 células de área.');

@@ -9,6 +9,7 @@ export const ARCHITECTURE_REGION_OPTIONS = Object.freeze({
   amsterdam: 'Amsterdam · Países Baixos',
   recife: 'Recife · Maurícia',
   new_amsterdam: 'Nova Amsterdam · Nova York',
+  comparative: 'Tipologias comparativas · Caribe',
 });
 export function randomWorldPreset() {
   const keys = Object.keys(WORLD_PRESETS);

@@ -4,6 +4,7 @@ import {reducedCadence} from './city_fast_forward.js';
 import {colorAffinity,buildingColor} from './city_colors.js';
 import {DEVELOPMENT_RULES} from './city_development.js?v=road-network-cache-1';
 import {settlementConnected} from './city_terrain.js?v=entrance-retaining-clearance-1';
+import {architecturePlanFor} from './city_architecture_plans.js';
 export const HOUSING_RULES = { roomPrice: 120000, roomRent: 120, livingReserve: 3000, defaultDays: 3, unsoldRentalAfter: 1440 };
 export const SOCIAL_HOUSING_TYPES = Object.freeze(['super_popular_housing','popular_housing','popular_luxury_housing']);
 export const HOUSING_TYPES = Object.freeze(['residential',...SOCIAL_HOUSING_TYPES,'luxury_housing']);
@@ -19,6 +20,8 @@ function configureRoomWindow(b,u){const roll=roomRoll(b,{...u,z:0},5);u.hasWindo
 /** Interior cells outside the central stair row are usable rooms. */
 export function floorCells(b, z) {
   const cells = [],x0=0,y0=0,width=b.width,depth=b.depth,x1=width-1,y1=depth-1;
+  const architecturalPlan=architecturePlanFor(b);
+  if(architecturalPlan)return architecturalPlan.cellsForFloor(z).map(({x,y})=>({x,y,z}));
   if(['farm','farm_tower'].includes(b.type)&&b.constructionKind==='building'){for(let y=0;y<depth;y++)for(let x=0;x<width;x++)if(x!==Math.floor(width/2))cells.push({x,y,z});return cells;}
   if (b.constructionKind === 'open-air'||b.type==='council_chamber'&&z===0) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push({ x, y, z }); return cells; }
   if (width >= 3 && depth >= 3) {
@@ -37,11 +40,21 @@ export class CityHousing {
   addFloor(b, z, ownerId) {
     const spec = this.city.buildingTypes[b.type], units = [];
     const housingType = HOUSING_TYPES.includes(b.type);
+    const planForFloor=architecturePlanFor(b);
     for (const { x, y } of floorCells(b, z)) {
-      const u = { id: `${b.id}:${x}:${y}:${z}`, buildingId: b.id, x, y, z, width: 1, depth: 1, roomType:b.type==='council_chamber'?(z===0?'plenary':'office'):housingType?'bedroom':'workspace', homeId: null, ownerId, tenantId: null, occupantId: !housingType && b.active ? b.accountId : null, rent: this.city.currency.price(housingType ? HOUSING_RULES.roomRent * (b.type === 'luxury_housing' ? 2 : 1) : spec.rent), price: this.city.currency.price(housingType ? HOUSING_RULES.roomPrice * (b.type === 'luxury_housing' ? 3 : 1) : spec.price), forSale:ownerId==='treasury'&&!['council_chamber',...SOCIAL_HOUSING_TYPES].includes(b.type), forRent: false, arrears: 0, missedDays: 0 };
+      const plannedRoomType=planForFloor?.roomTypeForCell?.(z,x,y,b.type);
+      const u = { id: `${b.id}:${x}:${y}:${z}`, buildingId: b.id, x, y, z, width: 1, depth: 1, roomType:plannedRoomType|| (b.type==='council_chamber'?(z===0?'plenary':'office'):housingType?'bedroom':'workspace'), homeId: null, ownerId, tenantId: null, occupantId: !housingType && b.active ? b.accountId : null, rent: this.city.currency.price(housingType ? HOUSING_RULES.roomRent * (b.type === 'luxury_housing' ? 2 : 1) : spec.rent), price: this.city.currency.price(housingType ? HOUSING_RULES.roomPrice * (b.type === 'luxury_housing' ? 3 : 1) : spec.price), forSale:ownerId==='treasury'&&!['council_chamber',...SOCIAL_HOUSING_TYPES].includes(b.type), forRent: false, arrears: 0, missedDays: 0 };
       b.units.push(u); this.city.units.set(u.id, u); units.push(u);
     }
-    if (b.constructionKind !== 'open-air'&&!(b.type==='council_chamber'&&z===0)&&b.width>=3&&b.depth>=3) {
+    const architecturalPlan=planForFloor;
+    if(architecturalPlan){
+      b.circulation??=[];
+      const existing=new Set(b.circulation.map(({x,y,z:floor})=>`${x},${y},${floor}`));
+      for(const cell of architecturalPlan.circulationForFloor(z)){
+        const key=`${cell.x},${cell.y},${cell.z}`;
+        if(!existing.has(key)){b.circulation.push(cell);existing.add(key);}
+      }
+    }else if (b.constructionKind !== 'open-air'&&!(b.type==='council_chamber'&&z===0)&&b.width>=3&&b.depth>=3) {
       const stairX=Math.floor(b.width/2);
       for (let y=1;y<b.depth-1;y++)(b.circulation??=[]).push({x:stairX,y,z});
     }
@@ -50,11 +63,13 @@ export class CityHousing {
       const floorGroups=new Map();for(const u of units){let a=floorGroups.get(u.z);if(!a)floorGroups.set(u.z,a=[]);a.push(u);}
       if(b.type==='super_popular_housing'&&units.length&&!b.sharedBathroomUnitId){const bathroom=units[0];bathroom.roomType='bathroom';b.sharedBathroomUnitId=bathroom.id;}
       for(const [floor,floorUnits] of floorGroups){
-        let bathroom=null,bedrooms=floorUnits;
-        if(b.type==='popular_housing'){bathroom=floorUnits[0];bathroom.roomType='bathroom';bedrooms=floorUnits.slice(1);}
-        if(b.type==='super_popular_housing')bedrooms=floorUnits.filter(u=>u.id!==b.sharedBathroomUnitId);
+        const dwellingUnits=architecturalPlan?.kind==='mercantile_sobrado'&&floor===0?[]:floorUnits;
+        if(!dwellingUnits.length)continue;
+        let bathroom=null,bedrooms=dwellingUnits;
+        if(b.type==='popular_housing'){bathroom=dwellingUnits[0];bathroom.roomType='bathroom';bedrooms=dwellingUnits.slice(1);}
+        if(b.type==='super_popular_housing')bedrooms=dwellingUnits.filter(u=>u.id!==b.sharedBathroomUnitId);
         if(b.type==='popular_luxury_housing'){
-          const rooms=floorUnits,id=`home:${rooms[0].id}`;if(rooms[0])rooms[0].roomType='bedroom';if(rooms[1])rooms[1].roomType='bathroom';if(rooms[2])rooms[2].roomType='dining';if(rooms[3]&&roomRoll(b,{...rooms[3],z:0},29)<62)rooms[3].roomType='laundry';
+          const rooms=dwellingUnits,id=`home:${rooms[0].id}`;if(rooms[0])rooms[0].roomType='bedroom';if(rooms[1])rooms[1].roomType='bathroom';if(rooms[2])rooms[2].roomType='dining';if(rooms[3]&&roomRoll(b,{...rooms[3],z:0},29)<62)rooms[3].roomType='laundry';
           const home={id,buildingId:b.id,unitIds:rooms.map(u=>u.id),createdAt:this.city.minute};for(const u of rooms)u.homeId=id;this.homes.set(id,home);continue;
         }
         if(b.type==='residential'||b.type==='luxury_housing'){

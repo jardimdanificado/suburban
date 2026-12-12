@@ -24,11 +24,11 @@ export const BOTANICAL_TREE_MODELS=Object.freeze({
   maple:broad(3.15,1.35,0xc66b39,0x796447,{shape:'maple',leafLength:.28,leafWidth:.17}),
   cherry_blossom:broad(2.9,1.32,0x739054,0x725341,{fork:true,bloom:0xf0b3c6,flowers:12,leafLength:.2}),
   pau_brasil:broad(3.25,1.26,0x527c43,0x8d5a47,{shape:'compound',bloom:0xe3bd46,flowers:3}),
-  yellow_ipe:broad(3.45,1.4,0x7c944b,0x8c7958,{shape:'maple',bloom:0xf0c532,flowers:13,sparse:true}),
+  yellow_ipe:broad(3.45,1.4,0x7c944b,0x8c7958,{shape:'digitate',leafLength:.36,leafWidth:.085,bloom:0xf0c532,flowers:13,sparse:true}),
   quaresmeira:broad(2.95,1.22,0x537a48,0x8c7960,{bloom:0x9d61b9,flowers:8,leafLength:.3,leafWidth:.115}),
   manaca_serra:broad(2.85,1.14,0x64864d,0x97876e,{bloom:0xd4a3d0,mixedBloom:true,flowers:9}),
   sibipiruna:broad(3.7,1.5,0x6e9247,0x8b7b60,{shape:'compound',umbrella:true,bloom:0xdfc653,flowers:3}),
-  pau_ferro:broad(3.65,1.32,0x537d42,0xb6a384,{shape:'compound',mottled:true,fork:true}),
+  pau_ferro:broad(3.65,1.32,0x537d42,0xb6a384,{shape:'bipinnate',leafletPairs:4,sparse:true,mottled:true,fork:true}),
   pitanga:broad(2.35,1.03,0x557e41,0x8d775a,{leafLength:.2,leafWidth:.065,fruit:[0xc34432,.07,.065,.07],ribbed:true}),
   jabuticaba:broad(2.85,1.08,0x4f7841,0x9b8268,{fork:true,leafLength:.22,leafWidth:.065,fruit:[0x483348,.065,.065,.065],cauliflory:true,grapes:true}),
   frangipani:broad(2.6,1.25,0x73984b,0xa99e7e,{fork:true,succulent:true,sparse:true,leafLength:.47,leafWidth:.115,bloom:0xf3e3b6,flowers:5}),
@@ -151,6 +151,33 @@ function compound(b,a,end,width,color){
     });
   }
 }
+function digitate(b,a,end,count,width,color){
+  const axis=unit(add(end,mul(a,-1)));
+  const side=unit(cross(axis,Math.abs(axis[1])>.94?[1,0,0]:[0,1,0]));
+  const normal=unit(cross(axis,side)),hub=mix(a,end,.3);
+  b.tube(a,hub,.009,.006,rgb(0x718c50),3);
+  for(let i=0;i<count;i++){
+    const angle=i/count*TAU,radial=add(mul(side,Math.cos(angle)),mul(normal,Math.sin(angle)));
+    const direction=unit(add(mul(axis,.72),mul(radial,.7))),lamina=add(hub,mul(direction,.07));
+    b.tube(hub,lamina,.006,.003,rgb(0x718c50),3);
+    b.blade(lamina,add(lamina,mul(direction,.29)),width,color,{shape:'oval',segments:2,part:0});
+  }
+}
+function bipinnate(b,a,end,pairs,width,color){
+  const delta=add(end,mul(a,-1)),axis=unit(delta);
+  const side=unit(cross(axis,Math.abs(axis[1])>.94?[1,0,0]:[0,1,0]));
+  b.triangle(a,end,add(end,[.004,.002,.004]),mul(color,.85),true);
+  // Secondary pinnae branch from the primary rachis; each carries paired leaflets.
+  for(let i=1;i<=2;i++)for(const sign of [-1,1]){
+    const root=mix(a,end,i/3),tip=add(root,add(mul(side,width*sign),mul(axis,.035)));
+    b.tube(root,tip,.006,.003,mul(color,.85),3);
+    for(let j=1;j<=pairs;j++)for(const leafletSign of [-1,1]){
+      const leafletRoot=mix(root,tip,j/(pairs+1));
+      const leafletTip=add(leafletRoot,add(mul(side,width*.34*leafletSign),mul(axis,.035)));
+      b.blade(leafletRoot,leafletTip,width*.14,mul(color,leafletSign===1?1:.92),{shape:'oval',segments:1});
+    }
+  }
+}
 function broadTree(b,s){
   const bark=rgb(s.bark),green=foliageColor(s.leaf),h=s.height,rootY=s.stilt?.65:0,trunkTop=h*(s.tiered?.88:.66);
   const trunkRadius=s.succulent?.12:s.birch?.065:.13;
@@ -188,16 +215,18 @@ function broadTree(b,s){
       }
       continue;
     }
-    const baseLeafCount=s.sparse?6:s.shape==='compound'?(s.bloom?(s.umbrella?8:9):11):s.bloom?12:['lobed','maple'].includes(s.shape)?(s.fruit?11:14):22;
+    const baseLeafCount=s.shape==='bipinnate'?2:s.shape==='digitate'?2:s.sparse?6:s.shape==='compound'?(s.bloom?(s.umbrella?8:9):11):s.bloom?12:['lobed','maple'].includes(s.shape)?(s.fruit?11:14):22;
     const leafCount=b.mobile?Math.max(4,Math.ceil(baseLeafCount*.45)):baseLeafCount;
     for(let leaf=0;leaf<leafCount;leaf++){
       const a=leaf*2.399+b.random(),r=.12+b.random()*.32;
       const root=add(mix(joint,end,.25+b.random()*.85),[Math.cos(a)*r,(b.random()-.35)*.48,Math.sin(a)*r]);
-      const length=s.shape==='compound'?.65:s.leafLength;
+      const length=s.shape==='compound' ? .65 : s.shape==='bipinnate' ? .58 : s.leafLength;
       const tip=add(root,[Math.cos(a)*length,(b.random()-.65)*length*.8-(s.droop||0),Math.sin(a)*length]);
       const twig=mix(joint,end,.65),edge=add(root,[.003,.002,.003]);b.triangle(twig,root,edge,bark,true);
       const col=s.autumn&&leaf%9===0?foliageColor(0xbc7549):mul(green,.84+b.random()*.3);
       if(s.shape==='compound')compound(b,root,tip,.2,col);
+      else if(s.shape==='digitate')digitate(b,root,tip,3+Math.floor(b.random()*3),s.leafWidth,col);
+      else if(s.shape==='bipinnate')bipinnate(b,root,tip,s.leafletPairs||3,s.leafWidth||.14,col);
       else b.blade(root,tip,s.leafWidth,col,{shape:s.shape,segments:['lobed','maple'].includes(s.shape)?5:3});
     }
     if(s.bloom)for(let flower=0;flower<Math.min(8,s.flowers||4);flower++){

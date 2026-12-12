@@ -99,6 +99,17 @@ test('small facades keep a window bay and never open a blocked side',()=>{
  }
 });
 
+test('Amsterdam narrow attached-house bays align front windows to each townhouse center',()=>{
+ for(const width of [4,5,7,8]){
+  const b={id:12,width,depth:4,architectureContext:'amsterdam'},bayCount=Math.ceil(width/3.6),expected=new Set(Array.from({length:bayCount},(_,index)=>Math.min(width-1,Math.floor((index+.5)*width/bayCount))));
+  for(const side of [1,2]){
+   const actual=new Set();
+   for(let x=0;x<width;x++)if(buildingFacadeWindowMask(b,{x,y:0,z:1,hasWindow:true},side))actual.add(x);
+   assert.deepEqual(actual,expected,`${width} cells, facade ${side}`);
+  }
+ }
+});
+
 test('balcony compositions share one material and keep bays apart',()=>{
  for(let rotation=0;rotation<4;rotation++){
   const b=building('popular_housing',rotation),spaces=buildingLeisureSpaces(b).filter(s=>s.kind==='balcony');

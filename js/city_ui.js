@@ -49,7 +49,7 @@ import {renderMunicipalIdentity} from './city_municipal_identity_ui.js';
 import { BOND_LABELS, ROMANCE_LABELS, ORIENTATION_LABELS, GENDER_LABELS, RELATIONSHIP_RULES } from './city_relationships.js?v=wardrobe-expansion-1';
 import { PREJUDICE_TYPES, initializePrejudices } from './city_prejudice.js?v=discrimination-laws-1';
 import { describePoliticalOrientation, POLITICAL_POSITIONS } from './city_ideology.js';
-import { TRAIT_LABELS, HOUSE_STYLES } from './city_culture.js?v=colonial-colored-trim-1';
+import { TRAIT_LABELS, HOUSE_STYLES } from './city_culture.js?v=architecture-silhouette-1';
 import { REPUTATION_LABELS } from './city_reputation.js';
 import { PLANT_SPECIES, NATURE_RULES, NATURE_SPECIES_RULES } from './city_nature.js?v=royal-palm-control-1';
 import { HISTORY_LIMIT } from './city_history.js';

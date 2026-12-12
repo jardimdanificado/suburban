@@ -12,11 +12,15 @@ test('legacy architecture selection stays deterministic without a place context'
 
 test('São Luís context selects only local forms and remains seeded',()=>{
  const allowed=new Set(ARCHITECTURE_CONTEXTS.sao_luis.forms.map(form=>`portuguese_colonial_${form}_`));
+ const selected=new Set();
  for(let id=1;id<=70;id++){
   const style=architectureFor('residential',id,324,{region:'São Luís, Maranhão'});
+  selected.add(style.split('_')[2]);
   assert([...allowed].some(prefix=>style.startsWith(prefix)),style);
   assert.equal(style,HOUSE_STYLES[style]?architectureFor('residential',id,324,{region:'sao_luis'}):null);
  }
+ assert(selected.has('rural'),'rural homes must be reachable in the regional selector');
+ assert(selected.has('mercantil'),'mercantile mixed-use homes must be reachable in the regional selector');
  assert.equal(architectureFor('residential',23,{region:'sao_luis',citySeed:324}),architectureFor('residential',23,324,{region:'sao_luis'}));
 });
 
@@ -32,6 +36,13 @@ test('Dutch-WIC contexts resolve to distinct regional styles',()=>{
  for(const style of newAmsterdamStyles)assert.equal(HOUSE_STYLES[style].architectureContext,'new_amsterdam');
  assert.equal(HOUSE_STYLES.dutch_colonial_new_amsterdam_wood.facadeMaterial,'wood_siding');
  assert.equal(HOUSE_STYLES.dutch_colonial_new_amsterdam_brick.facadeMaterial,'brick');
+});
+
+test('the comparative Caribbean selector exposes named forms',()=>{
+ assert(ARCHITECTURE_CONTEXTS.comparative.styles.length>0);
+ const chosen=new Set(Array.from({length:60},(_,id)=>architectureFor('residential',id,41,{region:'comparative'})));
+ assert(chosen.has('caribe_courtyard_laguna'));
+ assert([...chosen].every(style=>style.startsWith('caribe_')&&ARCHITECTURE_CONTEXTS.comparative.styles.includes(style)&&HOUSE_STYLES[style]));
 });
 
 test('an explicit existing style identity takes precedence and unknown styles fall back normally',()=>{

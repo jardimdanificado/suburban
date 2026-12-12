@@ -19,6 +19,7 @@ import {createBeachShellMesh} from './beach_shells.js?v=filtered-roots-2';
 import {floweringShrubSurfaceTextures,floweringShrubLeavesGeometry,floweringShrubFlowersGeometry} from './flowering_shrub_surface.js?v=leaf-bract-detail-2';
 import {createGrassDetailsMesh,createTallMeadowDetailsMesh,grassDetailInstanceSteps,tallMeadowDetailInstances} from './grass_details.js?v=incremental-details-3';
 import {packGrassFieldTextureData,GRASS_MAX_HEIGHT} from './grass_growth.js';
+import {createGrassPaletteUniforms,syncGrassPalette,disposeGrassPalette,applyGrassPaletteToMaterial} from './grass_palette.js';
 import {addShoreFoamShader,cachedShoreFoamTileSurface} from './water_foam.js?v=zoom-coast-12';
 import {farmSurfaceTile} from './city_farm_ground.js?v=whole-farm-soil-1';
 import {createTerrainTrackUniforms,addSandTracksToMaterial,addGrassTracksToMaterial,addSandDepositsToMaterial,TerrainTracks} from './terrain_tracks.js?v=animal-tracks-1';
@@ -3211,17 +3212,15 @@ function createCaribbeanGrassTexture() {
     const broad = noise(x, y, 3), patch = noise(x, y, 8), grain = noise(x, y, 21);
     const tone = Math.max(0, Math.min(1, broad * .58 + patch * .37 + grain * .05));
     const i = (y * size + x) * 4;
-    data[i] = 64 + tone * 34;
-    data[i + 1] = 98 + tone * 45;
-    data[i + 2] = 42 + tone * 24;
+    data[i] = data[i + 1] = data[i + 2] = 210 + tone * 38;
     data[i + 3] = 255;
   }
   ctx.putImageData(image, 0, 0);
-  // Dense, low-contrast turf underneath the separate three-dimensional blades.
+  // Neutral grain lets the shared world palette supply both green and warm hues.
   for(let i=0;i<4200;i++){
     const x=hash(i+91,17)*size,y=hash(i+37,83)*size,length=1+hash(i+7,211)*3;
     const angle=hash(i+41,23)*Math.PI*2,dx=Math.cos(angle)*length,dy=Math.sin(angle)*length;
-    ctx.strokeStyle=i%9===0?"rgba(148,152,92,.2)":i%3===0?"rgba(118,151,75,.28)":"rgba(42,76,35,.22)";
+    ctx.strokeStyle=i%9===0?"rgba(255,255,255,.2)":i%3===0?"rgba(235,235,235,.28)":"rgba(120,120,120,.22)";
     ctx.lineWidth=.55;
     for(const ox of [-size,0,size])for(const oy of [-size,0,size]){
       if(x+ox+4<0||x+ox-4>size||y+oy+4<0||y+oy-4>size)continue;
@@ -4225,7 +4224,7 @@ export class RCT3DRenderer {
       waterBed: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Pebbles.png", 0x5c4a2e, 0xcab070, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.45, 0.92, 0.01),
       sandClean: makeMat(normalMapsEnabled, { color: 0xdec078, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.42, 0.90, 0.01),
       [TILE_SAND]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Pebbles.png", 0x6e5228, 0xdec078, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.46, 0.88, 0.02),
-      [TILE_HILL]: makeMat(normalMapsEnabled, { map: caribbeanGrass, color: 0xc2d0a0, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.75, 0.82, 0.02),
+      [TILE_HILL]: makeMat(normalMapsEnabled, { map: caribbeanGrass, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.75, 0.82, 0.02),
       [TILE_STONE]: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('rock', 0).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('rock', 0).normalMap, 0.65, 0.78, 0.05),
       [TILE_MOUNTAIN]: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('mountain', 0).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('mountain', 0).normalMap, 0.65, 0.74, 0.06),
       [TILE_PEAK]: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('peak', 0).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('peak', 0).normalMap, 0.65, 0.68, 0.08),
@@ -4499,7 +4498,10 @@ export class RCT3DRenderer {
     };
     this.terrainTrackUniforms = createTerrainTrackUniforms(THREE);
     this.terrainTracks = new TerrainTracks(THREE,this.terrainTrackUniforms);
+    this.grassPaletteUniforms = createGrassPaletteUniforms(THREE);
     for (const dict of [this.materialsIso, this.materialsPerspective]) {
+      applyGrassPaletteToMaterial(dict[TILE_FLOOR],this.grassPaletteUniforms);
+      applyGrassPaletteToMaterial(dict[TILE_HILL],this.grassPaletteUniforms);
       addGrassTracksToMaterial(dict[TILE_FLOOR],this.terrainTrackUniforms);
       addGrassTracksToMaterial(dict[TILE_HILL],this.terrainTrackUniforms);
       addSandTracksToMaterial(dict[TILE_SAND],this.terrainTrackUniforms);
@@ -4509,15 +4511,15 @@ export class RCT3DRenderer {
         if(isTerrainSurface)material.userData.nightTerrainSlopeLighting=true;
         if(/terrain(Rock|Mountain|Peak|DirtRoad|PavedRoad|Sidewalk)/.test(key)||key==='farmSoil'||[TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE].includes(Number(key)))addSandDepositsToMaterial(material,this.terrainTrackUniforms);
       }
-      // Keep the original green material for blades and distant vegetation.
-      // Soil variants retain texture grain, lighting and contact shader hooks.
+      // Soil under close grass retains its local hue, texture and contact hooks.
       for(const tile of [TILE_FLOOR,TILE_HILL])for(const band of [1,2]){
         const base=dict[tile],soil=base.clone(),compile=base.onBeforeCompile;
         soil.onBeforeCompile=shader=>{
           compile?.call(soil,shader);
-          shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+          shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
             float soilGrain=dot(diffuseColor.rgb,vec3(.299,.587,.114));
-            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.29,.17,.085)*(.55+soilGrain*1.2),${band===2?'1.0':'.45'});
+            diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.62+vec3(.045,.025,.010)*(.55+soilGrain*.6),${band===2?'.55':'.25'});
+            #include <color_fragment>
           `);
         };
         soil.customProgramCacheKey=()=>base.customProgramCacheKey()+':soil:'+band;
@@ -4526,10 +4528,10 @@ export class RCT3DRenderer {
       const weatherSurfaceKey=key=>/^(terrainRock|terrainMountain|terrainPeak|terrainDirtRoad|terrainPavedRoad|terrainSidewalk)/.test(key)||
         ['farmSoil','sandClean','shoreSand',String(TILE_FLOOR),String(TILE_HILL),String(TILE_SAND),String(TILE_STONE),String(TILE_MOUNTAIN),String(TILE_PEAK),String(TILE_ROAD_GRASS),String(TILE_ROAD_SAND),String(TILE_ROAD_HILL),String(TILE_ROAD_GRASS_STONE),String(TILE_ROAD_SAND_STONE),String(TILE_ROAD_HILL_STONE)].includes(key);
       for(const [key,value]of Object.entries(dict))if(weatherSurfaceKey(key))for(const material of Array.isArray(value)?value:[value])addWeatherWetnessShader(material,this.weatherWetnessUniform);
-      dict.grassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true,distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms});
-      dict.tallGrassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true,tallMeadow:true,distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms});
-      dict.volumetricGrass = createVolumetricGrassMaterial(THREE, dict[TILE_FLOOR], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms});
-      dict.volumetricHillGrass = createVolumetricGrassMaterial(THREE, dict[TILE_HILL], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms});
+      dict.grassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true,distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms,grassPalette:this.grassPaletteUniforms});
+      dict.tallGrassDetails = createVolumetricGrassMaterial(THREE,null,this.grassWindTickUniform,this.terrainTrackUniforms,{details:true,tallMeadow:true,distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms,grassPalette:this.grassPaletteUniforms});
+      dict.volumetricGrass = createVolumetricGrassMaterial(THREE, dict[TILE_FLOOR], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms,grassPalette:this.grassPaletteUniforms});
+      dict.volumetricHillGrass = createVolumetricGrassMaterial(THREE, dict[TILE_HILL], this.grassWindTickUniform,this.terrainTrackUniforms,{distanceBand:this.foliageDistanceBandUniforms,grassField:this.grassFieldUniforms,grassPalette:this.grassPaletteUniforms});
       for(const material of [dict.grassDetails,dict.tallGrassDetails,dict.volumetricGrass,dict.volumetricHillGrass])applyRetroDitherToMaterial(material);
     }
     this.materials.grassDetails = this.materialsIso.grassDetails;
@@ -5931,7 +5933,7 @@ export class RCT3DRenderer {
     if(kind==='roof'||kind.startsWith('roof:')){
       const roofKind=kind==='roof'?'clay-tile':kind.slice(5);
       map=architecturalRoofTexture(THREE,roofKind,color,variant%8);
-    }else ({map,normalMap}=caribbeanBuildingSurfaceTextures(THREE,kind==='wood'?'wood':'plaster',variant%8));
+    }else ({map,normalMap}=caribbeanBuildingSurfaceTextures(THREE,['wood','brick'].includes(kind)?kind:'plaster',variant%8));
     const roof=kind==='roof'||kind.startsWith('roof:'),materialParams={color:roof&&map?0xffffff:color,...map?{map}:{},side:THREE.DoubleSide};if(normalMap)materialParams.normalMap=normalMap;
     const material=this.normalMapControl.register(new THREE.MeshLambertMaterial(materialParams));
     if(roof)applyRetroDitherToMaterial(material,24,0);
@@ -5946,6 +5948,7 @@ export class RCT3DRenderer {
   clear() {
     clearCityEventEffects(this);
     clearCityWeatherRenderer(this);
+    if(this.grassPaletteUniforms)disposeGrassPalette(this.grassPaletteUniforms);
     stopTerrainIdleWork(this);
     this._terrainChunkVersions=new Map();this.grassRootJobs?.clear();
     for(const key of this._terrainBuildJobs?.keys()||[])this.cancelTerrainBuild(key);
@@ -6368,7 +6371,7 @@ export class RCT3DRenderer {
         const b = e.properties.cityBuilding;
         const openAir=b.constructionKind==='open-air',centerX=e.x+b.width/2,centerY=e.y+b.depth/2;
         const terrainBase=b.terrain?.base ?? (map ? this.getTileSurfaceHeight(map,e.x,e.y) : 1),surfaceBase=map?this.getSurfaceElevation(map,centerX,centerY):b.terrain?.base??0;
-        const {base,top}=cityBuildingPickVerticalBounds({constructionKind:b.constructionKind,type:b.type,floors:b.floors,base:terrainBase,surfaceBase});
+        const {base,top}=cityBuildingPickVerticalBounds({constructionKind:b.constructionKind,type:b.type,floors:b.floors,base:terrainBase,surfaceBase,architectureElevation:b.architectureElevation??(b.architecturePlan==='stilt'?1.25:0)});
         const box = new THREE.Box3(new THREE.Vector3(e.x, base, e.y), new THREE.Vector3(e.x + b.width, top, e.y + b.depth));
         const hit = ray.intersectBox(box, new THREE.Vector3());
         if (hit) {
@@ -8330,6 +8333,7 @@ export class RCT3DRenderer {
     this.currentWorld = world;
     this.currentMap = world.map;
     this.currentWorldRevision = world.revision;
+    syncGrassPalette(THREE,this.grassPaletteUniforms,world);
 
     const isPersp = this.isPerspectiveActive();
     if (this._lastPerspState !== isPersp) {

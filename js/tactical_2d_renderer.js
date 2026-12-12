@@ -1,4 +1,6 @@
 import { ASSET_DATA } from './assets_data.js';
+import {buildGrassPaletteData} from './grass_palette.js';
+import {dirtRoadGround} from './dirt_road_visuals.js';
 import {
   TILE_FLOOR,
   TILE_WATER,
@@ -335,10 +337,16 @@ export class Tactical2DRenderer {
   }
 
   _ensureTerrainCanvas(world) {
-    const rev = `${world.revision ?? 0}:${world.width}x${world.height}:${world.sidewalkTiles?.size || 0}`;
-    if (this._terrainCanvas && this._terrainRevision === rev && this._terrainMap === world.map) {
+    const seed=world.seed??1337,waterRevision=world.waterTopologyRevision;
+    const rev = `${world.revision ?? 0}:${world.width}x${world.height}:${world.sidewalkTiles?.size || 0}:${seed}:${waterRevision}`;
+    if (this._terrainCanvas && this._terrainRevision === rev && this._terrainMap === world.map && this._terrainWorld === world) {
       return this._terrainCanvas;
     }
+    const old=this._grassPalette;
+    if(!old||old.world!==world||old.map!==world.map||old.seed!==seed||old.width!==world.width||old.height!==world.height||old.waterRevision!==waterRevision){
+      this._grassPalette={world,map:world.map,seed,width:world.width,height:world.height,waterRevision,atlas:buildGrassPaletteData(world)};
+    }
+    const palette=this._grassPalette.atlas;
     const px = 4;
     const w = world.width, h = world.height;
     const canvas = this._terrainCanvas ??= document.createElement('canvas');
@@ -353,18 +361,11 @@ export class Tactical2DRenderer {
       for (let tx = 0; tx < w; tx++) {
         const idx = ty * w + tx;
         const tile = map ? map[idx] : (world.getTile ? world.getTile(tx, ty) : TILE_FLOOR);
+        const ground=dirtRoadGround(tile),grass=ground===TILE_FLOOR||ground===TILE_HILL;
         const base = TERRAIN_COLORS[tile] || [90, 120, 60];
         const e = elev ? elev[idx] : 0;
         const shade = tile === TILE_WATER ? Math.max(0.75, Math.min(1.12, 1 + e * 0.08)) : Math.max(0.78, Math.min(1.22, 0.96 + e * 0.05));
-        let r0 = Math.min(255, Math.round(base[0] * shade));
-        let g0 = Math.min(255, Math.round(base[1] * shade));
-        let b0 = Math.min(255, Math.round(base[2] * shade));
         const isSidewalk = !!world.sidewalkTiles?.has(idx);
-        if (isSidewalk) {
-          r0 = Math.round(r0 * 0.45 + 185 * 0.55);
-          g0 = Math.round(g0 * 0.45 + 178 * 0.55);
-          b0 = Math.round(b0 * 0.45 + 156 * 0.55);
-        }
         const isPaved = tile === TILE_ROAD_GRASS_STONE || tile === TILE_ROAD_SAND_STONE || tile === TILE_ROAD_HILL_STONE;
         for (let py = 0; py < px; py++) {
           for (let pxo = 0; pxo < px; pxo++) {
@@ -375,9 +376,19 @@ export class Tactical2DRenderer {
             else if (isPaved && py === 2 && (pxo === 1 || pxo === 2)) delta = 22;
             else if (tile === TILE_WATER && py === 1 && (pxo + ty) % 3 === 0) delta = 18;
             const p = (hy * w * px + hx) * 4;
-            data[p] = Math.max(0, Math.min(255, r0 + delta));
-            data[p + 1] = Math.max(0, Math.min(255, g0 + delta));
-            data[p + 2] = Math.max(0, Math.min(255, b0 + delta));
+            // Sample the shared atlas at pixel centers, including across tile
+            // edges, so the tactical map retains the same continuous patches.
+            const gx=Math.max(0,Math.min(palette.width-1,(hx+.5)*palette.width/(w*px)-.5));
+            const gy=Math.max(0,Math.min(palette.height-1,(hy+.5)*palette.height/(h*px)-.5));
+            const ix=Math.floor(gx),iy=Math.floor(gy),u=gx-ix,v=gy-iy;
+            const a=(iy*palette.width+ix)*4,b=(iy*palette.width+Math.min(ix+1,palette.width-1))*4;
+            const c=(Math.min(iy+1,palette.height-1)*palette.width+ix)*4,d=c+b-a;
+            for(let channel=0;channel<3;channel++){
+              const color=grass?(palette.data[a+channel]*(1-u)+palette.data[b+channel]*u)*(1-v)+(palette.data[c+channel]*(1-u)+palette.data[d+channel]*u)*v:base[channel];
+              let tone=Math.min(255,Math.round(color*shade));
+              if(isSidewalk)tone=Math.round(tone*.45+(channel===0?185:channel===1?178:156)*.55);
+              data[p+channel]=Math.max(0,Math.min(255,tone+delta));
+            }
             data[p + 3] = 255;
           }
         }
@@ -386,6 +397,7 @@ export class Tactical2DRenderer {
     ctx.putImageData(img, 0, 0);
     this._terrainRevision = rev;
     this._terrainMap = world.map;
+    this._terrainWorld = world;
     return canvas;
   }
 

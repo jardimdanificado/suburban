@@ -41,6 +41,7 @@ const PORTUGUESE_COLONIAL_FORMS=[
   {id:'rural',label:'Casa-grande rural',roofKind:'hip',roofMaterial:'clay-tile'},
   {id:'quinta',label:'Quinta senhorial',roofKind:'hip',roofMaterial:'clay-tile'},
   {id:'terrea',label:'Casa térrea urbana',roofKind:'hip',roofMaterial:'clay-tile'},
+  {id:'meia_morada',label:'Meia-morada · casa urbana de um vão',roofKind:'gable',roofMaterial:'clay-tile'},
   {id:'azulejo',label:'Casa com revestimento azulejado',roofKind:'gable',roofMaterial:'clay-tile',finish:'azulejo'},
   {id:'acores',label:'Casa açoriana',roofKind:'gable',roofMaterial:'clay-tile'},
   {id:'mercantil',label:'Sobrado mercantil',roofKind:'gable',roofMaterial:'clay-tile'},
@@ -104,6 +105,12 @@ const DUTCH_CONTEXT_STYLES={
     contextTraits:{hybridContext:true,possibleTimberScreens:true,lowRisePossible:true},
     reference:{place:'Recife / Maurícia',period:'século XVII'},
   },
+  dutch_colonial_recife_muxarabi:{
+    label:'Recife / Maurícia · empena batava e filtro de madeira',wall:0xb59a79,roof:0x55443b,accent:0x76573e,trim:0xe2d2b8,
+    roofKind:'gable',roofAxis:'z',roofPitch:.52,motif:'dutch_colonial',dutchForm:'stepped',architectureContext:'recife',facadeScreen:'timber_lattice',
+    contextTraits:{hybridContext:true,woodenScreensPossible:true,lowRisePossible:true},
+    reference:{place:'Recife / Maurícia',period:'século XVII'},
+  },
   portuguese_colonial_recife_four_slope:{
     label:'Recife luso-batavo · casa de quatro águas',wall:0x9c8268,roof:0x655046,accent:0x7a5845,trim:0xe0d0b7,
     roofKind:'hip',roofAxis:'x',roofPitch:.58,motif:'portuguese_colonial',colonialForm:'sobrado',architectureContext:'recife',
@@ -125,10 +132,11 @@ const DUTCH_CONTEXT_STYLES={
 };
 
 export const ARCHITECTURE_CONTEXTS=Object.freeze({
-  sao_luis:Object.freeze({label:'São Luís, Maranhão',forms:Object.freeze(['sobrado','terrea','azulejo','mercantil','pombalino','quinta','barroco'])}),
-  amsterdam:Object.freeze({label:'Amsterdam urbana',styles:Object.freeze(['dutch_colonial_amsterdam_gabled'])}),
-  recife:Object.freeze({label:'Recife / Maurícia',styles:Object.freeze(['dutch_colonial_recife_stepped','portuguese_colonial_recife_four_slope'])}),
-  new_amsterdam:Object.freeze({label:'Nova Amsterdam',styles:Object.freeze(['dutch_colonial_new_amsterdam_wood','dutch_colonial_new_amsterdam_brick'])}),
+  sao_luis:Object.freeze({label:'São Luís, Maranhão',preferredFloors:Object.freeze([1,3]),forms:Object.freeze(['sobrado','terrea','meia_morada','azulejo','mercantil','pombalino','quinta','barroco','rural','acores'])}),
+  amsterdam:Object.freeze({label:'Amsterdam urbana',preferredFloors:Object.freeze([2,4]),styles:Object.freeze(['dutch_colonial_amsterdam_gabled'])}),
+  recife:Object.freeze({label:'Recife / Maurícia',preferredFloors:Object.freeze([1,3]),styles:Object.freeze(['dutch_colonial_recife_stepped','dutch_colonial_recife_muxarabi','portuguese_colonial_recife_four_slope'])}),
+  new_amsterdam:Object.freeze({label:'Nova Amsterdam',preferredFloors:Object.freeze([1,2]),styles:Object.freeze(['dutch_colonial_new_amsterdam_wood','dutch_colonial_new_amsterdam_brick'])}),
+  comparative:Object.freeze({label:'Tipologias comparativas · Caribe',styles:Object.freeze(CARIBBEAN_FORMS.flatMap(form=>CARIBBEAN_PALETTES.map(palette=>`caribe_${form.id}_${palette.id}`)))}),
 });
 
 /** Coarse visual neighborhood grouping, measured in world-grid cells. */
@@ -229,9 +237,10 @@ export function architectureFor(type, id, citySeed = 0, context = null) {
   const familyRoll=seed%20;
   if(familyRoll<11){const form=DUTCH_COLONIAL_FORMS[seed%DUTCH_COLONIAL_FORMS.length],palette=DUTCH_COLONIAL_PALETTES[paletteSeed%DUTCH_COLONIAL_PALETTES.length];return `dutch_colonial_${form.id}_${palette.id}`;}
   if(familyRoll>=18){const form=SERTANEJO_FORMS[(seed>>>4)%SERTANEJO_FORMS.length],palette=SERTANEJO_PALETTES[paletteSeed%SERTANEJO_PALETTES.length];return `sertanejo_${form.id}_${palette.id}`;}
-  const forms=type==='luxury_housing'||type==='popular_luxury_housing'?['quinta','barroco','sobrado','azulejo']:
+    const forms=type==='luxury_housing'||type==='popular_luxury_housing'?['quinta','barroco','sobrado','azulejo','rural','terrea','acores','mercantil']:
     ['townhall','council_chamber','courthouse','bank'].includes(type)?['pombalino','barroco','sobrado','mercantil']:
-    ['residential','popular_housing','super_popular_housing'].includes(type)?['sobrado','terrea','azulejo','acores','pombalino','quinta']:
+    ['residential'].includes(type)?['sobrado','terrea','meia_morada','azulejo','acores','pombalino','quinta','rural','mercantil']:
+    ['popular_housing','super_popular_housing'].includes(type)?['sobrado','terrea','azulejo','acores','pombalino','quinta']:
     ['sobrado','mercantil','azulejo','acores','pombalino','rural'];
   const form=forms[seed%forms.length],palette=PORTUGUESE_COLONIAL_PALETTE_IDS[paletteSeed%PORTUGUESE_COLONIAL_PALETTE_IDS.length];
   return `portuguese_colonial_${form}_${palette}`;

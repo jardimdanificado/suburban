@@ -1,5 +1,5 @@
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
-import {HOUSE_STYLES,architectureFor} from './city_culture.js?v=colonial-colored-trim-1';
+import {HOUSE_STYLES,architectureFor} from './city_culture.js?v=architecture-silhouette-1';
 /** Retail/depot racks and supply crates share one instanced mesh per premises. */
 export function marketFixtures(THREE,b){
   const units=b.units.filter(u=>!['bathroom','dining'].includes(u.roomType)),count=Math.min(12,units.length),parts=[];

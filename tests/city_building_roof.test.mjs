@@ -37,9 +37,9 @@ class Group{
 const THREE={BufferGeometry,Float32BufferAttribute:BufferAttribute,Mesh};
 
 function roof(width,depth,kind,baseY=0,opts={}){
-  const facade=new Group(),material={disposed:false,dispose(){this.disposed=true;}},building={width,depth};
+  const facade=new Group(),material={id:'roof',disposed:false,dispose(){this.disposed=true;}},wallMaterial=opts.wallMaterial||{id:'wall'},building={width,depth};
   const mesh=addBuildingRoof(THREE,facade,building,material,kind,baseY,opts);
-  return {facade,material,mesh,geometry:mesh?.geometry};
+  return {facade,material,wallMaterial,mesh,geometry:mesh?.geometry};
 }
 function vertices(geometry){return Array.from(geometry.attributes.position.array);}
 function bounds(geometry){geometry.computeBoundingBox();return geometry.boundingBox;}
@@ -60,8 +60,7 @@ test('gable follows its ridge axis, proportional pitch and overhang',()=>{
   near(bounds(alongX.geometry).min.z,-.2);near(bounds(alongX.geometry).max.z,2.2);
   near(bounds(alongX.geometry).min.y,2.9);near(bounds(alongX.geometry).max.y,3.5);
   triangleNormalsPointUp(alongX.geometry,true);
-  const normals=alongX.geometry.attributes.normal.array;
-  assert(Array.from({length:normals.length/3},(_,i)=>normals[i*3+1]).some(y=>Math.abs(y)<1e-6),'gable end faces close the roof without replacing the sloped planes');
+  assert.equal(alongX.facade.children.length,2,'roof planes and gable walls are separate meshes');
 
   const alongZ=roof(2,8,'gable',3,{roofAxis:'z',roofPitch:.5,roofOverhang:.2});
   near(bounds(alongZ.geometry).min.y,2.9);near(bounds(alongZ.geometry).max.y,3.5);
@@ -75,11 +74,24 @@ test('gable defaults its ridge along the longer local lot axis',()=>{
   assert(vertices(deep.geometry).some((_,i,a)=>i%3===0&&a[i]===1&&a[i+1]===.4&&a[i+2]===0));
 });
 
+test('a z-running ridge closes at the gable-end facades, not the long eaves',()=>{
+ const result=roof(6,4,'gable',1,{roofAxis:'z',roofPitch:.5,roofOverhang:0}),geometry=result.facade.children[1].geometry;
+ const p=vertices(geometry),triangles=[];
+ for(let i=0;i<p.length;i+=9)triangles.push([[p[i],p[i+1],p[i+2]],[p[i+3],p[i+4],p[i+5]],[p[i+6],p[i+7],p[i+8]]]);
+ const isVerticalFace=triangle=>{
+  const ys=triangle.map(point=>point[1]);return Math.max(...ys)-Math.min(...ys)>.1;
+ };
+ assert(triangles.some(triangle=>triangle.every(point=>Math.abs(point[2])<1e-6)&&isVerticalFace(triangle)),'the near gable is closed');
+ assert(triangles.some(triangle=>triangle.every(point=>Math.abs(point[2]-4)<1e-6)&&isVerticalFace(triangle)),'the far gable is closed');
+ assert(!triangles.some(triangle=>triangle.every(point=>Math.abs(point[0])<1e-6)&&isVerticalFace(triangle)),'the long eave stays open as an eave');
+ assert(!triangles.some(triangle=>triangle.every(point=>Math.abs(point[0]-6)<1e-6)&&isVerticalFace(triangle)),'the opposite long eave stays open');
+});
+
 test('rectangular hip has a longitudinal ridge and triangular end hips',()=>{
   const {geometry}=roof(8,2,'hip',3,{roofPitch:.5,roofOverhang:.2});
-  const box=bounds(geometry),v=vertices(geometry);near(box.min.y,2.9);near(box.max.y,3.6);
-  assert(v.some((_,i,a)=>i%3===0&&Math.abs(a[i]-1)<1e-5&&Math.abs(a[i+1]-3.6)<1e-5),'hip ridge starts half a span from the end');
-  assert(v.some((_,i,a)=>i%3===0&&Math.abs(a[i]-7)<1e-5&&Math.abs(a[i+1]-3.6)<1e-5),'hip ridge ends half a span from the other end');
+  const box=bounds(geometry),v=vertices(geometry);near(box.min.y,2.9);near(box.max.y,3.5);
+  assert(v.some((_,i,a)=>i%3===0&&Math.abs(a[i]-1)<1e-5&&Math.abs(a[i+1]-3.5)<1e-5),'hip ridge starts half a span from the end');
+  assert(v.some((_,i,a)=>i%3===0&&Math.abs(a[i]-7)<1e-5&&Math.abs(a[i+1]-3.5)<1e-5),'hip ridge ends half a span from the other end');
   triangleNormalsPointUp(geometry);
   const forcedShortAxis=roof(2,8,'hip',0,{roofAxis:'x',roofPitch:.5,roofOverhang:.1});
   assert(vertices(forcedShortAxis.geometry).every(Number.isFinite),'a short requested ridge axis still yields a closed non-inverted hip');
@@ -87,9 +99,20 @@ test('rectangular hip has a longitudinal ridge and triangular end hips',()=>{
 
 test('square hip closes to one peak without degenerate triangles',()=>{
   const {geometry}=roof(3,3,'hip',1,{roofPitch:.6,roofOverhang:.1});
-  near(bounds(geometry).max.y,1+.6*1.6);
+  near(bounds(geometry).max.y,1+.6*1.5);
   triangleNormalsPointUp(geometry);
   assert.equal(geometry.attributes.position.array.length/9,4);
+});
+
+test('gable ends use facade material independently from roof planes',()=>{
+  const wallMaterial={id:'facade'},result=roof(6,4,'gable',1,{roofAxis:'z',roofOverhang:0,wallMaterial});
+  assert.equal(result.facade.children.length,2);
+  assert.equal(result.facade.children[0].material,result.material);
+  assert.equal(result.facade.children[1].material,wallMaterial);
+  const wallGeometry=result.facade.children[1].geometry,endBounds=wallGeometry.boundingBox,uv=wallGeometry.attributes.uv.array;
+  near(endBounds.min.z,0);near(endBounds.max.z,4);
+  const verticalCoordinates=Array.from({length:uv.length/2},(_,index)=>uv[index*2+1]);
+  assert(Math.max(...verticalCoordinates)-Math.min(...verticalCoordinates)>.5,'gable facade texture spans from eave to ridge');
 });
 
 test('mansard has a lower break line and a second hip roof with a ridge',()=>{

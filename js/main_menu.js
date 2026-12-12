@@ -69,6 +69,7 @@ export class MainMenu {
     options,
     renderer,
     time,
+    onOpen,
     onStartGame,
     onPlayGame,
     onMayorGame,
@@ -83,6 +84,7 @@ export class MainMenu {
     this.options = options;
     this.renderer = renderer;
     this.time = time;
+    this.onOpen = onOpen;
     this.onStartGame = onStartGame;
     this.onPlayGame = onPlayGame;
     this.onMayorGame = onMayorGame;
@@ -150,6 +152,7 @@ export class MainMenu {
     this.cinematicPose = null;
     this.cinematicIndex = 0;
     this.cinematicLastEntity = null;
+    this.onOpen?.();
   }
 
   close() {

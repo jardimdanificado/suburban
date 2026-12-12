@@ -1,4 +1,5 @@
 import {TERRAIN_TRACK_GLSL,GRASS_TRACK_HOLD,GRASS_TRACK_LIFE} from './terrain_tracks.js?v=grass-soil-carry-1';
+import {applyGrassPaletteToMaterial} from './grass_palette.js';
 // Dense, rooted blade geometry. The terrain stays still; only leaf tips bend.
 const BLADES_PER_AXIS = 10;
 // A 16 × 16 overview chunk holds at most 4 × 4 blades per tile.
@@ -73,7 +74,7 @@ export function* grassRootSteps(positions, colors, excludedCells = new Set(), {b
   return {roots:roots.slice(0,count*3),shapes:shapes.slice(0,count*4),shades:shades.slice(0,count)};
 }
 
-export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, {details = false, tallMeadow = false, distanceBand = null, grassField = null} = {}) {
+export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, {details = false, tallMeadow = false, distanceBand = null, grassField = null, grassPalette = null} = {}) {
   const material = new THREE.MeshLambertMaterial({
     color: details ? 0xffffff : base?.color?.clone().multiplyScalar(.82) ?? 0x4b6832,
     map: base?.map ?? null,
@@ -219,12 +220,13 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       transformed = grassRoot + (transformed - grassRoot) * recovery;
       transformed.xz += across * (h * contactStrength * recovery * 0.35 * fieldTall);` : ""}
       ${details ? (tallMeadow ? "vDetailColor = h > .72 ? (fieldType > 3.5 ? vec3(.42, .22, .11) : detailColor) : vec3(.23,.38,.10) * fieldTint;" : "vDetailColor = h > .72 ? detailColor : vec3(.23,.38,.10);") : ""}
+      ${details&&grassPalette?'if(h<=.72)vDetailColor=mix(vDetailColor,vec3(.65),uGrassPaletteEnabled);':''}
       vGrassShelter=grassShelter;
       vShelterWorld=(modelMatrix*vec4(transformed,1.0)).xz;
       vBandT = bandT;
       vBladeHeight = h;
       vBladeShade = grassShade;
-      vGrassTint = grassTint * fieldTint;
+      vGrassTint = grassTint * ${grassPalette&&!details ? 'mix(fieldTint,vec3(1.0),uGrassPaletteEnabled)' : 'fieldTint'};
       ${tracks ? "vBladeWorld = (modelMatrix * vec4(transformed, 1.0)).xz;" : ""}
     `);
     // Upward shading normals model a soft canopy. They are shared across the
@@ -242,12 +244,13 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
     `).replace('#include <color_fragment>', `#include <color_fragment>
       if(vGrassShelter.z>vGrassShelter.x && all(greaterThanEqual(vShelterWorld,vGrassShelter.xy)) && all(lessThanEqual(vShelterWorld,vGrassShelter.zw)))discard;
       ${tracks ? `if (terrainTrackStrength(vBladeWorld, ${GRASS_TRACK_HOLD.toFixed(1)}, ${GRASS_TRACK_LIFE.toFixed(1)}) > .98) discard;` : ""}
-      ${details ? "diffuseColor.rgb *= vDetailColor * vBladeShade * mix(1.0, 1.15, vBandT * step(0.72, vBladeHeight));" : "diffuseColor.rgb *= vGrassTint * vBladeShade * mix(vec3(.59, .68, .45), vec3(1.12, 1.10, .92), vBladeHeight);"}
+      ${details ? "diffuseColor.rgb *= vDetailColor * vBladeShade * mix(1.0, 1.15, vBandT * step(0.72, vBladeHeight));" : `diffuseColor.rgb *= vGrassTint * vBladeShade * mix(${grassPalette ? 'vec3(.62)' : 'vec3(.59, .68, .45)'}, vec3(1.12, 1.10, .92), vBladeHeight);`}
     `).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       normal = normalize(vNormal);
     `);
   };
   material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v5-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}`;
+  if(grassPalette)applyGrassPaletteToMaterial(material,grassPalette,{grass:true,details});
   return material;
 }
 

@@ -1,5 +1,5 @@
 import {addBuildingRoof} from './city_building_roof.js';
-import {HOUSE_STYLES,architectureFor} from './city_culture.js?v=colonial-colored-trim-1';
+import {HOUSE_STYLES,architectureFor} from './city_culture.js?v=architecture-silhouette-1';
 import {createFarmPlants,syncFarmPlants} from './city_farm_renderer.js';
 import {farmCells} from './city_farm_layout.js';
 import {buildingGround} from './city_terrain.js?v=entrance-retaining-clearance-1';
@@ -12,7 +12,7 @@ export function syncVerticalFarm(renderer,THREE,entity,b,world){
  const city=renderer.cityDevelopment?.city,tenants=b.type==='farm_tower'?(city?.economy.businesses||[]).filter(f=>f.type==='farm'&&f.officeTenantOf===b.id):[b];
  let group=renderer.cityMeshes.get(b.id);
  const architecture=b.architecture||architectureFor(b.type,b.id,world.seed??0),style=HOUSE_STYLES[architecture]||HOUSE_STYLES.modern;
- const signature=`vertical-farm-4:${tenants.map(f=>`${f.id}:${f.crop}:${f.layoutRevision||0}`).join('|')}:${architecture}:${b.paintRevision||0}:${b.wallColor??''}:${b.crop}:${b.width}:${b.depth}:${b.floors}:${b.layoutRevision||0}`;
+ const signature=`vertical-farm-5:${tenants.map(f=>`${f.id}:${f.crop}:${f.layoutRevision||0}`).join('|')}:${architecture}:${b.paintRevision||0}:${b.wallColor??''}:${b.crop}:${b.width}:${b.depth}:${b.floors}:${b.layoutRevision||0}`;
  if(group&&group.userData.signature!==signature){renderer.scene.remove(group);const geometries=new Set(),materials=new Set();group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)materials.add(o.material);});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();renderer.cityMeshes.delete(b.id);group=null;}
  if(!group){
   group=new THREE.Group();group.userData.signature=signature;group.userData.cityBuilding=b;group.userData.floorGroups=[];
@@ -43,8 +43,10 @@ export function syncVerticalFarm(renderer,THREE,entity,b,world){
    for(const u of b.units.filter(u=>u.z===z&&['bathroom','dining'].includes(u.roomType))){for(const item of roomFurniture(b,u)){const model=furnitureModel(THREE,item);model.position.set(item.x,.07,item.y);level.add(model);}if(u.roomType==='bathroom'){const partition=new THREE.Mesh(new THREE.BoxGeometry(.96,1.2,.05),wall);partition.position.set(u.x+.5,.6,u.y+.03);level.add(partition);}}
   }
   const roof=new THREE.Group(),roofY=b.floors*CITY_FLOOR_HEIGHT;
-  const slab=new THREE.Mesh(new THREE.BoxGeometry(b.width+.15,.14,b.depth+.15),material('roof',style.roof));slab.position.set(b.width/2,roofY+.03,b.depth/2);slab.castShadow=slab.receiveShadow=true;roof.add(slab);
-  addBuildingRoof(THREE,roof,b,material('roof',style.roof),style.roofKind,roofY+.1);
+  const roofKind=style.roofKind||'flat',roofMaterial=material('roof',style.roof);
+  if(roofKind==='flat'){
+   const slab=new THREE.Mesh(new THREE.BoxGeometry(b.width+.15,.14,b.depth+.15),roofMaterial);slab.position.set(b.width/2,roofY+.03,b.depth/2);slab.castShadow=slab.receiveShadow=true;roof.add(slab);
+  }else addBuildingRoof(THREE,roof,b,roofMaterial,roofKind,roofY+.1,{roofAxis:style.roofAxis,roofPitch:style.roofPitch,roofOverhang:style.roofOverhang,wallMaterial:wall});
   group.add(roof);group.userData.roof=roof;
   const cropPlantSets=tenants.map(farm=>{const plants=createFarmPlants(THREE,farm);group.add(plants.group);return {farm,plants};});group.userData.cropPlantSets=cropPlantSets;group.userData.cropPlants=cropPlantSets[0]?.plants||null;
   const highlight=new THREE.Mesh(new THREE.BoxGeometry(.98,.07,.98),new THREE.MeshBasicMaterial({color:0xf8b800,wireframe:true}));highlight.visible=false;group.add(highlight);group.userData.highlight=highlight;

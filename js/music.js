@@ -13,6 +13,7 @@ export class MusicPlayer {
     this.random = random;
     this.schedule = schedule;
     this.waiting = false;
+    this.waitVersion = 0;
     this.playing = false;
     this.pending = false;
     this.suspended = false;
@@ -25,8 +26,10 @@ export class MusicPlayer {
       this.playing = false;
       this.audio.removeAttribute("src");
       this.waiting = true;
+      const waitVersion = ++this.waitVersion;
       const minutes = 7 + Math.floor(this.random() * 8);
       this.schedule(() => {
+        if (waitVersion !== this.waitVersion) return;
         this.waiting = false;
         if (this.suspended || this.skyFactor <= 0) { this.needsStart = true; return; }
         this.start();
@@ -92,8 +95,16 @@ export class MusicPlayer {
     }
   }
 
-  async start() {
+  async start({ immediate = false } = {}) {
+    if (immediate) {
+      if (this.waiting) {
+        this.waiting = false;
+        this.waitVersion++;
+      }
+      if (!this.playing && !this.pending && (this.suspended || this.skyFactor <= 0)) this.needsStart = true;
+    }
     if (this.suspended || this.skyFactor <= 0 || this.waiting || this.playing || this.pending || !this.tracks.length) return;
+    this.needsStart = false;
     this.pending = true;
     if (!this.audio.getAttribute("src")) {
       this.audio.src = this.tracks[Math.floor(this.random() * this.tracks.length)];

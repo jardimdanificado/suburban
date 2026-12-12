@@ -48,6 +48,16 @@ export function caribbeanBuildingSurfaceTextures(THREE, kind = 'plaster', varian
         ctx.fillStyle = 'rgba(56,43,31,.16)'; ctx.fillRect(left, y, 2 + Math.floor(random() * 3), 1);
       }
     }
+  } else if(kind==='brick'){
+    for(let row=0;row<4;row++){
+      const y=row*8,offset=row%2?0:8;
+      ctx.fillStyle='rgba(45,35,29,.24)';ctx.fillRect(0,y,size,1);
+      for(let x=-offset;x<size;x+=16){
+        ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(x+1,y+1,14,6);
+        ctx.fillStyle='rgba(45,35,29,.12)';ctx.fillRect(x+1,y+7,14,1);
+        ctx.fillStyle='rgba(45,35,29,.2)';ctx.fillRect(x+15,y,1,8);
+      }
+    }
   } else {
     // Fine plaster grain, faded paint patches, and a few hairline cracks.
     for (let patch = 0; patch < 12; patch++) {
