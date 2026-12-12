@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Feira e mobiliário de praia</title>
+<style>
+ body{margin:0;background:#c7d6d6;font:14px system-ui;color:#263b3b}canvas{display:block}
+ header{position:absolute;top:14px;left:14px;padding:12px 14px;background:#fffffff0;border:1px solid #aebfba;border-radius:8px;max-width:550px}
+ strong{display:block;margin-bottom:7px}button{padding:6px 10px;margin-right:5px;border:1px solid #aebfba;border-radius:4px;background:#f4f3e9;cursor:pointer}button[aria-pressed="true"]{background:#365f60;color:white}
+ #status{display:block;margin-top:8px;font-size:12px}
+</style>
+<header><strong>Feira e mobiliário de praia</strong><nav><button data-view="all">Conjunto</button><button data-view="market">Feira</button><button data-view="beach">Praia</button><button data-view="chair">Cadeira</button><button data-view="underside">Estrutura</button><button data-view="umbrella">Lona</button><button data-view="wood">Madeira</button></nav><span id="status">Carregando modelos…</span></header>
+<script type="module">
+// Automation: wait for outdoorPropsPreview.ready (or .errors.length), call
+// .setView('market'|'beach'|'chair'|'underside'|'umbrella'|'wood'|'all').
+// ?three=/three.mjs lets a local harness provide the same Three.js version.
+// The /tmp comparison harness serves ?baseline=1 modules from fixed HEAD.
+const params=new URLSearchParams(location.search),source=params.has('baseline')?'baseline':'current';
+const status=document.querySelector('#status'),preview=window.outdoorPropsPreview={ready:false,errors:[],shaderErrors:0,view:'all',source};
+const fail=error=>{const message=error?.stack||String(error);preview.errors.push(message);status.textContent=message;};
+addEventListener('error',event=>fail(event.error||event.message));
+addEventListener('unhandledrejection',event=>fail(event.reason));
+try{
+ const moduleRoot=source==='current'?'../js/':`/__${source}/js/`;
+ const [THREE,{furnitureModel},{syncStreetMarketStalls},{mergeStaticMeshes},{surfaceElevation},{TILE_ROAD_SAND_STONE}]=await Promise.all([
+  import(params.get('three')||'https://esm.sh/three@0.160.0'),
+  import(`${moduleRoot}city_furniture_models.js`),import(`${moduleRoot}city_street_market_renderer.js`),
+  import(`${moduleRoot}city_static_mesh.js`),import(`${moduleRoot}city_terrain.js`),import(`${moduleRoot}world_gen.js`)
+ ]);
+ const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.debug.onShaderError=()=>{preview.shaderErrors++;fail('Erro de shader');};
+ document.body.append(renderer.domElement);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0xc7d6d6);
+ scene.add(new THREE.HemisphereLight(0xf0f5ff,0x786c4d,1.8));
+ const sun=new THREE.DirectionalLight(0xffefcf,2.4);sun.position.set(-3,9,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:.1,far:30});sun.shadow.bias=-.0001;sun.shadow.normalBias=.012;sun.target.position.set(5,.4,4);scene.add(sun,sun.target);
+ const world={width:14,height:10,revision:1,getTile(){return TILE_ROAD_SAND_STONE;}};
+ const groundY=surfaceElevation(world,5,5);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,24),new THREE.MeshLambertMaterial({color:0xd6c49a}));ground.rotation.x=-Math.PI/2;ground.position.set(6,groundY-.004,4);ground.receiveShadow=true;scene.add(ground);
+ const paving=new THREE.Mesh(new THREE.PlaneGeometry(6.4,2.6),new THREE.MeshLambertMaterial({color:0xa99c81}));paving.rotation.x=-Math.PI/2;paving.position.set(5,groundY-.002,2.1);paving.receiveShadow=true;scene.add(paving);
+ const chairs=[];
+ for(let variant=0;variant<4;variant++){
+  const chair=furnitureModel(THREE,{type:'beach_chair',variant,umbrellaStyle:variant%2===0?variant:null});
+  mergeStaticMeshes(THREE,chair);chair.position.set(2.5+variant*1.7,groundY,5.5);chair.rotation.y=variant===3?-.45:0;scene.add(chair);chairs.push(chair);
+ }
+ const groundUmbrella=furnitureModel(THREE,{type:'beach_ground',umbrellaStyle:1});mergeStaticMeshes(THREE,groundUmbrella);groundUmbrella.position.set(9.3,groundY,5.35);scene.add(groundUmbrella);
+ const businesses=[{id:1,type:'greengrocer'},{id:2,type:'market'}];
+ const vendors=[
+  {id:'hortifruti',businessId:1,name:'HORTA DA DONA ANA',position:{x:3.6,y:2.1},stock:{tomate:18,banana:12,alface:8},stockRevision:1,credentialed:true},
+  {id:'consignado',businessId:2,name:'FEIRA DO SEU JOÃO',position:{x:6.2,y:2.1},stock:{pao:8,suco:6,roupas:5,livros:4,ceramica:3},stockRevision:1,credentialed:true,multiSource:true}
+ ];
+ const city={day:1,hour:10,building:id=>businesses.find(business=>business.id===id),economy:{streetMarketsDay:1,streetMarkets:[{id:1,x:5,y:5,vendors}]}};
+ const view={scene,cityDevelopment:{city},renderedMinTx:0,renderedMaxTx:world.width,renderedMinTy:0,renderedMaxTy:world.height};
+ syncStreetMarketStalls(view,THREE,world);
+ // Present the two fronts together so canopy, counter and stock are readable.
+ for(const mesh of view.streetMarketStallMeshes.values())mesh.rotation.y=0;
+ const geometryStats=object=>{
+  let meshes=0,triangles=0,vertices=0;const materials=new Set(),textures=new Set();
+  object.traverse(part=>{if(!part.isMesh)return;meshes++;const geometry=part.geometry,multiplier=part.isInstancedMesh?part.count:1;triangles+=(geometry.index?.count??geometry.attributes.position?.count??0)/3*multiplier;vertices+=(geometry.attributes.position?.count??0)*multiplier;for(const material of Array.isArray(part.material)?part.material:[part.material]){materials.add(material);for(const key of ['map','normalMap','roughnessMap','metalnessMap','bumpMap'])if(material[key])textures.add(material[key]);}});
+  return {meshes,triangles,vertices,materials:materials.size,textures:textures.size};
+ };
+ const modelObjects=[...chairs.map((object,index)=>({name:`chair-${index}`,object})),{name:'ground-umbrella',object:groundUmbrella},...Array.from(view.streetMarketStallMeshes,([name,object])=>({name:`stall-${name}`,object}))];
+ preview.modelStats=modelObjects.map(({name,object})=>({name,...geometryStats(object)}));
+ preview.propTotals=preview.modelStats.reduce((total,model)=>({meshes:total.meshes+model.meshes,triangles:total.triangles+model.triangles,vertices:total.vertices+model.vertices}),{meshes:0,triangles:0,vertices:0});
+ const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.05,80);
+ const views={all:[[11.8,8.7,13.4],[5.7,1,3.7]],market:[[7.4,3.35,6.9],[4.9,1.15,2.1]],beach:[[10.4,4.7,12.6],[5.9,1.1,5.1]],chair:[[5.3,1.7,7.5],[4.2,.82,5.5]],underside:[[3.8,1.15,7.35],[2.5,1.55,5.1]],umbrella:[[10.4,3.4,7],[9.3,2.04,5.25]],wood:[[4.45,1.45,3.8],[3.65,1.07,2.4]]};
+ const render=()=>{renderer.render(scene,camera);preview.stats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};status.textContent=`${view.streetMarketStallMeshes.size} barracas · ${chairs.length} cadeiras · ${preview.shaderErrors?'Erro de shader':'WebGL OK'}`;};
+ preview.setView=name=>{
+  if(!views[name])throw Error(`Vista desconhecida: ${name}`);
+  for(const [id,mesh]of view.streetMarketStallMeshes)mesh.visible=name==='all'||name==='market'||name==='wood'&&id==='hortifruti';
+  paving.visible=name==='all'||name==='market'||name==='wood';groundUmbrella.visible=name==='all'||name==='beach'||name==='umbrella';
+  chairs.forEach((chair,index)=>{chair.visible=name==='all'||name==='beach'||name==='chair'&&index===1||name==='underside'&&index===0;});
+  const [eye,target]=views[name];camera.position.set(...eye);camera.lookAt(...target);preview.view=name;
+  for(const button of document.querySelectorAll('[data-view]'))button.setAttribute('aria-pressed',String(button.dataset.view===name));render();
+ };
+ preview.render=render;preview.city=city;preview.rendererView=view;preview.world=world;preview.THREE=THREE;preview.sync=()=>syncStreetMarketStalls(view,THREE,world);
+ for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>preview.setView(button.dataset.view);
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);render();});
+ preview.setView(params.get('view')||'all');
+ // TextureLoader finishes after the first render. Render once more when all
+ // shared atlas images are decoded so interactive and automated views agree.
+ const maps=new Set();scene.traverse(part=>{if(!part.isMesh)return;for(const material of Array.isArray(part.material)?part.material:[part.material])for(const key of ['map','normalMap'])if(material[key])maps.add(material[key]);});
+ const texturesLoaded=()=>Array.from(maps).every(map=>map.image?.width>0&&map.image?.height>0);
+ if(!texturesLoaded())await new Promise((resolve,reject)=>{
+  THREE.DefaultLoadingManager.onLoad=()=>texturesLoaded()?resolve():reject(Error('Uma textura não terminou de carregar'));
+  THREE.DefaultLoadingManager.onError=url=>reject(Error(`Não foi possível carregar ${url}`));
+ });
+ preview.textureImages=Array.from(maps,map=>({width:map.image.width,height:map.image.height,url:map.image.currentSrc||null}));preview.texturesReady=true;
+ render();preview.ready=true;
+}catch(error){fail(error);}
+</script>
+</html>

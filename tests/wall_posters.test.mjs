@@ -34,6 +34,8 @@ test('paper scatters across tile seams and wall heights without leaving solid ma
     assert(papers.some(s=>s.paper.offsetZ<-.35));assert(papers.some(s=>s.paper.offsetZ>.35));
     assert(papers.some(s=>s.paper.angle<-.4));assert(papers.some(s=>s.paper.angle>.4));
     assert(new Set(papers.map(s=>s.paper.width)).size>50);
+    assert(Math.max(...papers.map(s=>s.paper.width))/Math.min(...papers.map(s=>s.paper.width))>2.5,'a wall run has visibly small and large sheets');
+    assert(Math.max(...papers.map(s=>s.paper.height))/Math.min(...papers.map(s=>s.paper.height))>2.5,'sheet heights use a broad size range');
     assert(papers.some(s=>Math.abs(s.paper.offsetX)<s.paper.width/4),'a sheet can sit halfway across the central tile seam');
     for(const support of papers){
       assert.deepEqual(support.position,wall.position,'paper movement does not change ownership or climbing anchors');

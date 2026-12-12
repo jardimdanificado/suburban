@@ -7,7 +7,7 @@ export function wallPosterSupport(support,seed=1,angle=null,aspectRatio=null){
   const random=()=>{state=(state+0x6d2b79f5)>>>0;let n=Math.imul(state^(state>>>15),state|1);n^=n+Math.imul(n^(n>>>7),n|61);return ((n^(n>>>14))>>>0)/4294967296;};
   const randomTilt=(random()*2-1)*MAX_TILT,
     tilt=Number.isFinite(angle)?Math.max(-MAX_TILT,Math.min(MAX_TILT,angle)):randomTilt,
-    size=.75+random()*.5,height=Math.min(.68*size,support.height||.86),
+    size=.4+random()*1.6,height=Math.min(.68*size,support.height||.86),
     width=Number.isFinite(aspectRatio)&&aspectRatio>0?height*aspectRatio:Math.min(1.05*size,support.width||.86),
     cos=Math.abs(Math.cos(tilt)),sin=Math.abs(Math.sin(tilt)),
     scale=Math.min(1,(support.width||.86)*.94/(width*cos+height*sin),(support.height||.86)*.94/(height*cos+width*sin)),

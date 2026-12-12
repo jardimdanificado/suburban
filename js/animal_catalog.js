@@ -1,6 +1,6 @@
 import { TILE_WATER } from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 
-// 24 low-poly species (wild Brazilian/tropical fauna + livestock) sharing habitats with NATURAL_PLANTS.
+// Low-poly animal catalog (wild Brazilian/tropical fauna + livestock).
 export const ANIMAL_SPECIES = Object.freeze({
   // --- Pecuária / Domesticáveis (também podem ocorrer soltos ou em pastos) ---
   vaca: {
@@ -141,9 +141,84 @@ export const ANIMAL_SPECIES = Object.freeze({
   iguana: {
     id: 'iguana', label: 'Iguana-verde', scientific: 'Iguana iguana',
     category: 'wild', bodyPlan: 'iguana', diet: 'herbivore', temperament: 'shy',
-    arboreal: true, grazesGrass: false, terrain: [0, 9], nearTree: true, speed: 0.95, size: 0.58,
+    arboreal: true, activity: 'diurnal', grazesGrass: false, terrain: [0, 9], nearTree: true, speed: 0.95, size: 0.62,
+    visualVariants: ['juvenile', 'adult'], variantScales: { juvenile: 0.62, adult: 1 },
     color: 0x4f9442, accentColor: 0x2d5e28, maxWild: 4,
     products: { carne_caca: 2, couro: 1 },
+  },
+  coleodactylus: {
+    id: 'coleodactylus', label: 'Lagartinho-da-serapilheira', scientific: 'Coleodactylus amazonicus',
+    category: 'wild', bodyPlan: 'gecko', diet: 'insectivore', temperament: 'shy',
+    activity: 'diurnal', microhabitat: 'leaf_litter', terrain: [0, 9], speed: 0.72, size: 0.035,
+    color: 0x81735f, accentColor: 0x4b4238, maxWild: 7,
+    products: {},
+  },
+  gonatodes: {
+    id: 'gonatodes', label: 'Lagartixa-de-papo-amarelo', scientific: 'Gonatodes humeralis',
+    category: 'wild', bodyPlan: 'gecko', diet: 'insectivore', temperament: 'shy',
+    activity: 'diurnal', nearTree: true, microhabitat: 'low_trunk', terrain: [0, 9], speed: 0.85, size: 0.06,
+    visualVariants: ['female', 'male'],
+    color: 0x80664a, accentColor: 0xb43f27, maxWild: 6,
+    products: {},
+  },
+  hemidactylus: {
+    id: 'hemidactylus', label: 'Lagartixa-doméstica-tropical', scientific: 'Hemidactylus mabouia',
+    category: 'wild', bodyPlan: 'gecko', diet: 'insectivore', temperament: 'shy',
+    activity: 'nocturnal', nearBuilding: true, microhabitat: 'building_wall', terrain: [0, 3, 9], speed: 0.9, size: 0.075,
+    color: 0x888b88, accentColor: 0x5b605d, maxWild: 6,
+    products: {},
+  },
+  pseudogonatodes: {
+    id: 'pseudogonatodes', label: 'Lagartixa-da-folhiça', scientific: 'Pseudogonatodes guianensis',
+    category: 'wild', bodyPlan: 'gecko', diet: 'insectivore', temperament: 'shy',
+    activity: 'diurnal', microhabitat: 'leaf_litter', terrain: [0, 9], speed: 0.68, size: 0.042,
+    color: 0x827868, accentColor: 0x514a40, maxWild: 5,
+    products: {},
+  },
+  thecadactylus: {
+    id: 'thecadactylus', label: 'Lagartixa-de-dedos-adesivos', scientific: 'Thecadactylus rapicauda',
+    category: 'wild', bodyPlan: 'gecko', diet: 'insectivore', temperament: 'shy',
+    activity: 'nocturnal', arboreal: true, nearTree: true, microhabitat: 'tree_trunk', terrain: [0, 9], speed: 0.82, size: 0.12,
+    color: 0x756b5d, accentColor: 0xb6a78d, maxWild: 4,
+    products: {},
+  },
+  anolis: {
+    id: 'anolis', label: 'Papa-vento-da-mata', scientific: 'Anolis fuscoauratus',
+    category: 'wild', bodyPlan: 'anole', diet: 'insectivore', temperament: 'shy',
+    activity: 'diurnal', nearTree: true, microhabitat: 'thin_branch', terrain: [0, 9], speed: 0.9, size: 0.08,
+    visualVariants: ['female', 'male'],
+    color: 0x827763, accentColor: 0xb54535, maxWild: 7,
+    products: {},
+  },
+  plica_umbra: {
+    id: 'plica_umbra', label: 'Lagarto-de-pescoço-espinhoso', scientific: 'Plica umbra umbra',
+    category: 'wild', bodyPlan: 'plica', diet: 'insectivore', temperament: 'shy',
+    activity: 'diurnal', arboreal: true, nearTree: true, microhabitat: 'small_tree_trunk', terrain: [0, 9], speed: 1.0, size: 0.11,
+    visualVariants: ['green', 'brown'],
+    foragingMode: 'ants', color: 0x527548, accentColor: 0x277b93, maxWild: 4,
+    products: {},
+  },
+  plica_plica: {
+    id: 'plica_plica', label: 'Lagarto-de-tufos-espinhosos', scientific: 'Plica plica',
+    category: 'wild', bodyPlan: 'plica', diet: 'insectivore', temperament: 'shy',
+    activity: 'diurnal', arboreal: true, nearTree: true, microhabitat: 'large_tree_trunk', terrain: [0, 9], speed: 0.95, size: 0.16,
+    foragingMode: 'ants', visualVariants: ['green', 'brown'],
+    color: 0x6b9a58, accentColor: 0x324c3b, maxWild: 4,
+    products: {},
+  },
+  uracentron: {
+    id: 'uracentron', label: 'Lagarto-de-cauda-espinhosa', scientific: 'Uracentron azureum azureum',
+    category: 'wild', bodyPlan: 'uracentron', diet: 'insectivore', temperament: 'shy',
+    activity: 'crepuscular', arboreal: true, nearTree: true, microhabitat: 'branch_cavity', terrain: [0, 9], speed: 0.72, size: 0.12,
+    foragingMode: 'ants', color: 0x4c9560, accentColor: 0x202e24, maxWild: 4,
+    products: {},
+  },
+  amphisbaena: {
+    id: 'amphisbaena', label: 'Anfisbena-de-fundo-branco', scientific: 'Amphisbaena fuliginosa',
+    category: 'wild', bodyPlan: 'amphisbaena', diet: 'insectivore', temperament: 'shy',
+    activity: 'crepuscular', fossorial: true, microhabitat: 'underground_leaf_litter', terrain: [0, 9], speed: 0.62, size: 0.32,
+    color: 0xe5dfcf, accentColor: 0x242327, maxWild: 3,
+    products: {},
   },
   onca: {
     id: 'onca', label: 'Onça-pintada', scientific: 'Panthera onca',
@@ -235,7 +310,10 @@ const ANIMAL_SCALES = {
   onca: 0.49, veado: 0.56, jacare: 0.59, lobo_guara: 0.48, tamandua: 0.57,
   ovelha: 0.57, cabra: 0.5, javali: 0.58, porco: 0.63, capivara: 0.52,
   garca: 0.54, colhereiro: 0.47, guara: 0.38, urubu: 0.58, gaviao: 0.45,
-  iguana: 0.27, quati: 0.33, macaco: 0.45, preguica: 0.45, coruja: 0.43,
+  iguana: 0.62, coleodactylus: 0.035, gonatodes: 0.06, hemidactylus: 0.075,
+  pseudogonatodes: 0.042, thecadactylus: 0.12, anolis: 0.08, plica_umbra: 0.11,
+  plica_plica: 0.16, uracentron: 0.12, amphisbaena: 0.32,
+  quati: 0.33, macaco: 0.45, preguica: 0.45, coruja: 0.43,
   arara: 0.42, tucano: 0.41, papagaio: 0.45, galinha: 0.41, pato: 0.42,
   tatu: 0.37, mico_leao: 0.26, coelho: 0.3, pica_pau: 0.34, martim_pescador: 0.36,
   pombo: 0.41, periquito: 0.31, sagui: 0.2, bem_te_vi: 0.33, sabia: 0.33,

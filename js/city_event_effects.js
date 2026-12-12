@@ -1,7 +1,10 @@
 // Short, local visual reactions to completed simulation events. Never changes city state.
-import {createCityEventEffectField} from './city_event_effect_field.js?v=event-dynamics-1';
+import {createCityEventEffectField} from './city_event_effect_field.js?v=event-scene-2';
 import {dynamicEventCues,CityEventDynamicObserver} from './city_event_effect_triggers.js?v=event-dynamics-1';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
+import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
+import {roomFurniture} from './city_furniture_catalog.js';
+import {farmCells} from './city_farm_layout.js';
 
 const MAX_EVENTS_PER_FRAME=128,MAX_CUES_PER_FRAME=8,MAX_EVENT_AGE=60;
 const COOLDOWN={coins:2.4,music:4,feast:5,confetti:3,streamers:3,fireworks:6,harvest:5,baking:7,delivery:4,repair:4,gardening:5,laundry:5,cleaning:4,recycling:7,art:4,research:5,combat:0,damage:0,friendship:6,love:6,poop:4,sleep:4};
@@ -23,7 +26,59 @@ function buildingPoint(building){
   return finitePoint(entity)?{x:entity.x+(building.width||1)/2,y:entity.y+(building.depth||1)+.4}:null;
 }
 function cue(kind,point,key,event){
-  return finitePoint(point)?{kind,x:point.x,y:point.y,key:`${kind}:${key}`,seed:event.id}:null;
+  if(!finitePoint(point))return null;
+  const effect={kind,x:point.x,y:point.y,key:`${kind}:${key}`,seed:event.id};
+  if(Number.isFinite(point.height)||Number.isFinite(point.z))effect.height=Number.isFinite(point.height)?point.height:point.z;
+  return effect;
+}
+function unitFor(city,building,id){
+  if(!building||id==null)return null;
+  const unit=building.units?.find(unit=>unit.id===id)??city.units?.get?.(id);
+  return unit&&(unit.buildingId==null||unit.buildingId===building.id)?unit:null;
+}
+function unitPoint(building,unit,scenePoint,point){
+  if(!unit||!finitePoint(building?.entity))return null;
+  const at=point??{x:building.entity.x+unit.x+.5,y:building.entity.y+unit.y+.5,z:(unit.z||0)*CITY_FLOOR_HEIGHT};
+  if(!finitePoint(at))return null;
+  if(building.constructionKind==='open-air')return at;
+  return scenePoint?.({buildingId:building.id,unitId:unit.id,floor:unit.z||0,roomType:unit.roomType},at)??null;
+}
+function productionPoint(city,building,kind,scenePoint){
+  if(kind==='harvest'){
+    const cells=building.units?farmCells(building):[];
+    // The worker still occupies the last harvested cell when the batch completes.
+    const active=cells.find(unit=>unit.farmWorkerId!=null&&citizen(city,unit.farmWorkerId)?.workCell?.unitId===unit.id);
+    for(const unit of active?[active]:cells){const point=unitPoint(building,unit,scenePoint);if(point)return point;}
+    return null;
+  }
+  const types={baking:['stove'],laundry:['washer'],recycling:['press'],research:['desk','lab']}[kind];
+  for(const unit of building.units||[]){
+    if(!['workspace','office','laundry'].includes(unit.roomType))continue;
+    const source=roomFurniture(building,unit).find(item=>types.includes(item.type));
+    if(!source)continue;
+    const point=unitPoint(building,unit,scenePoint,{x:building.entity.x+source.x,y:building.entity.y+source.y,z:(unit.z||0)*CITY_FLOOR_HEIGHT});
+    if(point)return point;
+  }
+  return null;
+}
+function sanitationPoint(city,building,unitId,scenePoint,point){
+  const unit=unitFor(city,building,unitId);
+  if(!unit)return null;
+  const source=roomFurniture(building,unit).find(item=>item.type==='toilet');
+  return unitPoint(building,unit,scenePoint,point??(source?{x:building.entity.x+source.x,y:building.entity.y+source.y,z:(unit.z||0)*CITY_FLOOR_HEIGHT}:undefined));
+}
+function gigPoint(city,building,job,event,data,scenePoint){
+  if(!job)return null;
+  if(job.artworkSupport?.kind==='skybridge')return job.point;
+  const support=job.artworkSupport,unit=unitFor(city,building,support?.unitId??job.unitId);
+  if(support?.kind==='roof-terrace')return scenePoint?.({...support,roomType:'roof_terrace'},job.point)??null;
+  const worker=citizen(city,job.completedBy??job.workerId??event.citizenIds?.[0]??data.citizenIds?.[0]);
+  if(job.scope==='interior'||unit){
+    const location=worker?.indoorLocation;
+    if(location?.buildingId===building.id&&(job.unitId==null||location.unitId===job.unitId))return personPoint(worker,scenePoint);
+    return unitPoint(building,unit,scenePoint,job.point);
+  }
+  return job.point??(outdoorPerson(worker)?personPoint(worker,scenePoint):null);
 }
 function citizen(city,id){
   if(id==null)return null;
@@ -92,8 +147,8 @@ function legacyEventCues(city,event,scenePoint){
   if(action==='toilet-use'){
     const facility=city.sanitation?.facilities?.get?.(data.facilityId),building=city.building?.(facility?.buildingId);
     if(!building||building.entity?.destroyed)return [];
-    const person=citizen(city,event.citizenIds?.[0]),point=personPoint(person,scenePoint)??(
-      ['public','paid'].includes(facility.access)?buildingPoint(building):null);
+    const person=citizen(city,event.citizenIds?.[0]),point=person?.indoorLocation?.buildingId===building.id?personPoint(person,scenePoint):
+      sanitationPoint(city,building,facility.unitId,scenePoint);
     const effect=cue('poop',point,`facility:${facility.id}`,event);
     if(effect&&Number.isFinite(point?.height))effect.height=point.height;
     return [effect];
@@ -120,14 +175,14 @@ function legacyEventCues(city,event,scenePoint){
     if(!kind)return [];
     const job=city.gigs?.jobs?.find(job=>job.id===data.gigId),building=buildingForEvent(city,event,data);
     if(!building)return [];
-    return [cue(kind,job?.point??buildingPoint(building),`building:${building.id}`,event)];
+    return [cue(kind,gigPoint(city,building,job,event,data,scenePoint),`building:${building.id}`,event)];
   }
   if(action==='cleaning-completed'||action==='feces-cleaned'){
     const job=city.sanitation?.jobs?.find(job=>job.id===data.jobId);
     const facility=city.sanitation?.facilities?.get?.(data.facilityId);
     const building=city.building?.(data.buildingId??job?.buildingId??facility?.buildingId);
     if(building?.entity?.destroyed)return [];
-    const point=job?.door??job?.point??buildingPoint(building);
+    const point=job?.scope==='street'?job.door??job.point:sanitationPoint(city,building,job?.unitId??facility?.unitId,scenePoint,job?.point);
     return [cue('cleaning',point,`place:${point?.x}:${point?.y}`,event)];
   }
   let localKind=null;
@@ -138,12 +193,19 @@ function legacyEventCues(city,event,scenePoint){
   else if(event.kind==='production'&&data.good==='pedra'&&data.waste>0&&data.quantity>0)localKind='recycling';
   if(localKind){
     const building=buildingForEvent(city,event,data);if(!building)return [];
-    const effect=cue(localKind,buildingPoint(building),`building:${building.id}`,event);
+    const effect=cue(localKind,productionPoint(city,building,localKind,scenePoint),`building:${building.id}`,event);
     if(effect&&localKind==='harvest')effect.crop=data.crop;
+    else if(effect)effect.sourceHeight=localKind==='baking'||localKind==='research'?.55:.35;
     return [effect];
   }
   if(action==='street-markets-opened'){
-    return (data.markets||[]).filter(site=>site.vendorIds?.length).map(site=>cue('feast',site,`market:${site.id}`,event));
+    return (data.markets||[]).filter(site=>site.vendorIds?.length).map(site=>{
+      const market=city.economy?.streetMarkets?.find(market=>market.id===site.id);
+      const vendor=market?.vendors?.find(vendor=>site.vendorIds.includes(vendor.businessId)&&finitePoint(vendor.position));
+      const effect=cue('feast',vendor?.position,`market:${site.id}`,event);
+      if(effect)effect.sourceHeight=.85;
+      return effect;
+    });
   }
   if(action==='election-completed'){
     const hall=city.buildings?.find(building=>building.type==='townhall'&&!building.entity?.destroyed);
@@ -153,7 +215,7 @@ function legacyEventCues(city,event,scenePoint){
     return [effect];
   }
   const kind=event.kind==='sale'&&(data.amount??event.amount)>0?'coins':
-    action==='project-completed'?'confetti':action==='business-founded'?'streamers':
+    action==='business-founded'?'streamers':
     event.kind==='service'&&['leisure','social'].includes(data.service)?'music':null;
   if(!kind)return [];
   const building=buildingForEvent(city,event,data);

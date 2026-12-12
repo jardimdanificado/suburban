@@ -20,6 +20,8 @@
     .preview-tools { display: flex; max-width: 365px; flex-wrap: wrap; justify-content: end; gap: 8px; }
     .party-color { display: inline-flex; align-items: center; gap: 8px; }
     .party-color input { width: 28px; height: 20px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    .crop-choice { display: inline-flex; align-items: center; gap: 7px; }
+    .crop-choice select { max-width: 110px; border: 0; color: inherit; background: transparent; font: inherit; }
     .categories { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
     .category { border: 1px solid #25483d50; border-radius: 20px; padding: 7px 14px; background: #fff7e5; font-weight: 750; font-size: 12px; }
     .category[aria-pressed="true"] { color: #fff7e5; background: #25483d; }
@@ -56,6 +58,7 @@
       <button class="pill" id="pause" type="button" aria-pressed="false">Pausar</button>
       <label class="pill party-color" for="party-color">Cor do partido <input id="party-color" type="color" value="#c7665b" title="Cor de exemplo para os fogos eleitorais"></label>
       <label class="pill" for="milestone"><input id="milestone" type="checkbox"> Primeiro feito</label>
+      <label class="pill crop-choice" for="crop">Cultivo <select id="crop"><option value="maca">Maçã</option><option value="goiaba">Goiaba</option><option value="trigo">Trigo</option><option value="milho">Milho</option><option value="mandioca">Mandioca</option><option value="cebola">Cebola</option><option value="feijao">Feijão</option><option value="coentro">Coentro</option></select></label>
     </div>
   </header>
   <section class="controls" aria-label="Demonstração dos efeitos">
@@ -72,7 +75,7 @@
     <div class="effects"></div>
   </section>
   <script type="module">
-    import {createCityEventEffectField} from '../js/city_event_effect_field.js?v=event-dynamics-1';
+    import {createCityEventEffectField} from '../js/city_event_effect_field.js?v=event-scene-2';
     const options = new URLSearchParams(location.search);
     try {
       const THREE = await import(options.get('three') || 'https://esm.sh/three@0.160.0');
@@ -172,16 +175,41 @@
       sleeper.rotation.z = Math.PI / 2;sleeper.position.y = .2;
       const cardboard = box(1.3, .035, .65, 1.5, .055, 4.5, 0x9c8159, people);
       people.visible = false;
+      const contexts = new Map();
+      function context(kind) {
+        const group = new THREE.Group();group.name = `preview-source-${kind}`;group.visible = false;scene.add(group);contexts.set(kind, group);return group;
+      }
+      const wash = context('laundry');
+      for (const dx of [-.36, .36]) for (const dz of [-.22, .22]) box(.07, .58, .07, -4.5 + dx, .35, 4.25 + dz, 0x78928a, wash);
+      box(.86, .1, .62, -4.5, .66, 4.25, 0xa8bcb0, wash);
+      for (const dx of [-.42, .42]) box(.07, .17, .65, -4.5 + dx, .76, 4.25, 0xc6d3c1, wash);
+      for (const dz of [-.29, .29]) box(.85, .17, .07, -4.5, .76, 4.25 + dz, 0xc6d3c1, wash);
+      box(.7, .025, .45, -4.5, .73, 4.25, 0x83aead, wash);
+      for (const dx of [-.85, .85]) box(.045, 1.55, .045, -4.5 + dx, .85, 3.94, 0x826342, wash);
+      box(1.75, .018, .018, -4.5, 1.56, 3.94, 0xd6d3b8, wash);
+      box(.42, .48, .025, -4.85, 1.29, 3.94, 0xc7665b, wash);box(.4, .37, .025, -4.19, 1.35, 3.94, 0xe9dbb8, wash);
+      const repairSource = context('repair');
+      box(.53, .09, .4, -2.95, .47, 2.6, 0xb68b58, repairSource);
+      for (const dx of [-.19, .19]) for (const dz of [-.14, .14]) box(.065, .37, .065, -2.95 + dx, .25, 2.6 + dz, 0x806444, repairSource);
+      box(.43, .055, .055, -2.65, .18, 2.8, 0x7d8f89, repairSource);
+      const wheel = cylinder(.16, .16, .06, -2.85, .22, 2.8, 0x596a63, repairSource);wheel.rotation.z = Math.PI / 2;
+      const oven = context('baking');
+      box(.8, .59, .58, -1.15, .37, -.8, 0x9b795e, oven);box(.63, .34, .025, -1.15, .35, -.495, 0x394a43, oven);
+      box(.86, .055, .63, -1.15, .69, -.8, 0xc7b89a, oven);box(.53, .025, .37, -1.15, .73, -.8, 0x747e72, oven);
+      const desk = context('research');
+      box(.98, .07, .64, 2.7, .76, 2.25, 0xb68b58, desk);
+      for (const dx of [-.39, .39]) for (const dz of [-.23, .23]) box(.065, .67, .065, 2.7 + dx, .39, 2.25 + dz, 0x806444, desk);
+      box(.25, .025, .32, 2.92, .815, 2.3, 0xeee2c2, desk);
       const field = createCityEventEffectField(THREE, scene);
       const spots = {
         fireworks: {x: -4.35, y: .16, z: -1.15}, coins: {x: -.2, y: .4, z: -1.15},
         confetti: {x: 4.1, y: .22, z: -1.1}, streamers: {x: -4.5, y: .4, z: 1.8},
-        feast: {x: .25, y: 1.03, z: 2.7}, music: {x: 4.35, y: .73, z: 2.4},
-        harvest: {x: -3.2, y: .1, z: .1}, baking: {x: -.2, y: .2, z: -1.1},
-        delivery: {x: 3.2, y: .1, z: .3}, repair: {x: -5.1, y: .1, z: 1.5},
-        gardening: {x: 5.7, y: .45, z: 1.7}, laundry: {x: -4.5, y: .4, z: 1.8},
-        cleaning: {x: -2.6, y: .08, z: 2.7}, recycling: {x: .2, y: .15, z: 1},
-        art: {x: 4.1, y: .7, z: -1.1}, research: {x: 2.7, y: .25, z: 2.6},
+        feast: {x: .25, y: .08, z: 3.36, sourceHeight: .85}, music: {x: 4.35, y: .73, z: 2.4},
+        harvest: {x: -3.2, y: .1, z: .1}, baking: {x: -1.15, y: .08, z: -.8, sourceHeight: .62},
+        delivery: {x: 3.2, y: .1, z: .3}, repair: {x: -2.65, y: .08, z: 2.8},
+        gardening: {x: 5.7, y: .45, z: 1.7}, laundry: {x: -4.5, y: .08, z: 4.25, sourceHeight: .65},
+        cleaning: {x: -2.6, y: .08, z: .75}, recycling: {x: .2, y: .08, z: 1, sourceHeight: .35},
+        art: {x: 4.1, y: .7, z: -1.1}, research: {x: 2.7, y: .08, z: 2.25, sourceHeight: .7},
         combat: {x: -.2, y: .12, z: 4.5}, damage: {x: -.2, y: .12, z: 4.5},
         friendship: {x: -.7, y: .12, z: 4.5}, love: {x: -.7, y: .12, z: 4.5},
         poop: {x: -1.2, y: .1, z: 4.5}, sleep: {x: 1.7, y: .12, z: 4.5},
@@ -198,27 +226,27 @@
       const descriptions = {
         fireworks: 'Vitória eleitoral: foguete e explosão seguem a cor principal do partido vencedor.',
         coins: 'Venda: moedas douradas pulam e giram na porta do comércio.',
-        confetti: 'Obra pronta: confete lançado para cima, depois caindo ao redor do prédio.',
+        confetti: 'Demonstração manual de confete. A conclusão de obras usa poeira e fragmentos do próprio prédio.',
         streamers: 'Inauguração: serpentinas se desenrolam em arcos coloridos.',
-        feast: 'Feira aberta: um pequeno festim salta sobre a banca.',
+        feast: 'Feira aberta: pequenas fitas de papel se abrem sobre o balcão da banca.',
         music: 'Lazer: notas musicais dançam perto do encontro.',
-        harvest: 'Colheita: frutos caem na cesta; o último quica na borda.',
-        baking: 'Fornada pronta: vapor em soluços e uma última baforada exagerada.',
+        harvest: 'Colheita: cada cultivo tem sua forma, dos frutos aos grãos e raízes. A última unidade quica na borda da cesta.',
+        baking: 'Fornada pronta: o vapor sobe do pão sobre o forno, com uma última baforada atrasada.',
         delivery: 'Entrega: caixas assentam em sequência, entortam e se aprumam.',
         repair: 'Conserto: a porca passa do ponto, volta e encaixa.',
         gardening: 'Jardinagem: folhas rodopiam; uma folha teimosa demora a pousar.',
-        laundry: 'Lavanderia: espuma em cubos, com uma última bolha que murcha.',
-        cleaning: 'Limpeza: sujeira enrola como tapete e desaparece num bolinho.',
+        laundry: 'Lavanderia: bolhas ocas sobem do tanque e estouram em tempos diferentes.',
+        cleaning: 'Limpeza: pequenos resíduos se juntam no chão, recolhidos numa passagem curta de poeira.',
         recycling: 'Reciclagem: três trancos de compressão e uma pedra acompanhada de poeira.',
         art: 'Arte instalada: respingos de tinta ou lascas de argila, com uma atrasadinha.',
         research: 'Relatório publicado: folhas em leque; a última pousa torta.',
         combat: 'Combate: risco do golpe e pequenas estrelas no ponto do impacto.',
         damage: 'Dano: o valor do golpe sobe em números de pixels. Exemplo: 7,5.',
-        friendship: 'Amizade: duas formas se encontram com pequenas estrelas calorosas.',
+        friendship: 'Amizade: duas pequenas silhuetas se aproximam acima dos moradores, acompanhadas de estrelas.',
         love: 'Amor correspondido: corações facetados se esbarram e sobem.',
         poop: 'Acidente na rua: uma poeirinha e fiapos angulares de mau cheiro.',
         sleep: 'Sono na rua: Zs sobem devagar e param quando a pessoa acorda.',
-        breakdown: 'Pane: o escapamento tosse fumaça quadrada, com um último sopro atrasado.',
+        breakdown: 'Avaria em veículo sem motor: uma porca se solta e poeira escapa do eixo. Sem fumaça de escapamento.',
         braking: 'Freada: poeira rasteira abre um leque e pedrinhas continuam rolando.',
         pothole: 'Buraco na rua: sujeira salta dos lados; na chuva, uma língua torta de água.',
         'pipe-burst': 'Cano rompido: uma cuspida curta antecede o jato torto e as gotas ricocheteiam.',
@@ -240,8 +268,8 @@
       const groups = {
         work: [['harvest','Colheita','Lavoura concluída'],['baking','Fornada','Pães prontos'],['delivery','Frete','Entrega concluída'],['repair','Conserto','Pequeno reparo'],['gardening','Jardinagem','Canteiro pronto'],['laundry','Lavanderia','Roupa lavada'],['cleaning','Limpeza','Sujeira removida'],['recycling','Reciclagem','Pedra produzida'],['art','Arte','Obra instalada'],['research','Pesquisa','Relatório publicado']],
         people: [['combat','Combate','Impacto do golpe'],['damage','Dano','Valor recebido'],['friendship','Amizade','Vínculo fortalecido'],['love','Amor','Interesse recíproco'],['poop','Cocô','Acidente na rua'],['sleep','Sono na rua','Zs sobre o abrigo']],
-        city: [['fireworks','Fogos','Vitória eleitoral'],['coins','Moedas','Venda no comércio'],['confetti','Confete','Obra concluída'],['streamers','Serpentinas','Empresa inaugurada'],['feast','Festim','Feira aberta'],['music','Notas musicais','Lazer na cidade']],
-        street: [['breakdown','Pane','Tosse do escapamento'],['braking','Freada','Poeira e pedrinhas'],['pothole','Buraco','Sujeira ou respingo'],['slip','Escorregão','Derrapada e impacto'],['water-exit','Saída da água','Gotas e sacudida'],['breakage','Quebra','Lascas que ricocheteiam']],
+        city: [['fireworks','Fogos','Vitória eleitoral'],['coins','Moedas','Venda no comércio'],['confetti','Confete','Demonstração manual'],['streamers','Serpentinas','Empresa inaugurada'],['feast','Abertura da feira','Fitas sobre a banca'],['music','Notas musicais','Lazer na cidade']],
+        street: [['breakdown','Avaria','Porca solta no eixo'],['braking','Freada','Poeira e pedrinhas'],['pothole','Buraco','Sujeira ou respingo'],['slip','Escorregão','Derrapada e impacto'],['water-exit','Saída da água','Gotas e sacudida'],['breakage','Quebra','Lascas que ricocheteiam']],
         infrastructure: [['pipe-burst','Cano rompido','Jato aos solavancos'],['electrical-fault','Curto','Faísca na conexão'],['construction','Obra pronta','Poeira em sequência'],['demolition','Demolição','Fragmentos para dentro'],['machine-jam','Enguiço','Trancos e porca solta']],
         kitchen: [['burnt-food','Queimou!','Fumaça torta'],['pressure-cooker','Na pressão','Válvula e vapor']],
         reactions: [['sneeze','Espirro','Rajada em cone'],['fright','Susto','Reação atrasada'],['dizzy','Tontura','Órbitas desaceleram'],['argument','Discussão','Ar quente aos arrancos'],['goal','Gol','Chute e rede']],
@@ -280,17 +308,19 @@
           button.addEventListener('click', () => {autoEnabled = false;show(kind);});controls.append(button);
         }
         for (const button of document.querySelectorAll('[data-group]')) button.setAttribute('aria-pressed', String(button.dataset.group === group));
-        field.clear();setPeople(null);resize();
+        field.clear();setPeople(null);for (const context of contexts.values()) context.visible = false;resize();
       }
       function show(kind, clear = true) {
         if (clear) field.clear();
         const group = Object.keys(groups).find(key => groups[key].some(row => row[0] === kind));
         if (group !== selectedGroup) selectGroup(group);
         setPaused(false);setPeople(kind, !clear);
+        if (clear) for (const context of contexts.values()) context.visible = false;
+        if (contexts.has(kind)) contexts.get(kind).visible = true;
         const color = kind === 'fireworks' ? parseInt(document.querySelector('#party-color').value.slice(1), 16) : undefined;
         const milestone = document.querySelector('#milestone').checked && ['harvest','delivery','art'].includes(kind);
         if (kind === 'art') artVariant = artVariant === 'painting' ? 'sculpture' : 'painting';
-        field.emit({kind, ...spots[kind], color, amount: 7.5, crop: 'laranja', variant: artVariant, milestone, citizenId: 1, direction: {x: 1, y: .25}, wet: kind === 'pothole' && seed % 2 === 0, intensity: .8, seed: ++seed});
+        field.emit({kind, ...spots[kind], color, amount: 7.5, crop: document.querySelector('#crop').value, variant: artVariant, milestone, citizenId: 1, direction: {x: 1, y: .25}, wet: kind === 'pothole' && seed % 2 === 0, motorized: false, intensity: .8, seed: ++seed});
         if (kind === 'combat') field.emit({kind: 'damage', ...spots[kind], amount: 7.5, seed: seed + 1});
         demoKind = kind;demoAt = 0;
         document.querySelector('#status').textContent = descriptions[kind] + (futureKinds.has(kind) ? ' Efeito pronto; esse acontecimento ainda não é simulado.' : '');
@@ -302,6 +332,7 @@
       document.querySelector('#party-color').addEventListener('input', () => {
         autoEnabled = false;show('fireworks');
       });
+      document.querySelector('#crop').addEventListener('change', () => {autoEnabled = false;show('harvest');});
       document.querySelector('#pause').addEventListener('click', () => setPaused(!paused));
       document.querySelector('#milestone').addEventListener('change', () => {
         autoEnabled = false;show(['harvest','delivery','art'].includes(demoKind) ? demoKind : 'harvest');
@@ -355,7 +386,7 @@
       });
       document.querySelector('#status').textContent = 'Escolha um acontecimento. A demonstração começa em instantes.';
       document.body.dataset.ready = 'true';
-      window.cityEventEffectsPreview = {scene, renderer, camera, field, show, spots, get activeKind() {return demoKind;}};
+      window.cityEventEffectsPreview = {scene, renderer, camera, field, show, spots, setNight, get activeKind() {return demoKind;}};
       addEventListener('pagehide', () => field.dispose(), {once: true});
     } catch (error) {
       document.querySelector('#status').textContent = error.stack;document.body.dataset.ready = 'error';

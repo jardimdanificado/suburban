@@ -1,6 +1,14 @@
 # Efeitos locais de acontecimentos
 
-Os efeitos acompanham acontecimentos reais. Não alteram necessidades, rotinas, estoques ou decisões dos moradores. Todas as novas geometrias recebem a iluminação e as sombras da cena; movimento amostrado a 12 poses por segundo, sem sobreposição na interface.
+Os efeitos acompanham acontecimentos reais. Não alteram necessidades, rotinas, estoques ou decisões dos moradores. Objetos, poeira, vapor e espuma recebem a iluminação e as sombras da cena; números e brilhos mantêm materiais próprios. Movimento amostrado a 12 poses por segundo, sem sobreposição na interface.
+
+## Integração com a cena
+
+Fornada, lavanderia, reciclagem e pesquisa partem do móvel da atividade, na altura da bancada ou máquina. Interiores ocultos não projetam seus efeitos na fachada. Conserto, limpeza e colheita respeitam a posição e o piso do serviço ou canteiro. As moedas continuam junto à venda na loja ou banca.
+
+Poeira usa pequenos volumes irregulares; vapor tem silhueta estreita e material translúcido; espuma tem contorno oco. Limpeza reúne fragmentos junto ao chão. Colheitas distinguem frutos, raízes, espigas, folhas e grãos, com cores dos cultivos. O símbolo de amizade mostra duas pessoas e acompanha a orientação da câmera.
+
+A abertura da feira produz um pequeno leque de retalhos sobre uma banca real, inclusive para mercadorias não alimentícias. Obra concluída usa a reação física do canteiro; confete continua disponível na prévia, sem disparo duplicado na entrega da obra.
 
 ## Fontes já conectadas
 

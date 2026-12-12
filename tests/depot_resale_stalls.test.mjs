@@ -258,6 +258,7 @@ function createThreeMock() {
       this.array[o + 1] = y;
       this.array[o + 2] = z;
     }
+    setXY(i,x,y){const o=i*this.itemSize;this.array[o]=x;this.array[o+1]=y;}
     clone() {
       return new BufferAttribute(new Float32Array(this.array), this.itemSize);
     }
@@ -405,6 +406,9 @@ function createThreeMock() {
     }
     dispose() { this.disposed = true; }
   }
+  class DataTexture extends CanvasTexture {
+    constructor(data,width,height){super({data,width,height});}
+  }
 
   class Object3D {
     constructor() {
@@ -493,6 +497,7 @@ function createThreeMock() {
 
   return {
     Color,
+    Vector2: Vector3,
     Vector3,
     Euler,
     Quaternion,
@@ -509,6 +514,7 @@ function createThreeMock() {
     MeshStandardMaterial,
     MeshBasicMaterial,
     CanvasTexture,
+    DataTexture,
     Object3D,
     Group,
     Mesh,
@@ -1021,17 +1027,41 @@ test('street stall 3D renderer and industrial depot fixtures build upgraded huma
       `multi-source reseller stall should draw badge text, saw: ${canvasTexts.join(' | ')}`
     );
 
+    const resaleStall=meshes.get('resale:gig-99'),merchandise=resaleStall.userData.produceGroup;
+    assert.equal(merchandise.children.length,10,'available units populate the display crates');
+    const firstItemGeometry=merchandise.children[0].geometry;
+    const structure=resaleStall.children.filter(child=>child.isMesh&&!child.userData.skipStaticMerge);
+    assert.ok(structure.length<=3,'textured structure stays batched');
+    let vertexCount=0;
+    resaleStall.traverse(child=>{if(child.isMesh)vertexCount+=child.geometry.attributes.position.count;});
+    assert.ok(vertexCount<=784,'texture detail preserves the original model vertex budget');
+    const atlas=merchandise.children[0].material.map,normalAtlas=merchandise.children[0].material.normalMap;
+    assert.ok(atlas&&normalAtlas,'merchandise uses painted color and normal detail');
+    assert.ok(structure.some(mesh=>mesh.material.map===atlas&&mesh.material.normalMap===normalAtlas),'stock and structure share the same texture atlas');
+
     // Updating stockRevision refreshes visible merchandise without throwing
     site.vendors[1].stock.pao = 1;
     site.vendors[1].stockRevision = 2;
     syncStreetMarketStalls(renderer, THREE, world);
     assert.ok(renderer.streetMarketStallMeshes.size >= 2);
+    assert.equal(meshes.get('resale:gig-99'),resaleStall,'selling goods preserves the existing stall');
+    assert.equal(merchandise.children.length,8,'merchandise follows the remaining stock');
+    assert.equal(firstItemGeometry.disposed,true,'old merchandise geometry is released');
+    assert.equal(atlas.disposed,false,'selling goods preserves the shared atlas');
+    for(const mesh of structure)assert.ok(resaleStall.children.includes(mesh),'stock updates preserve the batched structure');
+
+    site.vendors[1].stock={};site.vendors[1].stockRevision++;
+    syncStreetMarketStalls(renderer, THREE, world);
+    assert.equal(merchandise.children.length,0,'empty stock leaves empty crates');
+    assert.equal(merchandise.visible,false);
 
     // Closing stalls cleans up cleanly via disposeStallMesh
     site.vendors = [];
     syncStreetMarketStalls(renderer, THREE, world);
     assert.equal(renderer.streetMarketStallMeshes.size, 0);
     assert.equal(scene.children.length, 0);
+    for(const mesh of structure)assert.equal(mesh.geometry.disposed,true,'closing releases the detailed structure');
+    assert.equal(atlas.disposed,false,'closing one stall preserves the shared atlas');
 
     // Verify wholesale depot interiors have richer rack/pallet geometry than small retail
     const baseBuilding = {

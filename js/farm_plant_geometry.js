@@ -1,4 +1,4 @@
-import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,createBotanicalTreeGeometry} from './botanical_trees.js?v=species-colors-3';
+import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,createBotanicalTreeGeometry} from './botanical_trees.js?v=species-colors-4';
 import {createTravellerPalmGeometry} from './traveller_palm.js?v=ravenala-colors-3';
 import {foliageColor,vegetationColor} from './vegetation_color.js';
 import {NATURAL_PLANTS} from './plant_catalog.js';

@@ -172,6 +172,15 @@ test('a goal gives the net two short recoils and then settles',()=>{
   assert(at(.43)>rest,'a smaller second recoil follows');assert.equal(at(.8),rest,'the net settles promptly');
 });
 
+test('hollow water ripples stay flat for every source direction',()=>{
+  const row=dynamicRows('pipe-burst').find(row=>row.role==='dynamic-water-ring');
+  for(const direction of [{x:1,y:0},{x:0,y:1},{x:-1,y:0},{x:1,y:1}]){
+    const pose=sampleCityEventDynamicRow({kind:'pipe-burst',direction},row,.3);
+    const normal=new Vector3(0,0,1).applyQuaternion(new Quaternion().setFromEuler(new Euler(pose.rx,pose.ry,pose.rz)));
+    assert(Math.abs(normal.y)>.999,'the hollow rim faces up even when the pipe points along another map axis');
+  }
+});
+
 test('floating labels keep bold eight-pixel bitmaps, a generated shadow and tabular digit spacing',()=>{
   const {field,group}=fixture(),pixel=.032;
   function bitmap(char,width,shadow=false){
@@ -300,6 +309,46 @@ test('invalid damage and world coordinates never allocate an effect',()=>{
   for(const amount of [undefined,NaN,Infinity,-1,0])assert.equal(emit(field,'damage',{amount}),false);
   assert.equal(emit(field,'love',{x:Infinity}),false);assert.equal(emit(field,'unknown'),false);
   assert.equal(field.activeCount,0);assert.equal(field.particleCount,0);field.dispose();
+});
+
+test('production cues keep their source height while swept debris stays on the floor',()=>{
+  const {field,group}=fixture();
+  for(const kind of ['baking','laundry','research']){
+    field.clear();emit(field,kind);field.update(.1,camera);field.update(.1,camera);
+    const ground=poses(group);
+    field.clear();emit(field,kind,{sourceHeight:3});field.update(.1,camera);field.update(.1,camera);
+    const raised=poses(group);
+    assert.deepEqual(raised.map(batch=>batch.name),ground.map(batch=>batch.name));
+    for(let b=0;b<raised.length;b++)for(let i=0;i<raised[b].poses.length;i++){
+      const a=ground[b].poses[i],z=raised[b].poses[i];
+      assert.equal(z.position.y-a.position.y,3,`${kind} begins at the actual workstation height`);
+      assert.equal(z.position.x,a.position.x);assert.equal(z.position.z,a.position.z);
+    }
+  }
+  field.clear();emit(field,'cleaning');field.update(.1,camera);
+  const fragments=group.children.find(mesh=>mesh.name==='event-chip');
+  const radius=()=>Math.max(...fragments.matrices.slice(0,fragments.count).map(({position:p})=>Math.hypot(p.x-4.123,p.z-7.456)));
+  const start=radius();for(let i=0;i<5;i++)field.update(.1,camera);
+  assert(radius()<start,'the sweep gathers litter into a local pile');
+  assert(fragments.matrices.slice(0,fragments.count).every(({position:p})=>p.y<.5),'litter stays close to the floor');
+  field.dispose();
+});
+
+test('harvests use the crop family and market opening remains a small counter reaction',()=>{
+  const {field,group}=fixture();
+  for(const [crop,bucket]of Object.entries({maca:'produce',goiaba:'produce',cebola:'produce',mandioca:'root',trigo:'grain',milho:'grain',feijao:'beans',coentro:'greens'})){
+    field.clear();emit(field,'harvest',{crop});field.update(.1,camera);
+    assert(group.children.find(mesh=>mesh.name===`event-${bucket}`).count>0,`${crop} has its own family silhouette`);
+  }
+  field.clear();emit(field,'feast');field.update(.1,camera);
+  assert.deepEqual(liveMeshes(group).map(mesh=>mesh.name),['event-paper'],'opening any stall never launches meals');
+  assert.equal(field.particleCount,5,'opening stays smaller than a celebration burst');
+  for(let i=0;i<13;i++){
+    field.update(.1,camera);
+    for(const {position:p}of group.children.find(mesh=>mesh.name==='event-paper').matrices.slice(0,5))assert(p.y>.37+.8,'the gesture stays over the counter');
+  }
+  field.update(.1,camera);field.update(.1,camera);assert.equal(field.activeCount,0);
+  field.dispose();
 });
 
 test('first achievements add a small later flourish to their normal local effect',()=>{

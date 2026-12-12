@@ -1,17 +1,12 @@
+import {createOutdoorPropPainter} from './outdoor_prop_materials.js';
+
 export function furnitureModel(THREE,item){
  const g=new THREE.Group(),wood=0x86603f,metal=0x727d80,cream=0xe2dfcf;
  const box=(w,h,d,x,y,z,color=wood)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m;};
  const cylinder=(r,h,x,y,z,color=metal)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,8),new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m;};
  const type=item.type;
  if(type==='beach_chair'){
-  const fabrics=[[0xc95548,0xf0dfbd],[0x347d91,0xe9d6ae],[0x71894c,0xf1d49b],[0x765b91,0xe9d8c0],[0xd18b3e,0xf3e3bd],[0x397264,0xd6c8a7],[0xb84d68,0xf0d9c8],[0x476c9a,0xe3d5b9]],fabric=fabrics[Math.abs(item.variant||0)%fabrics.length],frame=[0x8a6444,0x6b7775,0x9b7751,0x515e61][Math.abs(item.variant||0)%4],pattern=Math.abs(item.variant||0)%4;
-  box(.44,.035,.29,0,.3,.035,0xe9dfc7);
-  const back=box(.44,.39,.035,0,.56,-.12,0xe9dfc7);back.rotation.x=-.3;
-  for(let i=0;i<5;i++){const x=(i-2)*.086,color=pattern===1?(i%2?fabric[0]:fabric[1]):pattern===2?(i<2?fabric[0]:fabric[1]):pattern===3?(i===2?fabric[1]:fabric[0]):(i%2?fabric[1]:fabric[0]);box(.064,.012,.28,x,.323,.035,color);const backStripe=box(.064,.37,.012,x,.56,-.143,color);backStripe.rotation.x=-.3;}
-  for(const x of [-.19,.19]){
-   const front=box(.035,.42,.035,x,.21,.12,frame),rear=box(.035,.47,.035,x,.23,-.105,frame);front.rotation.z=x<0?-.08:.08;rear.rotation.x=-.28;
-   box(.035,.035,.38,x,.35,.005,frame);
-  }
+  addBeachChair(THREE,g,item.variant||0);
   if(item.umbrellaStyle!=null)addBeachUmbrella(THREE,g,item.umbrellaStyle,-.02,-.46);
  }
  else if(type==='beach_ground'){
@@ -77,14 +72,51 @@ export function furnitureModel(THREE,item){
  return g;
 }
 
-function addBeachUmbrella(THREE,group,style,x,z){
- const palettes=[[0xc95146,0xf0dfc3],[0x347a8a,0xf3dfb4],[0x66844b,0xe7d49e],[0x755890,0xeee0c9],[0xd18b43,0xf3e3bd],[0x397264,0xd6c8a7],[0xb84d68,0xf0d9c8],[0x476c9a,0xe3d5b9]],colors=palettes[Math.abs(style)%palettes.length],make=(geometry,color,px,py,pz)=>{const m=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({color}));m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
- make(new THREE.CylinderGeometry(.025,.032,1.75,7),0x74614c,x,.88,z);
- make(new THREE.CylinderGeometry(.11,.1,.045,8),0x776a58,x,.035,z);
- const canopyY=1.78,segments=8;
- for(let i=0;i<segments;i++){
-  const start=i*Math.PI*2/segments,geometry=new THREE.ConeGeometry(.68,.2,1,1,false,start,Math.PI*2/segments),panel=make(geometry,i%2?colors[1]:colors[0],x,canopyY,z);
+// Color, stitching, patches and wear are in the atlas. The silhouette stays
+// deliberately coarse; stripes do not need their own boxes or subdivisions.
+function addBeachChair(THREE,group,variant){
+ const painter=createOutdoorPropPainter(THREE,variant),frame=[0xaab8b9,0xbfc7bf,0xabae9c,0xb5bdbe][Math.abs(variant)%4];
+ const box=(w,h,d,x,y,z,color,kind)=>{
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);painter.apply(mesh,kind);return mesh;
+ };
+ const rail=(a,b,w=.022)=>{
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),m=box(w,length,w,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,frame,'metal');
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize());
+ };
+ const cloth=(rows)=>{
+  const positions=[],uvs=[],indices=[];
+  for(let row=0;row<rows.length;row++){const [y,z]=rows[row];positions.push(-.204,y,z,.204,y,z);uvs.push(0,row/(rows.length-1),1,row/(rows.length-1));if(row){const a=(row-1)*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);painter.apply(mesh,'chair');
+ };
+ cloth([[.329,-.13],[.755,-.285]]);cloth([[.329,-.13],[.305,.04],[.329,.21]]);
+ // Square-section folding rails use fewer triangles than the original boxes
+ // plus raised fabric stripes; small fittings are painted into the material.
+ for(const x of [-.22,.22]){
+  rail([x,.02,-.235],[x,.356,.19]);rail([x,.02,.26],[x,.358,-.155]);
+  rail([x,.329,-.13],[x,.77,-.29]);rail([x,.34,.15],[x,.45,.13],.016);
+  box(.043,.022,.32,x,.455,.02,0xc9c7b8,'metal');
  }
- make(new THREE.SphereGeometry(.055,6,4),0xd9c89e,x,canopyY+.105,z);
- for(let i=0;i<4;i++){const angle=i*Math.PI/2,spoke=make(new THREE.BoxGeometry(.55,.018,.022),0x706654,x,canopyY-.075,z);spoke.rotation.y=angle;}
+ for(const [y,z]of [[.02,-.235],[.02,.26],[.329,.21],[.77,-.29]])rail([-.22,y,z],[.22,y,z]);
+}
+
+function addBeachUmbrella(THREE,group,style,x,z){
+ const painter=createOutdoorPropPainter(THREE,style),make=(geometry,color,px,py,pz,kind)=>{
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({color}));mesh.position.set(px,py,pz);mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);painter.apply(mesh,kind);return mesh;
+ };
+ make(new THREE.CylinderGeometry(.025,.032,1.75,7),0xb3a588,x,.88,z,'wood');
+ make(new THREE.CylinderGeometry(.11,.1,.045,8),0x776a58,x,.035,z,'metal');
+ const canopyY=1.78,segments=8,positions=[],uvs=[];
+ // Eight original canopy faces, a UV per panel. No smoothed replacement mesh.
+ for(let i=0;i<segments;i++){
+  const a=i*Math.PI*2/segments,b=(i+1)*Math.PI*2/segments;
+  positions.push(0,.1,0,Math.cos(a)*.68,-.1,Math.sin(a)*.68,Math.cos(b)*.68,-.1,Math.sin(b)*.68);
+  const left=i%2?.52:0,right=i%2?1:.48;
+  uvs.push((left+right)/2,1,left,0,right,0);
+ }
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();
+ // Alternating panels use the two halves of the same patterned fabric tile.
+ const canopy=make(geometry,0xffffff,x,canopyY,z,'umbrella');canopy.material.side=THREE.DoubleSide;
+ make(new THREE.SphereGeometry(.055,6,4),0xd9c89e,x,canopyY+.105,z,'metal');
+ for(let i=0;i<4;i++){const spoke=make(new THREE.BoxGeometry(.55,.018,.022),0x706654,x,canopyY-.075,z,'metal');spoke.rotation.y=i*Math.PI/2;}
 }

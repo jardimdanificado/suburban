@@ -39,6 +39,49 @@ export function addEstateStructuralDetails(THREE,root,b,style,plan){
     for(let x=x0+.1;x<x1-.05;x+=.85){if(gate==='south'||gate==='north')continue;post({x,z:y0});post({x,z:y1});}
     for(let z=y0+.1;z<y1-.05;z+=.85){if(gate==='west'||gate==='east')continue;post({x:x0,z});post({x:x1,z});}
     mesh(THREE,root,new THREE.CylinderGeometry(.28,.35,.08,8),stone,(x0+x1)/2,.05,(y0+y1)/2);
+  } else if(plan.kind==='pombalino'){
+    const well=plan.lightwell,shaft=mat(THREE,0x64716e),edge=mat(THREE,trim);
+    if(well){
+      mesh(THREE,root,new THREE.BoxGeometry(well.width+.08,.08,well.depth+.08),edge,well.x+well.width/2,.04,well.y+well.depth/2);
+      for(const [x,z]of [[well.x-.025,well.y-.025],[well.x+well.width+.025,well.y-.025],[well.x-.025,well.y+well.depth+.025],[well.x+well.width+.025,well.y+well.depth+.025]])mesh(THREE,root,new THREE.BoxGeometry(.08,H,.08),edge,x,H/2,z);
+      mesh(THREE,root,new THREE.BoxGeometry(.06,H*.48,.06),shaft,well.x+well.width/2,H*.66,well.y+well.depth/2);
+    }
+    const stringCourse=mat(THREE,accent);
+    for(let level=1;level<(b.floors||1);level++)mesh(THREE,root,new THREE.BoxGeometry(W+.1,.07,.1),stringCourse,W/2,level*1.8,D+.03);
+  } else if(plan.kind==='barroco'){
+    // Restrained axial portico gives the plan's procession a visible datum.
+    const stone=mat(THREE,trim),accentMat=mat(THREE,accent),front=plan.entrySide==='front'?D:plan.entrySide==='back'?0:null;
+    if(front!==null){
+      for(const x of [W*.24,W*.76])mesh(THREE,root,new THREE.CylinderGeometry(.11,.15,2.4,8),stone,x,1.2,front+(plan.entrySide==='front'?.12:-.12));
+      mesh(THREE,root,new THREE.BoxGeometry(W*.66,.18,.22),accentMat,W/2,2.42,front+(plan.entrySide==='front'?.12:-.12));
+    }
+  } else if(plan.kind==='azulejo'){
+    // Blue-and-white tile field wraps the street-facing elevation as a repeated
+    // panel grid, rather than a single decorative band.
+    const tileColors=[0xf2ecdb,accent,trim],front=plan.entrySide==='front'?D:plan.entrySide==='back'?0:null;
+    if(front!==null){
+      const wall=mat(THREE,tileColors[0]),blue=mat(THREE,tileColors[1]),light=mat(THREE,tileColors[2]),rows=Math.max(3,(b.floors||1)*5),cols=Math.max(4,Math.floor(W/.22));
+      for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+        const x=(col+.5)*W/cols,y=(row+.5)*(Math.min(D,H)/rows),color=(row+col)%4===0?blue:(row+col)%7===0?light:0;
+        if(color)mesh(THREE,root,new THREE.BoxGeometry(W/cols-.02,H/rows-.02,.025),color===blue.color?blue:light,x,y,front+.045);
+      }
+    }
+  } else if(plan.kind==='sertanejo'){
+    const p=plan.porch,depth=safeNumber(p?.depth,1),axisX=entry==='front'||entry==='back',span=axisX?W:D;
+    const woodMat=mat(THREE,wood),earthen=mat(THREE,accent),edge=mat(THREE,trim);
+    if(axisX){
+      for(let i=0;i<=Math.max(2,Math.ceil(span/1.55));i++){const x=i*span/Math.max(2,Math.ceil(span/1.55));mesh(THREE,root,new THREE.BoxGeometry(.11,1.68,.11),woodMat,x,.84,entry==='front'?D-depth*.5:depth*.5);}
+      mesh(THREE,root,new THREE.BoxGeometry(span+.1,.12,.14),edge,W/2,1.68,entry==='front'?D-depth*.5:depth*.5);
+    }else{
+      for(let i=0;i<=Math.max(2,Math.ceil(span/1.55));i++){const z=i*span/Math.max(2,Math.ceil(span/1.55));mesh(THREE,root,new THREE.BoxGeometry(.11,1.68,.11),woodMat,entry==='left'?depth*.5:W-depth*.5,.84,z);}
+      mesh(THREE,root,new THREE.BoxGeometry(.14,.12,span+.1),edge,entry==='left'?depth*.5:W-depth*.5,1.68,D/2);
+    }
+    const parapet=plan.kind==='sertanejo'&&b.architecture?.includes('platibanda'),wallTop=H-.04;
+    if(parapet){
+      mesh(THREE,root,new THREE.BoxGeometry(W+.16,.5,.18),edge,W/2,wallTop+.2,D+.04);
+      const cistern=mesh(THREE,root,new THREE.BoxGeometry(Math.max(.6,W*.28),.42,Math.max(.6,D*.22)),earthen,W/2,wallTop+.47,D*.78);
+      cistern.castShadow=true;
+    }
   } else if(plan.kind==='terrea'){
     // Low one-storey parapet/cornice and a threshold plinth make the height
     // constraint readable even when the source save had extra empty floors.

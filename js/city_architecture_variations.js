@@ -6,6 +6,7 @@ import {INDUSTRIES} from './city_industries.js';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {architecturePlanFor} from './city_architecture_plans.js';
 import {addEstateStructuralDetails} from './city_estate_variations.js';
+import {addGalleryStructuralDetails} from './city_gallery_architecture.js';
 
 const archTextureCache=new WeakMap();
 export function resolveDutchGableForm(style,variant){
@@ -143,7 +144,7 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
  const cylinder=(r,h,x,y,z,color,kind)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,8),mat(color,kind));m.position.set(x,y,z);m.castShadow=true;root.add(m);return m;};
  const leaf=(r,x,y,z,color)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,6,5),mat(color,'foliage'));m.position.set(x,y,z);m.castShadow=true;root.add(m);return m;};
  const style=HOUSE_STYLES[b.architecture]||HOUSE_STYLES.modern,roofColor=style.roof,wood=0x543b2e,metal=0x303b43,cream=style.trim??0xfff3df,green=0x59834e,clay=0xb77856,roof=b.floors*CITY_FLOOR_HEIGHT,front=b.depth,roofX=b.roofX??0,roofY=b.roofY??0,roofWidth=b.roofWidth??b.width,roofDepth=b.roofDepth??b.depth;
- const structuralPlan=architecturePlanFor(b); if(structuralPlan)addEstateStructuralDetails(THREE,root,b,style,structuralPlan);
+ const structuralPlan=architecturePlanFor(b); if(structuralPlan){addEstateStructuralDetails(THREE,root,b,style,structuralPlan);addGalleryStructuralDetails(THREE,root,b,style,structuralPlan);}
  const balcony=space=>{
   const {floor,side,width,depth,planters}=space,along=space.doorAlong??space.along,y=floor*CITY_FLOOR_HEIGHT,axisX=side==='front'||side==='back',normal=side==='front'?1:side==='back'?-1:side==='left'?-1:1,colonial=style.motif==='portuguese_colonial',railStyle=space.balconyStyle||'iron',deckColor=colonial?(colonialForm==='rural'?0x76533b:colonialForm==='quinta'?0xd1c09e:0xc9b99d):railStyle==='wood'?0x76533b:roofColor,railColor=railStyle==='stone'?style.trim:railStyle==='wood'?0x76533b:colonial&&colonialForm==='rural'?0x76533b:metal;
   const wall=side==='front'?b.depth:side==='back'?0:side==='left'?0:b.width,center=wall+normal*depth/2,edge=wall+normal*(depth+.04);

@@ -28,7 +28,17 @@ const SPECIES_PATTERNS = {
   mico_leao: { base: [226, 144, 34], accent: [158, 76, 20], belly: [238, 170, 58], pattern: 'mane_socks', bump: 0.38 },
   sagui: { base: [140, 132, 122], accent: [242, 238, 230], belly: [178, 170, 158], pattern: 'stripe', bump: 0.35 },
   quati: { base: [142, 94, 56], accent: [42, 32, 26], belly: [182, 138, 96], pattern: 'ringed_tail', bump: 0.35 },
-  iguana: { base: [78, 148, 64], accent: [42, 92, 38], belly: [156, 194, 114], pattern: 'scales', bump: 0.65 },
+  iguana: { base: [94, 150, 72], accent: [54, 94, 46], belly: [164, 184, 126], pattern: 'iguana', bump: 0.54 },
+  coleodactylus: { base: [132, 116, 92], accent: [76, 66, 55], belly: [226, 220, 204], pattern: 'gecko_micro', bump: 0.26 },
+  gonatodes: { base: [112, 88, 62], accent: [66, 54, 44], belly: [202, 194, 176], pattern: 'gecko_display', bump: 0.32 },
+  hemidactylus: { base: [132, 134, 130], accent: [82, 88, 84], belly: [208, 208, 198], pattern: 'gecko_tubercles', bump: 0.52 },
+  pseudogonatodes: { base: [128, 112, 92], accent: [76, 68, 58], belly: [174, 166, 150], pattern: 'gecko_u_w', bump: 0.36 },
+  thecadactylus: { base: [112, 104, 90], accent: [62, 58, 52], belly: [190, 182, 164], pattern: 'gecko_webbed', bump: 0.4 },
+  anolis: { base: [126, 112, 90], accent: [68, 58, 48], belly: [212, 204, 186], pattern: 'anole', bump: 0.34 },
+  plica_umbra: { base: [82, 126, 72], accent: [38, 76, 50], belly: [124, 148, 104], pattern: 'plica', bump: 0.5 },
+  plica_plica: { base: [104, 142, 68], accent: [38, 72, 42], belly: [148, 160, 112], pattern: 'plica', bump: 0.55 },
+  uracentron: { base: [88, 152, 90], accent: [24, 38, 30], belly: [168, 190, 120], pattern: 'uracentron', bump: 0.55 },
+  amphisbaena: { base: [224, 216, 196], accent: [35, 34, 38], belly: [240, 230, 210], pattern: 'annuli', bump: 0.42 },
   bem_te_vi: { base: [118, 94, 62], accent: [240, 202, 48], belly: [238, 198, 46], pattern: 'stripe', bump: 0.3 },
   sabia: { base: [136, 108, 84], accent: [216, 114, 40], belly: [216, 114, 40], pattern: 'belly', bump: 0.3 },
   beija_flor: { base: [34, 138, 106], accent: [36, 72, 170], wing: [28, 96, 86], pattern: 'feathers', bump: 0.25 },
@@ -107,14 +117,41 @@ function shadeRGB(rgb, mul) {
   ];
 }
 
-export function generateAnimalTextureData(species, size = 128) {
+function patternForVariant(species, variant, base) {
+  if (!variant || variant === 'default') return base;
+  if (species === 'iguana' && variant === 'juvenile') {
+    return { ...base, base: [96, 174, 68], accent: [48, 98, 42], belly: [166, 198, 112], pattern: 'iguana_juvenile' };
+  }
+  if (species === 'iguana' && variant === 'adult') {
+    return { ...base, base: [112, 132, 92], accent: [68, 78, 62], belly: [170, 174, 138], pattern: 'iguana' };
+  }
+  if (species === 'gonatodes' && variant === 'male') {
+    return { ...base, base: [74, 48, 35], accent: [218, 168, 45], belly: [182, 162, 128], pattern: 'gecko_display_male' };
+  }
+  if (species === 'gonatodes' && variant === 'female') {
+    return { ...base, base: [126, 104, 80], accent: [82, 70, 58], belly: [210, 202, 184], pattern: 'gecko_micro' };
+  }
+  if (species === 'anolis' && variant === 'male') {
+    return { ...base, base: [130, 114, 90], accent: [178, 58, 44], belly: [212, 202, 184], pattern: 'anole_male' };
+  }
+  if (species === 'anolis' && variant === 'female') {
+    return { ...base, base: [132, 118, 98], accent: [88, 76, 64], belly: [216, 206, 188], pattern: 'anole' };
+  }
+  if (species === 'plica_umbra' && variant === 'brown') {
+    return { ...base, base: [122, 102, 70], accent: [60, 50, 40], belly: [170, 150, 112], pattern: 'plica' };
+  }
+  return base;
+}
+
+export function generateAnimalTextureData(species, size = 128, variant = 'default') {
   const spec = ANIMAL_SPECIES[species] || {};
-  const cfg = SPECIES_PATTERNS[species] || {
+  const baseCfg = SPECIES_PATTERNS[species] || {
     base: [((spec.color ?? 0xc8bfa8) >> 16) & 255, ((spec.color ?? 0xc8bfa8) >> 8) & 255, (spec.color ?? 0xc8bfa8) & 255],
     accent: [((spec.accentColor ?? 0x4a3b2c) >> 16) & 255, ((spec.accentColor ?? 0x4a3b2c) >> 8) & 255, (spec.accentColor ?? 0x4a3b2c) & 255],
     pattern: 'fur',
     bump: 0.35,
   };
+  const cfg = patternForVariant(species, variant, baseCfg);
   const seed = species.split('').reduce((s, ch, i) => s + ch.charCodeAt(0) * (i + 3), 17);
   const diffuse = new Uint8Array(size * size * 4);
   const height = new Float32Array(size * size);
@@ -139,6 +176,100 @@ export function generateAnimalTextureData(species, size = 128) {
       const hoofMask = 1 - smoothstep(0.05, 0.11, v);
 
       switch (cfg.pattern) {
+        case 'iguana':
+        case 'iguana_juvenile': {
+          const trunk = smoothstep(0.12, 0.22, u) * (1 - smoothstep(0.68, 0.78, u));
+          const bandWave = 0.5 + 0.5 * Math.sin(u * (cfg.pattern === 'iguana_juvenile' ? 42 : 30) + Math.sin(v * 8) * 0.7);
+          const bars = smoothstep(0.56, 0.76, bandWave) * trunk * smoothstep(0.28, 0.40, v);
+          const mottling = smoothstep(0.63, 0.78, fbm(u * 15, v * 13, seed + 83, 3));
+          rgb = mixRGB(rgb, cfg.accent, bars * (cfg.pattern === 'iguana_juvenile' ? 0.68 : 0.34));
+          rgb = mixRGB(rgb, cfg.accent, mottling * trunk * 0.16);
+          if (cfg.belly) rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.62);
+          h = 0.32 + furGrain * 0.2 + mottling * 0.14;
+          break;
+        }
+        case 'gecko_micro':
+        case 'gecko_display':
+        case 'gecko_display_male':
+        case 'gecko_tubercles':
+        case 'gecko_u_w':
+        case 'gecko_webbed': {
+          const trunk = smoothstep(0.12, 0.22, u) * (1 - smoothstep(0.66, 0.78, u));
+          const grain = fbm(u * (cfg.pattern === 'gecko_tubercles' ? 32 : 18), v * 28, seed + 77, 2);
+          rgb = mixRGB(rgb, cfg.accent, Math.max(0, grain - 0.53) * (cfg.pattern === 'gecko_tubercles' ? 1.7 : 0.92));
+          if (cfg.pattern === 'gecko_display' || cfg.pattern === 'gecko_display_male') {
+            const head = smoothstep(0.67, 0.80, u);
+            const spot = smoothstep(0.74, 0.82, u) * smoothstep(0.45, 0.60, v);
+            rgb = mixRGB(rgb, cfg.accent, (0.5 + 0.5 * Math.sin(u * 44 + v * 7)) * trunk * 0.24);
+            rgb = mixRGB(rgb, [224, 220, 202], spot * 0.76);
+            if (cfg.pattern === 'gecko_display_male') {
+              const yellowBar = smoothstep(0.44, 0.52, Math.sin(u * 38 + 1.2)) * trunk * smoothstep(0.42, 0.54, v);
+              const redHead = head * smoothstep(0.48, 0.58, v);
+              rgb = mixRGB(rgb, [212, 50, 38], redHead * 0.74);
+              rgb = mixRGB(rgb, [236, 196, 54], yellowBar * 0.72);
+            }
+          }
+          if (cfg.pattern === 'gecko_u_w') {
+            const headMark = smoothstep(0.68, 0.76, u) * smoothstep(0.55, 0.64, v) * (1 - smoothstep(0.73, 0.81, v));
+            rgb = mixRGB(rgb, [204, 190, 150], headMark * 0.65);
+            const lateral = smoothstep(0.30, 0.40, v) * (1 - smoothstep(0.43, 0.52, v)) * trunk;
+            rgb = mixRGB(rgb, cfg.accent, lateral * 0.48);
+          }
+          if (cfg.pattern === 'gecko_webbed') {
+            const bars = smoothstep(0.72, 0.86, Math.sin(u * 31 + Math.sin(v * 7))) * trunk;
+            rgb = mixRGB(rgb, [198, 184, 154], bars * 0.52);
+          }
+          if (cfg.belly) rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.82);
+          h = 0.30 + grain * (cfg.pattern === 'gecko_tubercles' ? 0.46 : 0.2);
+          break;
+        }
+        case 'anole':
+        case 'anole_male': {
+          const trunk = smoothstep(0.12, 0.24, u) * (1 - smoothstep(0.68, 0.78, u));
+          const stripe = smoothstep(0.67, 0.73, v) * (1 - smoothstep(0.75, 0.81, v)) * trunk;
+          const crossbar = smoothstep(0.7, 0.82, Math.sin(u * 38 + Math.sin(v * 9))) * trunk * smoothstep(0.32, 0.44, v);
+          rgb = mixRGB(rgb, cfg.accent, stripe * 0.34 + crossbar * 0.28);
+          if (cfg.pattern === 'anole_male') {
+            const dewlap = smoothstep(0.72, 0.82, u) * (1 - smoothstep(0.49, 0.59, v));
+            rgb = mixRGB(rgb, [194, 52, 42], dewlap * 0.78);
+          }
+          if (cfg.belly) rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.85);
+          h = 0.36 + furGrain * 0.26;
+          break;
+        }
+        case 'plica': {
+          const trunk = smoothstep(0.12, 0.24, u) * (1 - smoothstep(0.68, 0.8, u));
+          const bars = smoothstep(0.42, 0.62, Math.sin(u * 24 + Math.sin(v * 7) * 0.8)) * trunk;
+          const dorsal = smoothstep(0.48, 0.62, v) * trunk;
+          const lip = species === 'plica_umbra'
+            ? smoothstep(0.84, 0.93, u) * (1 - smoothstep(0.36, 0.49, v))
+            : 0;
+          rgb = mixRGB(rgb, cfg.accent, bars * 0.62 + dorsal * 0.15);
+          rgb = mixRGB(rgb, [44, 126, 150], lip * 0.8);
+          if (cfg.belly) rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.45);
+          h = 0.3 + furGrain * 0.18 + bars * 0.14;
+          break;
+        }
+        case 'uracentron': {
+          const trunk = smoothstep(0.12, 0.25, u) * (1 - smoothstep(0.70, 0.82, u));
+          const crescents = smoothstep(0.55, 0.73, Math.sin(u * 28 + Math.sin(v * 8) * 0.7)) * trunk;
+          const reticulation = smoothstep(0.56, 0.72, Math.sin(u * 25 + v * 10)) * trunk * smoothstep(0.42, 0.58, v);
+          rgb = mixRGB(rgb, cfg.accent, crescents * 0.82 + reticulation * 0.38);
+          if (cfg.belly) rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.45);
+          h = 0.28 + furGrain * 0.18 + crescents * 0.12;
+          break;
+        }
+        case 'annuli': {
+          const rings = 0.5 + 0.5 * Math.sin(u * 116 + Math.sin(v * 6) * 0.35);
+          const darkAnnulus = smoothstep(0.62, 0.79, rings);
+          const irregular = fbm(u * 22, v * 7, seed + 59, 2);
+          const flecks = smoothstep(0.72, 0.82, valueNoise(u * 23, v * 11, seed + 101));
+          rgb = mixRGB(rgb, cfg.accent, darkAnnulus * (0.7 + irregular * 0.3));
+          rgb = mixRGB(rgb, cfg.accent, flecks * (1 - darkAnnulus) * 0.46);
+          if (cfg.belly) rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.2);
+          h = 0.31 + Math.abs(rings - 0.5) * 0.34;
+          break;
+        }
         case 'spots': {
           const patch = fbm(u * 4.8 + macro * 0.4, v * 4.8 + macro * 0.4, seed + 101, 3);
           const spotT = smoothstep(0.53, 0.61, patch);
@@ -383,8 +514,8 @@ export function generateAnimalTextureData(species, size = 128) {
   return { size, diffuse, normal };
 }
 
-export function createAnimalSpeciesTextures(THREE, species, size = 128) {
-  const { diffuse, normal } = generateAnimalTextureData(species, size);
+export function createAnimalSpeciesTextures(THREE, species, size = 128, variant = 'default') {
+  const { diffuse, normal } = generateAnimalTextureData(species, size, variant);
   const filter = THREE.LinearFilter ?? THREE.NearestFilter;
   const makeTex = (data, srgb) => {
     const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);

@@ -1,12 +1,18 @@
 // Short, local celebrations. Geometry and animation live outside simulation state.
-import {createCityEventPolishGeometries,cityEventTextLayout} from './city_event_effect_geometry.js?v=event-sans-ofl-1';
-import {CITY_EVENT_DYNAMIC_KINDS,createCityEventDynamicGeometries,emitCityEventDynamicRows,sampleCityEventDynamicRow} from './city_event_effect_dynamics.js?v=event-dynamics-1';
+import {createCityEventPolishGeometries,cityEventTextLayout} from './city_event_effect_geometry.js?v=event-scene-2';
+import {CITY_EVENT_DYNAMIC_KINDS,createCityEventDynamicGeometries,emitCityEventDynamicRows,sampleCityEventDynamicRow} from './city_event_effect_dynamics.js?v=event-scene-2';
 
 const CAPACITY=512,MAX_EFFECTS=24,TAU=Math.PI*2,ANIMATION_FPS=12,GRID=32,TURN=Math.PI/6;
 const PALETTE=[0xe2b34f,0xc7665b,0x649f84,0x668eaf,0xab7898,0xd68a4c];
 const POLISH_KINDS=new Set(['harvest','baking','delivery','repair','gardening','laundry','cleaning','recycling','art','research','combat','damage','friendship','love','poop','sleep']);
 const KINDS=new Set(['fireworks','coins','confetti','streamers','feast','music',...POLISH_KINDS,...CITY_EVENT_DYNAMIC_KINDS]);
 const ROUTINE_KINDS=new Set(['coins','music','baking','delivery','gardening','laundry','cleaning','recycling','sleep','pressure-cooker']);
+const CROPS={
+  maca:['produce',0xba5e4c],goiaba:['produce',0xa6b75b],laranja:['produce',0xd28b43],tomate:['produce',0xc66751],
+  cebola:['produce',0xd8bb83],mandioca:['root',0x9e7651],batata:['root',0xb59164],banana:['root',0xdbb94d],
+  milho:['grain',0xe0b954],trigo:['grain',0xc8ad65],arroz:['grain',0xe2d9bb],cevada:['grain',0xc8ad65],cana:['grain',0x91a265],
+  feijao:['beans',0x9b6d51],coentro:['greens',0x699456],couve:['greens',0x699456],alface:['greens',0x7fa25c],
+};
 const snap=value=>Math.round(value*GRID)/GRID,turn=value=>Math.round(value/TURN)*TURN;
 
 function randomFor(seed){
@@ -61,6 +67,7 @@ export function createCityEventEffectField(THREE,parent,decorate){
   const group=new THREE.Group();group.name='city-event-effects';parent.add(group);
   const lit=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,flatShading:true});
   const detailed=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,flatShading:true});
+  const atmosphere=new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,flatShading:true,transparent:true,opacity:.58,depthWrite:false,side:THREE.DoubleSide});
   const luminous=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,toneMapped:false});
   const lettering=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,toneMapped:false,vertexColors:true});
   const geometries={
@@ -70,13 +77,6 @@ export function createCityEventEffectField(THREE,parent,decorate){
     ]),
     paper:new THREE.PlaneGeometry(.095,.145),
     ribbon:ribbonGeometry(THREE),
-    plate:combine(THREE,[
-      [new THREE.CylinderGeometry(.24,.21,.045,6),0xe9dcb9],
-      [new THREE.OctahedronGeometry(.15,0),0xe4c67e,[0,.065,0],[0,0,0],[1,.46,1]],
-      [new THREE.BoxGeometry(.16,.08,.1),0xb87942,[-.09,.1,.075],[0,0,.2]],
-      [new THREE.OctahedronGeometry(.075,0),0xc35d47,[.1,.07,-.07],[0,0,0],[1,.65,1]],
-      [new THREE.BoxGeometry(.11,.025,.07),0x5ca857,[.095,.06,.075],[0,.4,0]],
-    ]),
     note:noteGeometry(THREE),
     spark:starGeometry(THREE),
     rocket:new THREE.ConeGeometry(.075,.28,4),
@@ -85,7 +85,7 @@ export function createCityEventEffectField(THREE,parent,decorate){
   };
   const batches={};
   for(const [name,geometry]of Object.entries(geometries)){
-    const material=name.startsWith('glyph-')?lettering:name==='spark'||name==='rocket'||name==='slash'?luminous:geometry.getAttribute('color')?detailed:lit;
+    const material=name==='puff'||name==='steam'?atmosphere:name.startsWith('glyph-')?lettering:name==='spark'||name==='rocket'||name==='slash'?luminous:geometry.getAttribute('color')?detailed:lit;
     const mesh=new THREE.InstancedMesh(geometry,material,CAPACITY);mesh.name=`event-${name}`;mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=material!==luminous&&material!==lettering;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);group.add(mesh);batches[name]=mesh;
   }
@@ -100,11 +100,14 @@ export function createCityEventEffectField(THREE,parent,decorate){
     if(cue.kind==='coins'&&effects.filter(effect=>effect.kind==='coins').length>=3||cue.kind==='music'&&effects.filter(effect=>effect.kind==='music').length>=2)return false;
     if(ROUTINE_KINDS.has(cue.kind)&&!cue.milestone&&effects.filter(effect=>ROUTINE_KINDS.has(effect.kind)).length>=16)return false;
     if(cue.kind==='sleep'&&effects.filter(effect=>effect.kind==='sleep').length>=4)return false;
-    const counts={fireworks:38,coins:5,confetti:24,streamers:8,feast:5,music:6},count=counts[cue.kind];
+    const counts={fireworks:38,coins:5,confetti:24,streamers:8,music:6},count=counts[cue.kind];
     const random=randomFor(cue.seed),rows=[],effect={...cue,age:0,life:0,rows};
     const add=row=>{rows.push(row);effect.life=Math.max(effect.life,row.delay+row.life);};
     const base=(bucket,index,overrides={})=>({bucket,delay:0,life:3,color:PALETTE[index%PALETTE.length],phase:random()*TAU,size:.75+Math.floor(random()*3)*.25,spin:(random()-.5)*8,...overrides});
-    if(cue.kind==='fireworks'){
+    if(cue.kind==='feast'){
+      // A small row of cloth tabs opens over the actual counter; no airborne meals.
+      for(let i=0;i<5;i++)add(base('paper',i,{role:'market-opening',i,delay:i*.07,life:1.2,size:1.25,color:PALETTE[i%PALETTE.length]}));
+    }else if(cue.kind==='fireworks'){
       const launch=1.05,height=.16+5.8*launch-1.4*launch*launch;
       const partyColor=Number.isInteger(cue.color)&&cue.color>=0&&cue.color<=0xffffff?cue.color:null;
       add(base('rocket',0,{role:'rocket',life:launch,color:partyColor??0xe9c35e}));
@@ -121,11 +124,11 @@ export function createCityEventEffectField(THREE,parent,decorate){
       const puff=(i,overrides={})=>add(prop('puff',i,{role:'puff',life:.7,delay:i*.08,color:0xb6aa91,...overrides}));
       if(cue.kind==='harvest'){
         add(prop('basket',0,{role:'basket',life:2.8}));
-        const cropColor={milho:0xe0b954,trigo:0xc8ad65,arroz:0xe2d9bb,tomate:0xc66751,maca:0xba5e4c,banana:0xdbb94d,laranja:0xd28b43,couve:0x699456,alface:0x7fa25c,cana:0x91a265,batata:0xb59164}[cue.crop]??0xd2a25b;
-        for(let i=0;i<(cue.milestone?6:4);i++)add(prop('produce',i,{role:'harvest',delay:i===3?.8:i*.13,life:2,color:cropColor}));
+        const [bucket,cropColor]=CROPS[cue.crop]??['produce',0xd2a25b];
+        for(let i=0;i<(cue.milestone?6:4);i++)add(prop(bucket,i,{role:'harvest',delay:i===3?.8:i*.13,life:2,color:cropColor}));
       }else if(cue.kind==='baking'){
         add(prop('bread',0,{role:'bread',life:2.7}));
-        for(let i=0;i<6;i++)puff(i,{role:'vapor',delay:[0,.14,.28,.7,.85,1.5][i],size:i===5?2:1,color:0xe5ddc1,life:.95});
+        for(let i=0;i<6;i++)add(prop('steam',i,{role:'vapor',delay:[0,.14,.28,.7,.85,1.5][i],size:i===5?1.35:1,color:0xe5e5cf,life:.95}));
       }else if(cue.kind==='delivery'){
         for(let i=0;i<3;i++)add(prop('crate',i,{role:'delivery',delay:i*.1,life:2.3}));
         for(let i=0;i<4;i++)puff(i,{delay:.55+i*.07});
@@ -136,10 +139,10 @@ export function createCityEventEffectField(THREE,parent,decorate){
         for(let i=0;i<8;i++)add(prop('leaf',i,{role:'gardening',delay:i*.06,color:i%2?0x699756:0x91ab68,life:i===7?2.8:1.8}));
         for(let i=0;i<3;i++)puff(i,{delay:.2,color:0xa38a64});
       }else if(cue.kind==='laundry'){
-        for(let i=0;i<6;i++)add(prop('foam',i,{role:'laundry',delay:i*.17,life:i===5?1.5:.85,color:i%2?0xb8d5cf:0xe7e4cb}));
+        for(let i=0;i<6;i++)add(prop('foam',i,{role:'laundry',delay:i*.17,life:i===5?1.5:.85,color:i%2?0xb8d5cf:0xe7e4cb,billboard:true}));
       }else if(cue.kind==='cleaning'){
-        add(prop('dirt',0,{role:'cleaning',life:1.5,color:0x8c7655}));
-        for(let i=0;i<4;i++)puff(i,{delay:1+i*.03,color:0xb5a587});
+        for(let i=0;i<6;i++)add(prop('chip',i,{role:'cleaning',delay:i*.035,life:.85,size:.4+i%3*.1,color:i%2?0x8c7655:0xb19a75}));
+        for(let i=0;i<3;i++)puff(i,{delay:.5+i*.06,life:.45,size:.6,color:0xb5a587});
       }else if(cue.kind==='recycling'){
         for(let i=0;i<3;i++)add(prop('dirt',i,{role:'press',life:.95,color:[0x8b9871,0xa58c69,0x998e82][i]}));
         add(prop('stone',0,{role:'recycled',delay:.95,life:1.5,color:0xa5a493}));
@@ -156,7 +159,7 @@ export function createCityEventEffectField(THREE,parent,decorate){
         const text=`-${Math.round(cue.amount*10)/10}`;
         for(const [i,{char,offset}]of cityEventTextLayout(text,1.45).entries())if(geometries[`glyph-${char}`])add(prop(`glyph-${char}`,i,{role:'damage',life:1.3,offset,billboard:true,color:0xefb079,size:1.45}));
       }else if(cue.kind==='friendship'){
-        add(prop('buddy',0,{role:'friendship',life:1.6}));
+        add(prop('buddy',0,{role:'friendship',life:1.6,billboard:true}));
         for(let i=0;i<3;i++)add(prop('spark',i,{role:'friend-spark',delay:.3+i*.1,life:.8,color:0xd8bc6e}));
       }else if(cue.kind==='love'){
         for(let i=0;i<2;i++)add(prop('heart',i,{role:'love',life:2,color:i?0xcc827c:0xc16c68,billboard:true}));
@@ -168,10 +171,10 @@ export function createCityEventEffectField(THREE,parent,decorate){
       }
       if(cue.milestone&&['harvest','delivery','art'].includes(cue.kind))for(let i=0;i<4;i++)add(prop('spark',i,{role:'milestone',delay:1.6+i*.12,life:.9,color:0xe0bd69}));
     }else{
-      const bucket={coins:'coin',confetti:'paper',streamers:'ribbon',feast:'plate',music:'note'}[cue.kind];
+      const bucket={coins:'coin',confetti:'paper',streamers:'ribbon',music:'note'}[cue.kind];
       for(let i=0;i<count;i++){
-        const a=i*TAU/count+random()*.6,speed=cue.kind==='confetti'?.6+random()*1.35:cue.kind==='streamers'?.7+random()*.8:cue.kind==='feast'?.35+random()*.45:.25+random()*.55;
-        add(base(bucket,i,{delay:cue.kind==='music'?i*.16:cue.kind==='coins'?i*.065:random()*.12,life:cue.kind==='music'?2.7:cue.kind==='streamers'?3.7:cue.kind==='confetti'?3.9:3.1,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:cue.kind==='confetti'?3+random()*1.8:cue.kind==='streamers'?3+random()*1.1:cue.kind==='feast'?2.3+random()*.7:2.6+random()*.8,color:bucket==='coin'||bucket==='plate'?0xffffff:PALETTE[i%PALETTE.length]}));
+        const a=i*TAU/count+random()*.6,speed=cue.kind==='confetti'?.6+random()*1.35:cue.kind==='streamers'?.7+random()*.8:.25+random()*.55;
+        add(base(bucket,i,{delay:cue.kind==='music'?i*.16:cue.kind==='coins'?i*.065:random()*.12,life:cue.kind==='music'?2.7:cue.kind==='streamers'?3.7:cue.kind==='confetti'?3.9:3.1,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,vy:cue.kind==='confetti'?3+random()*1.8:cue.kind==='streamers'?3+random()*1.1:2.6+random()*.8,color:bucket==='coin'?0xffffff:PALETTE[i%PALETTE.length]}));
       }
     }
     if(!rows.length)return false;
@@ -191,7 +194,11 @@ export function createCityEventEffectField(THREE,parent,decorate){
     const t=Math.floor((effect.age+1e-8)*ANIMATION_FPS)/ANIMATION_FPS-row.delay;if(t<0||t>=row.life)return;
     const stage=t<1/ANIMATION_FPS||row.life-t<.25?.5:1,phase=row.phase;
     let x=effect.x,y=effect.y+.18,z=effect.z,s=row.size*stage,rx=phase,ry=phase,rz=phase,sx=1,sy=1,sz=1,billboardX=0,billboard=row.billboard===true;
-    if(row.role==='rocket'||row.role==='trail'){
+    if(row.role==='market-opening'){
+      const open=Math.min(1,t/.45),side=row.i-2,settle=Math.max(0,1-(t-.45)/.75);
+      billboardX=side*(.055+open*.12);y=effect.y+(Number.isFinite(effect.sourceHeight)?Math.max(0,Math.min(8,effect.sourceHeight)):.85)+.06+Math.sin(open*Math.PI)*.25+settle*.06;
+      z+=Math.abs(side)*.025;rx=0;ry=0;rz=-side*.2*open;s*=Math.min(1,Math.max(.15,(row.life-t)*3));billboard=true;
+    }else if(row.role==='rocket'||row.role==='trail'){
       const time=row.role==='trail'?row.delay:Math.min(t,1.05);
       y+=5.8*time-1.4*time*time;x+=Math.sin(time*5)*.06;
       if(row.role==='trail'){y-=t*.6;s*=t>row.life*.5?.5:1;}else{rx=0;ry=0;rz=.08*Math.cos(t*5);}
@@ -205,7 +212,7 @@ export function createCityEventEffectField(THREE,parent,decorate){
       rx=pose.rx??0;ry=pose.ry??0;rz=pose.rz??0;s*=pose.s??1;
       sx=pose.sx??1;sy=pose.sy??1;sz=pose.sz??1;billboard=pose.billboard??billboard;
     }else if(POLISH_KINDS.has(effect.kind)){
-      const i=row.i??0,q=t/row.life,angle=phase+i*1.7;
+      const i=row.i??0,q=t/row.life,angle=phase+i*1.7,sourceHeight=Number.isFinite(effect.sourceHeight)?Math.max(0,Math.min(8,effect.sourceHeight)):0;
       rx=0;ry=0;rz=0;
       if(row.role==='basket'){
         y=effect.y+.16;rz=t<1.4?Math.sin(t*13)*.3:0;
@@ -215,12 +222,11 @@ export function createCityEventEffectField(THREE,parent,decorate){
         y=effect.y+.18+Math.sin(travel*Math.PI)*.85;
         if(i===3&&t>=.75&&t<1.2){const rim=(t-.75)/.45;x+=.27*(1-rim);y+=Math.sin(rim*Math.PI)*.28;}
         rx=t*3;rz=t*4;
-        if(['milho','trigo','arroz','cana'].includes(effect.crop)){sx=.65;sy=1.65;sz=.65;}
       }else if(row.role==='bread'){
-        y=effect.y+.15+(t<.5?Math.sin(t*Math.PI*2)*.15:0);rz=t<.7?Math.sin(t*12)*.3:0;
+        y=effect.y+sourceHeight+.15+(t<.5?Math.sin(t*Math.PI*2)*.15:0);rz=t<.7?Math.sin(t*12)*.3:0;
       }else if(row.role==='vapor'){
-        x+=Math.sin(phase)*t*.22;y=effect.y+.32+t*.85;z+=Math.cos(phase)*t*.15;
-        s*=q<.3?1:q<.75?1.5:.65;
+        x+=Math.sin(phase+t*2)*t*.16;y=effect.y+sourceHeight+.32+t*.65;z+=Math.cos(phase)*t*.1;
+        s*=(q<.3?.7:q<.7?1.2:Math.max(.15,(1-q)*3));ry=phase+t*.5;
       }else if(row.role==='delivery'){
         const fall=Math.max(0,1-t/.55),settle=Math.max(0,1-(t-.55)/.65);
         x+=(i-1)*.055+(i===2?.15*settle:0);y=effect.y+.17+i*.33+fall*fall*.6;
@@ -233,17 +239,18 @@ export function createCityEventEffectField(THREE,parent,decorate){
         const radius=.25+.3*Math.sin(q*Math.PI);x+=Math.cos(angle+t*4)*radius;z+=Math.sin(angle+t*4)*radius;
         y=effect.y+.08+Math.sin(q*Math.PI)*.8;rx=phase+t*3;ry=angle+t*2;rz=t*4;
       }else if(row.role==='laundry'){
-        x+=Math.cos(angle)*.27;z+=Math.sin(angle)*.22;y=effect.y+.2+t*.48;
+        x+=Math.cos(angle)*(.15+t*.1);z+=Math.sin(angle)*.15;y=effect.y+sourceHeight+.2+t*.48;
         const growth=i===5?(q<.45?1+q*3:q<.8?2.5:.5):q<.7?1.25:.5;
-        s*=growth;ry=t*.7;
+        s*=growth;rz=Math.sin(phase+t*2)*.15;
       }else if(row.role==='cleaning'){
-        x+=t*.48;y=effect.y+.12;rz=-t*6;
-        sx=t<.45?2.5:t<1?1.5:.5;sy=t<.45?.5:t<1?1.5:.5;sz=t<1?1.5:.5;
+        const sweep=Math.min(1,t/.65),reach=1-sweep;
+        x+=(i%3-1)*.22*reach+sweep*.25;z+=(i<3?-.2:.2)*reach;
+        y=effect.y+.045+Math.sin(sweep*Math.PI)*.055;rx=phase;rz=-sweep*2;s*=Math.max(.15,reach);sy=.4;
       }else if(row.role==='press'){
-        const jolt=Math.min(2,Math.floor(t/.3));x+=(i-1)*(.24-jolt*.07);y=effect.y+.09+i*.08;
+        const jolt=Math.min(2,Math.floor(t/.3));x+=(i-1)*(.24-jolt*.07);y=effect.y+sourceHeight+.09+i*.08;
         sx=1+jolt*.25;sy=1-jolt*.25;rz=(i-1)*.15;
       }else if(row.role==='recycled'){
-        const hop=Math.min(t,.9);x+=hop*.35;y=effect.y+.18+Math.max(0,1.4*hop-1.55*hop*hop);ry=t*3;rz=t<.9?t*2:0;
+        const hop=Math.min(t,.9);x+=hop*.35;y=effect.y+.18+Math.max(0,sourceHeight+1.4*t-2.4*t*t);ry=hop*3;rz=t<.9?t*2:0;
       }else if(row.role==='art-chip'){
         x+=Math.cos(angle)*(.12+t*.5);z+=Math.sin(angle)*(.12+t*.5);y=effect.y+.08+Math.max(0,.5+t*.7-t*t);
         rx=phase+t*5;ry=t*3;rz=t*4;
@@ -252,7 +259,7 @@ export function createCityEventEffectField(THREE,parent,decorate){
         y=effect.y+.04+Math.max(0,.35*(1-splash));rx=-Math.PI/2;rz=phase;sx=q<.45?1:1.5;sy=.75;
       }else if(row.role==='research'){
         const open=Math.min(t/.55,1),close=Math.max(0,Math.min((t-1.05)/.65,1)),fan=open*(1-close);
-        x+=(i-2)*.16*fan;y=effect.y+.12+i*.025+Math.sin(Math.min(t/1.7,1)*Math.PI)*.55;
+        x+=(i-2)*.16*fan;y=effect.y+sourceHeight+.12+i*.025+Math.sin(Math.min(t/1.7,1)*Math.PI)*.55;
         z+=Math.sin(i)*.1*fan;rx=-Math.PI/2*close;ry=(i-2)*.2*fan;rz=(i-2)*.35*fan+(i===4?Math.sin(t*9)*.25*(1-close):0);
       }else if(row.role==='slash'){
         y=effect.y+.85;x+=-.3+q*.6;rz=-.5+q;billboard=true;
@@ -287,15 +294,14 @@ export function createCityEventEffectField(THREE,parent,decorate){
       y=Math.max(effect.y+.035,y);x+=Math.sin(t*5+phase)*.08;
       rx+=t*row.spin;ry+=t*2;rz+=t*row.spin*.7;
     }else{
-      // Two diminishing ballistic hops make coins and plates visibly land.
+      // Two diminishing ballistic hops make coins visibly land.
       const gravity=5.5,first=2*row.vy/gravity,second=first*.35;
       let h;
       if(t<first)h=row.vy*t-gravity*t*t*.5;
       else if(t<first+second){const bounce=t-first;h=row.vy*.35*bounce-gravity*bounce*bounce*.5;}
       else h=0;
       const travel=Math.min(t,first+second);x+=row.vx*travel;z+=row.vz*travel;y=effect.y+.08+h;
-      if(effect.kind==='coins'){rx=Math.sin(t*5+phase)*.25;ry=phase+t*9;rz=t*1.6;}
-      else{rx=Math.sin(t*5+phase)*.36;ry=phase+t*.7;rz=Math.sin(t*4+phase)*.36;}
+      rx=Math.sin(t*5+phase)*.25;ry=phase+t*9;rz=t*1.6;
     }
     if(billboard&&camera?.quaternion){
       billboardOffset.set(billboardX,0,0).applyQuaternion(camera.quaternion);x+=billboardOffset.x;y+=billboardOffset.y;z+=billboardOffset.z;
@@ -333,7 +339,7 @@ export function createCityEventEffectField(THREE,parent,decorate){
   }
 
   function clear(){effects.length=0;particles=0;for(const mesh of Object.values(batches)){mesh.count=0;mesh.visible=false;}group.visible=false;}
-  function dispose(){if(disposed)return;clear();disposed=true;lastCamera=null;group.removeFromParent();for(const mesh of Object.values(batches)){mesh.dispose();mesh.geometry.dispose();}lit.dispose();detailed.dispose();luminous.dispose();lettering.dispose();}
+  function dispose(){if(disposed)return;clear();disposed=true;lastCamera=null;group.removeFromParent();for(const mesh of Object.values(batches)){mesh.dispose();mesh.geometry.dispose();}lit.dispose();detailed.dispose();atmosphere.dispose();luminous.dispose();lettering.dispose();}
   clear();
   return {emit,update,clear,clearSleepEffects,dispose,get activeCount(){return effects.length;},get particleCount(){return particles;}};
 }

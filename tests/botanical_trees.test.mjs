@@ -21,6 +21,20 @@ test('ipê and pau-ferro models preserve compound leaf divisions',()=>{
     assert.ok(surface.positions.every(Number.isFinite),id);
   }
 });
+test('Costus spiralis keeps its spiral leaves and terminal bract spike in a herbaceous model',()=>{
+  const model=BOTANICAL_TREE_MODELS.canela_de_ema,surface=botanicalTreeSurface('canela_de_ema');
+  assert.equal(PLANT_SPECIES.canela_de_ema.tree,false);
+  assert.equal(model.kind,'zingiberale');
+  assert.equal(model.leafCount,7);
+  assert.equal(model.bractCount,7);
+  assert.ok(surface.parts.some(part=>part===2));
+  assert.ok(surface.woodMask.every(wood=>wood===0));
+  assert.ok(surface.positions.length/3>100);
+  assert.ok(surface.positions.every(Number.isFinite));
+  const terminalYs=[];
+  for(let vertex=0;vertex<surface.parts.length;vertex++)if(surface.parts[vertex]===2)terminalYs.push(surface.positions[vertex*3+1]);
+  assert.ok(Math.min(...terminalYs)>model.height*.7);
+});
 test('all species produce finite, aligned, deterministic geometry within the per-model budget',()=>{
   const signatures=new Set();
   for(const id of Object.keys(BOTANICAL_TREE_MODELS)){

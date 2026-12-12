@@ -1,7 +1,7 @@
 import { ANIMAL_SPECIES, ANIMAL_SPECIES_IDS } from './animal_catalog.js?v=fauna-scale-2';
 import { grassSpeedMultiplier } from './grass_growth.js';
 import { NATURAL_PLANTS } from './plant_catalog.js';
-import { BOTANICAL_TREE_MODELS } from './botanical_trees.js?v=species-colors-3';
+import { BOTANICAL_TREE_MODELS } from './botanical_trees.js?v=species-colors-4';
 import { CITY_FLOOR_HEIGHT } from './city_building_geometry.js?v=banner-placement-2';
 import { buildingLeisureSpaces } from './city_balconies.js?v=sertanejo-house-styles-1';
 import { tileAt, ROAD_TILES, surfaceElevation } from './city_terrain.js?v=minimal-settlement-1';
@@ -392,6 +392,16 @@ export class CityFauna {
       }
       if (!nearTree) return false;
     }
+    if (spec.nearBuilding) {
+      const radius = spec.nearBuildingRadius || 4;
+      const nearBuilding = (this.city.buildings || []).some(building => {
+        if (!building.entity || building.entity.destroyed) return false;
+        const bx = building.entity.x + (building.width || 3) * 0.5;
+        const by = building.entity.y + (building.depth || 3) * 0.5;
+        return Math.hypot(bx - (ix + 0.5), by - (iy + 0.5)) <= radius;
+      });
+      if (!nearBuilding) return false;
+    }
     return true;
   }
 
@@ -403,6 +413,11 @@ export class CityFauna {
       const cap = spec.aquatic ? FAUNA_RULES.maxWildAquatic : FAUNA_RULES.maxWildAnimals;
       if (this.wildCount(null, !!spec.aquatic) >= cap) return null;
     }
+
+    const visualVariant = options.visualVariant || (spec.visualVariants?.length
+      ? spec.visualVariants[Math.floor(Math.random() * spec.visualVariants.length)]
+      : 'default');
+    const visualScale = options.visualScale ?? spec.variantScales?.[visualVariant] ?? 1;
 
     const city = this.city;
     const entity = city.createEntity({
@@ -421,6 +436,10 @@ export class CityFauna {
       animalId: `animal:${this.nextAnimalId++}`,
       entity,
       species,
+      visualVariant,
+      visualScale,
+      sex: visualVariant === 'male' || visualVariant === 'female' ? visualVariant : null,
+      lifeStage: visualVariant === 'juvenile' || visualVariant === 'adult' ? visualVariant : null,
       category: options.livestock ? 'livestock' : 'wild',
       buildingId: options.buildingId ?? null,
       tamed: !!options.tamed,
@@ -492,7 +511,7 @@ export class CityFauna {
         const x = Math.floor(Math.random() * world.width);
         const y = Math.floor(Math.random() * world.height);
         if (!this.matchesHabitat(x, y, species)) continue;
-        if (!spec.canFly && this.urbanPenalty(x + 0.5, y + 0.5) > 6 && attempt < target * 25) continue;
+        if (!spec.canFly && !spec.nearBuilding && this.urbanPenalty(x + 0.5, y + 0.5) > 6 && attempt < target * 25) continue;
         if (this.spawn(x, y, species)) spawned++;
       }
     }
@@ -826,7 +845,8 @@ export class CityFauna {
           animal.altitude = animal.targetAltitude;
           animal.targetX = null;
           animal.targetY = null;
-          if (isNight || animal.hunger >= 75) {
+          const restingPeriod = spec.activity === 'nocturnal' ? !isNight : isNight;
+          if (restingPeriod && animal.hunger < 78) {
             animal.state = 'sleep';
             animal.action = 'Dormindo na árvore';
             animal.stateTimer = 5 + Math.random() * 5;
@@ -908,7 +928,9 @@ export class CityFauna {
     if (animal.stateTimer > 0) return;
 
     // 3. Sleep at night
-    if (isNight && spec.temperament !== 'predator' && Math.random() < 0.45) {
+    const restingPeriod = spec.activity === 'nocturnal' ? !isNight : isNight;
+    const restChance = spec.activity === 'nocturnal' && !isNight ? 0.78 : 0.45;
+    if (restingPeriod && spec.temperament !== 'predator' && Math.random() < restChance) {
       animal.state = 'sleep';
       animal.action = 'Dormindo';
       animal.targetX = null;
@@ -941,7 +963,9 @@ export class CityFauna {
         }
       } else if (Math.random() < 0.55) {
         animal.state = 'eat';
-        animal.action = 'Forrageando';
+        animal.action = spec.foragingMode === 'ants'
+          ? 'Forrageando formigas'
+          : spec.diet === 'insectivore' ? 'Caçando insetos' : 'Forrageando';
         animal.targetX = null;
         animal.targetY = null;
         animal.stateTimer = 2.5 + Math.random() * 2.0;

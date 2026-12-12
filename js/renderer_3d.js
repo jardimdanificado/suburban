@@ -2,7 +2,7 @@ import {NormalMapControl} from './normal_map_control.js';
 import {SelectionOutline} from './selection_outline.js';
 import {terrainSurfaceNormals} from './terrain_surface_normals.js';
 import {createFarmPlantGeometry} from './farm_plant_geometry.js?v=onion-model-1';
-import {BOTANICAL_TREE_MODELS,botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances,foliageDistanceBandGLSL,bindFoliageDistanceUniforms} from './botanical_trees.js?v=species-colors-3';
+import {BOTANICAL_TREE_MODELS,botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances,foliageDistanceBandGLSL,bindFoliageDistanceUniforms} from './botanical_trees.js?v=species-colors-4';
 import {dirtRoadGround} from './dirt_road_visuals.js';
 import {scheduleTerrainIdleWork,stopTerrainIdleWork} from './terrain_idle_work.js';
 import {beginTerrainFade,finishTerrainFade,advanceTerrainFades,clearTerrainFadeMaterials} from './terrain_quality_fade.js';
@@ -17,7 +17,7 @@ import {createTravellerPalmGeometry} from './traveller_palm.js?v=ravenala-colors
 import {cursorLightPlacement} from './cursor_light.js?v=above-roofs-1';
 import {createBeachShellMesh} from './beach_shells.js?v=filtered-roots-2';
 import {floweringShrubSurfaceTextures,floweringShrubLeavesGeometry,floweringShrubFlowersGeometry} from './flowering_shrub_surface.js?v=leaf-bract-detail-2';
-import {createGrassDetailsMesh,createTallMeadowDetailsMesh,grassDetailInstanceSteps,tallMeadowDetailInstances} from './grass_details.js?v=incremental-details-3';
+import {createGrassDetailsMesh,createTallMeadowDetailsMesh,grassDetailInstanceSteps,tallMeadowDetailInstances} from './grass_details.js?v=incremental-details-4';
 import {packGrassFieldTextureData,GRASS_MAX_HEIGHT} from './grass_growth.js';
 import {createGrassPaletteUniforms,syncGrassPalette,disposeGrassPalette,applyGrassPaletteToMaterial} from './grass_palette.js';
 import {addShoreFoamShader,cachedShoreFoamTileSurface} from './water_foam.js?v=zoom-coast-12';
@@ -8752,7 +8752,7 @@ export class RCT3DRenderer {
         const growth=r.size||1;mMatrix.makeRotationY(e.id*2.4);scaleMatrix.makeScale(growth,growth,growth);mMatrix.multiply(scaleMatrix);mMatrix.setPosition(e.x+.5,surfaceH,e.y+.5);
         this.wildCrops.add(e.properties.cityPlant.species,mMatrix,growth);
       }
-      else if((isTree||isBerryBush||isBroadLeafPlant)&&BOTANICAL_TREE_MODELS[e.properties.species==='tree'?'oak':e.properties.species]){
+      else if((isTree||isBerryBush||isBroadLeafPlant||e.properties.species==='canela_de_ema')&&BOTANICAL_TREE_MODELS[e.properties.species==='tree'?'oak':e.properties.species]){
         const rotation=(((Math.imul(Math.floor(e.x)^Math.imul(Math.floor(e.y),9187),982451653)>>>0)%628)/100);
         const growth=r.size||1,size=growth*(isBroadLeafPlant?(e.properties.cityPlant?.visualScale||1):getTreeVisualScale(e));
         mMatrix.makeRotationY(rotation);scaleMatrix.makeScale(size,size,size);mMatrix.multiply(scaleMatrix);

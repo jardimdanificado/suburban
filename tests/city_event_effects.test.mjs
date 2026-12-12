@@ -67,11 +67,11 @@ test('opening a city primes existing history without replaying celebrations',()=
 const triggers=[
   {name:'election result',kind:'fireworks',x:4,y:5,
     record:city=>city.log('Ana venceu a eleição.','government',[11],{kind:'election-completed',electionId:7,winnerId:11,votes:12,turnout:20})},
-  {name:'completed construction',kind:'confetti',extraKinds:['construction'],x:20,y:30,
+  {name:'completed construction',kind:'construction',x:21.5,y:27.5,
     record:city=>city.log('Mercado concluído.','construction',[11],{kind:'project-completed',buildingId:2,plotId:8,projectId:'project:4'})},
   {name:'business opening',kind:'streamers',x:20,y:30,
     record:city=>city.log('Ana fundou um mercado.','business',[11],{kind:'business-founded',buildingId:2,type:'market',crop:null})},
-  {name:'street market opening',kind:'feast',x:12,y:13,
+  {name:'street market opening',kind:'feast',x:14.5,y:15.5,
     record:city=>city.log('Comerciantes abriram a feira.','business',[11],{kind:'street-markets-opened',markets:[{id:'1:1',x:12,y:13,vendorIds:[2]}]})},
   {name:'paid sale',kind:'coins',x:20,y:30,record:sale},
   {name:'theater attendance',kind:'music',x:40,y:50,record:leisureVisit},
@@ -243,6 +243,7 @@ test('a large backlog examines only the newest 128 events and never queues disca
 
 test('one busy frame emits at most eight local effects and consumes the excess',()=>{
   const city=fixture(),tracker=prime(city);
+  city.economy.streetMarkets=Array.from({length:12},(_,index)=>({id:`1:${index+1}`,vendors:[{businessId:2,position:{x:index*3,y:13}}]}));
   city.log('Abertura de feiras.','business',[11],{kind:'street-markets-opened',
     markets:Array.from({length:12},(_,index)=>({id:`1:${index+1}`,x:index*3,y:13,vendorIds:[2]}))});
   assert.equal(tracker.collect(city).cues.length,8);
@@ -311,12 +312,17 @@ test('journal pruning preserves monotonic event tracking without replaying the r
 
 function expandedFixture(){
   const city=fixture();
+  Object.assign(city.building(2),{constructionKind:'open-air',units:[
+    {id:'work:2',buildingId:2,x:1,y:1,z:0,roomType:'workspace'},
+    {id:'wash:2',buildingId:2,x:2,y:1,z:0,roomType:'laundry'},
+    {id:'bath:2',buildingId:2,x:2,y:2,z:0,roomType:'bathroom'},
+  ]});
   city.citizens[0].entity={x:30,y:31,destroyed:false};
   city.citizens.push({id:12,entity:{x:32,y:31,destroyed:false},path:[],task:'social'});
   city.accounts.set('citizen:12',{name:'Beto',balance:1000});
   city.society={citizen(id){return city.citizens.find(person=>person.id===id);}};
   city.gigs={jobs:[{id:7,buildingId:2,point:{x:22,y:33},status:'completed'}]};
-  city.sanitation={facilities:new Map([[3,{id:3,buildingId:2,access:'public'}]]),
+  city.sanitation={facilities:new Map([[3,{id:3,buildingId:2,unitId:'bath:2',access:'public'}]]),
     jobs:[{id:8,scope:'street',door:{x:5.5,y:9.5},status:'completed'},
       {id:9,facilityId:3,status:'completed'}]};
   city.logistics={shipments:[{id:9,buyer:{id:4,door:{x:24,y:25},entity:{destroyed:false}},
@@ -326,27 +332,29 @@ function expandedFixture(){
   return city;
 }
 
+function productionBuilding(city,type){city.building(2).type=type;}
+
 const expandedTriggers=[
-  {name:'finished harvest',kind:'harvest',point:[20,30],
-    record:city=>city.log('Colheita pronta.','production',[11],{kind:'harvest',buildingId:2,crop:'milho',quantity:12})},
-  {name:'finished baking batch',kind:'baking',point:[20,30],
-    record:city=>city.history.record('production','Fornada pronta.',['business:2'],{action:'baking',good:'pao',quantity:4,toBuildingId:2})},
+  {name:'finished harvest',kind:'harvest',point:[21.5,27.5],
+    record:city=>{productionBuilding(city,'farm');return city.log('Colheita pronta.','production',[11],{kind:'harvest',buildingId:2,crop:'milho',quantity:12});}},
+  {name:'finished baking batch',kind:'baking',point:[21.5,27.5],
+    record:city=>{productionBuilding(city,'bakery');return city.history.record('production','Fornada pronta.',['business:2'],{action:'baking',good:'pao',quantity:4,toBuildingId:2});}},
   {name:'completed shipment',kind:'delivery',point:[24,25],
     record:city=>city.log('Frete entregue.','transport',[11],{kind:'shipment-delivered',shipmentId:9,good:'pedra',quantity:5})},
   {name:'completed repair',kind:'repair',point:[22,33],
     record:city=>city.log('Reparo concluído.','work',[11],{kind:'gig-completed',gigId:7,buildingId:2,service:'repair'})},
   {name:'completed gardening',kind:'gardening',point:[22,33],
     record:city=>city.log('Jardinagem concluída.','work',[11],{kind:'gig-completed',gigId:7,buildingId:2,service:'gardening'})},
-  {name:'washed clothes',kind:'laundry',point:[20,30],
+  {name:'washed clothes',kind:'laundry',point:[22.5,27.72],
     record:city=>city.log('Roupas lavadas.','economy',[11],{kind:'clothes-laundered',buildingId:2,quantity:3})},
   {name:'completed street cleaning',kind:'cleaning',point:[5.5,9.5],
     record:city=>city.log('Via pública limpa.','sanitation',[11],{kind:'feces-cleaned',jobId:8,scope:'street',buildingId:null})},
-  {name:'completed recycling batch',kind:'recycling',point:[20,30],
-    record:city=>city.history.record('production','Lixo transformado em pedra.',['business:2'],{good:'pedra',quantity:1,waste:8})},
+  {name:'completed recycling batch',kind:'recycling',point:[21.7,27.7],
+    record:city=>{productionBuilding(city,'recycler');return city.history.record('production','Lixo transformado em pedra.',['business:2'],{good:'pedra',quantity:1,waste:8});}},
   {name:'installed artwork',kind:'art',point:[13,14],
     record:city=>city.log('Pintura instalada.','justice',[11],{kind:'art-installed',artId:15,buildingId:2})},
-  {name:'published research report',kind:'research',point:[20,30],
-    record:city=>city.log('Relatório publicado.','economy',[],{kind:'research-service-completed',studyId:4,buildingId:2})},
+  {name:'published research report',kind:'research',point:[21.5,27.5],
+    record:city=>{productionBuilding(city,'research_institute');return city.log('Relatório publicado.','economy',[],{kind:'research-service-completed',studyId:4,buildingId:2});}},
 ];
 for(const trigger of expandedTriggers)test(`real ${trigger.name} produces a local effect without changing simulation`,()=>{
   const city=expandedFixture(),tracker=prime(city),event=trigger.record(city),before=snapshot(city);
@@ -357,6 +365,95 @@ for(const trigger of expandedTriggers)test(`real ${trigger.name} produces a loca
   assert.equal(cues[0].seed,event.id);
   assert.equal(snapshot(city),before);
   assert.deepEqual(tracker.collect(city,.05).cues,[]);
+});
+
+for(const index of [0,1,5,7,9])test(`${expandedTriggers[index].kind} stays at its exposed production source and never falls back to the frontage`,()=>{
+  const trigger=expandedTriggers[index],hidden=expandedFixture();
+  hidden.building(2).constructionKind='building';
+  for(const unit of hidden.building(2).units)unit.z=2;
+  const hiddenTracker=prime(hidden);trigger.record(hidden);
+  assert.deepEqual(hiddenTracker.collect(hidden,.05,()=>true,()=>null).cues,[]);
+  assert.deepEqual(hiddenTracker.collect(hidden,.05,()=>true,(scene,point)=>({...point,height:3.8})).cues,[],
+    'exposing a room later must not replay an event consumed while hidden');
+  const city=expandedFixture(),building=city.building(2),resolved=[];
+  building.constructionKind='building';for(const unit of building.units)unit.z=2;
+  const tracker=prime(city);trigger.record(city);const before=snapshot(city);
+  const {cues}=tracker.collect(city,.05,()=>true,(scene,point)=>{resolved.push({scene,point});return {...point,height:3.8};});
+  assert.equal(cues.length,1);assert.equal(cues[0].height,3.8);
+  assert.deepEqual([cues[0].x,cues[0].y],trigger.point);
+  assert.equal(resolved[0].scene.floor,2);assert.equal(resolved[0].point.z,3.6);
+  assert.notDeepEqual([cues[0].x,cues[0].y],[building.door.x,building.door.y]);
+  assert.equal(snapshot(city),before,'resolving visual furniture cannot change the simulation');
+});
+
+test('production without a corresponding physical field or machine stays quiet',()=>{
+  for(const index of [0,1,5,7,9]){
+    const city=expandedFixture(),tracker=prime(city);expandedTriggers[index].record(city);
+    city.building(2).units=[];
+    assert.deepEqual(tracker.collect(city,.05,()=>true,(scene,point)=>({...point,height:0})).cues,[]);
+  }
+  const city=expandedFixture(),tracker=prime(city);
+  city.building(2).units=city.building(2).units.filter(unit=>unit.roomType!=='laundry');
+  expandedTriggers[5].record(city);
+  assert.deepEqual(tracker.collect(city).cues,[],'a counter cannot stand in for a washing machine');
+});
+
+test('outdoor harvest uses the actual occupied crop cell while upper-floor tenant farms use their own floor',()=>{
+  const city=expandedFixture(),building=city.building(2),unit=building.units[0],tracker=prime(city);
+  building.units.push({id:'crop:2',buildingId:2,x:2,y:0,z:0,roomType:'workspace',farmWorkerId:11});
+  city.citizens[0].workCell={unitId:'crop:2'};
+  expandedTriggers[0].record(city);
+  assert.deepEqual(tracker.collect(city).cues.map(effect=>[effect.x,effect.y,effect.height]),[[22.5,26.5,0]]);
+  const vertical=expandedFixture(),farm=vertical.building(2),floor=farm.units[0];
+  Object.assign(farm,{constructionKind:'building',officeTenantOf:1,officeFloor:3});floor.z=3;
+  const verticalTracker=prime(vertical);expandedTriggers[0].record(vertical);
+  const [effect]=verticalTracker.collect(vertical,.05,()=>true,(scene,point)=>{
+    assert.equal(scene.buildingId,farm.id);assert.equal(scene.unitId,floor.id);assert.equal(scene.floor,3);
+    return {...point,height:point.z};
+  }).cues;
+  assert.equal(effect.height,5.4);assert.equal(unit.z,0);
+});
+
+test('interior gig repairs and cleaning follow their exposed room and preserve an outdoor job elevation',()=>{
+  for(const service of ['repair','cleaning'])for(const exposed of [false,true]){
+    const city=expandedFixture(),building=city.building(2),job=city.gigs.jobs[0];
+    building.constructionKind='building';building.units[0].z=2;
+    Object.assign(job,{scope:'interior',unitId:building.units[0].id,point:{x:21.25,y:27.3,z:3.6}});
+    const tracker=prime(city);city.log('Serviço interno concluído.','work',[],{kind:'gig-completed',gigId:7,buildingId:2,service});
+    const before=snapshot(city),{cues}=tracker.collect(city,.05,()=>true,(scene,point)=>exposed?{...point,height:4}:null);
+    assert.equal(cues.length,exposed?1:0);
+    if(exposed)assert.deepEqual([cues[0].x,cues[0].y,cues[0].height],[21.25,27.3,4]);
+    assert.equal(snapshot(city),before);
+  }
+  const city=expandedFixture(),tracker=prime(city);city.gigs.jobs[0].point.z=3.6;
+  expandedTriggers[3].record(city);
+  assert.equal(tracker.collect(city).cues[0].height,3.6);
+});
+
+test('bathroom and indoor feces cleaning resolve their actual unit instead of the street entrance',()=>{
+  for(const action of ['cleaning-completed','feces-cleaned'])for(const exposed of [false,true]){
+    const city=expandedFixture(),building=city.building(2),unit=building.units.find(unit=>unit.roomType==='bathroom');
+    building.constructionKind='building';unit.z=1;
+    Object.assign(city.sanitation.jobs[1],{buildingId:2,scope:'building',unitId:unit.id});
+    const tracker=prime(city);city.log('Limpeza interna concluída.','sanitation',[11],{kind:action,jobId:9,facilityId:3,buildingId:2});
+    const {cues}=tracker.collect(city,.05,()=>true,(scene,point)=>{
+      assert.equal(scene.unitId,unit.id);return exposed?{...point,height:2}:null;
+    });
+    assert.equal(cues.length,exposed?1:0);
+    if(exposed)assert.deepEqual([cues[0].x,cues[0].y,cues[0].height],[22.68,28.16,2]);
+  }
+});
+
+test('market opening uses one real stall and consumes openings whose stalls no longer exist',()=>{
+  const city=fixture(),tracker=prime(city);city.economy.streetMarkets[0].vendors.push({businessId:4,position:{x:60,y:60}});
+  city.economy.streetMarkets[0].vendors[0].position.z=1.8;
+  city.log('Feira aberta.','business',[],{kind:'street-markets-opened',markets:[{id:'1:1',x:12,y:13,vendorIds:[2,4]}]});
+  const {cues}=tracker.collect(city);assert.equal(cues.length,1);
+  assert.deepEqual([cues[0].x,cues[0].y,cues[0].height,cues[0].sourceHeight],[14.5,15.5,1.8,.85]);
+  const missing=fixture(),missingTracker=prime(missing);missing.economy.streetMarkets=[];
+  triggers[3].record(missing);assert.deepEqual(missingTracker.collect(missing).cues,[]);
+  missing.economy.streetMarkets=city.economy.streetMarkets;
+  assert.deepEqual(missingTracker.collect(missing).cues,[]);
 });
 
 test('equipment repairs, thrift washing and bathroom cleaning use their native completion events',()=>{
@@ -375,6 +472,7 @@ test('paired service records and completion logs produce one effect per job or s
     city.log('Bico concluído.','work',[11],{kind:'gig-completed',gigId:7,buildingId:2,service});
     assert.equal(tracker.collect(city).cues.filter(effect=>effect.kind===kind).length,1);
   }
+  productionBuilding(city,'research_institute');
   city.history.record('service','Pesquisa publicada.',['business:2'],{kind:'research-service-completed',studyId:4,buildingId:2});
   city.log('Pesquisa publicada.','economy',[],{kind:'research-service-completed',studyId:4,buildingId:2});
   assert.equal(tracker.collect(city).cues.length,1);
@@ -443,6 +541,7 @@ test('surrender, fleeing, invalid damage and hidden indoor combat never produce 
 
 test('combat damage has priority over newer commerce without exceeding the frame budget',()=>{
   const city=expandedFixture(),tracker=prime(city);hit(city);
+  city.economy.streetMarkets=Array.from({length:12},(_,id)=>({id,vendors:[{businessId:2,position:{x:id*3,y:20}}]}));
   city.log('Várias feiras.','business',[],{kind:'street-markets-opened',markets:
     Array.from({length:12},(_,id)=>({id,x:id*3,y:20,vendorIds:[2]}))});
   const {cues}=tracker.collect(city);
@@ -484,12 +583,11 @@ test('social reactions require two nearby people outside instead of inventing a 
   }
 });
 
-test('outdoor feces incidents use their tile and normal toilet use emits at the actual facility building',()=>{
+test('outdoor feces incidents use their tile while toilet use stays at its actual facility',()=>{
   const city=expandedFixture(),tracker=prime(city);
-  city.citizens[0].indoorLocation={buildingId:2};
   city.log('Usou banheiro.','sanitation',[11],{kind:'toilet-use',facilityId:3});
   const toilet=tracker.collect(city).cues;
-  assert.equal(toilet.length,1);assert.equal(toilet[0].kind,'poop');assert.deepEqual([toilet[0].x,toilet[0].y],[20,30]);
+  assert.equal(toilet.length,1);assert.equal(toilet[0].kind,'poop');assert.deepEqual([toilet[0].x,toilet[0].y],[22.68,28.16]);
   city.log('Mesmo banheiro.','sanitation',[12],{kind:'toilet-use',facilityId:3});
   assert.deepEqual(tracker.collect(city).cues,[]);
   city.log('Incidente interno.','sanitation',[11],{kind:'feces-incident',scope:'building',buildingId:2,x:8.5,y:9.5});
@@ -582,7 +680,7 @@ test('paused sync consumes new events without spawning or replaying them on resu
   city.citizens[0].sleep.active=false;syncCityEventEffects(renderer,{},city,world,.05);
   assert.equal(emitted.length,0,'events seen during pause must not replay later');
   expandedTriggers[1].record(city);syncCityEventEffects(renderer,{},city,world,.05);
-  assert.equal(emitted.length,1);assert.equal(emitted[0].kind,'baking');assert(Number.isFinite(emitted[0].y));assert.equal(emitted[0].z,30);
+  assert.equal(emitted.length,1);assert.equal(emitted[0].kind,'baking');assert(Number.isFinite(emitted[0].y));assert.equal(emitted[0].z,27.5);
 });
 
 test('raised combat and social reactions retain their outdoor bridge elevation',()=>{
@@ -692,6 +790,7 @@ test('journal cues and observations share the eight-cue renderer budget without 
   const field={emit(effect){emitted.push(effect);},update(){},clearSleepEffects(){},clear(){}};
   const renderer={camera:{},cityEventEffects:{tracker,field,world}};
   syncCityEventEffects(renderer,{},city,world,.05);
+  city.economy.streetMarkets=Array.from({length:8},(_,id)=>({id,vendors:[{businessId:2,position:{x:id*3,y:20}}]}));
   city.log('Feiras abertas.','business',[],{kind:'street-markets-opened',markets:
     Array.from({length:8},(_,id)=>({id,x:id*3,y:20,vendorIds:[2]}))});
   vehicle.condition=15;syncCityEventEffects(renderer,{},city,world,.05);

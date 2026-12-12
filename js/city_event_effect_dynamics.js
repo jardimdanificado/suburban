@@ -53,7 +53,7 @@ export function createCityEventDynamicGeometries(THREE,combine){
 export function emitCityEventDynamicRows(cue,add,base,random){
   if(!CITY_EVENT_DYNAMIC_KINDS.has(cue?.kind))return false;
   const prop=(bucket,i,role,overrides={})=>add(base(bucket,i,{i,role:`dynamic-${role}`,life:1.6,size:1,color:0xffffff,...overrides}));
-  const dust=(i,role,overrides={})=>prop('puff',i,role,{life:1.05,color:0xb4a184,...overrides});
+  const dust=(i,role,overrides={})=>prop(['cooker-steam','sneeze-air','argument-steam'].includes(role)?'steam':'puff',i,role,{life:1.05,color:0xb4a184,...overrides});
   const water=(i,role,overrides={})=>prop('droplet',i,role,{life:1.3,color:0x83adb0,...overrides});
   const intensity=clamp(cue.intensity,.4,2,1),footprint=clamp(cue.footprint,.4,3,.8);
   const halfWidth=Number.isFinite(cue.width)?clamp(cue.width/2,.4,8):footprint;
@@ -76,7 +76,7 @@ export function emitCityEventDynamicRows(cue,add,base,random){
         if(cue.wet)water(i,'pothole-splash',{delay:(i%3)*.045,side,speed:.6+random()*.6,up:.8+random()*.65,size:.7+random()*.5});
         else dust(i,'pothole-dust',{delay:(i%3)*.045,side,speed:.4+random()*.45,size:.6+random()*.45,life:.8});
       }
-      if(cue.wet)prop('foam',0,'splash-tongue',{life:.65,color:0x7f9e9f});
+      if(cue.wet)prop('droplet',0,'splash-tongue',{life:.65,color:0x7f9e9f});
       break;
     case 'pipe-burst':
       for(let i=0;i<18;i++){
@@ -202,7 +202,7 @@ export function sampleCityEventDynamicRow(effect,row,t){
       rz=-Math.atan2(row.up-5.8*t,row.speed)+Math.PI/2;sy=hop.landed?.45:1;break;}
     case 'dynamic-water-ring':{
       const a=i*TAU/5; x=.8+Math.cos(a)*t*.55;z=Math.sin(a)*t*.55;y=.025;
-      sx=1+t*3;sy=.2;sz=.4;s=q>.65?.5:1;ry=-a;break;}
+      sx=1+t*3;sy=1+t*3;sz=.4;s=q>.65?.5:1;rx=-Math.PI/2;rz=-a;break;}
     case 'dynamic-wire-travel':
       x=-.65+t*1.8;y=sourceHeight+.8+Math.round(Math.sin(t*20))*.045;rz=Math.round(t*12)*Math.PI/2;s=.75;break;
     case 'dynamic-wire-fall':{
@@ -287,5 +287,6 @@ export function sampleCityEventDynamicRow(effect,row,t){
   const direction=effect.direction,dx=Number.isFinite(direction?.x)?direction.x:1,dz=Number.isFinite(direction?.y)?direction.y:0;
   const length=Math.hypot(dx,dz),fx=length>1e-6?dx/length:1,fz=length>1e-6?dz/length:0;
   if(effect.kind==='burnt-food'||effect.kind==='pressure-cooker')y+=sourceHeight;
-  return {x:fx*x-fz*z,y,z:fz*x+fx*z,rx,ry:billboard?ry:ry-Math.atan2(fz,fx),rz,s,sx,sy,sz,billboard};
+  // A circular ripple already lies in the ground plane; Euler yaw would tip it upright.
+  return {x:fx*x-fz*z,y,z:fz*x+fx*z,rx,ry:billboard||row.role==='dynamic-water-ring'?ry:ry-Math.atan2(fz,fx),rz,s,sx,sy,sz,billboard};
 }

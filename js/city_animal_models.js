@@ -86,18 +86,19 @@ export class CityAnimalModels {
     this.loading = options.autoLoad === false ? Promise.resolve(false) : this.load();
   }
 
-  getMaterial(species) {
-    let mat = this.speciesMaterials.get(species);
+  getMaterial(species, variant = 'default') {
+    const key = `${species}:${variant || 'default'}`;
+    let mat = this.speciesMaterials.get(key);
     if (mat) return mat;
     if (this.THREE.DataTexture) {
-      const { map, normalMap } = createAnimalSpeciesTextures(this.THREE, species);
+      const { map, normalMap } = createAnimalSpeciesTextures(this.THREE, species, 128, variant);
       mat = new this.THREE.MeshLambertMaterial({ color: 0xffffff, map, normalMap });
     } else {
       mat = this.material;
     }
     if (this.decorateMaterial && mat !== this.material) this.decorateMaterial(mat);
     if(mat!==this.material)enableInstancedDirt(this.THREE,mat);
-    this.speciesMaterials.set(species, mat);
+    this.speciesMaterials.set(key, mat);
     return mat;
   }
 
@@ -184,10 +185,12 @@ export class CityAnimalModels {
     const { frame } = flying
       ? animalFrame('walk', this.clock, phase, 1.6)
       : animalFrame(clip, this.clock, phase, spec.speed || 1, motion.gait);
-    const key = `${species}:${clip}:${frame}`;
-    const source = this.frames.get(key) || this.frames.get(`${species}:idle:0`);
+    const frameKey = `${species}:${clip}:${frame}`;
+    const source = this.frames.get(frameKey) || this.frames.get(`${species}:idle:0`);
     if (!source) return false;
 
+    const variant = animal.visualVariant || 'default';
+    const key = `${species}:${variant}:${clip}:${frame}`;
     let batch = this.batches.get(key);
     if (!batch) {
       batch = { count: 0, capacity: 0, mesh: null };
@@ -197,7 +200,7 @@ export class CityAnimalModels {
     if (batch.count === batch.capacity) {
       const capacity = Math.max(16, batch.capacity * 2);
       const geometry=instancedDirtGeometry(this.THREE,source,capacity);
-      const mesh = new this.THREE.InstancedMesh(geometry, this.getMaterial(species), capacity);
+      const mesh = new this.THREE.InstancedMesh(geometry, this.getMaterial(species, variant), capacity);
       mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
       mesh.castShadow = false;
@@ -219,7 +222,7 @@ export class CityAnimalModels {
       batch.capacity = capacity;
     }
 
-    const baseSize = (spec.size ?? entity.properties.render?.size ?? 1) * (options.perspective ? 1.05 : 1);
+    const baseSize = (spec.size ?? entity.properties.render?.size ?? 1) * (animal.visualScale || 1) * (options.perspective ? 1.05 : 1);
     const carcassScale = animal.dead && animal.carcassMaxFood ? Math.max(0.35, 0.35 + 0.65 * (Math.max(0, animal.carcassFood ?? animal.carcassMaxFood) / animal.carcassMaxFood)) : 1;
     const size = baseSize * carcassScale;
     const bounds = animal.dead ? (this.frameBounds.get(key) || this.frameBounds.get(`${species}:idle:0`)) : null;

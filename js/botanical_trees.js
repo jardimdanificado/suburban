@@ -32,6 +32,7 @@ export const BOTANICAL_TREE_MODELS=Object.freeze({
   pitanga:broad(2.35,1.03,0x557e41,0x8d775a,{leafLength:.2,leafWidth:.065,fruit:[0xc34432,.07,.065,.07],ribbed:true}),
   jabuticaba:broad(2.85,1.08,0x4f7841,0x9b8268,{fork:true,leafLength:.22,leafWidth:.065,fruit:[0x483348,.065,.065,.065],cauliflory:true,grapes:true}),
   frangipani:broad(2.6,1.25,0x73984b,0xa99e7e,{fork:true,succulent:true,sparse:true,leafLength:.47,leafWidth:.115,bloom:0xf3e3b6,flowers:5}),
+  canela_de_ema:{kind:'zingiberale',height:1.65,leaf:0x557f43,leafCount:7,bractCount:7},
   clusia:broad(2.6,1.15,0x507d48,0x9c8d6b,{fork:true,shape:'round',leafLength:.3,leafWidth:.15}),
   berry:broad(1.8,.92,0x73934c,0x927951,{shape:'lobed',leafLength:.23,leafWidth:.12,fruit:[0x73465e,.045,.09,.045],grapes:true}),
   pine:{kind:'pine',height:4.05,radius:1.12,leaf:0x456d4b,bark:0x866c4c},
@@ -70,14 +71,14 @@ export function botanicalMeshBuilder(seed,mobile=false){
     anchors.push(...activeAnchor,...activeAnchor,...activeAnchor);
     for(const [u,v] of uv)uvs.push((wood===true?.022:wood===2?.69:.355)+u*.285,v);
   };
-  const tube=(a,b,r0,r1,color,sides=5)=>{
+  const tube=(a,b,r0,r1,color,sides=5,wood=true,part=0)=>{
     const axis=unit(add(b,mul(a,-1))),u=unit(cross(axis,Math.abs(axis[1])>.95?[1,0,0]:[0,1,0])),v=cross(axis,u);
     const point=(p,r,i)=>add(p,add(mul(u,Math.cos(i/sides*TAU)*r),mul(v,Math.sin(i/sides*TAU)*r)));
     for(let i=0;i<sides;i++){
       const p=point(a,r0,i),q=point(b,r1,i),r=point(b,r1,i+1),s=point(a,r0,i+1),tone=.88+random()*.17,col=mul(color,tone);
-      triangle(p,q,r,col,true,0,[0,0,0],[[i/sides,0],[i/sides,1],[(i+1)/sides,1]]);
-      triangle(p,r,s,col,true,0,[0,0,0],[[i/sides,0],[(i+1)/sides,1],[(i+1)/sides,0]]);
-      if(sides>5&&r1>.03)triangle(b,r,q,col,true);
+      triangle(p,q,r,col,wood,part,[0,0,0],[[i/sides,0],[i/sides,1],[(i+1)/sides,1]]);
+      triangle(p,r,s,col,wood,part,[0,0,0],[[i/sides,0],[(i+1)/sides,1],[(i+1)/sides,0]]);
+      if(sides>5&&r1>.03)triangle(b,r,q,col,wood,part);
     }
   };
   const ellipsoid=(center,size,color,part=0,sides=6,bands=3,organic=false)=>{
@@ -385,11 +386,39 @@ function aroid(b,s){
     }
   }
 }
+function zingiberale(b,s){
+  const green=foliageColor(s.leaf),height=s.height,leafCount=s.leafCount||7;
+  // Costus has an herbaceous pseudostem rather than a woody trunk.
+  b.tube([0,0,0],[0,height*.79,0],.052,.035,green,7,false);
+  // Leaves are inserted spirally; the upper blades are larger than the lower ones.
+  for(let leaf=0;leaf<leafCount;leaf++){
+    const t=leaf/(leafCount-1),angle=leaf*2.399,y=height*(.16+t*.56),radial=[Math.cos(angle),0,Math.sin(angle)];
+    const base=[radial[0]*.035,y,radial[2]*.035],root=add(base,mul(radial,.105+t*.035));
+    const length=.31+t*.31,tip=add(root,mul(radial,length));tip[1]+=.035;
+    b.tube(base,root,.009,.005,mul(green,.88),4,false);
+    b.blade(root,tip,.075+t*.045,mul(green,.9+(leaf%2)*.1),{shape:'oval',fold:.2,segments:4});
+  }
+  // A compact terminal spike carries overlapping red bracts and exposed tubular flowers.
+  const spikeBase=height*.77,spikeTop=height*.99;
+  b.ellipsoid([0,(spikeBase+spikeTop)*.5,0],[.105,(spikeTop-spikeBase)*.55,.105],rgb(0xb83236),2,8,5,true);
+  const bracts=s.bractCount||7;
+  for(let bract=0;bract<bracts;bract++){
+    const t=bract/(bracts-1),angle=bract*2.399,y=spikeBase+t*(spikeTop-spikeBase)*.82;
+    const radial=[Math.cos(angle),0,Math.sin(angle)],root=[radial[0]*.045,y,radial[2]*.045];
+    const tip=add(root,mul(radial,.13));tip[1]+=.075;
+    b.blade(root,tip,.042,rgb(bract%2?0xd4433a:0xc93837),{shape:'oval',fold:.14,segments:3,part:2});
+  }
+  for(let flower=0;flower<3;flower++){
+    const angle=flower*2.399+.6,radial=[Math.cos(angle),0,Math.sin(angle)],y=spikeBase+.035+flower*.055;
+    const root=[radial[0]*.06,y,radial[2]*.06],tip=add(root,mul(radial,.115));tip[1]+=.045;
+    b.tube(root,tip,.022,.012,rgb(flower===1?0xe57545:0xd85a3d),6,false,2);
+  }
+}
 export function botanicalTreeSurface(species,model=null,mobile=false){
   const s=model||BOTANICAL_TREE_MODELS[species];if(!s)return null;
   let seed=2166136261;for(const c of species)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
   const b=botanicalMeshBuilder(seed,mobile);
-  if(s.kind==='broad')broadTree(b,s);else if(s.kind==='pine')pineTree(b,s);
+  if(s.kind==='broad')broadTree(b,s);else if(s.kind==='zingiberale')zingiberale(b,s);else if(s.kind==='pine')pineTree(b,s);
   else if(['pinnate','fan'].includes(s.kind))palms(b,s);else if(s.kind==='banana')bananaTree(b,s);
   else if(s.kind==='papaya')papayaTree(b,s);else aroid(b,s);
   return {positions:b.positions,colors:b.colors,uvs:b.uvs,flex:b.flex,parts:b.parts,woodMask:b.woodMask,anchors:b.anchors};

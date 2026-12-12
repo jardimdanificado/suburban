@@ -5,7 +5,7 @@
 import * as THREE from 'https://esm.sh/three@0.160.0';
 import {createFarmPlantGeometry} from '../js/farm_plant_geometry.js';
 import {FARM_CROPS} from '../js/farm_crop_catalog.js';
-import {botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances} from '../js/botanical_trees.js?v=species-colors-3';
+import {botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances} from '../js/botanical_trees.js?v=species-colors-4';
 try{
  const ids=['alface','tomate','arroz','trigo','milho','cebola','mandioca','coentro','feijao','girassol','grao_cafe','folha_tabaco','flor_cannabis','folha_coca','cana','uva','agave','cubensis','amanita','peyote','trombeta_anjo','manga','goiaba','coco'];
  const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight-32);renderer.setPixelRatio(1);document.body.append(renderer.domElement);let errors=0;renderer.debug.onShaderError=()=>errors++;

@@ -101,7 +101,7 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       attribute float grassShade;
       attribute vec3 grassTint;
       varying vec3 vGrassTint;
-      ${details ? "attribute vec3 detailColor;" : ""}
+      ${details ? "attribute vec3 detailColor; attribute float detailPart;" : ""}
       uniform float grassSimTick;
       uniform float uGrassPixelsPerTile;
       uniform float uGrassZoom;
@@ -219,7 +219,7 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       float recovery=1.0-contactStrength;
       transformed = grassRoot + (transformed - grassRoot) * recovery;
       transformed.xz += across * (h * contactStrength * recovery * 0.35 * fieldTall);` : ""}
-      ${details ? (tallMeadow ? "vDetailColor = h > .72 ? (fieldType > 3.5 ? vec3(.42, .22, .11) : detailColor) : vec3(.23,.38,.10) * fieldTint;" : "vDetailColor = h > .72 ? detailColor : vec3(.23,.38,.10);") : ""}
+      ${details ? (tallMeadow ? "vDetailColor = detailPart > 2.5 ? mix(detailColor, vec3(.88,.65,.23), .38) : detailPart > 1.5 ? vec3(.24,.38,.12) * fieldTint : detailPart > .5 ? detailColor : vec3(.23,.38,.10) * fieldTint;" : "vDetailColor = detailPart > 2.5 ? mix(detailColor, vec3(.88,.65,.23), .38) : detailPart > 1.5 ? vec3(.24,.38,.12) : detailPart > .5 ? detailColor : vec3(.23,.38,.10);") : ""}
       ${details&&grassPalette?'if(h<=.72)vDetailColor=mix(vDetailColor,vec3(.65),uGrassPaletteEnabled);':''}
       vGrassShelter=grassShelter;
       vShelterWorld=(modelMatrix*vec4(transformed,1.0)).xz;
@@ -249,7 +249,7 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       normal = normalize(vNormal);
     `);
   };
-  material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v5-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}`;
+  material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v6-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}`;
   if(grassPalette)applyGrassPaletteToMaterial(material,grassPalette,{grass:true,details});
   return material;
 }

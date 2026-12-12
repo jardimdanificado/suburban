@@ -1,6 +1,6 @@
 import {grassRootTints} from './grass_root_tint.js';
 import {grassRoots} from './volumetric_grass.js?v=typed-roots-2';
-import {grassDetailInstances} from './grass_details.js?v=incremental-details-3';
+import {grassDetailInstances} from './grass_details.js?v=incremental-details-4';
 self.onmessage=({data:{id,positions,colors,excluded,excludedCircles,axis,details,tint}})=>{
   const data=grassRoots(positions,colors,new Set(excluded),{bladesPerAxis:axis,excludedCircles});
   if(tint)data.tints=grassRootTints(data.roots,tint);

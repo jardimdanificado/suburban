@@ -121,6 +121,33 @@ function frameParams(clip, frame, spec) {
   if (clip === 'walk') {
     const t = (frame / 8) * Math.PI * 2;
 
+    if (['gecko', 'anole', 'plica', 'uracentron'].includes(plan)) {
+      const stride = plan === 'gecko' ? 0.32 : plan === 'anole' ? 0.46 : plan === 'plica' ? 0.42 : 0.28;
+      const wave = Math.sin(t);
+      return {
+        fl: wave * stride, fr: Math.sin(t + Math.PI) * stride,
+        bl: Math.sin(t + Math.PI * 0.82) * stride * 0.92,
+        br: Math.sin(t - Math.PI * 0.18) * stride * 0.92,
+        kfl: -knee(t) * 0.46, kfr: -knee(t + Math.PI) * 0.46,
+        kbl: knee(t + Math.PI * 0.82) * 0.38, kbr: knee(t - Math.PI * 0.18) * 0.38,
+        bob: Math.abs(wave) * 0.009, roll: Math.sin(t) * 0.025,
+        bodyPitch: 0, spineYaw: wave * (plan === 'gecko' ? 0.05 : 0.075), airborneLift: 0,
+        headPitch: plan === 'plica' ? 0.06 + Math.sin(t * 2) * 0.08 : 0.02 + Math.sin(t * 2) * 0.04,
+        headYaw: Math.sin(t) * 0.055, tailYaw: Math.sin(t - 0.8) * 0.34,
+        tailPitch: plan === 'plica' ? 0.04 : 0, sleep: false,
+      };
+    }
+
+    if (plan === 'amphisbaena') {
+      const wave = Math.sin(t);
+      return {
+        fl: 0, fr: 0, bl: 0, br: 0, kfl: 0, kfr: 0, kbl: 0, kbr: 0,
+        bob: 0, roll: 0, bodyPitch: 0, spineYaw: wave * 0.2, airborneLift: 0,
+        headPitch: Math.sin(t * 2) * 0.025, headYaw: wave * 0.045,
+        tailYaw: Math.sin(t - 1.2) * 0.28, tailPitch: 0, sleep: false,
+      };
+    }
+
     if (plan === 'rabbit') {
       // Hopping / bounding gait: front pair and hind pair move synchronously with airborne arc
       const c = Math.cos(t), s = Math.sin(t);
@@ -401,6 +428,21 @@ function frameParams(clip, frame, spec) {
   }
 
   if (clip === 'sleep') {
+    if (['gecko', 'anole', 'plica', 'uracentron'].includes(plan)) {
+      return {
+        fl: 0.12, fr: 0.12, bl: -0.1, br: -0.1,
+        kfl: -0.16, kfr: -0.16, kbl: 0.12, kbr: 0.12,
+        bob: -0.015, roll: 0, bodyPitch: 0, spineYaw: 0, airborneLift: 0,
+        headPitch: 0.08, headYaw: 0.06, tailYaw: 0.08, tailPitch: 0, sleep: true,
+      };
+    }
+    if (plan === 'amphisbaena') {
+      return {
+        fl: 0, fr: 0, bl: 0, br: 0, kfl: 0, kfr: 0, kbl: 0, kbr: 0,
+        bob: 0, roll: 0, bodyPitch: 0, spineYaw: 0.02, airborneLift: 0,
+        headPitch: 0.04, headYaw: 0, tailYaw: 0.03, tailPitch: 0, sleep: true,
+      };
+    }
     if (plan === 'armadillo') {
       return {
         fl: 1.4, fr: 1.4, bl: -1.4, br: -1.4,
@@ -464,7 +506,7 @@ function buildQuadruped(spec, p) {
     maned_wolf: { rx: 0.16, ry: 0.18, bl: 0.86, lh: 0.7, lr: 0.036, nr: 0.095, nl: 0.36, hr: 0.11, hl: 0.26, sr: 0.052, sl: 0.22, ears: 'tall', mane: true, slimWaist: true, tail: 0.46 },
     rabbit: { rx: 0.14, ry: 0.13, bl: 0.42, lh: 0.13, lr: 0.03, nr: 0.08, nl: 0.12, hr: 0.095, hl: 0.16, sr: 0.05, sl: 0.08, ears: 'rabbit', bigHind: true, tail: 0.08 },
     coati: { rx: 0.14, ry: 0.13, bl: 0.64, lh: 0.22, lr: 0.034, nr: 0.085, nl: 0.18, hr: 0.095, hl: 0.22, sr: 0.038, sl: 0.2, ears: 'cat', tail: 0.62 },
-    iguana: { rx: 0.14, ry: 0.1, bl: 0.74, lh: 0.15, lr: 0.03, nr: 0.08, nl: 0.16, hr: 0.095, hl: 0.2, sr: 0.055, sl: 0.12, crest: true, dewlap: true, sprawling: true, tail: 0.82 },
+    iguana: { rx: 0.14, ry: 0.1, bl: 0.74, lh: 0.15, lr: 0.03, nr: 0.08, nl: 0.16, hr: 0.095, hl: 0.2, sr: 0.055, sl: 0.12, crest: 'iguana', dewlap: true, sprawling: true, tail: 0.82 },
   };
   const c = configs[spec.bodyPlan] || configs.bovine;
   const bodyY = (p.sleep ? c.ry * 0.95 : c.lh + c.ry * 0.85) + p.bob;
@@ -537,15 +579,27 @@ function buildQuadruped(spec, p) {
     ], 5);
   }
   if (c.crest) {
-    for (let i = 0; i < 4; i++) {
-      const f = i / 3;
-      const cx = torsoRings[1 + Math.min(2, i)].x;
-      const cy = torsoRings[1 + Math.min(2, i)].y + c.ry * 0.95;
-      const cz = -c.bl * 0.2 + f * c.bl * 0.6;
+    const spikes = c.crest === 'iguana' ? 15 : 4;
+    for (let i = 0; i < spikes; i++) {
+      const f = i / (spikes - 1);
+      const z = c.crest === 'iguana' ? -c.bl * 0.46 + f * c.bl * 0.94 : -c.bl * 0.2 + f * c.bl * 0.6;
+      const cx = Math.sin(spineYaw * (1 + f)) * c.bl * 0.04;
+      const cy = bodyY + c.ry * (0.94 - f * 0.08);
+      const cz = z;
+      const spikeH = c.crest === 'iguana' ? 0.07 + 0.025 * Math.sin(f * Math.PI) : 0.06;
       m.addChain([
-        { x: cx, y: cy, z: cz, rx: 0.014, ry: 0.024 },
-        { x: cx, y: cy + 0.06, z: cz - 0.02, rx: 0.005, ry: 0.008 },
+        { x: cx, y: cy, z: cz, rx: c.crest === 'iguana' ? 0.018 : 0.014, ry: 0.024 },
+        { x: cx, y: cy + spikeH, z: cz - 0.012, rx: 0.005, ry: 0.008 },
       ], 4);
+    }
+    if (c.crest === 'iguana') {
+      for (let i = 0; i < 8; i++) {
+        const f = i / 7, z = -0.48 - f * 0.66, h = 0.052 * (1 - f * 0.55);
+        m.addChain([
+          { x: Math.sin(spineYaw + f * 0.7) * 0.04, y: bodyY - 0.005 - f * 0.025, z, rx: 0.014, ry: 0.02 },
+          { x: Math.sin(spineYaw + f * 0.7) * 0.04, y: bodyY + h - f * 0.025, z: z - 0.01, rx: 0.004, ry: 0.006 },
+        ], 4);
+      }
     }
   }
 
@@ -694,6 +748,146 @@ function buildBird(spec, p, clip) {
   return m;
 }
 
+function buildSmallLizard(spec, p) {
+  const m = createMesh();
+  const profiles = {
+    coleodactylus: { body: 0.34, width: 0.042, depth: 0.04, head: 0.075, leg: 0.09, tail: 0.34, toes: 3, pads: false, low: true },
+    gonatodes: { body: 0.40, width: 0.052, depth: 0.047, head: 0.095, leg: 0.13, tail: 0.40, toes: 4, pads: false, low: true },
+    hemidactylus: { body: 0.46, width: 0.072, depth: 0.062, head: 0.115, leg: 0.17, tail: 0.46, toes: 5, pads: true, tubercles: true },
+    pseudogonatodes: { body: 0.37, width: 0.046, depth: 0.043, head: 0.08, leg: 0.10, tail: 0.35, toes: 4, pads: false, low: true },
+    thecadactylus: { body: 0.64, width: 0.12, depth: 0.095, head: 0.17, leg: 0.23, tail: 0.58, toes: 5, pads: true, webbed: true, carrotTail: true },
+    anolis: { body: 0.43, width: 0.062, depth: 0.053, head: 0.10, leg: 0.24, tail: 0.74, toes: 5, pads: true, dewlap: true },
+    plica_umbra: { body: 0.50, width: 0.10, depth: 0.08, head: 0.13, leg: 0.22, tail: 0.58, toes: 5, pads: false, crest: true },
+    plica_plica: { body: 0.60, width: 0.13, depth: 0.065, head: 0.16, leg: 0.26, tail: 0.66, toes: 5, pads: false, crest: true, neckTufts: true, flattened: true },
+    uracentron: { body: 0.52, width: 0.105, depth: 0.078, head: 0.12, leg: 0.19, tail: 0.22, toes: 4, pads: false, spinyTail: true },
+  };
+  const c = profiles[spec.id] || profiles.gonatodes;
+  const sy = p.spineYaw || 0;
+  const bodyY = (p.sleep ? 0.09 : c.low ? 0.115 : 0.19) + (p.bob || 0);
+  const curve = z => Math.sin(sy + z * 2.2) * (spec.id === 'plica_umbra' ? 0.035 : 0.022);
+  const back = c.depth;
+  const bodyZ = c.body;
+  const torso = [
+    { x: curve(-0.34), y: bodyY - 0.005, z: -bodyZ * 0.40, rx: c.width * 0.30, ry: back * 0.32 },
+    { x: curve(-0.20), y: bodyY, z: -bodyZ * 0.20, rx: c.width * 0.68, ry: back * 0.72 },
+    { x: curve(0), y: bodyY + 0.006, z: 0, rx: c.width, ry: back },
+    { x: curve(0.16), y: bodyY + 0.006, z: bodyZ * 1.15, rx: c.width * 0.78, ry: back * 0.80 },
+    { x: curve(0.29), y: bodyY + 0.01, z: bodyZ * 2.05, rx: c.width * 0.44, ry: back * 0.48 },
+  ];
+  m.addLoft(torso, spec.id === 'coleodactylus' ? 7 : 8);
+
+  const neckZ = bodyZ * 1.78;
+  const headY = bodyY + (c.low ? 0.005 : 0.015) + (p.headPitch || 0) * 0.016;
+  const headZ = neckZ + c.head * 1.35;
+  const headYaw = p.headYaw || 0;
+  const hx = Math.sin(headYaw) * c.head * 0.32;
+  m.addLoft([
+    { x: curve(0.24), y: headY, z: neckZ, rx: c.width * 0.44, ry: back * 0.48 },
+    { x: hx * 0.5, y: headY + c.head * 0.18, z: neckZ + c.head * 0.58, rx: c.head * 0.82, ry: c.head * 0.70 },
+    { x: hx, y: headY + c.head * 0.12, z: headZ, rx: c.head * 0.74, ry: c.head * 0.62 },
+    { x: hx + Math.sin(headYaw) * c.head * 0.26, y: headY - 0.005, z: headZ + c.head * 0.42, rx: c.head * 0.38, ry: c.head * 0.35 },
+  ], 8);
+
+  const limb = c.leg, width = c.width * 0.68;
+  const limbDefs = [
+    [-1, neckZ * 0.64, p.fl || 0, p.kfl || 0, true],
+    [ 1, neckZ * 0.64, p.fr || 0, p.kfr || 0, true],
+    [-1, -bodyZ * 0.48, p.bl || 0, p.kbl || 0, false],
+    [ 1, -bodyZ * 0.48, p.br || 0, p.kbr || 0, false],
+  ];
+  const toeCenters = [];
+  for (const [side, z, swing, knee, fore] of limbDefs) {
+    const x = side * width;
+    const len = fore ? limb * (spec.id === 'anolis' || spec.id === 'plica_umbra' ? 1.08 : 0.82) : limb;
+    const radius = spec.id === 'coleodactylus' ? 0.009 : spec.id === 'thecadactylus' ? 0.028 : 0.017;
+    const hipY = bodyY - back * 0.42;
+    m.addLimb(x, hipY, z, len * 0.48, len * 0.52, radius * 1.15, radius, radius * 0.68,
+      swing + (p.sleep ? (fore ? 0.18 : -0.12) : 0), knee, side * 0.12, c.pads ? 1.42 : 1.12);
+    const footZ = z + Math.sin(swing) * len * 0.68 + 0.025;
+    const footY = hipY - len * 0.90;
+    toeCenters.push({ side, x, y: footY, z: footZ, fore });
+    const count = c.toes;
+    for (let toe = 0; toe < count; toe++) {
+      const lateral = (toe - (count - 1) * 0.5) * (spec.id === 'coleodactylus' ? 0.012 : 0.018);
+      const toeLen = c.pads ? (toe === Math.floor(count / 2) ? 0.085 : 0.065) : 0.055;
+      const tx = x + lateral;
+      const ty = footY - (c.pads ? 0.006 : 0.002);
+      const tz = footZ + toeLen;
+      m.addChain([
+        { x: tx, y: ty, z: footZ, rx: radius * 0.64, ry: radius * 0.48 },
+        { x: tx + lateral * 0.32, y: ty, z: tz - (c.pads ? 0.018 : 0.008), rx: radius * (c.pads ? 1.2 : 0.5), ry: radius * (c.pads ? 0.72 : 0.3) },
+        { x: tx + lateral * 0.45, y: ty + 0.002, z: tz, rx: c.pads ? radius * 0.82 : 0.003, ry: c.pads ? radius * 0.58 : 0.003 },
+      ], 4);
+    }
+  }
+  if (c.webbed) {
+    for (const { side, x, y, z, fore } of toeCenters) {
+      const span = 0.06;
+      for (let i = 0; i < 4; i++) {
+        const lateral = (i - 1.5) * span * 0.46;
+        m.addChain([
+          { x: x + lateral, y: y - 0.006, z: z + 0.025, rx: 0.006, ry: 0.006 },
+          { x: x + lateral * 1.18, y: y - 0.004, z: z + 0.065 + (1 - Math.abs(i - 1.5) / 2) * 0.018, rx: 0.0025, ry: 0.003 },
+        ], 4);
+      }
+    }
+  }
+
+  const tailStart = -bodyZ * 1.05;
+  const tailLen = c.tail;
+  const tailBase = c.carrotTail ? c.width * 0.82 : c.width * 0.55;
+  const tailWave = p.tailYaw || 0;
+  m.addChain([
+    { x: curve(-0.3), y: bodyY - 0.008, z: tailStart, rx: tailBase, ry: back * 0.68 },
+    { x: Math.sin(tailWave * 0.5) * tailLen * 0.20, y: bodyY - 0.012 + (p.tailPitch || 0) * 0.018, z: tailStart - tailLen * 0.52, rx: c.carrotTail ? tailBase * 0.72 : tailBase * 0.48, ry: back * 0.43 },
+    { x: Math.sin(tailWave) * tailLen * 0.38, y: bodyY - 0.015 + (p.tailPitch || 0) * 0.035, z: tailStart - tailLen, rx: tailBase * 0.16, ry: back * 0.16 },
+  ], 7);
+
+  if (c.crest) {
+    for (let i = 0; i < 8; i++) {
+      const f = i / 7, z = neckZ - 0.10 + f * (bodyZ * 0.42);
+      const y = bodyY + back * (0.93 - f * 0.08);
+      const h = (0.055 + 0.02 * Math.sin(f * Math.PI)) * (p.sleep ? 0.85 : 1);
+      m.addChain([
+        { x: curve(z), y, z, rx: 0.014, ry: 0.018 },
+        { x: curve(z) + 0.003, y: y + h, z: z - 0.014, rx: 0.003, ry: 0.004 },
+      ], 4);
+    }
+  }
+  if (c.dewlap) {
+    m.addLoft([
+      { x: hx, y: headY - c.head * 0.47, z: neckZ + c.head * 0.12, rx: c.head * 0.28, ry: c.head * 0.18 },
+      { x: hx, y: headY - c.head * 0.82, z: neckZ + c.head * 0.20, rx: c.head * 0.44, ry: c.head * 0.14 },
+      { x: hx, y: headY - c.head * 1.10, z: neckZ + c.head * 0.26, rx: c.head * 0.16, ry: c.head * 0.07 },
+    ], 6);
+  }
+  return m;
+}
+
+function buildAmphisbaena(p) {
+  const m = createMesh();
+  const sy = p.spineYaw || 0;
+  const bob = p.bob || 0;
+  const rings = [];
+  const count = 18;
+  for (let i = 0; i < count; i++) {
+    const f = i / (count - 1), z = -0.61 + f * 1.18;
+    const taper = f < 0.1 ? 0.80 + f * 2.0 : f > 0.9 ? 1 - (f - 0.9) * 1.8 : 1;
+    const x = Math.sin(sy + f * Math.PI * 1.7) * 0.105;
+    const y = 0.115 + bob + Math.sin(f * Math.PI * 2 + sy) * 0.012;
+    const r = 0.086 * taper;
+    rings.push({ x, y, z, rx: r, ry: r * 0.93, yaw: Math.sin(sy + f * Math.PI) * 0.04 });
+  }
+  m.addLoft(rings, 8);
+  // The blunt tail resembles the head, but a constriction marks its one-time break plane.
+  m.addLoft([
+    { ...rings[0], z: -0.66, rx: 0.046, ry: 0.045 },
+    { ...rings[0], z: -0.70, rx: 0.032, ry: 0.032 },
+    { ...rings[0], z: -0.78, rx: 0.045, ry: 0.043 },
+  ], 8);
+  return m;
+}
+
 function buildReptile(p) {
   const m = createMesh();
   const bodyY = (p.sleep ? 0.13 : 0.18) + p.bob * 0.4;
@@ -828,6 +1022,8 @@ function buildAnimalMesh(spec, clip, frame) {
     return { mesh: buildBird(spec, p, clip), airborneLift: 0 };
   }
   if (spec.bodyPlan === 'caiman') return { mesh: buildReptile(p), airborneLift: 0 };
+  if (['gecko', 'anole', 'plica', 'uracentron'].includes(spec.bodyPlan)) return { mesh: buildSmallLizard(spec, p), airborneLift: 0 };
+  if (spec.bodyPlan === 'amphisbaena') return { mesh: buildAmphisbaena(p), airborneLift: 0 };
   if (spec.bodyPlan === 'sloth' || spec.bodyPlan === 'monkey') return { mesh: buildPrimate(spec, p), airborneLift: p.airborneLift || 0 };
   return { mesh: buildQuadruped(spec, p), airborneLift: p.airborneLift || 0 };
 }

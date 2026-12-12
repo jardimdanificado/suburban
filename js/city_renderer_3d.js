@@ -41,7 +41,7 @@ import {buildingLeisureSpaces} from './city_balconies.js?v=sertanejo-house-style
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {narrativeSceneType,narrativeRoleForParticipant} from './city_art_narratives.js';
 import {shackSurfaceTextures} from './shack_surface_textures.js';
-import {createBotanicalTreeGeometry,acquireBotanicalTreeTextures} from './botanical_trees.js?v=species-colors-3';
+import {createBotanicalTreeGeometry,acquireBotanicalTreeTextures} from './botanical_trees.js?v=species-colors-4';
 import {floweringShrubSurfaceTextures,floweringShrubLeavesGeometry,floweringShrubFlowersGeometry} from './flowering_shrub_surface.js?v=leaf-bract-detail-2';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 const OPEN_PIT_MINES=new Set(['iron_mine','bauxite_mine']);
