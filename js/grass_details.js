@@ -55,8 +55,8 @@ function herbSurface({tall=false}={}){
     for(let i=0;i<floretCount;i++){
       const a=i*2.399963229728653,ring=radius*(.14+.68*Math.sqrt((i+.5)/floretCount));
       const root=[x+Math.cos(a)*ring,baseY+.045+(1-ring/radius)*.018,z+Math.sin(a)*ring];
-      const side=[-Math.sin(a)*radius*.055,0,Math.cos(a)*radius*.055];
-      const tip=[root[0]+Math.cos(a)*radius*.065,root[1]+.09*(1-ring/radius),root[2]+Math.sin(a)*radius*.065];
+      const side=[-Math.sin(a)*radius*.11,0,Math.cos(a)*radius*.11];
+      const tip=[root[0]+Math.cos(a)*radius*.20,root[1]+.12*(1-ring/radius),root[2]+Math.sin(a)*radius*.20];
       triangle([root[0]-side[0],root[1],root[2]-side[2]],[root[0]+side[0],root[1],root[2]+side[2]],tip,1);
     }
   };

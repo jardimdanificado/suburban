@@ -186,10 +186,11 @@ function stallGroup(THREE,site,vendor,business){
  // Three tilted wooden display crates facing the customer.
  for(const cx of [-.29,0,.29]){
   const crate=new THREE.Group();crate.position.set(cx,.495,.20);crate.rotation.x=.22;group.add(crate);
-  box(.25,.02,.24,0,0,0,0x91673c,{parent:crate,kind:'crate'});
-  box(.25,.075,.02,0,.04,.11,0xa17648,{parent:crate,kind:'crate'});
-  box(.25,.09,.02,0,.048,-.11,0x825b34,{parent:crate,kind:'crate'});
-  for(const sx of [-.115,.115])box(.02,.08,.24,sx,.042,0,0x8d6338,{parent:crate,kind:'crate'});
+  const kind=cx===0?'wood':'crate';
+  box(.25,.02,.24,0,0,0,0x91673c,{parent:crate,kind});
+  box(.25,.075,.02,0,.04,.11,0xa17648,{parent:crate,kind});
+  box(.25,.09,.02,0,.048,-.11,0x825b34,{parent:crate,kind});
+  for(const sx of [-.115,.115])box(.02,.08,.24,sx,.042,0,0x8d6338,{parent:crate,kind});
  }
 
  // Counter scale or wicker basket + chalkboard price/reseller sign.
@@ -216,6 +217,16 @@ function stallGroup(THREE,site,vendor,business){
  // Painted overhead shop sign mounted cleanly on the canopy crest.
  const signName=vendor.multiSource?(vendor.name||'REVENDEDOR'):(vendor.name||'FEIRA');
  const sign=addRetailSign(THREE,group,{type:business?.type||'market',id:vendor.businessId,name:signName,width:.96,height:.26,y:1.43,z:.31});
+ if(sign)for(const part of sign.children){
+  const texture=part.userData.marketSignTexture;
+  if(!texture){if(part.isMesh)painter.apply(part,'wood');continue;}
+  // Sun-faded paint and a few chips belong on the existing sign canvas.
+  const canvas=texture.image,ctx=canvas.getContext('2d');ctx.save();
+  ctx.fillStyle='rgba(226,216,186,.12)';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#d8c9a5';ctx.globalAlpha=.32;
+  for(let i=0;i<38;i++){const n=hashValue(`${seed}:paint:${i}`),x=n%canvas.width,y=i%2?(n>>>10)%9:canvas.height-1-(n>>>10)%9;ctx.fillRect(x,y,2+(n>>>18)%9,1+(n>>>23)%2);}
+  ctx.restore();texture.needsUpdate=true;
+ }
  for(const x of [-.49,.49])box(.045,.20,.045,x,1.40,.31,wood);
 
  mergeStaticMeshes(THREE,group,{recursive:true});

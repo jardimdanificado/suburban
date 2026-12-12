@@ -414,8 +414,10 @@ export class CityFauna {
       if (this.wildCount(null, !!spec.aquatic) >= cap) return null;
     }
 
+    let variantSeed = this.nextAnimalId | 0;
+    for (const char of species) variantSeed = Math.imul(variantSeed ^ char.charCodeAt(0), 16777619);
     const visualVariant = options.visualVariant || (spec.visualVariants?.length
-      ? spec.visualVariants[Math.floor(Math.random() * spec.visualVariants.length)]
+      ? spec.visualVariants[(variantSeed >>> 0) % spec.visualVariants.length]
       : 'default');
     const visualScale = options.visualScale ?? spec.variantScales?.[visualVariant] ?? 1;
 
@@ -453,6 +455,8 @@ export class CityFauna {
       targetAltitude: spec.aquatic ? -0.36 : 0,
       inTreePlantId: null,
       nestId: null,
+      clinging: false,
+      clingingBuildingId: null,
       angle: Math.random() * Math.PI * 2,
       state: 'idle', // idle | walk | eat | sleep | flee
       stateUntil: city.minute + 3,
@@ -834,6 +838,51 @@ export class CityFauna {
     }
 
     // 2.5 Arboreal animals climb mature timber trees to eat and sleep
+    if (spec.nearBuilding && animal.stateTimer <= 0 && this.city.buildings?.length) {
+      const building = this.city.buildings.reduce((best, candidate) => {
+        if (!candidate.entity || candidate.entity.destroyed) return best;
+        const x = candidate.entity.x + (candidate.width || 3) * 0.5;
+        const y = candidate.entity.y + (candidate.depth || 3) * 0.5;
+        const distance = Math.hypot(x - animal.x, y - animal.y);
+        return distance <= 6 && (!best || distance < best.distance) ? { candidate, distance } : best;
+      }, null)?.candidate;
+      if (building) {
+        const side = (animal.id || 0) % 4;
+        const left = building.entity.x - 0.10;
+        const right = building.entity.x + (building.width || 3) + 0.10;
+        const front = building.entity.y - 0.10;
+        const back = building.entity.y + (building.depth || 3) + 0.10;
+        const wallPoints = [
+          { x: left, y: building.entity.y + (building.depth || 3) * 0.5, nx: -1, ny: 0 },
+          { x: right, y: building.entity.y + (building.depth || 3) * 0.5, nx: 1, ny: 0 },
+          { x: building.entity.x + (building.width || 3) * 0.5, y: front, nx: 0, ny: -1 },
+          { x: building.entity.x + (building.width || 3) * 0.5, y: back, nx: 0, ny: 1 },
+        ];
+        const wall = wallPoints[side];
+        animal.x = wall.x;
+        animal.y = wall.y;
+        animal.entity.x = wall.x;
+        animal.entity.y = wall.y;
+        animal.angle = Math.atan2(wall.nx, wall.ny);
+        animal.altitude = 1.25;
+        animal.targetAltitude = 1.25;
+        animal.clinging = true;
+        animal.clingingBuildingId = building.id;
+        animal.targetX = null;
+        animal.targetY = null;
+        if (isNight) {
+          animal.state = 'eat';
+          animal.action = 'Caçando insetos na parede';
+          animal.stateTimer = 3.5 + Math.random() * 2.5;
+        } else {
+          animal.state = 'sleep';
+          animal.action = 'Repousando na parede';
+          animal.stateTimer = 6 + Math.random() * 5;
+        }
+        return;
+      }
+    }
+
     if (spec.arboreal && animal.stateTimer <= 0) {
       const tree = this.findTreeSpot(animal.x, animal.y, 12);
       if (tree) {
@@ -852,7 +901,7 @@ export class CityFauna {
             animal.stateTimer = 5 + Math.random() * 5;
           } else {
             animal.state = 'eat';
-            animal.action = 'Alimentando-se na copa';
+            animal.action = spec.foragingMode === 'ants' ? 'Forrageando formigas na árvore' : 'Alimentando-se na copa';
             animal.stateTimer = 3.5 + Math.random() * 2.5;
           }
           return;
@@ -929,7 +978,7 @@ export class CityFauna {
 
     // 3. Sleep at night
     const restingPeriod = spec.activity === 'nocturnal' ? !isNight : isNight;
-    const restChance = spec.activity === 'nocturnal' && !isNight ? 0.78 : 0.45;
+    const restChance = spec.activity === 'nocturnal' && !isNight ? 1 : 0.45;
     if (restingPeriod && spec.temperament !== 'predator' && Math.random() < restChance) {
       animal.state = 'sleep';
       animal.action = 'Dormindo';
@@ -1047,6 +1096,15 @@ export class CityFauna {
           if (!hostTree || hostTree.entity?.destroyed) animal.state = 'idle';
         }
       }
+      if (animal.clinging) {
+        const wallBuilding = this.city.buildings?.find(b => b.id === animal.clingingBuildingId && b.entity && !b.entity.destroyed);
+        if (!wallBuilding) {
+          animal.clinging = false;
+          animal.clingingBuildingId = null;
+          animal.altitude = 0;
+          animal.targetAltitude = 0;
+        }
+      }
       animal.stateTimer = Math.max(0, (animal.stateTimer ?? 0) - stepDt);
       animal.thinkTimer = (animal.thinkTimer ?? 0) - stepDt;
 
@@ -1055,7 +1113,7 @@ export class CityFauna {
         this.decideBehavior(animal, isNight);
       }
 
-      if (!spec?.canFly && !spec?.aquatic && animal.inTreePlantId == null) {
+      if (!spec?.canFly && !spec?.aquatic && animal.inTreePlantId == null && !animal.clinging) {
         animal.altitude = 0;
         animal.targetAltitude = 0;
       } else if (spec?.aquatic) {

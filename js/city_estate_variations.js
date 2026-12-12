@@ -62,8 +62,8 @@ export function addEstateStructuralDetails(THREE,root,b,style,plan){
     if(front!==null){
       const wall=mat(THREE,tileColors[0]),blue=mat(THREE,tileColors[1]),light=mat(THREE,tileColors[2]),rows=Math.max(3,(b.floors||1)*5),cols=Math.max(4,Math.floor(W/.22));
       for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-        const x=(col+.5)*W/cols,y=(row+.5)*(Math.min(D,H)/rows),color=(row+col)%4===0?blue:(row+col)%7===0?light:0;
-        if(color)mesh(THREE,root,new THREE.BoxGeometry(W/cols-.02,H/rows-.02,.025),color===blue.color?blue:light,x,y,front+.045);
+        const x=(col+.5)*W/cols,y=(row+.5)*(Math.min(D,H)/rows),tile=(row+col)%4===0?blue:(row+col)%7===0?light:null;
+        if(tile)mesh(THREE,root,new THREE.BoxGeometry(W/cols-.02,H/rows-.02,.025),tile,x,y,front+.045);
       }
     }
   } else if(plan.kind==='sertanejo'){

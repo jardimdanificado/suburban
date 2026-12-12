@@ -7,10 +7,10 @@ export const GRASS_PALETTE = Object.freeze([
   {key:'verde-claro',hex:0x9ab958},
   {key:'oliva',hex:0x9a9c4e},
   {key:'amarelo-palha',hex:0xc6ab58},
-  {key:'laranja-cobre',hex:0xb97c48},
+  {key:'laranja-cobre',hex:0xd6a157},
 ].map(Object.freeze));
 const COLORS=GRASS_PALETTE.map(({hex})=>vegetationColor(hex));
-const STOPS=[0,.22,.40,.57,.76,1];
+const STOPS=[0,.22,.40,.57,.88,1];
 const clamp=value=>Math.max(0,Math.min(1,value));
 const smooth=value=>{const t=clamp(value);return t*t*(3-2*t);};
 
@@ -32,7 +32,8 @@ export function sampleGrassPalette(x,z,seed=1337,moisture=0){
   const broad=patch(x,z,22,seed^0x519ea3),local=patch(x,z,7.5,seed^0x78b25d);
   const tone=clamp((broad*.74+local*.26-.22)/.60-clamp(moisture)*.34);
   let stop=0;while(stop<STOPS.length-2&&tone>STOPS[stop+1])stop++;
-  const t=smooth((tone-STOPS[stop])/(STOPS[stop+1]-STOPS[stop]));
+  // Hold the dominant color through each patch; blend only along its border.
+  const t=smooth(((tone-STOPS[stop])/(STOPS[stop+1]-STOPS[stop])-.30)/.40);
   const variation=.94+patch(x,z,2.4,seed^0x29d57b)*.12;
   return COLORS[stop].map((channel,c)=>(channel+(COLORS[stop+1][c]-channel)*t)*variation);
 }
@@ -113,6 +114,17 @@ vec3 grassPaletteAt(vec2 world){
   return mix(vec3(1.0),texture2D(uGrassPaletteMap,uv).rgb,uGrassPaletteEnabled);
 }`;
 
+const bladeAccentColor=index=>`vec3(${COLORS[index].map(channel=>channel.toFixed(6)).join(',')})`;
+const BLADE_PALETTE=`
+vec3 grassBladePaletteAt(vec2 world){
+  vec3 dominant=grassPaletteAt(world);
+  float rank=fract(sin(dot(floor(world*128.0),vec2(39.346,11.135)))*47453.5453);
+  // A minority of straw, light and dark green leaves break up each region.
+  // These accents stay attached to their roots when the camera or wind moves.
+  vec3 accent=rank<.047?${bladeAccentColor(4)}:rank<.094?${bladeAccentColor(2)}:${bladeAccentColor(0)};
+  return mix(dominant,accent,(1.0-step(.14,rank))*.88*uGrassPaletteEnabled);
+}`;
+
 export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,details=false}={}){
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey?.()||'';
   material.onBeforeCompile=(shader,renderer)=>{
@@ -121,8 +133,8 @@ export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,detai
     shader.uniforms.uGrassPaletteWorldSize=uniforms.worldSize;
     shader.uniforms.uGrassPaletteEnabled=uniforms.enabled;
     if(grass){
-      shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>\n${LOOKUP}\nvarying vec3 vGrassPaletteColor;`)
-        .replace('#include <project_vertex>',`vGrassPaletteColor=grassPaletteAt((modelMatrix*vec4(grassRoot,1.0)).xz)*mix(.94,1.06,fract(grassShape.w*1.6180339));\n#include <project_vertex>`);
+      shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>\n${LOOKUP}\n${details?'':BLADE_PALETTE}\nvarying vec3 vGrassPaletteColor;`)
+        .replace('#include <project_vertex>',`vGrassPaletteColor=${details?'grassPaletteAt':'grassBladePaletteAt'}((modelMatrix*vec4(grassRoot,1.0)).xz)*mix(.94,1.06,fract(grassShape.w*1.6180339));\n#include <project_vertex>`);
       shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGrassPaletteColor;')
         .replace('#include <map_fragment>',`#include <map_fragment>\ndiffuseColor.rgb*=${details?'mix(vec3(1.0),vGrassPaletteColor,1.0-step(.72,vBladeHeight))':'vGrassPaletteColor'};`);
     }else{
@@ -132,6 +144,6 @@ export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,detai
         .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=grassPaletteAt(vGrassPaletteWorld);');
     }
   };
-  material.customProgramCacheKey=()=>`${key}:grass-palette-atlas-v1:${grass?'blade':'ground'}:${details}`;
+  material.customProgramCacheKey=()=>`${key}:grass-palette-atlas-v2:${grass?'blade':'ground'}:${details}`;
   return material;
 }

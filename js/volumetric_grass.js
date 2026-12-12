@@ -196,7 +196,8 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       float leanScale = mix(0.065, 0.14, bandT);`
         : `float bandKeep = bandIsPersp ? mix(1.0, 0.08, bandT) : mix(1.0, 0.24, bandT);
       float bandFade = 1.0 - smoothstep(max(0.0, bandKeep - 0.14), bandKeep, baseRank);
-      float widthScale = mix(1.0, 7.5, bandT) * bandFade * fieldWidthScale;
+      float bladeWidthRank = fract(sin(dot(floor(bandWorldRoot.xz * 128.0), vec2(63.31, 27.19))) * 9513.71);
+      float widthScale = mix(1.0, 7.5, bandT) * bandFade * fieldWidthScale * mix(0.55, 1.60, bladeWidthRank);
       float heightScale = mix(1.0, 2.15, bandT) * bandFade * fieldScale;
       float leanScale = mix(0.065, 0.19, bandT);`}
       // Use the canopy's seeded 15–24 simulation-tick pose interval.
@@ -249,7 +250,7 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       normal = normalize(vNormal);
     `);
   };
-  material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v6-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}`;
+  material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v6-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}:blade-width-v1`;
   if(grassPalette)applyGrassPaletteToMaterial(material,grassPalette,{grass:true,details});
   return material;
 }

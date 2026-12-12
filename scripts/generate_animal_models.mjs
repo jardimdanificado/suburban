@@ -121,8 +121,8 @@ function frameParams(clip, frame, spec) {
   if (clip === 'walk') {
     const t = (frame / 8) * Math.PI * 2;
 
-    if (['gecko', 'anole', 'plica', 'uracentron'].includes(plan)) {
-      const stride = plan === 'gecko' ? 0.32 : plan === 'anole' ? 0.46 : plan === 'plica' ? 0.42 : 0.28;
+    if (['gecko', 'anole', 'plica', 'uracentron', 'polychrus'].includes(plan)) {
+      const stride = plan === 'gecko' ? 0.32 : plan === 'anole' ? 0.46 : plan === 'plica' ? 0.42 : plan === 'polychrus' ? 0.16 : 0.28;
       const wave = Math.sin(t);
       return {
         fl: wave * stride, fr: Math.sin(t + Math.PI) * stride,
@@ -428,7 +428,7 @@ function frameParams(clip, frame, spec) {
   }
 
   if (clip === 'sleep') {
-    if (['gecko', 'anole', 'plica', 'uracentron'].includes(plan)) {
+    if (['gecko', 'anole', 'plica', 'uracentron', 'polychrus'].includes(plan)) {
       return {
         fl: 0.12, fr: 0.12, bl: -0.1, br: -0.1,
         kfl: -0.16, kfr: -0.16, kbl: 0.12, kbr: 0.12,
@@ -757,6 +757,9 @@ function buildSmallLizard(spec, p) {
     pseudogonatodes: { body: 0.37, width: 0.046, depth: 0.043, head: 0.08, leg: 0.10, tail: 0.35, toes: 4, pads: false, low: true },
     thecadactylus: { body: 0.64, width: 0.12, depth: 0.095, head: 0.17, leg: 0.23, tail: 0.58, toes: 5, pads: true, webbed: true, carrotTail: true },
     anolis: { body: 0.43, width: 0.062, depth: 0.053, head: 0.10, leg: 0.24, tail: 0.74, toes: 5, pads: true, dewlap: true },
+    anolis_nitens: { body: 0.40, width: 0.055, depth: 0.05, head: 0.095, leg: 0.18, tail: 0.68, toes: 5, pads: true, dewlap: true },
+    anolis_ortonii: { body: 0.46, width: 0.075, depth: 0.06, head: 0.115, leg: 0.23, tail: 0.72, toes: 5, pads: true, dewlap: true, bluntSnout: true },
+    polychrus: { body: 0.58, width: 0.072, depth: 0.055, head: 0.15, leg: 0.22, tail: 0.86, toes: 5, pads: false, conicalEyes: true, slow: true },
     plica_umbra: { body: 0.50, width: 0.10, depth: 0.08, head: 0.13, leg: 0.22, tail: 0.58, toes: 5, pads: false, crest: true },
     plica_plica: { body: 0.60, width: 0.13, depth: 0.065, head: 0.16, leg: 0.26, tail: 0.66, toes: 5, pads: false, crest: true, neckTufts: true, flattened: true },
     uracentron: { body: 0.52, width: 0.105, depth: 0.078, head: 0.12, leg: 0.19, tail: 0.22, toes: 4, pads: false, spinyTail: true },
@@ -798,7 +801,7 @@ function buildSmallLizard(spec, p) {
   const toeCenters = [];
   for (const [side, z, swing, knee, fore] of limbDefs) {
     const x = side * width;
-    const len = fore ? limb * (spec.id === 'anolis' || spec.id === 'plica_umbra' ? 1.08 : 0.82) : limb;
+    const len = fore ? limb * (spec.id.startsWith('anolis') || spec.id.startsWith('plica') ? 1.08 : 0.82) : limb;
     const radius = spec.id === 'coleodactylus' ? 0.009 : spec.id === 'thecadactylus' ? 0.028 : 0.017;
     const hipY = bodyY - back * 0.42;
     m.addLimb(x, hipY, z, len * 0.48, len * 0.52, radius * 1.15, radius, radius * 0.68,
@@ -854,12 +857,47 @@ function buildSmallLizard(spec, p) {
       ], 4);
     }
   }
+  if (c.neckTufts) {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        const z = neckZ - 0.02 + i * 0.038;
+        m.addChain([
+          { x: side * c.width * 0.52, y: bodyY + 0.012, z, rx: 0.018, ry: 0.02 },
+          { x: side * c.width * 0.96, y: bodyY + 0.085 + (i % 2) * 0.016, z: z - 0.018, rx: 0.004, ry: 0.006 },
+        ], 4);
+      }
+    }
+  }
+  if (c.spinyTail) {
+    for (let i = 0; i < 6; i++) {
+      const f = i / 5, z = tailStart - tailLen * f * 0.78;
+      const y = bodyY + 0.022 - f * 0.006;
+      for (const side of [-1, 1]) {
+        m.addChain([
+          { x: side * tailBase * (0.75 - f * 0.25), y, z, rx: 0.012, ry: 0.014 },
+          { x: side * tailBase * (1.22 - f * 0.48), y: y + 0.012, z: z - 0.022, rx: 0.003, ry: 0.004 },
+        ], 4);
+      }
+    }
+  }
   if (c.dewlap) {
     m.addLoft([
       { x: hx, y: headY - c.head * 0.47, z: neckZ + c.head * 0.12, rx: c.head * 0.28, ry: c.head * 0.18 },
       { x: hx, y: headY - c.head * 0.82, z: neckZ + c.head * 0.20, rx: c.head * 0.44, ry: c.head * 0.14 },
       { x: hx, y: headY - c.head * 1.10, z: neckZ + c.head * 0.26, rx: c.head * 0.16, ry: c.head * 0.07 },
     ], 6);
+  }
+  if (c.conicalEyes) {
+    for (const side of [-1, 1]) {
+      const x = hx + side * c.head * 0.58;
+      const y = headY + c.head * 0.38;
+      const z = headZ - c.head * 0.12;
+      m.addLoft([
+        { x: x * 0.72, y: y - c.head * 0.04, z: z - c.head * 0.10, rx: c.head * 0.25, ry: c.head * 0.23 },
+        { x, y: y + c.head * 0.22, z, rx: c.head * 0.22, ry: c.head * 0.20 },
+        { x: x * 1.08, y: y + c.head * 0.36, z: z + c.head * 0.03, rx: c.head * 0.04, ry: c.head * 0.04 },
+      ], 7);
+    }
   }
   return m;
 }
@@ -1022,7 +1060,7 @@ function buildAnimalMesh(spec, clip, frame) {
     return { mesh: buildBird(spec, p, clip), airborneLift: 0 };
   }
   if (spec.bodyPlan === 'caiman') return { mesh: buildReptile(p), airborneLift: 0 };
-  if (['gecko', 'anole', 'plica', 'uracentron'].includes(spec.bodyPlan)) return { mesh: buildSmallLizard(spec, p), airborneLift: 0 };
+  if (['gecko', 'anole', 'plica', 'uracentron', 'polychrus'].includes(spec.bodyPlan)) return { mesh: buildSmallLizard(spec, p), airborneLift: 0 };
   if (spec.bodyPlan === 'amphisbaena') return { mesh: buildAmphisbaena(p), airborneLift: 0 };
   if (spec.bodyPlan === 'sloth' || spec.bodyPlan === 'monkey') return { mesh: buildPrimate(spec, p), airborneLift: p.airborneLift || 0 };
   return { mesh: buildQuadruped(spec, p), airborneLift: p.airborneLift || 0 };

@@ -14,14 +14,14 @@ function housingFor(b){
  const housing=new CityHousing(city);for(let z=0;z<b.floors;z++)housing.addFloor(b,z,'treasury');return housing;
 }
 
-test('new construction selects structural recipes and keeps pre-existing saved styles unchanged',()=>{
+test('new construction selects structural recipes while pre-existing saves stay opt-in',()=>{
  assert.equal(architecturePlanIdFor('caribe_courtyard_laguna','residential'),'courtyard');
  assert.equal(architecturePlanIdFor('caribe_shotgun_goiaba','residential'),'shotgun');
  assert.equal(architecturePlanIdFor('caribe_stilt_laguna','residential'),'stilt');
- assert.equal(architecturePlanIdFor('caribe_shotgun_goiaba','super_popular_housing'),null);
+ assert.equal(architecturePlanIdFor('caribe_shotgun_goiaba','super_popular_housing'),'shotgun');
  assert.equal(architecturePlanIdFor('portuguese_colonial_meia_morada_cal','residential'),'meia_morada');
- assert.equal(architecturePlanIdFor('portuguese_colonial_meia_morada_cal','popular_housing'),null);
- assert.equal(architecturePlanIdFor('caribe_courtyard_laguna','bank'),null,'house plans never turn civic or commercial buildings into dwellings');
+ assert.equal(architecturePlanIdFor('portuguese_colonial_meia_morada_cal','popular_housing'),'meia_morada');
+ assert.equal(architecturePlanIdFor('caribe_courtyard_laguna','bank'),'bank','public uses receive their own program plan');
  assert.equal(architecturePlanIdFor('dutch_colonial_amsterdam_gabled'),null);
  assert.equal(architecturePlanFor({architecture:'caribe_courtyard_laguna',width:5,depth:5}),null,'old saves opt in only when a plan version was stored at construction');
 });
@@ -103,10 +103,10 @@ test('acores plan has a lower rear or side annex with a separate roof section',(
  assert.equal(p.kind,'acores');assert(p.annex.cells.length>0);assert.equal(p.roofSections.length,2);assert(p.roofSections[1].pitch<p.roofSections[0].pitch);
 });
 
-test('new Portuguese family IDs opt into structural plans only for ordinary dwellings',()=>{
- for(const form of ['rural','quinta','terrea','acores']){
+test('new Portuguese family IDs opt into structural plans for social and ordinary dwellings',()=>{
+ for(const form of ['rural','quinta','terrea','acores','pombalino','barroco','azulejo']){
   assert.equal(architecturePlanIdFor(`portuguese_colonial_${form}_cal`,'residential'),form);
-  assert.equal(architecturePlanIdFor(`portuguese_colonial_${form}_cal`,'popular_housing'),null);
+  assert.equal(architecturePlanIdFor(`portuguese_colonial_${form}_cal`,'popular_housing'),form);
  }
 });
 

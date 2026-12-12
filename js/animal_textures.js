@@ -35,6 +35,9 @@ const SPECIES_PATTERNS = {
   pseudogonatodes: { base: [128, 112, 92], accent: [76, 68, 58], belly: [174, 166, 150], pattern: 'gecko_u_w', bump: 0.36 },
   thecadactylus: { base: [112, 104, 90], accent: [62, 58, 52], belly: [190, 182, 164], pattern: 'gecko_webbed', bump: 0.4 },
   anolis: { base: [126, 112, 90], accent: [68, 58, 48], belly: [212, 204, 186], pattern: 'anole', bump: 0.34 },
+  anolis_nitens: { base: [128, 116, 98], accent: [70, 62, 52], belly: [208, 202, 190], pattern: 'anole', bump: 0.32 },
+  anolis_ortonii: { base: [126, 112, 94], accent: [66, 56, 50], belly: [204, 196, 184], pattern: 'anole', bump: 0.34 },
+  polychrus: { base: [118, 128, 84], accent: [66, 80, 54], belly: [156, 160, 126], pattern: 'polychrus', bump: 0.3 },
   plica_umbra: { base: [82, 126, 72], accent: [38, 76, 50], belly: [124, 148, 104], pattern: 'plica', bump: 0.5 },
   plica_plica: { base: [104, 142, 68], accent: [38, 72, 42], belly: [148, 160, 112], pattern: 'plica', bump: 0.55 },
   uracentron: { base: [88, 152, 90], accent: [24, 38, 30], belly: [168, 190, 120], pattern: 'uracentron', bump: 0.55 },
@@ -131,10 +134,10 @@ function patternForVariant(species, variant, base) {
   if (species === 'gonatodes' && variant === 'female') {
     return { ...base, base: [126, 104, 80], accent: [82, 70, 58], belly: [210, 202, 184], pattern: 'gecko_micro' };
   }
-  if (species === 'anolis' && variant === 'male') {
+  if (species.startsWith('anolis') && variant === 'male') {
     return { ...base, base: [130, 114, 90], accent: [178, 58, 44], belly: [212, 202, 184], pattern: 'anole_male' };
   }
-  if (species === 'anolis' && variant === 'female') {
+  if (species.startsWith('anolis') && variant === 'female') {
     return { ...base, base: [132, 118, 98], accent: [88, 76, 64], belly: [216, 206, 188], pattern: 'anole' };
   }
   if (species === 'plica_umbra' && variant === 'brown') {
@@ -235,6 +238,15 @@ export function generateAnimalTextureData(species, size = 128, variant = 'defaul
           }
           if (cfg.belly) rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.85);
           h = 0.36 + furGrain * 0.26;
+          break;
+        }
+        case 'polychrus': {
+          const camo = smoothstep(0.45, 0.62, fbm(u * 7, v * 12, seed + 111, 3));
+          const leafMark = smoothstep(0.72, 0.84, Math.sin(u * 30 + v * 7)) * smoothstep(0.50, 0.62, v);
+          const flank = smoothstep(0.35, 0.46, v) * (1 - smoothstep(0.58, 0.67, v));
+          rgb = mixRGB(rgb, cfg.accent, camo * 0.5 + leafMark * 0.2);
+          rgb = mixRGB(rgb, cfg.belly || cfg.base, (1 - flank) * 0.18);
+          h = 0.4 + furGrain * 0.18 + camo * 0.08;
           break;
         }
         case 'plica': {

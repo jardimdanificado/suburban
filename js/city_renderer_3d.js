@@ -36,6 +36,7 @@ import { buildingGround, surfaceElevation, flagNightFactor, isRoadAt, buildingLo
 import {quarryDeposits} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {addArchitectureVariations,amsterdamTownhouseRoofSections} from './city_architecture_variations.js?v=architecture-silhouette-1';
 import {architecturePlanFor} from './city_architecture_plans.js';
+import {addProgramStructuralDetails} from './city_program_architecture.js';
 import {syncSkybridges} from './city_skybridges.js?v=seeded-business-visual-v1';
 import {buildingLeisureSpaces} from './city_balconies.js?v=sertanejo-house-styles-1';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
@@ -1372,6 +1373,7 @@ export function syncCityBuildings(renderer, THREE, entities, world, dt=1/60) {
       });
       const entranceUnit=entranceDoor&&shellBuilding.units.find(unit=>unit.id===entranceDoor.unitId),entrySide=entranceDoor&&({1:'back',2:'front',4:'left',8:'right'})[entranceDoor.bit],localEntrySide=entrySide&&facadeLocalSide(entrySide,shellBuilding.rotation),localEntryCell=entranceUnit&&facadeLocalCell(shellBuilding,entranceUnit),entryDoorDetails=entranceUnit&&localEntryCell?{unit:{...entranceUnit,...localEntryCell},side:localEntrySide,bit:facadeSideBit(localEntrySide)}:null;
       addArchitectureVariations(THREE,facade,renderBuilding,leisureSpaces,facadeWindowDetails,entryDoorDetails);
+      if(architecturalPlan?.kind&&['courthouse','townhall','council_chamber','bank','market_hall','workshop','warehouse','industrial_shed','vertical_farm'].includes(architecturalPlan.kind))addProgramStructuralDetails(THREE,facade,renderBuilding,style,architecturalPlan);
       group.userData.portugueseWindowShutters=facade.userData.portugueseWindowShutters||[];
       const visualLift=architecturalPlan?.elevation??b.architectureElevation??0;
       group.userData.visualLift=visualLift;

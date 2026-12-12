@@ -57,7 +57,7 @@ test('animal catalog defines at least 20 wild and livestock species', () => {
   assert.equal(ANIMAL_SPECIES.boi.grazesGrass, true);
 });
 
-test('all 24 species have grounded low-poly OBJ frames for every clip', () => {
+test('every catalog species has grounded low-poly OBJ frames for every clip', () => {
   for (const species of ANIMAL_SPECIES_IDS) {
     for (const [clip, frames] of Object.entries(ANIMAL_CLIPS)) {
       for (const frame of frames) {
@@ -266,7 +266,7 @@ test('pastures preserve grass and grazed cells clear temporarily then regrow', a
   assert.equal(city.fauna.grazedTiles.has('25,25'), false, 'grazed grass should regrow after 90 minutes');
 });
 
-test('all 24 species generate diffuse textures and tangent-space normal maps', async () => {
+test('all species generate diffuse textures and tangent-space normal maps', async () => {
   const { generateAnimalTextureData, createAnimalSpeciesTextures } = await import('../js/animal_textures.js');
   class DataTexture { constructor(data, w, h) { this.data = data; this.width = w; this.height = h; } }
   const THREE = { DataTexture, RGBAFormat: 1, NearestFilter: 1, RepeatWrapping: 1, SRGBColorSpace: 'srgb' };
@@ -277,6 +277,52 @@ test('all 24 species generate diffuse textures and tangent-space normal maps', a
     const created = createAnimalSpeciesTextures(THREE, species);
     assert.ok(created.map && created.normalMap);
   }
+});
+
+test('reptiles have distinct natural-history profiles and visible morphs', async () => {
+  const expected = [
+    'coleodactylus', 'gonatodes', 'hemidactylus', 'pseudogonatodes', 'thecadactylus',
+    'anolis', 'plica_umbra', 'plica_plica', 'uracentron', 'amphisbaena',
+  ];
+  for (const id of expected) assert.ok(ANIMAL_SPECIES[id], `${id} should be in the animal catalog`);
+  assert.equal(ANIMAL_SPECIES.iguana.size, 0.62, 'adult iguana should read as a large lizard, not a tiny gecko');
+  assert.deepEqual(ANIMAL_SPECIES.iguana.visualVariants, ['juvenile', 'adult']);
+  assert.equal(ANIMAL_SPECIES.hemidactylus.activity, 'nocturnal');
+  assert.equal(ANIMAL_SPECIES.gonatodes.activity, 'diurnal');
+  assert.equal(ANIMAL_SPECIES.plica_umbra.foragingMode, 'ants');
+  assert.equal(ANIMAL_SPECIES.uracentron.microhabitat, 'branch_cavity');
+  assert.equal(ANIMAL_SPECIES.amphisbaena.fossorial, true);
+
+  const { generateAnimalTextureData } = await import('../js/animal_textures.js');
+  const male = generateAnimalTextureData('gonatodes', 32, 'male');
+  const female = generateAnimalTextureData('gonatodes', 32, 'female');
+  assert.notDeepEqual(male.diffuse, female.diffuse, 'Gonatodes color morphs should not share one texture');
+  const juvenile = generateAnimalTextureData('iguana', 32, 'juvenile');
+  const adult = generateAnimalTextureData('iguana', 32, 'adult');
+  assert.notDeepEqual(juvenile.diffuse, adult.diffuse, 'juvenile banding and adult coloration should differ');
+});
+
+test('nocturnal geckos use buildings and activity hours while leaf-litter geckos stay day-active', () => {
+  const world = createWorld(32, 32, 0);
+  const city = createMockCity(world);
+  city.buildings = [{ id: 8, type: 'residential', width: 4, depth: 4, entity: { x: 10, y: 10, destroyed: false } }];
+  assert.equal(city.fauna.matchesHabitat(12, 12, 'hemidactylus'), true);
+  assert.equal(city.fauna.matchesHabitat(24, 24, 'hemidactylus'), false);
+  assert.equal(city.fauna.matchesHabitat(24, 24, 'pseudogonatodes'), true);
+
+  const gecko = city.fauna.spawn(12, 12, 'hemidactylus', { visualVariant: 'default', hunger: 40 });
+  gecko.stateTimer = 0;
+  city.fauna.decideBehavior(gecko, false);
+  assert.equal(gecko.state, 'sleep', 'nocturnal house gecko rests in daytime');
+  gecko.stateTimer = 0;
+  city.fauna.decideBehavior(gecko, true);
+  assert.equal(gecko.state, 'eat', 'nocturnal house gecko forages after dark');
+  assert.equal(gecko.action, 'Caçando insetos');
+
+  const anole = city.fauna.spawn(20, 20, 'anolis', { hunger: 45 });
+  assert.ok(['male', 'female'].includes(anole.visualVariant));
+  assert.ok(anole.visualScale > 0);
+  assert.equal(anole.sex, anole.visualVariant);
 });
 
 test('wild animals can be tamed, traded, ridden as mounts, or kept as companions', () => {

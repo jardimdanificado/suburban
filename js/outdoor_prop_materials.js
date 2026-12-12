@@ -5,6 +5,12 @@ const PALETTES=[[185,73,57],[43,111,135],[99,124,56],[116,82,137],[199,133,48],[
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const noise=(x,y,s)=>{let n=Math.imul(x^Math.imul(y,374761393)^Math.imul(s+1,668265263),1274126177);return ((n^(n>>>13))>>>0)/4294967295;};
 const smooth=t=>t*t*(3-2*t);
+const glyphs={C:['111','100','100','100','111'],E:['111','100','110','100','111'],A:['010','101','111','101','101'],S:['111','100','111','001','111'],F:['111','100','110','100','100'],R:['110','101','110','101','101']};
+function stencil(text,u,v){
+ const x=Math.floor(u*text.length*4),y=4-Math.floor(v*5),letter=Math.floor(x/4);
+ return y>=0&&y<5&&letter>=0&&letter<text.length&&x%4<3&&glyphs[text[letter]]?.[y][x%4]==='1';
+}
+const spot=(u,v,x,y,w,h)=>Math.exp(-(((u-x)/w)**2+((v-y)/h)**2));
 function field(u,v,seed,scale=5){
  const x=u*scale,y=v*scale,ix=Math.floor(x),iy=Math.floor(y),a=smooth(x-ix),b=smooth(y-iy),n=(dx,dy)=>noise(ix+dx,iy+dy,seed);
  return (n(0,0)*(1-a)+n(1,0)*a)*(1-b)+(n(0,1)*(1-a)+n(1,1)*a)*b;
@@ -16,20 +22,23 @@ export function outdoorPropAtlasPixels(){
   const u=clamp((x-2)/(CELL-5)),v=clamp((y-2)/(CELL-5)),fine=noise(x,y,tile),cloud=field(u,v,tile),wear=field(u,v,tile+71,9),edge=Math.min(u,1-u,v,1-v);
   let rgb=[232,226,213],light=1,h=0;
   if(tile<2||tile===7){
-   // End-grain knots, long fibers, pale rubbed edges and old nail marks.
-   const warp=.035*Math.sin(v*8)+.025*field(u,v,tile+41,3),grain=Math.sin((u+warp)*155+Math.sin(v*12)*1.5),fiber=Math.sin((u+warp)*420+v*19);
-   const knot=Math.hypot((u-.31)*2.8,(v-.63)*1.1),rings=Math.sin(knot*165),split=Math.abs(u-.72-.008*Math.sin(v*20))<.004&&v>.22&&v<.82;
-   const rub=clamp(1-edge/.06),nail=Math.hypot(u-.12,v-.12)<.016||Math.hypot(u-.88,v-.88)<.016;
-   light=.76+grain*.07+fiber*.025+(cloud-.5)*.24+rub*.16-(knot<.19?(1-knot/.19)*(.24+rings*.09):0)-(split?.22:0)-(nail?.45:0);
-   rgb=[247,225,190];h=grain*.06+fiber*.022-(split?.22:0)-(nail?.3:0);
+   // Irregular fibers run along the timber; knots and scratches stay local.
+   // Crate planks run horizontally, while structural posts run vertically.
+   const a=tile===7?v:u,b=tile===7?u:v,warp=(field(a,b,tile+41,3)-.5)*.045;
+   const grain=field(a+warp,b*.055,tile+29,38),fiber=field(a+warp,b*.025,tile+59,103),bleach=field(a,b*.3,tile+67,7);
+   const knot=spot(a,b,tile===1?.67:.29,tile===1?.36:.71,.047,.15),knotRings=Math.sin(Math.hypot((a-.29)*3,(b-.71)*.8)*105+grain*2);
+   const split=Math.abs(a-.73-(field(b,0,tile+8,9)-.5)*.012)<.003&&b>.27&&b<.81;
+   const rub=clamp(1-edge/.055)*(.3+.7*wear),scuff=spot(a,b,.62,.28,.15,.09)*field(a,b,17,18),nail=tile===7&&(Math.hypot(u-.065,v-.17)<.014||Math.hypot(u-.93,v-.83)<.014);
+   light=.88+(grain-.5)*.21+(fiber-.5)*.065+(bleach-.5)*.11+rub*.07+scuff*.07-knot*(.18+knotRings*.035)-(split?.18:0)-(nail?.48:0);
+   rgb=[250,237,216];h=(grain-.5)*.07+(fiber-.5)*.022-(split?.12:0)-(nail?.17:0);
    if(tile===7){
-    // A faded crate stamp, painted into the existing wood surface.
-    const stamp=u>.22&&u<.78&&(Math.abs(v-.28)<.008||Math.abs(v-.51)<.008)||v>.28&&v<.51&&(Math.abs(u-.22)<.008||Math.abs(u-.78)<.008);
-    if(stamp&&fine>.28){rgb=[94,101,81];light=.9;}
+    const joint=Math.abs(v-.49)<.008,stamp=stencil('CEASA',(u-.26)/.49,(v-.60)/.15),mud=clamp((wear-.48)*1.5)*clamp((.20-v)/.2);
+    light-=(joint?.15:0)+mud*.16;h-=joint?.07:0;
+    if(stamp&&wear>.26&&fine>.18){rgb=[99,118,100];light=.84+(fine-.5)*.18;}
    }
   }else if(tile===2||tile===15){
-   const scratch=fine>.985&&Math.sin(u*390+v*2)>.7,oxide=clamp((wear-.64)*2.6)*(v>.7?1:.25);
-   rgb=tile===15?[203,207,196]:[236+oxide*16,240-oxide*65,240-oxide*105];light=.93+(cloud-.5)*.04+(scratch?.06:0)-oxide*.1;h=(fine-.5)*.014+(scratch?.018:0);
+   const scratch=Math.abs(u-.64-(field(v,0,43,12)-.5)*.012)<.004&&v>.2&&v<.61,oxide=clamp((wear-.58)*3)*clamp((.11-edge)/.11),polish=spot(u,v,.45,.52,.28,.4);
+   rgb=tile===15?[153,159,151]:[236+oxide*14,241-oxide*74,242-oxide*117];light=.90+polish*.06+(cloud-.5)*.055+(scratch?.08:0)-oxide*.09;h=(fine-.5)*.009+(scratch?-.014:0);
   }else if(tile===8){
    // Scuffed glass, paper band and a slightly crooked printed label.
    const label=v>.32&&v<.64,ink=label&&u>.22&&u<.78&&(Math.abs(v-.40)<.013||Math.abs(v-.52)<.009),shine=Math.exp(-(((u-.23)/.04)**2));
@@ -47,22 +56,29 @@ export function outdoorPropAtlasPixels(){
    const bands=Math.sin(v*125),spot=wear>.72;
    rgb=[239,219,191];light=.83+bands*.025+(cloud-.5)*.19-(spot?.16:0);h=bands*.025+(fine-.5)*.025;
   }else{
-   const chair=tile>=16&&tile<24,umbrella=tile>=24,colored=chair||umbrella;
-   const weave=((x+y)%2?-.022:.022)+(x%3===0?.018:0),fold=Math.sin(u*33+Math.sin(v*7)*.5),crease=Math.exp(-(((v-.47-.065*Math.sin(u*5))/.012)**2));
-   const grime=clamp((.2-edge)/.2)*(.07+.09*wear),stain=clamp((wear-.61)*1.7),faded=.1*Math.sin(Math.PI*u)*Math.sin(Math.PI*v);
-   const hem=u<.014||u>.986||v<.014||v>.986,stitch=(u<.018||u>.982)&&y%5<2||(v<.018||v>.982)&&x%5<2;
-   const patch=(tile===4||tile===5||chair&&tile%3===0)&&u>.57&&u<.82&&v>.67&&v<.84;
-   const patchEdge=patch&&(u<.585||u>.805||v<.687||v>.823);
-   rgb=tile===6?[237,213,166]:[247,241,224];
+   const chair=tile>=16&&tile<24,umbrella=tile>=24,colored=chair||umbrella,style=tile%8;
+   const warpThread=((x+y)%2?-.006:.006)+(x%4===0?.003:0),weave=warpThread+(fine-.5)*.012;
+   const contact=spot(u,v,.49,.32,.29,.23),sun=spot(u,v,.39,.72,.65,.49),grime=clamp((.12-edge)/.12)*(.025+.07*wear);
+   const stain=spot(u,v,.18+(style%3)*.19,.18+(style%2)*.54,.09,.13)*clamp((wear-.36)*2.1);
+   // Interrupted pressure creases are subtle relief, not a uniform dark stripe.
+   const fold=(field(u*.5,v,style+57,9)-.5)*spot(u,v,.71,.22,.24,.33),seamU=umbrella?Math.abs(Math.abs(u%0.5-.25)-.24*(1-v)):Math.min(u,1-u);
+   const seam=Math.min(seamU,v,1-v),hem=seam<(umbrella?.005:.009),stitch=seam<(umbrella?.004:.008)&&(x+y)%4<1;
+   const patch=tile===4||chair&&style===0,patchU=u+.06*v,patchV=v-.025*u,insidePatch=patch&&patchU>.62&&patchU<.84&&patchV>.18&&patchV<.34,patchEdge=insidePatch&&(patchU<.633||patchU>.827||patchV<.193||patchV>.327);
+   rgb=tile===6?[235,215,171]:[247,242,227];
    if(colored){
-    const style=tile%8,color=PALETTES[style],stripe=chair?Math.floor(u*7)%2===0:u<.5;
-    rgb=stripe?color.map((c,i)=>c+(rgb[i]-c)*(.1+faded)):rgb;
+    const color=PALETTES[style],pin=Math.abs((u*7)%1-.5)<.045;
+    const patterns=[Math.floor(u*7)%2===0,Math.floor(u*7)%2===0||pin,u<.28||u>.72,u>.10&&u<.90&&!(u>.15&&u<.17)&&!(u>.83&&u<.85),Math.floor(u*5)%2===0,Math.floor(u*9)%3!==1,Math.floor(u*6)%2===Math.floor(v*9)%2,Math.floor(u*7)%2===0];
+    const stripe=chair?patterns[style]:u<.5;
+    rgb=stripe?color.map((c,i)=>c+(rgb[i]-c)*(.09+sun*.11)):rgb;
+    if(chair&&style===7&&pin)rgb=PALETTES[4].map(c=>c*.85);
+    if(umbrella&&v<.065&&v>.027)rgb=stripe?[238,225,194]:color.map(c=>c*.9);
    }
-   light=.93+fold*.035-crease*.065+weave+(cloud-.5)*.11-grime-stain*.12;
-   h=weave*.5+fold*.04-crease*.08;
-   if(hem){light*=.84;h+=.06;}
-   if(stitch){rgb=[207,196,171];light=.91;h+=.06;}
-   if(patch){rgb=[214,202,170];light=.90+(cloud-.5)*.08;if(patchEdge&&((x+y)%7<3)){light=.47;h+=.1;}}
+   light=.97-contact*.035+weave+(cloud-.5)*.065-grime-stain*.15;h=weave*.55+fold*.13;
+   if(tile===6){light-=.06;h+=((x%4<2?1:-1)+(y%4<2?1:-1))*.025;}
+   if(hem){light*=umbrella?.96:.92;h+=.025;}
+   if(stitch){rgb=rgb.map(c=>c*.86);h+=.018;}
+   if(insidePatch){rgb=[220,212,189];light=.90+(cloud-.5)*.06;if(patchEdge&&(x+y)%6<2){light=.48;h+=.065;}}
+   if(umbrella&&style%3===1){const salt=spot(u,v,.78,.16,.16,.045)*clamp((wear-.32)*2);for(let c=0;c<3;c++)rgb[c]+=(242-rgb[c])*salt*.25;}
   }
   const i=((Math.floor(tile/COLS)*CELL+y)*width+(tile%COLS)*CELL+x),p=i*4;
   for(let c=0;c<3;c++)data[p+c]=clamp(Math.round(rgb[c]*light+(fine-.5)*8),0,255);
@@ -85,7 +101,7 @@ function atlas(THREE){
  if(typeof document!=='undefined'&&THREE.TextureLoader){
   // Bake with scripts/generate-outdoor-prop-textures.mjs. Loading the shared
   // images keeps pixel generation out of the first visible prop's frame.
-  const loader=new THREE.TextureLoader(),load=(file,color)=>configure(loader.load(new URL(`../data/textures/outdoor-props/${file}`,import.meta.url).href),color);
+  const loader=new THREE.TextureLoader(),load=(file,color)=>configure(loader.load(new URL(`../data/textures/outdoor-props/${file}?v=natural-wear-2`,import.meta.url).href),color);
   result={map:load('color.png',true),normalMap:load('normal.png',false)};
  }else{
   // Node geometry tests have no image loader; use the same authoritative pixels.
@@ -102,9 +118,10 @@ export function createOutdoorPropPainter(THREE,variant=0){
  const material=(color=0xffffff)=>new THREE.MeshStandardMaterial({color,...maps,roughness:.86,metalness:0,normalScale:new THREE.Vector2(.5,.5)});
  const apply=(mesh,kind='wood',options={})=>{
   const cells={wood:style%2,metal:2,canvas:3+style%3,burlap:6,crate:7,bottle:8,bread:9,produce:10,textile:11,book:12,pottery:13,cloth:14,rubber:15,chair:16+style,umbrella:24+style};
-  const tile=cells[kind]??0,uv=mesh.geometry.getAttribute('uv');
+  const tile=cells[kind]??0,uv=mesh.geometry.getAttribute('uv'),partSeed=Math.round(mesh.position.x*971)^Math.round(mesh.position.y*991)^Math.round(mesh.position.z*997)^style;
   if(uv)for(let i=0;i<uv.count;i++){
    let u=uv.getX(i),v=uv.getY(i);if(options.rotation){const c=Math.cos(options.rotation),s=Math.sin(options.rotation),a=u-.5,b=v-.5;u=a*c-b*s+.5;v=a*s+b*c+.5;}
+   if(kind==='wood'){if(partSeed&1)u=1-u;if(partSeed&2)v=1-v;}
    if(options.range){const [u0,v0,u1,v1]=options.range;u=u0+u*(u1-u0);v=v0+v*(v1-v0);}
    const px=(tile%COLS)*CELL+2.5+clamp(u)*(CELL-5),py=Math.floor(tile/COLS)*CELL+2.5+clamp(v)*(CELL-5);uv.setXY(i,px/(COLS*CELL),py/(ROWS*CELL));
   }

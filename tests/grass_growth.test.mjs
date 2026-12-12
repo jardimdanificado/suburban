@@ -342,6 +342,7 @@ test('new tall meadow plant species produce tall 3D silhouettes and bloom detail
   assert.ok(tallMeadowDetailSurface().length >= 9 * 12);
   const tallMesh = createTallMeadowDetailsMesh(THREE, multiMesh, tallMat, tallDetails);
   assert.ok(tallMesh && tallMesh.userData.terrainMaterialKey === 'tallGrassDetails');
+  assert.equal(tallMesh.geometry.attributes.detailPart.count,tallMesh.geometry.attributes.position.count);
 });
 
 test('benches, fences, lamps, parks, stalls, statues, and curbs stay at compact legacy grass height', () => {

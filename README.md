@@ -836,7 +836,7 @@ A promessa eleitoral continua sendo executada separadamente. A resposta não cri
 
 ### Cores das gramas
 
-A grama combina verde escuro, verde médio, verde claro, oliva, amarelo-palha e laranja-cobre em manchas suaves determinadas pela semente do mundo. Solo e folhas compartilham a distribuição, com variações entre touceiras e pontas mais claras; altura e densidade continuam independentes da cor. A proximidade da água favorece os verdes. A paleta permanece estável ao cortar a grama, mover a câmera ou pavimentar ruas e também aparece na vista 2D. A [prévia das gramas](tests/grass_palette_preview.html) permite comparar o chão, as folhas, as distâncias e outras sementes.
+A grama combina verde escuro, verde médio, verde claro, oliva, amarelo-palha e laranja-cobre em manchas definidas, com faixas estreitas de transição determinadas pela semente do mundo. Solo e folhas compartilham a distribuição; uma minoria de folhas palha, verde claro e verde escuro se mistura à cor predominante. As folhas têm larguras variadas e pontas mais claras; altura e densidade continuam independentes da cor. O cobre é claro e menos frequente, e a proximidade da água favorece os verdes. A paleta permanece estável ao cortar a grama, mover a câmera ou pavimentar ruas e também aparece na vista 2D. A [prévia das gramas](tests/grass_palette_preview.html) permite comparar o chão, as folhas, as distâncias e outras sementes.
 
 ### Estradas de barro visuais
 

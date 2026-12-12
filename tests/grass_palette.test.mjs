@@ -17,6 +17,9 @@ const decode=byte=>{
 };
 const world=(width=16,height=12,seed=1337)=>({width,height,seed,map:new Uint8Array(width*height).fill(TILE_FLOOR)});
 const maxDifference=(a,b)=>Math.max(...a.map((value,i)=>Math.abs(value-b[i])));
+const paletteColor=hex=>[hex>>>16&255,hex>>>8&255,hex&255].map(decode);
+const chromaticity=color=>{const total=color.reduce((sum,value)=>sum+value,0);return color.map(value=>value/total);};
+const luminance=color=>color[0]*.2126+color[1]*.7152+color[2]*.0722;
 
 test('grass palette is deterministic for world positions and varies with the world seed',()=>{
   const points=[[.5,.5],[16,32],[31.9,63.1],[94,118],[-3.2,-17.8]];
@@ -32,19 +35,33 @@ test('grass palette is deterministic for world positions and varies with the wor
   assert.deepEqual(buildGrassPaletteData(terrain),initial,'height and grass species must not recolor the landscape');
 });
 
-test('common seeds include dark and light greens, straw yellow and copper regions',()=>{
+test('common seeds form distinct color regions with copper as a rare accent',()=>{
   assert.equal(GRASS_PALETTE.length,6);
+  const anchors=GRASS_PALETTE.map(({hex})=>chromaticity(paletteColor(hex)));
   for(const seed of [0,42,1337]){
-    const counts={dark:0,light:0,straw:0,copper:0};
+    const counts={dark:0,light:0,straw:0,copper:0};let samples=0,nearBase=0;
     for(let z=0;z<128;z+=2)for(let x=0;x<128;x+=2){
-      const [r,g]=sampleGrassPalette(x+.25,z+.25,seed);
+      const color=sampleGrassPalette(x+.25,z+.25,seed),[r,g]=color,normalized=chromaticity(color);
+      samples++;
+      if(anchors.some(anchor=>Math.hypot(...anchor.map((value,i)=>value-normalized[i]))<.015))nearBase++;
       if(g>r*1.5&&g<.2)counts.dark++;
       if(g>r*1.2&&g>.3)counts.light++;
       if(r>g&&r/g<1.5)counts.straw++;
       if(r/g>1.5)counts.copper++;
     }
-    for(const [name,count] of Object.entries(counts))assert.ok(count>100,`seed ${seed}: ${name} occupies a visible area (${count} samples)`);
+    for(const name of ['dark','light','straw'])assert.ok(counts[name]>100,`seed ${seed}: ${name} occupies a visible area (${counts[name]} samples)`);
+    assert.ok(counts.copper/samples>=.01&&counts.copper/samples<=.10,`seed ${seed}: copper remains an accent (${counts.copper}/${samples})`);
+    assert.ok(nearBase/samples>=.70,`seed ${seed}: most of the field has an identifiable base color (${nearBase}/${samples})`);
   }
+});
+
+test('warm grass stays bright enough to distinguish its copper accent from dark soil',()=>{
+  const copper=paletteColor(GRASS_PALETTE.find(({key})=>key==='laranja-cobre').hex);
+  const straw=paletteColor(GRASS_PALETTE.find(({key})=>key==='amarelo-palha').hex);
+  const oldCopper=paletteColor(0xb97c48);
+  assert.ok(luminance(copper)>luminance(oldCopper)*1.4,'copper should be visibly lighter than the former brownish tone');
+  assert.ok(luminance(copper)>=luminance(straw)*.90,'the warm accent should retain the brightness of dry grass');
+  assert.ok(copper[0]>copper[1]&&copper[1]>copper[2],'bright copper keeps its warm hue');
 });
 
 test('palette remains continuous across tile, chunk and noise lattice boundaries',()=>{
@@ -54,8 +71,8 @@ test('palette remains continuous across tile, chunk and noise lattice boundaries
       const right=sampleGrassPalette(boundary+.001,offset,seed);
       const near=sampleGrassPalette(offset,boundary-.001,seed);
       const far=sampleGrassPalette(offset,boundary+.001,seed);
-      assert.ok(maxDifference(left,right)<.001,`horizontal seam at ${boundary}, seed ${seed}`);
-      assert.ok(maxDifference(near,far)<.001,`vertical seam at ${boundary}, seed ${seed}`);
+      assert.ok(maxDifference(left,right)<.003,`horizontal seam at ${boundary}, seed ${seed}`);
+      assert.ok(maxDifference(near,far)<.003,`vertical seam at ${boundary}, seed ${seed}`);
     }
   }
 });

@@ -213,17 +213,16 @@ export function architecturePlanFor(building) {
     // plan instead of a gable pasted on a full rectangle.
     const entry=localEntrySide(building),alongX=entry==='left'||entry==='right',wellWidth=1,wellDepth=1;
     const toLocal=(u,v)=>entry==='front'?{x:u,y:building.depth-1-v}:entry==='back'?{x:u,y:v}:entry==='left'?{x:v,y:u}:{x:building.width-1-v,y:u};
-    const along=alongX?building.depth:building.width,inward=alongX?building.width:building.depth,wellAlong=0,wellInward=inward-2;
+    const along=alongX?building.depth:building.width,inward=alongX?building.width:building.depth,wellAlong=Math.floor(along/2),wellInward=inward-2;
     const wellCell=toLocal(wellAlong,wellInward),wellX=wellCell.x,wellY=wellCell.y;
     const well=[];
     well.push(wellCell);
-    const stair=toLocal(1,wellInward),hall=[];
-    for(let v=0;v<=wellInward;v++){const p=toLocal(Math.floor(along/2),v);if(p.x===wellX&&p.y===wellY)continue;hall.push(p);}
-    hall.push(stair);
+    const stair=toLocal(wellAlong,wellInward-1),hall=[];
+    for(let v=0;v<wellInward;v++)hall.push(toLocal(wellAlong,v));
     const excluded=new Set(well.map(({x,y})=>`${x},${y}`));for(const {x,y}of hall)excluded.add(`${x},${y}`);
     const rooms=[];for(let y=0;y<building.depth;y++)for(let x=0;x<building.width;x++)if(!excluded.has(`${x},${y}`))rooms.push({x,y});
     const rect=(u,v,w,d)=>{const points=[toLocal(u,v),toLocal(u+w-1,v),toLocal(u,v+d-1),toLocal(u+w-1,v+d-1)];const xs=points.map(p=>p.x),ys=points.map(p=>p.y);return {x:Math.min(...xs),y:Math.min(...ys),width:Math.max(...xs)-Math.min(...xs)+1,depth:Math.max(...ys)-Math.min(...ys)+1};};
-    const sections=[rect(0,0,along,wellInward),rect(0,wellInward+1,along,inward-wellInward-1),rect(1,wellInward,along-1,1)].filter(section=>section.width>0&&section.depth>0).map(section=>({...section,kind:'gable',axis:alongX?'z':'x',pitch:.5}));
+    const sections=[rect(0,0,along,wellInward),rect(0,wellInward,wellAlong,1),rect(wellAlong+1,wellInward,along-wellAlong-1,1),rect(0,wellInward+1,along,inward-wellInward-1)].filter(section=>section.width>0&&section.depth>0).map(section=>({...section,kind:'gable',axis:alongX?'z':'x',pitch:.5}));
     return {kind:'pombalino',entrySide:entry,stairCell:stair,lightwell:{x:wellX,y:wellY,width:wellWidth,depth:wellDepth,cells:well},roofSections:sections,
       cellsForFloor(z){return rooms.map(({x,y})=>cell(x,y,z));},
       circulationForFloor(z){return [...new Map(hall.map(({x,y})=>[`${x},${y}`,cell(x,y,z,x===stair.x&&y===stair.y?'stair':'gallery')])).values()];},
@@ -234,7 +233,7 @@ export function architecturePlanFor(building) {
     // rooms remain separated from that route while the volume keeps one roof.
     const entry=localEntrySide(building),alongX=entry==='left'||entry==='right',axis=alongX?'y':'x',line=alongX?Math.floor(building.width/2):Math.floor(building.depth/2),length=alongX?building.depth:building.width;
     const stairIndex=Math.max(1,Math.min(length-2,Math.floor(length*.58)));
-    const hall=[];for(let i=0;i<length;i++){const fromEntry=(entry==='back'||entry==='left')?i:length-1-i;hall.push(alongX?{x:fromEntry,y:line}:{x:line,y:fromEntry});}
+    const hall=[];for(let i=0;i<length;i++){const fromEntry=(entry==='back'||entry==='left')?i:length-1-i;hall.push(alongX?{x:line,y:fromEntry}:{x:fromEntry,y:line});}
     const stair=hall[Math.max(0,Math.min(length-1,(entry==='back'||entry==='left')?stairIndex:length-1-stairIndex))];
     const hallKeys=new Set(hall.map(({x,y})=>`${x},${y}`));const rooms=[];for(let y=0;y<building.depth;y++)for(let x=0;x<building.width;x++)if(!hallKeys.has(`${x},${y}`))rooms.push({x,y});
     const orderedHall=hall.filter(({x,y})=>x!==stair.x||y!==stair.y);
@@ -268,7 +267,10 @@ export function architecturePlanFor(building) {
     const body=[];for(let y=0;y<building.depth;y++)for(let x=0;x<building.width;x++)if(!porch.some(p=>p.x===x&&p.y===y))body.push({x,y});
     const stair={x:Math.floor(building.width/2),y:Math.floor(building.depth/2)},rooms=body.filter(({x,y})=>x!==stair.x||y!==stair.y);
     const axisX=front||back;
-    const main={x:0,y:0,width:building.width,depth:building.depth-porchDepth,kind:'gable',axis:'x',pitch:.48};
+    const main=front?{x:0,y:0,width:building.width,depth:building.depth-porchDepth,kind:'gable',axis:'x',pitch:.48}:
+      back?{x:0,y:porchDepth,width:building.width,depth:building.depth-porchDepth,kind:'gable',axis:'x',pitch:.48}:
+      left?{x:porchDepth,y:0,width:building.width-porchDepth,depth:building.depth,kind:'gable',axis:'z',pitch:.48}:
+      {x:0,y:0,width:building.width-porchDepth,depth:building.depth,kind:'gable',axis:'z',pitch:.48};
     const shed=front?{x:0,y:building.depth-porchDepth,width:building.width,depth:porchDepth,kind:'shed',axis:'x',pitch:.25,baseY:-.08}:back?{x:0,y:0,width:building.width,depth:porchDepth,kind:'shed',axis:'x',pitch:.25,baseY:-.08}:left?{x:0,y:0,width:porchDepth,depth:building.depth,kind:'shed',axis:'z',pitch:.25,baseY:-.08}:{x:building.width-porchDepth,y:0,width:porchDepth,depth:building.depth,kind:'shed',axis:'z',pitch:.25,baseY:-.08};
     return {kind:'sertanejo',preferredFloors:1,singleStorey:true,entrySide:entry,porch:{depth:porchDepth,cells:porch},terreiro:{cells:[],open:true},stairCell:stair,roofSections:[main,shed],
       cellsForFloor(z){return z===0?rooms.map(({x,y})=>cell(x,y,z)):[];},

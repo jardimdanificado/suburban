@@ -32,7 +32,7 @@ test('style IDs opt into the save-safe mercantile plan only for mercantile build
   assert.equal(mercantilePlanIdFor(style), 'mercantile_sobrado');
   assert.equal(architecturePlanIdFor(style, 'bank'), 'mercantile_sobrado');
   assert.equal(architecturePlanIdFor(style, 'residential'), 'mercantile_sobrado');
-  assert.equal(architecturePlanIdFor(style, 'market'), null);
+  assert.equal(architecturePlanIdFor(style, 'market'), 'market_hall');
   const b = building({architecturePlan: 'mercantile_sobrado'});
   assert.equal(architecturePlanFor(b).kind, 'mercantile_sobrado');
 });
