@@ -1114,7 +1114,7 @@ if (vCitizenDirt.a > 0.05) {
     const moved=dx*dx+dy*dy>1e-7;
      if(moved){motion.angle=Math.atan2(dx,dy);if(!this.animationPaused)motion.walkDistance+=Math.hypot(dx,dy);motion.x=x;motion.y=y;}
     if(c.ridingVehicleId&&Number.isFinite(vehicleAngle))motion.angle=vehicleAngle+(c.ridingAsPassenger?Math.PI/2:0);
-    if((!moved||settledFurniture)&&!citizenHasPath(c)&&!location?.path?.length&&c.facingTarget)motion.angle=Math.atan2(c.facingTarget.x-x,c.facingTarget.y-y);
+    if((!moved||settledFurniture)&&!citizenHasPath(c)&&!location?.path?.length&&c.facingTarget&&c.ridingVehicleKind!=='carrinho')motion.angle=Math.atan2(c.facingTarget.x-x,c.facingTarget.y-y);
     if(c.fishingPose)motion.angle=Math.atan2(c.fishingPose.water.x-x,c.fishingPose.water.y-y);
     let renderX=x,renderY=y,renderAngle=motion.angle;
     // Vehicle entities already receive bridge interpolation; smoothing riders

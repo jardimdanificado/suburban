@@ -396,6 +396,16 @@ test('stationary citizens never cycle through run frames just because their path
  for(let i=0;i<20;i++){model.begin(.1,2);model.add(e,0);model.end();assert.equal(pose(),held);}
 });
 
+test('a paused wheelbarrow pusher stays behind the grips despite a previous facing target',async()=>{
+ const {model}=await models({lazySecondaryClips:true}),e=person(0,4,6);
+ model.ensureClipLoaded('empurrar_carrinho');await model._clipChain;
+ Object.assign(e.properties.citizen,{ridingVehicleId:3,ridingVehicleKind:'carrinho',facingTarget:{x:4,y:9}});
+ model.begin(0,1);model.add(e,1.1,{vehicleAngle:Math.PI/2,visualOffset:{x:-.88,y:0}});model.end();
+ const motion=model.motion.get(e);
+ assert.equal(motion.bodyAngle,Math.PI/2);
+ assert.equal(motion.bodyX,4-.88);assert.equal(motion.bodyZ,6);assert.equal(motion.bodyY,1.1);
+ assert.equal(model.batches.get('empurrar_carrinho:0').count,1);
+});
 test('bicycle riders stay seated when stationary and a waiting boarding rider stays idle',async()=>{
  const {model}=await models(),e=person(0);e.properties.citizen.ridingVehicleId=1;e.properties.citizen.ridingVehicleKind='bicicleta';
  const pose=()=>[...model.batches].find(([,b])=>b.count)?.[0];

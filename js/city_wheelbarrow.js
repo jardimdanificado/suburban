@@ -7,12 +7,19 @@ export const WHEELBARROW_CONTACT=[0,axleZ,2*halfTire];
 // meet the palms of the empurrar_carrinho pose, keeping the wheel planted.
 export const WHEELBARROW_BEHIND=.88;
 const gripRise=.552-radius,gripReach=axleZ+.608,arm=Math.hypot(gripRise,gripReach);
-export function wheelbarrowPose(handHeight=.638,groundRise=0,out={}){
-  const lift=(handHeight-groundRise-radius)/arm;
-  const tilt=Math.max(.02,Math.min(.36,Math.asin(Math.min(1,Math.max(-1,lift)))-Math.atan2(gripRise,gripReach)));
+const restAngle=Math.atan2(gripRise,gripReach);
+export function wheelbarrowPose(heightScale=1,groundRise=0,size=1,out={}){
+  const lift=(.638*heightScale*size-groundRise-radius)/arm;
+  const slope=Math.atan2(-groundRise,axleZ+WHEELBARROW_BEHIND);
+  const reach=Math.asin(Math.min(1,Math.max(-1,lift)))-restAngle;
+  const tilt=Math.max(slope+.02,Math.min(slope+.36,reach));
+  const sin=Math.sin(tilt),cos=Math.cos(tilt);
   out.tilt=tilt;
-  out.lift=radius*(1-Math.cos(tilt))+axleZ*Math.sin(tilt);
-  out.forward=axleZ*(1-Math.cos(tilt))-radius*Math.sin(tilt);
+  out.lift=radius*(1-cos)+axleZ*sin;
+  out.forward=axleZ*(1-cos)-radius*sin;
+  // The palms extend .306 in front of the body. Tilting the handles also
+  // brings them closer to the axle, particularly when pushing downhill.
+  out.behind=gripReach*cos-gripRise*sin-axleZ+.306*size;
   return out;
 }
 
@@ -23,7 +30,7 @@ const styles=[
   {width:.26,front:.577,rear:.284,corner:.178,height:.505,frame:paint,hub:0x343c41,grip:0x34393f},
 ];
 export function wheelbarrowStyle(vehicle){
-  return Number.isSafeInteger(vehicle.id)?Math.abs(vehicle.id)%styles.length:0;
+  return vehicle.good==='carrinho'&&Number.isSafeInteger(vehicle.id)?Math.abs(vehicle.id)%styles.length:0;
 }
 
 function tray(s,p,style){
@@ -74,15 +81,25 @@ function wheel(s,hub){
     return [x,radius+r*Math.cos(a),axleZ+r*Math.sin(a)];
   };
   // Revolve the flat tread and both sidewalls, then dish the stamped rim.
-  const tread=[[-.023,.096],[-.039,.111],[-halfTire,.135],[-.036,.156],[-.023,radius],
-    [.023,radius],[.036,.156],[halfTire,.135],[.039,.111],[.023,.096]];
+  const tread=[[-.023,.096],[-.039,.111],[-halfTire,.135],[-.036,.156],[-.023,.161],
+    [.023,.161],[.036,.156],[halfTire,.135],[.039,.111],[.023,.096]];
   const rim=[[.023,.098],[.03,.094],[.029,.087],[.018,.078],[.018,.052],[.032,.031],[.042,.025]];
   for(let i=0;i<segments;i++){
     for(let j=1;j<tread.length;j++){
       const a=tread[j-1],b=tread[j];
-      s.quad(point(...a,i),point(...a,i+1),point(...b,i+1),point(...b,i),j===5?0x383c40:0x282a30,rubber);
+      s.quad(point(...a,i),point(...a,i+1),point(...b,i+1),point(...b,i),j===5?0x181b20:0x292c32,rubber);
     }
     for(const side of [-1,1]){
+      // Chevron tread blocks straddle the center line, flush at the shoulders.
+      const x=side*.028,u=i+.25;
+      const a=point(0,.163,u),b=point(0,.163,u+.62);
+      const c=point(x,radius,i+.62),d=point(x,radius,i);
+      const foot=point(x,.157,i),heel=point(x,.157,i+.62);
+      const block=(a,b,c,d,tint)=>side>0?s.quad(a,b,c,d,tint,rubber):s.quad(d,c,b,a,tint,rubber);
+      block(a,b,c,d,0x393e44);
+      block(a,point(0,.159,u),foot,d,0x26292d);
+      block(c,heel,point(0,.159,u+.62),b,0x26292d);
+      block(d,foot,heel,c,0x303338);
       const at=([x,r],t)=>point(side*x,r,t*side);
       for(let j=1;j<rim.length;j++){
         const a=rim[j-1],b=rim[j];
@@ -132,7 +149,7 @@ function chassis(s,p,style){
     }
     s.pipe([[.142,.288,-.135],[.154,.267,-.149],[.175,.061,-.18],[.175,.026,-.17],
       [.175,.012,-.148],[.175,.012,-.115],[.171,.023,-.086],[.109,.286,.166]].map(([a,y,z])=>[side*a,y,z]),.012,leg,[1,0,0]);
-    s.tube([side*.068,radius,axleZ],[side*.102,height-.018,front-.009],.01,leg,6);
+    s.tube([side*.068,radius,axleZ],[side*.102,height-.019,front-.01],.01,leg,6);
   }
   s.box(0,.17,-.163,.33,.035,.011,leg);
 }
@@ -144,7 +161,7 @@ export function wheelbarrow(s,p,index){
   chassis(s,p,style);
   // Use a clean panel between the vertical rust streaks in the shared scan.
   for(let i=0;i<p.uvs.length;i+=2){
-    p.uvs[i]=.486+p.uvs[i]*.014;
-    p.uvs[i+1]=.5+p.uvs[i+1]*.27;
+    p.uvs[i]=.488+p.uvs[i]*.012;
+    p.uvs[i+1]=.74+p.uvs[i+1]*.13;
   }
 }

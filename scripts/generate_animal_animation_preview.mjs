@@ -294,6 +294,7 @@ import { createAnimalSpeciesTextures } from "./${assetBase}js/animal_textures.js
 import { garmentSurface, carryBoxGeometry, carryBoxAnchor, toolPropGeometry, toolAnchor } from "./${assetBase}js/city_citizen_models.js";
 import { addHandlebarBags } from "./${assetBase}js/city_shopping_bags.js";
 import { mobilityModelGeometry } from "./${assetBase}js/city_mobility_models.js";
+import { wheelbarrowPose } from "./${assetBase}js/city_wheelbarrow.js";
 
 const manifest = window.__ANIMAL_PREVIEW__;
 const assetBase = new URL(manifest.assetBase + "data/animals/", document.baseURI);
@@ -475,7 +476,7 @@ const VEHICLE_CLIPS = {
   pedalar: { kind: "bicicleta", lift: 0.38, xOffset: 0, zOffset: 0, rotY: 0, color: 0x386b78 },
   patinete: { kind: "patinete", lift: 0.14, xOffset: 0, zOffset: 0, rotY: 0, color: 0x648d82 },
   skate: { kind: "skate", lift: 0.136, xOffset: 0.07, zOffset: 0.02, rotY: -0.42, color: 0x414943 },
-  empurrar_carrinho: { kind: "carrinho", lift: 0, xOffset: 0, zOffset: 0.88, rotY: 0, color: 0x52645b },
+  empurrar_carrinho: { kind: "carrinho", lift: 0, xOffset: 0, zOffset: 0, rotY: 0, color: 0xb5bdc4 },
 };
 
 const humanoColorsCache = new Map();
@@ -659,6 +660,12 @@ async function initCard(card) {
       addHandlebarBags(THREE,vehicleGroup,{good:vehicleInfo.kind,id:2});
       vehicleGroup.position.set(vehicleInfo.xOffset || 0, 0, vehicleInfo.zOffset || 0);
       vehicleGroup.rotation.y = vehicleInfo.rotY || 0;
+      if (vehicleInfo.kind === "carrinho") {
+        const pose = wheelbarrowPose();
+        vehicleGroup.rotation.x = pose.tilt;
+        vehicleGroup.position.y = pose.lift;
+        vehicleGroup.position.z = pose.behind + pose.forward;
+      }
       scene.add(vehicleGroup);
     }
   }

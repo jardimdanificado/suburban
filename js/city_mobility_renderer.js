@@ -2,6 +2,7 @@ import {partyFlagCanvas} from './city_party_flags.js';
 import {addCottonWeave,cc0PropMaterial} from './cc0_surface_textures.js';
 import {createOutdoorPropPainter} from './outdoor_prop_materials.js';
 import {mobilityModelGeometry} from './city_mobility_models.js?v=cargo-crate-obj-1';
+import {WHEELBARROW_BEHIND,WHEELBARROW_CONTACT,wheelbarrowPose,wheelbarrowStyle} from './city_wheelbarrow.js';
 import {handlebarBags,shoppingBagGeometry,shoppingBagMaterial,addHandlebarBags} from './city_shopping_bags.js';
 import {cargoCrateMaterial,cargoCrateColor} from './city_cargo_crate.js';
 import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_animation.js?v=flag-wind-tick-13';
@@ -28,9 +29,9 @@ function paintedMaterial(THREE,kind){
   const finish=kind==='skate'?'wood':'metal';
   const material=cc0PropMaterial(THREE,finish,0xffffff,{side:THREE.DoubleSide,normalStrength:.32});
   material.vertexColors=true;
-  // Neutral scans average 220–225 sRGB. Restore their midtone before the instance tint.
+  // The tray uses a bright patch of the scan and needs no midtone boost.
   if(material.map){
-    material.color.setScalar(1.39);
+    material.color.setScalar(kind==='carrinho'?1:1.39);
     material.roughness=finish==='metal'?.52:.76;
   }
   return material;
@@ -40,7 +41,7 @@ function vehicleTint(v){
 }
 // A vehicle aboard a boat uses the same UVs, atlas and paint as on land.
 export function carriedVehicleModel(THREE,vehicle){
-  const group=new THREE.Group(),model=mobilityModelGeometry(THREE,vehicle.good);
+  const group=new THREE.Group(),model=mobilityModelGeometry(THREE,vehicle.good,wheelbarrowStyle(vehicle));
   const paint=paintedMaterial(THREE,vehicle.good);
   paint.color.multiply(new THREE.Color(vehicleTint(vehicle)));
   group.add(new THREE.Mesh(model.fixed,fixedMaterial(THREE)),new THREE.Mesh(model.paint,paint));
@@ -65,8 +66,32 @@ function batch(renderer,THREE,key,makeGeometry,makeMaterial,capacity){
     renderer.normalMapControl?.register(material);
   }return b;
 }
+function placeWheelbarrow(renderer,world,e,rider,position,sin,cos){
+  const front=WHEELBARROW_CONTACT[1],wheelH=surfaceElevation(world,e.x+sin*front,e.y+cos*front);
+  if(rider&&rider.ridingVehicleId===e.properties.cityVehicle.id){
+    const size=(rider.entity?.properties?.render?.size||1)*(renderer.isPerspectiveActive?.()?1.05:1);
+    const heightScale=(rider.bodyHeightCm||170)/170;
+    let feetH=surfaceElevation(world,e.x-sin*WHEELBARROW_BEHIND,e.y-cos*WHEELBARROW_BEHIND);
+    const pose=wheelbarrowPose(heightScale,wheelH-feetH,size,renderer._barrowPose??={});
+    // On slopes, moving the person to the grips changes their foot height.
+    for(let i=0;i<3&&feetH!==wheelH;i++){
+      const adjustedH=surfaceElevation(world,e.x-sin*pose.behind,e.y-cos*pose.behind);
+      if(Math.abs(adjustedH-feetH)<.005)break;
+      feetH=adjustedH;
+      wheelbarrowPose(heightScale,wheelH-feetH,size,pose);
+    }
+    (renderer._wheelbarrowBehind??=new Map()).set(rider.id,pose.behind);
+    position.set(e.x+sin*pose.forward,wheelH+pose.lift,e.y+cos*pose.forward);
+    return pose.tilt;
+  }
+  const rear=.13,feetH=surfaceElevation(world,e.x-sin*rear,e.y-cos*rear);
+  const tilt=Math.atan2(feetH-wheelH,front+rear);
+  position.set(e.x,wheelH+Math.sin(tilt)*front,e.y);
+  return tilt;
+}
 export function syncCityMobility(renderer,THREE,entities,world){
   renderer.mobilityBatches??=new Map();
+  renderer._wheelbarrowBehind?.clear();
   const vehicles=renderer._visibleMobilityVehicles??=[];
   vehicles.length=0;
   for(let i=0;i<entities.length;i++){
@@ -82,23 +107,48 @@ export function syncCityMobility(renderer,THREE,entities,world){
   const pitchAxis=renderer._mobilityPitchAxis??=new THREE.Vector3(1,0,0),pitchRotation=renderer._mobilityPitch??=new THREE.Quaternion();
   renderer.mobilityTemplates??=new Map();
   for(const b of renderer.mobilityBatches.values())b.mesh.count=0;
+  let hasDrivenVehicle=false;
+  for(let i=0;i<vehicles.length;i++)if(vehicles[i].properties.cityVehicle.driverId){hasDrivenVehicle=true;break;}
+  const riders=renderer._mobilityRiders??=new Map();riders.clear();
+  if(hasDrivenVehicle){
+    for(let i=0;i<entities.length;i++){const c=entities[i]?.properties?.citizen;if(c?.ridingVehicleId)riders.set(c.id,c);}
+  }
   const groups=renderer._mobilityGroups??=new Map();
   for(const list of groups.values())list.length=0;
-  for(let i=0;i<vehicles.length;i++){const e=vehicles[i],kind=e.properties.cityVehicle.good;let list=groups.get(kind);if(!list){list=[];groups.set(kind,list);}list.push(e);}
+  for(const e of vehicles){
+    const v=e.properties.cityVehicle,style=wheelbarrowStyle(v);
+    const key=style?v.good+'-'+style:v.good;
+    let list=groups.get(key);if(!list){list=[];groups.set(key,list);}list.push(e);
+  }
   // Each style occurs at most once per vehicle. Bikes and scooters share the batches.
   const bagCapacity=(groups.get('bicicleta')?.length||0)+(groups.get('patinete')?.length||0);
   const bags=[],bagMatrix=renderer._bagMatrix??=new THREE.Matrix4();
-  for(const [kind,list]of groups){
+  for(const [key,list]of groups){
     if(!list.length)continue;
-    let model=renderer.mobilityTemplates.get(kind);if(!model){model=mobilityModelGeometry(THREE,kind);renderer.mobilityTemplates.set(kind,model);}
-    const fixed=batch(renderer,THREE,`cycle-detail-${kind}`,()=>model.fixed,()=>fixedMaterial(THREE),list.length);
-    const painted=batch(renderer,THREE,`cycle-paint-${kind}`,()=>model.paint,()=>paintedMaterial(THREE,kind),list.length);
+    const first=list[0].properties.cityVehicle,kind=first.good;
+    let model=renderer.mobilityTemplates.get(key);
+    if(!model){
+      model=mobilityModelGeometry(THREE,kind,wheelbarrowStyle(first));
+      renderer.mobilityTemplates.set(key,model);
+    }
+    const fixed=batch(renderer,THREE,`cycle-detail-${key}`,()=>model.fixed,()=>fixedMaterial(THREE),list.length);
+    const painted=batch(renderer,THREE,`cycle-paint-${key}`,()=>model.paint,()=>paintedMaterial(THREE,kind),list.length);
     const cargo=model.cargo?batch(renderer,THREE,`cycle-cargo-${kind}`,()=>model.cargo,()=>cargoCrateMaterial(THREE),list.length):null;
     for(let i=0;i<list.length;i++){
-      const e=list[i],v=e.properties.cityVehicle,angle=v.angle||0,h=displayHeight(e,world);
-      const along=kind==='carrinho'?.3:.42,dx=Math.sin(angle)*along,dz=Math.cos(angle)*along;
-      const pitch=Number.isInteger(v.displayFloor)?0:Math.atan2(surfaceElevation(world,e.x+dx,e.y+dz)-surfaceElevation(world,e.x-dx,e.y-dz),along*2);
-      position.set(e.x,h,e.y);scale.set(1,1,1);quaternion.setFromAxisAngle(axis,angle);pitchRotation.setFromAxisAngle(pitchAxis,-pitch);quaternion.multiply(pitchRotation);matrix.compose(position,quaternion,scale);
+      const e=list[i],v=e.properties.cityVehicle,angle=v.angle||0;
+      const sin=Math.sin(angle),cos=Math.cos(angle);
+      let tilt=0;
+      if(kind==='carrinho'&&!Number.isInteger(v.displayFloor)){
+        const rider=v.driverId&&riders.get(v.driverId);
+        tilt=placeWheelbarrow(renderer,world,e,rider,position,sin,cos);
+      }else{
+        position.set(e.x,displayHeight(e,world),e.y);
+        if(!Number.isInteger(v.displayFloor)){
+          const dx=sin*.42,dz=cos*.42;
+          tilt=Math.atan2(surfaceElevation(world,e.x-dx,e.y-dz)-surfaceElevation(world,e.x+dx,e.y+dz),.84);
+        }
+      }
+      scale.set(1,1,1);quaternion.setFromAxisAngle(axis,angle);pitchRotation.setFromAxisAngle(pitchAxis,tilt);quaternion.multiply(pitchRotation);matrix.compose(position,quaternion,scale);
       fixed.mesh.setMatrixAt(i,matrix);painted.mesh.setMatrixAt(i,matrix);
       if(cargo)cargo.mesh.setMatrixAt(i,matrix);
       const tint=vehicleTint(v);
@@ -120,18 +170,12 @@ export function syncCityMobility(renderer,THREE,entities,world){
     for(const b of cargo?[fixed,painted,cargo]:[fixed,painted]){b.mesh.count=list.length;b.mesh.instanceMatrix.needsUpdate=true;if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;flushInstanceDirt(b.mesh);}
   }
   for(const mesh of bags)if(mesh){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;flushInstanceDirt(mesh);}
-  syncCycleFlags(renderer,THREE,vehicles,world,entities);
+  syncCycleFlags(renderer,THREE,vehicles,world,riders);
 }
 
-function syncCycleFlags(renderer,THREE,vehicles,world,entities){
+function syncCycleFlags(renderer,THREE,vehicles,world,riders){
  renderer.cycleFlags??=new Map();renderer.cycleFlagMaterials??=new Map();
  const live=renderer._cycleFlagLive??=new Set();live.clear();
- let hasDrivenVehicle=false;
- for(let i=0;i<vehicles.length;i++)if(vehicles[i].properties.cityVehicle.driverId){hasDrivenVehicle=true;break;}
- const riders=renderer._mobilityRiders??=new Map();riders.clear();
- if(hasDrivenVehicle){
-  for(let i=0;i<entities.length;i++){const c=entities[i]?.properties?.citizen;if(c?.ridingVehicleId)riders.set(c.id,c);}
- }
  const flagKeys=renderer._cycleFlagKeyCache??=new WeakMap();
  for(const e of vehicles){const v=e.properties.cityVehicle,rider=v.driverId&&riders.get(v.driverId);const campaign=rider?.task==='campaign'&&rider.campaignInventory?.bandeiras>0?rider.campaign:null;
   const flag=v.mountedFlag?.flag||campaign?.flag;if(!flag)continue;live.add(v.id);let key=flagKeys.get(flag);if(key===undefined){key=JSON.stringify(flag);flagKeys.set(flag,key);}let material=renderer.cycleFlagMaterials.get(key);

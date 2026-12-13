@@ -51,6 +51,7 @@ import { syncCityBuildings } from "./city_renderer_3d.js?v=stairs-height-1";
 import {syncCityEventEffects,clearCityEventEffects} from './city_event_effects.js?v=event-dynamics-1';
 import {syncCityWeatherRenderer,clearCityWeatherRenderer,addWeatherWetnessShader,cityWeatherVisualState} from './city_weather_renderer.js?v=rain-lines-puddles-1';
 import { CityCitizenBatches } from './city_citizen_batches.js';
+import {WHEELBARROW_BEHIND} from './city_wheelbarrow.js';
 import {crowdDirection,crowdGroupKey} from './citizen_crowd.js?v=citizen-group-key-1';
 import { CityCitizenModels, citizenIsSleeping } from './city_citizen_models.js?v=head-flag-crown-1';
 import {indexWasteLoads} from './city_waste_cargo.js';
@@ -6340,7 +6341,7 @@ export class RCT3DRenderer {
           continue;
         }
 
-        const v=e.properties.cityVehicle,h=v.altitude??1,length=v.boatClass?(v.pickLength||2)/2:(v.good==='carrinho'?.95:v.good==='bicicleta_carga'?1:v.good==='bicicleta'?.72:.55),halfWidth=v.boatClass?(v.pickWidth||.8)/2:(v.good==='carrinho'||v.good==='bicicleta_carga'?.4:.24),sin=Math.abs(Math.sin(v.angle||0)),cos=Math.abs(Math.cos(v.angle||0)),ex=sin*length+cos*halfWidth,ez=cos*length+sin*halfWidth;
+        const v=e.properties.cityVehicle,h=v.altitude??1,length=v.boatClass?(v.pickLength||2)/2:(v.good==='carrinho'?.71:v.good==='bicicleta_carga'?1:v.good==='bicicleta'?.72:.55),halfWidth=v.boatClass?(v.pickWidth||.8)/2:(v.good==='carrinho'||v.good==='bicicleta_carga'?.4:.24),sin=Math.abs(Math.sin(v.angle||0)),cos=Math.abs(Math.cos(v.angle||0)),ex=sin*length+cos*halfWidth,ez=cos*length+sin*halfWidth;
         const box=new THREE.Box3(new THREE.Vector3(e.x-ex,h,e.y-ez),new THREE.Vector3(e.x+ex,h+(v.pickHeight||.95),e.y+ez)),hit=ray.intersectBox(box,new THREE.Vector3());
         if(hit){const d=ray.origin.distanceTo(hit);if(d<closestDist){closestDist=d;bestEntId=e.id;this.selectedCityUnitId=null;}}continue;
       }
@@ -6413,7 +6414,7 @@ export class RCT3DRenderer {
         const location=citizenRenderIndoorLocation(citizen),building=location&&this.cityDevelopment?.city?.building(location.buildingId);
         const point=citizenRenderIndoorPosition(citizen);
         if(location&&!indoorCitizenVisibleFromOutside(this,location,point))continue;
-        const crowdOffset=this._citizenRenderOffsets?.get(e.id),x=(point?.x??e.x)+(crowdOffset?.x||0),y=(point?.y??e.y)+(crowdOffset?.y||0),z=(point?.z||0)+(citizen.ridingVehicleId ? .18 : 0);
+        const crowdOffset=this._citizenRenderOffsets?.get(e.id),x=(point?.x??e.x)+(crowdOffset?.x||0),y=(point?.y??e.y)+(crowdOffset?.y||0),z=(point?.z||0)+(citizen.ridingVehicleId&&citizen.ridingVehicleKind!=='carrinho' ? .18 : 0);
         const surface=location&&building?(building.terrain?.base??(map?this.getSurfaceElevation(map,x,y):0)):(map?this.getSurfaceElevation(map,x,y):0);
         const size=Math.max(.65,Math.min(1.2,e.properties.render.size||1)),radius=.19*size;
         const box=new THREE.Box3(new THREE.Vector3(x-radius,surface+z,y-radius),new THREE.Vector3(x+radius,surface+z+1.08*size,y+radius));
@@ -8643,7 +8644,19 @@ export class RCT3DRenderer {
       const interiorPosition=citizenRenderIndoorPosition(cityCitizen);
       if(citizenHasUnresolvedIndoorPose(cityCitizen))continue;
       if(indoorLocation&&!indoorCitizenVisibleFromOutside(this,indoorLocation,interiorPosition))continue;
-      const renderElevated=!!(cityCitizen&&!indoorLocation&&(interiorPosition?.z>0||cityCitizen.skybridgeZ>0)),renderAtInterior=!!(cityCitizen&&indoorLocation&&interiorPosition),renderX=renderElevated||renderAtInterior?(interiorPosition?.x??e.x):e.x,renderY=renderElevated||renderAtInterior?(interiorPosition?.y??e.y):e.y;
+      const vehicleAngle=cityCitizen?.ridingVehicleId?this.cityDevelopment?.city?.vehicles?.units.get(cityCitizen.ridingVehicleId)?.angle:null;
+      const pushing=cityCitizen?.ridingVehicleKind==='carrinho'&&cityCitizen.ridingVehicleId&&!cityCitizen.boatClass;
+      let pusherOffset=null;
+      if(pushing){
+        // The simulated vehicle and driver share a position. Keep the offset
+        // in the same map used for drawing and picking the citizen.
+        const behind=this._wheelbarrowBehind?.get(cityCitizen.id)??WHEELBARROW_BEHIND;
+        pusherOffset=citizenRenderOffsetPool.pop()||{};
+        pusherOffset.x=-Math.sin(vehicleAngle||0)*behind;
+        pusherOffset.y=-Math.cos(vehicleAngle||0)*behind;
+        citizenRenderOffsets.set(e.id,pusherOffset);
+      }
+      const renderElevated=!!(cityCitizen&&!indoorLocation&&(interiorPosition?.z>0||cityCitizen.skybridgeZ>0)),renderAtInterior=!!(cityCitizen&&indoorLocation&&interiorPosition),renderX=renderElevated||renderAtInterior?(interiorPosition?.x??e.x):e.x+(pusherOffset?.x||0),renderY=renderElevated||renderAtInterior?(interiorPosition?.y??e.y):e.y+(pusherOffset?.y||0);
 
       if (renderX < this.renderedMinTx-entityCullMargin || renderX > this.renderedMaxTx + 0.99+entityCullMargin ||
           renderY < this.renderedMinTy-entityCullMargin || renderY > this.renderedMaxTy + 0.99+entityCullMargin) {
@@ -8728,6 +8741,7 @@ export class RCT3DRenderer {
           const graded=buildingLotHeight(world,Math.floor(interiorBuilding.entity.x),Math.floor(interiorBuilding.entity.y))!==null;
           surfaceH=citizenBuildingSurfaceHeight(interiorBuilding,indoorLocation,{x:renderX,y:renderY},this.getSurfaceElevation(map,renderX,renderY),shell?.position.y??interiorBuilding.terrain?.base,graded);
         }
+        else if(pushing)surfaceH=this.getSurfaceElevation(map,renderX,renderY);
         else if(cityCitizen){
           const cache=this._entitySurfaceCache??=new WeakMap(),cached=cache.get(e);
           if(cached&&cached.x===e.x&&cached.y===e.y&&cached.revision===world.revision)surfaceH=cached.height;
@@ -9335,7 +9349,6 @@ export class RCT3DRenderer {
         const isPossessed = firstPersonActive && Number(e.id) === Number(this.fpEntityId);
         const isConsciousCreature = !isItem && !isDoor && !!e.properties?.brain;
         const inCurZone = !knownZones || (Math.floor(e.x / zoneSz) === curVisionZx && Math.floor(e.y / zoneSz) === curVisionZy);
-        const vehicleAngle=cityCitizen?.ridingVehicleId?this.cityDevelopment?.city?.vehicles?.units.get(cityCitizen.ridingVehicleId)?.angle:null;
         const renderOffset=cityCitizen?citizenRenderOffsets.get(e.id)||null:null;
         const sampleX=e.x+(renderOffset?.x||0),sampleY=e.y+(renderOffset?.y||0);
         const cx=Math.floor(sampleX),cy=Math.floor(sampleY),citizenTile=cityCitizen&&world?(world.getTile?world.getTile(cx,cy):world.map?.[cy]?.[cx]):null;
@@ -9632,9 +9645,9 @@ export class RCT3DRenderer {
         const isTileAligned = isTree || isHouse || isLeaderHouse || isWall || isCactus || isWarehouse || isSlaughterhouse || isKitchen || isArtisanHut || isWell || isCampfire || isRoad;
 
         selectedPos = {
-          x: isTileAligned ? Math.floor(e.x) + selFpW * 0.5 : e.x,
+          x: isTileAligned ? Math.floor(e.x) + selFpW * 0.5 : pushing ? renderX : e.x,
           y: surfaceH + 0.02,
-          z: isTileAligned ? Math.floor(e.y) + selFpH * 0.5 : e.y,
+          z: isTileAligned ? Math.floor(e.y) + selFpH * 0.5 : pushing ? renderY : e.y,
           fpW: selFpW,
           fpH: selFpH
         };
