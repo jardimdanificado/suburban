@@ -1,5 +1,6 @@
 // Low-poly woven bird nests with eggs rendered on trees, balconies, fences, and roofs.
 import { CITY_FLOOR_HEIGHT, isCityBuildingMeshVisible, isSkybridgeMeshVisible } from './city_building_geometry.js';
+import {cc0PropMaterial,surfaceCylinderGeometry,surfaceRepeatSize} from './cc0_surface_textures.js';
 const local = new WeakMap();
 
 function nestHostVisible(renderer, city, nest) {
@@ -30,8 +31,8 @@ export function syncBirdNests(THREE, renderer, fauna, map) {
   if (!state) {
     const group = new THREE.Group();
     group.name = 'bird-nests';
-    const cupGeo = new THREE.CylinderGeometry(0.18, 0.12, 0.1, 7);
-    const cupMat = new THREE.MeshLambertMaterial({ color: 0x6b4b2a });
+    const cupGeo = surfaceCylinderGeometry(THREE, 0.18, 0.12, 0.1, 7, surfaceRepeatSize('thatch'));
+    const cupMat = cc0PropMaterial(THREE, 'thatch', 0x6b4b2a, {normalStrength: .42});
     const eggGeo = new THREE.DodecahedronGeometry(0.04, 0);
     const eggMat = new THREE.MeshLambertMaterial({ color: 0xeee8d5 });
     const cups = new THREE.InstancedMesh(cupGeo, cupMat, 128);
@@ -39,6 +40,7 @@ export function syncBirdNests(THREE, renderer, fauna, map) {
     cups.frustumCulled = false;
     eggs.frustumCulled = false;
     group.add(cups, eggs);
+    renderer.registerSurfaceMaterials?.(group);
     renderer.entityGroup.add(group);
     state = { group, cups, eggs, matrix: new THREE.Matrix4(), pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: new THREE.Vector3(1, 1, 1) };
     local.set(renderer, state);

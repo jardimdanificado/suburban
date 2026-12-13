@@ -4,6 +4,7 @@ import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {addRetailSign} from './city_retail_signs.js?v=painted-retail-signs-2';
 import {createOutdoorPropPainter} from './outdoor_prop_materials.js';
+import {cc0PropMaterial,surfaceBoxGeometry,surfaceRepeatSize} from './cc0_surface_textures.js';
 
 const AWNING_COLORS=[0xc44f3d,0x2e7a78,0xd99e32,0x497d4b,0x3c6990,0xa94d78,0xc46735,0x675b49];
 const RETAIL_TYPES=new Set(['market','greengrocer','bakery','restaurant','cycle_shop','clothing_store','sports_shop','thrift_store','pharmacy','artisan','publisher','juice_bar','petiscaria','tailor','pottery','soapworks','shoemaker','jeweler','farm']);
@@ -238,8 +239,8 @@ export function advertiserGroup(THREE,vendor,business){
  const group=new THREE.Group(),color=TYPE_COLORS[business?.type]||0x527e83,label=String(vendor.name||'ANÚNCIO').toLocaleUpperCase('pt-BR');
  const canvas=document.createElement('canvas');canvas.width=320;canvas.height=192;const ctx=canvas.getContext('2d');ctx.fillStyle='#f1e2bd';ctx.fillRect(0,0,320,192);ctx.fillStyle=`#${color.toString(16).padStart(6,'0')}`;ctx.fillRect(9,9,302,174);ctx.fillStyle='#f6edda';ctx.textAlign='center';ctx.textBaseline='middle';drawPixelText(ctx,'ANÚNCIO',160,58,260);ctx.fillStyle='#fff8e9';ctx.font='bold 25px monospace';drawPixelText(ctx,label.length>22?`${label.slice(0,20)}…`:label,160,126,268);
  const texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;
- const frame=new THREE.MeshLambertMaterial({color:0x564536});
- const back=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.045),frame);back.position.set(0,1.08,.22);group.add(back);
+ const frame=cc0PropMaterial(THREE,'wood',0x564536);
+ const back=new THREE.Mesh(surfaceBoxGeometry(THREE,.72,.48,.045,surfaceRepeatSize('wood')),frame);back.position.set(0,1.08,.22);group.add(back);
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(.66,.42),new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide}));sign.position.set(0,1.08,.247);sign.userData.skipStaticMerge=true;sign.userData.marketAdTexture=texture;group.add(sign);
  addGroundDisplayPost(THREE,group,{height:1.32,z:.20,color:0x564536});
  mergeStaticMeshes(THREE,group);group.userData.marketAdTexture=texture;return group;

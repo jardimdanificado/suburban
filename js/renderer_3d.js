@@ -53,6 +53,7 @@ import {syncCityWeatherRenderer,clearCityWeatherRenderer,addWeatherWetnessShader
 import { CityCitizenBatches } from './city_citizen_batches.js';
 import {crowdDirection,crowdGroupKey} from './citizen_crowd.js?v=citizen-group-key-1';
 import { CityCitizenModels, citizenIsSleeping } from './city_citizen_models.js?v=head-flag-crown-1';
+import {indexWasteLoads} from './city_waste_cargo.js';
 import { CityAnimalModels } from './city_animal_models.js?v=fauna-scale-2';
 import { syncBirdNests } from './city_bird_nests.js';
 import { syncCombatStains } from './city_stains_3d.js';
@@ -5133,6 +5134,7 @@ export class RCT3DRenderer {
     this.entitySprites = new Map();
     this.cityCitizenBatches=new CityCitizenBatches(THREE,this.entityGroup,this.billboardGeo);
     this.cityCitizenModels=new CityCitizenModels(THREE,this.entityGroup,{lazySecondaryClips:true,decorateMaterial:material=>{
+      this.normalMapControl.register(material);
       const cacheKey=material.customProgramCacheKey.bind(material);
       applyRetroDitherToMaterial(material,32,1.0);
       material.customProgramCacheKey=()=>`${cacheKey()}:citizen-smooth-dither-1`;
@@ -8512,6 +8514,12 @@ export class RCT3DRenderer {
     const activeIds = this._activeIds;
     const activeUiIds = this._activeUiIds;
     this.cityCitizenBatches.begin();
+    const cargoCity=this.cityDevelopment?.city;
+    if(this._wasteCargoCity!==cargoCity||this._wasteCargoMinute!==cargoCity?.minute){
+      this._wasteCargoCity=cargoCity;
+      this._wasteCargoMinute=cargoCity?.minute;
+      this.cityCitizenModels.wasteLoads=indexWasteLoads(cargoCity,this.cityCitizenModels.wasteLoads);
+    }
     this.cityCitizenModels.begin(dt,effectiveSpeed,this.simTick);
     this.cityAnimalModels.begin(dt,effectiveSpeed);
     this.selectionOutline.begin();

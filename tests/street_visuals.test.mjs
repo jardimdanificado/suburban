@@ -52,6 +52,24 @@ test('a woven basket has an open mouth and a physical bottom instead of a solid 
   }
   assert(Number.isFinite(highestCenter));assert(highestCenter<.025,'a ray through the open mouth reaches the woven floor');
 });
+test('vehicle textures have nondegenerate coordinates and fixed parts never cross atlas cells',()=>{
+  for(const kind of ['bicicleta','bicicleta_carga','carrinho','patinete','skate','patins']){
+    const {fixed,paint}=mobilityModelSurface(kind);
+    for(const surface of [fixed,paint]){
+      const uv=surface.uvs;
+      assert.equal(uv.length,2*surface.positions.length/3);
+      assert(uv.every(Number.isFinite));
+      for(let i=0;i<uv.length;i+=6){
+        const [u,v,u1,v1,u2,v2]=uv.subarray(i,i+6);
+        assert(Math.abs((u1-u)*(v2-v)-(u2-u)*(v1-v))>1e-10,kind);
+        if(surface===fixed){
+          for(const x of [u,u1,u2])assert(x>=0&&x<1&&Math.floor(x*8)===Math.floor(u*8));
+          for(const y of [v,v1,v2])assert(y>=0&&y<1&&Math.floor(y*4)===Math.floor(v*4));
+        }
+      }
+    }
+  }
+});
 test('the imported cargo crate rests on a deck that supports every lower corner',()=>{
   const model=mobilityModelSurface('bicicleta_carga'),crate=model.cargo,p=crate.positions;
   assert.equal(p.length/9,50);assert.equal(crate.uvs.length,p.length/3*2);
@@ -84,6 +102,40 @@ class BufferGeometry{constructor(){this.attributes={};}setAttribute(name,value){
 class Attribute{constructor(array,itemSize){Object.assign(this,{array,itemSize});}}
 class InstancedMesh{constructor(geometry,material,capacity){Object.assign(this,{geometry,material,capacity,instanceMatrix:{setUsage(){}},matrices:[],colors:[]});}setMatrixAt(i,m){this.matrices[i]={...m.position,rotations:structuredClone(m.rotations),scale:{...m.scale}};}setColorAt(i,c){this.colors[i]=c.value;this.instanceColor??={};}dispose(){this.disposed=true;}}
 const THREE={Vector3,Quaternion,Matrix4,Color,BufferGeometry,Float32BufferAttribute:Attribute,InstancedMesh,MeshLambertMaterial:class{},DoubleSide:2,DynamicDrawUsage:1};
+test('vehicle finishes share maps without extra batches and keep dirt and individual paint',t=>{
+  const requests=[];
+  const runtime={...THREE,InstancedBufferAttribute:Attribute,
+    Vector2:class{setScalar(v){this.x=this.y=v;}},
+    MeshStandardMaterial:class{constructor(options){Object.assign(this,options);this.color={setScalar(){}};}},
+    TextureLoader:class{load(url,ready){requests.push(url);const tex={url};ready?.(tex);return tex;}},
+    BufferGeometry:class extends BufferGeometry{clone(){const result=new BufferGeometry();result.attributes={...this.attributes};return result;}},
+  };
+  const previous=globalThis.document;
+  globalThis.document={};
+  t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
+  const finishes={bicicleta:'metal',bicicleta_carga:'metal',carrinho:'metal',patinete:'metal',skate:'wood',patins:'leather'};
+  const renderer={scene:{add(){},remove(){}}},world={width:64,height:64,map:new Uint8Array(4096),revision:1,getTile:()=>0};
+  const vehicles=Object.keys(finishes).map((good,id)=>({x:2+id,y:5,properties:{cityVehicle:{id,good,color:0xa83c47}}}));
+  syncCityMobility(renderer,runtime,vehicles,world);
+  assert.equal(renderer.mobilityBatches.size,13);
+  for(const [kind,finish] of Object.entries(finishes)){
+    const fixed=renderer.mobilityBatches.get('cycle-detail-'+kind),paint=renderer.mobilityBatches.get('cycle-paint-'+kind);
+    for(const b of [paint,fixed]){
+      assert.equal(b.geometry.attributes.uv.itemSize,2);
+      assert(b.geometry.attributes.instanceEntityDirt);
+      assert(b.material.customProgramCacheKey().includes('entity-dirt-instance'));
+      assert(b.material.vertexColors);
+    }
+    assert(fixed.material.map.url.includes('/outdoor-props/color.png'));
+    assert(fixed.material.normalMap.url.includes('/outdoor-props/normal.png'));
+    assert(paint.material.map.url.includes('/'+finish+'_color.webp'));
+    assert(paint.material.normalMap.url.includes('/'+finish+'_normal.webp'));
+    assert.equal(paint.mesh.colors[0],0xa83c47);
+  }
+  const cargo=renderer.mobilityBatches.get('cycle-cargo-bicicleta_carga');
+  assert(cargo.material.map.url.includes('caixa_minima50_albedo.png'));
+  assert.equal(new Set(requests).size,requests.length);
+});
 test('a thousand bicycles share two batches and disappear cleanly when removed from view',()=>{
   const added=[],renderer={scene:{add:m=>added.push(m),remove(){}}},world={width:64,height:64,map:new Uint8Array(4096),revision:1,getTile:()=>0};
   const entities=Array.from({length:1024},(_,i)=>({x:i%32+1.5,y:Math.floor(i/32)+1.5,properties:{cityVehicle:{id:i,good:'bicicleta',color:'#a83c47'}}}));

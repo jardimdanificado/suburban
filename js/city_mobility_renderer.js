@@ -1,5 +1,6 @@
 import {partyFlagCanvas} from './city_party_flags.js';
-import {addCottonWeave} from './cc0_surface_textures.js';
+import {addCottonWeave,cc0PropMaterial} from './cc0_surface_textures.js';
+import {createOutdoorPropPainter} from './outdoor_prop_materials.js';
 import {mobilityModelGeometry} from './city_mobility_models.js?v=cargo-crate-obj-1';
 import {cargoCrateMaterial,cargoCrateColor} from './city_cargo_crate.js';
 import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_animation.js?v=flag-wind-tick-13';
@@ -15,10 +16,51 @@ function displayFloorVisible(renderer,v){
   const facade=renderer.cityMeshes?.get(building?.officeTenantOf||building?.id),floors=facade?.userData.floorGroups;
   return facade?.visible!==false&&(!floors||floors[v.displayFloor]?.visible===true);
 }
+function fixedMaterial(THREE){
+  if(!THREE.TextureLoader||!THREE.MeshStandardMaterial)return new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide});
+  const material=createOutdoorPropPainter(THREE).material();
+  material.vertexColors=true;material.side=THREE.DoubleSide;
+  material.normalScale.setScalar(.25);
+  return material;
+}
+function paintedMaterial(THREE,kind){
+  const finish=kind==='patins'?'leather':kind==='skate'?'wood':'metal';
+  const material=cc0PropMaterial(THREE,finish,0xffffff,{side:THREE.DoubleSide,normalStrength:.32});
+  material.vertexColors=true;
+  // Neutral scans average 220–225 sRGB. Restore their midtone before the instance tint.
+  if(material.map){
+    material.color.setScalar(finish==='leather'?1.33:1.39);
+    material.roughness=finish==='metal'?.52:.76;
+  }
+  return material;
+}
+function vehicleTint(v){
+  return typeof v.color==='number'?v.color:typeof v.color==='string'&&/^#[0-9a-f]{6}$/i.test(v.color)?parseInt(v.color.slice(1),16):colors[v.good]||0x52879a;
+}
+// A vehicle aboard a boat uses the same UVs, atlas and paint as on land.
+export function carriedVehicleModel(THREE,vehicle){
+  const group=new THREE.Group(),model=mobilityModelGeometry(THREE,vehicle.good);
+  const paint=paintedMaterial(THREE,vehicle.good);
+  paint.color.multiply(new THREE.Color(vehicleTint(vehicle)));
+  group.add(new THREE.Mesh(model.fixed,fixedMaterial(THREE)),new THREE.Mesh(model.paint,paint));
+  if(model.cargo){
+    const cargo=cargoCrateMaterial(THREE);
+    cargo.color.setHex(cargoCrateColor(vehicle.id));
+    group.add(new THREE.Mesh(model.cargo,cargo));
+  }
+  return group;
+}
+function removeCycleFlag(renderer,id,group){
+  renderer.scene.remove(group);
+  // Cloth belongs to the shared flag cache. Each pole owns its material.
+  group.traverse(o=>{o.geometry?.dispose();if(o!==group.userData.cloth)o.material?.dispose();});
+  renderer.cycleFlags.delete(id);
+}
 function batch(renderer,THREE,key,makeGeometry,makeMaterial,capacity){
   renderer.mobilityBatches??=new Map();let b=renderer.mobilityBatches.get(key);
   if(!b||b.capacity<capacity){const source=b?.source||makeGeometry(),material=b?.material||enableInstancedDirt(THREE,makeMaterial()),count=Math.max(32,2**Math.ceil(Math.log2(Math.max(1,capacity)))),geometry=instancedDirtGeometry(THREE,source,count);if(b){renderer.scene.remove(b.mesh);if(b.geometry!==source)b.geometry.dispose();b.mesh.dispose();}
     const mesh=new THREE.InstancedMesh(geometry,material,count);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=true;renderer.scene.add(mesh);b={mesh,geometry,source,material,capacity:count};renderer.mobilityBatches.set(key,b);
+    renderer.normalMapControl?.register(material);
   }return b;
 }
 export function syncCityMobility(renderer,THREE,entities,world){
@@ -31,7 +73,7 @@ export function syncCityMobility(renderer,THREE,entities,world){
   }
   if(!vehicles.length){
     for(const b of renderer.mobilityBatches?.values()||[])b.mesh.count=0;
-    for(const [id,g] of renderer.cycleFlags||[]){renderer.scene.remove(g);g.traverse(o=>{o.geometry?.dispose();if(o.material&&!o.material.map)o.material.dispose();});renderer.cycleFlags.delete(id);}
+    for(const [id,g] of renderer.cycleFlags||[])removeCycleFlag(renderer,id,g);
     return;
   }
   const matrix=renderer._mobilityMatrix??=new THREE.Matrix4(),position=renderer._mobilityPosition??=new THREE.Vector3(),quaternion=renderer._mobilityQuaternion??=new THREE.Quaternion(),scale=renderer._mobilityScale??=new THREE.Vector3(),color=renderer._mobilityColor??=new THREE.Color(),axis=renderer._mobilityAxis??=new THREE.Vector3(0,1,0);
@@ -44,9 +86,8 @@ export function syncCityMobility(renderer,THREE,entities,world){
   for(const [kind,list]of groups){
     if(!list.length)continue;
     let model=renderer.mobilityTemplates.get(kind);if(!model){model=mobilityModelGeometry(THREE,kind);renderer.mobilityTemplates.set(kind,model);}
-    const makeMaterial=()=>new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide});
-    const fixed=batch(renderer,THREE,`cycle-detail-${kind}`,()=>model.fixed,makeMaterial,list.length);
-    const painted=batch(renderer,THREE,`cycle-paint-${kind}`,()=>model.paint,makeMaterial,list.length);
+    const fixed=batch(renderer,THREE,`cycle-detail-${kind}`,()=>model.fixed,()=>fixedMaterial(THREE),list.length);
+    const painted=batch(renderer,THREE,`cycle-paint-${kind}`,()=>model.paint,()=>paintedMaterial(THREE,kind),list.length);
     const cargo=model.cargo?batch(renderer,THREE,`cycle-cargo-${kind}`,()=>model.cargo,()=>cargoCrateMaterial(THREE),list.length):null;
     for(let i=0;i<list.length;i++){
       const e=list[i],v=e.properties.cityVehicle,angle=v.angle||0,h=displayHeight(e,world);
@@ -55,7 +96,7 @@ export function syncCityMobility(renderer,THREE,entities,world){
       position.set(e.x,h,e.y);scale.set(1,1,1);quaternion.setFromAxisAngle(axis,angle);pitchRotation.setFromAxisAngle(pitchAxis,-pitch);quaternion.multiply(pitchRotation);matrix.compose(position,quaternion,scale);
       fixed.mesh.setMatrixAt(i,matrix);painted.mesh.setMatrixAt(i,matrix);
       if(cargo)cargo.mesh.setMatrixAt(i,matrix);
-      const tint=typeof v.color==='number'?v.color:typeof v.color==='string'&&/^#[0-9a-f]{6}$/i.test(v.color)?parseInt(v.color.slice(1),16):colors[kind]||0x52879a;
+      const tint=vehicleTint(v);
       painted.mesh.setColorAt(i,color.setHex(tint));
       setInstanceDirt(fixed.mesh,i,v);setInstanceDirt(painted.mesh,i,v);
       if(cargo){cargo.mesh.setColorAt(i,color.setHex(cargoCrateColor(v.id??e.id)));setInstanceDirt(cargo.mesh,i,v);}
@@ -79,8 +120,8 @@ function syncCycleFlags(renderer,THREE,vehicles,world,entities){
   const flag=v.mountedFlag?.flag||campaign?.flag;if(!flag)continue;live.add(v.id);let key=flagKeys.get(flag);if(key===undefined){key=JSON.stringify(flag);flagKeys.set(flag,key);}let material=renderer.cycleFlagMaterials.get(key);
    if(!material){let texture;const canvas=partyFlagCanvas(flag,()=>{if(texture)texture.needsUpdate=true;});texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;material=new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide,emissive:0x000000});renderer.cycleFlagMaterials.set(key,material);}material.color.setScalar(flagNightFactor(world));
   addCottonWeave(THREE,material);
-  let g=renderer.cycleFlags.get(v.id);if(!g){g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.015,.02,1.25,4),new THREE.MeshLambertMaterial({color:0xa5a59a}));pole.position.y=.625;g.add(pole);const cloth=new THREE.Mesh(clothFlagGeometry(THREE,.7,.44),material);cloth.position.set(.35,1.05,0);g.add(cloth);g.userData.cloth=cloth;renderer.scene.add(g);renderer.cycleFlags.set(v.id,g);}
+  let g=renderer.cycleFlags.get(v.id);if(!g){g=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.015,.02,1.25,4),cc0PropMaterial(THREE,'metal',0xa5a59a,{normalStrength:0}));pole.position.y=.625;g.add(pole);const cloth=new THREE.Mesh(clothFlagGeometry(THREE,.7,.44),material);cloth.position.set(.35,1.05,0);g.add(cloth);g.userData.cloth=cloth;renderer.scene.add(g);renderer.cycleFlags.set(v.id,g);}
    g.userData.cloth.material=material;animateClothFlag(g.userData.cloth,flagWindTime(renderer),0);g.position.set(e.x,displayHeight(e,world)+.25,e.y);g.rotation.y=0;
  }
- for(const [id,g]of renderer.cycleFlags)if(!live.has(id)){renderer.scene.remove(g);g.traverse(o=>{o.geometry?.dispose();if(o.material&&!o.material.map)o.material.dispose();});renderer.cycleFlags.delete(id);}
+ for(const [id,g]of renderer.cycleFlags)if(!live.has(id))removeCycleFlag(renderer,id,g);
 }

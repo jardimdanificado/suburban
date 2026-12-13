@@ -1,3 +1,4 @@
+import {carriedVehicleModel} from './city_mobility_renderer.js?v=harbor-boats-2';
 import {syncBoatFlags} from './boat_flags.js';
 import {boatMaterial} from './boat_materials.js';
 import {waterWaveHeight} from './water_surface.js?v=shore-runup-2';
@@ -11,7 +12,7 @@ import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-defaul
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {syncTreeDirt} from './entity_dirt_renderer.js';
-import {cc0MaterialDetailTextures} from './cc0_surface_textures.js';
+import {cc0MaterialDetailTextures,cc0PropMaterial,surfaceBoxGeometry,surfaceCylinderGeometry,surfaceRepeatSize} from './cc0_surface_textures.js';
 
 const dockWood=0x735033,ropeColor=0xb49a6f;
 function nearestShore(world,origin){
@@ -23,17 +24,19 @@ function nearestShore(world,origin){
   return best;
 }
 function disposeGroup(renderer,group){renderer.watercraftShadowDirty=true;renderer.scene.remove(group);group.traverse(object=>{object.geometry?.dispose();if(Array.isArray(object.material))object.material.forEach(material=>material.dispose());else {if(object.material?.userData?.boatFlag)object.material.map?.dispose();object.material?.dispose();}});}
-function makeDock(THREE,port){
-  const group=new THREE.Group(),wood=new THREE.MeshLambertMaterial({color:dockWood}),dark=new THREE.MeshLambertMaterial({color:0x493a2b}),rope=new THREE.MeshLambertMaterial({color:ropeColor});
+function makeDock(renderer,THREE,port){
+  const woodSize=surfaceRepeatSize('wood'),metalSize=surfaceRepeatSize('metal');
+  const group=new THREE.Group(),wood=cc0PropMaterial(THREE,'wood',dockWood,{normalStrength:.32}),darkWood=cc0PropMaterial(THREE,'wood',0x493a2b,{normalStrength:.32}),metal=cc0PropMaterial(THREE,'metal',0x493a2b,{normalStrength:.2}),rope=cc0PropMaterial(THREE,'thatch',ropeColor);
   const door=port.door||{x:port.x,y:port.y},berth=port.berth||{x:door.x,y:door.y+1},dx=berth.x-door.x,dy=berth.y-door.y;
   group.position.set(door.x+.5,surfaceElevation(port.world,door.x+.5,door.y+.5),door.y+.5);group.rotation.y=Math.atan2(dx,dy);
-  const deck=new THREE.Mesh(new THREE.BoxGeometry(1.65,.16,3.1),wood);deck.position.set(0,.42,1.02);deck.receiveShadow=true;deck.castShadow=true;group.add(deck);
-  for(const x of [-.66,.66])for(const z of [-.18,.62,1.42,2.22]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.78,6),dark);post.position.set(x,.12,z);post.castShadow=true;group.add(post);}
-  for(const x of [-.79,.79]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,2.65),wood);rail.position.set(x,.62,1.05);group.add(rail);}
-  const bollard=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.27,6),rope);bollard.position.set(.48,.62,.15);group.add(bollard);
-  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.16,.48,.16),dark);lamp.position.set(-.55,.72,2.25);group.add(lamp);
+  const deck=new THREE.Mesh(surfaceBoxGeometry(THREE,1.65,.16,3.1,woodSize),wood);deck.position.set(0,.42,1.02);deck.receiveShadow=true;deck.castShadow=true;group.add(deck);
+  for(const x of [-.66,.66])for(const z of [-.18,.62,1.42,2.22]){const post=new THREE.Mesh(surfaceCylinderGeometry(THREE,.075,.09,.78,6,woodSize),darkWood);post.position.set(x,.12,z);post.castShadow=true;group.add(post);}
+  for(const x of [-.79,.79]){const rail=new THREE.Mesh(surfaceBoxGeometry(THREE,.08,.12,2.65,woodSize),wood);rail.position.set(x,.62,1.05);group.add(rail);}
+  const bollard=new THREE.Mesh(surfaceCylinderGeometry(THREE,.08,.1,.27,6,surfaceRepeatSize('thatch')),rope);bollard.position.set(.48,.62,.15);group.add(bollard);
+  const lamp=new THREE.Mesh(surfaceBoxGeometry(THREE,.16,.48,.16,metalSize),metal);lamp.position.set(-.55,.72,2.25);group.add(lamp);
   const light=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshLambertMaterial({color:0xf0ce7d,emissive:0x6b4b1c}));light.position.set(-.55,1.02,2.25);group.add(light);
   mergeStaticMeshes(THREE,group,{recursive:true,mergeShadowFlags:true,filter:m=>!m.material?.emissive?.getHex()});
+  renderer.registerSurfaceMaterials?.(group);
   return group;
 }
 function makeBoatModel(THREE,kind){
@@ -107,17 +110,19 @@ function makeBoatModel(THREE,kind){
   mergeStaticMeshes(THREE,group,{recursive:true,mergeShadowFlags:true,filter:m=>!m.userData?.skipStaticMerge&&!m.material?.emissive?.getHex()});
   return group;
 }
-function makeCarriedCycle(THREE,good){
-  const group=new THREE.Group(),metal=new THREE.MeshLambertMaterial({color:good==='bicicleta_carga'?0x8e583a:0x455a62}),rubber=new THREE.MeshLambertMaterial({color:0x252b2b}),wheelGeometry=new THREE.TorusGeometry(.095,.018,4,8);
-  for(const z of [-.17,.17]){const wheel=new THREE.Mesh(wheelGeometry,rubber);wheel.rotation.y=Math.PI/2;wheel.position.set(.02,.42,z);group.add(wheel);}
-  const rod=(a,b,r=.018)=>{const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start),mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,delta.length(),5),metal);mesh.position.copy(start.add(end).multiplyScalar(.5));mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());group.add(mesh);};
-  rod([.02,.42,-.17],[.02,.42,.17]);rod([.02,.42,-.17],[.02,.67,0]);rod([.02,.67,0],[.02,.42,.17]);rod([.02,.42,.17],[.02,.64,.2]);
-  group.scale.setScalar(good==='bicicleta_carga'?.78:.68);group.position.set(.34,.12,.38);return group;
+function makeCarriedVehicle(THREE,vehicle,kind){
+  const group=carriedVehicleModel(THREE,vehicle),{width,length}=BOAT_HULL_DIMENSIONS[kind];
+  const bounds=new THREE.Box3().setFromObject(group),size=bounds.getSize(new THREE.Vector3());
+  const scale=Math.min(width*.42/size.x,length*.46/size.z,.8/BOAT_CLASSES[kind].scale);
+  group.scale.setScalar(scale);
+  group.position.set(-width*.21,(kind==='canoe'?.131:.237)-bounds.min.y*scale,length*.09);
+  group.userData.vehicleId=vehicle.id;
+  return group;
 }
 function boatVisual(renderer,THREE,id,kind){
   let group=renderer.portVesselVisuals.get(id);
   if(group&&group.userData.kind!==kind){disposeGroup(renderer,group);renderer.portVesselVisuals.delete(id);group=null;}
-  if(!group){group=makeBoatModel(THREE,kind);group.userData.kind=kind;const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.82,20),new THREE.MeshBasicMaterial({color:0xffe178,side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.035;ring.visible=false;ring.userData.worldVesselSelectionRing=true;group.add(ring);group.userData.selectionRing=ring;renderer.portVesselVisuals.set(id,group);renderer.scene.add(group);}
+  if(!group){group=makeBoatModel(THREE,kind);renderer.registerSurfaceMaterials?.(group);group.userData.kind=kind;const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.82,20),new THREE.MeshBasicMaterial({color:0xffe178,side:THREE.DoubleSide,transparent:true,opacity:.95,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.035;ring.visible=false;ring.userData.worldVesselSelectionRing=true;group.add(ring);group.userData.selectionRing=ring;renderer.portVesselVisuals.set(id,group);renderer.scene.add(group);}
   return group;
 }
 const clamp01=value=>Math.max(0,Math.min(1,value));
@@ -165,8 +170,8 @@ export function placeBoatOnSurface(renderer,world,x,y,angle,group,boatClass){
 export function syncCityWatercraft(renderer,THREE,city,world){
   if(!city)return;
   renderer.worldPortVisuals??=new Map();const livePorts=new Set();
-  const port=city.worldPort,origin=port?.door||{x:port?.x??world.spawnCenter?.x??0,y:port?.y??world.spawnCenter?.y??0},shore=port?.berth?{door:origin,berth:port.berth}:nearestShore(world,origin),effectivePort=port&&shore?{...port,door:shore.door,berth:shore.berth}:port,portKey=port?`${port.cityId||city.id||''}:${port.id}`:null;if(port?.active&&effectivePort){livePorts.add(portKey);let dock=renderer.worldPortVisuals.get(portKey);if(!dock){dock=makeDock(THREE,{...effectivePort,world});renderer.worldPortVisuals.set(portKey,dock);renderer.scene.add(dock);}dock.visible=true;}
-  for(const business of city.buildings||[]){if(!business.active||business.entity.destroyed||!business.waterfront)continue;const key=`${port?.cityId}:business:${business.id}`;livePorts.add(key);let dock=renderer.worldPortVisuals.get(key);if(!dock){dock=makeDock(THREE,{door:business.waterfront.land,berth:business.waterfront.berth,world});renderer.worldPortVisuals.set(key,dock);renderer.scene.add(dock);}dock.visible=true;}
+  const port=city.worldPort,origin=port?.door||{x:port?.x??world.spawnCenter?.x??0,y:port?.y??world.spawnCenter?.y??0},shore=port?.berth?{door:origin,berth:port.berth}:nearestShore(world,origin),effectivePort=port&&shore?{...port,door:shore.door,berth:shore.berth}:port,portKey=port?`${port.cityId||city.id||''}:${port.id}`:null;if(port?.active&&effectivePort){livePorts.add(portKey);let dock=renderer.worldPortVisuals.get(portKey);if(!dock){dock=makeDock(renderer,THREE,{...effectivePort,world});renderer.worldPortVisuals.set(portKey,dock);renderer.scene.add(dock);}dock.visible=true;}
+  for(const business of city.buildings||[]){if(!business.active||business.entity.destroyed||!business.waterfront)continue;const key=`${port?.cityId}:business:${business.id}`;livePorts.add(key);let dock=renderer.worldPortVisuals.get(key);if(!dock){dock=makeDock(renderer,THREE,{door:business.waterfront.land,berth:business.waterfront.berth,world});renderer.worldPortVisuals.set(key,dock);renderer.scene.add(dock);}dock.visible=true;}
   for(const[id,group]of renderer.worldPortVisuals)if(!livePorts.has(id)){disposeGroup(renderer,group);renderer.worldPortVisuals.delete(id);}
   renderer.portVesselVisuals??=new Map();const coordinator=renderer.worldCoordinator,portId=port?.cityId?`${port.cityId}:port`:null,portPosition=effectivePort?.berth||effectivePort?.door,localCityId=port?.cityId||city.id,localRepresentations=new Map(),docked=[],liveVessels=new Set();
   // Resolve local boats in one pass instead of copying the entire world fleet
@@ -191,7 +196,19 @@ export function syncCityWatercraft(renderer,THREE,city,world){
     // position, making the ship appear to jump between that point and the port.
     const worldRepresentation=localRepresentations.get(vessel.id);
     if(hideLocalBoat(worldRepresentation,liveVessels,vessel.driverId))continue;
-    const id=`city-vehicle:${vessel.id}`,group=boatVisual(renderer,THREE,id,vessel.boatClass),passenger=Number.isSafeInteger(vessel.transportCitizenId)?city.society?.citizen(vessel.transportCitizenId):null,carried=passenger?.ridingVehicleId?city.vehicles?.units?.get(passenger.ridingVehicleId):null;if(carried?.ferrying){group.userData.carriedCycle??=makeCarriedCycle(THREE,carried.good);group.userData.carriedCycle.visible=true;}else if(group.userData.carriedCycle)group.userData.carriedCycle.visible=false;group.userData.flagVessel=vessel;const x=vessel.entity?.x??vessel.x,y=vessel.entity?.y??vessel.y;liveVessels.add(id);placeBoatOnSurface(renderer,world,x,y,vessel.angle||0,group,vessel.boatClass);group.visible=true;
+    const id=`city-vehicle:${vessel.id}`,group=boatVisual(renderer,THREE,id,vessel.boatClass),passenger=Number.isSafeInteger(vessel.transportCitizenId)?city.society?.citizen(vessel.transportCitizenId):null,carried=passenger?.ridingVehicleId?city.vehicles?.units?.get(passenger.ridingVehicleId):null;
+    if(carried?.ferrying){
+      let cycle=group.userData.carriedCycle;
+      if(!cycle||cycle.userData.vehicleId!==carried.id){
+        if(cycle){group.remove(cycle);disposeGroup(renderer,cycle);}
+        cycle=makeCarriedVehicle(THREE,carried,vessel.boatClass);
+        renderer.registerSurfaceMaterials?.(cycle);
+        group.userData.carriedCycle=cycle;
+        group.add(cycle);
+      }
+      cycle.visible=true;
+    }else if(group.userData.carriedCycle)group.userData.carriedCycle.visible=false;
+    group.userData.flagVessel=vessel;const x=vessel.entity?.x??vessel.x,y=vessel.entity?.y??vessel.y;liveVessels.add(id);placeBoatOnSurface(renderer,world,x,y,vessel.angle||0,group,vessel.boatClass);group.visible=true;
     syncTreeDirt(THREE,group,vessel,{height:1});
     const towBike=vessel.towedByVehicleId&&city.vehicles.units.get(vessel.towedByVehicleId);
     if(towBike){
@@ -225,7 +242,7 @@ export function syncCityWatercraft(renderer,THREE,city,world){
   renderer.boatCitizenVisuals??=new Map();
   const people=city.citizens.filter(person=>!person.entity.destroyed&&person.boatClass&&!person.boatVehicleId&&person.entity.x>=0&&person.entity.y>=0),live=new Set();
   for(const person of people){const id=person.id,kind=person.boatClass;live.add(id);let group=renderer.boatCitizenVisuals.get(id);
-    if(!group||group.userData.kind!==kind){if(group)disposeGroup(renderer,group);group=makeBoatModel(THREE,kind);group.userData.kind=kind;renderer.boatCitizenVisuals.set(id,group);renderer.scene.add(group);}
+    if(!group||group.userData.kind!==kind){if(group)disposeGroup(renderer,group);group=makeBoatModel(THREE,kind);renderer.registerSurfaceMaterials?.(group);group.userData.kind=kind;renderer.boatCitizenVisuals.set(id,group);renderer.scene.add(group);}
     group.userData.flagOwner=person;const next=person.path?.[0],dx=next?next.x-person.entity.x:0,dy=next?next.y-person.entity.y:0;const angle=(dx||dy)?Math.atan2(dx,dy):(group.rotation.y||0);placeBoatOnSurface(renderer,world,person.entity.x,person.entity.y,angle,group,kind);group.visible=true;
   }
   for(const[id,group]of renderer.boatCitizenVisuals)if(!live.has(id)){disposeGroup(renderer,group);renderer.boatCitizenVisuals.delete(id);}

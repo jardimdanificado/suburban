@@ -12,12 +12,16 @@ export const CC0_SURFACES = Object.freeze({
 });
 const runtimes = new WeakMap();
 const DETAILS = new Set(['cotton','wood','plaster','metal','glass']);
-const CITY_DETAILS = new Set(['clay','corrugated','concrete','brick','pavers','leather','plastic','cardboard']);
+// Width of one tile in meters. Plastic and cardboard use a prop-sized repeat.
+const CITY_DETAILS = Object.freeze({clay:2.5,corrugated:2.7,concrete:2,brick:1.8,pavers:2,leather:.4,plastic:.4,cardboard:.5,thatch:.54});
+export function surfaceRepeatSize(kind){
+  return CC0_SURFACES[kind]?.worldSize ?? CITY_DETAILS[kind] ?? 1;
+}
 const detailRuntimes = new WeakMap();
 
 export function cc0MaterialDetailTextures(THREE,kind){
   const packed=DETAILS.has(kind);
-  if(!packed&&!CITY_DETAILS.has(kind))throw new Error(`Unknown material detail: ${kind}`);
+  if(!packed&&!Object.hasOwn(CITY_DETAILS,kind))throw new Error(`Unknown material detail: ${kind}`);
   if(!THREE?.TextureLoader)return null;
   let cache=detailRuntimes.get(THREE);if(!cache){cache=new Map();detailRuntimes.set(THREE,cache);}
   if(cache.has(kind))return cache.get(kind);
@@ -42,6 +46,19 @@ export function surfaceBoxGeometry(THREE,width,height,depth,repeatSize){
   for(let i=0;i<uv.count;i++){
     const [u,v]=faceDimensions[Math.floor(i/4)];
     uv.setXY(i,uv.getX(i)*u/repeatSize,uv.getY(i)*v/repeatSize);
+  }
+  return geometry;
+}
+
+// Keep an integer number of wraps around the seam, with planar end caps.
+export function surfaceCylinderGeometry(THREE,top,bottom,height,segments,size){
+  const geometry=new THREE.CylinderGeometry(top,bottom,height,segments);
+  const {uv,position,normal}=geometry.attributes??{};
+  if(!size||!uv?.setXY)return geometry;
+  const turns=Math.max(1,Math.round(Math.PI*(top+bottom)/size));
+  for(let i=0;i<uv.count;i++){
+    if(Math.abs(normal.getY(i))>.99)uv.setXY(i,position.getX(i)/size,position.getZ(i)/size);
+    else uv.setXY(i,uv.getX(i)*turns,uv.getY(i)*height/size);
   }
   return geometry;
 }

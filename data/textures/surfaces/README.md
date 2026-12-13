@@ -9,10 +9,10 @@ Materiais CC0 1.0 da Poly Haven para o jogo. O [manifesto de origem](sources.jso
 | Solo agrícola | Farm Soil · Amal Kumar | Fazendas ao ar livre e pisos de cultivo |
 | Algodão | Cotton Jersey · colormass / Rico Cilliers | Roupas, bandeiras, velas, toldos, cadeiras de praia, colchões e almofadas |
 | Juta | Hessian 230 · colormass / Rico Cilliers | Sacos de mercadorias nas barracas |
-| Madeira | Fine Grained Wood · Rob Tuytel | Barcos, fachadas, móveis e estruturas de barracas |
+| Madeira | Fine Grained Wood · Rob Tuytel | Barcos, cais, fachadas, móveis, placas, skates e barracas |
 | Casca | Bark Brown 02 · Rob Tuytel | Troncos e ramos |
 | Reboco | White Plaster Rough 02 · Rob Tuytel | Paredes e ornamentos |
-| Metal pintado | Rusty Painted Metal · Amal Kumar | Cascos, cabines e detalhes arquitetônicos |
+| Metal pintado | Rusty Painted Metal · Amal Kumar | Cascos, cabines, guindastes, postes, veículos e equipamentos |
 
 Os arquivos de uso são WebP derivados dos JPEGs oficiais de 1K. Os três mapas da terra seca e do solo agrícola são reduzidos a 128 × 128 px por média de área. Os demais mantêm as dimensões de origem, com 1024 px de largura. O algodão tem 1025 px de altura e a juta tem 1018 px.
 
@@ -26,10 +26,28 @@ Algodão, juta e madeira também são incorporados ao atlas existente em `../out
 
 O [manifesto dos mapas auxiliares](../material-details/sources.json) registra as versões compactas de algodão, madeira, reboco e metal. O atlas das árvores junta a casca da Poly Haven ao Leaf Set 001 da ambientCG. Guarda uma faixa opaca para as folhas individuais e outra com recortes para a copa. As marcas e ondulações dos vidros são geradas no projeto.
 
-Para reproduzir os arquivos (Python 3, Pillow e curl):
+## Materiais da cidade
+
+O [manifesto dos materiais da cidade](../city-materials/sources.json) reúne as fontes CC0 da Poly Haven e da ambientCG, os arquivos originais e os hashes das versões locais. Cada material compartilha uma imagem de cor neutra em sRGB e uma de normais OpenGL em espaço linear. Os mapas de cobertura e alvenaria têm 512 × 512 px, exceto a palha, que usa 256 × 256 px como os materiais de objetos pequenos.
+
+| Fonte | Uso no jogo |
+| --- | --- |
+| Thatch Roof Angled · Rob Tuytel e Dimitrios Savva | Ninhos, amarrações no cais e coberturas de palha dos parques |
+| Clay Roof Tiles 02 e Corrugated Iron 02 | Telhados de telha e de chapa |
+| Smooth Concrete Floor, Painted Brick e Concrete Pavers 03 | Concreto, pedras pequenas, tijolos e pavimentação |
+| Brown Leather | Botas, selins e patins |
+| Plastic 011 | Lixeiras, sacolas de resíduos e equipamentos |
+| Cardboard 001 | Caixas, capas de livros e papéis |
+
+O acabamento esmaltado da pia e do vaso combina o grão do reboco branco com relevo discreto e baixa rugosidade. Nos veículos, as partes pintadas recebem mapas de metal, couro ou madeira. As peças fixas compartilham o atlas de objetos externos, que também inclui detalhes gerados de borracha e metal. A bicicleta embarcada conserva o modelo e a cor usados em terra.
+
+## Reprodução
+
+Com Python 3, Pillow, curl e Node.js instalados, execute os comandos na raiz do projeto.
 
 ```sh
 python3 scripts/import-cc0-surfaces.py
+python3 scripts/import-cc0-city-materials.py
 node scripts/generate-outdoor-prop-textures.mjs
 ```
 

@@ -18,6 +18,7 @@ POLY = {
     'brick': ('painted_brick', 230, 1.25, .28, 512),
     'pavers': ('concrete_pavers_03', 220, 1.3, .42, 512),
     'leather': ('brown_leather', 225, 2.55, .36, 256),
+    'thatch': ('thatch_roof_angled', 222, 1.35, .48, 256),
 }
 AMBIENT = {
     'plastic': ('Plastic011', 229, 2.25, .65, 256),

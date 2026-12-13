@@ -113,17 +113,26 @@ function atlas(THREE){
  atlases.set(THREE,result);return result;
 }
 
+// The same padded cell bounds apply to standalone props and mixed-material batches.
+const bounds=Array.from({length:COLS*ROWS},(_,tile)=>({
+ x:((tile%COLS)*CELL+2.5)/(COLS*CELL),y:(Math.floor(tile/COLS)*CELL+2.5)/(ROWS*CELL),
+ width:(CELL-5)/(COLS*CELL),height:(CELL-5)/(ROWS*CELL),
+}));
+export function outdoorPropCell(kind,style=0){
+ const cells={wood:style%2,metal:2,canvas:3+style%3,burlap:6,crate:7,bottle:8,bread:9,produce:10,textile:11,book:12,pottery:13,cloth:14,rubber:15,chair:16+style,umbrella:24+style};
+ return bounds[cells[kind]??0];
+}
+
 export function createOutdoorPropPainter(THREE,variant=0){
  const maps=atlas(THREE),style=Math.abs(variant)%8;
  const material=(color=0xffffff)=>new THREE.MeshStandardMaterial({color,...maps,roughness:.86,metalness:0,normalScale:new THREE.Vector2(.5,.5)});
  const apply=(mesh,kind='wood',options={})=>{
-  const cells={wood:style%2,metal:2,canvas:3+style%3,burlap:6,crate:7,bottle:8,bread:9,produce:10,textile:11,book:12,pottery:13,cloth:14,rubber:15,chair:16+style,umbrella:24+style};
-  const tile=cells[kind]??0,uv=mesh.geometry.getAttribute('uv'),partSeed=Math.round(mesh.position.x*971)^Math.round(mesh.position.y*991)^Math.round(mesh.position.z*997)^style;
+  const cell=outdoorPropCell(kind,style),uv=mesh.geometry.getAttribute('uv'),partSeed=Math.round(mesh.position.x*971)^Math.round(mesh.position.y*991)^Math.round(mesh.position.z*997)^style;
   if(uv)for(let i=0;i<uv.count;i++){
    let u=uv.getX(i),v=uv.getY(i);if(options.rotation){const c=Math.cos(options.rotation),s=Math.sin(options.rotation),a=u-.5,b=v-.5;u=a*c-b*s+.5;v=a*s+b*c+.5;}
    if(kind==='wood'){if(partSeed&1)u=1-u;if(partSeed&2)v=1-v;}
    if(options.range){const [u0,v0,u1,v1]=options.range;u=u0+u*(u1-u0);v=v0+v*(v1-v0);}
-   const px=(tile%COLS)*CELL+2.5+clamp(u)*(CELL-5),py=Math.floor(tile/COLS)*CELL+2.5+clamp(v)*(CELL-5);uv.setXY(i,px/(COLS*CELL),py/(ROWS*CELL));
+   uv.setXY(i,cell.x+clamp(u)*cell.width,cell.y+clamp(v)*cell.height);
   }
   if(uv)uv.needsUpdate=true;
   const old=mesh.material;mesh.material=material(old.color);mesh.material.side=old.side;mesh.material.vertexColors=old.vertexColors;old.dispose();return mesh;

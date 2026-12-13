@@ -1,3 +1,4 @@
+import {cc0PropMaterial,surfaceBoxGeometry,surfaceRepeatSize} from './cc0_surface_textures.js';
 import {drawPixelText} from './pixel_text.js?v=pixel-text-1';
 
 const RETAIL_TYPES=new Set([
@@ -41,7 +42,7 @@ export function isRetailSignType(type){return RETAIL_TYPES.has(type);}
 export function addRetailSign(THREE,parent,{type,id,name,width=1.8,height=.62,x=0,y=0,z=0}){
  if(!isRetailSignType(type))return null;
  const seed=hash(`${type}:${id}`),palette=PALETTES[seed%PALETTES.length],group=new THREE.Group();
- const frame=new THREE.Mesh(new THREE.BoxGeometry(width,height,.13),new THREE.MeshLambertMaterial({color:palette.trim}));
+ const frame=new THREE.Mesh(surfaceBoxGeometry(THREE,width,height,.13,surfaceRepeatSize('wood')),cc0PropMaterial(THREE,'wood',palette.trim));
  frame.castShadow=true;frame.receiveShadow=true;group.add(frame);
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=180;
  const ctx=canvas.getContext('2d');

@@ -21,6 +21,7 @@ import {createPoseWeightMorph,createCarryWeightMorph,fitCarryPose,computeWeightM
 import {citizenHairFrame} from './city_hair_geometry.js';
 import {dirtVisual} from './city_dirt.js';
 import {addCottonWeave} from './cc0_surface_textures.js';
+import {wasteBagColor,wasteBagFit,wasteBagGeometry,wasteBagMaterial} from './city_waste_cargo.js';
 /** OBJ snapshots share one geometry per frame and one instanced draw per visible frame. */
 export const CITIZEN_MODEL_FRAMES=Object.freeze({idle:[0],run:[0,1,2,3,4],caminhar:[0,1,2,3,4,5],use:[0,1,2],use_alt:[0,1,2],a_postos:[0,1],chute:[0,1],derrotado:[0,1],dormindo:[0],morto:[0],murro:[0,1],sentado_no_banco:[0],sentado_no_chao:[0],acenar:[0,1,2,3,4,5],comemorar:[0,1,2,3],conversar:[0,1,2,3],cavar:[0,1,2,3],colher:[0,1,2,3],aplaudir:[0,1,2,3,4,5],beber:[0,1,2,3],pescar:[0],chorar:[0,1,2,3],tocar_violao:[0,1,2,3],escalar:[0,1,2,3,4,5],pichar:[0,1,2,3],pedalar:[0,1,2,3],patinete:[0,1,2,3],skate:[0,1,2,3],patins:[0,1,2,3],empurrar_carrinho:[0,1,2,3],dancar_samba:[0,1,2,3,4,5,6,7,8,9],dancar_salsa:[0,1,2,3,4,5,6,7,8,9],dancar_rumba:[0,1,2,3,4,5,6,7,8,9],dancar_hiphop:[0,1,2,3,4,5,6,7,8,9],dancar_boba:[0,1,2,3,4,5,6,7,8,9],dancar_breakdance:[0,1,2,3,4,5,6,7,8,9],dancar_macarena:[0,1,2,3,4,5,6,7,8,9],nadar:[0,1,2,3,4,5],boiar:[0,1,2,3],carregar:[0,1,2,3,4,5],carregar_parado:[0,1,2,3],droga_cafe_andar:[0,1,2,3,4,5],droga_cafe_idle:[0,1,2,3],droga_alcool_andar:[0,1,2,3,4,5],droga_alcool_idle:[0,1,2,3],droga_folha_coca_andar:[0,1,2,3,4,5],droga_folha_coca_idle:[0,1,2,3],droga_tabaco_andar:[0,1,2,3,4,5],droga_tabaco_idle:[0,1,2,3],droga_cannabis_andar:[0,1,2,3,4,5],droga_cannabis_idle:[0,1,2,3],droga_coca_andar:[0,1,2,3,4,5],droga_coca_idle:[0,1,2,3],droga_cubensis_andar:[0,1,2,3,4,5],droga_cubensis_idle:[0,1,2,3],droga_amanita_andar:[0,1,2,3,4,5],droga_amanita_idle:[0,1,2,3],droga_peyote_andar:[0,1,2,3,4,5],droga_peyote_idle:[0,1,2,3],droga_trombeta_anjo_andar:[0,1,2,3,4,5],droga_trombeta_anjo_idle:[0,1,2,3]});
 const citizenHasPath=c=>c?._renderPathActive??!!c?.path?.length;
@@ -330,13 +331,16 @@ export function carryBoxAnchor(data,morphVertex=()=>[0,0,0]){
   };
   return {left:hand(82),right:hand(205)};
 }
-/** Every hand-carried crate has a level, ninety-degree turn and fixed world dimensions. */
-export function carryBoxFit(anchor,fat=0,body=null){
+function carryHands(anchor,fat,body){
   const point=hand=>{
     const p=hand.position.map((v,i)=>v+fat*hand.delta[i]),a=body?.elements;
     return a?[0,1,2].map(row=>a[row]*p[0]+a[4+row]*p[1]+a[8+row]*p[2]+a[12+row]):p;
   };
-  const left=point(anchor.left),right=point(anchor.right),{width,height,depth}=CARGO_CRATE_DIMENSIONS;
+  return [point(anchor.left),point(anchor.right)];
+}
+/** Every hand-carried crate has a level, ninety-degree turn and fixed world dimensions. */
+export function carryBoxFit(anchor,fat=0,body=null){
+  const [left,right]=carryHands(anchor,fat,body),{width,height,depth}=CARGO_CRATE_DIMENSIONS;
   const dx=right[0]-left[0],dz=right[2]-left[2],span=Math.hypot(dx,dz);
   const across=span>1e-6?{x:dx/span,y:0,z:dz/span}:{x:1,y:0,z:0},ahead={x:-across.z,y:0,z:across.x};
   const reach=width/2-.009-Math.max(0,span-(depth-.04))*.15;
@@ -1263,25 +1267,37 @@ if (vCitizenDirt.a > 0.05) {
       }
     }
     if((clip==='carregar'||clip==='carregar_parado')&&this.headwear.has('static:carry-box')&&this.carryAnchors.has(key)){
-      const source=this.headwear.get('static:carry-box');
-      if(!this.carryBoxMaterial){const mat=cargoCrateMaterial(this.THREE);this.decorateMaterial(mat);this.carryBoxMaterial=mat;}
-      let boxBatch=this.headwearBatches.get('carry-box');
-      if(!boxBatch){boxBatch={count:0,capacity:0,mesh:null};this.headwearBatches.set('carry-box',boxBatch);}
+      const wasteGood=this.wasteLoads?.get(c.id),carryBatchKey=wasteGood?'waste-bag':'carry-box';
+      const source=wasteGood
+        ?(this.wasteGeometry??=wasteBagGeometry(this.THREE))
+        :this.headwear.get('static:carry-box');
+      const materialKey=wasteGood?'wasteBagMaterial':'carryBoxMaterial';
+      if(!this[materialKey]){
+        this[materialKey]=wasteGood?wasteBagMaterial(this.THREE):cargoCrateMaterial(this.THREE);
+        this.decorateMaterial(this[materialKey]);
+      }
+      let boxBatch=this.headwearBatches.get(carryBatchKey);
+      if(!boxBatch){boxBatch={count:0,capacity:0,mesh:null};this.headwearBatches.set(carryBatchKey,boxBatch);}
       this.activeHeadwearBatches.add(boxBatch);
       if(boxBatch.count===boxBatch.capacity){
-        const capacity=Math.max(16,boxBatch.capacity*2),mesh=new this.THREE.InstancedMesh(source,this.carryBoxMaterial,capacity);
+        const capacity=Math.max(16,boxBatch.capacity*2),mesh=new this.THREE.InstancedMesh(source,this[materialKey],capacity);
         mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
         if(boxBatch.mesh){for(let i=0;i<boxBatch.count;i++){boxBatch.mesh.getMatrixAt(i,this.accessoryMatrix);mesh.setMatrixAt(i,this.accessoryMatrix);boxBatch.mesh.getColorAt(i,this.color);this.setInstanceColor(mesh,i,this.color);}mesh.userData.instanceMatrixDirty=true;mesh.userData.matrixDirtyMin=0;mesh.userData.matrixDirtyMax=boxBatch.count-1;this.group.remove(boxBatch.mesh);boxBatch.mesh.dispose();}
         this.group.add(mesh);boxBatch.mesh=mesh;boxBatch.capacity=capacity;
       }
       if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}
       const anchor=this.carryAnchors.get(key);
-      if(!transformUnchanged||motion.carryFitAnchor!==anchor||motion.carryFitFat!==poseBodyShape.fat){motion.carryFit=carryBoxFit(anchor,poseBodyShape.fat,this.matrix);motion.carryFitAnchor=anchor;motion.carryFitFat=poseBodyShape.fat;}
+      if(!transformUnchanged||motion.carryFitAnchor!==anchor||motion.carryFitFat!==poseBodyShape.fat||motion.carryBatchKey!==carryBatchKey){
+        motion.carryFit=wasteGood
+          ?wasteBagFit(...carryHands(anchor,poseBodyShape.fat,this.matrix),clip==='carregar_parado')
+          :carryBoxFit(anchor,poseBodyShape.fat,this.matrix);
+        motion.carryFitAnchor=anchor;motion.carryFitFat=poseBodyShape.fat;motion.carryBatchKey=carryBatchKey;
+      }
       const fit=motion.carryFit,elements=this.accessoryMatrix.elements;
       for(const [column,axis]of [fit.right,fit.up,fit.forward].entries()){const at=column*4;elements[at]=axis.x;elements[at+1]=axis.y;elements[at+2]=axis.z;elements[at+3]=0;}
       elements[12]=fit.position.x;elements[13]=fit.position.y;elements[14]=fit.position.z;elements[15]=1;
       this.setInstanceMatrix(boxBatch.mesh,boxBatch.count,this.accessoryMatrix);
-      this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:cargoCrateColor(c.id??entity.id));
+      this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:wasteGood?wasteBagColor(wasteGood):cargoCrateColor(c.id??entity.id));
       this.setInstanceColor(boxBatch.mesh,boxBatch.count,this.color);
       boxBatch.count++;
     }

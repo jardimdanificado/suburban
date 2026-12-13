@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {CC0_SURFACES,cc0SurfaceTextures,addWorldSurfaceUV} from '../js/cc0_surface_textures.js';
+import {CC0_SURFACES,cc0SurfaceTextures,addWorldSurfaceUV,cc0MaterialDetailTextures,surfaceCylinderGeometry,surfaceRepeatSize} from '../js/cc0_surface_textures.js';
+import {indexWasteLoads,wasteBagFit} from '../js/city_waste_cargo.js';
 import {addGrassTracksToMaterial} from '../js/terrain_tracks.js';
 
 const directory=new URL('../data/textures/surfaces/',import.meta.url);
@@ -41,6 +42,69 @@ function runtime(){
     TextureLoader:class{load(url,done,progress,fail){const texture={};requests.push({url,texture,done,fail});return texture;}}};
   return {THREE,requests};
 }
+test('city materials load the verified CC0 color and normal pair once per runtime',async()=>{
+  const root=new URL('../city-materials/',directory);
+  const manifest=JSON.parse(await readFile(new URL('sources.json',root),'utf8'));
+  assert.equal(manifest.license,'CC0-1.0');
+  const straw=manifest.sources.find(s=>s.material==='thatch');
+  assert.equal(straw.id,'thatch_roof_angled');
+  assert.ok(Math.abs(straw.dimensions_mm[0]/1000-surfaceRepeatSize('thatch'))<1e-5);
+  for(const source of manifest.sources){
+    assert.ok(source.license_url&&source.page_url);
+    const {THREE,requests}=runtime();
+    const scan=cc0MaterialDetailTextures(THREE,source.material);
+    assert.equal(scan,cc0MaterialDetailTextures(THREE,source.material));
+    assert.deepEqual(requests.map(r=>r.texture.colorSpace),['srgb','']);
+    assert.equal(source.outputs.length,2);
+    for(const [i,output] of source.outputs.entries()){
+      const file=new URL(output.path,root),bytes=await readFile(file);
+      assert.equal(new URL(requests[i].url).pathname,file.pathname);
+      assert.equal(bytes.length,output.bytes);
+      assert.equal(sha256(bytes),output.sha256,output.path);
+      requests[i].done();
+    }
+    await scan.ready;
+  }
+});
+
+test('cylinders have whole wraps, physical height and planar cap UVs',()=>{
+  const pairs=[[0,0],[1,1],[.5,.5],[.5,.5]];
+  const uv={count:4,getX:i=>pairs[i][0],getY:i=>pairs[i][1],setXY:(i,u,v)=>{pairs[i]=[u,v];}};
+  const normal={getY:i=>[0,0,1,-1][i]},position={getX:i=>i===2?.25:0,getZ:i=>i===3?-.25:0};
+  class CylinderGeometry {attributes={uv,normal,position};}
+  surfaceCylinderGeometry({CylinderGeometry},.25,.25,.75,8,.5);
+  assert.deepEqual(pairs,[[0,0],[3,1.5],[.5,0],[0,-.5]]);
+});
+
+test('only the active picked-up waste shipment replaces a carrier’s crate',()=>{
+  const drivers=[{id:0,deliveryId:11,deliveryLeg:'delivery'},{id:1,deliveryId:12,deliveryLeg:'waiting'}];
+  const shipments=[{id:11,good:'lixo',driverId:0},{id:12,good:'fezes',driverId:1},{id:13,good:'fezes',driverId:0}].map(s=>({...s,pickedUp:true}));
+  const city={society:{citizen:id=>drivers[id]},logistics:{shipments}};
+  const loads=indexWasteLoads(city);
+  assert.deepEqual([...loads],[[0,'lixo'],[1,'fezes']]);
+  drivers[0].deliveryLeg='pickup';shipments[1].pickedUp=false;
+  assert.equal(indexWasteLoads(city,loads),loads);
+  assert.equal(loads.size,0);
+  drivers[0].deliveryLeg='delivery';shipments[1].pickedUp=true;
+  for(const status of ['delivered','cancelled']){
+    shipments[0].status=status;shipments[1].good='madeira';
+    assert.equal(indexWasteLoads(city,loads).size,0);
+  }
+});
+test('waste bags hang by the knot at rest and stay between the hands on the move',()=>{
+  const resting=wasteBagFit([-.15,.51,-.015],[.17,.67,.12],true);
+  const knot=.23*(.85-.78)*.32;
+  for(const [axis,value] of Object.entries({x:.17,y:.67,z:.12})){
+    const point=resting.position[axis]+resting.right[axis]*knot+resting.up[axis]*.85*.33;
+    assert.ok(Math.abs(value-point)<1e-6);
+  }
+  for(const span of [.23,.30,.39]){
+    const moving=wasteBagFit([1,.6,2-span/2],[1,.6,2+span/2],false);
+    assert.equal(moving.position.z,2);
+    assert.ok(Math.abs(moving.forward.z*.30+span)<1e-6);
+  }
+});
+
 test('ground scans load once per runtime, preserve map identity and await every image',async()=>{
   const {THREE,requests}=runtime(),surface=cc0SurfaceTextures(THREE,'sand');
   assert.equal(cc0SurfaceTextures(THREE,'sand'),surface);assert.equal(requests.length,3);

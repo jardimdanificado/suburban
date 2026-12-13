@@ -187,12 +187,13 @@ function fakeThree() {
   }
   return {
     FrontSide: 0, DoubleSide: 2, NearestFilter: 1, LinearMipmapLinearFilter: 2, SRGBColorSpace: 'srgb', DynamicDrawUsage: 0,
+    Vector2: class { constructor(x, y) { this.x = x; this.y = y; } },
     Vector3, Quaternion, Euler, Matrix4, Color,
     BufferGeometry: Geometry, BoxGeometry: Geometry, CylinderGeometry: Geometry,
     ConeGeometry: Geometry, SphereGeometry: Geometry, TorusGeometry: Geometry,
     PlaneGeometry: Geometry, ExtrudeGeometry: Geometry, Shape: class { moveTo() {} lineTo() {} closePath() {} },
     BufferAttribute: Attribute, Float32BufferAttribute: Attribute,
-    MeshLambertMaterial, MeshBasicMaterial,
+    MeshLambertMaterial, MeshBasicMaterial, MeshStandardMaterial: Material,
     Group: Object3D, Mesh, InstancedMesh, CanvasTexture,
   };
 }

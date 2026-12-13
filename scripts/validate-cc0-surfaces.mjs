@@ -47,6 +47,19 @@ try{
   }
   const toggles=await page.evaluate(()=>{const p=cc0SurfacesPreview;p.setPerspective(false);p.setNormals(false);const disabled=p.renderer.materials.farmSoil.normalMap===null;p.setNormals(true);const enabled=!!p.renderer.materials.farmSoil.normalMap;p.setZoom(4);p.setHour(12);return{disabled,enabled};});
   check('Normal map option disables and restores new ground surfaces',toggles.disabled&&toggles.enabled,toggles);
+  const cityProps=await page.evaluate(()=>{
+   const {renderer:r,bins,detail,props}=cc0SurfacesPreview;
+   const dock=r.worldPortVisuals.values().next().value,nest=r.entityGroup.getObjectByName('bird-nests');
+   const boat=r.portVesselVisuals.get('city-vehicle:1'),cycle=boat.userData.carriedCycle;
+   const uses=(root,kind)=>{
+    let found=false;
+    root?.traverse(m=>{if(m.material?.map===detail[kind].map&&m.geometry.attributes.uv)found=true;});
+    return found;
+   };
+   return {wood:uses(dock,'wood'),metal:uses(dock,'metal'),nest:uses(nest,'thatch'),bins:uses(bins,'plastic'),
+    glaze:uses(props.find(p=>p.type==='sink').model,'plaster'),cycle:cycle?.parent===boat&&cycle.visible&&uses(cycle,'metal')};
+  });
+  check('Dock, nest, bins, glazed sink and bicycle on deck use the shared scans',Object.values(cityProps).every(Boolean),cityProps);
   const drawing=await page.evaluate(async()=>{
    const p=cc0SurfacesPreview,r=p.renderer;
    const {cc0SurfaceTextures}=await import('/js/cc0_surface_textures.js');
@@ -84,6 +97,23 @@ try{
  });
  check('Citizen clothes use cotton with solid colors and prints, while skin stays separate',clothing.ready&&!clothing.errors.length&&!clothing.shaderErrors&&clothing.skin&&clothing.combined&&clothing.plain&&clothing.print,clothing);
  if(clothing.ready)await page.screenshot({path:resolve(output,'clothing.png')});
+ if(clothing.ready){
+  const parcels=await page.evaluate(async()=>{
+   const p=clothingFitPreview,THREE=await import('https://esm.sh/three@0.160.0');
+   const {cc0MaterialDetailTextures}=await import('/js/cc0_surface_textures.js');
+   const plastic=cc0MaterialDetailTextures(THREE,'plastic');await plastic.ready;
+   p.models.wasteLoads=new Map([[p.people[0].c.id,'lixo'],[p.people[1].c.id,'fezes']]);
+   await p.selectPose('carregar_parado');p.render();
+   const bag=p.models.headwearBatches.get('waste-bag'),box=p.models.headwearBatches.get('carry-box');
+   return {bags:bag?.count,boxes:box?.count,people:p.people.length,plastic:bag?.mesh.material.map===plastic.map,errors:p.shaderErrors};
+  });
+  check('Waste carriers have textured bags while other deliveries keep their crates',parcels.bags===2&&parcels.boxes===parcels.people-2&&parcels.plastic&&!parcels.errors,parcels);
+  await page.waitForFunction(()=>clothingFitPreview.models.headwearBatches.get('carry-box')?.mesh.material.map.image?.naturalWidth>0);
+  await page.evaluate(()=>clothingFitPreview.render());
+  await page.screenshot({path:resolve(output,'cargo.png')});
+  await page.evaluate(()=>clothingFitPreview.selectPose('carregar',2));
+  await page.screenshot({path:resolve(output,'cargo-walking.png')});
+ }
  await page.goto('http://suburban.local/tests/outdoor_props_preview.html',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>window.outdoorPropsPreview?.ready||window.outdoorPropsPreview?.errors.length,{timeout:60000});
  await page.evaluate(async()=>{await Promise.all(['color','normal'].map(name=>{const image=new Image();image.src=`/data/textures/outdoor-props/${name}.png?v=cc0-fibers-3`;return image.decode();}));outdoorPropsPreview.setView('all');});
