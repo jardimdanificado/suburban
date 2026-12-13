@@ -551,7 +551,7 @@ test('the authored crate stays against both morphed hands in every moving and st
  for(const clip of ['carregar','carregar_parado'])for(const frame of CITIZEN_MODEL_FRAMES[clip])for(const fat of [-.42,0,1.8])for(const height of [148,196])for(const size of [.8,.84,1.2,1.26]){
   const body=new Matrix4().compose(new Vector3(3,2,4),new Quaternion().setFromAxisAngle(new Vector3(0,1,0),.6),new Vector3(size,size*height/170,size));
   const key=`${clip}:${frame}`,data=model.frames.get(key).attributes,fit=carryBoxFit(model.carryAnchors.get(key),fat,body),triangles=[];
-  const atBox=at=>{const x=boxPositions[at]*fit.scale.x,y=boxPositions[at+1]*fit.scale.y,z=boxPositions[at+2]*fit.scale.z;return [fit.position.x+fit.right.x*x+fit.forward.x*z,fit.position.y+y,fit.position.z+fit.right.z*x+fit.forward.z*z];};
+  const atBox=at=>{const x=boxPositions[at]*fit.scale.x,y=boxPositions[at+1]*fit.scale.y,z=boxPositions[at+2]*fit.scale.z;return ['x','y','z'].map(axis=>fit.position[axis]+fit.right[axis]*x+fit.up[axis]*y+fit.forward[axis]*z);};
   for(let at=0;at<boxPositions.length;at+=9)triangles.push([atBox(at),atBox(at+3),atBox(at+6)]);
   for(const base of [82,205]){
    let distance=Infinity;
@@ -574,7 +574,7 @@ test('carried crates retain each citizen transform through batch growth and heig
  for(let i=0;i<people.length;i++){
   const e=people[i],motion=model.motion.get(e),body=motion.bodyBatch.mesh.instanceMatrix.array.subarray(motion.bodyIndex*16,(motion.bodyIndex+1)*16),key=[...model.batches].find(([,b])=>b===motion.bodyBatch)[0].split(':').slice(0,2).join(':'),fit=carryBoxFit(model.carryAnchors.get(key),model.bodyShapeFor(e.properties.citizen).fat,{elements:body});
   for(const [row,axis]of ['x','y','z'].entries())assert(Math.abs(snapshot[i*16+12+row]-fit.position[axis])<1e-5,`citizen ${i}: crate remains in the hands after a resize`);
-  assert.equal(snapshot[i*16+5],1,'crate height stays fixed across citizen heights');
+  assert.deepEqual(snapshot.slice(i*16+4,i*16+7),[0,1,0],'crate stays level across citizen heights');
  }
  draw();assert.equal(batch.mesh,mesh);assert.deepEqual(Array.from(mesh.instanceMatrix.array.subarray(0,33*16)),snapshot,'unchanged carriers reuse the fitted transform');
 });

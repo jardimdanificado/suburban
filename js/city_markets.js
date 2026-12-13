@@ -4,6 +4,7 @@ import { inventoryFree } from './city_inventory.js';
 import {clothingTradeStock,takeTradeGarments} from './city_clothing.js?v=party-apparel-1';
 import {isRoadAt} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {officeStartupCost,rentAvailableOffice,isWholesaleDepot} from './city_offices.js?v=office-demand-rollout-1';
+import {advertisementPreferenceBonus,recordAdvertisementImpression} from './city_advertisement_effects.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function carryCapacity(c){return injuredCarryCapacity(c,c?.equipment?.carrinho?72:c?.equipment?.cesta?36:24);}
 const STREET_MERCHANT_TYPES=new Set(['market','greengrocer','bakery','restaurant','cycle_shop','clothing_store','sports_shop','thrift_store','pharmacy','artisan','publisher','farm','furniture','tailor','pottery','soapworks','toolmaker','juice_bar','brewery','shoemaker','jeweler','bar']);
@@ -111,7 +112,7 @@ export function vendorMealSelection(economy,vendor,c){
  for(const group of vendorOriginGroups(economy,vendor)){
   const fairBusiness={...group.business,inventory:group.inventory,inventoryUnitCost:group.inventoryUnitCost};
   const offer=economy.mealOffer(fairBusiness,c);if(!offer||offer.price>payerCash)continue;
-  const score=offer.price/Math.max(1,economy.city.currency.price(100))-economy.mealTaste(c,offer)*45+economy.city.reputation.providerPenalty(group.business)+economy.city.relationships.businessPenalty(c,group.business);
+  const score=offer.price/Math.max(1,economy.city.currency.price(100))-economy.mealTaste(c,offer)*45+economy.city.reputation.providerPenalty(group.business)+economy.city.relationships.businessPenalty(c,group.business)-advertisementPreferenceBonus(economy.city,c,group.business.id,10);
   if(score<bestScore){bestScore=score;best={offer,originBusiness:group.business,borrowed:true,lots:group.lots};}
  }
  return best;
@@ -267,8 +268,8 @@ export function discoverStreetMarket(economy,c,point){
   for(const site of economy.streetMarkets||[])if(Math.hypot(point.x-site.x,point.y-site.y)<=2.6){
     c.knownAdvertisements??={};
     for(const vendor of site.vendors){
-      c.knownAdvertisements[vendor.businessId]=Math.max(c.knownAdvertisements[vendor.businessId]||0,city.minute+3*1440);
-      for(const lot of vendor.lots||[])c.knownAdvertisements[lot.businessId]=Math.max(c.knownAdvertisements[lot.businessId]||0,city.minute+3*1440);
+      recordAdvertisementImpression(city,c,vendor.businessId,{weight:1});
+      for(const lot of vendor.lots||[])recordAdvertisementImpression(city,c,lot.businessId,{weight:.85});
     }
     c.lastMarketDiscoveryAt=city.minute;return;
   }

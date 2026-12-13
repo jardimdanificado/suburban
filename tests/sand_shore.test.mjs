@@ -58,6 +58,19 @@ test('foam runs onto sand and shares position, distance and normals across the t
  assert.equal(shoreFoamTileSurface(3,1,water,null,()=>false),null,'roads and built lots must not acquire foam');
 });
 
+test('sand grain map is seeded, repeatable and direction-neutral',async()=>{
+ const {createSandGrainTexture}=await import('../js/sand_surface_lighting.js');
+ class DataTexture{constructor(data,width,height){this.image={data,width,height};}}
+ const THREE={DataTexture,RGBAFormat:'rgba',RepeatWrapping:'repeat',LinearFilter:'linear',LinearMipmapLinearFilter:'mipmap',NoColorSpace:'none'};
+ const texture=createSandGrainTexture(THREE),data=texture.image.data;assert.equal(createSandGrainTexture(THREE),texture);
+ assert.equal(texture.image.width,128);assert.equal(texture.image.height,128);assert.equal(texture.wrapS,'repeat');assert.equal(texture.wrapT,'repeat');
+ const horizontal=[],vertical=[];
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+   const at=(y*128+x)*4;if(x<127)horizontal.push(Math.abs(data[at]-data[at+4]));if(y<127)vertical.push(Math.abs(data[at]-data[at+512]));
+ }
+ const average=values=>values.reduce((sum,value)=>sum+value,0)/values.length,h=average(horizontal),v=average(vertical);
+ assert.ok(h>50&&v>50,'grain map retains high-frequency detail');assert.ok(Math.abs(h-v)<8,'grain map has no preferred diagonal direction');
+});
 test('sand normal field is continuous across the dry beach and apron, independent of chunk sampling',async()=>{
  const {sandNormalField,addSandWetnessShader}=await import('../js/sand_surface_lighting.js');
  const w=world(),a=sandNormalField(w),b=sandNormalField(w);
@@ -67,15 +80,16 @@ test('sand normal field is continuous across the dry beach and apron, independen
    assert.ok(Math.hypot(...left.map((v,i)=>v-right[i]))<1e-4);
    assert.deepEqual(n,b(x,2));
  }
- let previousHook=false;const material={onBeforeCompile(){previousHook=true;},customProgramCacheKey(){return 'normal-mapped';}};
- addSandWetnessShader(material);
- const shader={vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};material.onBeforeCompile(shader);
+ let previousHook=false;const material={onBeforeCompile(){previousHook=true;},customProgramCacheKey(){return 'normal-mapped';}},grainTexture={};
+ addSandWetnessShader(material,grainTexture);
+ const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};material.onBeforeCompile(shader);
  assert.ok(previousHook);assert.ok(shader.fragmentShader.includes('smoothstep('));assert.ok(shader.fragmentShader.includes('sandWetnessGrain*.035'));
- assert.ok(shader.fragmentShader.includes('float sandNoise(vec2 p)'));
- assert.ok(shader.fragmentShader.includes('float sandFine=sandNoise(vSandWorld.xz*52.0)'));
+ assert.equal(shader.uniforms.uSandGrainMap.value,grainTexture);
+ assert.ok(shader.fragmentShader.includes('texture2D(uSandGrainMap,vSandWorld.xz*.25)'));
+ assert.ok(shader.fragmentShader.includes('texture2D(uSandGrainMap,vSandWorld.xz*.53+vec2(.37,.61))'));
  assert.ok(shader.fragmentShader.includes('diffuseColor.rgb*=1.0+sandAlbedo'));
  assert.ok(material.customProgramCacheKey().includes('normal-mapped'));
- assert.ok(material.customProgramCacheKey().includes('continuous-sand-grain-wetness-v2'));
+ assert.ok(material.customProgramCacheKey().includes('sand-grain-texture-wetness-v5'));
 });
 
 test('run-up coverage follows ground height in both wave phases instead of the tile mask',()=>{

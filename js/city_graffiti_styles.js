@@ -11,8 +11,9 @@ export const isPixoGraffitiStyle=style=>PIXO_GRAFFITI_STYLES.includes(style);
 export const isColorfulGraffitiStyle=style=>COLORFUL_GRAFFITI_STYLES.includes(style);
 export function isGraffitiStyleAllowedForSupport(style,support){
  if(!support)return true;
- const width=Math.max(.1,Number(support.width)||.86);
- const height=Math.max(.1,Number(support.height)||(support.surface==='wall'?1.64:.86));
+ const patch=support.paint||support.paper||support;
+ const width=Math.max(.1,Number(patch.width??support.width)||.86);
+ const height=Math.max(.1,Number(patch.height??support.height)||(support.surface==='wall'?1.64:.86));
  const area=width*height;
  if(LARGE_GRAFFITI_STYLES.includes(style))return (width>=2.4&&height>=1.4)||(width>=1.5&&height>=2.4&&area>=4.5);
  if(MEDIUM_GRAFFITI_STYLES.includes(style))return width>=1.5&&height>=1.2&&area>=2.5;

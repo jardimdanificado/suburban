@@ -14,6 +14,160 @@ export const graffitiSurfaceLabel=support=>({wall:'Muro / parede externa',ground
 const MAX_WIDE_GRAFFITI_TILES=12;
 const WALL_TILE_WIDTH=GRAFFITI_TILE_WIDTH;
 const WIDE_WALL_PREFERENCE=1.4;
+
+function seededUnitRandom(seed=1){
+  let state=(Math.imul(Math.floor(Number(seed)||0)^0x9e3779b9,0x85ebca6b)>>>0)||1;
+  return ()=>{
+    state=(state+0x6d2b79f5)>>>0;
+    let t=Math.imul(state^(state>>>15),1|state);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+
+/** Order painted graffiti strictly below posters (>= 31) while layering newer paint over older paint. */
+export function streetGraffitiRenderOrder(support,createdAt=0,id=0){
+  if(!support?.paint)return 30;
+  const time=Math.max(0,Number(createdAt)||0),item=Math.max(0,Number(id)||0);
+  return 30+Math.min(.99,Math.log1p(time+item/(item+1)+1)/25);
+}
+
+/** Measures physical and age wear so overpainting targets worn pixos before fresh ones. */
+export function streetGraffitiWearScore(city,piece){
+  if(!piece)return 0;
+  const faces=Array.isArray(piece.faces)&&piece.faces.length?piece.faces:[piece];
+  const faceWear=faces.reduce((best,face)=>Math.max(best,Number(face?.rainWear)||0,Number(face?.cleaningProgress)||0),0);
+  const physicalWear=Math.max(0,Math.min(1,Math.max(faceWear,Number(piece.rainWear)||0,Number(piece.wearProgress)||0,Number(piece.cleaningProgress)||0)));
+  const ageMinutes=Math.max(0,(Number(city?.minute)??Number(piece.createdAt)??0)-(Number(piece.createdAt)||0));
+  const ageFactor=Math.min(.2,ageMinutes/(14*1440)*.2);
+  const commercialPenalty=piece.commercial?.15:0;
+  return physicalWear+ageFactor-commercialPenalty;
+}
+
+export function streetGraffitiOverlapWearScore(city,pieces){
+  if(!Array.isArray(pieces)||!pieces.length)return 0;
+  let minWear=Infinity,sum=0;
+  for(const piece of pieces){
+    const score=streetGraffitiWearScore(city,piece);
+    if(score<minWear)minWear=score;
+    sum+=score;
+  }
+  return minWear+(sum/pieces.length)*.05;
+}
+
+function surfacePatchBox(support){
+  if(!support?.position)return null;
+  const patch=support.paint||support.paper;
+  const a=patch?.angle||0,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
+  if(support.surface==='ground'){
+    const w=Number(patch?.width??support.width)||WALL_TILE_WIDTH,h=Number(patch?.height??support.height)||WALL_TILE_WIDTH;
+    return {surface:'ground',cx:support.position.x+(patch?.offsetX||0),cy:support.position.y+(patch?.offsetY??patch?.offsetZ??0),hx:(w*c+h*s)/2,hy:(w*s+h*c)/2};
+  }
+  const rot=support.rotation||0,tx=Math.cos(rot),tz=-Math.sin(rot);
+  const w=Number(patch?.width??support.width)||WALL_TILE_WIDTH,h=Number(patch?.height??support.height)||(support.surface==='wall'?GRAFFITI_WALL_TILE_HEIGHT:.65);
+  const p=support.position;
+  return {
+    surface:support.surface,buildingId:support.buildingId??null,side:support.side??null,rot,px:p.x,py:p.y,
+    cu:p.x*tx+p.y*tz+(patch?.offsetX||0),cv:(p.z??0)+(patch?.offsetZ||0),
+    hu:(w*c+h*s)/2,hv:(w*s+h*c)/2,
+  };
+}
+
+export function surfacePatchesOverlap(a,b){
+  if(!a||!b||a.surface!==b.surface)return false;
+  if(a.key&&b.key&&a.key===b.key&&!a.paint&&!a.paper&&!b.paint&&!b.paper)return true;
+  const ba=surfacePatchBox(a),bb=surfacePatchBox(b);
+  if(!ba||!bb)return false;
+  if(ba.surface==='ground')return Math.abs(ba.cx-bb.cx)<ba.hx+bb.hx-.01&&Math.abs(ba.cy-bb.cy)<ba.hy+bb.hy-.01;
+  if(ba.buildingId!=null&&bb.buildingId!=null&&(ba.buildingId!==bb.buildingId||ba.side!==bb.side))return false;
+  if(Math.cos(ba.rot-bb.rot)<=.99)return false;
+  const normalDist=Math.abs((ba.px-bb.px)*Math.sin(ba.rot)+(ba.py-bb.py)*Math.cos(ba.rot));
+  if(normalDist>=.25)return false;
+  return Math.abs(ba.cu-bb.cu)<ba.hu+bb.hu-.01&&Math.abs(ba.cv-bb.cv)<ba.hv+bb.hv-.01;
+}
+
+/** Adds randomized size, in-plane rotation, and offset bounded inside a street-graffiti support. */
+export function streetGraffitiPaintSupport(support,seed=1,{maxTilt=null,minWidth=null,keepFull=false,preferCompact=false}={}){
+  if(!support||support.kind!=='street-graffiti'||support.paper)return support;
+  const base={...support};
+  delete base._overlapWear;
+  delete base._overlapCount;
+  const availW=Math.max(.2,Number(support.width)||WALL_TILE_WIDTH);
+  const availH=Math.max(.2,Number(support.height)||(support.surface==='wall'?GRAFFITI_WALL_TILE_HEIGHT:WALL_TILE_WIDTH));
+  if(keepFull){
+    return {...base,paint:{angle:0,width:availW,height:availH,offsetX:0,offsetZ:0,...(support.surface==='ground'?{offsetY:0}:{})}};
+  }
+  const rand=seededUnitRandom(seed);
+  const limitW=Math.max(.18,Math.min(availW*.96,availW-.03));
+  const limitH=Math.max(.18,Math.min(availH*.96,availH-.03));
+  const supportsLarge=(limitW>=2.42&&limitH>=1.42)||(limitW>=1.52&&limitH>=2.42&&limitW*limitH>=4.55);
+  const supportsMedium=limitW>=1.52&&limitH>=1.22&&limitW*limitH>=2.52;
+  const tiltCap=maxTilt??(support.surface==='ground'?Math.PI:.61);
+  let pw,ph,angle,tierMinW=0,tierMinH=0,tierMinArea=0;
+  const roll=rand();
+  if(!preferCompact&&supportsLarge&&roll<.46){
+    const verticalLarge=!(limitW>=2.42&&limitH>=1.42);
+    tierMinW=verticalLarge?1.52:2.42;
+    tierMinH=verticalLarge?2.42:1.42;
+    tierMinArea=verticalLarge?4.55:0;
+    pw=tierMinW+(limitW-tierMinW)*(.25+.75*rand());
+    ph=tierMinH+(limitH-tierMinH)*(.3+.7*rand());
+    angle=(rand()-.5)*2*Math.min(tiltCap,.22);
+  }else if(!preferCompact&&supportsMedium&&roll<(supportsLarge?.72:.55)){
+    tierMinW=1.52;tierMinH=1.22;tierMinArea=2.52;
+    pw=Math.min(limitW,tierMinW+Math.min(limitW-tierMinW,.86)*(.25+.75*rand()));
+    ph=Math.max(tierMinH,Math.min(limitH,tierMinArea/pw+.02+(limitH-Math.max(tierMinH,tierMinArea/pw+.02))*rand()));
+    angle=(rand()-.5)*2*Math.min(tiltCap,.32);
+  }else{
+    const maxCompactW=supportsLarge||supportsMedium?Math.min(limitW,1.35):limitW;
+    const maxCompactH=supportsLarge||supportsMedium?Math.min(limitH,1.28):limitH;
+    const floorW=Math.max(.26,Math.min(maxCompactW,minWidth||Math.min(maxCompactW*.44,Math.max(.36,maxCompactW*.38))));
+    const floorH=Math.max(.22,Math.min(maxCompactH,maxCompactH*.44));
+    pw=floorW+(maxCompactW-floorW)*rand();
+    ph=floorH+(maxCompactH-floorH)*rand();
+    angle=support.surface==='ground'&&maxTilt==null?(rand()-.5)*Math.PI*2:(rand()-.5)*2*tiltCap;
+  }
+  const fitsRotated=ang=>{
+    const c=Math.abs(Math.cos(ang)),s=Math.abs(Math.sin(ang));
+    return pw*c+ph*s<=limitW+1e-6&&pw*s+ph*c<=limitH+1e-6;
+  };
+  if(!fitsRotated(angle)){
+    if(tierMinW>0){
+      let lo=0,hi=Math.abs(angle),sign=angle<0?-1:1;
+      for(let k=0;k<12;k++){
+        const mid=(lo+hi)/2;
+        if(fitsRotated(sign*mid))lo=mid;else hi=mid;
+      }
+      angle=sign*lo;
+    }
+    if(!fitsRotated(angle)){
+      const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+      const scale=Math.min(limitW/(pw*c+ph*s),limitH/(pw*s+ph*c));
+      pw*=scale;ph*=scale;
+    }
+  }
+  if(tierMinArea>0&&pw*ph<tierMinArea){
+    pw=Math.min(limitW,Math.max(pw,tierMinW));
+    ph=Math.min(limitH,Math.max(ph,tierMinH));
+    angle=0;
+  }
+  const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
+  const spanX=pw*c+ph*s,spanY=pw*s+ph*c;
+  const slackX=Math.max(0,limitW-spanX),slackY=Math.max(0,limitH-spanY);
+  const offsetX=(rand()-.5)*slackX,offsetY=(rand()-.5)*slackY;
+  const round=v=>Math.round(v*1000)/1000;
+  return {
+    ...base,
+    paint:{
+      angle:round(angle),
+      width:round(pw),
+      height:round(ph),
+      offsetX:round(offsetX),
+      offsetZ:support.surface==='ground'?0:round(offsetY),
+      ...(support.surface==='ground'?{offsetY:round(offsetY)}:{}),
+    },
+  };
+}
 // Formatos procurados em cada canto superior esquerdo. Retângulos maiores que
 // o formato máximo continuam sendo oferecidos pelo retângulo máximo do lote.
 const GROUND_SHAPES=[[1,1],[2,2],[3,3],[4,4],[5,5],[6,6],[7,9],[9,7],[7,7],[8,8],[9,9]];
@@ -102,11 +256,11 @@ export function fitGraffitiToWall(city,support){
 
 // Search only nearby surfaces. Every candidate includes a separate standing point:
 // paint belongs on the surface, while the person must remain on reachable ground.
-export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,surface:requestedSurface=null,groundRectangles=true,visit=null,occupancy=null,buildingId=null}={}){
+export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,allowOverlap=false,surface:requestedSurface=null,groundRectangles=true,visit=null,occupancy=null,buildingId=null}={}){
   const candidates=[],cx=Math.floor(c.entity.x),cy=Math.floor(c.entity.y),world=city.world;
   if(!world?.getTile||!Number.isFinite(world.width)||!Number.isFinite(world.height))return candidates;
-  const isFree=(surface,key,position,approach,extra={})=>{
-    if(!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return false;
+  const inspectSurface=(surface,key,position,approach,extra={})=>{
+    if(!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return null;
     const width=extra.width||.86,height=extra.height||.86;
     const sameWallHeight=(other)=>surface!=='wall'||!Number.isFinite(other?.position?.z)||!Number.isFinite(position.z)||
       Math.abs(other.position.z-position.z)<(height+(other.height||1.64))/2-.01;
@@ -114,6 +268,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
     // facade. Both must reject any piece or reserved mission that intersects.
     const overlaps=(other)=>{
       if(!other||other.surface!==surface)return false;
+      if(other.paint||other.paper||extra.paint)return surfacePatchesOverlap({surface,key,position,rotation:extra.rotation,buildingId:extra.buildingId,side:extra.side,width,height,paint:extra.paint},other);
       if(other.key===key)return true;
       if(surface==='ground'){
         const ow=other.width||.86,oh=other.height||.86;
@@ -125,20 +280,35 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
     };
     const support={kind:'street-graffiti',surface,key,position,approach,...extra};
     occupancy??=surfaceOccupancyIndex(city);
+    const overlappedArt=[];
     for(const record of occupancy(support)){
       const {kind,value,support:reserved}=record;
-      if(kind==='art'&&!(allowPaintedWalls&&canPosterCoverArtwork(value,support))&&(overlaps(reserved)||(!reserved||reserved.surface!==surface||sameWallHeight(reserved))&&Math.hypot(value.entity.x-position.x,value.entity.y-position.y)<1.1))return null;
+      if(kind==='art'){
+        if(allowPaintedWalls&&canPosterCoverArtwork(value,support))continue;
+        const patchCheck=!!(reserved?.paint||extra.paint);
+        const intersects=patchCheck
+          ? (reserved?surfacePatchesOverlap(support,reserved):(!reserved||reserved.surface===surface&&sameWallHeight(reserved))&&Math.hypot(value.entity.x-position.x,value.entity.y-position.y)<1.1)
+          : (overlaps(reserved)||(!reserved||reserved.surface===surface&&sameWallHeight(reserved))&&Math.hypot(value.entity.x-position.x,value.entity.y-position.y)<1.1);
+        if(!intersects)continue;
+        if(!allowOverlap)return null;
+        if(value.campaignDecorationId!=null||value.support?.kind!=='street-graffiti'||value.support?.paper||value.materialUsed==='panfletos')return null;
+        overlappedArt.push(value);
+      }
       if(kind==='graffiti'&&overlaps(reserved))return null;
       if(kind==='job'&&reserved?.position){
         const sameWall=reserved.kind==='facade-banner'?{...reserved,surface:'wall'}:reserved;
-        if(overlaps(sameWall)||sameWallHeight(sameWall)&&Math.hypot(reserved.position.x-position.x,reserved.position.y-position.y)<1.1)return null;
+        if(overlaps(sameWall)||!(reserved.paint||extra.paint)&&sameWallHeight(sameWall)&&Math.hypot(reserved.position.x-position.x,reserved.position.y-position.y)<1.1)return null;
       }
+    }
+    if(overlappedArt.length){
+      support._overlapCount=overlappedArt.length;
+      support._overlapWear=streetGraffitiOverlapWearScore(city,overlappedArt);
     }
     return support;
   };
   const add=(surface,key,position,approach,extra={})=>{
     if(Math.hypot(approach.x-c.entity.x,approach.y-c.entity.y)>radius)return false;
-    const support=isFree(surface,key,position,approach,extra);
+    const support=inspectSurface(surface,key,position,approach,extra);
     if(!support)return false;
     fitGraffitiToWall(city,support);if(visit)visit(support);else candidates.push(support);return true;
   };
@@ -214,17 +384,20 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
         if(graffitiWallHasWindow(b,probe,city.world)||graffitiWallHasBalcony(b,probe)||graffitiWallHasDoor(b,probe))continue;
         fitGraffitiToWall(city,probe);
         const extra={buildingId:b.id,side,rotation:edge.rotation,width:WALL_TILE_WIDTH,height:probe.height,tileWidth:1,tileHeight:1,...(unit?{unitIds:[unit.id]}:{})};
-        const available=!!isFree('wall',key,probe.position,approach,extra);
-        const segment={offset,position:probe.position,approach,key,height:probe.height,unitId:unit?.id??null,available};
+        const inspected=inspectSurface('wall',key,probe.position,approach,extra);
+        const available=!!inspected&&!inspected._overlapCount;
+        const segment={offset,position:probe.position,approach,key,height:probe.height,unitId:unit?.id??null,available,overlappable:!!inspected};
         segments.push(segment);
-        if(available)add('wall',key,segment.position,approach,extra);
+        if(inspected&&Math.hypot(approach.x-c.entity.x,approach.y-c.entity.y)<=radius){
+          fitGraffitiToWall(city,inspected);if(visit)visit(inspected);else candidates.push(inspected);
+        }
       }
       // Merge 2..MAX_WIDE_GRAFFITI_TILES neighbours whose wall band is identical, so multi-tile
       // pieces never cross a window line or a terrain step.
       for(let span=2;span<=Math.min(MAX_WIDE_GRAFFITI_TILES,segments.length);span++){
         for(let i=0;i+span<=segments.length;i++){
           const slice=segments.slice(i,i+span);
-          if(slice.some(s=>!s.available))continue;
+          if(slice.some(s=>allowOverlap?!s.overlappable:!s.available))continue;
           const first=slice[0];
           let contiguous=true,closest=first,bestDist=Math.hypot(first.approach.x-c.entity.x,first.approach.y-c.entity.y);
           for(let k=1;k<slice.length;k++){
@@ -249,7 +422,17 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
     if(s.surface==='ground')return distance-Math.sqrt((s.width||WALL_TILE_WIDTH)*(s.height||WALL_TILE_WIDTH))*.35;
     return distance-(s.surface==='wall'?(tiles-1)*WIDE_WALL_PREFERENCE:0)+(s.surface==='wall'&&(s.height||1)<1?2.5:0);
   };
-  return candidates.sort((a,b)=>Number(a.surface==='ground')-Number(b.surface==='ground')||rank(a)-rank(b));
+  return candidates.sort((a,b)=>{
+    if(allowOverlap){
+      const oa=a._overlapCount?1:0,ob=b._overlapCount?1:0;
+      if(oa!==ob)return oa-ob;
+      if(oa&&ob){
+        const diff=(b._overlapWear??0)-(a._overlapWear??0);
+        if(Math.abs(diff)>.01)return diff;
+      }
+    }
+    return Number(a.surface==='ground')-Number(b.surface==='ground')||rank(a)-rank(b);
+  });
 }
 
 export function graffitiSurfaceExists(city,support){
@@ -280,7 +463,20 @@ export function graffitiSurfaceExists(city,support){
 // the street. Vertical paint sits just outside its wall, without a display stand.
 export function graffitiSurfaceVertices(world,support){
   const {position:p,width:w,height:h}=support;
-  if(support.surface==='ground')return [[p.x-w/2,p.y-h/2],[p.x+w/2,p.y-h/2],[p.x+w/2,p.y+h/2],[p.x-w/2,p.y+h/2]].flatMap(([x,y])=>[x,surfaceElevation(world,x,y)+.018,y]);
-  const dx=Math.cos(support.rotation||0)*w/2,dy=-Math.sin(support.rotation||0)*w/2;
-  return [p.x-dx,p.z-h/2,p.y-dy,p.x+dx,p.z-h/2,p.y+dy,p.x+dx,p.z+h/2,p.y+dy,p.x-dx,p.z+h/2,p.y-dy];
+  const paint=support.paint;
+  const pw=paint?.width??w,ph=paint?.height??h,angle=paint?.angle||0,ox=paint?.offsetX||0;
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  if(support.surface==='ground'){
+    const oy=paint?.offsetY??paint?.offsetZ??0;
+    return [[-pw/2,-ph/2],[pw/2,-ph/2],[pw/2,ph/2],[-pw/2,ph/2]].flatMap(([u,v])=>{
+      const x=p.x+ox+u*cos-v*sin,y=p.y+oy+u*sin+v*cos;
+      return [x,surfaceElevation(world,x,y)+.018,y];
+    });
+  }
+  const oz=paint?.offsetZ||0;
+  const tx=Math.cos(support.rotation||0),tz=-Math.sin(support.rotation||0);
+  return [[-pw/2,-ph/2],[pw/2,-ph/2],[pw/2,ph/2],[-pw/2,ph/2]].flatMap(([u,v])=>{
+    const ru=ox+u*cos-v*sin,rv=oz+u*sin+v*cos;
+    return [p.x+tx*ru,p.z+rv,p.y+tz*ru];
+  });
 }

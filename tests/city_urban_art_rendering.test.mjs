@@ -223,3 +223,16 @@ test('bench advertisements use the existing backrest and standalone signs have p
   }
  }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
 });
+
+test('overlapping painted graffiti orders monotonically below posters while un-patched paint stays at 30',async()=>{
+ const {streetGraffitiRenderOrder}=await import('../js/city_graffiti_surfaces.js');
+ const {wallPosterRenderOrder}=await import('../js/city_wall_posters.js');
+ assert.equal(streetGraffitiRenderOrder({kind:'street-graffiti',surface:'wall'},500,1),30);
+ const painted={kind:'street-graffiti',surface:'wall',paint:{angle:.2,width:.7,height:.7,offsetX:0,offsetZ:0}};
+ const older=streetGraffitiRenderOrder(painted,100,1);
+ const sameMinNewerId=streetGraffitiRenderOrder(painted,100,2);
+ const newer=streetGraffitiRenderOrder(painted,5000,1);
+ const poster=wallPosterRenderOrder(0,1);
+ assert(older>30&&older<sameMinNewerId&&sameMinNewerId<newer);
+ assert(newer<31&&poster>=31,'all paint stays strictly below poster paper renderOrder');
+});

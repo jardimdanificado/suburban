@@ -120,3 +120,26 @@ test('cargo bikes share a crate batch that follows their terrain tilt and grows 
   syncCityMobility(renderer,THREE,entities.slice(0,1),world);assert(keys.every(key=>renderer.mobilityBatches.get(key).mesh.count===1));
   syncCityMobility(renderer,THREE,[],world);assert(keys.every(key=>renderer.mobilityBatches.get(key).mesh.count===0));
 });
+test('cargo-bike crates vary independently of frame paint and retain colors by vehicle ID',()=>{
+  const scene=()=>({add(){},remove(){}}),renderer={scene:scene()},world={width:64,height:64,map:new Uint8Array(4096),revision:1,getTile:()=>0};
+  const entities=Array.from({length:70},(_,id)=>({id:1000+id,x:id%10+10.5,y:10.5,properties:{cityVehicle:{id,good:'bicicleta_carga',color:'#a83c47',angle:.35}}}));
+  const cargoKey='cycle-cargo-bicicleta_carga',paintKey='cycle-paint-bicicleta_carga',fixedKey='cycle-detail-bicicleta_carga';
+  syncCityMobility(renderer,THREE,entities.slice(0,16),world);
+  const first=renderer.mobilityBatches.get(cargoKey),firstColors=first.mesh.colors.slice(0,16);
+  assert(firstColors.every(Number.isInteger),'crate instances receive their own color');
+  assert(new Set(firstColors).size>=4,'identically painted bikes can carry different colored crates');
+  syncCityMobility(renderer,THREE,entities,world);
+  const grown=renderer.mobilityBatches.get(cargoKey);assert.notEqual(grown.mesh,first.mesh);assert.deepEqual(grown.mesh.colors.slice(0,16),firstColors);
+  assert.equal(renderer.mobilityBatches.size,3,'color variants share the existing crate batch');
+  const expected=new Map(entities.map((entity,index)=>[entity.properties.cityVehicle.id,grown.mesh.colors[index]]));
+  const reversed=[...entities].reverse();for(const entity of reversed)entity.properties.cityVehicle.color='#32865b';
+  syncCityMobility(renderer,THREE,reversed,world);
+  for(const [index,entity]of reversed.entries()){
+    assert.equal(grown.mesh.colors[index],expected.get(entity.properties.cityVehicle.id),'crate color follows vehicle ID rather than batch position or frame paint');
+    assert.equal(renderer.mobilityBatches.get(paintKey).mesh.colors[index],0x32865b,'frame paint remains independent');
+    assert.deepEqual(grown.mesh.matrices[index],renderer.mobilityBatches.get(fixedKey).mesh.matrices[index],'recoloring retains rack contact');
+  }
+  const rebuilt={scene:scene()},recreated=reversed.map((entity,index)=>({...entity,id:3000+index,properties:{cityVehicle:{...entity.properties.cityVehicle}}}));
+  syncCityMobility(rebuilt,THREE,recreated,world);
+  for(const [index,entity]of recreated.entries())assert.equal(rebuilt.mobilityBatches.get(cargoKey).mesh.colors[index],expected.get(entity.properties.cityVehicle.id),'rebuilding retains crate colors from vehicle IDs');
+});

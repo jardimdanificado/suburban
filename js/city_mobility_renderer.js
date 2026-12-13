@@ -1,6 +1,6 @@
 import {partyFlagCanvas} from './city_party_flags.js';
 import {mobilityModelGeometry} from './city_mobility_models.js?v=cargo-crate-obj-1';
-import {cargoCrateMaterial} from './city_cargo_crate.js';
+import {cargoCrateMaterial,cargoCrateColor} from './city_cargo_crate.js';
 import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {surfaceElevation,flagNightFactor} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {enableInstancedDirt,instancedDirtGeometry,setInstanceDirt,flushInstanceDirt} from './entity_dirt_renderer.js';
@@ -57,7 +57,7 @@ export function syncCityMobility(renderer,THREE,entities,world){
       const tint=typeof v.color==='number'?v.color:typeof v.color==='string'&&/^#[0-9a-f]{6}$/i.test(v.color)?parseInt(v.color.slice(1),16):colors[kind]||0x52879a;
       painted.mesh.setColorAt(i,color.setHex(tint));
       setInstanceDirt(fixed.mesh,i,v);setInstanceDirt(painted.mesh,i,v);
-      if(cargo)setInstanceDirt(cargo.mesh,i,v);
+      if(cargo){cargo.mesh.setColorAt(i,color.setHex(cargoCrateColor(v.id??e.id)));setInstanceDirt(cargo.mesh,i,v);}
     }
     for(const b of cargo?[fixed,painted,cargo]:[fixed,painted]){b.mesh.count=list.length;b.mesh.instanceMatrix.needsUpdate=true;if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;flushInstanceDirt(b.mesh);}
   }

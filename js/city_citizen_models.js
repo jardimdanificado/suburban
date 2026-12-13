@@ -4,14 +4,14 @@ import {citizenHeadAttachment,createHeadFlag} from './city_head_flag.js';
 import {CityCitizenHair,headwearWorldMatrix} from './city_citizen_hair_renderer.js';
 import {advanceCitizenGait} from './city_citizen_gait.js';
 import {wickerBasketSurface} from './city_mobility_models.js?v=cargo-box-rear-1';
-import {crateGeometry,cargoCrateMaterial,CARGO_CRATE_DIMENSIONS} from './city_cargo_crate.js';
+import {crateGeometry,cargoCrateMaterial,cargoCrateColor,CARGO_CRATE_DIMENSIONS} from './city_cargo_crate.js';
 import {partyFlagCanvas,drawPartyFlag} from './city_party_flags.js';
 import {clothFlagGeometry,animateClothFlag} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {bodyFatAmount} from './city_body_metrics.js?v=citizen-access-1';
 import {HEADWEAR_TYPES,TROPICAL_PRINTS,wornGarment,wornLowerGarment} from './city_clothing.js?v=party-apparel-1';
 import {CITIZEN_BODY_FACE_COUNT,CITIZEN_GARMENT_FACES} from './city_garment_faces.js?v=continuous-dress-fit-1';
 import {fittedSkirtSurface,fittedDressSurface} from './city_citizen_skirts.js?v=continuous-dress-fit-1';
-import {createPoseWeightMorph,computeWeightMorphAttributes} from './city_citizen_weight_morph.js?v=anatomical-3d-morph-1';
+import {createPoseWeightMorph,createCarryWeightMorph,fitCarryPose,computeWeightMorphAttributes} from './city_citizen_weight_morph.js?v=close-carry-grip-1';
 import {citizenHairFrame} from './city_hair_geometry.js';
 import {dirtVisual} from './city_dirt.js';
 /** OBJ snapshots share one geometry per frame and one instanced draw per visible frame. */
@@ -323,18 +323,19 @@ export function carryBoxAnchor(data,morphVertex=()=>[0,0,0]){
   };
   return {left:hand(82),right:hand(205)};
 }
-/** Position the rigid crate at the hands in world units, without inheriting body scale. */
+/** Every hand-carried crate has a level, ninety-degree turn and fixed world dimensions. */
 export function carryBoxFit(anchor,fat=0,body=null){
   const point=hand=>{
     const p=hand.position.map((v,i)=>v+fat*hand.delta[i]),a=body?.elements;
     return a?[0,1,2].map(row=>a[row]*p[0]+a[4+row]*p[1]+a[8+row]*p[2]+a[12+row]):p;
   };
   const left=point(anchor.left),right=point(anchor.right),{width,height,depth}=CARGO_CRATE_DIMENSIONS;
-  const dx=right[0]-left[0],dz=right[2]-left[2],span=Math.max(.001,Math.hypot(dx,dz)),vertical=Math.abs(right[1]-left[1]);
-  const cosine=dx/span,sine=-dz/span,forward=depth/2-.009-Math.max(0,span-.52)*.15;
+  const dx=right[0]-left[0],dz=right[2]-left[2],span=Math.hypot(dx,dz);
+  const across=span>1e-6?{x:dx/span,y:0,z:dz/span}:{x:1,y:0,z:0},ahead={x:-across.z,y:0,z:across.x};
+  const reach=width/2-.009-Math.max(0,span-(depth-.04))*.15;
   return {
-    position:{x:(left[0]+right[0])*.5+sine*forward,y:Math.min(left[1],right[1])-(height-vertical)*.45,z:(left[2]+right[2])*.5+cosine*forward},
-    right:{x:cosine,y:0,z:-sine},up:{x:0,y:1,z:0},forward:{x:sine,y:0,z:cosine},
+    position:{x:(left[0]+right[0])*.5+ahead.x*reach,y:(left[1]+right[1])*.5-height*.45,z:(left[2]+right[2])*.5+ahead.z*reach},
+    right:ahead,up:{x:0,y:1,z:0},forward:{x:-across.x,y:0,z:-across.z},
     scale:{x:1,y:1,z:1},width,height,depth
   };
 }
@@ -782,7 +783,7 @@ if (vCitizenDirt.a > 0.05) {
       const data=parseCitizenOBJ(await response.text());
       if(data.triangles!==CITIZEN_BODY_FACE_COUNT)throw Error(`Topologia de retrato incompatível em ${key}`);
       await yieldFrame();
-      const source=await this._preparePortraitSource(data);
+      const source=await this._preparePortraitSource(data,clip);
       this._portraitRetryAfter.delete(key);
       this.portraitSources.set(key,source);
       while(this.portraitSources.size>PORTRAIT_SOURCE_LIMIT){
@@ -793,10 +794,11 @@ if (vCitizenDirt.a > 0.05) {
     // Retry on a later visible request; no timer keeps an unused pose alive.
     }).catch(()=>{this._portraitRetryAfter.set(key,performance.now()+PORTRAIT_RETRY_DELAY);}).finally(()=>this._loadingPortraits.delete(key));
   }
-  async _preparePortraitSource(data){
+  async _preparePortraitSource(data,clip){
     const {origin,factor,masks}=this._loadContext,positions=data.positions;
     for(let i=0;i<positions.length;i++)positions[i]=(positions[i]-origin[i%3])*factor;
-    const morphVertex=createPoseWeightMorph(data),headFrame=citizenHairFrame(data,morphVertex);
+    if(clip==='carregar'||clip==='carregar_parado')fitCarryPose(data);
+    const morphVertex=clip==='carregar'||clip==='carregar_parado'?createCarryWeightMorph(data):createPoseWeightMorph(data),headFrame=citizenHairFrame(data,morphVertex);
     data.normals=smoothCitizenNormals(positions,data.normals).normals;
     const parts=splitGarmentSurface(data,masks['camisa estampada']);
     const geometry=(positions,normals,withUV=false)=>{
@@ -824,7 +826,8 @@ if (vCitizenDirt.a > 0.05) {
     {const positions=data.positions;for(let i=0;i<positions.length;i++)positions[i]=(positions[i]-origin[i%3])*factor;
       if(key==='idle:0')this._loadContext.idleBodyPos=new Float32Array(positions);
       const idleBodyPos=this._loadContext.idleBodyPos;
-      const morphVertex=createPoseWeightMorph(data);
+      if(key.startsWith('carregar:')||key.startsWith('carregar_parado:'))fitCarryPose(data);
+      const morphVertex=key.startsWith('carregar:')||key.startsWith('carregar_parado:')?createCarryWeightMorph(data):createPoseWeightMorph(data);
       if(key==='sentado_no_banco:0'){
         // The shared pelvic faces retain the seat contact in every body size.
         // Measure after normalization, whose origin also depends on lazy loading.
@@ -1144,7 +1147,7 @@ if (vCitizenDirt.a > 0.05) {
       for(const [column,axis]of [fit.right,fit.up,fit.forward].entries()){const at=column*4;elements[at]=axis.x;elements[at+1]=axis.y;elements[at+2]=axis.z;elements[at+3]=0;}
       elements[12]=fit.position.x;elements[13]=fit.position.y;elements[14]=fit.position.z;elements[15]=1;
       this.setInstanceMatrix(boxBatch.mesh,boxBatch.count,this.accessoryMatrix);
-      this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:c.forestryJob?.stage==='return'?0xd8c3a5:0xffffff);
+      this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:cargoCrateColor(c.id??entity.id));
       this.setInstanceColor(boxBatch.mesh,boxBatch.count,this.color);
       boxBatch.count++;
     }

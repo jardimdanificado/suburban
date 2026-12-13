@@ -10,7 +10,7 @@ import {syncCardboardGrass} from './cardboard_grass.js?v=batched-cutouts-1';
 import {setWaterGeometryCacheEnabled} from './water_geometry_cache.js?v=terrain-revision-2';
 import {GrassRootJobs} from './grass_root_jobs.js?v=worker-roots-11';
 import {terrainZoomDetail} from './terrain_zoom_detail.js?v=zoom-density-4';
-import {sandNormalField,sandSurfaceNormalSteps,addSandWetnessShader} from './sand_surface_lighting.js?v=sand-grain-1';
+import {sandNormalField,sandSurfaceNormalSteps,addSandWetnessShader,createSandGrainTexture} from './sand_surface_lighting.js?v=sand-grain-4';
 import {WATER_LEVEL,WATER_WAVE_GLSL,waterWaveHeight} from './water_surface.js?v=shore-runup-2';
 import {sandShoreTileSurface,isSlopingBeachTile} from './sand_shore.js?v=zoom-coast-8';
 import {createTravellerPalmGeometry} from './traveller_palm.js?v=ravenala-colors-3';
@@ -4138,7 +4138,7 @@ export class RCT3DRenderer {
     this.infiniteSea.renderOrder = -1;
     this.infiniteSea.receiveShadow = false;
     this.scene.add(this.infiniteSea);
-    const normSand = generateProceduralTerrainNormalMap("sand", 0.72);
+    const normSand = generateProceduralTerrainNormalMap("sand", 0.72),sandGrainTexture=createSandGrainTexture(THREE);
     const normOak = generateProceduralFoliageNormalMap("oak", 1.0);
     const shrubLeaves=floweringShrubSurfaceTextures(THREE);
     const shrubBracts=floweringShrubSurfaceTextures(THREE,true);
@@ -4474,7 +4474,7 @@ export class RCT3DRenderer {
 
     for(const dict of [this.materialsIso,this.materialsPerspective]){
       for(const key of [TILE_SAND,'sandClean','shoreSand']){
-        addSandWetnessShader(dict[key]);
+        addSandWetnessShader(dict[key],sandGrainTexture);
         applyRetroDitherToMaterial(dict[key],32,1.0);
       }
     }

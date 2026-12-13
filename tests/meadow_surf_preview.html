@@ -3,7 +3,7 @@
 <header><button id="wide">Costa e flores</button><button id="traveller">Árvore-do-viajante</button><button id="shell">Concha de perto</button><button id="shrub">Buganvília de perto</button><button id="phase">Alternar fase das ondas</button><button id="pause">Pausar</button><div id="status">Carregando…</div></header>
 <script type="module">
 import {WATER_LEVEL,WATER_WAVE_GLSL} from '../js/water_surface.js?v=shore-runup-2';
-import {sandNormalField,applySandSurfaceNormals,addSandWetnessShader} from '../js/sand_surface_lighting.js?v=sand-grain-1';
+import {sandNormalField,applySandSurfaceNormals,addSandWetnessShader,createSandGrainTexture} from '../js/sand_surface_lighting.js?v=sand-grain-4';
 import * as THREE from 'https://esm.sh/three@0.160.0';
 import {shoreFoamTileSurface,addShoreFoamShader} from '../js/water_foam.js?v=zoom-coast-11';
 import {createVolumetricGrassMaterial,createVolumetricGrassMesh} from '../js/volumetric_grass.js?v=field-capitula-1';
@@ -14,6 +14,7 @@ import {terrainCornerHeight} from '../js/road_terrain_geometry.js?v=low-water-sh
 import {createTravellerPalmGeometry} from '../js/traveller_palm.js?v=ravenala-fan-1';
 import {createBeachShellMesh} from '../js/beach_shells.js?v=scattered-shells-1';
 import {createTerrainTrackUniforms} from '../js/terrain_tracks.js?v=more-sand-2';
+const sandGrainTexture=createSandGrainTexture(THREE);
 const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(1000,680);document.body.append(renderer.domElement);renderer.setPixelRatio(1);
 let errors=0;renderer.debug.onShaderError=()=>errors++;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x668a93);scene.add(new THREE.HemisphereLight(0xdcecff,0x535d37,1.5));const sun=new THREE.DirectionalLight(0xfff0cd,2.2);sun.position.set(-3,7,4);scene.add(sun);
@@ -32,7 +33,7 @@ for(let z=0;z<7;z++)for(let x=0;x<24;x++){
    for(let gy=0;gy<4;gy++)for(let gx=0;gx<4;gx++)for(const [u,v]of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]])waterPositions.push(x+(gx+u)/4,WATER_LEVEL,z+(gy+v)/4);
  }else for(const [u,v]of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]])sandPositions.push(x+u,terrainCornerHeight(beachWorld,x+u,z+v),z+v);
 }
-const ground=(positions,color,colors=null)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.computeVertexNormals();const material=new THREE.MeshLambertMaterial({color});if(color===0xc6ad74){applySandSurfaceNormals(g,normalsAt);addSandWetnessShader(material);}else addWave(material);scene.add(new THREE.Mesh(g,material));return g;};
+const ground=(positions,color,colors=null)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.computeVertexNormals();const material=new THREE.MeshLambertMaterial({color});if(color===0xc6ad74){applySandSurfaceNormals(g,normalsAt);addSandWetnessShader(material,sandGrainTexture);}else addWave(material);scene.add(new THREE.Mesh(g,material));return g;};
 const sandGeometry=ground(sandPositions,0xc6ad74);ground(waterPositions,0x1d7583);
 const shells=createBeachShellMesh(THREE,sandGeometry,new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide}));if(shells)scene.add(shells);
 const foam=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,side:THREE.DoubleSide,depthWrite:false});addWave(foam);addShoreFoamShader(foam);

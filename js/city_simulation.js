@@ -1,3 +1,4 @@
+import {advertisementPreferenceBonus} from './city_advertisement_effects.js';
 import {updateEnvironmentalDirt} from './city_environment_dirt.js';
 import {weatherAtMinute,updateCityWeather} from './city_weather.js';
 import {CityResourceCatalog} from './city_resource_catalog.js';
@@ -1401,8 +1402,8 @@ export class CitySimulation {
       c.lastShoppingSearchAt=this.minute;
       const svcIdx=serviceBuildingIndex(this),streetVendors=this.economy.streetMarketVendors();
       const shops=[];
-      for(const b of svcIdx.businesses){if(this.economy.consumerOffer(c,b)){const depotPenalty=isWholesaleDepot(this,b)&&streetVendors.length>0?16:0;shops.push({b,target:b.door,index:shops.length,score:Math.hypot(b.door.x-c.entity.x,b.door.y-c.entity.y)+depotPenalty+this.relationships.businessPenalty(c,b)-((c.knownAdvertisements?.[b.id]||0)>this.minute?2:0)});}}
-      for(const row of streetVendors)if(this.economy.streetMarketConsumerOffer(c,row.vendor)){const {business,vendor}=row;shops.push({b:business,target:vendor.position,vendor,index:shops.length,score:Math.hypot(vendor.position.x-c.entity.x,vendor.position.y-c.entity.y)+this.relationships.businessPenalty(c,business)-((c.knownAdvertisements?.[business.id]||0)>this.minute?2:0)});}
+      for(const b of svcIdx.businesses){if(this.economy.consumerOffer(c,b)){const depotPenalty=isWholesaleDepot(this,b)&&streetVendors.length>0?16:0;shops.push({b,target:b.door,index:shops.length,score:Math.hypot(b.door.x-c.entity.x,b.door.y-c.entity.y)+depotPenalty+this.relationships.businessPenalty(c,b)-advertisementPreferenceBonus(this,c,b.id,12)});}}
+      for(const row of streetVendors)if(this.economy.streetMarketConsumerOffer(c,row.vendor)){const {business,vendor}=row;shops.push({b:business,target:vendor.position,vendor,index:shops.length,score:Math.hypot(vendor.position.x-c.entity.x,vendor.position.y-c.entity.y)+this.relationships.businessPenalty(c,business)-advertisementPreferenceBonus(this,c,business.id,12)});}
       shops.sort((a,b)=>a.score-b.score||a.index-b.index);
       const maxShopChecks=Math.min(shops.length,6);
       for(let si=0;si<maxShopChecks;si++) {const option=shops[si];const path=this.findPath(c.entity,option.target);if(path!==null){c.path=path;c.targetId=option.b.id;if(option.vendor){c.streetMarketTarget={marketId:option.vendor.marketId,businessId:option.b.id,vendorId:option.vendor.id??null};c.task='street-market-shopping';}else{c.streetMarketTarget=null;c.task='shopping';}return;}}

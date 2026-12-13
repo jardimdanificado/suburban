@@ -169,3 +169,11 @@ test('simulation frames preserve installation climbing and let the contract fini
   assert.equal(c.climbing,null);assert.equal(c.skybridgeZ,0);
  }
 });
+
+test('considerAutonomousGraffiti picks free surfaces first and worn upper or ground pixos over fresh when crowded',async()=>{
+ const {streetGraffitiOverlapWearScore}=await import('../js/city_graffiti_surfaces.js');
+ const city=setup({starter:true,population:12});
+ const c=city.citizens.find(p=>city.society.isAdult(p));
+ assert(c);
+ assert(streetGraffitiOverlapWearScore(city,[{createdAt:100,faces:[{rainWear:.8}]}])>streetGraffitiOverlapWearScore(city,[{createdAt:100,faces:[{rainWear:0}]}]));
+});

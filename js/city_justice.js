@@ -2,7 +2,8 @@ import {upperGraffitiSurfaceCandidates,reachUpperGraffiti} from './city_graffiti
 import {ensureWallArtDesign} from './city_wall_art.js';
 import {graffitiContent} from './city_graffiti_text.js';
 import {graffitiTextLimit} from './city_graffiti_size.js';
-import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiSurfaceLabel,fitGraffitiToWall} from './city_graffiti_surfaces.js';
+import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiSurfaceLabel,fitGraffitiToWall,streetGraffitiPaintSupport,surfacePatchesOverlap,streetGraffitiOverlapWearScore} from './city_graffiti_surfaces.js';
+import {recordAdvertisementImpression} from './city_advertisement_effects.js';
 import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
 import {dispatchPoliceAudits,updatePoliceAudit} from './city_police_financial_audit.js';
 import {offerPoliceBribe,considerPoliceBribe,reopenBribedInvestigation} from './city_police_bribery.js';
@@ -1022,7 +1023,35 @@ export class CityJustice {
       if(!preferUpper&&!first.done){yield first.value;yield* upper;}
     })();let route=null,probes=0;const maxProbes=city.fastForward?4:8;
     for(const support of targets){if(++probes>maxProbes)break;const path=city.findPath(c.entity,support.approach);if(path!==null){route={support,path};break;}}
+    if(!route){
+      const overlapCandidates=[...nearbyGraffitiSurfaces(city,c,4,{allowOverlap:true})];
+      const reservedKeys=new Set(),reservedMissions=[];
+      for(const other of city.citizens)if(other.graffitiMission?.surface){reservedKeys.add(other.graffitiMission.surface.key);reservedMissions.push(other.graffitiMission.surface);}
+      for(const job of city.gigs?.jobs||[]){if(job.status!=='done'&&job.status!=='cancelled'&&job.artworkFacadeSupport){reservedKeys.add(job.artworkFacadeSupport.key);reservedMissions.push(job.artworkFacadeSupport);}}
+      let upperCount=0;
+      for(const candidate of upperGraffitiSurfaceCandidates(city,c,4,{ignoreOccupancy:true,preferLarge:true})){
+        if(++upperCount>12)break;
+        if(reservedKeys.has(candidate.key)||reservedMissions.some(s=>surfacePatchesOverlap(candidate,s)))continue;
+        const hits=this.art.filter(p=>!p.entity.destroyed&&(p.support?.key===candidate.key||(p.support&&surfacePatchesOverlap(candidate,p.support))));
+        if(hits.some(p=>p.campaignDecorationId!=null||p.support?.kind!=='street-graffiti'||p.support?.paper||p.materialUsed==='panfletos'))continue;
+        if(hits.length){candidate._overlapCount=hits.length;candidate._overlapWear=streetGraffitiOverlapWearScore(city,hits);}
+        overlapCandidates.push(candidate);
+      }
+      overlapCandidates.sort((a,b)=>{
+        const oa=a._overlapCount?1:0,ob=b._overlapCount?1:0;
+        if(oa!==ob)return oa-ob;
+        const diff=(b._overlapWear??0)-(a._overlapWear??0);
+        return Math.abs(diff)>.01?diff:0;
+      });
+      let overlapProbes=0;
+      for(const support of overlapCandidates){
+        if(++overlapProbes>maxProbes*2)break;
+        const path=city.findPath(c.entity,support.approach);
+        if(path!==null){route={support,path};break;}
+      }
+    }
     if(!route)return false;
+    route.support=streetGraffitiPaintSupport(route.support,Math.floor(city.random()*0x7fffffff)^Math.imul((city.minute||0)+1,2654435761)^Math.imul((c.id||0)+1,2246822519));
     const building=route.support.buildingId!=null?city.building(route.support.buildingId):null,owner=building?.ownerId!=null?city.society.citizen(building.ownerId):null,mayor=city.economy?.mayorId!=null?city.society.citizen(city.economy.mayorId):null;
     const hostilityRoll=city.random();
     const targetPerson=owner&&owner.id!==c.id?owner:mayor&&mayor.id!==c.id?mayor:null;
@@ -1178,18 +1207,23 @@ export class CityJustice {
     const nearby=[];
     for(const piece of this.art)if(!piece.entity.destroyed&&(!piece.campaignDecorationId||piece.layers.length)){
       const layer=piece.layers.at(-1)||piece,layerId=piece.layers.at(-1)?.id??0,subject=city.society.citizen(piece.subjectId);
+      const commercialAd=piece.commercial&&piece.companyId!=null&&!piece.layers.length;
+      const adRadius=commercialAd?(piece.kind==='banner'?4.8:piece.support?.paint||(piece.support?.width||.86)>=1.5?4.2:3.6):2.6;
+      const seenCooldown=commercialAd?120:240,cellReach=adRadius>4?2:1;
       const px=Math.floor(piece.entity.x/4),py=Math.floor(piece.entity.y/4);
       nearby.length=0;
-      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+      for(let dx=-cellReach;dx<=cellReach;dx++)for(let dy=-cellReach;dy<=cellReach;dy++){
         const list=buckets.get((((px+dx)&0xFFFF)<<16)|((py+dy)&0xFFFF));
-        if(list)for(let j=0;j<list.length;j++){const c=list[j];if(!c.entity.destroyed&&(piece.seenBy[c.id]??-Infinity)<=city.minute-240&&this.artObserverAt(c,piece,2.6))nearby.push(c);}
+        if(list)for(let j=0;j<list.length;j++){const c=list[j];if(!c.entity.destroyed&&(piece.seenBy[c.id]??-Infinity)<=city.minute-seenCooldown&&this.artObserverAt(c,piece,adRadius))nearby.push(c);}
       }
       if(nearby.length>1)nearby.sort((a,b)=>orderMap.get(a)-orderMap.get(b));
       for(const c of nearby){if(!this.canObserve(c,piece.entity,piece.scene||{buildingId:null,unitId:null,floor:null,height:0}))continue;
-      if(piece.commercial&&piece.companyId!=null&&!piece.layers.length){
+      if(commercialAd){
         const company=city.building(piece.companyId);if(!company?.active||company.entity.destroyed)continue;
         if(piece.seenBy[c.id]==null)piece.viewCount=(piece.viewCount||0)+1;
-        piece.seenBy[c.id]=city.minute;c.knownAdvertisements??={};c.knownAdvertisements[piece.companyId]=city.minute+3*1440;continue;
+        piece.seenBy[c.id]=city.minute;
+        const weight=piece.kind==='banner'?1.6:(piece.support?.width||.86)>=1.5?1.35:1.05;
+        recordAdvertisementImpression(city,c,piece.companyId,{weight});continue;
       }
       if(this.considerArtProtest(c,piece)&&piece.entity.destroyed)break;piece.seenBy[c.id]=city.minute;const knowsWrongdoing=this.knowsArtWrongdoing(c,piece.subjectId),reception=layer.narrative?narrativeReception(c,layer.narrative):artworkReception(c,piece,layer,{knowsWrongdoing});this.commissionCounterArtwork(c,piece,layer,reception);const accepts=reception.acceptance,prior=piece.opinions?.[c.id],reading=prior?.layerId===layerId&&typeof prior.agreesWithMessage==='boolean'?prior:null,believes=reading?reading.agreesWithMessage:city.random()<accepts,effect=reading?reading.targetEffect:believes?(reception.effect??1.5):-(reception.effect??0)*.25;
       this.observeArtwork(c,piece,reception,{believes,effect});if(piece.copyOfArtId!=null){const sourceArt=this.art.find(item=>item.id===piece.copyOfArtId),record=this.caseRecord(piece.caseId);if(record&&!record.discovery&&(sourceArt?.creatorId===c.id||sourceArt?.opinions?.[c.id]))record.discovery={citizenId:c.id,noticedAt:city.minute,basis:piece.forgery?'identified-art-forgery':'recognized-pirated-art'};}if(layer.narrative){piece.narrativeReadings??=[];piece.narrativeReadings.push({citizenId:c.id,layerId,minute:city.minute,believes,confidence:Math.round(accepts*100),familiarity:reception.familiarity,contradiction:reception.contradiction});if(piece.narrativeReadings.length>32)piece.narrativeReadings.shift();}

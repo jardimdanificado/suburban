@@ -42,36 +42,41 @@ export function* sandSurfaceNormalSteps(geometry,normalAt){
   }
   normals.needsUpdate=true;
 }
-export function addSandWetnessShader(material){
+const sandGrainTextures=new WeakMap();
+export function createSandGrainTexture(THREE){
+  let texture=sandGrainTextures.get(THREE);if(texture)return texture;
+  const size=128,data=new Uint8Array(size*size*4);let seed=0x6d2b79f5;
+  const randomByte=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return (seed>>>24)&255;};
+  for(let i=0;i<size*size;i++){
+    const at=i*4;data[at]=randomByte();data[at+1]=randomByte();data[at+2]=128;data[at+3]=255;
+  }
+  texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps=true;texture.flipY=false;texture.colorSpace=THREE.NoColorSpace;texture.needsUpdate=true;
+  sandGrainTextures.set(THREE,texture);return texture;
+}
+export function addSandWetnessShader(material,grainTexture){
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey?.()||'';
   material.onBeforeCompile=shader=>{
     compile?.call(material,shader);
+    shader.uniforms.uSandGrainMap={value:grainTexture};
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSandWorld;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvSandWorld=(modelMatrix*vec4(position,1.0)).xyz;');
-    const grainCommon=[
-      'varying vec3 vSandWorld;',
-      'float sandHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
-      'float sandNoise(vec2 p){',
-      '  vec2 cell=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);',
-      '  float a=sandHash(cell),b=sandHash(cell+vec2(1.0,0.0));',
-      '  float c=sandHash(cell+vec2(0.0,1.0)),d=sandHash(cell+vec2(1.0,1.0));',
-      '  return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);',
-      '}'
-    ].join('\n');
+    const grainCommon=['varying vec3 vSandWorld;','uniform sampler2D uSandGrainMap;'].join('\n');
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+grainCommon);
     const wetStart=WATER_LEVEL.toFixed(3),wetEdge=(WATER_LEVEL+.35).toFixed(3);
     const grainColor=[
       '#include <color_fragment>',
-      'float sandCoarse=sandNoise(vSandWorld.xz*4.0);',
-      'float sandGrain=sandNoise(vSandWorld.xz*24.0);',
-      'float sandFine=sandNoise(vSandWorld.xz*52.0);',
-      'float sandAlbedo=(sandCoarse-.5)*.055+(sandGrain-.5)*.105+(sandFine-.5)*.045;',
+      'float sandGrain=texture2D(uSandGrainMap,vSandWorld.xz*.25).r;',
+      'float sandFine=texture2D(uSandGrainMap,vSandWorld.xz*.53+vec2(.37,.61)).g;',
+      'float sandAlbedo=(sandGrain-.5)*.22+(sandFine-.5)*.08;',
       'diffuseColor.rgb*=1.0+sandAlbedo;',
-      'float sandWetnessGrain=fract(sin(dot(floor(vSandWorld.xz*48.0),vec2(269.5,183.3)))*24634.6345)-.5;',
+      'float sandWetnessGrain=sandFine-.5;',
       'float drySand=smoothstep('+wetStart+','+wetEdge+',vSandWorld.y+sandWetnessGrain*.035);',
       'diffuseColor.rgb*=mix(.78,1.0,drySand);'
     ].join('\n');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',grainColor);
   };
-  material.customProgramCacheKey=()=>key+'|continuous-sand-grain-wetness-v2';
+  material.customProgramCacheKey=()=>key+'|sand-grain-texture-wetness-v5';
 }

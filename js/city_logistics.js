@@ -254,6 +254,9 @@ export class CityLogistics {
       if(s.imported&&s.buyer?.importDepot&&Math.hypot(s.seller.door.x-s.buyer.door.x,s.seller.door.y-s.buyer.door.y)<.01){
         s.buyer.incoming[s.good]=Math.max(0,(s.buyer.incoming[s.good]||0)-s.quantity);
         if(inventoryFree(s.buyer)<s.quantity){s.buyer.incoming[s.good]+=s.quantity;s.status='waiting-space';continue;}
+        if(s.good==='roupas')moveGarments(s,s.buyer,s.quantity);
+        city.publications.moveStock(s,s.buyer,s.good,s.quantity);city.vehicles.moveStock(s,s.buyer,s.good,s.quantity);city.paint.move(s,s.buyer,s.good,s.quantity);
+        city.substances?.moveLots(s,s.buyer,s.good,s.quantity);city.resources?.moveLots(s,s.buyer,s.good,s.quantity);
         const previousStock=s.buyer.inventory[s.good]||0;s.buyer.inventory[s.good]+=s.quantity;s.inventory[s.good]=0;
         if(s.importClaimBuyerId){const claimant=city.building(s.importClaimBuyerId);if(claimant){claimant.importIncoming??={};claimant.importIncoming[s.good]=Math.max(0,(claimant.importIncoming[s.good]||0)-s.quantity);const claims=s.buyer.claims??{},claim=claims[claimant.id]??={};claim[s.good]=(claim[s.good]||0)+s.quantity;claims[claimant.id]=claim;s.buyer.claims=claims;}}
         city.transfer(s.accountId,s.seller.accountId,s.cost,`Importação: ${city.economy.goods[s.good].label}`,{good:s.good,quantity:s.quantity,shipmentId:s.id,imported:true,brand:s.importBrand});

@@ -3,6 +3,11 @@ import {CARGO_CRATE_SOURCE} from './city_cargo_crate_data.js';
 const textureCache=new WeakMap();
 const assetURL=new URL('../data/models/caixa_minima50_OBJ/',import.meta.url);
 export const CARGO_CRATE_DIMENSIONS=Object.freeze({width:.56,height:.56*.3205/.612,depth:.56*.412/.612});
+const crateColors=[0xc35b47,0x4f86b5,0xd7ac46,0x5d9565,0xba7445,0x9475ad,0xd6cbbb,0x555b61];
+export function cargoCrateColor(seed=0){
+  const value=Number(seed);
+  return crateColors[(Number.isFinite(value)?Math.abs(Math.trunc(value)):0)%crateColors.length];
+}
 
 // Dimensions are full extents; y names the outside bottom that touches its support.
 export function cargoCrateSurface({x=0,y=0,z=0,width=CARGO_CRATE_DIMENSIONS.width,depth=CARGO_CRATE_DIMENSIONS.depth,height=CARGO_CRATE_DIMENSIONS.height}={}){
@@ -48,7 +53,18 @@ function crateTextures(THREE){
 export function cargoCrateMaterial(THREE){
   const {map,normalMap}=crateTextures(THREE);
   const options={color:0xffffff,side:THREE.DoubleSide,alphaTest:.5,map};
-  return THREE.MeshStandardMaterial
+  const material=THREE.MeshStandardMaterial
     ?new THREE.MeshStandardMaterial({...options,normalMap,roughness:.8,metalness:0})
     :new THREE.MeshLambertMaterial(options);
+  // Remove the atlas's blue dye before instanceColor supplies the plastic tint.
+  // Keep its relief, alpha cutouts and original texture shared by every crate.
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+#ifdef USE_MAP
+  float crateShade = clamp(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)) * 10.0, 0.12, 1.0);
+  diffuseColor.rgb = vec3(crateShade);
+#endif`);
+  };
+  material.customProgramCacheKey=()=> 'cargo-crate-neutral-atlas-1';
+  return material;
 }

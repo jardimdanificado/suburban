@@ -7,18 +7,20 @@ export const GRAFFITI_WALL_TILE_HEIGHT = 1.64;
 const GROUND_REFERENCE_AREA = GRAFFITI_TILE_WIDTH * GRAFFITI_TILE_WIDTH;
 const WALL_REFERENCE_AREA = GRAFFITI_TILE_WIDTH * GRAFFITI_WALL_TILE_HEIGHT;
 
-const larguraDe = support => Math.max(.1, Number(support?.width) || GRAFFITI_TILE_WIDTH);
-const alturaDe = support => Math.max(.1, Number(support?.height) || (support?.surface === 'wall' ? GRAFFITI_WALL_TILE_HEIGHT : GRAFFITI_TILE_WIDTH));
+const paintDimensions = support => support?.paint || support?.paper || support;
+const larguraDe = support => Math.max(.1, Number(paintDimensions(support)?.width ?? support?.width) || GRAFFITI_TILE_WIDTH);
+const alturaDe = support => Math.max(.1, Number(paintDimensions(support)?.height ?? support?.height) || (support?.surface === 'wall' ? GRAFFITI_WALL_TILE_HEIGHT : GRAFFITI_TILE_WIDTH));
 
 export function graffitiTileSpan(support) {
   const width = larguraDe(support);
   const height = alturaDe(support);
   const wall = support?.surface === 'wall';
+  const customPaint = !!(support?.paint || support?.paper);
   return {
     width,
     height,
-    tilesX: Math.max(1, Math.round(Number(support?.tileWidth)) || Math.round(width / GRAFFITI_TILE_WIDTH)),
-    tilesY: Math.max(1, Math.round(Number(support?.tileHeight)) || Math.round(height / (wall ? GRAFFITI_WALL_TILE_HEIGHT : GRAFFITI_TILE_WIDTH))),
+    tilesX: Math.max(1, (!customPaint && Math.round(Number(support?.tileWidth))) || Math.round(width / GRAFFITI_TILE_WIDTH)),
+    tilesY: Math.max(1, (!customPaint && Math.round(Number(support?.tileHeight))) || Math.round(height / (wall ? GRAFFITI_WALL_TILE_HEIGHT : GRAFFITI_TILE_WIDTH))),
   };
 }
 

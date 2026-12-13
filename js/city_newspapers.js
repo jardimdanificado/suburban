@@ -1,4 +1,6 @@
 import {gerarInformativoJornal,gerarMancheteJornal} from './gerador_textos_jornal.js';
+import {anuncioDoEstabelecimento} from './city_commercial_text.js';
+import {advertisementIdentity} from './city_advertisement_identity.js';
 export const NEWS_GENRES=['política','cotidiano','fofocas','alimentação','moda','economia','cultura','esportes'];
 const interests=(c,g)=>((Math.imul(c.id+5,g.length*97)>>>0)%100)/100;
 // Editorial variation must not consume the random draws used by campaign ads.
@@ -39,6 +41,19 @@ export function printNewspaper(city,b,pages,editor){
       if(!candidate||!city.transfer(payer.accountId,b.accountId,fee,'Serviço: Anúncio político em jornal',{electionId:election.id,partyId:party.id,buildingId:b.id}))continue;
       const lie=city.random()>(candidate.traits?.honesty??.5),rival=election.candidates.find(a=>a.citizenId!==n.citizenId);
       b.newsSponsored.push({type:lie&&rival?'lie':'propaganda',truth:lie&&rival?false:null,text:lie&&rival?`Publicidade paga de ${n.name}: acusa ${rival.name} de um desvio inventado de verbas municipais.`:`Publicidade paga: ${n.name}, ${party.number} · ${n.promises.map(p=>p.title).join('; ')}.`,targetId:lie&&rival?rival.citizenId:n.citizenId,candidateId:n.citizenId,electionId:election.id,sponsorAccountId:payer.accountId,paidAmount:fee});
+    }
+    const businesses=(city.economy?.businesses||[]).filter(company=>company.active&&!company.municipal&&!company.entity?.destroyed&&company.ownerId!=null&&company.id!==b.id&&!b.newsSponsored.some(a=>a.type==='advertisement'&&a.buildingId===company.id));
+    if(businesses.length){
+      const cursor=b.commercialAdCursor||0;b.commercialAdCursor=cursor+businesses.length;
+      const commercialFee=city.currency.price(180);
+      let added=0;
+      for(let k=0;k<businesses.length&&added<2&&b.newsSponsored.length<4;k++){
+        const company=businesses[(cursor+k)%businesses.length];
+        if((city.accounts?.get?.(company.accountId)?.balance||0)<commercialFee*2)continue;
+        if(!city.transfer?.(company.accountId,b.accountId,commercialFee,'Serviço: Anúncio comercial em jornal',{companyId:company.id,buildingId:b.id}))continue;
+        b.newsSponsored.push({type:'advertisement',truth:null,buildingId:company.id,text:anuncioDoEstabelecimento(city,company),...advertisementIdentity(city,company,editor),sponsorAccountId:company.accountId,paidAmount:commercialFee});
+        added++;
+      }
     }
   }
   const doc=library.stock(b,'jornais',pages);Object.assign(doc,{sealed:true,genre,editionKey:`${b.id}:${city.day}`,title:`${b.entity.properties.name} · ${genre} · dia ${city.day}`,editorId:editor.id});

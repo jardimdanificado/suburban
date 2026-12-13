@@ -6,7 +6,8 @@ import {urbanBusinessFloors} from './city_urbanism.js';
 import {automaticBuildingSize} from './city_building_geometry.js';
 import {canFarmVertically,isVerticalFarm,farmCells,plannedFarmArea} from './city_farm_layout.js';
 import {companyLogo} from './city_company_identity.js';
-import {advertisingPamphletDemand} from './city_advertising.js';
+import {advertisingPamphletDemand,advertisingBannerDemand,advertisingPaintDemand} from './city_advertising.js';
+import {advertisementPreferenceBonus,advertisementImpressionStrength} from './city_advertisement_effects.js';
 import {initializeCompanyUniforms,updateCompanyUniforms,returnCompanyUniforms,companyUniformDemand} from './city_company_uniforms.js';
 import {paperMillInputs} from './city_paper_inputs.js';
 import {fishingWork,fishSupplyInputs,fishingSiteNearby} from './city_fishing.js';
@@ -460,7 +461,7 @@ export class CityEconomy {
       const firms=businessesByType.get(type)||[];
       const alcoholShares={alcool:.36,cerveja:.36,vinho:.18,tequila:.10};
       const substanceNeed=Object.keys(spec.outputs).reduce((n,g)=>{const id=SUBSTANCE_CONTROLLED_GOODS[g]||g,substance=SUBSTANCES[id];return n+(substance&&this.city.substances?.law(id)?.regime!=='prohibited'?population*substance.popularity*.65*(id==='alcool'?(alcoholShares[g]||0):1):0);},0);
-      const needed=substanceNeed+(type==='clothing_store'?population*.15:0)+Object.keys(spec.outputs).reduce((n,g)=>n+(this.city.politics.campaigns.getMaterials().demand(g)||0)+(g==='panfletos'?commercialPamphlets:0)+(totalInputDemandByGood.get(g)||0)+(spec.use?(type==='publisher'?publisherNeed(g):population*.3):INDUSTRIAL_FOODS.includes(g)?population*.7+(foodPreferenceByGood.get(g)||0)*.8:0),0);
+      const needed=substanceNeed+(type==='clothing_store'?population*.15:0)+Object.keys(spec.outputs).reduce((n,g)=>n+(this.city.politics.campaigns.getMaterials().demand(g)||0)+(g==='panfletos'?commercialPamphlets:g==='faixas'?advertisingBannerDemand(this.city):g==='tinta'?advertisingPaintDemand(this.city):0)+(totalInputDemandByGood.get(g)||0)+(spec.use?(type==='publisher'?publisherNeed(g):population*.3):INDUSTRIAL_FOODS.includes(g)?population*.7+(foodPreferenceByGood.get(g)||0)*.8:0),0);
       const stock=Object.keys(spec.outputs).reduce((n,g)=>n+(stockByGood.get(g)||0),0);
       const supply=firms.reduce((n,b)=>n+Math.max(1,b.workers.length)*240/spec.labor*Object.values(spec.outputs).reduce((a,v)=>a+v,0),0);
       const inputAvailability=Object.entries(spec.inputs).length?Object.entries(spec.inputs).reduce((n,[g,q])=>n+Math.min(2,(stockByGood.get(g)||0)/Math.max(1,q*6)),0)/Object.keys(spec.inputs).length:1;
@@ -1105,7 +1106,7 @@ export class CityEconomy {
     // to win customers instead of routing every meal through the public hall.
     const paidPublicMeal=['popular_refectory','townhall'].includes(b.type)&&this.city.welfare&&!this.city.welfare.mealAssistanceEligible(c)?24:0;
     const depotPenalty=isWholesaleDepot(this.city,b)&&this.streetMarketVendors().length>0?16:0;
-    return Math.hypot(b.door.x - c.entity.x, b.door.y - c.entity.y) + paidPublicMeal + depotPenalty - ((c.knownAdvertisements?.[b.id]||0)>this.city.minute?2:0) + choice*(offer.price / Math.max(1, this.city.currency.price(100)) * priceSensitivity - this.mealTaste(c, offer) * 45 - restaurantBonus + this.city.reputation.providerPenalty(b) + this.city.relationships.businessPenalty(c,b));
+    return Math.hypot(b.door.x - c.entity.x, b.door.y - c.entity.y) + paidPublicMeal + depotPenalty - advertisementPreferenceBonus(this.city,c,b.id,10) + choice*(offer.price / Math.max(1, this.city.currency.price(100)) * priceSensitivity - this.mealTaste(c, offer) * 45 - restaurantBonus + this.city.reputation.providerPenalty(b) + this.city.relationships.businessPenalty(c,b));
   }
   enjoyMeal(c, offer, showBillboard = true) {
     const taste = this.mealTaste(c, offer);
@@ -1223,10 +1224,13 @@ export class CityEconomy {
     }
     if(b.type==='newsroom'){if(b.officialJournal&&!this.city.officialJournal.pending)return false;const pages=b.officialJournal?4:3+(b.id+this.city.day)%3;spec={...spec,inputs:{papel:pages},outputs:{jornais:1}};if((b.newsPrintedDay===this.city.day?b.newsCopies||0:0)>=Math.max(2,Math.ceil(this.city.citizens.length*.08)))return false;}
     if(b.type==='publisher'){
-      const pamphlet=b.inventory.panfletos<Math.min(48,Math.max(2,b.inventory.livros,this.city.politics.campaigns.getMaterials().demand('panfletos')+advertisingPamphletDemand(this.city))),pages=pamphlet?1:b.bookPages||5;
-      spec={...spec,inputs:{papel:pages},outputs:{[pamphlet?'panfletos':'livros']:1},labor:pamphlet?6:18+pages*2};
+      const adDemand=advertisingPamphletDemand(this.city),pamphlet=b.inventory.panfletos<Math.min(96,Math.max(adDemand>0?4:2,b.inventory.livros,this.city.politics.campaigns.getMaterials().demand('panfletos')+adDemand)),pages=pamphlet?1:b.bookPages||5;
+      spec={...spec,inputs:{papel:pages},outputs:{[pamphlet?'panfletos':'livros']:1},labor:pamphlet?3:18+pages*2};
     }
-    if(b.type==='flagmaker')spec=b.inventory.bandeiras<b.inventory.faixas*1.5?{...spec,inputs:{tecido:2,madeira:1},outputs:{bandeiras:2}}:{...spec,inputs:{tecido:2},outputs:{faixas:1}};
+    if(b.type==='flagmaker'){
+      const bannerDemand=(this.city.politics.campaigns.getMaterials().demand('faixas')||0)+advertisingBannerDemand(this.city);
+      spec=b.inventory.faixas<bannerDemand||b.inventory.bandeiras>=b.inventory.faixas*1.5?{...spec,inputs:{tecido:2},outputs:{faixas:2},labor:Math.max(4,(spec.labor||12)-4)}:{...spec,inputs:{tecido:2,madeira:1},outputs:{bandeiras:2}};
+    }
     if(b.type==='artisan')spec=b.inventory.carrinho<b.inventory.cesta/2?{...spec,inputs:{madeira:5,fibras:1},outputs:{carrinho:1}}:(b.inventory.porrete||0)<1&&((b.inventory.cesta||0)>0||(b.inventory.carrinho||0)>0)?{...spec,inputs:{madeira:3,fibras:2},outputs:{porrete:1}}:{...spec,inputs:{madeira:3,fibras:2},outputs:{cesta:2}};
     if(b.type==='toolmaker'){const armedDemand=this.city.citizens.some(person=>!person.entity.destroyed&&this.city.society.isAdult(person)&&!person.equipment?.weapon&&person.needs?.safety<42&&(person.traits?.riskTolerance??.5)>.94&&(person.skills?.combat||0)>=35),canMakeGarrucha=(b.inventory.ferro||0)>=4&&(b.inventory.tabuas||0)>=3;spec=armedDemand&&canMakeGarrucha&&(b.inventory.garrucha||0)<1?{...spec,inputs:{ferro:4,tabuas:3},outputs:{garrucha:1},labor:42}:(b.inventory.faca||0)<Math.max(1,(b.inventory.ferramentas||0)*.5)?{...spec,inputs:{ferro:1,tabuas:1},outputs:{faca:1},labor:20}:{...spec,inputs:{ferro:2,tabuas:1},outputs:{ferramentas:1}};}
     if(b.type==='fishmonger'){const good=Object.keys(FISH_SPECIES).filter(g=>(b.inventory[g]||0)>0).sort((a,d)=>b.inventory[d]-b.inventory[a])[0];if(!good)return false;spec={...spec,inputs:{[good]:1}};}
@@ -1289,7 +1293,9 @@ export class CityEconomy {
     if(!b?.active || b.entity.destroyed || !spec?.use) return null;
     if(b.type==='publisher'){const owned=this.city.publications.owned(c.accountId);const good=['livros','panfletos'].find(g=>b.inventory[g]>0&&c.balance>=price(g)&&!owned.some(d=>d.good===g&&d.entries.length<this.city.publications.capacity(d)));return good?{good,spec,price:price(good)}:null;}
     const domestic=spec.use.need==='shelter';
-    if(domestic ? !c.homeUnitId : c.needs[spec.use.need]>=80) return null;
+    const adStrength=domestic?0:advertisementImpressionStrength(this.city,c,b.id);
+    const threshold=adStrength?Math.min(94,80+Math.round(adStrength*5)):80;
+    if(domestic ? !c.homeUnitId : c.needs[spec.use.need]>=threshold) return null;
     const good=Object.keys(spec.outputs).find(g=>b.inventory[g]>0 && c.balance>=price(g) && (!domestic || (c.homeComfort?.[g]||0)<this.city.minute));
     return good ? {good,spec,price:price(good)} : null;
   }
@@ -1309,7 +1315,7 @@ export class CityEconomy {
     if(!offer||!b||offer.price>(this.city.accounts.get(this.city.payerFor(c))?.balance||0))return Infinity;
     const choice=Math.min(1,Math.max(0,(c.needs.food-10)/30)),cash=this.city.accounts.get(this.city.payerFor(c))?.balance||0,wealth=Math.min(1,cash/Math.max(1,this.city.currency.price(12000))),priceSensitivity=(.65+(c.traits?.frugality??.5)*.7)*(1-wealth*.8),restaurantBonus=b.type==='restaurant'?wealth*10:0;
     const distance=Math.hypot(vendor.position.x-c.entity.x,vendor.position.y-c.entity.y),paidPublicMeal=['popular_refectory','townhall'].includes(b.type)&&this.city.welfare&&!this.city.welfare.mealAssistanceEligible(c)?24:0;
-    return distance+paidPublicMeal-((c.knownAdvertisements?.[b.id]||0)>this.city.minute?2:0)+choice*(offer.price/Math.max(1,this.city.currency.price(100))*priceSensitivity-this.mealTaste(c,offer)*45-restaurantBonus+this.city.reputation.providerPenalty(b)+this.city.relationships.businessPenalty(c,b));
+    return distance+paidPublicMeal-advertisementPreferenceBonus(this.city,c,b.id,10)+choice*(offer.price/Math.max(1,this.city.currency.price(100))*priceSensitivity-this.mealTaste(c,offer)*45-restaurantBonus+this.city.reputation.providerPenalty(b)+this.city.relationships.businessPenalty(c,b));
   }
   consumeStreetMarketMeal(c,row){
     const {site,vendor}=row||{},position=vendor?.position;

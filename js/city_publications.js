@@ -2,6 +2,7 @@ import {appearance,brandPreference} from './city_clothing.js?v=party-apparel-1';
 import {inventoryFree} from './city_inventory.js';
 import {reducedCadence} from './city_fast_forward.js';
 import {advertisementIdentity} from './city_advertisement_identity.js';
+import {recordAdvertisementImpression} from './city_advertisement_effects.js';
 import {anuncioDoEstabelecimento} from './city_commercial_text.js';
 /** Physical paper media. Written entries are independent of journal retention. */
 export const PUBLICATION_RULES=Object.freeze({bookPages:5,maxPages:32,entriesPerPage:2,writersPerHour:4});
@@ -95,7 +96,7 @@ export class CityPublications {
         city.politics.campaigns.hearPromises(c,program,city.politics.active,'Leitura de propaganda impressa');
       }
     }
-    if(believes&&entry.type==='advertisement'&&entry.buildingId){c.knownAdvertisements??={};c.knownAdvertisements[entry.buildingId]=city.minute+3*1440;}
+    if(believes&&entry.type==='advertisement'&&entry.buildingId){recordAdvertisementImpression(this.city,c,entry.buildingId,{weight:entry.sponsorAccountId?1.5:1.2});}
     c.lastReadPublication={documentId:doc.id,entryId:entry.id,minute:city.minute,believes};return true;
   }
   hourly(){

@@ -153,6 +153,83 @@ export function createPoseWeightMorph(data){
   return point=>deltas.get(`${point[0]},${point[1]},${point[2]}`)||[0,0,0];
 }
 
+/** Bend the carrying arms toward the torso while keeping shared joints connected. */
+export function fitCarryPose(data,amount=.05){
+  if(data.positions.length/9!==CITIZEN_BODY_FACE_COUNT)throw Error('Topologia incompatível com a pose da carga');
+  const vertices=new Map(),faces=[];
+  for(let face=0;face<CITIZEN_BODY_FACE_COUNT;face++){
+    const keys=[];
+    for(let corner=0;corner<3;corner++){
+      const at=face*9+corner*3,point=Array.from(data.positions.subarray(at,at+3)),key=point.join(',');
+      vertices.set(key,point);keys.push(key);
+    }
+    faces.push(keys);
+  }
+  const verticesOf=(ids,offset)=>new Set(ids.flatMap(face=>faces[face+offset]));
+  const sharedCenter=(a,b)=>mean([...a].filter(key=>b.has(key)).map(key=>vertices.get(key)));
+  const sides=[0,MIRROR].map(offset=>{
+    const hand=verticesOf(HAND,offset),forearm=verticesOf(FOREARM,offset),elbow=verticesOf(ELBOW,offset),upper=verticesOf(UPPERARM,offset),shoulder=verticesOf(SHOULDER,offset);
+    return {hand,forearm,elbow,upper,shoulder,center:mean(HAND.flatMap(face=>faces[face+offset].map(key=>vertices.get(key)))),shoulderCenter:sharedCenter(upper,shoulder),elbowCenter:mul(add(sharedCenter(upper,elbow),sharedCenter(forearm,elbow)),.5),wristCenter:sharedCenter(forearm,hand)};
+  });
+  const span=sub(sides[1].center,sides[0].center),horizontal=Math.hypot(span[0],span[2]);
+  const ahead=horizontal>1e-10?[-span[2]/horizontal,0,span[0]/horizontal]:[0,0,1],corrections=new Map();
+  for(const s of sides)for(const key of new Set([...s.hand,...s.forearm,...s.elbow,...s.upper])){
+    const point=vertices.get(key),influence=s.shoulder.has(key)?0:s.hand.has(key)?1:s.elbow.has(key)?.5:s.forearm.has(key)?.5+.5*segProj(point,s.elbowCenter,s.wristCenter).t:.5*segProj(point,s.shoulderCenter,s.elbowCenter).t;
+    corrections.set(key,mul(ahead,-amount*influence));
+  }
+  const restore=new Map(),changedFaces=new Set();
+  for(let at=0;at<data.positions.length;at+=3){
+    const point=Array.from(data.positions.subarray(at,at+3)),correction=corrections.get(point.join(','));
+    if(correction&&length(correction)>0){
+      for(let axis=0;axis<3;axis++)data.positions[at+axis]+=correction[axis];
+      restore.set(Array.from(data.positions.subarray(at,at+3)).join(','),mul(correction,-1/1.8));
+      changedFaces.add(Math.floor(at/9));
+    }
+  }
+  if(data.normals)for(const face of changedFaces){
+    const points=[0,1,2].map(corner=>Array.from(data.positions.subarray(face*9+corner*3,face*9+corner*3+3))),normal=unit(cross(sub(points[1],points[0]),sub(points[2],points[0])));
+    for(let corner=0;corner<3;corner++)data.normals.set(normal,face*9+corner*3);
+  }
+  data.carryGripRestore=restore;
+  return data;
+}
+
+/** Keep carrying hands at their authored span while retaining body thickness. */
+export function createCarryWeightMorph(data,morphVertex=createPoseWeightMorph(data)){
+  if(data.positions.length/9!==CITIZEN_BODY_FACE_COUNT)throw Error('Topologia incompatível com o encaixe da carga');
+  const vertices=new Map(),faces=[];
+  for(let face=0;face<CITIZEN_BODY_FACE_COUNT;face++){
+    const keys=[];
+    for(let corner=0;corner<3;corner++){
+      const at=face*9+corner*3,point=Array.from(data.positions.subarray(at,at+3)),key=point.join(',');
+      vertices.set(key,point);keys.push(key);
+    }
+    faces.push(keys);
+  }
+  const verticesOf=(ids,offset)=>new Set(ids.flatMap(face=>faces[face+offset]));
+  const sharedCenter=(a,b)=>mean([...a].filter(key=>b.has(key)).map(key=>vertices.get(key)));
+  const side=offset=>{
+    const hand=verticesOf(HAND,offset),forearm=verticesOf(FOREARM,offset),elbow=verticesOf(ELBOW,offset),upper=verticesOf(UPPERARM,offset),shoulder=verticesOf(SHOULDER,offset);
+    const handPoints=HAND.flatMap(face=>faces[face+offset].map(key=>vertices.get(key)));
+    return {hand,forearm,elbow,upper,shoulder,center:mean(handPoints),delta:mean(handPoints.map(morphVertex)),shoulderCenter:sharedCenter(upper,shoulder),elbowCenter:mul(add(sharedCenter(upper,elbow),sharedCenter(forearm,elbow)),.5),wristCenter:sharedCenter(forearm,hand)};
+  };
+  const sides=[side(0),side(MIRROR)],span=sub(sides[1].center,sides[0].center),horizontal=Math.hypot(span[0],span[2]);
+  const across=horizontal>1e-10?[span[0]/horizontal,0,span[2]/horizontal]:[1,0,0],corrections=new Map();
+  for(const s of sides){
+    const shift=mul(across,dot(s.delta,across));
+    for(const key of new Set([...s.hand,...s.forearm,...s.elbow,...s.upper])){
+      const point=vertices.get(key);
+      // Shared ring vertices receive one lookup result in every adjacent face.
+      const influence=s.shoulder.has(key)?0:s.hand.has(key)?1:s.elbow.has(key)?.5:s.forearm.has(key)?.5+.5*segProj(point,s.elbowCenter,s.wristCenter).t:.5*segProj(point,s.shoulderCenter,s.elbowCenter).t;
+      corrections.set(key,mul(shift,influence));
+    }
+  }
+  return point=>{
+    const key=point.join(','),correction=corrections.get(key),restore=data.carryGripRestore?.get(key),delta=correction?sub(morphVertex(point),correction):morphVertex(point);
+    return restore?add(delta,restore):delta;
+  };
+}
+
 /**
  * Computes per-vertex 3D displacement and exact linear/quadratic normal
  * derivatives for a triangle soup subset of a posed citizen mesh.

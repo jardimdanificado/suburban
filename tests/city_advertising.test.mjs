@@ -292,34 +292,35 @@ test('the first morning review installs a real wall poster over pixo through the
   assert.equal(city.economy.consumed.panfletos,1);assert.equal(paint.entity.destroyed,false);assert.equal(totalMoney(city),money);
 });
 
-test('half-hour reviews serve eight companies while keeping company cooldowns and the global cap',()=>{
+test('fifteen-minute reviews serve up to sixteen companies while keeping company cooldowns and the global cap',()=>{
   const f=fixture(),{city,company}=f;
-  const firms=[company,...Array.from({length:9},(_,i)=>({...company,id:40+i,accountId:`building:${40+i}`,entity:{...company.entity,properties:{name:`Empresa ${i}`}},inventory:{},balance:50000}))];
+  f.supplier.inventory.panfletos=24;
+  const firms=[company,...Array.from({length:17},(_,i)=>({...company,id:40+i,accountId:`building:${40+i}`,entity:{...company.entity,properties:{name:`Empresa ${i}`}},inventory:{},balance:50000}))];
   for(const firm of firms.slice(1)){city.buildings.push(firm);city.accounts.set(firm.accountId,firm);}
   city.economy.businesses=firms;city.minute=510;city.hour=8;
   updateAdvertising(city.gigs);
-  assert.equal(city.gigs.jobs.filter(j=>j.advertisement).length,8);
-  updateAdvertising(city.gigs);assert.equal(city.gigs.jobs.length,8);
-  city.minute=539;updateAdvertising(city.gigs);assert.equal(city.gigs.jobs.length,8,'the next review waits for the half-hour boundary');
-  city.minute=540;city.hour=9;updateAdvertising(city.gigs);
-  assert.equal(city.gigs.jobs.filter(j=>j.advertisement).length,10);
-  assert.equal(new Set(city.gigs.jobs.map(j=>j.advertisement.companyId)).size,10);
+  assert.equal(city.gigs.jobs.filter(j=>j.advertisement).length,16);
+  updateAdvertising(city.gigs);assert.equal(city.gigs.jobs.length,16);
+  city.minute=524;updateAdvertising(city.gigs);assert.equal(city.gigs.jobs.length,16,'the next review waits for the fifteen-minute boundary');
+  city.minute=525;city.hour=8;updateAdvertising(city.gigs);
+  assert.equal(city.gigs.jobs.filter(j=>j.advertisement).length,18);
+  assert.equal(new Set(city.gigs.jobs.map(j=>j.advertisement.companyId)).size,18);
 
   const capped=fixture();capped.city.economy.businesses=[capped.company];capped.city.minute=510;capped.city.hour=8;
   const cappedSupport=advertisementSurfaces(capped.city,capped.company,{surface:'bench'})[0];assert(cappedSupport);
-  capped.city.justice.art=Array.from({length:63},(_,id)=>({id,companyId:999,commercial:true,entity:{destroyed:false},support:structuredClone(cappedSupport),expiresAt:10080}));
+  capped.city.justice.art=Array.from({length:191},(_,id)=>({id,companyId:999,commercial:true,entity:{destroyed:false},support:structuredClone(cappedSupport),expiresAt:10080}));
   updateAdvertising(capped.city.gigs);assert.equal(capped.city.gigs.jobs.length,1);
   capped.city.minute+=1440;capped.city.day++;updateAdvertising(capped.city.gigs);
   assert.equal(capped.city.gigs.jobs.length,1,'pending installation fills the last global slot');
 });
 
-test('a completed advertiser can hire again after six hours but stops at six installed advertisements',()=>{
+test('a completed advertiser can hire again after cooldown and stops at twelve installed advertisements',()=>{
   const f=fixture(),{city,company}=f;city.economy.businesses=[company];city.minute=510;city.hour=8;
   updateAdvertising(city.gigs);const first=city.gigs.jobs[0];assert(first);first.status='completed';
-  city.minute=840;city.hour=14;updateAdvertising(city.gigs);assert.equal(city.gigs.jobs.length,1);
-  city.minute=870;updateAdvertising(city.gigs);assert.equal(city.gigs.jobs.length,2,'the same company can hire twice in a day');
+  city.minute=585;city.hour=9;updateAdvertising(city.gigs);assert.equal(city.gigs.jobs.length,1);
+  city.minute=600;city.hour=10;updateAdvertising(city.gigs);assert.equal(city.gigs.jobs.length,2,'the same company can re-hire after cooldown');
   city.gigs.jobs[1].status='completed';
-  city.justice.art=Array.from({length:6},(_,id)=>({id,companyId:company.id,commercial:true,entity:{destroyed:false},support:structuredClone(first.artworkFacadeSupport),expiresAt:10080}));
+  city.justice.art=Array.from({length:12},(_,id)=>({id,companyId:company.id,commercial:true,entity:{destroyed:false},support:structuredClone(first.artworkFacadeSupport),expiresAt:10080}));
   city.minute=1950;city.hour=8;city.day=2;updateAdvertising(city.gigs);
   assert.equal(city.gigs.jobs.length,2,'the company quota remains bounded despite more frequent reviews');
 });
@@ -328,7 +329,7 @@ test('automatic paper contracts share available stock without booking the same s
   const f=fixture(),{city,company,supplier}=f;
   const other={...company,id:40,accountId:'building:40',inventory:{},entity:{...company.entity},balance:50000};
   city.buildings.push(other);city.accounts.set(other.accountId,other);city.economy.businesses=[company,other];
-  supplier.inventory.panfletos=1;supplier.inventory.faixas=0;city.minute=510;city.hour=8;
+  supplier.inventory.panfletos=1;supplier.inventory.faixas=0;supplier.paintLots[0].quantity=0;city.minute=510;city.hour=8;
   updateAdvertising(city.gigs);
   assert.equal(city.gigs.jobs.length,1,'one available sheet backs one physical installation');
   assert.equal(supplier.inventory.panfletos,1,'scheduling cannot consume the reserved sheet');
@@ -366,17 +367,98 @@ test('automatic campaigns also choose regions beyond the company neighborhood',(
   assert(Math.hypot(job.point.x-f.company.door.x,job.point.y-f.company.door.y)>18);
 });
 
-test('automatic campaigns rotate regions despite skipped attempts during the six-hour cooldown',()=>{
+test('automatic campaigns rotate regions despite skipped attempts during cooldown',()=>{
   const f=fixture(),extra={...f.site,id:40,accountId:'building:40',entity:{x:30,y:2,properties:{name:'Outro prédio'}},door:{x:32.5,y:6.5},balance:0};
   f.city.buildings.push(extra);f.city.accounts.set(extra.accountId,extra);f.city.economy.businesses=[f.company];
   const regions=[];
   for(let day=1;day<=4;day++){
     f.city.day=day;
-    for(const minute of [570,750,900]){
+    for(const minute of [570,600,630]){
       f.city.minute=(day-1)*1440+minute;f.city.hour=Math.floor(minute/60);
       updateAdvertising(f.city.gigs);
       for(const job of f.city.gigs.jobs.filter(j=>j.status==='open')){regions.push(job.advertisement.areaBuildingId);job.status='completed';}
     }
   }
   assert.deepEqual(regions,[f.site.id,f.supplier.id,extra.id,f.company.id]);
+});
+
+test('automatic reviews also place painted commercial graffiti ads and reinforce awareness at wider range',async()=>{
+  const {advertisementPreferenceBonus,recordAdvertisementImpression}=await import('../js/city_advertisement_effects.js');
+  const f=fixture(),{city,company}=f;
+  city.economy.businesses=[company];city.gigs.advertisingCursor=3;city.minute=510;city.hour=8;
+  updateAdvertising(city.gigs);
+  const graffitiJob=city.gigs.jobs.find(j=>j.advertisement?.format==='graffiti');
+  assert(graffitiJob,'rotation places painted graffiti commercial ads using paint');
+  assert(graffitiJob.artworkFacadeSupport.paint,'painted commercial ads store paint geometry');
+  assert(Math.abs(graffitiJob.artworkFacadeSupport.paint.angle)<=.201);
+  const piece=finish(city,graffitiJob);
+  assert.equal(piece.commercial,true);assert.equal(piece.kind,'graffiti');
+  const observer={id:77,accountId:'citizen:77',entity:{x:piece.entity.x+4,y:piece.entity.y},needs:{energy:90,health:90},skills:{artistic:0}};
+  city.citizens.push(observer);
+  city.justice.canObserve=()=>true;
+  city.justice.artObserverAt=(c,art,r)=>Math.hypot(c.entity.x-art.entity.x,c.entity.y-art.entity.y)<=r;
+  city.minute+=5;city.justice.reactToArt();
+  assert.equal(observer.knownAdvertisements[company.id],city.minute+3*1440);
+  const firstBonus=advertisementPreferenceBonus(city,observer,company.id,10);
+  assert(firstBonus>10,'single commercial exposure gives substantial preference bonus');
+  recordAdvertisementImpression(city,observer,company.id,{weight:1.5});
+  assert(advertisementPreferenceBonus(city,observer,company.id,10)>firstBonus,'repeated exposures compound bonus');
+});
+
+test('external tourism prioritizes advertised venues and newspapers carry paid commercial ads',async()=>{
+  const {printNewspaper}=await import('../js/city_newspapers.js');
+  const {tourismHourly}=await import('../js/city_external_trade.js');
+  const f=fixture(),{city,company}=f;
+  company.type='bakery';company.inventory={pao:6};company.lastSaleAt=null;
+  const unadvertised={...company,id:50,type:'bakery',accountId:'building:50',inventory:{pao:6},entity:{x:14,y:2,properties:{name:'Sem Anúncio'}},door:{x:16.5,y:6.5},balance:50000};
+  const hotel={...company,id:60,type:'hotel',accountId:'building:60',inventory:{},entity:{x:2,y:12,properties:{name:'Hotel Vista'}},door:{x:4.5,y:16.5},balance:50000};
+  const newsroom={...company,id:70,type:'newsroom',accountId:'building:70',inventory:{jornais:1},entity:{x:18,y:12,properties:{name:'Gazeta Local'}},door:{x:20.5,y:16.5},balance:50000};
+  city.buildings.push(unadvertised,hotel,newsroom);
+  for(const b of [unadvertised,hotel,newsroom])city.accounts.set(b.accountId,b);
+  city.economy.businesses=[unadvertised,company];city.economy.tourism=null;
+  city.justice.art=Array.from({length:6},(_,id)=>({id:500+id,commercial:true,companyId:company.id,entity:{destroyed:false}}));
+  city.minute=600;city.hour=10;city.recordBusinessRevenue=()=>{};
+  city.externalAccount=undefined;city.sanitation={cleanliness:()=>({score:90})};
+  const originalGoods=city.economy.goods;
+  city.economy.goods={...originalGoods,pao:{price:200,label:'Pão'},jornais:{price:500,label:'Jornal'}};
+  city.accounts.set('external-tourism',{balance:1e12});
+  const served=tourismHourly(city);
+  assert(served>=1);
+  assert.equal(company.lastSaleAt,600,'advertised shop receives priority tourist visits');
+  city.economy.businesses=[company,hotel];
+  const EditionCity=city;EditionCity.events=[];
+  const edition=printNewspaper(city,newsroom,2,f.seller);
+  assert(edition.entries.some(e=>e.type==='advertisement'&&e.buildingId===company.id),'daily newspapers sell commercial ad slots');
+});
+
+test('advertisements shift consumer need threshold, meal choice, and bar selection toward advertised venues',async()=>{
+  const {CityEconomy}=await import('../js/city_economy.js');
+  const {CitySubstances}=await import('../js/city_substances.js');
+  const {recordAdvertisementImpression}=await import('../js/city_advertisement_effects.js');
+  const f=fixture(),{city,company}=f;
+  const adCafe={...company,id:80,type:'market',accountId:'building:80',workers:[1],inventory:{marmita:4},entity:{x:16,y:2,properties:{name:'Mercado Anunciado'}},door:{x:18.5,y:6.5},balance:50000};
+  const nearCafe={...company,id:81,type:'market',accountId:'building:81',workers:[1],inventory:{marmita:4},entity:{x:4,y:2,properties:{name:'Mercado Vizinho'}},door:{x:6.5,y:6.5},balance:50000};
+  const shopAd={...company,id:82,type:'pharmacy',accountId:'building:82',inventory:{remedio:4},entity:{x:8,y:2,properties:{name:'Farmácia Anunciada'}},door:{x:10.5,y:6.5},balance:50000};
+  const adBar={...company,id:83,type:'bar',accountId:'building:83',width:8,depth:8,workers:[1],ownerId:1,inventory:{cerveja:5},entity:{x:14,y:2,properties:{name:'Bar Anunciado'}},door:{x:16.5,y:6.5},balance:50000};
+  const nearBar={...company,id:84,type:'bar',accountId:'building:84',width:8,depth:8,workers:[1],ownerId:1,inventory:{cerveja:5},entity:{x:4,y:2,properties:{name:'Bar Próximo'}},door:{x:6.5,y:6.5},balance:50000};
+  city.buildings.push(adCafe,nearCafe,shopAd,adBar,nearBar);
+  for(const b of [adCafe,nearCafe,shopAd,adBar,nearBar])city.accounts.set(b.accountId,b);
+  city.welfare={mealContribution:(b,c,offer)=>offer,mealAssistanceEligible:()=>false};
+  city.economy=new CityEconomy(city);
+  city.economy.goods.marmita={label:'Marmita',price:800};
+  const customer={id:90,accountId:'citizen:90',balance:50000,entity:{x:6,y:6.5},needs:{food:50,leisure:84,comfort:84,clothing:84,energy:84,social:30,health:84}};
+  city.accounts.set(customer.accountId,customer);
+  city.relationships={businessPenalty:()=>0};
+  city.reputation={providerPenalty:()=>0};
+  city.payerFor=()=>customer.accountId;
+  city.minute=1200;city.hour=20;
+  assert.equal(city.economy.consumerOffer(customer,shopAd),null,'at need 84 without ads, consumer skips optional purchase');
+  recordAdvertisementImpression(city,customer,adCafe.id,{weight:2});
+  recordAdvertisementImpression(city,customer,shopAd.id,{weight:2});
+  recordAdvertisementImpression(city,customer,adBar.id,{weight:2});
+  assert(city.economy.consumerOffer(customer,shopAd),'advertising lifts purchase threshold so exposed citizen considers advertised store');
+  assert(city.economy.mealScore(customer,adCafe)<city.economy.mealScore(customer,nearCafe),'advertised distant cafe outscores nearby unadvertised cafe');
+  const subs=new CitySubstances(city);
+  subs.routeBar(customer);
+  assert.equal(customer.targetId,adBar.id,'advertised bar wins evening social selection over closer unadvertised bar');
 });

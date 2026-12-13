@@ -423,3 +423,86 @@ test('wearRoad and pavePath destroy retaining-wall pixos, cleaned ghosts, and ca
  assert.ok(activeGround.supportLostAt!=null);
  assert.ok(ghostGround.supportLostAt!=null,'pavePath clears supportLostAt on cleaned ghosts');
 });
+
+test('street graffiti uses randomized size, rotation and bounded offset and prefers free then worn pixos',async()=>{
+ const {streetGraffitiPaintSupport,graffitiSurfaceVertices,nearbyGraffitiSurfaces,surfacePatchesOverlap}=await import('../js/city_graffiti_surfaces.js');
+ const city=setup();
+ const wall={id:900,active:true,width:4,depth:3,floors:1,units:[],entity:{x:10,y:10},door:{x:11.5,y:14.5}};
+ city.buildings.push(wall);
+ const artist=city.citizens.find(p=>city.society.isAdult(p)&&!p.custody&&!p.graffitiMission);
+ assert(artist,'starter city provides an adult artist');
+ artist.skills={...artist.skills,artistic:8};artist.traits={...artist.traits,honesty:.1,riskTolerance:.8};artist.needs={...artist.needs,energy:90,health:90};artist.task=null;artist.conversation=null;artist.mobilityTrip=null;artist.ridingVehicleId=null;artist.indoorLocation=null;artist.deliveryId=null;artist.cleaningJobId=null;
+ const baseWall={kind:'street-graffiti',surface:'wall',buildingId:900,side:2,rotation:0,key:'wall:900:2:0.5+1.5+2.5+3.5',width:3.44,height:1.64,tileWidth:4,tileHeight:1,position:{x:12,y:13.025,z:.9},approach:{x:12,y:13.5}};
+ const angles=new Set(),widths=new Set();
+ for(let seed=1;seed<=12;seed++){
+  const styled=streetGraffitiPaintSupport(baseWall,seed);
+  angles.add(styled.paint.angle);widths.add(styled.paint.width);
+  const verts=graffitiSurfaceVertices(city.world,styled);
+  for(let i=0;i<12;i+=3){
+   assert(Math.abs(verts[i]-baseWall.position.x)<=baseWall.width/2+1e-6,'rotated corner stays inside wall width');
+   assert(Math.abs(verts[i+1]-baseWall.position.z)<=baseWall.height/2+1e-6,'rotated corner stays inside wall height');
+  }
+ }
+ assert(angles.size>=4,'paint angles vary across seeds');
+ assert(widths.size>=4,'paint sizes vary across seeds');
+
+ // A small pixo placed at the far left leaves the right end of the same wall free without overlap.
+ let wideWall=null,wideBuilding=null;
+ for(const b of city.buildings){
+  if(b.entity.destroyed)continue;
+  wideWall=nearbyGraffitiSurfaces(city,{entity:b.door},8,{surface:'wall',buildingId:b.id}).find(s=>(s.tileWidth||1)>=3);
+  if(wideWall){wideBuilding=b;break;}
+ }
+ assert(wideWall&&wideBuilding,'starter city exposes a multi-tile wall');
+ const leftPatch={...wideWall,paint:{angle:.2,width:.65,height:.65,offsetX:-(wideWall.width/2-.42),offsetZ:0}};
+ city.justice.art.push({id:910,kind:'graffiti',support:leftPatch,faces:[{rainWear:0}],createdAt:100,entity:{x:wideWall.position.x,y:wideWall.position.y,destroyed:false}});
+ const tester={entity:{x:wideWall.approach.x,y:wideWall.approach.y}};
+ const freeWithLeft=nearbyGraffitiSurfaces(city,tester,8,{surface:'wall',buildingId:wideBuilding.id});
+ assert(freeWithLeft.length>=1,'unpainted segments of the same wide wall stay free');
+
+ // On isolated paved tiles: free wins over worn; when crowded, worn beats fresh.
+ city.justice.art=[];
+ const seeker={entity:{x:wideWall.approach.x,y:wideWall.approach.y}};
+ for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){
+  const tx=Math.floor(seeker.entity.x)+dx,ty=Math.floor(seeker.entity.y)+dy;
+  if(tx>=0&&ty>=0&&tx<city.world.width&&ty<city.world.height)city.world.setTile(tx,ty,3);
+ }
+ const candidates=[];
+ for(let dx=-3;dx<=3&&candidates.length<2;dx++){
+  const tx=Math.floor(seeker.entity.x)+dx,ty=Math.floor(seeker.entity.y);
+  if(city.walkable(tx,ty)&&(!candidates.length||Math.abs(tx-candidates[0].tx)>=2)){
+   city.world.setTile(tx,ty,8);
+   candidates.push({tx,ty});
+  }
+ }
+ const paved=nearbyGraffitiSurfaces(city,seeker,8,{surface:'ground',groundRectangles:false});
+ const groundA=paved[0],groundB=paved.find(p=>p.tileX!==groundA.tileX||p.tileY!==groundA.tileY);
+ assert(groundA&&groundB,'two isolated paved ground tiles exist');
+ for(const extraWall of nearbyGraffitiSurfaces(city,seeker,8,{surface:'wall'}).concat(nearbyGraffitiSurfaces(city,seeker,8,{surface:'retaining'}))){
+  city.justice.art.push({id:950+city.justice.art.length,kind:'banner',commercial:false,campaignDecorationId:99,support:{...extraWall,paper:{width:.5,height:.5,angle:0,offsetX:0,offsetZ:0}},entity:{x:extraWall.position.x,y:extraWall.position.y,destroyed:false}});
+ }
+ city.justice.art.push({id:920,kind:'graffiti',support:structuredClone(groundA),faces:[{rainWear:0}],createdAt:500,entity:{x:groundA.position.x,y:groundA.position.y,destroyed:false}});
+ const freeOnly=nearbyGraffitiSurfaces(city,seeker,8,{surface:'ground',groundRectangles:false});
+ assert(freeOnly.length>=1&&freeOnly.every(s=>s.tileX===groundB.tileX&&s.tileY===groundB.tileY),'free spot wins before any overlap');
+
+ // Occupy both ground tiles: tile A is rain-worn, tile B is fresh. Overlap fallback must rank tile A first.
+ const wornPiece=city.justice.art.find(p=>p.id===920);
+ wornPiece.faces[0].rainWear=.85;city.minute=600;
+ city.justice.art.push({id:921,kind:'graffiti',support:structuredClone(groundB),faces:[{rainWear:0}],createdAt:500,entity:{x:groundB.position.x,y:groundB.position.y,destroyed:false}});
+ assert.equal(nearbyGraffitiSurfaces(city,seeker,8,{surface:'ground',groundRectangles:false}).length,0);
+ const overlapped=nearbyGraffitiSurfaces(city,seeker,8,{surface:'ground',groundRectangles:false,allowOverlap:true});
+ assert(overlapped.length>=2);
+ assert.equal(overlapped[0].key,groundA.key,'overlap fallback prefers worn pixo ahead of fresh pixo');
+ assert.equal(surfacePatchesOverlap(groundA,leftPatch),false);
+
+ // Full considerAutonomousGraffiti flow must pick worn pixo groundA when no free surface is nearby.
+ const roadCenter={x:(groundA.approach.x+groundB.approach.x)/2,y:(groundA.approach.y+groundB.approach.y)/2};
+ Object.assign(artist.entity,roadCenter);
+ artist.skills.artistic=8;artist.traits={honesty:.1,riskTolerance:.8};
+ artist.lastGraffitiAttemptAt=-Infinity;artist.lastGraffitiAt=-Infinity;
+ city.random=()=>.05;
+ const started=city.justice.considerAutonomousGraffiti(artist);
+ assert.equal(started,true,'autonomous artist falls back to overlapping when crowded');
+ assert.equal(artist.graffitiMission.surface.key,groundA.key,'autonomous artist chooses worn pixo before fresh pixo');
+ assert(artist.graffitiMission.surface.paint,'autonomous graffiti mission receives randomized paint support');
+});

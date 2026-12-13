@@ -145,15 +145,19 @@ export function tourismHourly(city){
  const evening=city.hour>=21;
  const economy=city.economy,venues=city.buildings.filter(b=>b.active&&!b.entity.destroyed&&(TOURIST_SERVICE_TYPES.has(b.type)||TOURIST_GOOD_TYPES.has(b.type))&&(!evening||TOURIST_NIGHT_TYPES.has(b.type)));
  if(!venues.length)return 0;
+ const adCounts=new Map();let totalCommercialAds=0;
+ for(const piece of city.justice?.art||[])if(piece?.commercial&&piece.companyId!=null&&!piece.entity?.destroyed){totalCommercialAds++;adCounts.set(piece.companyId,(adCounts.get(piece.companyId)||0)+1);}
  const artScore=Math.min(3,Math.floor((city.justice?.art?.filter(a=>!a.entity?.destroyed).length||0)/4));
+ const adBonus=Math.min(3,Math.floor(totalCommercialAds/6));
  const hospitalityBonus=venues.some(b=>b.type==='hotel')?2:0;
- const visitors=Math.min(8,Math.max(1,Math.floor(venues.length/2)+artScore+hospitalityBonus+(cleanliness>=75?1:0)));
+ const visitors=Math.min(10,Math.max(1,Math.floor(venues.length/2)+artScore+adBonus+hospitalityBonus+(cleanliness>=75?1:0)));
  ensureExternalAccount(city,'external-tourism','Turismo externo');
  economy.tourism??={visitors:0,revenue:0,tax:0,purchases:0};
  const taxRate=economicPolicy(city,'tourismTaxRate')??.05,offset=Math.floor(city.minute/60)%venues.length;
+ const rotated=venues.map((_,i)=>venues[(i+offset)%venues.length]).sort((a,b)=>(adCounts.get(b.id)||0)-(adCounts.get(a.id)||0));
  let served=0;
- for(let i=0;i<venues.length&&served<visitors;i++){
-  const b=venues[(i+offset)%venues.length];
+ for(let i=0;i<rotated.length&&served<visitors;i++){
+  const b=rotated[i];
   if(TOURIST_SERVICE_TYPES.has(b.type)){
    const gross=city.currency.price(TOURIST_SERVICE_PRICES[b.type]||1200),tax=Math.floor(gross*taxRate),net=gross-tax;
    if(net>0&&city.transfer('external-tourism',b.accountId,net,`Consumo turístico: ${b.entity.properties.name}`,{buildingId:b.id,tourism:true})){
