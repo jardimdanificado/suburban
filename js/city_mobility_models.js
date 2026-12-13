@@ -1,4 +1,5 @@
 import {cargoCrateSurface,crateGeometry,CARGO_CRATE_DIMENSIONS} from './city_cargo_crate.js';
+import {wheelbarrow,WHEELBARROW_CONTACT} from './city_wheelbarrow.js';
 import {outdoorPropCell} from './outdoor_prop_materials.js';
 
 export {cargoCrateSurface} from './city_cargo_crate.js';
@@ -7,20 +8,19 @@ export {cargoCrateSurface} from './city_cargo_crate.js';
 export const MOBILITY_GROUND_CONTACTS = {
   bicicleta: [[0,-.43,.044],[0,.43,.044]],
   bicicleta_carga: [[0,-.43,.044],[0,.63,.044]],
-  carrinho: [[-.24,.22,.044],[.24,.22,.044]],
+  carrinho: [WHEELBARROW_CONTACT],
   patinete: [[0,-.28,.044],[0,.28,.044]],
   skate: [[-.14,-.22,.038],[.14,-.22,.038],[-.14,.22,.038],[.14,.22,.038]],
-  patins: [-.13,.13].flatMap(x=>[-.046,.046].flatMap(dx=>[-.075,.075].map(z=>[x+dx,z,.028]))),
 };
 
-const WOOD=0x986c43,WICKER=0xb88d58,STEEL=0x6b7475,RUBBER=0x292d2c,LEATHER=0x49392e;
+const WICKER=0xb88d58,STEEL=0x6b7475,RUBBER=0x292d2c,LEATHER=0x49392e;
 const linear=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;};
 const rgb=hex=>[linear(hex>>>16&255),linear(hex>>>8&255),linear(hex&255)];
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,n)=>a.map(v=>v*n);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=a=>mul(a,1/(Math.hypot(...a)||1));
 const steel=outdoorPropCell('metal'),wood=outdoorPropCell('wood'),rubber=outdoorPropCell('rubber');
-const wicker=outdoorPropCell('burlap'),cloth=outdoorPropCell('cloth');
+const wicker=outdoorPropCell('burlap');
 class Surface{
   constructor(paint=false){this.positions=[];this.normals=[];this.colors=[];this.uvs=[];this.paint=paint;}
   tri(a,b,c,color,normals=null,cell=steel,uvs=null){
@@ -59,6 +59,21 @@ class Surface{
       const u0=i/sides*circumference,u1=(i+1)/sides*circumference;
       this.tri(p,q,s,color,[n,m,m],cell,[[u0,0],[u1,0],[u1,length]]);
       this.tri(p,s,t2,color,[n,m,n],cell,[[u0,0],[u1,length],[u0,length]]);
+    }
+  }
+  // Sweep one continuous polygonal section through the bends of a metal tube.
+  pipe(path,r,color,up=[0,1,0],sides=8){
+    const rings=path.map((center,i)=>{
+      const before=unit(sub(center,path[i-1]||center)),after=unit(sub(path[i+1]||center,center));
+      const axis=unit(add(before,after)),u=unit(cross(axis,up)),v=cross(axis,u);
+      return Array.from({length:sides},(_,j)=>{
+        const angle=j*2*Math.PI/sides;
+        return add(center,add(mul(u,r*Math.cos(angle)),mul(v,r*Math.sin(angle))));
+      });
+    });
+    for(let i=1;i<rings.length;i++)for(let j=0;j<sides;j++){
+      const a=rings[i-1],b=rings[i],k=(j+1)%sides;
+      this.quad(a[j],a[k],b[k],b[j],color);
     }
   }
   ring(x,y,z,r,tube,color,segments=20,sides=5,cell=steel){
@@ -104,17 +119,6 @@ export function wickerBasketSurface({x=0,y=0,z=0,width=.34,depth=.27,height=.23,
 }
 // The crate's outer base sits on the rack deck; preserve the OBJ proportions.
 export const CARGO_BIKE_CRATE=Object.freeze({x:0,y:.5625,z:-.57,...CARGO_CRATE_DIMENSIONS});
-function woodenCrate(s,x,y,z,w,d,h){
-  for(let i=0;i<5;i++)s.box(x+(i-2)*w/5,y,z,w/5-.007,.032,d,i%2?0x9c7046:0xad8051,wood);
-  for(let course=0;course<3;course++){
-    const cy=y+.045+course*(h-.04)/3,ch=(h-.04)/3-.008;
-    for(const sign of [-1,1]){s.box(x+sign*(w/2-.014),cy,z,.028,ch,d,course%2?WOOD:0xac7f50,wood);s.box(x,cy,z+sign*(d/2-.014),w,ch,.028,course%2?0xa27548:0xb18b5b,wood);}
-  }
-  for(const dx of [-1,1])for(const dz of [-1,1]){
-    s.box(x+dx*(w/2-.025),y+h*.48,z+dz*(d/2-.025),.035,h,.035,0x654a35,wood);
-    s.box(x+dx*(w/2+.002),y+h*.48,z+dz*(d/2-.04),.009,h*.86,.032,0x4c5654);
-  }
-}
 function saddle(s){
   const outline=[[-.065,-.34],[.065,-.34],[.085,-.28],[.035,-.12],[-.035,-.12],[-.085,-.28]];
   for(let i=0;i<outline.length;i++){
@@ -123,15 +127,71 @@ function saddle(s){
     s.quad([x,.65,z],[nx,.65,nz],[nx,.676,nz],[x,.676,z],0x352c26,rubber);
   }
 }
-function skateDeck(s,y,width,depth,thickness,color){
-  const points=[];
-  for(let end=0;end<2;end++)for(let i=0;i<=6;i++){
-    const angle=end*Math.PI+i*Math.PI/6,x=Math.cos(angle)*width/2,z=(end?-1:1)*(depth-width)/2+Math.sin(angle)*width/2;
-    points.push([x,y+Math.max(0,(Math.abs(z)-depth*.28)/depth)*.11,z]);
+function skateDeck(s,p){
+  // Front is +Z. Each cross section gives z, half width, kick and chevron depth.
+  // Cut the graphics into the grip itself so there are no coplanar decals.
+  const grip=0x42454a,maple=0xffce8a,ivory=0xfff0c9;
+  const sections=[
+    [-.411,.027,.052],[-.404,.063,.049],[-.384,.095,.041],[-.35,.116,.027],
+    [-.30,.126,.008],[-.26,.128,0],[-.16,.125,0],
+    [-.113,.123,0,.074,ivory],[-.098,.123,0,.074],[-.077,.123,0,.074,'paint'],
+    [-.009,.123,0,.074],[.012,.123,0,.074,'paint'],[.035,.123,0,.074],
+    [.16,.125,0],[.26,.128,0],[.30,.127,.008,0,'paint'],[.341,.121,.025,0,ivory],
+    [.354,.117,.031],[.394,.098,.050],[.421,.064,.063],[.431,.028,.068],
+  ];
+  const rows=sections.map(([z,half,kick,bend=0])=>[-1,-.92,-.45,0,.45,.92,1].map(t=>{
+    const x=t*half,concave=.011*(x/.128)**2;
+    return [x,.136+kick+concave,z+bend*(1-Math.abs(t))];
+  }));
+  const lower=([x,y,z],depth)=>[x,y-depth,z];
+  for(let i=0;i<rows.length-1;i++)for(let j=0;j<rows[i].length-1;j++){
+    const a=rows[i][j],b=rows[i+1][j],c=rows[i+1][j+1],d=rows[i][j+1];
+    const finish=j===0||j===rows[i].length-2?maple:sections[i][4]??grip;
+    if(finish==='paint')p.quad(a,b,c,d,0xffffff);
+    else s.quad(a,b,c,d,finish,finish===grip?rubber:wood);
+    const bottom=sections[i][4]==='paint'?grip:sections[i][4];
+    const face=bottom?s:p;
+    face.quad(lower(d,.021),lower(c,.021),lower(b,.021),lower(a,.021),bottom??0xffffff,wood);
   }
-  for(let i=0;i<points.length;i++){
-    const a=points[i],b=points[(i+1)%points.length],bottomA=[a[0],a[1]-thickness,a[2]],bottomB=[b[0],b[1]-thickness,b[2]];
-    s.tri([0,y,0],b,a,color,null,wood);s.tri([0,y-thickness,0],bottomA,bottomB,color,null,wood);s.quad(a,b,bottomB,bottomA,color,wood);
+  // Three exposed bands of laminated maple wrap continuously around both kicks.
+  const rim=[...rows.map(row=>row[0]),...rows.at(-1).slice(1,-1),
+    ...rows.map(row=>row.at(-1)).reverse(),...rows[0].slice(1,-1).reverse()];
+  for(const [i,a] of rim.entries()){
+    const b=rim[(i+1)%rim.length];
+    for(const [top,base,tint] of [[0,.007,maple],[.007,.013,0x85452e],[.013,.021,0xedac64]])
+      s.quad(lower(a,top),lower(a,base),lower(b,base),lower(b,top),tint,wood);
+  }
+}
+function skateWheel(s,x,z,width){
+  // Revolve the urethane tread, rounded shoulders, inset bearing and axle nut.
+  const ivory=0xffefcb,r=.044,side=Math.sign(x),half=width/2,segments=12;
+  const profile=[[-half,.015],[-half,.038],[-half+.006,r],[half-.006,r],
+    [half,.038],[half,.025],[half,.019],[half-.003,.012],[half+.002,.008]];
+  const colors=[ivory,ivory,0xdacdb2,ivory,ivory,0xe08344,0x3a4144,0xbec5c7];
+  const point=([dx,radius],i)=>{
+    const angle=side*i*2*Math.PI/segments;
+    return [x+side*dx,r+radius*Math.cos(angle),z+radius*Math.sin(angle)];
+  };
+  for(let i=0;i<segments;i++){
+    for(let j=0;j<colors.length;j++){
+      const a=profile[j],b=profile[j+1];
+      s.quad(point(a,i),point(a,i+1),point(b,i+1),point(b,i),colors[j]);
+    }
+    s.tri(point([-half,0],i),point(profile[0],i+1),point(profile[0],i),STEEL);
+    s.tri(point([half+.002,0],i),point(profile.at(-1),i),point(profile.at(-1),i+1),STEEL);
+  }
+}
+function skateTruck(s,z){
+  const end=Math.sign(z),alloy=0xbfc7c7;
+  s.box(0,.11,z,.084,.012,.098,STEEL);
+  s.tube([-.145,.044,z],[.145,.044,z],.009,0x545c61,8);
+  s.tube([-.118,.044,z],[.118,.044,z],.016,alloy,8);
+  s.tube([0,.044,z],[0,.109,z+end*.032],.018,alloy);
+  s.tube([0,.109,z-end*.034],[0,.038,z-end*.012],.012,STEEL);
+  s.tube([0,.097,z-end*.030],[0,.067,z-end*.021],.021,0xd36d35,8,rubber);
+  for(const x of [-.029,.029])for(const dz of [-.032,.032]){
+    const bolt=(i,r)=>[x+r*Math.cos(i*Math.PI/3),.138,z+dz+r*Math.sin(i*Math.PI/3)];
+    for(let i=0;i<6;i++)s.tri(bolt(0,0),bolt(i+1,.008),bolt(i,.008),alloy);
   }
 }
 function bicycle(s,p,cargo){
@@ -159,11 +219,6 @@ function bicycle(s,p,cargo){
     p.tube(lowerHead,[0,.27,.63],.02,0xffffff);
   }else{
     for(const [x,z,width] of MOBILITY_GROUND_CONTACTS.bicicleta)wheel(s,x,z,.205,width/2);
-    basket(s,0,.64,.48);
-    for(const dx of [-.065,.065]){
-      s.tube([dx,.58,.34],[dx,.67,.39],.007,STEEL);
-      s.box(dx,.76,.356,.018,.08,.009,0x6c5038,rubber);
-    }
     // Short painted mudguards, following each wheel instead of squared bars.
     for(const z of [-.43,.43])for(let i=0;i<9;i++){
       const a=-1.1+i*2.2/9,b=-1.1+(i+1)*2.2/9;
@@ -171,49 +226,22 @@ function bicycle(s,p,cargo){
     }
   }
 }
-function rollerSkate(s,p,x){
-  s.box(x,.082,0,.105,.016,.24,0x3b3532,rubber);
-  for(const z of [-.075,.075]){
-    s.tube([x-.048,.042,z],[x+.048,.042,z],.008,STEEL,6);
-    s.tube([x,.080,z],[x,.042,z],.010,STEEL,5);
-    for(const dx of [-.046,.046]){
-      s.ring(x+dx,.042,z,.026,.014,RUBBER,14,5,rubber);
-      s.ring(x+dx,.042,z,.012,.006,0xd6a86e,10,4);
-    }
-  }
-  s.box(x,.045,.124,.034,.024,.024,0xd45b4a,rubber);
-  p.box(x,.128,.01,.096,.076,.22,0xffffff);
-  p.box(x,.215,-.042,.092,.125,.108,0xffffff);
-  s.box(x,.282,-.042,.098,.020,.114,LEATHER,rubber);
-  s.box(x,.182,.045,.052,.11,.024,0xede4d3,cloth);
-  for(let i=0;i<4;i++)s.box(x,.225-i*.024,.068-i*.014,.066,.009,.014,0xd2c4a4,cloth);
-  s.box(x,.116,.116,.092,.048,.026,0xede4d3,cloth);
-}
-export function mobilityModelSurface(kind){
+export function mobilityModelSurface(kind,style=0){
   const s=new Surface(),p=new Surface(true);
   if(kind==='bicicleta'||kind==='bicicleta_carga')bicycle(s,p,kind==='bicicleta_carga');
-  else if(kind==='carrinho'){
-    for(const [x,z,width] of MOBILITY_GROUND_CONTACTS.carrinho)wheel(s,x,z,.14,width/2);
-    woodenCrate(s,0,.30,.20,.44,.58,.24);
-    for(const x of [-.21,.21]){
-      p.tube([x,.24,.44],[x,.63,-.52],.020,0xffffff,6);
-      s.tube([x,.63,-.52],[x,.65,-.64],.024,LEATHER,6,rubber);
-      p.tube([x,.31,-.08],[x,.035,-.14],.016,0xffffff,5);
-    }
-    p.tube([-.24,.164,.22],[.24,.164,.22],.020,0xffffff);
-  }else if(kind==='patinete'){
+  else if(kind==='carrinho')wheelbarrow(s,p,style);
+  else if(kind==='patinete'){
     for(const [x,z,width] of MOBILITY_GROUND_CONTACTS.patinete)wheel(s,x,z,.055,width/2);
     p.box(0,.12,0,.20,.035,.61,0xffffff);s.box(0,.141,-.02,.15,.009,.43,0x5d645c,rubber);
     p.tube([0,.09,.28],[0,.76,.27],.017,0xffffff);
     s.tube([-.20,.78,.27],[.20,.78,.27],.014,STEEL);
     for(const x of [-.175,.175])s.box(x,.78,.27,.085,.035,.04,LEATHER,rubber);
-    basket(s,0,.48,.35,.22,.17,.17,12,8);
   }else if(kind==='skate'){
-    skateDeck(s,.13,.25,.66,.035,0xb68a55);skateDeck(p,.136,.225,.625,.006,0xffffff);
-    for(const z of [-.22,.22])s.tube([-.13,.067,z],[.13,.067,z],.015,STEEL);
-    for(const [x,z,width] of MOBILITY_GROUND_CONTACTS.skate)s.ring(x,.052,z,.031,width/2,0xceae7d,12,5,rubber);
-  }else{
-    for(const x of [-.13,.13])rollerSkate(s,p,x);
+    skateDeck(s,p);
+    for(const [x,z,width] of MOBILITY_GROUND_CONTACTS.skate){
+      if(x>0)skateTruck(s,z);
+      skateWheel(s,x,z,width);
+    }
   }
   const model={fixed:s.data(),paint:p.data()};
   if(kind==='bicicleta_carga')model.cargo=cargoCrateSurface(CARGO_BIKE_CRATE);
@@ -226,13 +254,9 @@ function surfaceGeometry(THREE,data){
   }
   geometry.computeBoundingSphere();return geometry;
 }
-export function patinsSkateGeometry(THREE){
-  const s=new Surface(),p=new Surface(true);
-  rollerSkate(s,p,0);
-  return {fixed:surfaceGeometry(THREE,s.data()),paint:surfaceGeometry(THREE,p.data())};
-}
-export function mobilityModelGeometry(THREE,kind){
-  const surface=mobilityModelSurface(kind);
+export {Surface as MobilitySurface,surfaceGeometry};
+export function mobilityModelGeometry(THREE,kind,style=0){
+  const surface=mobilityModelSurface(kind,style);
   const result={fixed:surfaceGeometry(THREE,surface.fixed),paint:surfaceGeometry(THREE,surface.paint)};
   if(surface.cargo)result.cargo=crateGeometry(THREE,CARGO_BIKE_CRATE);
   return result;

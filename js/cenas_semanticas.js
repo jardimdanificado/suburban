@@ -738,8 +738,8 @@ const QUADROS = {
       acao(['compartilhar', 'trocar'], ['as histórias do passeio', 'as ideias de brincadeira', 'as sugestões de lazer']),
     ]),
     quadro('rodas_e_equilibrio', ['Os praticantes', 'Os frequentadores do centro esportivo', 'Os grupos de treino'], [
-      acao(['praticar', 'repetir'], ['as manobras de skate', 'os movimentos de patins', 'os exercícios de equilíbrio']),
-      acao(['examinar', 'inspecionar'], ['as rodas dos patins', 'as plataformas dos skates', 'os capacetes'], ['', 'no centro esportivo']),
+      acao(['praticar', 'repetir'], ['as manobras de skate', 'os exercícios de equilíbrio']),
+      acao(['examinar', 'inspecionar'], ['as plataformas dos skates', 'os capacetes'], ['', 'no centro esportivo']),
       acao(['organizar', 'planejar'], ['as sequências de treino', 'os circuitos de prática', 'os intervalos de descanso']),
       acao(['demonstrar', 'ensinar'], ['as técnicas de frenagem', 'as posições de equilíbrio', 'os movimentos de curva']),
     ]),

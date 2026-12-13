@@ -20,13 +20,13 @@ try{
   const world={width,height,map:new Uint8Array(width*height),revision:1,clock:{hour:12,minute:0},groups:[],sidewalkTiles:new Set(),sidewalkTreeTiles:new Set(),getTile(x,y){return this.map[y*width+x];}};
   for(let x=1;x<17;x++){world.map[8*width+x]=8;for(const y of [7,9])world.sidewalkTiles.add(y*width+x);}
   for(let x=1;x<17;x++)world.map[10*width+x]=TILE_WATER;world.sidewalkTreeTiles.add(7*width+4);
-  const kinds=['bicicleta','bicicleta_carga','carrinho','patinete','skate','patins'],names=['Bicicleta','Bike de carga','Carrinho','Patinete','Skate','Patins'];
+  const kinds=['bicicleta','bicicleta_carga','carrinho','patinete','skate'],names=['Bicicleta','Bike de carga','Carrinho','Patinete','Skate'];
   const tree={id:99,x:4.5,y:7.5,destroyed:false,properties:{name:'Coqueiro',species:'coconut_palm',tree:true,cityPlant:{visualScale:1.1},render:{color:0x548d38,size:1.1,skin:'feature_tree_full.png'}}};
   const entities=[tree,...kinds.map((good,i)=>({id:100+i,x:3+i*2.3,y:8.5,destroyed:false,properties:{name:names[i],render:{color:0xffffff},cityVehicle:{id:100+i,good,angle:Math.PI/2}}}))];
   setActiveEntities(entities);renderer.mapWidth=width;renderer.mapHeight=height;renderer.setResolutionScale(1);renderer.shadowsEnabled=false;
   const controls=document.querySelector('#controls');
   const button=(text,action)=>{const b=document.createElement('button');b.textContent=text;b.onclick=action;controls.append(b);};
-  function overview(){renderer.setFreeCameraMode(false);renderer.setCamera(9,8.5,5);status.textContent='Paralelepípedos e mosaico português ao lado da rua, com seis modelos de transporte.';}
+  function overview(){renderer.setFreeCameraMode(false);renderer.setCamera(9,8.5,5);status.textContent='Paralelepípedos e mosaico português ao lado da rua, com cinco modelos de transporte.';}
   function closeup(index){
     const e=entities[index+1],h=terrainSurfaceElevation(world,e.x,e.y),dx=.95,dz=1.2,dy=1.5;
     renderer.setFreeCameraMode(true);renderer.freeCamX=e.x+dx;renderer.freeCamY=h+.45+dy;renderer.freeCamZ=e.y+dz;renderer.fpYaw=Math.atan2(-dx,-dz);renderer.fpPitch=Math.atan2(-dy,Math.hypot(dx,dz));

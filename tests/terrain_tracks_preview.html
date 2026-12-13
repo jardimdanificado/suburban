@@ -6,6 +6,7 @@
 import * as THREE from 'https://esm.sh/three@0.160.0';
 import {createVolumetricGrassMaterial,createVolumetricGrassMesh} from '../js/volumetric_grass.js?v=angular-canopy-ticks-1';
 import {createTerrainTrackUniforms,addSandTracksToMaterial,addGrassTracksToMaterial,TerrainTracks} from '../js/terrain_tracks.js?v=sand-carry-1';
+import {addHandlebarBags} from '../js/city_shopping_bags.js';
 import {mobilityModelGeometry} from '../js/city_mobility_models.js?v=ground-contacts-1';
 const out=document.querySelector('#status');
 try{
@@ -19,7 +20,7 @@ const sand=new THREE.MeshStandardMaterial({color:0xd8bf83,roughness:1});addSandT
 const walker={id:1,x:1,y:3,properties:{citizen:{}}},cart={id:2,x:1,y:6,properties:{cityVehicle:{good:'carrinho',angle:Math.PI/2}}},bike={id:3,x:1,y:9,properties:{cityVehicle:{good:'bicicleta',angle:Math.PI/2}}};
 const actors=[walker,cart,bike],visuals=[];
 const human=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.18,.6,.22),new THREE.MeshStandardMaterial({color:0x5269a2}));body.position.y=.55;human.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshStandardMaterial({color:0xc9956c}));head.position.y=.97;human.add(head);scene.add(human);visuals.push(human);
-for(const kind of ['carrinho','bicicleta']){const model=mobilityModelGeometry(THREE,kind),g=new THREE.Group();for(const geometry of [model.fixed,model.paint])g.add(new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide})));g.rotation.y=Math.PI/2;scene.add(g);visuals.push(g);}
+for(const kind of ['carrinho','bicicleta']){const model=mobilityModelGeometry(THREE,kind),g=new THREE.Group();for(const geometry of [model.fixed,model.paint])g.add(new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide})));addHandlebarBags(THREE,g,{good:kind,id:bike.id});g.rotation.y=Math.PI/2;scene.add(g);visuals.push(g);}
 const motion=new WeakMap();motion.set(walker,{renderAngle:Math.PI/2});let moving=false,pausedTime=false,last=performance.now();
 const camera=new THREE.OrthographicCamera(-10*innerWidth/innerHeight,10*innerWidth/innerHeight,10,-10,.1,250);camera.position.set(8,22,22);camera.lookAt(8,0,6);
 const stampCount=()=>{const data=new Uint8Array(tracks.target.width*tracks.target.height*4);renderer.readRenderTargetPixels(tracks.target,0,0,tracks.target.width,tracks.target.height,data);let count=0;for(let i=3;i<data.length;i+=4)if(data[i])count++;return count;};

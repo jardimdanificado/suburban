@@ -51,7 +51,7 @@ export function renderInterventions(ui,p){
     if(mode==='campaign')p.note(gov.active?.status==='campaign'?`Eleição ${gov.active.id}: ${candidates.length} candidaturas. A mobilização usa moradores disponíveis, ruas e recursos reais.`:'Ações eleitorais ficam disponíveis durante a campanha.');
     compactInterventions(ui,p,`intervention:${mode}`,Object.entries(INTERVENTIONS).filter(([,spec])=>spec.group===mode).map(([kind,spec])=>({label:spec.label,click:()=>act(kind)})));return;
   }
-  compactInterventions(ui,p,'import-vehicles',[['bicicleta','Bicicleta'],['bicicleta_carga','Bicicleta de carga'],['patinete','Patinete'],['patins','Patins'],['skate','Skate']].map(([good,label])=>({label:`Importar ${label}`,click:()=>act('importVehicle',selected?.id,{good})})));
+  compactInterventions(ui,p,'import-vehicles',[['bicicleta','Bicicleta'],['bicicleta_carga','Bicicleta de carga'],['patinete','Patinete'],['skate','Skate']].map(([good,label])=>({label:`Importar ${label}`,click:()=>act('importVehicle',selected?.id,{good})})));
   compactInterventions(ui,p,'ride-vehicles',[...city.vehicles.units.values()].filter(v=>v.active&&!v.scrapped).map(v=>({label:`Passeio: veículo #${v.id} · ${city.accountName(v.ownerAccountId)}`,click:()=>act('ride',v.id)})));
   compactInterventions(ui,p,'fund-businesses',city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed&&ui.matches(b.entity.properties.name)).map(b=>({label:`Financiar: ${b.entity.properties.name}`,click:()=>act('businessFunding',b.id)})));
   p.windowLink('FROTA, MONTADORAS E CADEIA',()=>ui.openPanel({tab:'transport',views:{transport:'models'}}));

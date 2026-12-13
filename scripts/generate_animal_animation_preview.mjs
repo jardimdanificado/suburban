@@ -61,7 +61,6 @@ const CLIP_LABELS = {
   dancar_samba: 'Samba',
   empurrar_carrinho: 'Empurrando carrinho',
   escalar: 'Escalando',
-  patins: 'Patins',
   patinete: 'Patinete',
   pedalar: 'Pedalando',
   pescar: 'Pescando',
@@ -293,7 +292,8 @@ function buildHtml(groups, outFile) {
 import * as THREE from "https://esm.sh/three@0.160.0";
 import { createAnimalSpeciesTextures } from "./${assetBase}js/animal_textures.js";
 import { garmentSurface, carryBoxGeometry, carryBoxAnchor, toolPropGeometry, toolAnchor } from "./${assetBase}js/city_citizen_models.js";
-import { mobilityModelGeometry, patinsSkateGeometry } from "./${assetBase}js/city_mobility_models.js";
+import { addHandlebarBags } from "./${assetBase}js/city_shopping_bags.js";
+import { mobilityModelGeometry } from "./${assetBase}js/city_mobility_models.js";
 
 const manifest = window.__ANIMAL_PREVIEW__;
 const assetBase = new URL(manifest.assetBase + "data/animals/", document.baseURI);
@@ -475,7 +475,6 @@ const VEHICLE_CLIPS = {
   pedalar: { kind: "bicicleta", lift: 0.38, xOffset: 0, zOffset: 0, rotY: 0, color: 0x386b78 },
   patinete: { kind: "patinete", lift: 0.14, xOffset: 0, zOffset: 0, rotY: 0, color: 0x648d82 },
   skate: { kind: "skate", lift: 0.136, xOffset: 0.07, zOffset: 0.02, rotY: -0.42, color: 0x414943 },
-  patins: { kind: "patins", lift: 0.09, perFoot: true, color: 0xa3774b },
   empurrar_carrinho: { kind: "carrinho", lift: 0, xOffset: 0, zOffset: 0.88, rotY: 0, color: 0x52645b },
 };
 
@@ -568,34 +567,7 @@ function materialFor(species, color, textured) {
   return material;
 }
 
-let singleSkateGeo = null;
-function getSingleSkateGeometry() {
-  if (!singleSkateGeo) singleSkateGeo = patinsSkateGeometry(THREE);
-  return singleSkateGeo;
-}
-
-function footAnchor(data, sideSign) {
-  const pos = data.positions;
-  const pts = [];
-  for (let i = 0; i < pos.length; i += 3) {
-    if (pos[i] * sideSign > 0.02) pts.push([pos[i], pos[i + 1], pos[i + 2]]);
-  }
-  pts.sort((a, b) => a[1] - b[1]);
-  const top = pts.slice(0, 12);
-  let x = 0, y = 0, z = 0;
-  for (const p of top) { x += p[0]; y += p[1]; z += p[2]; }
-  const n = top.length || 1;
-  return { x: x / n, y: y / n, z: z / n };
-}
-
 function positionPropMesh(card, data) {
-  if (card.patinsGroup && data) {
-    for (const [group, sign] of [[card.patinsGroup.left, 1], [card.patinsGroup.right, -1]]) {
-      const f = footAnchor(data, sign);
-      group.position.set(f.x, Math.max(0, f.y - 0.01), f.z);
-      group.rotation.x = f.y > 0.03 ? 0.32 : 0;
-    }
-  }
   if (!card.propMesh || !data) return;
   if (CARRY_CLIPS.has(card.clip)) {
     const anchor = carryBoxAnchor(data);
@@ -681,26 +653,13 @@ async function initCard(card) {
     }
     if (vehicleInfo) {
       const paintMat = new THREE.MeshLambertMaterial({ color: vehicleInfo.color, vertexColors: true, side: THREE.DoubleSide });
-      if (vehicleInfo.perFoot) {
-        const sg = getSingleSkateGeometry();
-        const makeSkate = () => {
-          const g = new THREE.Group();
-          g.add(new THREE.Mesh(sg.fixed, propMaterial), new THREE.Mesh(sg.paint, paintMat));
-          return g;
-        };
-        const left = makeSkate();
-        const right = makeSkate();
-        scene.add(left, right);
-        card.patinsGroup = { left, right };
-        positionPropMesh(card, data.rawData);
-      } else {
-        const vg = getVehicleGeometry(vehicleInfo.kind);
-        const vehicleGroup = new THREE.Group();
-        vehicleGroup.add(new THREE.Mesh(vg.fixed, propMaterial), new THREE.Mesh(vg.paint, paintMat));
-        vehicleGroup.position.set(vehicleInfo.xOffset || 0, 0, vehicleInfo.zOffset || 0);
-        vehicleGroup.rotation.y = vehicleInfo.rotY || 0;
-        scene.add(vehicleGroup);
-      }
+      const vg = getVehicleGeometry(vehicleInfo.kind);
+      const vehicleGroup = new THREE.Group();
+      vehicleGroup.add(new THREE.Mesh(vg.fixed, propMaterial), new THREE.Mesh(vg.paint, paintMat));
+      addHandlebarBags(THREE,vehicleGroup,{good:vehicleInfo.kind,id:2});
+      vehicleGroup.position.set(vehicleInfo.xOffset || 0, 0, vehicleInfo.zOffset || 0);
+      vehicleGroup.rotation.y = vehicleInfo.rotY || 0;
+      scene.add(vehicleGroup);
     }
   }
 

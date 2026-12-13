@@ -100,7 +100,7 @@ export function renderAssembly(ui,p,b){
   const system=ui.city.vehicles,plan=system.recipeFor(b);if(!plan)return;
   p.heading('LOTES E MODELOS');p.kv('Marca',b.entity.properties.name);p.kv('Próximo tipo',VEHICLE_SPECS[plan.good].label);p.kv('Pacote por lote',`${b.vehicleBatchSize?'':'Até '}${plan.size} veículos${b.vehicleBatchSize?'':' (automático)'}`);
   p.note('Cada lote usa um fabricante e uma revisão por peça. Trocar uma peça, fornecedor ou revisão registra outro modelo. Os componentes chegam por transporte.');
-  const kinds=b.type==='shipyard'?['canoe','launch','ferry','cargo']:['bicicleta','bicicleta_carga','patinete','patins'];
+  const kinds=b.type==='shipyard'?['canoe','launch','ferry','cargo']:['bicicleta','bicicleta_carga','patinete'];
   p.button('PLANEJAMENTO AUTOMÁTICO DA PRODUÇÃO',()=>system.configureAssembly(b.id,'auto',3),!!b.vehicleKind);
   p.buttons(kinds.map(kind=>({label:VEHICLE_SPECS[kind].label,selected:plan.good===kind,click:()=>system.configureAssembly(b.id,kind,b.vehicleBatchSize||1)})));
   p.buttons([1,3,6,12].map(size=>({label:`LOTE ${size}`,selected:plan.size===size,click:()=>system.configureAssembly(b.id,plan.good,size)})));

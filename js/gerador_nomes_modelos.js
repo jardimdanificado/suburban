@@ -3,7 +3,6 @@ const FAMILIAS = {
   bicicleta_carga: ['Feira', 'Mercado', 'Ofício', 'Oficina', 'Mutirão', 'Colheita', 'Abastecimento', 'Lavoura', 'Entrega', 'Circuito', 'Caminho', 'Rota', 'Armazém', 'Celeiro', 'Quitanda', 'Caravana'],
   carrinho: ['Oficina', 'Obra', 'Horta', 'Lavoura', 'Colheita', 'Mutirão', 'Feira', 'Armazém', 'Canteiro', 'Ofício', 'Pedreira', 'Celeiro', 'Terreiro', 'Pomar', 'Jardim', 'Semente'],
   patinete: ['Passeio', 'Esquina', 'Volta', 'Rota', 'Caminho', 'Alameda', 'Praça', 'Encontro', 'Jornada', 'Circuito', 'Horizonte', 'Viela', 'Passagem', 'Travessa', 'Brisa', 'Avenida'],
-  patins: ['Giro', 'Passo', 'Curva', 'Ritmo', 'Dança', 'Encontro', 'Passeio', 'Volta', 'Roda', 'Pista', 'Horizonte', 'Brisa', 'Aurora', 'Jornada', 'Circuito', 'Compasso'],
   skate: ['Manobra', 'Giro', 'Curva', 'Pista', 'Ritmo', 'Praça', 'Esquina', 'Passagem', 'Encontro', 'Volta', 'Circuito', 'Horizonte', 'Jornada', 'Traço', 'Desenho', 'Compasso'],
   canoe: ['Remo', 'Margem', 'Riacho', 'Lagoa', 'Enseada', 'Travessia', 'Cais', 'Porto', 'Maré', 'Correnteza', 'Baía', 'Ilha', 'Estuário', 'Ribeira', 'Brisa', 'Horizonte'],
   launch: ['Vela', 'Vento', 'Brisa', 'Maré', 'Costa', 'Enseada', 'Ilha', 'Travessia', 'Porto', 'Cais', 'Estuário', 'Horizonte', 'Aurora', 'Ribeira', 'Baía', 'Restinga'],

@@ -64,18 +64,19 @@ test('grains carry per-particle color and seed for variation',()=>{
 
 function positions(h){return Array.from(h.field().geometry.getAttribute('position').array.slice(0,h.field().geometry.drawRange.count*3));}
 
-test('wheel dust follows displacement even when vehicle angle is stale',()=>{
+test('wheelbarrow dust starts on the centered front tire even when the vehicle angle is stale',()=>{
   const h=harness({vehicle:'carrinho'});
   h.entity.properties.cityVehicle.angle=Math.PI;
   h.step(0,.1);h.step(.4,.1);
   const points=positions(h);
+  assert(points.length>0);
+  const front=h.entity.x+.45;
   for(let i=0;i<points.length;i+=3){
-    assert(points[i]<=h.entity.x+.7);
-    assert(Math.abs(points[i+2]-h.entity.y)<.36);
+    assert(points[i]>=front-.4&&points[i]<=front+1e-6);
+    assert.equal(points[i+2],h.entity.y);
     assert(points[i+1]>=1&&points[i+1]<1.1);
   }
-  assert(points.some((v,i)=>i%3===2&&v<5));
-  assert(points.some((v,i)=>i%3===2&&v>5));
+  assert(points.some((v,i)=>i%3===0&&Math.abs(v-front)<1e-6));
 });
 
 test('distance spacing keeps emission count stable across frame rates',()=>{

@@ -17,7 +17,7 @@ const domains = {
   moda: /escolha de roupas|conservação do vestuário|compras em brechó|tecidos e as estampas|confecção de peças|cortes de cabelo/u,
   economia: /preços e o orçamento pessoal|trabalho remunerado|frete de mercadorias|financiamento de negócios|cadeia de produção|depósitos e os empréstimos/u,
   cultura: /publicações da cidade|arte urbana|memória da cidade|música e o teatro|leitura na biblioteca|ofícios manuais/u,
-  esportes: /atividade física|passeios de bicicleta|prática de patins|passeios de skate|convivência nos esportes|manutenção dos equipamentos esportivos/u,
+  esportes: /atividade física|passeios de bicicleta|passeios de skate|convivência nos esportes|manutenção dos equipamentos esportivos/u,
 };
 const themes = {política:'politica', cotidiano:'cotidiano', fofocas:'familia', alimentação:'alimentacao', moda:'moda', economia:['economia','trabalho'], cultura:'educacao_cultura', esportes:'esportes_lazer'};
 

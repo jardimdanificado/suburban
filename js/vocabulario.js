@@ -385051,7 +385051,7 @@ vocabulario.palavras.push(
     'defendo', 'deslocamentos', 'detalhamento', 'empréstimos', 'equipamento', 'escolhas', 'esportes',
     'estabelecimento', 'estabelecimentos', 'estampa', 'estilos', 'financeiras', 'finanças', 'funciona',
     'funcionamento', 'física', 'físicas', 'gráfica', 'indicadores', 'informe-se', 'interesse',
-    'junto', 'necessários', 'patinetes', 'patins', 'pensando', 'pesquisas', 'poderão',
+    'junto', 'necessários', 'patinetes', 'pensando', 'pesquisas', 'poderão',
     'populares', 'preferências', 'presenciais', 'pretende', 'previstas', 'previstos', 'procure',
     'proponho', 'prática', 'próxima', 'publicações', 'quitanda', 'rascunho', 'reaproveitar',
     'recanto', 'redação', 'regato', 'remoção', 'renovar', 'reparo', 'repensar',

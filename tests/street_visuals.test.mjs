@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {streetSurfacePixels} from '../js/street_surface_textures.js';
 import {groundGrassSurface} from '../js/ground_grass_geometry.js';
-import {mobilityModelSurface,wickerBasketSurface,CARGO_BIKE_CRATE} from '../js/city_mobility_models.js';
+import {mobilityModelSurface,wickerBasketSurface,CARGO_BIKE_CRATE,MOBILITY_GROUND_CONTACTS} from '../js/city_mobility_models.js';
+import {handlebarBags,shoppingBagSurface} from '../js/city_shopping_bags.js';
 import {syncCityMobility} from '../js/city_mobility_renderer.js';
 
 test('granite uses mostly cool natural stone with sparse warm mineral seams and reproducible relief',()=>{
@@ -29,8 +30,8 @@ test('grass is a small patch of narrow, rooted blades with finite non-degenerate
     assert(Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)>1e-7);
   }
 });
-test('all six transport models have grounded wheels, independent paint and bounded geometry',()=>{
-  for(const kind of ['bicicleta','bicicleta_carga','carrinho','patinete','skate','patins']){
+test('all five transport models have grounded wheels, independent paint and bounded geometry',()=>{
+  for(const kind of ['bicicleta','bicicleta_carga','carrinho','patinete','skate']){
     const model=mobilityModelSurface(kind);let triangles=0,minY=Infinity;
     for(const surface of Object.values(model)){
       assert(surface.positions.length>0);assert.equal(surface.normals.length,surface.positions.length);assert.equal(surface.colors.length,surface.positions.length);
@@ -39,10 +40,25 @@ test('all six transport models have grounded wheels, independent paint and bound
       for(let i=1;i<surface.positions.length;i+=3)minY=Math.min(minY,surface.positions[i]);
     }
     assert(minY>=-.01&&minY<.01,`${kind} touches the ground`);assert(triangles<4500,`${kind}: ${triangles} triangles`);
-    assert(model.paint.colors.every(v=>v===1),'the body paint must not recolor tires or wicker');
+    assert(model.paint.colors.every(v=>v===1),'the body paint must not recolor tires or bags');
   }
 });
-test('a woven basket has an open mouth and a physical bottom instead of a solid lid',()=>{
+test('the skateboard has raised kicks, concave grip and four grounded wheel treads',()=>{
+  const {fixed,paint}=mobilityModelSurface('skate'),vertices=[];
+  for(const {positions:p} of [fixed,paint])for(let i=0;i<p.length;i+=3)vertices.push(p.subarray(i,i+3));
+  const top=(where)=>Math.max(...vertices.filter(where).map(([,y])=>y));
+  const center=top(([x,,z])=>Math.abs(x)<.01&&Math.abs(z)<.16);
+  assert(Math.abs(center-.136)<1e-5,'the deck meets the rider at the authored foot height');
+  for(const side of [-1,1]){
+    assert(top(([,,z])=>z*side>.35)>center+.03,'nose and tail are elevated');
+    assert(top(([x,,z])=>x*side>.11&&Math.abs(z)<.16)>center+.005,'each grip edge rises');
+  }
+  for(const [x,z,width] of MOBILITY_GROUND_CONTACTS.skate){
+    const tread=vertices.filter(([a,b,c])=>Math.abs(a-x)<width/2&&Math.abs(c-z)<.005&&Math.abs(b)<.001);
+    assert(tread.some(([a])=>a<x)&&tread.some(([a])=>a>x),'the tread straddles the tire track');
+  }
+});
+test('the woven head basket has an open mouth and a physical bottom instead of a solid lid',()=>{
   const p=wickerBasketSurface().positions;let highestCenter=-Infinity;
   for(let i=0;i<p.length;i+=9){
     const [ax,ay,az,bx,by,bz,cx,cy,cz]=p.slice(i,i+9),den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);
@@ -53,7 +69,7 @@ test('a woven basket has an open mouth and a physical bottom instead of a solid 
   assert(Number.isFinite(highestCenter));assert(highestCenter<.025,'a ray through the open mouth reaches the woven floor');
 });
 test('vehicle textures have nondegenerate coordinates and fixed parts never cross atlas cells',()=>{
-  for(const kind of ['bicicleta','bicicleta_carga','carrinho','patinete','skate','patins']){
+  for(const kind of ['bicicleta','bicicleta_carga','carrinho','patinete','skate']){
     const {fixed,paint}=mobilityModelSurface(kind);
     for(const surface of [fixed,paint]){
       const uv=surface.uvs;
@@ -91,18 +107,23 @@ test('the imported cargo crate rests on a deck that supports every lower corner'
   assert(contacts>=12,'contact includes all sides of the lower perimeter');
   const maxY=Math.max(...p.filter((_,i)=>i%3===1)),width=Math.max(...p.filter((_,i)=>i%3===0))-Math.min(...p.filter((_,i)=>i%3===0));
   assert(Math.abs((maxY-minY)/width-.3205/.612)<1e-6,'the imported shape keeps its proportions');
-  for(const kind of ['bicicleta','carrinho','patinete','skate','patins'])assert.equal(mobilityModelSurface(kind).cargo,undefined,`${kind} keeps its own accessories`);
+  for(const kind of ['bicicleta','carrinho','patinete','skate'])assert.equal(mobilityModelSurface(kind).cargo,undefined,`${kind} keeps its own accessories`);
 });
 
 class Vector3{constructor(x=0,y=0,z=0){this.set(x,y,z);}set(x,y,z){Object.assign(this,{x,y,z});return this;}}
 class Quaternion{setFromAxisAngle(axis,angle){this.rotations=[{axis:{...axis},angle}];return this;}multiply(other){this.rotations.push(...structuredClone(other.rotations));return this;}}
-class Matrix4{compose(position,quaternion,scale){this.position={...position};this.rotations=structuredClone(quaternion.rotations);this.scale={...scale};return this;}}
+class Matrix4{
+  compose(position,quaternion,scale){this.position={...position};this.rotations=structuredClone(quaternion.rotations);this.scale={...scale};return this;}
+  makeTranslation(x,y,z){this.offset={x,y,z};return this;}
+  // Keep the parent transform and its local offset separate for inspection.
+  premultiply(parent){this.position={...parent.position,offset:this.offset};this.rotations=parent.rotations;this.scale=parent.scale;return this;}
+}
 class Color{setHex(value){this.value=value;return this;}}
 class BufferGeometry{constructor(){this.attributes={};}setAttribute(name,value){this.attributes[name]=value;}computeBoundingSphere(){}}
 class Attribute{constructor(array,itemSize){Object.assign(this,{array,itemSize});}}
 class InstancedMesh{constructor(geometry,material,capacity){Object.assign(this,{geometry,material,capacity,instanceMatrix:{setUsage(){}},matrices:[],colors:[]});}setMatrixAt(i,m){this.matrices[i]={...m.position,rotations:structuredClone(m.rotations),scale:{...m.scale}};}setColorAt(i,c){this.colors[i]=c.value;this.instanceColor??={};}dispose(){this.disposed=true;}}
 const THREE={Vector3,Quaternion,Matrix4,Color,BufferGeometry,Float32BufferAttribute:Attribute,InstancedMesh,MeshLambertMaterial:class{},DoubleSide:2,DynamicDrawUsage:1};
-test('vehicle finishes share maps without extra batches and keep dirt and individual paint',t=>{
+test('vehicle finishes and shopping bags share maps and keep dirt and individual paint',t=>{
   const requests=[];
   const runtime={...THREE,InstancedBufferAttribute:Attribute,
     Vector2:class{setScalar(v){this.x=this.y=v;}},
@@ -113,11 +134,18 @@ test('vehicle finishes share maps without extra batches and keep dirt and indivi
   const previous=globalThis.document;
   globalThis.document={};
   t.after(()=>{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;});
-  const finishes={bicicleta:'metal',bicicleta_carga:'metal',carrinho:'metal',patinete:'metal',skate:'wood',patins:'leather'};
+  const finishes={bicicleta:'metal',bicicleta_carga:'metal',carrinho:'metal',patinete:'metal',skate:'wood'};
   const renderer={scene:{add(){},remove(){}}},world={width:64,height:64,map:new Uint8Array(4096),revision:1,getTile:()=>0};
   const vehicles=Object.keys(finishes).map((good,id)=>({x:2+id,y:5,properties:{cityVehicle:{id,good,color:0xa83c47}}}));
   syncCityMobility(renderer,runtime,vehicles,world);
-  assert.equal(renderer.mobilityBatches.size,13);
+  const styles=new Set(vehicles.flatMap(e=>handlebarBags(e.properties.cityVehicle).map(b=>b.style)));
+  assert.equal(renderer.mobilityBatches.size,2*vehicles.length+1+styles.size);
+  for(const style of styles){
+    const {material,geometry}=renderer.mobilityBatches.get('cycle-bag-'+style);
+    assert(material.map.url.includes('/plastic_color.webp'));
+    assert(material.normalMap.url.includes('/plastic_normal.webp'));
+    assert(material.vertexColors&&geometry.attributes.instanceEntityDirt);
+  }
   for(const [kind,finish] of Object.entries(finishes)){
     const fixed=renderer.mobilityBatches.get('cycle-detail-'+kind),paint=renderer.mobilityBatches.get('cycle-paint-'+kind);
     for(const b of [paint,fixed]){
@@ -136,12 +164,12 @@ test('vehicle finishes share maps without extra batches and keep dirt and indivi
   assert(cargo.material.map.url.includes('caixa_minima50_albedo.png'));
   assert.equal(new Set(requests).size,requests.length);
 });
-test('a thousand bicycles share two batches and disappear cleanly when removed from view',()=>{
+test('a thousand bicycles share two frame batches and three shopping bag batches',()=>{
   const added=[],renderer={scene:{add:m=>added.push(m),remove(){}}},world={width:64,height:64,map:new Uint8Array(4096),revision:1,getTile:()=>0};
   const entities=Array.from({length:1024},(_,i)=>({x:i%32+1.5,y:Math.floor(i/32)+1.5,properties:{cityVehicle:{id:i,good:'bicicleta',color:'#a83c47'}}}));
-  syncCityMobility(renderer,THREE,entities,world);assert.equal(added.length,2);
+  syncCityMobility(renderer,THREE,entities,world);assert.equal(added.length,5);
   const paint=renderer.mobilityBatches.get('cycle-paint-bicicleta').mesh;assert.equal(paint.count,1024);assert.equal(paint.colors[0],0xa83c47);assert.equal(paint.matrices[0].y,1.1);
-  syncCityMobility(renderer,THREE,entities.slice(0,12),world);assert.equal(paint.count,12);assert.equal(added.length,2);
+  syncCityMobility(renderer,THREE,entities.slice(0,12),world);assert.equal(paint.count,12);assert.equal(added.length,5);
   syncCityMobility(renderer,THREE,[],world);assert([...renderer.mobilityBatches.values()].every(b=>b.mesh.count===0));
 });
 test('cargo bikes share a crate batch that follows their terrain tilt and grows with the fleet',()=>{

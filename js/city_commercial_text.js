@@ -54,7 +54,7 @@ const institutionalContexts = [
       'O pedal anda reclamando? Traga a dúvida pra oficina.',
       'Corrente soltando? Converse sobre o reparo da bicicleta.',
       'Conserto de bicicletas: conte onde tá o problema.',
-      'Patins precisando de manutenção? Pergunte na oficina.',
+      'Patinete precisando de manutenção? Pergunte na oficina.',
       'Bicicleta também tem dia de oficina.',
       'A bicicleta encostou? Veja o que precisa de reparo.']},
   {types: ['vehicle_wash'],

@@ -1,12 +1,13 @@
 import {ROAD_TILES,tileAt} from '../js/city_terrain.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setup,totalMoney,finishShipment,ensureBusiness} from './helpers/city.mjs';
+import {setup as setupCity,totalMoney,finishShipment,ensureBusiness} from './helpers/city.mjs';
 import {INITIAL_CYCLE_STAGES} from '../js/city_cycle_startup.js';
 import {VEHICLE_RECIPES} from '../js/city_vehicles.js';
 import {INDUSTRIES} from '../js/city_industries.js';
 import {renderVehicle,renderParking} from '../js/city_vehicles_ui.js';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
+const setup=options=>setupCity({settlementPreset:'developed',...options});
 function firstBike(city){return [...city.vehicles.units.values()].find(v=>v.active&&!v.scrapped&&v.good==='bicicleta_carga'&&v.parking);}
 function panel(){const text=[],buttons=[];return {text,actions:buttons,buttons:items=>buttons.push(...items),heading:s=>text.push(s),status:(...s)=>text.push(s.join(' ')),note:s=>text.push(s),metrics(){},kv:(...s)=>text.push(s.join(': ')),button:(label,click)=>buttons.push({label,click}),record:(...s)=>text.push(s.slice(0,2).join(' ')),table:(cols,rows)=>text.push(...rows.map(r=>r.cells.join(' ')))};}
 test('foundation funds the final assembler without opening unsupported parts factories',()=>{
@@ -55,7 +56,7 @@ test('commercial transfers and used sales retain owners, brand and every part su
  for(const [g,n]of Object.entries(VEHICLE_RECIPES.bicicleta)){const type=Object.entries(INDUSTRIES).find(([,spec])=>spec.outputs?.[g])?.[0],producer=city.buildings.find(b=>b.type===type)||ensureBusiness(city,type);assembler.inventory[g]=n;(assembler.componentLots??={})[g]=[{producerId:producer.id,producerName:producer.entity.properties.name,design:2,quantity:n}];}
  for(let i=0;i<100;i++)system.assemblyWork(assembler,worker);const v=[...system.units.values()].find(v=>v.batchId);assert(v);const sale=city.logistics.order(assembler,shop,'bicicleta',1,0);assert(sale);finishShipment(city,sale);const buyer=city.citizens.find(c=>c.fixtureInvestor);assert(system.buyVehicle(buyer.accountId,v.id));
  const next=city.citizens.find(c=>c.id!==buyer.id&&c.fixtureInvestor);assert(system.transferVehicle(v.id,next.accountId,100));assert.equal(v.ownerAccountId,next.accountId);assert(v.ownershipHistory.length>=3);assert(system.model(v).components.every(p=>p.producerName&&p.design===2));
- const p=panel();renderVehicle({city,openCitizen(){},openBuilding(){},openPanel(){},openHistory(){},camera(){}},p,v);assert(p.text.includes('TODOS OS PROPRIETÁRIOS'));assert(p.text.some(t=>t.includes(buyer.entity.properties.name)));assert(p.text.some(t=>t.includes(system.model(v).brand)));
+ const p=panel();renderVehicle({city,selectControl(){},openCitizen(){},openBuilding(){},openPanel(){},openHistory(){},camera(){}},p,v);assert(p.text.includes('TODOS OS PROPRIETÁRIOS'));assert(p.text.some(t=>t.includes(buyer.entity.properties.name)));assert(p.text.some(t=>t.includes(system.model(v).brand)));
 });
 test('rack reservations and dossiers survive worker snapshots',()=>{
  const city=setup({starter:true,population:64}),v=firstBike(city);v.reservedParking=city.vehicles.reserveParking(v,city.vehicles.parkingSites()[1].door);v.driverId=city.accounts.get(v.ownerAccountId).id;
@@ -108,7 +109,7 @@ test('a saved resident stranded inside a shell can reach essential services agai
 
 test('starter sales include larger stocks of every ground vehicle',()=>{
  const city=setup({starter:true,population:128}),assembler=city.buildings.find(b=>b.type==='cycle_assembler');
- for(const good of ['bicicleta','bicicleta_carga','patinete','patins','skate','carrinho']){
+ for(const good of ['bicicleta','bicicleta_carga','patinete','skate','carrinho']){
    assert(assembler.inventory[good]>=3,`missing starter stock: ${good}`);
    assert([...city.vehicles.units.values()].filter(v=>v.good===good&&!v.active&&v.holderAccountId===assembler.accountId).length>=3);
  }

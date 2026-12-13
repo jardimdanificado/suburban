@@ -189,7 +189,7 @@ Referência: [Planos urbanos](development-and-urban-plans.md), `js/city_urbanism
 - [ ] **T15 — Fabricação de boatos:** observar histórias sobre ofensa ou infidelidade. Conferir descrição variada e linguagem condicional.
 - [ ] **T16 — Circulação de boatos:** acompanhar a mesma história entre moradores. O relato original deve permanecer, com indicação de quem acreditou ou ficou em dúvida.
 - [ ] **T17 — Assuntos sociais:** observar moradores com interesses diferentes, colegas de trabalho e familiares. O tema deve corresponder na ação, conversa e registro do evento.
-- [ ] **T18 — Modelos de veículos/equipamentos:** fabricar novos modelos de bicicleta, bicicleta de carga, carrinho, patinete, patins, skate, canoa e embarcações dos tipos `launch`, `ferry` e `cargo`. Conferir nome contextual, tipo e código; modelos já salvos mantêm o nome anterior.
+- [ ] **T18 — Modelos de veículos/equipamentos:** fabricar novos modelos de bicicleta, bicicleta de carga, carrinho, patinete, skate, canoa e embarcações dos tipos `launch`, `ferry` e `cargo`. Conferir nome contextual, tipo e código; modelos já salvos mantêm o nome anterior.
 - [ ] **T19 — Nomes partidários:** criar partidos de orientações diferentes. Conferir gênero, qualificadores, causas, coerência ideológica e sigla única derivada do nome.
 - [ ] **T20 — Nomes de fusão:** acompanhar fusão partidária. Conferir uso dos nomes completos de origem e contrações **do/da/de** adequadas.
 

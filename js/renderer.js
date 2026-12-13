@@ -218,6 +218,28 @@ function drawBox32(buf32, fbW, fbH, x, y, w, h, c32) {
   }
 }
 
+function drawWheelbarrow32(buf32, width, height, sx, sy, tileSize, vehicle) {
+  const size = Math.max(8, tileSize), radius = Math.ceil(size * .76);
+  const angle = vehicle.angle || 0, sin = Math.sin(angle) / size, cos = Math.cos(angle) / size;
+  const hex = typeof vehicle.color === 'number' ? vehicle.color : parseInt((vehicle.color || '#52645b').slice(1), 16);
+  const paint = rgba32(hex >> 16, hex >> 8, hex), inside = colorScale(paint, .58);
+  const rubber = rgba32(35, 40, 43), steel = rgba32(187, 195, 195), rail = Math.max(.025, .6 / size);
+  // Sample in local coordinates so the wheel and both grips turn together.
+  for (let py = Math.max(0, sy - radius); py <= Math.min(height - 1, sy + radius); py++) {
+    for (let px = Math.max(0, sx - radius); px <= Math.min(width - 1, sx + radius); px++) {
+      const z = (px - sx) * sin + (py - sy) * cos;
+      const x = Math.abs((px - sx) * cos - (py - sy) * sin);
+      const edge = Math.max(x - .32, Math.abs(z - .12) - .37, x + Math.abs(z - .12) - .58);
+      let pixel;
+      if (edge <= 0) pixel = edge < -.085 ? inside : paint;
+      else if (z > .45 && z < .73 && x < .078) pixel = rubber;
+      else if (z < -.16 && z > -.71 && Math.abs(x - (.13 - z * .16)) < rail) pixel = z < -.55 ? rubber : steel;
+      else continue;
+      buf32[py * width + px] = pixel;
+    }
+  }
+}
+
 function drawBoxOutline32(buf32, fbW, fbH, x, y, w, h, c32) {
   drawBox32(buf32, fbW, fbH, x, y, w, 1, c32);
   drawBox32(buf32, fbW, fbH, x, y + h - 1, w, 1, c32);
@@ -592,7 +614,20 @@ export class Renderer {
       const sx = centerScreenX + Math.floor((e.x - this.camX) * tileSize);
       const sy = centerScreenY + Math.floor((e.y - this.camY) * tileSize);
 
-      if(e.properties.cityVehicle){const v=e.properties.cityVehicle,cart=v.good==='carrinho',bike=['bicicleta','bicicleta_carga'].includes(v.good),horizontal=Math.abs(Math.sin(v.angle||0))>.5,len=Math.max(5,Math.floor(tileSize*(cart?1.1:bike?1:.65))),thin=Math.max(2,Math.floor(tileSize*(cart?.27:.16))),color=hexToRgba32(v.color?parseInt(v.color.slice(1),16):({bicicleta:0x397e99,bicicleta_carga:0xbd793c,carrinho:0x8b6743,patinete:0x62a69a,patins:0xd5b345,skate:0x765038})[v.good]||0x52879a,255);drawBox32(buf32,width,height,sx-(horizontal?len:thin)/2,sy-(horizontal?thin:len)/2,horizontal?len:thin,horizontal?thin:len,color);for(const sign of [-1,1])drawBox32(buf32,width,height,sx+(horizontal?sign*len*.4:0)-2,sy+(horizontal?0:sign*len*.4)-2,4,4,rgba32(35,43,46));if(cart){const hx=sx+(horizontal?Math.sign(Math.sin(v.angle||0))*len*.68:0),hy=sy+(horizontal?0:-Math.sign(Math.cos(v.angle||0))*len*.68);drawBox32(buf32,width,height,hx-1,hy-1,3,3,rgba32(75,55,34));}if(v.mountedFlag){drawBox32(buf32,width,height,sx+3,sy-15,1,15,rgba32(140,140,130));drawBox32(buf32,width,height,sx+4,sy-15,9,6,hexToRgba32(parseInt(v.mountedFlag.flag.background.slice(1),16),255));}continue;}
+      if (e.properties.cityVehicle) {
+        const v = e.properties.cityVehicle;
+        if (v.good === 'carrinho') {
+          drawWheelbarrow32(buf32, width, height, sx, sy, tileSize, v);
+        } else {
+          const bike=['bicicleta','bicicleta_carga'].includes(v.good),horizontal=Math.abs(Math.sin(v.angle||0))>.5;
+          const len=Math.max(5,Math.floor(tileSize*(bike?1:.65))),thin=Math.max(2,Math.floor(tileSize*.16));
+          const color=hexToRgba32(v.color?parseInt(v.color.slice(1),16):({bicicleta:0x397e99,bicicleta_carga:0xbd793c,patinete:0x62a69a,skate:0x765038})[v.good]||0x52879a,255);
+          drawBox32(buf32,width,height,sx-(horizontal?len:thin)/2,sy-(horizontal?thin:len)/2,horizontal?len:thin,horizontal?thin:len,color);
+          for(const sign of [-1,1])drawBox32(buf32,width,height,sx+(horizontal?sign*len*.4:0)-2,sy+(horizontal?0:sign*len*.4)-2,4,4,rgba32(35,43,46));
+        }
+        if(v.mountedFlag){drawBox32(buf32,width,height,sx+3,sy-15,1,15,rgba32(140,140,130));drawBox32(buf32,width,height,sx+4,sy-15,9,6,hexToRgba32(parseInt(v.mountedFlag.flag.background.slice(1),16),255));}
+        continue;
+      }
 
       if(e.properties.campaignDecoration){const d=e.properties.campaignDecoration;if(d.kind==='paint')continue;const bg=hexToRgba32(parseInt(d.flag.background.slice(1),16),255),fg=hexToRgba32(parseInt(d.flag.foreground.slice(1),16),255),fw=Math.max(8,Math.floor(tileSize*(d.kind==='flag'?1.2:2))),fh=Math.max(5,Math.floor(fw*.5));drawBox32(buf32,width,height,sx,sy-fh,fw,fh,bg);drawBox32(buf32,width,height,sx,sy-fh,fw,1,fg);drawBox32(buf32,width,height,sx,sy-fh,1,fh+Math.floor(tileSize),rgba32(115,92,60));if(tileSize>=10)campaignPosters.push({d,x:sx,y:sy-fh,w:fw,h:fh});continue;}
       if (e.properties.cityBuilding) {

@@ -26,7 +26,7 @@ export const INTERVENTIONS={
   removeArtwork:{label:'Ordenar retirada de obra de arte',group:'city',description:'Contrata uma equipe para retirar a obra no local, preservando autoria e histórico.'},
   cancelService:{label:'Cancelar encomenda',group:'city',description:'Cancela um serviço em andamento e devolve o saldo reservado pelo fluxo normal.'},
   prioritizeWork:{label:'Priorizar obra',group:'city',description:'Altera a prioridade de um contrato sem dispensar materiais ou construtores.'},
-  ride:{label:'Solicitar passeio de bicicleta ou patins',group:'economy',description:'O proprietário ou funcionário busca o equipamento e segue por um caminho real na cidade.'},
+  ride:{label:'Solicitar passeio',group:'economy',description:'O proprietário ou funcionário busca o equipamento e segue por um caminho real na cidade.'},
   divineCampaign:{label:'Divulgar apoio à candidatura',group:'god',description:'Leva uma mensagem de apoio à candidatura para eleitores, com reação individual à ideologia e à confiança.'},
   divineSmear:{label:'Espalhar uma suspeita eleitoral',group:'god',description:'Espalha uma acusação sem prova durante a campanha; eleitores críticos podem rejeitá-la.'},
   divineTurnout:{label:'Convocar eleitores às urnas',group:'god',description:'Libera imediatamente os eleitores aptos e inicia os trajetos presenciais até a prefeitura.'},

@@ -24,13 +24,14 @@ const GROUND_VEHICLE_SPECS={
   bicicleta_carga:{label:'Bicicleta de carga',speed:6.5,seats:2,cargo:96},
   carrinho:{label:'Carrinho de mão',speed:4,seats:1,cargo:72},
   patinete:{label:'Patinete',speed:7,seats:1,cargo:24},
-  patins:{label:'Patins',speed:6,seats:1,cargo:24},
   skate:{label:'Skate',speed:6.5,seats:1,cargo:24},
 };
 const BOAT_VEHICLE_SPECS=Object.fromEntries(Object.entries(BOAT_CLASSES).map(([kind,boat])=>[kind,{label:boat.label,speed:boat.speed,seats:boat.capacity,cargo:boat.capacity}]));
 export const VEHICLE_SPECS=Object.freeze({...GROUND_VEHICLE_SPECS,...BOAT_VEHICLE_SPECS});
 export const MAX_CARGO_CAPACITY=Math.max(72,...Object.values(GROUND_VEHICLE_SPECS).map(spec=>spec.cargo));
-const PERSONAL_MOBILITY=new Set(['bicicleta','bicicleta_carga','patinete','patins','skate']);
+const PERSONAL_MOBILITY=new Set(['bicicleta','bicicleta_carga','patinete','skate']);
+export const isPersonalMobility=good=>PERSONAL_MOBILITY.has(good);
+const PREFERRED_VEHICLES=['bicicleta','skate','patinete'];
 const CARPOOL_CANDIDATE_INDEX=new WeakMap();
 const carpoolCell=(x,y)=>`${Math.floor(x/2)},${Math.floor(y/2)}`;
 function indexCarpoolCandidate(index,citizen,order){const cell=carpoolCell(citizen.entity.x,citizen.entity.y),entry={citizen,order,cell};let group=index.cells.get(cell);if(!group)index.cells.set(cell,group=[]);group.push(entry);index.entries.set(citizen,entry);}
@@ -41,7 +42,6 @@ export const VEHICLE_RECIPES=Object.freeze({
   bicicleta:{quadro:1,rodas:2,corrente:1,selim:1,rolamentos:2},
   bicicleta_carga:{quadro:2,rodas:3,corrente:1,selim:1,plataforma:1,rolamentos:3},
   patinete:{quadro:1,plataforma:1,rodas:2,rolamentos:2},
-  patins:{botas:1,rodas:8,rolamentos:4},
   skate:{plataforma:1,rodas:4,rolamentos:2},
   canoe:{casco_naval:1,cordas:1},
   launch:{casco_naval:2,ferragens_navais:1,mastros:1,velas:1,cordas:2},
@@ -78,11 +78,10 @@ export class CityVehicles {
     }
   }
   personalMobilityAssets(accountId){
-    const allowed=new Set(['bicicleta','bicicleta_carga','patinete','patins','skate']);
-    return [...this.units.values()].filter(v=>v.active&&!v.scrapped&&v.ownerAccountId===accountId&&allowed.has(v.good)).map(v=>({vehicleId:v.id,good:v.good,color:v.color,condition:v.condition,distance:v.distance,...vehicleDirtState(v),model:(()=>{const m=this.model(v);return m?{brand:m.brand,name:m.name,components:structuredClone(m.components||[])}:null;})()}));
+    return [...this.units.values()].filter(v=>v.active&&!v.scrapped&&v.ownerAccountId===accountId&&isPersonalMobility(v.good)).map(v=>({vehicleId:v.id,good:v.good,color:v.color,condition:v.condition,distance:v.distance,...vehicleDirtState(v),model:(()=>{const m=this.model(v);return m?{brand:m.brand,name:m.name,components:structuredClone(m.components||[])}:null;})()}));
   }
   reserveWorldMigrationAssets(transferId,accountId){
-    const assets=[...this.units.values()].filter(v=>v.ownerAccountId===accountId&&['bicicleta','bicicleta_carga','patinete','patins','skate'].includes(v.good)&&v.active&&!v.scrapped);
+    const assets=[...this.units.values()].filter(v=>v.ownerAccountId===accountId&&isPersonalMobility(v.good)&&v.active&&!v.scrapped);
     if(assets.some(v=>v.driverId||v.mechanicId||v.washerId||v.washJobId||v.paintJobId||v.serviceBodyId||v.ferrying||v.worldMigrationPending))return false;
     for(const v of assets)v.worldMigrationPending=transferId;
     return true;
@@ -94,7 +93,7 @@ export class CityVehicles {
   }
   receiveWorldMigrationAssets(accountId,assets,transferId){
     if(!Array.isArray(assets))return false;const city=this.city,position=city.world.spawnCenter||{x:0,y:0};
-    for(const asset of assets){if(!['bicicleta','bicicleta_carga','patinete','patins','skate'].includes(asset.good))return false;const signature=`migrated:${asset.model?.brand||'Mobilidade'}:${asset.model?.name||asset.good}`;let model=this.models.get(signature);if(!model){model={id:this.nextModelId++,signature,kind:asset.good,manufacturerId:null,brand:asset.model?.brand||'Bem pessoal',name:asset.model?.name||VEHICLE_SPECS[asset.good].label,components:structuredClone(asset.model?.components||[]),initial:true,migrated:true,createdAt:city.minute};this.models.set(signature,model);}const id=this.nextId++,v={id,good:asset.good,modelId:model.id,manufacturerId:null,holderAccountId:null,ownerAccountId:accountId,active:true,status:'Estacionado após mudança',scrapped:false,condition:Math.max(20,Math.min(100,asset.condition||100)),color:asset.color,distance:asset.distance||0,...vehicleDirtState(asset),passengerIds:[],driverId:null,journey:null,migratedAt:city.minute,migrationTransferId:transferId,pickLength:asset.good==='bicicleta_carga'?2.5:1.7,pickWidth:asset.good==='bicicleta_carga'?1.2:.75,pickHeight:asset.good==='bicicleta_carga'?1.8:1.3};v.x=position.x+.5;v.y=position.y+.5;v.altitude=surfaceElevation(city.world,v.x,v.y);v.entity=city.createEntity({x:v.x,y:v.y,altitude:v.altitude,properties:{name:`${model.brand} · ${model.name}`,cityVehicle:v,render:{color:v.color}}});this.units.set(id,v);this.activeCount++;}
+    for(const asset of assets){if(!isPersonalMobility(asset.good))return false;const signature=`migrated:${asset.model?.brand||'Mobilidade'}:${asset.model?.name||asset.good}`;let model=this.models.get(signature);if(!model){model={id:this.nextModelId++,signature,kind:asset.good,manufacturerId:null,brand:asset.model?.brand||'Bem pessoal',name:asset.model?.name||VEHICLE_SPECS[asset.good].label,components:structuredClone(asset.model?.components||[]),initial:true,migrated:true,createdAt:city.minute};this.models.set(signature,model);}const id=this.nextId++,v={id,good:asset.good,modelId:model.id,manufacturerId:null,holderAccountId:null,ownerAccountId:accountId,active:true,status:'Estacionado após mudança',scrapped:false,condition:Math.max(20,Math.min(100,asset.condition||100)),color:asset.color,distance:asset.distance||0,...vehicleDirtState(asset),passengerIds:[],driverId:null,journey:null,migratedAt:city.minute,migrationTransferId:transferId,pickLength:asset.good==='bicicleta_carga'?2.5:1.7,pickWidth:asset.good==='bicicleta_carga'?1.2:.75,pickHeight:asset.good==='bicicleta_carga'?1.8:1.3};v.x=position.x+.5;v.y=position.y+.5;v.altitude=surfaceElevation(city.world,v.x,v.y);v.entity=city.createEntity({x:v.x,y:v.y,altitude:v.altitude,properties:{name:`${model.brand} · ${model.name}`,cityVehicle:v,render:{color:v.color}}});this.units.set(id,v);this.activeCount++;}
     return true;
   }
   ensureHarborEdgeRoute(port){
@@ -119,7 +118,7 @@ export class CityVehicles {
   }
   groundPath(start,goal){return this.city.findPath(start,goal,{allowSkybridges:false,allowBoats:false});}
   ferryPath(vehicle,goal){
-    const ferryLoad=vehicle.good==='bicicleta_carga'?4:['bicicleta','patinete','patins','skate'].includes(vehicle.good)?2:1;
+    const ferryLoad=vehicle.good==='bicicleta_carga'?4:isPersonalMobility(vehicle.good)?2:1;
     return this.city.findPath({x:vehicle.x,y:vehicle.y,properties:{vehicle:{ferryLoad}}},goal,{allowSkybridges:false,allowBoats:true});
   }
   equipInitialWorkers(){
@@ -145,7 +144,7 @@ export class CityVehicles {
     const city=this.city,assembler=city.buildings.find(b=>b.type==='cycle_assembler'&&b.active&&!b.entity.destroyed);if(!assembler)return;
     const population=city.initialPopulation||city.citizens.length;
     if(!assembler.initialVehicleStockCreated){
-      assembler.initialVehicleStockCreated=true;const stock={bicicleta:64,bicicleta_carga:16,patinete:24,patins:16,skate:16};
+      assembler.initialVehicleStockCreated=true;const stock={bicicleta:64,bicicleta_carga:16,patinete:24,skate:16};
       for(const [good,base]of Object.entries(stock)){const quantity=Math.max(3,Math.round(base*population/512));if(inventoryFree(assembler)<quantity)break;assembler.inventory[good]=(assembler.inventory[good]||0)+quantity;const firstId=this.nextId;this.registerUnits(assembler,good,quantity);const firstVehicle=this.units.get(firstId);if(good==='bicicleta_carga'&&firstVehicle)firstVehicle.funeralFleetReserve=true;const model=this.model(firstVehicle);if(model&&!model.initialPartsSeeded){model.initialPartsSeeded=true;model.components=Object.entries(VEHICLE_RECIPES[good]||{}).map(([part,amount])=>({good,quantity:amount,producerId:`import:${part}`,producerName:fictionalForeignBrand(part),brand:fictionalForeignBrand(part),origin:'Importação internacional',design:1}));}city.economy.produced[good]=(city.economy.produced[good]||0)+quantity;city.economy.recordGoods('initial-vehicle-stock',good,quantity,null,assembler.id);}
     }
     if(!assembler.initialHandcartStockCreated){
@@ -214,7 +213,7 @@ export class CityVehicles {
     }
     if(b.type!=='cycle_assembler')return null;
     let good=b.vehicleKind;
-    if(!good){const units=[...this.units.values()].filter(v=>!v.scrapped),companies=this.city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed),cargoBikeTarget=companies.reduce((n,b)=>n+Math.max(1,Math.ceil(b.workers.length/4)),0),targets={bicicleta:Math.max(2,this.city.citizens.length/30),bicicleta_carga:Math.max(1,cargoBikeTarget),patinete:Math.max(1,this.city.citizens.length/80),patins:Math.max(1,this.city.citizens.length/60)};
+    if(!good){const units=[...this.units.values()].filter(v=>!v.scrapped),companies=this.city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed),cargoBikeTarget=companies.reduce((n,b)=>n+Math.max(1,Math.ceil(b.workers.length/4)),0),targets={bicicleta:Math.max(2,this.city.citizens.length/30),bicicleta_carga:Math.max(1,cargoBikeTarget),patinete:Math.max(1,this.city.citizens.length/80)};
       good=Object.keys(targets).sort((a,b)=>units.filter(v=>v.good===a).length/targets[a]-units.filter(v=>v.good===b).length/targets[b])[0];}
     // A new factory should be able to complete its first vehicle from one
     // component set; requiring the default three-unit lot hid production for
@@ -222,7 +221,7 @@ export class CityVehicles {
     return {inputs:VEHICLE_RECIPES[good],good,size:b.vehicleBatchSize||1};
   }
   configureAssembly(id,kind,size){
-    const b=this.city.building(id),validKinds=b?.type==='shipyard'?Object.keys(BOAT_CLASSES):['bicicleta','bicicleta_carga','patinete','patins'];if(b&&['cycle_assembler','shipyard'].includes(b.type)&&kind==='auto'&&!b.vehicleAssembly){b.vehicleKind=null;b.vehicleBatchSize=null;this.city.economy.updateDemand();return true;}if(!b||!['cycle_assembler','shipyard'].includes(b.type)||!validKinds.includes(kind)||!Number.isInteger(size)||size<1||size>12||b.vehicleAssembly)return this.city.fail('Escolha um lote de 1 a 12 veículos; conclua o lote atual antes de mudar.');
+    const b=this.city.building(id),validKinds=b?.type==='shipyard'?Object.keys(BOAT_CLASSES):['bicicleta','bicicleta_carga','patinete'];if(b&&['cycle_assembler','shipyard'].includes(b.type)&&kind==='auto'&&!b.vehicleAssembly){b.vehicleKind=null;b.vehicleBatchSize=null;this.city.economy.updateDemand();return true;}if(!b||!['cycle_assembler','shipyard'].includes(b.type)||!validKinds.includes(kind)||!Number.isInteger(size)||size<1||size>12||b.vehicleAssembly)return this.city.fail('Escolha um lote de 1 a 12 veículos; conclua o lote atual antes de mudar.');
     if(Object.values(VEHICLE_RECIPES[kind]).reduce((n,q)=>n+q,0)*size>b.inventoryCapacity)return this.city.fail('Amplie o armazém ou escolha um lote menor para receber todas as peças.');
     b.vehicleKind=kind;b.vehicleBatchSize=size;b.productionLabor=0;this.city.economy.updateDemand();return true;
   }
@@ -409,7 +408,8 @@ export class CityVehicles {
     if(!reducedCadence(city,this,'personal-vehicle-purchases',180,360,`${city.buildings.length}:${city.citizens.length}`))return;
     const buyers=city.citizens.filter(c=>!c.playerManaged&&!c.entity.destroyed&&city.society.isAdult(c)&&!owners.has(c.accountId)&&c.mobilityNeed>=12).sort((a,b)=>(b.mobilityNeed*(b.mobilityPriority||1)-a.mobilityNeed*(a.mobilityPriority||1))||b.balance-a.balance||a.id-b.id).slice(0,6);
     for(const c of buyers){
-      const offered=unsold.filter(v=>!v.active&&!['bicicleta_carga','carrinho'].includes(v.good)&&!dislikesColor(c,v.color)&&this.vehiclePrice(v)+city.currency.price(2500)<c.balance).sort((a,b)=>Number(b.good===['bicicleta','patins','skate','patinete'][c.id%4])-Number(a.good===['bicicleta','patins','skate','patinete'][c.id%4])||this.vehiclePrice(a)*(1-.3*colorAffinity(c,a.color))-this.vehiclePrice(b)*(1-.3*colorAffinity(c,b.color)));
+      const preferred=PREFERRED_VEHICLES[c.id%PREFERRED_VEHICLES.length];
+      const offered=unsold.filter(v=>!v.active&&!['bicicleta_carga','carrinho'].includes(v.good)&&!dislikesColor(c,v.color)&&this.vehiclePrice(v)+city.currency.price(2500)<c.balance).sort((a,b)=>Number(b.good===preferred)-Number(a.good===preferred)||this.vehiclePrice(a)*(1-.3*colorAffinity(c,a.color))-this.vehiclePrice(b)*(1-.3*colorAffinity(c,b.color)));
       if(offered[0]&&this.buyVehicle(c.accountId,offered[0].id)){owners.add(c.accountId);c.mobilityNeed*=.22;}
     }
   }
@@ -620,7 +620,7 @@ export class CityVehicles {
       if(!v||b.inventory.pecas<1)return false;
       const path=this.groundPath(c.entity,v);if(path===null)return false;
       const price=Math.ceil((city.economy.goods.pecas.price+city.currency.price(city.politics.policy.minimumWage*48))*1.35*(v.ownerAccountId==='treasury'?1.5:1));
-      if(!city.transfer(v.ownerAccountId,b.accountId,price,'Serviço: reparo de bicicleta ou patins',{vehicleId:v.id,buildingId:b.id}))return false;
+      if(!city.transfer(v.ownerAccountId,b.accountId,price,'Serviço: reparo de equipamento de mobilidade',{vehicleId:v.id,buildingId:b.id}))return false;
       const origin=b.componentLots?.pecas?.[0];this.discardComponents(b,'pecas',1);b.inventory.pecas--;c.mechanicJob={vehicleId:v.id,garageId:b.id,parts:{pecas:1},components:[{good:'pecas',quantity:1,producerId:origin?.producerId??'origem não identificada',producerName:origin?.producerName,design:origin?.design??1}],price,startedAt:city.minute,labor:0};v.mechanicId=c.id;c.path=path;c.indoorLocation=null;return true;
     }
     const job=c.mechanicJob,v=this.units.get(job.vehicleId);if(!v||v.scrapped){for(const [g,n]of Object.entries(job.parts))city.economy.lost[g]+=n;c.mechanicJob=null;return false;}

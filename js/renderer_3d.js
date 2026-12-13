@@ -6340,7 +6340,7 @@ export class RCT3DRenderer {
           continue;
         }
 
-        const v=e.properties.cityVehicle,h=v.altitude??1,length=v.boatClass?(v.pickLength||2)/2:(v.good==='carrinho'?.95:v.good==='bicicleta_carga'?1:v.good==='patins'?.3:v.good==='bicicleta'?.72:.55),halfWidth=v.boatClass?(v.pickWidth||.8)/2:(v.good==='carrinho'||v.good==='bicicleta_carga'?.4:.24),sin=Math.abs(Math.sin(v.angle||0)),cos=Math.abs(Math.cos(v.angle||0)),ex=sin*length+cos*halfWidth,ez=cos*length+sin*halfWidth;
+        const v=e.properties.cityVehicle,h=v.altitude??1,length=v.boatClass?(v.pickLength||2)/2:(v.good==='carrinho'?.95:v.good==='bicicleta_carga'?1:v.good==='bicicleta'?.72:.55),halfWidth=v.boatClass?(v.pickWidth||.8)/2:(v.good==='carrinho'||v.good==='bicicleta_carga'?.4:.24),sin=Math.abs(Math.sin(v.angle||0)),cos=Math.abs(Math.cos(v.angle||0)),ex=sin*length+cos*halfWidth,ez=cos*length+sin*halfWidth;
         const box=new THREE.Box3(new THREE.Vector3(e.x-ex,h,e.y-ez),new THREE.Vector3(e.x+ex,h+(v.pickHeight||.95),e.y+ez)),hit=ray.intersectBox(box,new THREE.Vector3());
         if(hit){const d=ray.origin.distanceTo(hit);if(d<closestDist){closestDist=d;bestEntId=e.id;this.selectedCityUnitId=null;}}continue;
       }

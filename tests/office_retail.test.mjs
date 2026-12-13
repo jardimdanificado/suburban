@@ -144,7 +144,11 @@ test('vehicle retailers in rented floors preserve real sales, lease state and st
 test('rented-floor vehicle rendering uses its floor altitude and follows the building cutaway',()=>{
  class Vector3{set(x,y,z){Object.assign(this,{x,y,z});return this;}}
  class Quaternion{setFromAxisAngle(){return this;}multiply(){return this;}}
- class Matrix4{compose(position){this.position={...position};return this;}}
+ class Matrix4{
+  compose(position){this.position={...position};return this;}
+  makeTranslation(x,y,z){this.position={x,y,z};return this;}
+  premultiply(parent){for(const axis of ['x','y','z'])this.position[axis]+=parent.position[axis];return this;}
+ }
  class Color{setHex(){return this;}}
  class BufferGeometry{setAttribute(){}computeBoundingSphere(){}}
  class InstancedMesh{constructor(){this.instanceMatrix={setUsage(){}};this.matrices=[];}setMatrixAt(i,m){this.matrices[i]={...m.position};}setColorAt(){}}
@@ -155,12 +159,16 @@ test('rented-floor vehicle rendering uses its floor altitude and follows the bui
  const renderer={scene:{add(){},remove(){}},cityDevelopment:{city},cityMeshes:new Map([[tower.id,facade]])};
  syncCityMobility(renderer,THREE,[vehicle.entity],city.world);
  const batch=renderer.mobilityBatches.get('cycle-paint-bicicleta').mesh;
+ const bags=[...renderer.mobilityBatches].filter(([key])=>key.startsWith('cycle-bag-')).map(([,b])=>b.mesh);
  assert.equal(batch.count,1);
  assert.equal(batch.matrices[0].y,tower.terrain.base+2*CITY_FLOOR_HEIGHT);
+ assert(bags.length>0&&bags.every(mesh=>mesh.count===1&&mesh.matrices[0].y===batch.matrices[0].y+.78));
  facade.userData.floorGroups[2].visible=false;
  syncCityMobility(renderer,THREE,[vehicle.entity],city.world);
  assert.equal(batch.count,0);
+ assert(bags.every(mesh=>mesh.count===0));
  facade.userData.floorGroups[2].visible=true;
  syncCityMobility(renderer,THREE,[vehicle.entity],city.world);
  assert.equal(batch.count,1);
+ assert(bags.every(mesh=>mesh.count===1));
 });

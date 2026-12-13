@@ -2,11 +2,12 @@ import {partyFlagCanvas} from './city_party_flags.js';
 import {addCottonWeave,cc0PropMaterial} from './cc0_surface_textures.js';
 import {createOutdoorPropPainter} from './outdoor_prop_materials.js';
 import {mobilityModelGeometry} from './city_mobility_models.js?v=cargo-crate-obj-1';
+import {handlebarBags,shoppingBagGeometry,shoppingBagMaterial,addHandlebarBags} from './city_shopping_bags.js';
 import {cargoCrateMaterial,cargoCrateColor} from './city_cargo_crate.js';
 import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {surfaceElevation,flagNightFactor} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {enableInstancedDirt,instancedDirtGeometry,setInstanceDirt,flushInstanceDirt} from './entity_dirt_renderer.js';
-const colors={bicicleta:0x386b78,bicicleta_carga:0x9b603f,carrinho:0x52645b,patinete:0x648d82,patins:0xa3774b,skate:0x414943};
+const colors={bicicleta:0x386b78,bicicleta_carga:0x9b603f,carrinho:0x52645b,patinete:0x648d82,skate:0x414943};
 const inView=(r,x,y,margin=4)=>!Number.isFinite(r.renderedMinTx)||x-margin>=r.renderedMinTx&&x+margin<=r.renderedMaxTx+1&&y-margin>=r.renderedMinTy&&y+margin<=r.renderedMaxTy+1;
 const displayHeight=(e,world)=>Number.isInteger(e.properties.cityVehicle.displayFloor)?e.altitude??e.properties.cityVehicle.altitude??surfaceElevation(world,e.x,e.y):surfaceElevation(world,e.x,e.y);
 function displayFloorVisible(renderer,v){
@@ -24,12 +25,12 @@ function fixedMaterial(THREE){
   return material;
 }
 function paintedMaterial(THREE,kind){
-  const finish=kind==='patins'?'leather':kind==='skate'?'wood':'metal';
+  const finish=kind==='skate'?'wood':'metal';
   const material=cc0PropMaterial(THREE,finish,0xffffff,{side:THREE.DoubleSide,normalStrength:.32});
   material.vertexColors=true;
   // Neutral scans average 220–225 sRGB. Restore their midtone before the instance tint.
   if(material.map){
-    material.color.setScalar(finish==='leather'?1.33:1.39);
+    material.color.setScalar(1.39);
     material.roughness=finish==='metal'?.52:.76;
   }
   return material;
@@ -43,6 +44,7 @@ export function carriedVehicleModel(THREE,vehicle){
   const paint=paintedMaterial(THREE,vehicle.good);
   paint.color.multiply(new THREE.Color(vehicleTint(vehicle)));
   group.add(new THREE.Mesh(model.fixed,fixedMaterial(THREE)),new THREE.Mesh(model.paint,paint));
+  addHandlebarBags(THREE,group,vehicle);
   if(model.cargo){
     const cargo=cargoCrateMaterial(THREE);
     cargo.color.setHex(cargoCrateColor(vehicle.id));
@@ -83,6 +85,9 @@ export function syncCityMobility(renderer,THREE,entities,world){
   const groups=renderer._mobilityGroups??=new Map();
   for(const list of groups.values())list.length=0;
   for(let i=0;i<vehicles.length;i++){const e=vehicles[i],kind=e.properties.cityVehicle.good;let list=groups.get(kind);if(!list){list=[];groups.set(kind,list);}list.push(e);}
+  // Each style occurs at most once per vehicle. Bikes and scooters share the batches.
+  const bagCapacity=(groups.get('bicicleta')?.length||0)+(groups.get('patinete')?.length||0);
+  const bags=[],bagMatrix=renderer._bagMatrix??=new THREE.Matrix4();
   for(const [kind,list]of groups){
     if(!list.length)continue;
     let model=renderer.mobilityTemplates.get(kind);if(!model){model=mobilityModelGeometry(THREE,kind);renderer.mobilityTemplates.set(kind,model);}
@@ -100,9 +105,21 @@ export function syncCityMobility(renderer,THREE,entities,world){
       painted.mesh.setColorAt(i,color.setHex(tint));
       setInstanceDirt(fixed.mesh,i,v);setInstanceDirt(painted.mesh,i,v);
       if(cargo){cargo.mesh.setColorAt(i,color.setHex(cargoCrateColor(v.id??e.id)));setInstanceDirt(cargo.mesh,i,v);}
+      for(const bag of handlebarBags(v,v.id??e.id)){
+        const {style,x,y,z}=bag;
+        if(!bags[style]){
+          bags[style]=batch(renderer,THREE,`cycle-bag-${style}`,()=>shoppingBagGeometry(THREE,style),()=>shoppingBagMaterial(THREE),bagCapacity).mesh;
+          bags[style].count=0;
+        }
+        const mesh=bags[style],at=mesh.count++;
+        mesh.setMatrixAt(at,bagMatrix.makeTranslation(x,y,z).premultiply(matrix));
+        mesh.setColorAt(at,color.setHex(bag.color));
+        setInstanceDirt(mesh,at,v);
+      }
     }
     for(const b of cargo?[fixed,painted,cargo]:[fixed,painted]){b.mesh.count=list.length;b.mesh.instanceMatrix.needsUpdate=true;if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;flushInstanceDirt(b.mesh);}
   }
+  for(const mesh of bags)if(mesh){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;flushInstanceDirt(mesh);}
   syncCycleFlags(renderer,THREE,vehicles,world,entities);
 }
 

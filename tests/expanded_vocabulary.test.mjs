@@ -37,7 +37,7 @@ test('expanded generators share catalogued words, including feminine political q
   for (let interesse = 0; interesse < 8; interesse++) {
     for (let i = 0; i < 600; i++) check(gerarAssuntoSocial({interesse, random}));
   }
-  for (const tipo of ['bicicleta', 'bicicleta_carga', 'carrinho', 'patinete', 'patins', 'skate', 'canoe', 'launch', 'ferry', 'cargo']) {
+  for (const tipo of ['bicicleta', 'bicicleta_carga', 'carrinho', 'patinete', 'skate', 'canoe', 'launch', 'ferry', 'cargo']) {
     for (let codigo = 1; codigo <= 256; codigo++) check(gerarNomeModeloVeiculo({tipo, rotulo: 'Veículo', codigo}));
   }
   for (const economy of [-.95, 0, .95]) for (const liberty of [-.9, .9]) {
@@ -54,7 +54,7 @@ test('expanded generators share catalogued words, including feminine political q
     }
   }
   for (const id of ['arroz', 'maca', 'marmita', 'file_peixe', 'bebida', 'roupas', 'calcados', 'joias_artesanais',
-    'sabao', 'moveis', 'bicicleta', 'bicicleta_carga', 'patins', 'canoe', 'casco_naval', 'quadro', 'remedio',
+    'sabao', 'moveis', 'bicicleta', 'bicicleta_carga', 'canoe', 'casco_naval', 'quadro', 'remedio',
     'ervas', 'minerio', 'carvao', 'grao_cafe', 'livros', 'jornais', 'panfletos', 'papel', 'fezes']) {
     for (let i = 0; i < 400; i++) {
       const produto = {id, nome: 'Produto'};

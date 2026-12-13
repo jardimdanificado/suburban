@@ -35,7 +35,7 @@ O [manifesto dos materiais da cidade](../city-materials/sources.json) reúne as 
 | Thatch Roof Angled · Rob Tuytel e Dimitrios Savva | Ninhos, amarrações no cais e coberturas de palha dos parques |
 | Clay Roof Tiles 02 e Corrugated Iron 02 | Telhados de telha e de chapa |
 | Smooth Concrete Floor, Painted Brick e Concrete Pavers 03 | Concreto, pedras pequenas, tijolos e pavimentação |
-| Brown Leather | Botas, selins e patins |
+| Brown Leather | Botas, selins e bolas |
 | Plastic 011 | Lixeiras, sacolas de resíduos e equipamentos |
 | Cardboard 001 | Caixas, capas de livros e papéis |
 

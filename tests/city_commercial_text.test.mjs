@@ -146,7 +146,7 @@ test('institutional ads use complete everyday sentences tied to implemented serv
     [['tailor', 'clothing_store'], /roupa|vestir|guarda-roupa/iu],
     [['thrift_store'], /roupa|segunda mão|brechó/iu],
     [['cycle_shop', 'cycle_assembler'], /bicicleta/iu],
-    [['cycle_workshop'], /bicicleta|pedal|patins/iu],
+    [['cycle_workshop'], /bicicleta|pedal|patinete/iu],
     [['vehicle_wash'], /lavagem|limpeza/iu],
     [['bicycle_rental'], /aluguel|alugar/iu],
     [['skate_workshop'], /skate/iu],

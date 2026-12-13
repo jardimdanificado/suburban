@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setup,totalMoney} from './helpers/city.mjs';
+import {setup as setupCity,totalMoney} from './helpers/city.mjs';
 
+const setup=options=>setupCity({settlementPreset:'developed',...options});
 test('initial government staff have normal bikes and builders and carriers have cargo bikes',()=>{
  const city=setup({starter:true,population:64}),units=[...city.vehicles.units.values()];
  for(const type of ['townhall','builder','carrier']){
@@ -10,8 +11,8 @@ test('initial government staff have normal bikes and builders and carriers have 
    assert.equal(bike.good,type==='townhall'?'bicicleta':'bicicleta_carga');assert.equal(bike.initialEmployerId,b.id);assert(bike.initial&&bike.active&&!bike.scrapped);assert(bike.entity&&!bike.entity.destroyed);assert.equal(bike.entity.properties.cityVehicle,bike);assert(bike.parking);const rack=city.building(bike.parking.rackId);assert.equal(rack.bikeSlots[bike.parking.index].vehicleId,bike.id);assert.equal(bike.entity.x,bike.parking.x);assert.equal(bike.entity.y,bike.parking.y);assert.equal(bike.manufacturerId,null);assert.equal(city.vehicles.model(bike).brand,'Equipamento inicial');
   }
  }
- const expected=['bicicleta','bicicleta_carga','patinete','patins','carrinho'].reduce((n,g)=>n+city.economy.initialStock[g]+city.economy.produced[g]-city.economy.consumed[g]-city.economy.lost[g],0);
- assert.equal(units.length,expected);
+ const expected=['bicicleta','bicicleta_carga','patinete','skate','carrinho'].reduce((n,g)=>n+city.economy.initialStock[g]+city.economy.produced[g]-city.economy.consumed[g]-city.economy.lost[g],0);
+ assert.equal(units.filter(v=>!v.boatClass).length,expected);
  assert.equal(totalMoney(city),city.currency.netIssued());
  for(const good of ['bicicleta','bicicleta_carga']){const stock=city.economy.initialStock[good]+city.economy.produced[good]-city.economy.consumed[good]-city.economy.lost[good];assert.equal(stock,units.filter(v=>v.good===good).length);assert.equal(city.goodsStock(good),stock);}
 });
@@ -21,7 +22,7 @@ test('the initial equipment grant is idempotent and does not keep issuing new bi
 });
 test('initial assembled vehicle stock is counted once in goods conservation',()=>{
  const city=setup({starter:true,population:64});
- for(const good of ['bicicleta','bicicleta_carga','patinete','patins']){
+ for(const good of ['bicicleta','bicicleta_carga','patinete','skate']){
   const expected=city.economy.initialStock[good]+city.economy.produced[good]-city.economy.consumed[good]-city.economy.lost[good];
   assert.equal(city.goodsStock(good),expected,good);
  }

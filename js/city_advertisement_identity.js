@@ -80,7 +80,7 @@ export function advertisementThemeFor(advertisement) {
   if(has('arroz','feijao','milho','trigo','farinha','macarrao','massa','cana','acucar','sal','cafe','oleo','cereal','grao','graos','girassol'))return THEMES[5];
   if(has('remedio','medicamento','ervas medicinais'))return THEMES[9];
   if(has('ferramenta','tijolo','madeira','cimento','pedra','parafuso','tinta'))return THEMES[7];
-  if(has('bicicleta','patinete','patins','skate','canoa','lancha','balsa','barco','embarcacao'))return THEMES[8];
+  if(has('bicicleta','patinete','skate','canoa','lancha','balsa','barco','embarcacao'))return THEMES[8];
   if(has('livro','jornal','panfleto','teatro','leitura'))return THEMES[11];
   if(businessTheme)return businessTheme;
   return THEMES[12];

@@ -16,18 +16,22 @@ test('stationary entities, teleports and boarding never paint connecting lines',
   assert.deepEqual(motion.move(entity,{x:40,z:0,vehicle:'bicicleta'},.3),[]);
   motion.reset(entity);assert.deepEqual(motion.move(entity,{x:20,z:20},.4),[]);
 });
-test('carts produce two narrow wheel paths separated by the actual axle width',()=>{
+test('the wheelbarrow leaves one centered track ahead of the tray',()=>{
+  assert.deepEqual(VEHICLE_CONTACTS.carrinho,[[0,.45,.09]]);
   const motion=new TerrainTrackMotion(),entity={};motion.move(entity,{x:4,z:4,vehicle:'carrinho'},0);
   const stamps=motion.move(entity,{x:4,z:4.6,vehicle:'carrinho'},.1);
-  assert.ok(stamps.length>=20);const xs=new Set(stamps.map(s=>s.x.toFixed(2)));
-  assert.deepEqual([...xs].sort(),['3.67','4.33']);assert.ok(stamps.every(s=>s.width===.044&&s.kind===0));
-  assert.ok(!stamps.some(s=>Math.abs(s.x-4)<.1),'the gap between wheels stays untouched');
+  assert.ok(stamps.length>=10);
+  assert.ok(stamps.every(s=>s.x===4&&s.width===.09&&s.kind===0&&s.carryContact===0));
+  assert.ok(Math.abs(stamps[0].z-4.45)<.04&&Math.abs(stamps.at(-1).z-5.05)<.04);
 });
-test('wheel contacts rotate with the vehicle and sweep arcs when turning in place',()=>{
+test('the wheelbarrow front tire traces a quarter circle when turning in place',()=>{
   const motion=new TerrainTrackMotion(),entity={};motion.move(entity,{x:4,z:4,vehicle:'carrinho'},0);
   const stamps=motion.move(entity,{x:4,z:4,angle:Math.PI/2,vehicle:'carrinho'},.1);
-  assert.ok(stamps.length>10);assert.ok(stamps.some(s=>s.angle<0));
-  assert.equal(VEHICLE_CONTACTS.skate.length,4);assert.equal(VEHICLE_CONTACTS.patins.length,8);
+  assert.ok(stamps.length>10);
+  assert.ok(stamps.every(s=>Math.abs(Math.hypot(s.x-4,s.z-4)-.45)<.001));
+  assert.ok(stamps[0].z>4.44&&stamps.at(-1).x>4.44);
+  assert.ok(stamps.every(s=>s.angle>Math.PI/2&&s.angle<Math.PI));
+  assert.equal(VEHICLE_CONTACTS.skate.length,4);assert.equal(VEHICLE_CONTACTS.patins,undefined);
 });
 test('grass regrows and sand tracks vanish smoothly at their own deadlines',()=>{
   for(const [hold,life]of [[GRASS_TRACK_HOLD,GRASS_TRACK_LIFE],[SAND_TRACK_HOLD,SAND_TRACK_LIFE]]){

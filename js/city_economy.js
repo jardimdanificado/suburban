@@ -453,7 +453,7 @@ export class CityEconomy {
       if(type==='composting')continue;
       if(type==='barber'){const count=businessCounts.get(type)||0,target=activeAdults>=12?Math.max(1,Math.ceil(population/180)):0;items.push({type,crop:null,score:Math.max(0,target-count)*70,required:target,supply:count,stock:0,reason:spec.impact});continue;}
       if(type==='bar'){const count=businessCounts.get(type)||0,target=activeAdults>=24?Math.max(1,Math.floor(activeAdults/120)):0;items.push({type,crop:null,score:count<target?Math.min(150,90+activeAdults*.2):0,required:target,supply:count,stock:stockByGood.get('cerveja')||0,reason:'Ponto de encontro para conversar, relaxar e consumir bebidas de marcas locais.'});continue;}
-      if(['cycle_shop','sports_shop','cycle_workshop','vehicle_wash','bicycle_rental'].includes(type)){const count=businessCounts.get(type)||0,target=['bicycle_rental','vehicle_wash'].includes(type)?Math.max(1,Math.ceil(population/220)):Math.max(1,Math.ceil(population/180));items.push({type,crop:null,score:count<target?110:0,required:target,supply:count,stock:0,reason:'Mobilidade individual: bicicletas, patins, lojas, aluguel, reparos e lavagem.'});continue;}
+      if(['cycle_shop','sports_shop','cycle_workshop','vehicle_wash','bicycle_rental'].includes(type)){const count=businessCounts.get(type)||0,target=['bicycle_rental','vehicle_wash'].includes(type)?Math.max(1,Math.ceil(population/220)):Math.max(1,Math.ceil(population/180));items.push({type,crop:null,score:count<target?110:0,required:target,supply:count,stock:0,reason:'Lojas, aluguel, reparos e lavagem de equipamentos de mobilidade.'});continue;}
       if(type==='boat_workshop'){const damaged=[...this.city.vehicles.units.values()].filter(v=>v.boatClass&&v.active&&!v.scrapped&&v.condition<85).length,count=businessCounts.get(type)||0;items.push({type,crop:null,score:damaged&&!count?120:0,required:damaged?1:0,supply:count,stock:0,reason:'Manutenção das embarcações avariadas da cidade.'});continue;}
       if(type==='boat_shop'){const count=businessCounts.get(type)||0,target=Math.max(1,Math.floor(population/300));items.push({type,crop:null,score:count<target?125:0,required:target,supply:count,stock:['canoe','launch','ferry','cargo'].reduce((n,g)=>n+(stockByGood.get(g)||0),0),reason:'Venda de embarcações produzidas nos estaleiros locais.'});continue;}
       if(type==='domestic_trader'||type==='import_exporter'){const firms=businessesByType.get(type)||[],target=type==='domestic_trader'?Math.max(1,Math.floor(businesses.length/25)):Math.max(1,Math.floor(population/300)),activeTrade=type==='domestic_trader'?businesses.length>=5:(this.externalTrade?.imports||0)+(this.externalTrade?.sales||0)>0||Object.values(this.market||{}).some(row=>row.demand>0);items.push({type,crop:null,score:firms.length<target&&activeTrade?115:0,required:activeTrade?target:0,supply:firms.length,stock:0,reason:spec.impact});continue;}
@@ -784,7 +784,7 @@ export class CityEconomy {
         if(type==='fishmonger')return businesses.some(b=>b.type==='fishery'||Object.keys(FISH_SPECIES).some(g=>(b.inventory?.[g]||0)>=1));
         if(type==='kitchen')return KITCHEN_RECIPES.some(r=>Object.entries(r.inputs).every(([g,q])=>hasSupply(g,q)));
         if(type==='boat_shop')return hasSupply('canoe',1)||hasSupply('launch',1)||hasSupply('ferry',1)||hasSupply('cargo',1);
-        if(type==='cycle_shop')return ['bicicleta','bicicleta_carga','patinete','patins','skate'].some(g=>hasSupply(g,1));
+        if(type==='cycle_shop')return Object.keys(INDUSTRIES.cycle_shop.inputs).some(g=>hasSupply(g,1));
         const req=type==='bakery'?{trigo:2}:type==='mill'?{girassol:1}:INDUSTRIES[type]?.inputs;
         return !req||!Object.keys(req).length||Object.entries(req).every(([g,q])=>hasSupply(g,q));
       };
@@ -1006,7 +1006,7 @@ export class CityEconomy {
         // Import only after checking local makers and their available stock. The
         // import price includes a substantial premium and still uses real freight.
         const hasLocalMakers=localMakers.has(good);
-        const finishedVehicleStock=buyer.type==='cycle_assembler'?['bicicleta','bicicleta_carga','patinete','patins'].reduce((n,type)=>n+(buyer.inventory[type]||0),0):0;
+        const finishedVehicleStock=buyer.type==='cycle_assembler'?['bicicleta','bicicleta_carga','patinete'].reduce((n,type)=>n+(buyer.inventory[type]||0),0):0;
         const assemblerHasStarterStock=buyer.type==='cycle_assembler'&&finishedVehicleStock>=Math.max(12,Math.ceil((this.city.initialPopulation||this.city.citizens.length)/12));
         const canImport=!worldIncoming&&!importIncoming&&(batch||!hasLocalMakers||isRetail)&&remaining>0&&!assemblerHasStarterStock&&!['lixo','sementes','pedra'].includes(good);
         if(canImport&&inventoryFree(buyer)>0){
@@ -1207,7 +1207,7 @@ export class CityEconomy {
     if(b.type==='boat_workshop')return this.city.vehicles.boatWorkshopWork(b,c);
     if(b.type==='cycle_workshop')return this.city.vehicles.garageWork(b,c);
     if(b.type==='vehicle_wash')return this.city.vehicles.washWork(b,c);
-    if(b.type==='cycle_shop')return ['bicicleta','bicicleta_carga','patins','skate'].some(g=>b.inventory[g]>0);
+    if(b.type==='cycle_shop')return Object.keys(INDUSTRIES.cycle_shop.inputs).some(g=>b.inventory[g]>0);
     if(b.type==='boat_shop')return ['canoe','launch','ferry','cargo'].some(g=>b.inventory[g]>0);
     if(b.type==='sports_shop')return b.inventory.capacete>0;
     if(b.type==='bicycle_rental')return [...this.city.vehicles.units.values()].some(v=>v.active&&v.ownerAccountId===b.accountId);

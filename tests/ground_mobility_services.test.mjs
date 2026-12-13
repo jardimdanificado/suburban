@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup,totalMoney,finishShipment,putAtWorkCell} from './helpers/city.mjs';
 import {VEHICLE_SPECS,VEHICLE_RECIPES} from '../js/city_vehicles.js';
+import {BOAT_CLASSES} from '../js/boat_types.js';
 import {CIVIC_SERVICES,civicStatus,civicVisit,renderCivicServices,planCivicServices} from '../js/city_public_services.js';
 import {TILE_ROAD_GRASS_STONE} from '../js/world_gen.js';
 import {surfaceElevation} from '../js/city_terrain.js';
@@ -20,15 +21,25 @@ function hospital(){
  b.inventory.remedio=10;b.inventory.sabao=10;return {city,b,c,people};
 }
 test('human-powered mobility includes handcarts and recipes need actual industrial inputs',()=>{
- const city=setup({starter:true});assert.deepEqual(Object.keys(VEHICLE_SPECS),['bicicleta','bicicleta_carga','carrinho','patinete','patins','skate']);
+ const city=setup({starter:true});assert.deepEqual(Object.keys(VEHICLE_SPECS),['bicicleta','bicicleta_carga','carrinho','patinete','skate',...Object.keys(BOAT_CLASSES)]);
  for(const old of ['carro','caminhao','onibus','carruagem'])assert.equal(city.economy.goods[old],undefined);
  for(const old of ['automaker','dealership','fuel_station','bus_operator'])assert.equal(city.buildingTypes[old],undefined);
  for(const recipe of Object.values(VEHICLE_RECIPES))for(const g of Object.keys(recipe))assert(city.economy.goods[g]);
  assert.equal(city.vehicles.air,undefined);
 });
-test('every bicycle, skate and skating model assembles from consumed parts without oil',()=>{
+test('roller skates cannot enter the starting fleet, assembly line or imports',()=>{
+ const city=setup({starter:true,settlementPreset:'developed',population:64}),assembler=city.buildings.find(b=>b.type==='cycle_assembler');
+ assert.equal(city.economy.goods.patins,undefined);
+ assert.equal(VEHICLE_RECIPES.patins,undefined);
+ assert.equal(city.buildingTypes.cycle_assembler.outputs.patins,undefined);
+ assert.equal(city.buildingTypes.cycle_shop.inputs.patins,undefined);
+ assert(!city.vehicles.configureAssembly(assembler.id,'patins',1));
+ assert(!city.politics.intervene('importVehicle',city.citizens[0].id,{good:'patins'}));
+ assert(![...city.vehicles.units.values()].some(v=>v.good==='patins'));
+});
+test('bicycles, scooters and skateboards assemble from consumed parts without oil',()=>{
  const city=setup({starter:true,population:64}),b=building(city,'cycle_assembler'),c=city.citizens.find(c=>!city.politics.officeHolder(c)),initialUnits=city.vehicles.units.size;
- for(const kind of ['bicicleta','bicicleta_carga','patins']){
+ for(const kind of ['bicicleta','bicicleta_carga','patinete']){
   assert(city.vehicles.configureAssembly(b.id,kind,1));const recipe=VEHICLE_RECIPES[kind];for(const [g,n]of Object.entries(recipe))b.inventory[g]=n;
   for(let i=0;i<100;i++)city.vehicles.assemblyWork(b,c);
   assert.equal(b.inventory[kind],1);for(const g of Object.keys(recipe))assert.equal(b.inventory[g],0);
@@ -48,7 +59,7 @@ test('a citizen rides on road paths, stays on the ground and equipment wears dow
 });
 test('road equipment never crosses water even if its path becomes invalid',()=>{
  const city=setup({starter:true,population:48}),b=building(city,'cycle_assembler'),c=city.citizens.find(c=>!city.politics.officeHolder(c));
- city.vehicles.registerUnits(b,'patins',1);const v=[...city.vehicles.units.values()].at(-1);city.vehicles.activate(v,c.accountId,b);
+ city.vehicles.registerUnits(b,'skate',1);const v=[...city.vehicles.units.values()].at(-1);city.vehicles.activate(v,c.accountId,b);
  c.entity.x=v.x=v.entity.x=10.5;c.entity.y=v.y=v.entity.y=10.5;city.world.setTile(11,10,2);
  v.driverId=c.id;c.ridingVehicleId=v.id;c.mobilityTrip={vehicleId:v.id,stage:'riding'};c.path=[{x:11.5,y:10.5}];city.vehicles.update(.5);assert.equal(c.entity.x,10.5);assert.equal(c.ridingVehicleId,null);
 });
@@ -83,7 +94,7 @@ test('new services enter demand, buy supplies through logistics and survive snap
  assert(city.economy.accepts(b,'remedio'));assert(city.economy.accepts(b,'sabao'));
  const library=building(city,'library');assert(city.economy.accepts(library,'livros'));assert(!city.economy.accepts(library,'papel'));
  const mirror=new CityStateGraph().apply(new CityStateGraph().encode({city})).city;bindCityState(mirror);assert.equal(mirror.building(b.id).type,'hospital');assert.equal(mirror.vehicles.air,undefined);
- const rows=[],p={heading:s=>rows.push(s),metrics(){},note:s=>rows.push(s),table:(cols,rs)=>rows.push(...rs.map(r=>r.cells.join(' '))),kv(){},button(){}};
+ const rows=[],p={heading:s=>rows.push(s),links(){},metrics(){},note:s=>rows.push(s),table:(cols,rs)=>rows.push(...rs.map(r=>r.cells.join(' '))),kv(){},button(){}};
  renderCivicServices({city:mirror,matches:()=>true,openBuilding(){}},p);assert(rows.some(s=>s.includes('SAÚDE')));assert(rows.some(s=>s.includes(mirror.building(b.id).entity.properties.name)));
 });
 
