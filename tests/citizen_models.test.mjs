@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import {CITIZEN_MODEL_FRAMES,parseCitizenOBJ,garmentSurface,headwearSurface,citizenAnimation,citizenFrame,citizenIsSleeping,carryBoxFit,CityCitizenModels} from '../js/city_citizen_models.js';
 import {createPoseWeightMorph,computeWeightMorphAttributes} from '../js/city_citizen_weight_morph.js';
 import {smoothCitizenNormals} from '../js/city_citizen_shading.js';
+import {fittedTopSurface,TOP_PIECES} from '../js/city_citizen_tops.js';
+import {fittedTrouserSurface,TROUSER_PIECES} from '../js/city_citizen_trousers.js';
 import {citizenDrawIndex,citizenDrawGeometry} from '../js/city_citizen_index.js';
 import {HEADWEAR_TYPES} from '../js/city_clothing.js';
 import {setCitizenHair} from '../js/city_hair.js';
@@ -63,13 +65,22 @@ test('garment cuts preserve per-face morphs and smooth their own edges in standi
   for (const key of ['idle:0', 'caminhar:2']) {
     const morph = createPoseWeightMorph({positions: model.frames.get(key).attributes.position.array});
     const shirt = model.outfits.get(`${key}:camisa`), dress = model.outfits.get(`${key}:vestido`);
-    for (const geometry of [shirt.body, shirt.clothes, shirt.bodyWithSaia, shirt.clothesWithSaiaLonga, dress.body]) {
+    for (const geometry of [shirt.body, shirt.bodyWithSaia, shirt.bodyWithTrousers, dress.body]) {
       const a = geometry.attributes, positions = a.position.array;
       const expected = computeWeightMorphAttributes(positions, morph);
       const smooth = smoothCitizenNormals(positions, a.normal.array, [expected.weightNormalLinear, expected.weightNormalQuadratic]);
       assert.deepEqual(a.weightMorph.array, expected.weightMorph);
       assert.deepEqual(a.weightNormalLinear.array, smooth.derivatives[0]);
       assert.deepEqual(a.weightNormalQuadratic.array, smooth.derivatives[1]);
+    }
+    for(const [piece,garment] of [['camisa',shirt],['calça',model.outfits.get(`${key}:calça`)]]){
+      const data={positions:model.frames.get(key).attributes.position.array},surface=TOP_PIECES.has(piece)?fittedTopSurface(data,piece,morph):fittedTrouserSurface(data,piece,morph);
+      const smooth=smoothCitizenNormals(surface.positions,surface.normals,[surface.normalLinear,surface.normalQuadratic]),attributes=garment.clothes.attributes;
+      assert.deepEqual(attributes.position.array,surface.positions,`${key}: independent ${piece} mesh`);
+      assert.deepEqual(attributes.weightMorph.array,surface.morphDeltas,`${key}: cloth bindings retain interpolated body motion`);
+      assert.deepEqual(attributes.normal.array,smooth.normals);
+      assert.deepEqual(attributes.weightNormalLinear.array,smooth.derivatives[0]);
+      assert.deepEqual(attributes.weightNormalQuadratic.array,smooth.derivatives[1]);
     }
   }
 });
@@ -160,7 +171,8 @@ test('clothes stay on the chest, thighs, hands and feet in every supplied pose',
   const positions=geometry.attributes.position.array;assert.equal(positions.length/9,246,key);
   for(const [piece,id,covered] of checks){
    const face=positions.subarray(id*9,id*9+9),outfit=model.outfits.get(`${key}:${piece}`);
-   assert.equal(containsFace(outfit.clothes,face),covered,`${key}: ${piece}, anatomical face ${id}`);
+   const independent=TOP_PIECES.has(piece)||TROUSER_PIECES.has(piece);
+   assert.equal(containsFace(outfit.clothes,face),independent?false:covered,`${key}: ${piece}, anatomical face ${id}`);
    assert.equal(containsFace(outfit.body,face),!covered,`${key}: exposed skin, ${piece}, anatomical face ${id}`);
   }
   for(const piece of ['calça','sapatos','botas','luvas']){
@@ -199,7 +211,9 @@ test('skirt instances retain their bound morph attributes and tops are tucked ab
   assert.equal(model.headwear.get(`${key}:${piece}`),skirt);
   for(const name of ['skirtMorph','skirtNormalLinear','skirtNormalQuadratic'])assert.equal(skirt.attributes[name].array.length,skirt.attributes.position.array.length,`${key}: fitted skirt shader data`);
   const top=model.outfits.get(`${key}:camiseta`),tucked=top[piece.includes('longa')?'clothesWithSaiaLonga':'clothesWithSaia'],p=geometry.attributes.position.array;
-  assert(containsFace(tucked,p.subarray(9*9,10*9)),`${key}: torso must keep its top`);
+  const morph=createPoseWeightMorph({positions:p}),mask=garmentSurface(246,piece),expected=fittedTopSurface({positions:p},'camiseta',morph,{tuckedMask:mask});
+  assert.deepEqual(tucked.attributes.position.array,expected.positions,`${key}: torso keeps its independent tucked top`);
+  assert(containsFace(top.bodyWithSaia,p.subarray(13*9,14*9)),`${key}: head stays exposed`);
   assert(!containsFace(tucked,p.subarray(48*9,49*9)),`${key}: top must not protrude through the skirt at the pelvis`);
  }
  const e=person(0),c=e.properties.citizen;
@@ -400,6 +414,11 @@ test('each garment replaces a distinct part of every animated body and follows i
   const outfit=model.outfits.get(`${key}:${piece}`),whole=geometry.attributes.position.array;
   assert(outfit);assert(outfit.body.attributes.position.array.length>0);assert(outfit.clothes.attributes.position.array.length>0);
   if(piece==='vestido')assert.equal(outfit.body.attributes.position.array.length+garmentSurface(246,piece).reduce((sum,face)=>sum+face*9,0),whole.length,piece);
+  else if(TOP_PIECES.has(piece)||TROUSER_PIECES.has(piece)){
+    const morph=createPoseWeightMorph({positions:whole}),surface=TOP_PIECES.has(piece)?fittedTopSurface({positions:whole},piece,morph):fittedTrouserSurface({positions:whole},piece,morph);
+    assert.equal(outfit.body.attributes.position.array.length+surface.bodyMask.reduce((sum,face)=>sum+face*9,0),whole.length,piece);
+    assert.equal(outfit.clothes.attributes.position.array.length,surface.positions.length,piece);
+  }
   else if(piece==='saia')assert(outfit.clothes.attributes.position.array.length>0);
   else assert.equal(outfit.body.attributes.position.array.length+outfit.clothes.attributes.position.array.length,whole.length,piece);
  }
@@ -413,6 +432,43 @@ test('citizens wearing different colored clothes share an instance batch without
  const {model}=await models();model.begin(.01,1);
  for(let i=0;i<100;i++){const e=person(i);e.properties.citizen.wardrobe=[{piece:'camisa',color:i%2?'#ff0000':'#0000ff'}];model.add(e,0);}
  model.end();const batch=model.batches.get('idle:0:camisa:shared');assert.equal(batch.count,100);assert.equal(batch.clothingMesh.colors[0],0x0000ff);assert.equal(batch.clothingMesh.colors[99],0xff0000);assert.deepEqual(batch.mesh.matrices[99],batch.clothingMesh.matrices[99]);
+});
+
+test('independent shirts and trousers share body fit while changing clothing, colors and exposed skin',async()=>{
+ const {model}=await models({lazySecondaryClips:true});await model._clipChain;assert(model.ready);
+ // Exercise the same per-instance morph buffers that Three.js receives.
+ model.instancedGeometry=(source,capacity)=>{const geometry=new BufferGeometry();geometry.attributes={...source.attributes};geometry.setAttribute('instanceFat',new Float32BufferAttribute(new Float32Array(capacity*2),2));return geometry;};
+ const e=person(0),c=e.properties.citizen;c.bodyHeightCm=170;c.bodyWeightKg=61;
+ c.wardrobe=[{piece:'camiseta',color:'#e6bd43'},{piece:'calça',color:'#3c9793'}];c.wearingIndex=0;c.lowerWearIndex=1;
+ const containsFace=(geometry,face)=>{const p=geometry.attributes.position.array;for(let i=0;i<p.length;i+=9)if(face.every((v,j)=>p[i+j]===v))return true;return false;};
+ const draw=()=>{model.begin(0,0);model.add(e,0);model.end();return model.motion.get(e).bodyBatch;};
+ let batch=draw(),top=model.outfits.get('idle:0:camiseta'),trousers=model.headwearBatches.get('idle:0:calça');
+ const body=model.frames.get('idle:0').attributes.position.array;
+ assert.equal(batch.mesh.geometry.attributes.position,top.bodyWithTrousers.attributes.position);
+ assert.equal(batch.clothingMesh.geometry.attributes.position,top.clothesWithTrousers.attributes.position);
+ assert.equal(trousers.mesh.geometry.attributes.position,model.outfits.get('idle:0:calça').clothes.attributes.position);
+ for(const id of [1,9,48,54])assert(!containsFace(top.bodyWithTrousers,body.subarray(id*9,id*9+9)),`combined clothing hides covered face ${id}`);
+ for(const id of [0,13,82])assert(containsFace(top.bodyWithTrousers,body.subarray(id*9,id*9+9)),`combined clothing preserves exposed face ${id}`);
+ assert.equal(batch.clothingMesh.colors[0],0xe6bd43);assert.equal(trousers.mesh.colors[0],0x3c9793);
+ assert.deepEqual(batch.mesh.matrices[0],batch.clothingMesh.matrices[0]);assert.deepEqual(batch.mesh.matrices[0],trousers.mesh.matrices[0]);
+ const skinny=batch.clothingMesh.geometry.attributes.instanceFat.array[0];c.bodyWeightKg=130;c.bodyHeightCm=190;
+ batch=draw();trousers=model.headwearBatches.get('idle:0:calça');
+ const fat=batch.mesh.geometry.attributes.instanceFat.array[0];assert(fat>skinny);
+ assert.equal(batch.clothingMesh.geometry.attributes.instanceFat.array[0],fat);assert.equal(trousers.mesh.geometry.attributes.instanceFat.array[0],fat);
+ assert.equal(batch.mesh.matrices[0].scale.y,190/170);assert.deepEqual(batch.mesh.matrices[0],trousers.mesh.matrices[0]);
+ c.wardrobe[0].piece='regata';c.wardrobe[0].color='#753f91';c.wardrobe[1].piece='calça social';c.wardrobe[1].color='#334455';
+ batch=draw();top=model.outfits.get('idle:0:regata');trousers=model.headwearBatches.get('idle:0:calça social');
+ assert.equal(batch.clothingMesh.geometry.attributes.position,top.clothesWithTrousers.attributes.position);
+ assert.equal(batch.clothingMesh.colors[0],0x753f91);assert.equal(trousers.mesh.colors[0],0x334455);
+ assert.equal(model.headwearBatches.get('idle:0:calça').count,0);
+ c.wearingIndex=-1;batch=draw();
+ assert.equal(batch.clothingMesh,null);assert.equal(batch.mesh.geometry.attributes.position,model.outfits.get('idle:0:calça social').body.attributes.position);
+ assert.equal(batch.mesh.geometry.attributes.instanceFat.array[0],trousers.mesh.geometry.attributes.instanceFat.array[0]);
+ assert(containsFace(model.outfits.get('idle:0:calça social').body,body.subarray(9*9,10*9)),'removing shirt exposes torso');
+ for(const mesh of [batch.mesh,trousers.mesh]){assert.equal(mesh.castShadow,false);assert.equal(mesh.receiveShadow,false);}
+ c.wearingIndex=0;c.lowerWearIndex=-1;batch=draw();
+ assert.equal(batch.clothingMesh.geometry.attributes.position,model.outfits.get('idle:0:regata').clothes.attributes.position);
+ assert.equal(model.headwearBatches.get('idle:0:calça social').count,0);
 });
 
  test('distance cadence accumulates diagonal substeps and accounts for multi-tile updates',async()=>{

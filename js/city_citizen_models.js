@@ -11,6 +11,8 @@ import {bodyFatAmount} from './city_body_metrics.js?v=citizen-access-1';
 import {HEADWEAR_TYPES,TROPICAL_PRINTS,wornGarment,wornLowerGarment} from './city_clothing.js?v=party-apparel-1';
 import {CITIZEN_BODY_FACE_COUNT,CITIZEN_GARMENT_FACES} from './city_garment_faces.js?v=continuous-dress-fit-1';
 import {fittedSkirtSurface,fittedDressSurface} from './city_citizen_skirts.js?v=continuous-dress-fit-1';
+import {TOP_PIECES,fittedTopSurface} from './city_citizen_tops.js?v=independent-garments-1';
+import {TROUSER_PIECES,fittedTrouserSurface} from './city_citizen_trousers.js?v=independent-garments-1';
 import {createPoseWeightMorph,createCarryWeightMorph,fitCarryPose,computeWeightMorphAttributes} from './city_citizen_weight_morph.js?v=close-carry-grip-1';
 import {citizenHairFrame} from './city_hair_geometry.js';
 import {dirtVisual} from './city_dirt.js';
@@ -146,7 +148,7 @@ export function parseCitizenOBJ(text){
   }
   return {positions,normals:normalData,bounds:{min,max},triangles:triangles.length};
 }
-// Partition the animated surface itself: covered body faces are replaced, never layered.
+// Anatomical masks retain body coverage for legacy cuts and garment anchors.
 export const RENDERED_GARMENTS=Object.freeze(['camisa','camisa social','camisa estampada','camiseta','regata','terno','calça','calça social','vestido','vestido estampado','vestido solto','casaco','saia','saia longa','saia solta','saia longa solta','macacão','shorts','bermuda','sunga','biquíni','maiô','sapatos','botas','luvas','trapos']);
 export function garmentSurface(faceCount,piece){
   if(faceCount!==CITIZEN_BODY_FACE_COUNT)throw Error(`Topologia de roupa incompatível: ${faceCount} faces`);
@@ -420,6 +422,12 @@ export function splitGarmentSurface(data, mask) {
     clothes: copyFaceAttribute(data.positions, clothesFaces), clothesNormals: copyFaceAttribute(data.normals, clothesFaces), clothesFaces
   };
 }
+function independentGarmentCut(data,surface){
+  const parts=splitGarmentSurface(data,surface.bodyMask);
+  const smooth=smoothCitizenNormals(surface.positions,surface.normals,[surface.normalLinear,surface.normalQuadratic]);
+  parts.clothes=surface.positions;parts.clothesNormals=smooth.normals;
+  return {mask:surface.bodyMask,parts,attributes:{weightMorph:surface.morphDeltas,weightNormalLinear:smooth.derivatives[0],weightNormalQuadratic:smooth.derivatives[1]}};
+}
 const CORE_CITIZEN_CLIPS = new Set(['idle']);
 const PRELOAD_WALK_CLIPS = ['caminhar', 'run'];
 const PORTRAIT_SOURCE_LIMIT=16,PORTRAIT_QUEUE_LIMIT=8,PORTRAIT_RETRY_DELAY=5000;
@@ -432,7 +440,7 @@ export class CityCitizenModels {
     this.THREE=THREE;this.group=group;this.decorateMaterial=decorateMaterial;this.fetchAsset=fetchAsset;this.baseURL=baseURL;this.lazySecondaryClips=!!lazySecondaryClips;this._loadedClips=new Set();this._loadingClips=new Set();this._clipChain=Promise.resolve();this._loadContext=null;this.frames=new Map();this.outfits=new Map();this.headwear=new Map();this.headwearAnchors=new Map();this.carryAnchors=new Map();this.headAttachments=new Map();this.headwearBatches=new Map();this.batches=new Map();this.activeBatches=new Set();this.activeHeadwearBatches=new Set();this.motion=new WeakMap();this.bodyShapeCache=new WeakMap();this.appearanceCache=new WeakMap();this.printMaterials=new Map();this.combinedSurfaces=new WeakMap();this.clock=0;this.frameToken=0;this.ready=false;this.error=null;
     this.portraitSources=new Map();this._loadingPortraits=new Set();this._portraitRetryAfter=new Map();this._portraitChain=Promise.resolve();
     this.matrix=new THREE.Matrix4();this.accessoryMatrix=new THREE.Matrix4();this.position=new THREE.Vector3();this.accessoryOffset=new THREE.Vector3();this.scale=new THREE.Vector3();this.quaternion=new THREE.Quaternion();this.axis=new THREE.Vector3(0,1,0);this.headFlagNormal=new THREE.Vector3();this.lyingRotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),Math.PI/2);this.color=new THREE.Color();this.dirtColor=new THREE.Color(0x62584b);this.activeDirtColor=new THREE.Color(0x62584b);this.activeAltDirtColor=new THREE.Color(0x62584b);this.dirtPalette={sangue:0x7a1216,bosta:0x4e3618,barro:0x4a3520,terra:0x6b5338,tinta:0x3b78b8};this.flyCount=0;this.flyCapacity=0;this.flyMesh=null;this.swimFoamCount=0;this.swimFoamCapacity=0;this.swimFoamMesh=null;
-    this.material=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});this.enableWeightMorph(this.material);this.combinedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));const morphCompile=this.combinedMaterial.onBeforeCompile;this.combinedMaterial.onBeforeCompile=shader=>{morphCompile(shader);shader.vertexShader=shader.vertexShader.replace('attribute vec2 instanceFat;\nattribute vec3 weightMorph;','attribute vec2 instanceFat;\nattribute vec3 weightMorph;\nattribute float citizenSurfaceType;\nattribute vec3 instanceGarmentColor;\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCitizenSurfaceType = citizenSurfaceType;\nvCitizenGarmentColor = instanceGarmentColor;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCitizenGarmentColor, vCitizenSurfaceType);');};this.combinedMaterial.customProgramCacheKey=()=> 'citizen-combined-surface-weight-morph-4';this.dressMaterial=this.enableDressMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.skirtMaterial=this.enableSkirtMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.campaignFlags=new Map();this.campaignFlagMaterials=new Map();this.activeCampaignFlags=new Set();
+    this.material=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});this.enableWeightMorph(this.material);this.combinedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));const morphCompile=this.combinedMaterial.onBeforeCompile;this.combinedMaterial.onBeforeCompile=shader=>{morphCompile(shader);shader.vertexShader=shader.vertexShader.replace('attribute vec3 citizenBodyPos;','attribute vec4 citizenBodyPos;\nattribute vec3 instanceGarmentColor;\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('vCitizenLocalPos = citizenBodyPos;','vCitizenLocalPos = citizenBodyPos.xyz;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCitizenSurfaceType = citizenBodyPos.w;\nvCitizenGarmentColor = instanceGarmentColor;');shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vCitizenSurfaceType;\nvarying vec3 vCitizenGarmentColor;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vCitizenGarmentColor, vCitizenSurfaceType);');};this.combinedMaterial.customProgramCacheKey=()=> 'citizen-combined-surface-weight-morph-5';this.dressMaterial=this.enableDressMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.skirtMaterial=this.enableSkirtMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));this.campaignFlags=new Map();this.campaignFlagMaterials=new Map();this.activeCampaignFlags=new Set();
     // Bias fitted face materials in depth instead of moving each triangle
     // along its flat normal, which tears open seams around knees and ankles.
     this.fittedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
@@ -479,11 +487,12 @@ if (vCitizenDirt.a > 0.05) {
   enableWeightMorph(material){
     if(!this.THREE.InstancedBufferAttribute)return material;
     material.onBeforeCompile=shader=>{
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 instanceFat;\nattribute vec3 weightMorph;');
+      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 instanceFat;\nattribute vec3 weightMorph;\nattribute vec3 weightNormalLinear;\nattribute vec3 weightNormalQuadratic;');
+      shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal = normalize(objectNormal + instanceFat.x * weightNormalLinear + instanceFat.x * instanceFat.x * weightNormalQuadratic);');
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed += instanceFat.x * weightMorph;');
       this.applyPixelDirtShader(shader);
     };
-    material.customProgramCacheKey=()=> 'citizen-weight-morph-21';
+    material.customProgramCacheKey=()=> 'citizen-weight-morph-22';
     return material;
   }
   enableSkirtMorph(material){
@@ -521,13 +530,19 @@ if (vCitizenDirt.a > 0.05) {
   }
   combinedCitizenSurface(body,clothes){
     let byClothes=this.combinedSurfaces.get(body);if(!byClothes)this.combinedSurfaces.set(body,byClothes=new WeakMap());let cached=byClothes.get(clothes);if(cached)return cached;
-    const bodyPositions=body.attributes.position.array,clothingPositions=clothes.attributes.position.array,bodyNormals=body.attributes.normal.array,clothingNormals=clothes.attributes.normal.array,bodyCanonical=body.attributes.citizenBodyPos?.array||bodyPositions,clothingCanonical=clothes.attributes.citizenBodyPos?.array||clothingPositions,positions=new Float32Array(bodyPositions.length+clothingPositions.length),canonical=new Float32Array(positions.length),normals=new Float32Array(positions.length),weightMorph=new Float32Array(positions.length),weightNormalLinear=new Float32Array(positions.length),weightNormalQuadratic=new Float32Array(positions.length),surface=new Float32Array(positions.length/3),bodyVertices=bodyPositions.length/3;
+    const bodyPositions=body.attributes.position.array,clothingPositions=clothes.attributes.position.array,bodyNormals=body.attributes.normal.array,clothingNormals=clothes.attributes.normal.array,bodyCanonical=body.attributes.citizenBodyPos?.array||bodyPositions,clothingCanonical=clothes.attributes.citizenBodyPos?.array||clothingPositions,positions=new Float32Array(bodyPositions.length+clothingPositions.length),canonical=new Float32Array(positions.length),normals=new Float32Array(positions.length),weightMorph=new Float32Array(positions.length),weightNormalLinear=new Float32Array(positions.length),weightNormalQuadratic=new Float32Array(positions.length),bodyVertices=bodyPositions.length/3;
     positions.set(bodyPositions);positions.set(clothingPositions,bodyPositions.length);canonical.set(bodyCanonical);canonical.set(clothingCanonical,bodyPositions.length);normals.set(bodyNormals);normals.set(clothingNormals,bodyNormals.length);
     if(body.attributes.weightMorph)weightMorph.set(body.attributes.weightMorph.array);if(clothes.attributes.weightMorph)weightMorph.set(clothes.attributes.weightMorph.array,bodyPositions.length);
     if(body.attributes.weightNormalLinear)weightNormalLinear.set(body.attributes.weightNormalLinear.array);if(clothes.attributes.weightNormalLinear)weightNormalLinear.set(clothes.attributes.weightNormalLinear.array,bodyPositions.length);
     if(body.attributes.weightNormalQuadratic)weightNormalQuadratic.set(body.attributes.weightNormalQuadratic.array);if(clothes.attributes.weightNormalQuadratic)weightNormalQuadratic.set(clothes.attributes.weightNormalQuadratic.array,bodyPositions.length);
-    for(let i=bodyVertices;i<positions.length/3;i++)surface[i]=1;
-    const geometry=new this.THREE.BufferGeometry();geometry.setAttribute('position',new this.THREE.BufferAttribute(positions,3));geometry.setAttribute('citizenBodyPos',new this.THREE.BufferAttribute(canonical,3));geometry.setAttribute('normal',new this.THREE.BufferAttribute(normals,3));geometry.setAttribute('weightMorph',new this.THREE.BufferAttribute(weightMorph,3));geometry.setAttribute('weightNormalLinear',new this.THREE.BufferAttribute(weightNormalLinear,3));geometry.setAttribute('weightNormalQuadratic',new this.THREE.BufferAttribute(weightNormalQuadratic,3));geometry.setAttribute('citizenSurfaceType',new this.THREE.BufferAttribute(surface,1));geometry.computeBoundingSphere();geometry.userData.citizenCombinedSurface=true;byClothes.set(clothes,geometry);return geometry;
+    // Pack the cloth selector with the canonical position to keep the
+    // combined shader within the WebGL vertex attribute limit.
+    const packedCanonical=new Float32Array(positions.length/3*4);
+    for(let i=0;i<positions.length/3;i++){
+      packedCanonical.set(canonical.subarray(i*3,i*3+3),i*4);
+      packedCanonical[i*4+3]=Number(i>=bodyVertices);
+    }
+    const geometry=new this.THREE.BufferGeometry();geometry.setAttribute('position',new this.THREE.BufferAttribute(positions,3));geometry.setAttribute('citizenBodyPos',new this.THREE.BufferAttribute(packedCanonical,4));geometry.setAttribute('normal',new this.THREE.BufferAttribute(normals,3));geometry.setAttribute('weightMorph',new this.THREE.BufferAttribute(weightMorph,3));geometry.setAttribute('weightNormalLinear',new this.THREE.BufferAttribute(weightNormalLinear,3));geometry.setAttribute('weightNormalQuadratic',new this.THREE.BufferAttribute(weightNormalQuadratic,3));geometry.computeBoundingSphere();geometry.userData.citizenCombinedSurface=true;byClothes.set(clothes,geometry);return geometry;
   }
   setInstanceGarmentColor(mesh,index,color){
     const attribute=mesh.geometry.attributes.instanceGarmentColor;if(!attribute)return;const offset=index*3;
@@ -795,18 +810,19 @@ if (vCitizenDirt.a > 0.05) {
     }).catch(()=>{this._portraitRetryAfter.set(key,performance.now()+PORTRAIT_RETRY_DELAY);}).finally(()=>this._loadingPortraits.delete(key));
   }
   async _preparePortraitSource(data,clip){
-    const {origin,factor,masks}=this._loadContext,positions=data.positions;
+    const {origin,factor}=this._loadContext,positions=data.positions;
     for(let i=0;i<positions.length;i++)positions[i]=(positions[i]-origin[i%3])*factor;
     if(clip==='carregar'||clip==='carregar_parado')fitCarryPose(data);
     const morphVertex=clip==='carregar'||clip==='carregar_parado'?createCarryWeightMorph(data):createPoseWeightMorph(data),headFrame=citizenHairFrame(data,morphVertex);
     data.normals=smoothCitizenNormals(positions,data.normals).normals;
-    const parts=splitGarmentSurface(data,masks['camisa estampada']);
-    const geometry=(positions,normals,withUV=false)=>{
+    const cut=independentGarmentCut(data,fittedTopSurface(data,'camisa estampada',morphVertex)),{parts}=cut;
+    const geometry=(positions,normals,withUV=false,attributes=null)=>{
       const g=new this.THREE.BufferGeometry(),morph=new Float32Array(positions.length);
-      for(let i=0;i<positions.length;i+=3)morph.set(morphVertex([positions[i],positions[i+1],positions[i+2]]),i);
+      if(!attributes)for(let i=0;i<positions.length;i+=3)morph.set(morphVertex([positions[i],positions[i+1],positions[i+2]]),i);
       g.setAttribute('position',new this.THREE.Float32BufferAttribute(positions,3));
       g.setAttribute('normal',new this.THREE.Float32BufferAttribute(normals,3));
-      g.setAttribute('weightMorph',new this.THREE.Float32BufferAttribute(morph,3));
+      if(attributes)for(const [name,array]of Object.entries(attributes))g.setAttribute(name,new this.THREE.Float32BufferAttribute(array,3));
+      else g.setAttribute('weightMorph',new this.THREE.Float32BufferAttribute(morph,3));
       if(withUV){
         let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
         for(let i=0;i<positions.length;i+=3){minX=Math.min(minX,positions[i]);maxX=Math.max(maxX,positions[i]);minY=Math.min(minY,positions[i+1]);maxY=Math.max(maxY,positions[i+1]);}
@@ -819,7 +835,7 @@ if (vCitizenDirt.a > 0.05) {
     await yieldFrame();
     const body=geometry(parts.body,parts.bodyNormals);
     await yieldFrame();
-    const clothes=geometry(parts.clothes,parts.clothesNormals,true);
+    const clothes=geometry(parts.clothes,parts.clothesNormals,true,cut.attributes);
     return {outfit:{body,clothes},headFrame};
   }
   _processLoadedFrame(key,data,masks,origin,factor,attachCanonicalBodyPos,attachElevatedBodyPos){
@@ -876,14 +892,27 @@ if (vCitizenDirt.a > 0.05) {
         dressCuts[piece]={parts,attributes};
       }
       dressCuts['vestido estampado']=dressCuts.vestido;
+      const trouserCuts={};
+      for(const piece of TROUSER_PIECES)trouserCuts[piece]=independentGarmentCut(data,fittedTrouserSurface(data,piece,morphVertex));
+      const topCuts=new Map();
+      const topCutFor=(piece,tuckedMask=null)=>{
+        const family=piece==='camisa estampada'?'camisa':piece;
+        // Supported lower cuts cover the pelvis and leave the same top
+        // panels exposed; printed fabric preserves its family's geometry.
+        const signature=`${family}:${tuckedMask?'tucked':'full'}`;
+        if(!topCuts.has(signature))topCuts.set(signature,independentGarmentCut(data,fittedTopSurface(data,family,morphVertex,{tuckedMask})));
+        return topCuts.get(signature);
+      };
       // Different garment styles often use the same anatomical cut. Within
       // this pose, those face indices also select identical normals, morphs
       // and canonical coordinates. Share the source geometry; instance
       // attributes are still installed on separate batch geometries by instancedGeometry.
-      const garmentGeometries = new Map();
+      const garmentGeometries=new Map(),independentGeometries=new WeakMap();
       const makeGarmentGeometry = (positions, normals, {faces, attributes, reference, withUV, hideBack}) => {
-        const cacheKey=faces&&!attributes?`${withUV?1:0}:${hideBack?1:0}:${faces.join(',')}`:null;
-        if(cacheKey!==null&&garmentGeometries.has(cacheKey))return garmentGeometries.get(cacheKey);
+        let cache=garmentGeometries;
+        if(attributes){if(!independentGeometries.has(attributes))independentGeometries.set(attributes,new Map());cache=independentGeometries.get(attributes);}
+        const cacheKey=attributes?`${withUV?1:0}:${hideBack?1:0}`:faces?`${withUV?1:0}:${hideBack?1:0}:${faces.join(',')}`:null;
+        if(cacheKey!==null&&cache.has(cacheKey))return cache.get(cacheKey);
         const geometry = new this.THREE.BufferGeometry();
         geometry.setAttribute('position', new this.THREE.Float32BufferAttribute(positions, 3));
         geometry.setAttribute('normal', new this.THREE.Float32BufferAttribute(normals, 3));
@@ -910,12 +939,14 @@ if (vCitizenDirt.a > 0.05) {
           attachWeightMorph(geometry, positions, normals, faces);
         }
         geometry.computeBoundingSphere();
-        if(cacheKey!==null)garmentGeometries.set(cacheKey,geometry);
+        if(cacheKey!==null)cache.set(cacheKey,geometry);
         return geometry;
       };
       for(const piece of RENDERED_GARMENTS){
+        const independent=TOP_PIECES.has(piece)?topCutFor(piece):trouserCuts[piece];
         let parts;
-        if(SKIRT_PIECES.has(piece))parts=skirtCuts[piece].parts;
+        if(independent)parts=independent.parts;
+        else if(SKIRT_PIECES.has(piece))parts=skirtCuts[piece].parts;
         else if(DRESS_PIECES.has(piece))parts=dressCuts[piece].parts;
         else parts=splitGarmentSurface(data,masks[piece]);
         const idleOutfit=key==='idle:0'?null:this.outfits.get(`idle:0:${piece}`);
@@ -925,7 +956,7 @@ if (vCitizenDirt.a > 0.05) {
           body: makeGarmentGeometry(parts.body, parts.bodyNormals, {faces: parts.bodyFaces, reference: idleOutfit?.body}),
           clothes: makeGarmentGeometry(parts.clothes, parts.clothesNormals, {
             withUV: printed || piece === 'macacão' || piece === 'vestido solto', hideBack: piece === 'camisa social',
-            attributes: DRESS_PIECES.has(piece) ? dressCuts[piece].attributes : null,
+            attributes: independent?.attributes || (DRESS_PIECES.has(piece) ? dressCuts[piece].attributes : null),
             faces: SKIRT_PIECES.has(piece) ? null : parts.clothesFaces, reference: idleOutfit?.clothes
           }),
           material: garmentMaterial
@@ -936,17 +967,17 @@ if (vCitizenDirt.a > 0.05) {
           outfit.clothes.setAttribute('skirtNormalLinear',new this.THREE.Float32BufferAttribute(surface.normalLinear,3));
           outfit.clothes.setAttribute('skirtNormalQuadratic',new this.THREE.Float32BufferAttribute(surface.normalQuadratic,3));
         }
-        if(['camisa','camisa social','camisa estampada','camiseta','regata','terno','casaco','trapos'].includes(piece))for(const skirtPiece of ['saia','saia longa']){
-          const union=new Uint8Array(skirtCuts[skirtPiece].mask.length),tucked=new Uint8Array(union.length),upperMask=masks[piece];
-          for(let i=0;i<union.length;i++){union[i]=Number(skirtCuts[skirtPiece].mask[i]||upperMask[i]);tucked[i]=Number(upperMask[i]&&!skirtCuts[skirtPiece].mask[i]);}
-          const combined = splitGarmentSurface(data, union), top = splitGarmentSurface(data, tucked);
-          const bodyKey = skirtPiece === 'saia' ? 'bodyWithSaia' : 'bodyWithSaiaLonga';
-          const clothesKey = skirtPiece === 'saia' ? 'clothesWithSaia' : 'clothesWithSaiaLonga';
+        if(['camisa','camisa social','camisa estampada','camiseta','regata','terno','casaco','trapos'].includes(piece))for(const lowerPiece of ['saia','saia longa','calça']){
+          const lowerCut=skirtCuts[lowerPiece]||trouserCuts[lowerPiece],topCut=TOP_PIECES.has(piece)?topCutFor(piece,lowerCut.mask):null;
+          const union=new Uint8Array(lowerCut.mask.length),tucked=new Uint8Array(union.length),upperMask=topCut?.mask||masks[piece];
+          for(let i=0;i<union.length;i++){union[i]=Number(lowerCut.mask[i]||upperMask[i]);tucked[i]=Number(upperMask[i]&&!lowerCut.mask[i]);}
+          const combined=splitGarmentSurface(data,union),top=topCut?.parts||splitGarmentSurface(data,tucked);
+          const suffix=lowerPiece==='saia'?'Saia':lowerPiece==='saia longa'?'SaiaLonga':'Trousers',bodyKey=`bodyWith${suffix}`,clothesKey=`clothesWith${suffix}`;
           outfit[bodyKey] = makeGarmentGeometry(combined.body, combined.bodyNormals, {
             faces: combined.bodyFaces, reference: idleOutfit?.[bodyKey]
           });
           outfit[clothesKey] = makeGarmentGeometry(top.clothes, top.clothesNormals, {
-            withUV: printed, hideBack: piece === 'camisa social', faces: top.clothesFaces, reference: idleOutfit?.[clothesKey]
+            withUV: printed, hideBack: piece === 'camisa social', attributes:topCut?.attributes,faces: top.clothesFaces, reference: idleOutfit?.[clothesKey]
           });
         }
         this.outfits.set(`${key}:${piece}`,outfit);
@@ -1048,7 +1079,18 @@ if (vCitizenDirt.a > 0.05) {
     // appearance instead of retaining every daily wardrobe-array replacement.
     if(motion.poseAppearance!==appearance){motion.poseBatches?.clear();motion.poseAppearance=appearance;}
     let poseBatch=motion.poseBatches?.get(key);if(!poseBatch){poseBatch=new Map();motion.poseBatches??=new Map();motion.poseBatches.set(key,poseBatch);}
-    let resolved=poseBatch.get(appearance);if(!resolved){const outfitKey=piece?`${key}:${piece}`:null,outfit=outfitKey?this.outfits.get(outfitKey):null,skirtOutfit=lowerSkirt?this.outfits.get(`${key}:${lowerSkirt}`):null,bodyWithSkirt=lowerSkirt?outfit?.[lowerSkirt.includes('longa')?'bodyWithSaiaLonga':'bodyWithSaia']:null,bodySource=bodyWithSkirt||skirtOutfit?.body||outfit?.body||this.frames.get(key),clothingSource=(lowerSkirt?outfit?.[lowerSkirt.includes('longa')?'clothesWithSaiaLonga':'clothesWithSaia']:null)||outfit?.clothes,combine=!!(outfit&&COMBINABLE_GARMENTS.has(piece)&&!printed&&!lowerSkirt&&this.THREE.InstancedBufferAttribute),combinedSource=combine?this.combinedCitizenSurface(bodySource,clothingSource):null,batchKey=`${piece?`${key}:${piece}:${garmentMaterial?.uuid||'shared'}${lowerSkirt?`+${lowerSkirt}`:''}`:lowerSkirt?`${key}:lower:${lowerSkirt}`:key}${combine?':combined':''}`;resolved={batchKey,outfit,bodySource,clothingSource,combinedSource};poseBatch.set(appearance,resolved);}
+    let resolved=poseBatch.get(appearance);
+    if(!resolved){
+      const outfit=piece?this.outfits.get(`${key}:${piece}`):null;
+      const lowerPiece=lowerSkirt||(TROUSER_PIECES.has(lower?.piece)?lower.piece:null),lowerOutfit=lowerPiece?this.outfits.get(`${key}:${lowerPiece}`):null;
+      const suffix=lowerSkirt?(lowerSkirt.includes('longa')?'SaiaLonga':'Saia'):lowerPiece?'Trousers':null;
+      const bodySource=(suffix?outfit?.[`bodyWith${suffix}`]:null)||lowerOutfit?.body||outfit?.body||this.frames.get(key);
+      const clothingSource=(suffix?outfit?.[`clothesWith${suffix}`]:null)||outfit?.clothes;
+      const combine=!!(outfit&&COMBINABLE_GARMENTS.has(piece)&&!printed&&!lowerSkirt&&this.THREE.InstancedBufferAttribute);
+      const combinedSource=combine?this.combinedCitizenSurface(bodySource,clothingSource):null;
+      const batchKey=`${piece?`${key}:${piece}:${garmentMaterial?.uuid||'shared'}${lowerPiece?`+${lowerPiece}`:''}`:lowerPiece?`${key}:lower:${lowerPiece}`:key}${combine?':combined':''}`;
+      resolved={batchKey,outfit,bodySource,clothingSource,combinedSource};poseBatch.set(appearance,resolved);
+    }
     const {batchKey,outfit,bodySource,clothingSource,combinedSource}=resolved;
     let batch=this.batches.get(batchKey);if(!batch){batch={count:0,capacity:0,mesh:null,clothingMesh:null,combined:!!combinedSource};this.batches.set(batchKey,batch);}this.activeBatches.add(batch);
     if(batch.count===batch.capacity){

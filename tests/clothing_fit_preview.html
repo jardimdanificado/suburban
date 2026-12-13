@@ -25,14 +25,15 @@
     <label>Quadro <input id="frame" type="range" min="0" max="0" step="1" value="0"><output id="frameValue">1/1</output></label>
     <label>Peso <input id="weight" type="range" min="42" max="160" step="1" value="61"><output id="weightValue">61 kg</output></label>
     <label>Altura <input id="height" type="range" min="148" max="196" step="1" value="170"><output id="heightValue">170 cm</output></label>
-    <label>Cor <input id="color" type="color" value="#ba6653" aria-label="Cor dos vestidos e saias"></label>
+    <label>Parte de cima / vestido <input id="color" type="color" value="#ba6653" aria-label="Cor das camisetas, camisas e vestidos"></label>
+    <label>Parte de baixo <input id="lowerColor" type="color" value="#6b8070" aria-label="Cor das calças e saias"></label>
     <label>Zoom <input id="zoom" type="range" min="0.7" max="1.6" step="0.05" value="1"></label>
     <div class="views" aria-label="Ângulo de visão"><button type="button" data-view="0">Frente</button><button type="button" data-view="0.65">¾</button><button type="button" data-view="1.5707963">Lado</button><button type="button" data-view="3.1415927">Costas</button></div>
   </div>
   <p id="status" role="status">Carregando os modelos da cidade…</p>
 </header>
 <main>
-  <p class="intro">Compare vestidos contínuos e saias com modelagem ajustada ou solta. Todos os personagens têm o mesmo corpo e a mesma pose. Confira a cintura e a barra em pé, sentado, caminhando ou deitado. Arraste um retrato para girar todos.</p>
+  <p class="intro">Compare camiseta e calça separadas ou combinadas, camisas, regata, vestidos e saias. Todos os personagens têm o mesmo corpo e a mesma pose. Confira o volume, as mangas, a cintura e as barras em pé, sentado, caminhando ou deitado. Arraste um retrato para girar todos.</p>
   <div id="gallery" class="grid"></div>
   <footer>As roupas e suas deformações usam o renderizador do jogo. Todas as animações e seus quadros estão disponíveis.</footer>
   <pre id="error" hidden></pre>
@@ -44,8 +45,19 @@ import {setCitizenHair} from '../js/city_hair.js';
 import {bodyFatAmount} from '../js/city_body_metrics.js';
 
 const $=id=>document.getElementById(id),status=$('status'),gallery=$('gallery');
-const pieces=[null,'vestido','vestido estampado','vestido solto','saia','saia solta','saia longa','saia longa solta'];
-const preview=window.clothingFitPreview={ready:false,shaderErrors:0,errors:[],selectedPose:{clip:'idle',frame:0},people:[],pieces};
+const scenarios=[
+  {piece:null,label:'Corpo de referência',subtitle:'Mesmo corpo · sem roupa'},
+  {piece:'camiseta',top:'camiseta',label:'Camiseta',subtitle:'Mangas curtas · volume e barra próprios'},
+  {piece:'calça',lower:'calça',label:'Calça',subtitle:'Cintura, entrepernas e barras'},
+  {piece:'camiseta + calça',top:'camiseta',lower:'calça',label:'Camiseta + calça',subtitle:'Duas peças · encontro na cintura'},
+  {piece:'camisa social + calça social',top:'camisa social',lower:'calça social',label:'Camisa e calça sociais',subtitle:'Mangas longas · peças independentes'},
+  {piece:'regata + calça',top:'regata',lower:'calça',label:'Regata + calça',subtitle:'Cavas abertas · encaixe nos ombros'},
+  {piece:'camisa estampada + calça social',top:'camisa estampada',lower:'calça social',label:'Camisa estampada + calça',subtitle:'Mangas longas · estampa e volume'},
+  ...['vestido','vestido estampado','vestido solto'].map(piece=>({piece,top:piece,label:piece[0].toUpperCase()+piece.slice(1),subtitle:piece.includes('solt')?'Modelagem solta':piece==='vestido estampado'?'Peça contínua · estampa':'Modelagem ajustada'})),
+  ...['saia','saia solta','saia longa','saia longa solta'].map(piece=>({piece,top:'camiseta',lower:piece,label:piece[0].toUpperCase()+piece.slice(1),subtitle:piece.includes('solt')?'Modelagem solta · camiseta':'Modelagem ajustada · camiseta'}))
+];
+const pieces=scenarios.map(scenario=>scenario.piece);
+const preview=window.clothingFitPreview={ready:false,shaderErrors:0,errors:[],selectedPose:{clip:'idle',frame:0},people:[],pieces,scenarios};
 const names={idle:'Em pé',run:'Correndo',caminhar:'Caminhando',use:'Usando objeto',use_alt:'Trabalhando',a_postos:'A postos',chute:'Chutando',derrotado:'Caindo',dormindo:'Dormindo',morto:'Deitado',murro:'Socando',sentado_no_banco:'Sentado no banco',sentado_no_chao:'Sentado no chão',acenar:'Acenando',comemorar:'Comemorando',conversar:'Conversando',cavar:'Cavando',colher:'Colhendo',aplaudir:'Aplaudindo',beber:'Bebendo',pescar:'Pescando',chorar:'Chorando',tocar_violao:'Tocando violão',escalar:'Escalando',pichar:'Pichando',pedalar:'Pedalando',patinete:'No patinete',skate:'No skate',patins:'De patins',empurrar_carrinho:'Empurrando carrinho',dancar_samba:'Dançando samba',dancar_salsa:'Dançando salsa',dancar_rumba:'Dançando rumba',dancar_hiphop:'Dançando hip-hop',dancar_boba:'Dançando',dancar_breakdance:'Dançando breakdance',dancar_macarena:'Dançando macarena',nadar:'Nadando',boiar:'Boiando',carregar:'Carregando',carregar_parado:'Segurando carga'};
 const actionClips=new Set(['run','caminhar','pedalar','patinete','skate','patins','empurrar_carrinho','murro','chute','derrotado','nadar','carregar','escalar','pichar']);
 const fps=clip=>clip==='caminhar'?6.5:clip.endsWith('_andar')?6:actionClips.has(clip)?8:clip.startsWith('dancar_')?5:clip==='conversar'?2.5:4;
@@ -57,31 +69,33 @@ try{
     const option=document.createElement('option');option.value=clip;option.textContent=`${names[clip]||clip.replaceAll('_',' ')} · ${frames.length}`;$('pose').append(option);
   }
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.autoClear=false;renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.debug.onShaderError=()=>{preview.shaderErrors++;status.textContent=`Erro de shader: ${preview.shaderErrors}`;};document.body.append(renderer.domElement);
+  renderer.debug.onShaderError=(gl,program,vertexShader,fragmentShader)=>{preview.shaderErrors++;const report=[gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertexShader),gl.getShaderInfoLog(fragmentShader)].filter(Boolean).join('\n');preview.errors.push(report||'Falha de shader sem diagnóstico do driver');console.error('Falha no shader de roupa:',report);status.textContent=`Erro de shader: ${preview.shaderErrors}`;};document.body.append(renderer.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color(0xe3e8db);scene.add(new THREE.HemisphereLight(0xf4f7ff,0x81745e,2.2));
   const sun=new THREE.DirectionalLight(0xffefdc,2.2);sun.position.set(-4,7,8);scene.add(sun);const fill=new THREE.DirectionalLight(0xe3edff,1.1);fill.position.set(4,3,-3);scene.add(fill);
   const group=new THREE.Group();scene.add(group);const models=new CityCitizenModels(THREE,group,{lazySecondaryClips:true});Object.assign(preview,{renderer,scene,models,group});
   await models.loading;if(!models.ready)throw Error(models.error||'Não foi possível carregar os modelos.');
 
   const people=[];
-  for(const [i,piece]of pieces.entries()){
-    const skirt=piece?.startsWith('saia'),label=piece?piece[0].toUpperCase()+piece.slice(1):'Corpo de referência';
+  for(const [i,scenario]of scenarios.entries()){
+    const {piece,label,top,lower}=scenario;
     const figure=document.createElement('figure'),viewport=document.createElement('div'),number=document.createElement('span'),caption=document.createElement('figcaption'),title=document.createElement('strong'),subtitle=document.createElement('small');
     viewport.className='viewport';viewport.dataset.piece=piece||'none';number.className='number';number.textContent=String(i+1).padStart(2,'0');viewport.append(number);title.textContent=label;
-    subtitle.textContent=!piece?'Mesmo corpo · sem roupa':piece.includes('solt')?'Modelagem solta':piece==='vestido estampado'?'Peça contínua · estampa':'Modelagem ajustada';caption.append(title,subtitle);figure.append(viewport,caption);gallery.append(figure);
-    const wardrobe=piece?(skirt?[{piece:'camiseta',color:'#6b8070',dirt:0},{piece,color:'#ba6653',dirt:0}]:[{piece,color:'#ba6653',dirt:0}]):[];
-    const entity={id:(i+1)*17,x:i*5,y:0,properties:{name:label,render:{color:0xc58c68,size:1},citizen:{id:(i+1)*17,task:null,path:[],bodyHeightCm:170,bodyWeightKg:61,wardrobe,wearingIndex:piece?0:-1,headwearIndex:-1,lowerWearIndex:skirt?1:-1,footwearIndex:-1,handwearIndex:-1}}};
+    subtitle.textContent=scenario.subtitle;caption.append(title,subtitle);figure.append(viewport,caption);gallery.append(figure);
+    const wardrobe=[];
+    const wearingIndex=top?wardrobe.push({piece:top,color:$('color').value,dirt:0})-1:-1;
+    const lowerWearIndex=lower?wardrobe.push({piece:lower,color:$('lowerColor').value,dirt:0})-1:-1;
+    const entity={id:(i+1)*17,x:i*5,y:0,properties:{name:label,render:{color:0xc58c68,size:1},citizen:{id:(i+1)*17,task:null,path:[],bodyHeightCm:170,bodyWeightKg:61,wardrobe,wearingIndex,headwearIndex:-1,lowerWearIndex,footwearIndex:-1,handwearIndex:-1}}};
     const c=entity.properties.citizen;setCitizenHair(c,{style:'raspado',color:'#35251c'});
-    const item={entity,c,piece,viewport,camera:new THREE.PerspectiveCamera(37,1,.01,40),target:new THREE.Vector3(),radius:.7};people.push(item);
+    const item={entity,c,piece,scenario,viewport,camera:new THREE.PerspectiveCamera(37,1,.01,40),target:new THREE.Vector3(),radius:.7};people.push(item);
     viewport.addEventListener('pointerdown',event=>{if(event.button!==0)return;drag={id:event.pointerId,x:event.clientX,y:event.clientY,yaw,pitch};viewport.setPointerCapture(event.pointerId);});
     viewport.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;yaw=drag.yaw+(event.clientX-drag.x)*.012;pitch=Math.max(-.8,Math.min(.8,drag.pitch+(event.clientY-drag.y)*.009));dirty=true;});
     const release=event=>{if(drag?.id===event.pointerId)drag=null;};viewport.addEventListener('pointerup',release);viewport.addEventListener('pointercancel',release);
   }
   preview.people=people;
   function appearance(){
-    const weight=Number($('weight').value),height=Number($('height').value),color=$('color').value;
+    const weight=Number($('weight').value),height=Number($('height').value),color=$('color').value,lowerColor=$('lowerColor').value;
     $('weightValue').textContent=`${weight} kg`;$('heightValue').textContent=`${height} cm`;
-    for(const item of people){item.c.bodyWeightKg=weight;item.c.bodyHeightCm=height;if(item.piece)item.c.wardrobe[item.piece.startsWith('saia')?1:0].color=color;}
+    for(const {c}of people){c.bodyWeightKg=weight;c.bodyHeightCm=height;if(c.wearingIndex>=0)c.wardrobe[c.wearingIndex].color=color;if(c.lowerWearIndex>=0)c.wardrobe[c.lowerWearIndex].color=lowerColor;}
     preview.weight=weight;preview.height=height;dirty=true;
   }
   async function changePose(index=0){
@@ -93,7 +107,7 @@ try{
   }
   $('pose').addEventListener('change',()=>changePose().catch(fail));$('frame').addEventListener('input',()=>{frameIndex=Number($('frame').value);elapsed=0;dirty=true;});
   $('play').addEventListener('click',()=>{playing=!playing;$('play').textContent=playing?'Pausar':'Reproduzir';dirty=true;});
-  for(const id of ['weight','height','color'])$(id).addEventListener('input',appearance);
+  for(const id of ['weight','height','color','lowerColor'])$(id).addEventListener('input',appearance);
   $('zoom').addEventListener('input',()=>dirty=true);for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{yaw=Number(button.dataset.view);pitch=.08;dirty=true;});
   addEventListener('resize',()=>dirty=true);addEventListener('scroll',()=>dirty=true,{passive:true});
 
@@ -122,13 +136,13 @@ try{
     }
     renderer.setScissorTest(false);$('frame').value=String(frameIndex);$('frameValue').textContent=`${frameIndex+1}/${frames.length}`;
     Object.assign(preview,{ready:true,selectedPose:{clip,frame},playing,yaw,pitch,renderedFrames:(preview.renderedFrames||0)+1});
-    status.textContent=`7 roupas + corpo de referência · ${names[clip]||clip.replaceAll('_',' ')} · quadro ${frameIndex+1}/${frames.length} · ${preview.shaderErrors?'erros de shader: '+preview.shaderErrors:'shader OK'}`;dirty=false;
+    status.textContent=`${scenarios.length-1} comparações + corpo de referência · ${names[clip]||clip.replaceAll('_',' ')} · quadro ${frameIndex+1}/${frames.length} · ${preview.shaderErrors?'erros de shader: '+preview.shaderErrors:'shader OK'}`;dirty=false;
   }
   preview.render=()=>{dirty=true;draw();};
   preview.selectPose=(clip,frame=0)=>{if(!CITIZEN_MODEL_FRAMES[clip])throw Error('Pose inválida: '+clip);$('pose').value=clip;return changePose(frame);};
   preview.setBody=(weight,height=Number($('height').value))=>{$('weight').value=String(weight);$('height').value=String(height);appearance();draw();};
   preview.setView=(angle,elevation=.08)=>{yaw=angle;pitch=elevation;draw();};
-  preview.setColor=color=>{$('color').value=color;appearance();draw();};
+  preview.setColor=(color,lowerColor=color)=>{$('color').value=color;$('lowerColor').value=lowerColor;appearance();draw();};
   appearance();await changePose();
   renderer.setAnimationLoop(now=>{const dt=lastTime?Math.min(.1,(now-lastTime)/1000):0;lastTime=now;if(playing&&preview.ready){elapsed+=dt;const step=1/fps($('pose').value);if(elapsed>=step){const frames=CITIZEN_MODEL_FRAMES[$('pose').value];frameIndex=(frameIndex+Math.floor(elapsed/step))%frames.length;elapsed%=step;dirty=true;}}if(dirty)draw();});
 }catch(error){fail(error);}
