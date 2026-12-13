@@ -21,7 +21,7 @@ const SCHEMES=Object.freeze([
 ]);
 export const GRAFFITI_PALETTES=Object.freeze(SCHEMES.map(([id,stops,accent])=>Object.freeze({id,stops:Object.freeze(stops),accent})));
 export const GRAFFITI_PAINT_TREATMENTS=Object.freeze(['fade','split','chrome','bands','spots','rays']);
-const FILLED=new Set(['bomb','bubble','block','3d','throwup']);
+const FILLED=new Set(['bomb','bubble','block','3d','throwup','blackletter']);
 function css(value,fallback){return typeof value==='number'?`#${(value>>>0&0xffffff).toString(16).padStart(6,'0')}`:typeof value==='string'&&value?value:fallback;}
 function rgb(value){
  const m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);if(!m)return null;
@@ -38,7 +38,7 @@ export function resolveGraffitiPaint(plan,options={}){
  const filled=FILLED.has(plan.style),mode=options.paintMode||'auto';
  // Economical pixo and a cut stencil remain one-ink processes. Their pigment
  // is chosen by the simulation. A mural treatment can be requested explicitly.
- const colorful=mode==='color'||mode!=='mono'&&(filled||plan.style==='calligraffiti');
+ const colorful=mode==='color'||mode!=='mono'&&(filled||plan.style==='calligraffiti'||plan.style==='blackletter');
  const treatment=GRAFFITI_PAINT_TREATMENTS.includes(options.paintTreatment)?options.paintTreatment:
   GRAFFITI_PAINT_TREATMENTS[graffitiPaintHash(`${plan.writerSeed}:${plan.seed}:finish`)%GRAFFITI_PAINT_TREATMENTS.length];
  // Saturated purchased pigment contributes to the composition; grayscale ink

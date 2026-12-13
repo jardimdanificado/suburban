@@ -18,10 +18,10 @@ export function syncBoatSails(THREE,city,group,identity,time=performance.now()/1
  for(let index=0;index<sails.length;index++){
   const sail=sails[index],flag=index===0?identity.cityFlag:identity.partyFlag;
   if(changed){
-   const material=sail.material;if(material.userData.boatFlag)material.map?.dispose();
+   const material=sail.material,baseMap=material.userData.cc0SailBaseMap??material.map;material.userData.cc0SailBaseMap=baseMap;if(material.userData.boatFlag)material.map?.dispose();
    let texture=null;
    if(flag){const canvas=partyFlagCanvas(flag,()=>{if(texture)texture.needsUpdate=true;});texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;}
-   material.map=texture;material.userData.boatFlag=!!texture;material.color.setHex(0xffffff);material.needsUpdate=true;
+   material.map=texture||baseMap;material.userData.boatFlag=!!texture;material.color.setHex(0xffffff);material.needsUpdate=true;
   }
   sail.scale.y=underway?1:.09;
   sail.position.y=underway?sail.userData.raisedY:sail.userData.furledY;

@@ -1,6 +1,7 @@
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
 import {addRetailSign,isRetailSignType} from './city_retail_signs.js?v=painted-retail-signs-2';
+import {cc0PropMaterial} from './cc0_surface_textures.js';
 
 // Small architectural details are part of the model, not floating labels.
 const THEMES={
@@ -18,12 +19,12 @@ export function addBuildingDetails(THREE,parent,b,{ground=0,outdoor=false}={}){
  const kind=THEMES[b.type];if(!kind&&!isRetailSignType(b.type))return;
  const root=new THREE.Group(),roof=outdoor?ground:(b.floors||1)*CITY_FLOOR_HEIGHT+.12;
  root.position.set(b.width/2,roof,b.depth/2);parent.add(root);
- const mats=new Map();const mat=c=>{if(!mats.has(c))mats.set(c,new THREE.MeshLambertMaterial({color:c}));return mats.get(c);};
- const box=(w,h,d,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);root.add(m);return m;};
- const cyl=(r1,r2,h,x,y,z,c,segments=8)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),mat(c));m.position.set(x,y,z);root.add(m);return m;};
+ const wood=0x8c603c,metal=0x707f82,cream=0xe8dcc0,green=0x638955;
+ const mats=new Map();const mat=(c,surface=c===wood?'wood':c===metal?'metal':null)=>{const key=surface+':'+c;if(!mats.has(key))mats.set(key,surface?cc0PropMaterial(THREE,surface,c):new THREE.MeshLambertMaterial({color:c}));return mats.get(key);};
+ const box=(w,h,d,x,y,z,c,surface)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,surface));m.position.set(x,y,z);root.add(m);return m;};
+ const cyl=(r1,r2,h,x,y,z,c,segments=8,surface)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),mat(c,surface));m.position.set(x,y,z);root.add(m);return m;};
  const ball=(r,x,y,z,c)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,8,6),mat(c));m.position.set(x,y,z);root.add(m);return m;};
  const wheel=(x,y,z,r=.38,c=0x444d4c)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,.055,5,12),mat(c));m.position.set(x,y,z);root.add(m);return m;};
- const wood=0x8c603c,metal=0x707f82,cream=0xe8dcc0,green=0x638955;
  switch(kind){
  case'bread':ball(.42,0,.32,0,0xd6a260).scale.set(1.4,.65,.65);for(const x of [-.25,0,.25])box(.04,.03,.35,x,.6,0,cream).rotation.z=.35;break;
  case'pot':cyl(.38,.3,.45,0,.24,0,metal);cyl(.42,.42,.07,0,.49,0,0x414f4d);cyl(.04,.04,.12,0,.59,0,cream);break;
@@ -49,7 +50,7 @@ case'mine':{const pit=['clay_pit','sand_pit'].includes(b.type),timber=b.type==='
   for(const x of [-.34,.34]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.05,10),mat(0x343a3b));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.15,.7);root.add(wheel);}
  }break;}
  case'furnace':box(.75,.8,.7,0,.4,0,b.type==='steel_mill'?0x6e5045:b.type==='aluminum_smelter'?0x8b9696:0x67625e);cyl(.13,.18,.9,.2,1.2,0,0x505657);if(b.type==='steel_mill')cyl(.11,.15,.65,-.25,1.1,0,0x505657);box(.27,.25,.03,0,.33,.36,0xe68a3d);break;
- case'bricks':for(const [x,y] of [[-.22,.1],[.22,.1],[0,.32]])box(.4,.2,.25,x,y,0,0xb25e45);break;
+ case'bricks':for(const [x,y] of [[-.22,.1],[.22,.1],[0,.32]])box(.4,.2,.25,x,y,0,0xb25e45,'plaster');break;
  case'glass':for(const x of [-.24,0,.24])box(.12,.7,.45,x,.4,0,0x83b9be);break;
  case'tools':box(.12,.8,.12,0,.45,0,wood).rotation.z=.5;box(.5,.18,.18,-.2,.8,0,metal);break;
  case'basket':cyl(.4,.3,.4,0,.25,0,wood);wheel(0,.55,0,.3,0xb9996b).scale.set(1,.7,1);break;

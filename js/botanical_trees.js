@@ -1,8 +1,14 @@
 import {vegetationColor,foliageColor} from './vegetation_color.js';
+import {COSTACEAE,buildCostus} from './botanical_costaceae.js';
+import {MEADOW_HERBS,buildMeadowHerb} from './botanical_meadow.js';
+import {HELICONIAS,buildHeliconia} from './botanical_heliconias.js';
 // Species silhouettes share mesh builders, not a scaled generic crown. Geometry
 // is built once per species; all planted and wild specimens use GPU instances.
 const broad=(height,radius,leaf,bark,extra={})=>({kind:'broad',height,radius,leaf,bark,leafLength:.29,leafWidth:.105,...extra});
 export const BOTANICAL_TREE_MODELS=Object.freeze({
+  ...HELICONIAS,
+  ...COSTACEAE,
+  ...MEADOW_HERBS,
   oak:broad(3.15,1.35,0x618541,0x68503a,{roots:true,shape:'lobed',leafWidth:.14,leafCount:15}),
   mango:broad(3.15,1.55,0x4e7838,0x655141,{shape:'lance',leafLength:.38,leafWidth:.075,fruit:[0xe6a143,.12,.17,.11]}),
   guava:broad(2.65,1.03,0x73984b,0xa28b64,{fork:true,fruit:[0xc4bc69,.11,.12,.11]}),
@@ -32,7 +38,6 @@ export const BOTANICAL_TREE_MODELS=Object.freeze({
   pitanga:broad(2.35,1.03,0x557e41,0x8d775a,{leafLength:.2,leafWidth:.065,fruit:[0xc34432,.07,.065,.07],ribbed:true}),
   jabuticaba:broad(2.85,1.08,0x4f7841,0x9b8268,{fork:true,leafLength:.22,leafWidth:.065,leafCount:21,fruit:[0x483348,.065,.065,.065],cauliflory:true,grapes:true}),
   frangipani:broad(2.6,1.25,0x73984b,0xa99e7e,{fork:true,succulent:true,sparse:true,leafLength:.47,leafWidth:.115,bloom:0xf3e3b6,flowers:5}),
-  canela_de_ema:{kind:'zingiberale',height:1.65,leaf:0x557f43,leafCount:7,bractCount:7},
   clusia:broad(2.6,1.15,0x507d48,0x9c8d6b,{fork:true,shape:'round',leafLength:.3,leafWidth:.15}),
   berry:broad(1.8,.92,0x73934c,0x927951,{shape:'lobed',leafLength:.23,leafWidth:.12,fruit:[0x73465e,.045,.09,.045],grapes:true}),
   pine:{kind:'pine',height:4.05,radius:1.12,leaf:0x456d4b,bark:0x866c4c},
@@ -487,39 +492,13 @@ function aroid(b,s){
     }
   }
 }
-function zingiberale(b,s){
-  const green=foliageColor(s.leaf),height=s.height,leafCount=s.leafCount||7;
-  // Costus has an herbaceous pseudostem rather than a woody trunk.
-  b.tube([0,0,0],[0,height*.79,0],.052,.035,green,7,false);
-  // Leaves are inserted spirally; the upper blades are larger than the lower ones.
-  for(let leaf=0;leaf<leafCount;leaf++){
-    const t=leaf/(leafCount-1),angle=leaf*2.399,y=height*(.16+t*.56),radial=[Math.cos(angle),0,Math.sin(angle)];
-    const base=[radial[0]*.035,y,radial[2]*.035],root=add(base,mul(radial,.105+t*.035));
-    const length=.31+t*.31,tip=add(root,mul(radial,length));tip[1]+=.035;
-    b.tube(base,root,.009,.005,mul(green,.88),4,false);
-    b.blade(root,tip,.075+t*.045,mul(green,.9+(leaf%2)*.1),{shape:'oval',fold:.2,segments:4});
-  }
-  // A compact terminal spike carries overlapping red bracts and exposed tubular flowers.
-  const spikeBase=height*.77,spikeTop=height*.99;
-  b.ellipsoid([0,(spikeBase+spikeTop)*.5,0],[.105,(spikeTop-spikeBase)*.55,.105],rgb(0xb83236),2,8,5,true);
-  const bracts=s.bractCount||7;
-  for(let bract=0;bract<bracts;bract++){
-    const t=bract/(bracts-1),angle=bract*2.399,y=spikeBase+t*(spikeTop-spikeBase)*.82;
-    const radial=[Math.cos(angle),0,Math.sin(angle)],root=[radial[0]*.045,y,radial[2]*.045];
-    const tip=add(root,mul(radial,.13));tip[1]+=.075;
-    b.blade(root,tip,.042,rgb(bract%2?0xd4433a:0xc93837),{shape:'oval',fold:.14,segments:3,part:2});
-  }
-  for(let flower=0;flower<3;flower++){
-    const angle=flower*2.399+.6,radial=[Math.cos(angle),0,Math.sin(angle)],y=spikeBase+.035+flower*.055;
-    const root=[radial[0]*.06,y,radial[2]*.06],tip=add(root,mul(radial,.115));tip[1]+=.045;
-    b.tube(root,tip,.022,.012,rgb(flower===1?0xe57545:0xd85a3d),6,false,2);
-  }
-}
 export function botanicalTreeSurface(species,model=null,mobile=false){
   const s=model||BOTANICAL_TREE_MODELS[species];if(!s)return null;
   let seed=2166136261;for(const c of species)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
   const b=botanicalMeshBuilder(seed,mobile);
-  if(s.kind==='broad')broadTree(b,s);else if(s.kind==='zingiberale')zingiberale(b,s);else if(s.kind==='pine')pineTree(b,s);
+  if(s.kind==='heliconia')buildHeliconia(b,s);
+  else if(s.kind==='meadow')buildMeadowHerb(b,s);
+  else if(s.kind==='broad')broadTree(b,s);else if(s.kind==='zingiberale')buildCostus(b,s);else if(s.kind==='pine')pineTree(b,s);
   else if(['pinnate','fan'].includes(s.kind))palms(b,s);else if(s.kind==='banana')bananaTree(b,s);
   else if(s.kind==='papaya')papayaTree(b,s);else aroid(b,s);
   return {positions:b.positions,colors:b.colors,normals:b.normals,uvs:b.uvs,flex:b.flex,parts:b.parts,woodMask:b.woodMask,anchors:b.anchors};
@@ -579,7 +558,18 @@ export function botanicalTreeTextures(THREE){
     normal.data.set([...n.map(v=>Math.round((v*.5+.5)*255)),255],(y*size+x)*4);
   }
   nc.putImageData(normal,0,0);const normalMap=new THREE.CanvasTexture(normalCanvas);
-  map.magFilter=normalMap.magFilter=THREE.LinearFilter;return {map,normalMap};
+  map.magFilter=normalMap.magFilter=THREE.LinearFilter;
+  const pending=[];
+  if(THREE.TextureLoader){
+    const loader=new THREE.TextureLoader();
+    for(const [texture,file]of [[map,'botanical_color.webp'],[normalMap,'botanical_normal.webp']])pending.push(new Promise((resolve,reject)=>{
+      loader.load(new URL(`../data/textures/material-details/${file}`,import.meta.url).href,source=>{
+        const target=texture===map?canvas:normalCanvas,original=source.image||source;
+        target.width=original.width;target.height=original.height;target.getContext('2d').drawImage(original,0,0);texture.needsUpdate=true;resolve(texture);
+      },undefined,reject);
+    }));
+  }
+  const ready=Promise.all(pending);ready.catch(()=>{});map.userData={...map.userData,cc0MaterialReady:ready};return {map,normalMap,ready};
 }
 const sharedTreeTextures=new WeakMap();
 /** Farms share identical atlases until their last material is disposed. */
@@ -680,13 +670,14 @@ export class BotanicalTreeInstances {
     this.shadowMaterial.customProgramCacheKey=()=> 'botanical-wood-shadow-1';
   }
   begin(){for(const batch of this.batches.values()){batch.used=0;batch.matrixStart=batch.ageStart=Infinity;batch.matrixEnd=batch.ageEnd=0;}}
-  add(species,matrix,growth=1,compact=this.mobile){
+  add(species,matrix,growth=1,compact=this.mobile,variant=false){
     if(species==='tree')species='oak';
-
-    const key=compact?`${species}:compact`:species;
+    const model=variant&&BOTANICAL_TREE_MODELS[species]?.variant;
+    const id=model?`${species}:variant`:species;
+    const key=compact?`${id}:compact`:id;
     let batch=this.batches.get(key);
     if(!batch){
-      const {THREE}=this,geometry=this.geometryFactory(THREE,species,null,compact);
+      const {THREE}=this,geometry=this.geometryFactory(THREE,species,model?{...BOTANICAL_TREE_MODELS[species],...model}:null,compact);
       if(!geometry)return false;
       const age=new THREE.InstancedBufferAttribute(new Float32Array(this.capacity).fill(1),1);
       geometry.setAttribute('instanceGrowth',age);

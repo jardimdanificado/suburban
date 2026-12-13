@@ -23,7 +23,7 @@ import {packGrassFieldTextureData,GRASS_MAX_HEIGHT} from './grass_growth.js';
 import {createGrassPaletteUniforms,syncGrassPalette,disposeGrassPalette,applyGrassPaletteToMaterial} from './grass_palette.js';
 import {addShoreFoamShader,cachedShoreFoamTileSurface} from './water_foam.js?v=zoom-coast-12';
 import {farmSurfaceTile} from './city_farm_ground.js?v=whole-farm-soil-1';
-import {createTerrainTrackUniforms,addSandTracksToMaterial,addGrassTracksToMaterial,addSandDepositsToMaterial,TerrainTracks} from './terrain_tracks.js?v=animal-tracks-1';
+import {createTerrainTrackUniforms,addSandTracksToMaterial,addDirtTracksToMaterial,addGrassTracksToMaterial,addSandDepositsToMaterial,TerrainTracks} from './terrain_tracks.js?v=soil-footprints-3';
 import {cachedConstructionFootprint,grassExclusionCells,grassExclusionSignature,grassChunkSignatures} from './city_site_footprints.js?v=local-chunk-mask-3';
 import {batchGrassBlades,createVolumetricGrassMaterial,createVolumetricGrassMesh} from './volumetric_grass.js?v=field-capitula-1';
 import {syncSubstanceSmoke} from './city_substance_smoke.js?v=active-substance-effects-1';
@@ -34,11 +34,12 @@ import {syncCityFavoriteMarkers} from './city_activity_renderer.js?v=favorite-pl
 import {FARM_TILES,baseTerrainTile} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {streetSurfaceTextures} from './street_surface_textures.js?v=ground-realism-2';
 import {rockSurfaceTextures as buildRockSurfaceTextures} from './rock_surface_textures.js?v=cc0-rock-scans-1';
-import {createRockSurfaceMaterial} from './rock_surface_material.js?v=cc0-rock-scans-1';
+import {createRockSurfaceMaterial} from './rock_surface_material.js?v=cc0-rock-patches-2';
+import {cc0SurfaceTextures,cc0GroundMaterial,addWorldSurfaceUV,cc0MaterialDetailTextures,addCottonWeave} from './cc0_surface_textures.js';
 import {terrainTransitionTriangles,sampleTerrainQuad} from './terrain_transition_geometry.js';
 import {addTerrainDitherToMaterial} from './terrain_transition_material.js';
 import {waterPollutionAt,waterTint} from './city_water.js';
-import {caribbeanBuildingSurfaceTextures,caribbeanGroundSurfaceTextures,portugueseClayTileTexture,weatherPixelTexture} from './caribbean_pixel_materials.js?v=ground-realism-2';
+import {caribbeanBuildingSurfaceTextures,weatherPixelTexture} from './caribbean_pixel_materials.js?v=ground-realism-2';
 // =============================================================================
 // Brutopolis Chronicles - 3D Isometric Tycoon Engine (Volumetric 3D Models)
 // =============================================================================
@@ -57,7 +58,7 @@ import { syncBirdNests } from './city_bird_nests.js';
 import { syncCombatStains } from './city_stains_3d.js';
 import { flagNightFactor } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {partyFlagCanvas} from './city_party_flags.js?v=municipal-flag-quality-1-canvas-readback-1';
-import {terrainTileHeight,terrainCornerHeight,terrainSurfaceElevation,terrainTileSurfaceCorners,terrainTileSurfaceVertices,terrainStoneSurface,terrainTileTouchesStone,terrainVertexOffset,streetSurfaceCorners,roadRetainingFaces,roadRailingAllowed,buildingLotHeight,buildingLotCorners,engineeredSurfaceCorners,lotRetainingFaces} from './road_terrain_geometry.js?v=continuous-rock-ledges-3';
+import {terrainTileHeight,terrainCornerHeight,terrainSurfaceElevation,terrainTileSurfaceCorners,terrainTileSurfaceVertices,terrainStoneSurface,terrainTileTouchesStone,terrainVertexOffset,streetSurfaceCorners,roadRetainingFaces,roadRailingAllowed,buildingLotHeight,buildingLotCorners,engineeredSurfaceCorners,lotRetainingFaces} from './road_terrain_geometry.js?v=layered-high-rock-ledges-4';
 import { ASSET_DATA } from "./assets_data.js";
 import {
   MAP_WIDTH,
@@ -472,14 +473,15 @@ function createCaribbeanWaterTexture() {
     const a = hash(wrap(ix), wrap(iy)), b = hash(wrap(ix + 1), wrap(iy)), c = hash(wrap(ix), wrap(iy + 1)), d = hash(wrap(ix + 1), wrap(iy + 1));
     return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
   };
-  const palette = [[44, 169, 136], [48, 187, 139], [65, 191, 129], [100, 213, 141], [174, 241, 185]];
+  const palette = [[27, 119, 130], [35, 151, 151], [55, 176, 163], [103, 204, 180], [185, 236, 212]];
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const broad = noise(x, y, 4), patch = noise(x, y, 9), fine = noise(x, y, 17);
     const warpX = (noise(x + 37, y - 19, 3) - .5) * 34;
     const warpY = (noise(x - 53, y + 71, 4) - .5) * 34;
-    const flow = Math.sin(((x + warpX) / size * 4 + (y + warpY) / size * 1.5) * Math.PI * 2 + (broad - .5) * 2.8);
+    const flow = Math.sin(((x + warpX) / size * 4 + (y + warpY) / size * 2) * Math.PI * 2 + (broad - .5) * 2.8);
     const crossFlow = Math.sin(((x - warpY) / size * 2 - (y + warpX) / size * 3) * Math.PI * 2 + (fine - .5) * 1.7);
-    const bands = flow * .58 + crossFlow * .26 + (patch - .5) * 1.20 + (broad - .5) * .52;
+    const crest = Math.pow(Math.max(0, flow*.7+crossFlow*.3),7);
+    const bands = flow * .46 + crossFlow * .23 + (patch - .5) * .90 + (broad - .5) * .40 + crest*.92;
     const position = Math.max(0, Math.min(3.999, (bands + 1.55) / 3.1 * 4));
     const lower = Math.floor(position), fraction = position - lower;
     const blend = fraction * fraction * (3 - 2 * fraction);
@@ -515,9 +517,9 @@ function createCaribbeanWaterTexture() {
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
   texture.colorSpace = THREE.SRGBColorSpace;
   applyTextureAnisotropy(texture);
   return texture;
@@ -561,8 +563,10 @@ function getEntityBounds(e) {
     return { radius: 0.45, h, yBottom: 0.0 };
   }
   if (isBroadLeafPlant) return { radius: 0.40, h: 1.05, yBottom: 0.0 };
-  if (isTropicalFlowering) return { radius: 0.36, h: e.properties?.species === 'heliconia_psittacorum' ? 1.35 : 1.65, yBottom: 0.0 };
-  if (isTropicalFoliage) return { radius: 0.32, h: 0.65, yBottom: 0.0 };
+  if (isTropicalFlowering || isTropicalFoliage) {
+    const model = BOTANICAL_TREE_MODELS[e.properties.species];
+    return { radius: isTropicalFoliage ? .32 : .36, h: model?.height ?? (isTropicalFoliage ? .65 : 1.65), yBottom: 0 };
+  }
   if (isCrop) {
     const sp = e.properties?.cityPlant?.species || e.properties?.species;
     const lowCrop = ['cebola', 'alface', 'coentro', 'peyote', 'cubensis', 'amanita', 'uva', 'agave', 'tomate', 'feijao', 'mandioca', 'flor_cannabis'].includes(sp);
@@ -3059,7 +3063,7 @@ export function createNormalMapFromTexture(skinName, intensity = 1.6) {
 // Non-Repetitive Pixelated Water Normal Map Generator (1P & 3P Aquatic Waves)
 // ---------------------------------------------------------------------------
 function generateWaterNormalMap(intensity = 1.6) {
-  const size = 48;
+  const size = 96;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
@@ -3086,13 +3090,6 @@ function generateWaterNormalMap(intensity = 1.6) {
     }
   }
 
-  const bayer4x4 = [
-    [ 0,  8,  2, 10],
-    [12,  4, 14,  6],
-    [ 3, 11,  1,  9],
-    [15,  7, 13,  5]
-  ];
-
   for (let y = 0; y < size; y++) {
     const ym = (y - 1 + size) % size;
     const yp = (y + 1) % size;
@@ -3111,15 +3108,10 @@ function generateWaterNormalMap(intensity = 1.6) {
       ny /= len;
       nz /= len;
 
-      // Pixelated discrete stepped quantization + dither for crisp retro pixel-art water normals
-      const dither = (bayer4x4[y % 4][x % 4] / 15.0 - 0.5) * 0.12;
-      const steps = 6.0;
-      const quantize = (val) => Math.min(255, Math.max(0, Math.round((Math.floor((val + dither) * steps) / steps) * 255)));
-
       const idx = (y * size + x) * 4;
-      data[idx + 0] = quantize(nx * 0.5 + 0.5);
-      data[idx + 1] = quantize(ny * 0.5 + 0.5);
-      data[idx + 2] = quantize(nz * 0.5 + 0.5);
+      data[idx + 0] = Math.round((nx * 0.5 + 0.5)*255);
+      data[idx + 1] = Math.round((ny * 0.5 + 0.5)*255);
+      data[idx + 2] = Math.round((nz * 0.5 + 0.5)*255);
       data[idx + 3] = 255;
     }
   }
@@ -3128,9 +3120,9 @@ function generateWaterNormalMap(intensity = 1.6) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
   applyTextureAnisotropy(tex);
   return tex;
 }
@@ -4128,7 +4120,8 @@ export class RCT3DRenderer {
     // 4.6 Texture-Derived & Procedural Normal Maps
     const normGrass = generateProceduralTerrainNormalMap("grass", 0.90);
     const caribbeanGrass = createCaribbeanGrassTexture();
-    const caribbeanWater = createCaribbeanWaterTexture();
+    const caribbeanWater = createCaribbeanWaterTexture(),waterRipples=generateWaterNormalMap(2.6);
+    waterRipples.repeat.set(1.8,1.37);
     // Keep the water plane below the terrain as a horizon fill. It covers the
     // outside of the finite map when the camera looks past its edge.
     const seaGeometry = new THREE.PlaneGeometry(10000, 10000);
@@ -4190,8 +4183,9 @@ export class RCT3DRenderer {
       material.userData.caribbeanWaterTime = waterMotionUniform;
       return material;
     };
-    const makeWaterMaterial = () => addWaterDitherShader(addWaterMotionShader(new THREE.MeshStandardMaterial({
-      map: caribbeanWater, color: 0xffffff, vertexColors: true, roughness: 0.22, metalness: 0.03,
+    const makeWaterMaterial = normalMapsEnabled => addWaterDitherShader(addWaterMotionShader(new THREE.MeshStandardMaterial({
+      map: caribbeanWater, normalMap:normalMapsEnabled?waterRipples:null,normalScale:new THREE.Vector2(.57,.57),
+      color: 0xffffff, vertexColors: true, roughness: 0.24, metalness: 0.03,
       transparent: true, opacity: 1.0, depthWrite: false, side: THREE.DoubleSide, dithering: true
     })));
     const makeFoamMaterial = () => {
@@ -4207,14 +4201,13 @@ export class RCT3DRenderer {
       Array.from({length:4},(_,variant)=>{
         const street=style==='pavedRoad'||style.startsWith('sidewalk');
         const stone=['rock','mountain','peak'].includes(style);
-        const surface=street?streetSurfaceTextures(THREE,style,variant):stone?rockSurfaceTextures(style,0):{map:createTerrainSurfaceTexture(style,variant),normalMap};
-        const mat=stone?createRockSurfaceMaterial(THREE,surface,normalMapsEnabled,this.weatherWetnessUniform):makeMat(normalMapsEnabled,{map:surface.map,color:0xffffff,dithering:true,vertexColors:true,side:THREE.DoubleSide},surface.normalMap,normalScale,roughness,metalness);
+        const surface=street?streetSurfaceTextures(THREE,style,variant):stone?rockSurfaceTextures(style,0):style==='dirtRoad'?cc0SurfaceTextures(THREE,'dirt'):{map:createTerrainSurfaceTexture(style,variant),normalMap};
+        const mat=stone?createRockSurfaceMaterial(THREE,surface,normalMapsEnabled,this.weatherWetnessUniform,style==='rock'?null:rockSurfaceTextures('rock',0)):style==='dirtRoad'?cc0GroundMaterial(THREE,'dirt',normalMapsEnabled):makeMat(normalMapsEnabled,{map:surface.map,color:0xffffff,dithering:true,vertexColors:true,side:THREE.DoubleSide},surface.normalMap,normalScale,roughness,metalness);
         return [`terrain${category}${variant}`,mat];
       })
     );
 
     const treeSurfaces=botanicalTreeTextures(THREE);
-    const farmGround=caribbeanGroundSurfaceTextures(THREE,'farm');
     const buildDict = (normalMapsEnabled) => ({
       ...terrainSurfaceMaterials(normalMapsEnabled,'Rock','rock',normStoneB,1.1,.70,.08),
       ...terrainSurfaceMaterials(normalMapsEnabled,'Mountain','mountain',normStoneC,1.25,.65,.10),
@@ -4225,18 +4218,18 @@ export class RCT3DRenderer {
       ...terrainSurfaceMaterials(normalMapsEnabled,'SidewalkTree','sidewalkTree',normBrickA,.3,.94,0),
       ...terrainSurfaceMaterials(normalMapsEnabled,'RetainingWall','retainingWall',null,0,.78,.04),
       roadRailing:makeMat(normalMapsEnabled,{color:0xffffff,vertexColors:true,dithering:true,side:THREE.DoubleSide},null,0,.82,.02),
-      farmSoil:makeMat(normalMapsEnabled,{map:farmGround.map,color:0xffffff,dithering:true,vertexColors:true,side:THREE.DoubleSide},farmGround.normalMap,.38,.91,.005),
+      farmSoil:cc0GroundMaterial(THREE,'farm',normalMapsEnabled),
       [TILE_FLOOR]: makeMat(normalMapsEnabled, { map: caribbeanGrass, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.3, 0.95, 0),
       beachShells: new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,dithering:true}),
-      shoreSand: makeMat(normalMapsEnabled,{color:0xdec078,dithering:true,vertexColors:true,side:THREE.DoubleSide},normSand,.42,.90,.01),
+      shoreSand: cc0GroundMaterial(THREE,'sand',normalMapsEnabled),
       waterBed: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Pebbles.png", 0x5c4a2e, 0xcab070, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.45, 0.92, 0.01),
-      sandClean: makeMat(normalMapsEnabled, { color: 0xdec078, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.42, 0.90, 0.01),
-      [TILE_SAND]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Pebbles.png", 0x6e5228, 0xdec078, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.46, 0.88, 0.02),
+      sandClean: cc0GroundMaterial(THREE,'sand',normalMapsEnabled),
+      [TILE_SAND]: cc0GroundMaterial(THREE,'sand',normalMapsEnabled),
       [TILE_HILL]: makeMat(normalMapsEnabled, { map: caribbeanGrass, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.75, 0.82, 0.02),
       [TILE_STONE]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('rock',0),normalMapsEnabled,this.weatherWetnessUniform),
-      [TILE_MOUNTAIN]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('mountain',0),normalMapsEnabled,this.weatherWetnessUniform),
-      [TILE_PEAK]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('peak',0),normalMapsEnabled,this.weatherWetnessUniform),
-      [TILE_WATER]: makeWaterMaterial(),
+      [TILE_MOUNTAIN]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('mountain',0),normalMapsEnabled,this.weatherWetnessUniform,rockSurfaceTextures('rock',0)),
+      [TILE_PEAK]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('peak',0),normalMapsEnabled,this.weatherWetnessUniform,rockSurfaceTextures('rock',0)),
+      [TILE_WATER]: makeWaterMaterial(normalMapsEnabled),
       waterFoam: makeFoamMaterial(),
       [TILE_ROAD_GRASS]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Stone_B.png", 0xb6a98a, 0x5d5140, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normStoneB, 1.0, 0.72, 0.05),
       [TILE_ROAD_SAND]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Stone_B.png", 0xb6a98a, 0x5d5140, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normStoneB, 1.0, 0.72, 0.05),
@@ -4454,7 +4447,6 @@ export class RCT3DRenderer {
     for(const dict of [this.materialsIso,this.materialsPerspective]){
       for(const key of [TILE_SAND,'sandClean','shoreSand']){
         addSandWetnessShader(dict[key],sandGrainTexture);
-        applyRetroDitherToMaterial(dict[key],32,1.0);
       }
     }
     this.foliageDistanceBandUniforms = {
@@ -4466,9 +4458,9 @@ export class RCT3DRenderer {
     for (const dict of [this.materialsIso, this.materialsPerspective]) {
       for (const mat of Object.values(dict)) {
         if (Array.isArray(mat)) {
-          for (const m of mat) if (!m?.userData?.naturalRock) applyRetroDitherToMaterial(m);
+          for (const m of mat) if (!m?.userData?.naturalRock&&!m?.userData?.cc0Surface) applyRetroDitherToMaterial(m);
         } else {
-          if (!mat?.userData?.naturalRock) applyRetroDitherToMaterial(mat);
+          if (!mat?.userData?.naturalRock&&!mat?.userData?.cc0Surface) applyRetroDitherToMaterial(mat);
         }
       }
       addBotanicalTreeWind(dict.botanicalTree, this.foliageDistanceBandUniforms);
@@ -4506,31 +4498,38 @@ export class RCT3DRenderer {
     };
     this.terrainTrackUniforms = createTerrainTrackUniforms(THREE);
     this.terrainTracks = new TerrainTracks(THREE,this.terrainTrackUniforms);
+    this.carriedGroundSurfaces={sand:cc0SurfaceTextures(THREE,'sand'),dirt:cc0SurfaceTextures(THREE,'dirt')};
     this.grassPaletteUniforms = createGrassPaletteUniforms(THREE);
     for (const dict of [this.materialsIso, this.materialsPerspective]) {
       for(const tile of [TILE_FLOOR,TILE_HILL]){
         const base=dict[tile],compile=base.onBeforeCompile,key=base.customProgramCacheKey();
+        const earth=cc0SurfaceTextures(THREE,'dirt');
         // Nearby gaps show brown earth; the distance shader represents the
         // unresolved canopy without enlarging individual blades.
         for(const band of [1,2]){
           const soil=base.clone();
-          soil.color.setHex(0x705139);
+          soil.map=earth.map;
+          soil.normalMap=base.normalMap?earth.normalMap:null;
+          soil.normalScale?.set(.35,.35);
+          soil.color.setHex(0xffffff);
           soil.onBeforeCompile=compile;
-          soil.customProgramCacheKey=()=>key+':soil-earth-v1';
+          soil.customProgramCacheKey=()=>key+':soil-earth-cc0-v2';
+          addWorldSurfaceUV(soil,earth.asset.worldSize);
           soil.userData.nightTerrainSlopeLighting=true;
           applyGrassPaletteToMaterial(soil,this.grassPaletteUniforms,{soil:true,distanceBand:this.foliageDistanceBandUniforms});
-          addGrassTracksToMaterial(soil,this.terrainTrackUniforms);
+          addGrassTracksToMaterial(soil,this.terrainTrackUniforms,earth,this.carriedGroundSurfaces);
           dict[`grassSoil${tile}_${band}`]=soil;
         }
         applyGrassPaletteToMaterial(base,this.grassPaletteUniforms);
-        addGrassTracksToMaterial(base,this.terrainTrackUniforms);
+        addGrassTracksToMaterial(base,this.terrainTrackUniforms,earth,this.carriedGroundSurfaces);
       }
-      addSandTracksToMaterial(dict[TILE_SAND],this.terrainTrackUniforms);
-      addSandTracksToMaterial(dict.sandClean,this.terrainTrackUniforms);
+      addSandTracksToMaterial(dict[TILE_SAND],this.terrainTrackUniforms,this.carriedGroundSurfaces);
+      addSandTracksToMaterial(dict.sandClean,this.terrainTrackUniforms,this.carriedGroundSurfaces);
       for(const [key,material] of Object.entries(dict)){
         const isTerrainSurface=/terrain(Rock|Mountain|Peak|DirtRoad|PavedRoad|Sidewalk)/.test(key)||key==='farmSoil'||key==='sandClean'||key==='shoreSand'||[TILE_FLOOR,TILE_HILL,TILE_SAND,TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE].includes(Number(key));
         if(isTerrainSurface)material.userData.nightTerrainSlopeLighting=true;
-        if(/terrain(Rock|Mountain|Peak|DirtRoad|PavedRoad|Sidewalk)/.test(key)||key==='farmSoil'||[TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE].includes(Number(key)))addSandDepositsToMaterial(material,this.terrainTrackUniforms);
+        if(key==='farmSoil'||key.startsWith('terrainDirtRoad')||[TILE_ROAD_GRASS,TILE_ROAD_SAND,TILE_ROAD_HILL].includes(Number(key)))addDirtTracksToMaterial(material,this.terrainTrackUniforms,this.carriedGroundSurfaces);
+        else if(/terrain(Rock|Mountain|Peak|PavedRoad|Sidewalk)/.test(key)||[TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL_STONE].includes(Number(key)))addSandDepositsToMaterial(material,this.terrainTrackUniforms,this.carriedGroundSurfaces);
       }
       const weatherSurfaceKey=key=>/^(terrainRock|terrainMountain|terrainPeak|terrainDirtRoad|terrainPavedRoad|terrainSidewalk)/.test(key)||
         ['farmSoil','sandClean','shoreSand',String(TILE_FLOOR),String(TILE_HILL),String(TILE_SAND),String(TILE_STONE),String(TILE_MOUNTAIN),String(TILE_PEAK),String(TILE_ROAD_GRASS),String(TILE_ROAD_SAND),String(TILE_ROAD_HILL),String(TILE_ROAD_GRASS_STONE),String(TILE_ROAD_SAND_STONE),String(TILE_ROAD_HILL_STONE)].includes(key);
@@ -5940,14 +5939,12 @@ export class RCT3DRenderer {
   getTps() { return this.targetTps; }
   createCityBuildingMaterial(kind,color,variant=0){
     variant=(variant>>>0)%32;
-    let map,normalMap;
-    if(kind==='roof'){
-      map=portugueseClayTileTexture(THREE,color,variant%8);
-    }else ({map,normalMap}=caribbeanBuildingSurfaceTextures(THREE,kind==='wood'?'wood':'plaster',variant%8));
-    const materialParams={color:kind==='roof'?0xffffff:color,map,side:THREE.DoubleSide};if(normalMap)materialParams.normalMap=normalMap;
-    const material=this.normalMapControl.register(new THREE.MeshLambertMaterial(materialParams));
-    if(kind==='roof')applyRetroDitherToMaterial(material,24,0);
-    else applyRetroDitherToMaterial(material);
+    const surface=kind==='wall'?'plaster':kind==='roof'?'clay':kind;
+    const {map,normalMap}=cc0MaterialDetailTextures(THREE,surface)||caribbeanBuildingSurfaceTextures(THREE,surface==='wood'?'wood':'plaster',variant%8);
+    const material=this.normalMapControl.register(new THREE.MeshLambertMaterial({color,map,normalMap,side:THREE.DoubleSide}));
+    const relief={wood:.30,clay:.38,corrugated:.32,brick:.25,concrete:.20,pavers:.28,cotton:.15,plaster:.19}[surface]??.19;
+    if(normalMap)material.normalScale?.setScalar(relief);
+    applyRetroDitherToMaterial(material,kind==='wall'?40:60,kind==='wall'?.24:.14);
     return material;
   }
   registerSurfaceMaterials(group){this.normalMapControl.registerGroup(group);}
@@ -7715,7 +7712,7 @@ export class RCT3DRenderer {
           for(const edge of edges){
             const nx=tx+([0,1,0,-1][edge.side]),ny=ty+([-1,0,1,0][edge.side]),neighbor=this.getTileTypeAt(map,nx,ny);
             if(neighbor===TILE_VOID||neighbor===TILE_WATER)continue;
-            const neighborIsStone=baseTerrainTile(neighbor)===TILE_STONE;
+            const neighborIsStone=[TILE_STONE,TILE_MOUNTAIN,TILE_PEAK].includes(baseTerrainTile(neighbor));
             if(neighborIsStone&&ny*this.mapWidth+nx<ty*this.mapWidth+tx)continue;
             const otherStone=neighborIsStone?terrainTileSurfaceVertices(world,nx,ny):null;
             const otherSurface=otherStone?null:engineeredSurfaceCorners(world,nx,ny);
@@ -8006,6 +8003,19 @@ export class RCT3DRenderer {
       if(to>=roots.count)delete cache.grassTintSamples;
       return {colors,width,minTx,minTy,base:[base.r,base.g,base.b]};
     };
+    // High minerals fade into the foothill scan at the shared boundary.
+    const highRockBlends=new Map();
+    const highRockBlendAt=(x,z,type)=>{
+      const key=`${type}:${x}:${z}`;
+      if(highRockBlends.has(key))return highRockBlends.get(key);
+      let distance=1.1;
+      for(let ty=Math.floor(z)-2;ty<=Math.floor(z)+2;ty++)for(let tx=Math.floor(x)-2;tx<=Math.floor(x)+2;tx++){
+        if(baseTerrainTile(this.getTileTypeAt(map,tx,ty))===type)continue;
+        distance=Math.min(distance,Math.hypot(Math.max(tx-x,0,x-tx-1),Math.max(ty-z,0,z-ty-1)));
+      }
+      const t=Math.min(1,distance/1.1),blend=t*t*(3-2*t)*(type===TILE_MOUNTAIN?.32:.42);
+      highRockBlends.set(key,blend);return blend;
+    };
     const terrainSurfaceGeometries=[],naturalGroundGeometries=[];
     for (const [matKey, bucket] of Object.entries(tileMeshBuckets)) {
       yield;
@@ -8014,6 +8024,11 @@ export class RCT3DRenderer {
       geom.setAttribute("position", new THREE.Float32BufferAttribute(bucket.pos, 3));
       geom.setAttribute("uv", new THREE.Float32BufferAttribute(bucket.uvs, 2));
       geom.setAttribute("color", new THREE.Float32BufferAttribute(bucket.colors, 3));
+      const highType=matKey.startsWith('terrainMountain')||matKey===String(TILE_MOUNTAIN)?TILE_MOUNTAIN:matKey.startsWith('terrainPeak')||matKey===String(TILE_PEAK)?TILE_PEAK:null;
+      if(highType!==null){
+        const blends=[];for(let i=0;i<bucket.pos.length;i+=3)blends.push(highRockBlendAt(bucket.pos[i],bucket.pos[i+2],highType));
+        geom.setAttribute('rockBlend',new THREE.Float32BufferAttribute(blends,1));
+      }
       geom.computeVertexNormals();
       geom.userData.shoreApron=matKey==='shoreSand';
       geom.userData.sandSurface=matKey===String(TILE_SAND)||matKey==='sandClean'||matKey==='shoreSand';
@@ -8392,6 +8407,7 @@ export class RCT3DRenderer {
         waterMat.map.offset.x = (this.waterTime * 0.035) % 1;
         waterMat.map.offset.y = (this.waterTime * 0.022) % 1;
       }
+      if(waterMat.normalMap)waterMat.normalMap.offset.set((this.waterTime*-.062)%1,(this.waterTime*.047)%1);
     }
     this.waterGroup.position.y = Math.sin(this.waterTime * 2.8) * 0.005;
     if (effectiveSpeed > 0) {
@@ -8763,12 +8779,14 @@ export class RCT3DRenderer {
         const growth=r.size||1;mMatrix.makeRotationY(e.id*2.4);scaleMatrix.makeScale(growth,growth,growth);mMatrix.multiply(scaleMatrix);mMatrix.setPosition(e.x+.5,surfaceH,e.y+.5);
         this.wildCrops.add(e.properties.cityPlant.species,mMatrix,growth);
       }
-      else if((isTree||isBerryBush||isBroadLeafPlant||e.properties.species==='canela_de_ema')&&BOTANICAL_TREE_MODELS[e.properties.species==='tree'?'oak':e.properties.species]){
+      else if((isTree||isBerryBush||isBroadLeafPlant||isTropicalFlowering||isTropicalFoliage)&&BOTANICAL_TREE_MODELS[e.properties.species==='tree'?'oak':e.properties.species]){
         const rotation=(((Math.imul(Math.floor(e.x)^Math.imul(Math.floor(e.y),9187),982451653)>>>0)%628)/100);
         const growth=r.size||1,size=growth*(isBroadLeafPlant?(e.properties.cityPlant?.visualScale||1):getTreeVisualScale(e));
         mMatrix.makeRotationY(rotation);scaleMatrix.makeScale(size,size,size);mMatrix.multiply(scaleMatrix);
         mMatrix.setPosition(e.x+.5,surfaceH,e.y+.5);
-        this.botanicalTrees.add(e.properties.species,mMatrix,growth,compactTrees);
+        // Stable across zoom, growth, reload and batches. A morph is still the same species.
+        const variant=(Math.imul(e.x,31)^Math.imul(e.y,13))%3===0;
+        this.botanicalTrees.add(e.properties.species,mMatrix,growth,compactTrees,variant);
       }
       // --- 3D CHERRY BLOSSOM TREES (Sakura) ---
       else if (isCherry && cherryCount < this.maxInstances) {
@@ -9264,7 +9282,7 @@ export class RCT3DRenderer {
                 depthTest: true,
                 side: THREE.DoubleSide
               });
-              uiMatCache.set(flagMatKey, flagMat);
+              addCottonWeave(THREE,flagMat);uiMatCache.set(flagMatKey, flagMat);
             }
             flagMesh = new THREE.Mesh(this.flagGeo, flagMat);
             flagMesh.renderOrder = 30;
@@ -9280,7 +9298,7 @@ export class RCT3DRenderer {
                 depthTest: true,
                 side: THREE.DoubleSide
               });
-              uiMatCache.set(flagMatKey, flagMat);
+              addCottonWeave(THREE,flagMat);uiMatCache.set(flagMatKey, flagMat);
             }
             flagMesh.material = flagMat;
           }
@@ -9492,7 +9510,7 @@ export class RCT3DRenderer {
             activeUiIds.add(uiKey);
             const flagKey=JSON.stringify(flag);let tex=partyFlagTextureCache.get(flagKey);if(!tex){let texture;const canvas=partyFlagCanvas(flag,()=>{if(texture)texture.needsUpdate=true;});texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;tex=texture;partyFlagTextureCache.set(flagKey,tex);}
             let mat=uiMatCache.get(tex.uuid);
-            if(!mat){mat=new THREE.MeshLambertMaterial({map:tex,transparent:true,alphaTest:.05,depthTest:true,side:THREE.DoubleSide});uiMatCache.set(tex.uuid,mat);}
+            if(!mat){mat=new THREE.MeshLambertMaterial({map:tex,transparent:true,alphaTest:.05,depthTest:true,side:THREE.DoubleSide});addCottonWeave(THREE,mat);uiMatCache.set(tex.uuid,mat);}
             mat.color.setScalar(flagNightFactor(world));
             let mesh=this.floatingUiSprites.get(uiKey);
             if(!mesh){mesh=new THREE.Mesh(this.flagGeo,mat);mesh.renderOrder=25;this.floatingUiGroup.add(mesh);this.floatingUiSprites.set(uiKey,mesh);}

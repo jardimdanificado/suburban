@@ -37,11 +37,11 @@ function context(width,height){
 }
 
 test('citizens autonomously select new vector styles, finish multi-tile works and retain their paint and style after serialization',()=>{
- const wanted=new Set(['stencil','block','3d','calligraffiti','throwup']),found=new Set();
+ const wanted=new Set(['stencil','block','3d','calligraffiti','throwup','blackletter']),found=new Set();
  // Exercise the real selector with seeded city randomness. No mission or
  // artwork receives an injected graffitiStyle, and no exact RNG call count
  // is part of the assertion.
- for(let seed=1;seed<=128&&found.size<wanted.size;seed++){
+ for(let seed=1;seed<=512&&found.size<wanted.size;seed++){
   const {city,justice,citizen}=fixture(seed);
   assert.equal(justice.considerAutonomousGraffiti(citizen),true);
   const {graffitiStyle:style,surface}=citizen.graffitiMission;
@@ -115,6 +115,7 @@ test('complex and wide graffiti styles are restricted to larger surfaces and nev
  }
  assert(allowedGraffitiStylesForSupport(medium2x1).includes('stencil'));
  assert(allowedGraffitiStylesForSupport(medium2x1).includes('calligraffiti'));
+ assert(allowedGraffitiStylesForSupport(medium2x1).includes('blackletter'));
  for(const largeStyle of LARGE_GRAFFITI_STYLES){
   assert(!allowedGraffitiStylesForSupport(medium2x1).includes(largeStyle),`${largeStyle} must wait for >=3 wide or >=2x2 walls`);
   assert(allowedGraffitiStylesForSupport(large3x1).includes(largeStyle));

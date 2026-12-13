@@ -3,6 +3,7 @@ import {syncCorruptionVotes} from './city_corruption_votes.js';
 import {VEHICLE_SPECS} from './city_vehicles.js?v=shared-crossings-1';
 import {TAX_CATEGORIES,MINIMUM_WAGE_TAX_RATE} from './city_sales_tax.js';
 import {ensureExternalAccount} from './city_currency.js';
+import {artworkResistance} from './city_artwork_durability.js';
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const DIRECTIVE_LABELS={publicWork:'Contratação de obra pública',veto:'Veto do prefeito',releasePrisoner:'Libertação de pessoa presa',arrestAuthorization:'Autorização de prisão',worksBudget:'Ajuste da verba de obras',worksTransfer:'Transferência para obras',privatize:'Oferta de participação estatal',nationalize:'Estatização de empresa',policeStaffing:'Ajuste do efetivo policial',parliamentaryImmunity:'Regra de imunidade parlamentar',cleanRecord:'Regra da ficha limpa',penalCode:'Ajuste do código penal',suspend:'Afastamento do prefeito',build:'Obra pública',convict:'Condenação política',impeach:'Cassação de mandato'};
 export const INTERVENTIONS={
@@ -130,7 +131,7 @@ export class CityInterventions {
         if(city.gigs.jobs.some(j=>j.kind==='art-removal'&&j.artId===piece.id&&['open','working'].includes(j.status)))return city.fail('A retirada desta obra já foi encomendada.');
         const site=b||city.buildings.find(x=>!x.entity.destroyed&&x.door);if(!site)return city.fail('Não há ponto de apoio para a equipe.');
         const support=piece.support?.unitId?piece.support:null,point=support?{...support.position,x:support.position?.x??piece.entity.x,y:support.position?.y??piece.entity.y,z:support.position?.z??(support.floor||0)*CITY_FLOOR_HEIGHT}:[[0,0],[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>({x:Math.floor(piece.entity.x)+dx+.5,y:Math.floor(piece.entity.y)+dy+.5})).find(point=>city.walkable(Math.floor(point.x),Math.floor(point.y))&&city.findPath(site.door,point)!==null);if(!point)return city.fail('A equipe não encontrou acesso à obra.');
-        job=city.gigs.reserveOrder(payer,site,{kind:'art-removal',scope:support?'interior-art':'outdoor',unitId:support?.unitId??null,point,fee:city.currency.price(2400),required:24});if(job){job.artId=piece.id;job.artworkSupport=support?{...support,cleaning:true}:null;}
+        job=city.gigs.reserveOrder(payer,site,{kind:'art-removal',scope:support?'interior-art':'outdoor',unitId:support?.unitId??null,point,fee:city.currency.price(2400),required:24*artworkResistance(piece)});if(job){job.artId=piece.id;job.artworkSupport=support?{...support,cleaning:true}:null;}
       }else{
         if(!b||b.entity.destroyed)return city.fail('Escolha um prédio existente.');
         if(service==='repair')job=city.gigs.createRepairOrder(payer,b.id);

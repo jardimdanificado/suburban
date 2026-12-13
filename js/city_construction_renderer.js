@@ -1,6 +1,6 @@
 import {constructionSiteCells} from './city_site_footprints.js';
 import {cornerHeight,surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
-import {caribbeanGroundSurfaceTextures} from './caribbean_pixel_materials.js?v=ground-realism-2';
+import {cc0GroundMaterial,cc0PropMaterial} from './cc0_surface_textures.js';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 
 // Construction visuals cover the terrain without changing its navigation tiles.
@@ -13,7 +13,8 @@ function addFarmSoil(THREE,world,cells,site){
   uvs.push(u0,v0,u0,v1,u1,v1,u0,v0,u1,v1,u1,v0);
  }
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();
- const ground=caribbeanGroundSurfaceTextures(THREE,'construction'),soilMaterial=new THREE.MeshStandardMaterial({map:ground.map,normalMap:ground.normalMap,normalScale:new THREE.Vector2(.38,.38),color:0xffffff,roughness:.94,metalness:0,side:THREE.DoubleSide});
+ const soilMaterial=cc0GroundMaterial(THREE,'dirt');
+ soilMaterial.vertexColors=false;
  const soil=new THREE.Mesh(geometry,soilMaterial);soil.receiveShadow=true;site.add(soil);
 }
 function addSawhorse(THREE,site,world,x,z,axis,{wood,yellow,black}){
@@ -32,7 +33,7 @@ function addPerimeterPost(THREE,site,world,x,z,wood){
 function addConstructionMaterials(THREE,site,world,cells,materials){
  const x0=Math.min(...cells.map(c=>c.x))-.5,x1=Math.max(...cells.map(c=>c.x))+.5,z0=Math.min(...cells.map(c=>c.y))-.5,z1=Math.max(...cells.map(c=>c.y))+.5;
  if(x1-x0<2.7||z1-z0<2.7){addSawhorse(THREE,site,world,(x0+x1)/2,(z0+z1)/2,'x',materials);return;}
- const concrete=new THREE.MeshLambertMaterial({color:0x999b98}),cx=x0+.58,cz=z0+.6,base=surfaceElevation(world,cx,cz);
+ const concrete=cc0PropMaterial(THREE,'plaster',0x999b98),cx=x0+.58,cz=z0+.6,base=surfaceElevation(world,cx,cz);
  // A small pallet with a staggered stack of concrete blocks.
  for(let i=-1;i<=1;i++){const slat=new THREE.Mesh(new THREE.BoxGeometry(.58,.055,.075),materials.wood);slat.position.set(cx,base+.07,cz+i*.17);slat.castShadow=true;site.add(slat);}
  for(let row=0;row<2;row++)for(let col=0;col<3;col++){const block=new THREE.Mesh(new THREE.BoxGeometry(.17,.12,.13),concrete);block.position.set(cx+(col-1)*.19+(row?.08:0),base+.16+row*.12,cz+(col%2?-.08:.08));block.castShadow=true;block.receiveShadow=true;site.add(block);}
@@ -44,7 +45,7 @@ function addConstructionMaterials(THREE,site,world,cells,materials){
 function addConstructionPerimeter(THREE,world,site,cells,road=false){
  if(!cells.length)return;
  const x0=Math.min(...cells.map(c=>c.x))-.5,x1=Math.max(...cells.map(c=>c.x))+.5,z0=Math.min(...cells.map(c=>c.y))-.5,z1=Math.max(...cells.map(c=>c.y))+.5;
- const materials={wood:new THREE.MeshLambertMaterial({color:0x76543a}),yellow:new THREE.MeshLambertMaterial({color:0xf2c328}),black:new THREE.MeshLambertMaterial({color:0x17191a})};
+ const materials={wood:cc0PropMaterial(THREE,'wood',0x76543a),yellow:new THREE.MeshLambertMaterial({color:0xf2c328}),black:new THREE.MeshLambertMaterial({color:0x17191a})};
  const edge=(axis,fixed,start,end)=>{
   const length=end-start,step=.42;
   for(let distance=0,index=0;distance<length-1e-6;distance+=step,index++){
@@ -107,7 +108,7 @@ export function syncConstructionSites(renderer,THREE,world,development){
   if(project.service==='road'||project.service==='road-repair')addConstructionPerimeter(THREE,world,site,cells,true);
   else addFarmSoil(THREE,world,cells,site);
   if(project.service==='building'){const materials=addConstructionPerimeter(THREE,world,site,cells);addConstructionMaterials(THREE,site,world,cells,materials);}
-  mergeStaticMeshes(THREE,site,{recursive:true,mergeShadowFlags:true,filter:m=>!m.material?.map});
+  mergeStaticMeshes(THREE,site,{recursive:true,mergeShadowFlags:true,filter:m=>!m.material?.userData?.cc0Surface});
   renderer.registerSurfaceMaterials?.(site);
   renderer.scene.add(site);renderer.constructionMeshes.set(project.id,site);
  }

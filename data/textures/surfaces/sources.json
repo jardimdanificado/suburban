@@ -1,0 +1,745 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "provider_license_url": "https://polyhaven.com/license",
+  "processing": {
+    "tool": "Pillow",
+    "resolution": "128 px soil maps; native 1K dimensions for other scans",
+    "albedo": "WebP quality=90; sRGB",
+    "normal_and_arm": "Lossless WebP; linear data",
+    "changes": "Soil maps downsampled with box averaging; no channel repacking or normal inversion"
+  },
+  "sources": [
+    {
+      "id": "sand_03",
+      "name": "Sand 03",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/sand_03",
+      "metadata_url": "https://api.polyhaven.com/info/sand_03",
+      "files_url": "https://api.polyhaven.com/files/sand_03",
+      "authors": {
+        "Charlotte Baglioni": "All"
+      },
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_03/sand_03_diff_1k.jpg",
+            "bytes": 703132,
+            "md5": "84bde2b8bea6351805f67a15682b36b2",
+            "sha256": "e72144f9d7b81bdb7bbdb34222b53431738dcef79346dd89412d2abd541e4d30"
+          },
+          "derived": {
+            "path": "sand_03_diff_1k.webp",
+            "bytes": 228008,
+            "sha256": "07bd03aaa307901bd1a85e9ead0470bfcb3147877287be8bdc4dc2b8c0088f34",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_03/sand_03_nor_gl_1k.jpg",
+            "bytes": 884706,
+            "md5": "ad8d6ce28344b1d8f241cbd7796243dc",
+            "sha256": "1bde5f49ea78f94bcad73592696bf3949711c4ac197133b710c0c8521b6e996b"
+          },
+          "derived": {
+            "path": "sand_03_nor_gl_1k.webp",
+            "bytes": 1538918,
+            "sha256": "87126647d515ca279fb1204db7b7efacb668731d09275bee0310242910e03949",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_03/sand_03_arm_1k.jpg",
+            "bytes": 594822,
+            "md5": "2d69c938c9ce5d4ba41f4789eae3a9cb",
+            "sha256": "6b497a5f4aaa6b8a6ffc35eb840c2ca3050db17eec7980426c531355a84704fa"
+          },
+          "derived": {
+            "path": "sand_03_arm_1k.webp",
+            "bytes": 1047508,
+            "sha256": "1a95f96ae99c27fab758ea6d093fcda61312218fd016fb4f8643d5c03b28d51f",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "brown_mud_dry",
+      "name": "Brown Mud Dry",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/brown_mud_dry",
+      "metadata_url": "https://api.polyhaven.com/info/brown_mud_dry",
+      "files_url": "https://api.polyhaven.com/files/brown_mud_dry",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions_mm": [
+        1299.996018409729,
+        1299.996018409729
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            128,
+            128
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_dry/brown_mud_dry_diff_1k.jpg",
+            "bytes": 920456,
+            "md5": "0c0ad82fec60f091690c69c23657cb74",
+            "sha256": "a56281b644de614787340f3db45e28d2f72ec32fc19a442f99002bae0ab11398"
+          },
+          "derived": {
+            "path": "brown_mud_dry_diff_128.webp",
+            "bytes": 7096,
+            "sha256": "7f0c70955947f2b820705158d05266396a2a74ecd069069f6ba9815343ae2f12",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            128,
+            128
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_dry/brown_mud_dry_nor_gl_1k.jpg",
+            "bytes": 1539092,
+            "md5": "a842517bea5187ccbceb69fd26629d1e",
+            "sha256": "4dd82ecb3e810d4de49d34c7d6cc30152129434a58b3bd786bc9952bc8874877"
+          },
+          "derived": {
+            "path": "brown_mud_dry_nor_gl_128.webp",
+            "bytes": 36332,
+            "sha256": "29d0daeff16d3448631b7fae488cdc317765b1d441d86a755a0ed8e0303af8f2",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            128,
+            128
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_dry/brown_mud_dry_arm_1k.jpg",
+            "bytes": 242778,
+            "md5": "937b4aa85665324b811deb7a2b787ffd",
+            "sha256": "4521708cf2976046be3c8f968c5e64e32aa269f5fb9d04b2360269f9f49b9861"
+          },
+          "derived": {
+            "path": "brown_mud_dry_arm_128.webp",
+            "bytes": 26266,
+            "sha256": "8d6180b395266fc8cbedd5a925bb91258ee30ba3b0f758f75016ec5337bc26b8",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "farm_soil",
+      "name": "Farm Soil",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/farm_soil",
+      "metadata_url": "https://api.polyhaven.com/info/farm_soil",
+      "files_url": "https://api.polyhaven.com/files/farm_soil",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "dimensions_mm": [
+        1999.9992847442627,
+        2000.000238418579
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            128,
+            128
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/farm_soil/farm_soil_diff_1k.jpg",
+            "bytes": 735837,
+            "md5": "29fad1e29469e644759032c3ade249fa",
+            "sha256": "bfa2850109d1018ecb25342d9f17a5a81e826f7c67edfcaa7c878b60e62cc010"
+          },
+          "derived": {
+            "path": "farm_soil_diff_128.webp",
+            "bytes": 3536,
+            "sha256": "5502ec3c608e3d884740afa7c464f4a67b93fdcfff623749c0ebf943c7000082",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            128,
+            128
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/farm_soil/farm_soil_nor_gl_1k.jpg",
+            "bytes": 1541114,
+            "md5": "e0afe5e537ed2869ddd4d0cfe1b529b5",
+            "sha256": "d67b68bf19c1176af28b19cbc55e13365ef4653faa7a00650fe9ffed5e03b35a"
+          },
+          "derived": {
+            "path": "farm_soil_nor_gl_128.webp",
+            "bytes": 34708,
+            "sha256": "5e98761746fb0059a135d8cb8dc98cdc401e591b2a84900a8fdc30787477076f",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            128,
+            128
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/farm_soil/farm_soil_arm_1k.jpg",
+            "bytes": 1008744,
+            "md5": "3d2efa4faa31d28deb0a35643af09774",
+            "sha256": "77612d6d3ebd9229843d1e277c87a5f63583d5cbfa9e92a79f39730b8ac468a5"
+          },
+          "derived": {
+            "path": "farm_soil_arm_128.webp",
+            "bytes": 19594,
+            "sha256": "230b0b5fdd2804ccfe89e845c33c1e63a84589bac0547be2b4189fa1d9aad2bc",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "cotton_jersey",
+      "name": "Cotton Jersey",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/cotton_jersey",
+      "metadata_url": "https://api.polyhaven.com/info/cotton_jersey",
+      "files_url": "https://api.polyhaven.com/files/cotton_jersey",
+      "authors": {
+        "colormass": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "dimensions_mm": [
+        263.6027473872483,
+        263.7999951839447
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            1024,
+            1025
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_diff_1k.jpg",
+            "bytes": 581360,
+            "md5": "d2f4493fdd48634b50d40f810ce9deb7",
+            "sha256": "0f1b790e4087223275aaa6fdffdd46a556a26d2af72cd811acf72ba9c21ec1f6"
+          },
+          "derived": {
+            "path": "cotton_jersey_diff_1k.webp",
+            "bytes": 146486,
+            "sha256": "c64d838ace5306a11eb205f4e331ef385070fbc15d84250e0db66930c14e16ee",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            1024,
+            1025
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_nor_gl_1k.jpg",
+            "bytes": 678670,
+            "md5": "2dcc9dda3b726477f607c808e52f1833",
+            "sha256": "9b79709806511b62567fb007ff61009c3b194bb0d0821fbaee3faf1b2bff0318"
+          },
+          "derived": {
+            "path": "cotton_jersey_nor_gl_1k.webp",
+            "bytes": 1287674,
+            "sha256": "a9ba2ae79dfd5d40a47a8459511478ff7164b2eee50ae4271264480f1ed73a21",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            1024,
+            1025
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cotton_jersey/cotton_jersey_arm_1k.jpg",
+            "bytes": 976674,
+            "md5": "f568748c335892e00b767565a3d5b6ae",
+            "sha256": "c3d38c2d862df80f0133f895bb7142978f097d69b4507374d5a8eafd6e088d71"
+          },
+          "derived": {
+            "path": "cotton_jersey_arm_1k.webp",
+            "bytes": 1515366,
+            "sha256": "5fbcb0e51b18e69fcd91a43dede327ba567f5f5154596bbd21053a4b79101bce",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "hessian_230",
+      "name": "Hessian 230",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/hessian_230",
+      "metadata_url": "https://api.polyhaven.com/info/hessian_230",
+      "files_url": "https://api.polyhaven.com/files/hessian_230",
+      "authors": {
+        "colormass": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "dimensions_mm": [
+        268.7538661074732,
+        267.1999931335449
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            1024,
+            1018
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_diff_1k.jpg",
+            "bytes": 1062404,
+            "md5": "6d2cee5fb9e5584b7a202ab27e1a6dcc",
+            "sha256": "ef9ac1a0129b6d0f44b6d5beb68db7be7a0adf11e09fe52fd2cdc9370b27d4ba"
+          },
+          "derived": {
+            "path": "hessian_230_diff_1k.webp",
+            "bytes": 413202,
+            "sha256": "d6ae1aca25215e0be9c94a0fa523a8d9d285e4a62d5f19313a1b07531da17cc8",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            1024,
+            1018
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_nor_gl_1k.jpg",
+            "bytes": 1030521,
+            "md5": "468a884ffa63d912053840b110674c0a",
+            "sha256": "6d5a6d23c880dbaae98477ed33dbd5d7c0eeda910a39319aec2d0014892974aa"
+          },
+          "derived": {
+            "path": "hessian_230_nor_gl_1k.webp",
+            "bytes": 1658566,
+            "sha256": "c2f77bbab20612f1d9af2befbc8df8ecd72a0f31287211fe02b5fa15e11dd161",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            1024,
+            1018
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/hessian_230/hessian_230_arm_1k.jpg",
+            "bytes": 1139496,
+            "md5": "e9fc979421ed612efc90a26f7bc15e31",
+            "sha256": "963ba03b3583a9dcc3a10181a9042de63aec019ee1a8a89c8be77d33a2f6b691"
+          },
+          "derived": {
+            "path": "hessian_230_arm_1k.webp",
+            "bytes": 1836778,
+            "sha256": "fd89af144c2eaf4ff3a26c24bf4148b084d2ffa4bede847c90c30a125d56cb41",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fine_grained_wood",
+      "name": "Fine Grained Wood",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/fine_grained_wood",
+      "metadata_url": "https://api.polyhaven.com/info/fine_grained_wood",
+      "files_url": "https://api.polyhaven.com/files/fine_grained_wood",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions_mm": [
+        600.0000238418579,
+        600.0000238418579
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_col_1k.jpg",
+            "bytes": 336305,
+            "md5": "3db9decdde678e087e67ff99d30c0a73",
+            "sha256": "d171f45ef01bc6e239b00dfaa4961bcd27f7d8e93e3962da3bd3d0ce703d802c"
+          },
+          "derived": {
+            "path": "fine_grained_wood_diff_1k.webp",
+            "bytes": 138622,
+            "sha256": "63d7a5bf206efaffdaab5681eedde63931341b730ef521593089100b9a1cbbe7",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_nor_gl_1k.jpg",
+            "bytes": 193626,
+            "md5": "a9e33e87ea5c32945fc30553767b7046",
+            "sha256": "ba95eadc009818e161d0f753191f1bacc3fc861e593be0bc6d82b437f9ec8044"
+          },
+          "derived": {
+            "path": "fine_grained_wood_nor_gl_1k.webp",
+            "bytes": 631698,
+            "sha256": "aa34dd7e28b9d33588b9aef0d29999649736478d28f4e4b13dd42415831ce0d4",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/fine_grained_wood/fine_grained_wood_arm_1k.jpg",
+            "bytes": 247999,
+            "md5": "e0d2eb48c2eb9c36af2786c8a10269ff",
+            "sha256": "3928796cc98b380cd254dc67e9246e60027ef349edb5f75033cc6f3b34572450"
+          },
+          "derived": {
+            "path": "fine_grained_wood_arm_1k.webp",
+            "bytes": 1824626,
+            "sha256": "b35224dad1222c6578ac25d1bf0c79a42146aeec0c203d39099100f44eff0c79",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "bark_brown_02",
+      "name": "Bark Brown 02",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/bark_brown_02",
+      "metadata_url": "https://api.polyhaven.com/info/bark_brown_02",
+      "files_url": "https://api.polyhaven.com/files/bark_brown_02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions_mm": [
+        999.9990463256836,
+        999.998927116394
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_diff_1k.jpg",
+            "bytes": 659592,
+            "md5": "6669cca520594bdca19f94084984ab72",
+            "sha256": "920fa0bed0c9d78c1d530e99795113afd532d7db746de440f4a85d7c83ed0f1a"
+          },
+          "derived": {
+            "path": "bark_brown_02_diff_1k.webp",
+            "bytes": 394842,
+            "sha256": "2589fa1197596d420aa4485dca0ff735ef959332b6a77a8028026127a487637b",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_nor_gl_1k.jpg",
+            "bytes": 1015623,
+            "md5": "1cad3fe0349a44df2d4d1c2859c79920",
+            "sha256": "0d5e691e8ad8bcd093a3587887fda2a6b4a948b5708a4f256f7919584c6eb857"
+          },
+          "derived": {
+            "path": "bark_brown_02_nor_gl_1k.webp",
+            "bytes": 2087480,
+            "sha256": "a9041dbd1571162b2b1a7975066c217d7c83af8b583085ddc1db8ef2d56f659a",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/bark_brown_02/bark_brown_02_arm_1k.jpg",
+            "bytes": 232742,
+            "md5": "6a566390a8930454c9ad4056273b08fb",
+            "sha256": "6bd86d37b3b9b40cc30a4b661e382ec41fa7463a8b1144ff44708b19fa675af1"
+          },
+          "derived": {
+            "path": "bark_brown_02_arm_1k.webp",
+            "bytes": 1369884,
+            "sha256": "4fd7b0ca9a6ac69e6649c46ac2b3a32d61e1e9e6bceac95c91ff4b17257af255",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "white_plaster_rough_02",
+      "name": "White Plaster Rough 02",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/white_plaster_rough_02",
+      "metadata_url": "https://api.polyhaven.com/info/white_plaster_rough_02",
+      "files_url": "https://api.polyhaven.com/files/white_plaster_rough_02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions_mm": [
+        1000,
+        1000
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_02/white_plaster_rough_02_diff_1k.jpg",
+            "bytes": 734866,
+            "md5": "72b5ae937f3d3d2bec8507eec60f1a53",
+            "sha256": "1449dbca00e0c5c9588306313d910bbc8bfe201b4d8798dd4856fba822e47e09"
+          },
+          "derived": {
+            "path": "white_plaster_rough_02_diff_1k.webp",
+            "bytes": 437702,
+            "sha256": "2591d4419db2e664d16a52cd80f77cf6053451c537662c4cffaa99bfa28e0a61",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_02/white_plaster_rough_02_nor_gl_1k.jpg",
+            "bytes": 489123,
+            "md5": "2aed5eddc51874ce455053eeba090698",
+            "sha256": "95cb88137a13bc33a52c5215862ab2903a686dec7579d86a42aa1d765287349a"
+          },
+          "derived": {
+            "path": "white_plaster_rough_02_nor_gl_1k.webp",
+            "bytes": 1438462,
+            "sha256": "3eecc50774f876c9689fd7051f945b5f4fb5a40bc2a5a0074b54d3d05dceacdb",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_02/white_plaster_rough_02_arm_1k.jpg",
+            "bytes": 319583,
+            "md5": "e7a3cc684fdac1cf41fb20139cb6885f",
+            "sha256": "035f9a307e7e970c54058ccc3278bc4ed9f26beaf6c1649a7ac05493f893a8fd"
+          },
+          "derived": {
+            "path": "white_plaster_rough_02_arm_1k.webp",
+            "bytes": 1705568,
+            "sha256": "bb1998a5982d3515a032713953727de7f00d2f80023899d7fddc8a8ff8c45e44",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "rusty_painted_metal",
+      "name": "Rusty Painted Metal",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/rusty_painted_metal",
+      "metadata_url": "https://api.polyhaven.com/info/rusty_painted_metal",
+      "files_url": "https://api.polyhaven.com/files/rusty_painted_metal",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "dimensions_mm": [
+        2200.000047683716,
+        2200.000047683716
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_painted_metal/rusty_painted_metal_diff_1k.jpg",
+            "bytes": 471866,
+            "md5": "3846f5567b6e7985b275a6b3867a648f",
+            "sha256": "b086937b45c3628116a838363364a29bd3c5d2542cff906ec1d92d681ee80e15"
+          },
+          "derived": {
+            "path": "rusty_painted_metal_diff_1k.webp",
+            "bytes": 73824,
+            "sha256": "90bc26cae0ea274388141844a596d3d00486a7d5c2d7713b5df18af4ccf6a3c1",
+            "method": 6,
+            "lossless": false,
+            "quality": 90
+          }
+        },
+        {
+          "role": "OpenGL normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_painted_metal/rusty_painted_metal_nor_gl_1k.jpg",
+            "bytes": 484158,
+            "md5": "b5a2c2b08219304dcd4e0b00837f3e2d",
+            "sha256": "f3372e2f60517df2d0e02c1472eb24071d95182d771c30b7ecd8e1b5142768bb"
+          },
+          "derived": {
+            "path": "rusty_painted_metal_nor_gl_1k.webp",
+            "bytes": 908960,
+            "sha256": "1e1131b9a99dd16b03e2000becee0a292c89bf19b38cc84128e2ceaf971a45c6",
+            "method": 6,
+            "lossless": true
+          }
+        },
+        {
+          "role": "R=AO, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            1024,
+            1024
+          ],
+          "original": {
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rusty_painted_metal/rusty_painted_metal_arm_1k.jpg",
+            "bytes": 372615,
+            "md5": "fdbc2e55370ea387899e25d84c49b203",
+            "sha256": "cd3ef3750348bd8afa552ac41120310f740cd4bfd3c303d81e68e3100bdf7fdd"
+          },
+          "derived": {
+            "path": "rusty_painted_metal_arm_1k.webp",
+            "bytes": 733424,
+            "sha256": "a9282d65817401ea0c28051c4663be9f41f980c0f039d06240b10f6af19ecd17",
+            "method": 6,
+            "lossless": true
+          }
+        }
+      ]
+    }
+  ]
+}

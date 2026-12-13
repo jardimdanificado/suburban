@@ -27,11 +27,13 @@ function picture(ctx,image,box,fit){
 }
 function caption(ctx,value,x,y,w,h,color){
   if(!value||h<1)return;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';
   let size=Math.max(1,Math.floor(h*.64));
   ctx.font=`bold ${size}px sans-serif`;
   while(size>1&&ctx.measureText(value).width>w*.94){size--;ctx.font=`bold ${size}px sans-serif`;}
   ctx.fillText(value,x+w/2,y+h/2,w*.94);
+  ctx.restore();
 }
 
 /** Compose a saved photograph onto one garment panel. Photographs keep their
@@ -47,7 +49,8 @@ export function drawClothingPhotoPanel(ctx,artPrint,surface,x,y,w,h,pictureCanva
     const image=images[index%images.length];if(!image)continue;
     const box={x:x+slot.x*w,y:y+slot.y*h,w:slot.w*w,h:slot.h*h},band=box.h*(campaign?.24:.15),ink='#23312d';
     ctx.fillStyle='#f5efdf';ctx.fillRect(box.x,box.y,box.w,box.h);
-    picture(ctx,image,{...box,h:box.h-band},slot.fit);
+    // Campaign layouts must preserve the face in wide or shallow frames too.
+    picture(ctx,image,{...box,h:box.h-band},campaign?'contain':slot.fit);
     if(campaign){
       caption(ctx,String(data.candidateName||artPrint.candidateName||''),box.x,box.y+box.h-band,box.w,band*.5,ink);
       const number=data.candidateNumber??artPrint.candidateNumber??data.partyNumber??'';

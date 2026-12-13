@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CLOTHING_PRINT_LAYOUTS,PHOTO_PRINT_LAYOUTS,getClothingPrintLayout} from '../js/city_clothing_layouts.js';
+import {CLOTHING_PRINT_LAYOUTS,PHOTO_PRINT_LAYOUTS,clothingPrintEmblems,getClothingPrintLayout} from '../js/city_clothing_layouts.js';
 import {makeClothingPattern} from '../js/city_party_flags.js';
 import {applyPatternToGarment,craftClothingPattern,createClothingLine,manufactureClothes,seededClothingPattern} from '../js/city_clothing.js';
 import {CityCitizenModels} from '../js/city_citizen_models.js';
@@ -79,6 +79,41 @@ test('every named symbol layout generates its garment placement and surface with
     signatures.add(placementSignature(pattern.emblems));
   }
   assert.equal(signatures.size,216,'generated output retains all symbol arrangements');
+});
+
+test('opaque symbols have a clear pixel between them on every panel, including neighboring tiles',()=>{
+  // Each 128 px panel has two pixels of padding at either edge. Paint the full
+  // motif boxes so a sprite with no transparent padding is still safe.
+  for(const layout of CLOTHING_PRINT_LAYOUTS){
+    if(layout.purpose==='photo')continue;
+    for(const surface of ['front','back','sleeves']){
+      const slots=layout.slots.filter(s=>s.surface===surface||s.surface==='both'&&(surface!=='sleeves'||layout.repeated));
+      for(let tiles=1;tiles<=(layout.repeated?4:1);tiles++){
+        const size=124/tiles,occupied=new Uint8Array(128*128);
+        for(let row=0;row<tiles;row++)for(let col=0;col<tiles;col++)for(const {x,y,w,h} of slots){
+          const left=2+Math.round((col+x)*size),right=2+Math.round((col+x+w)*size);
+          const top=2+Math.round((row+y)*size),bottom=2+Math.round((row+y+h)*size);
+          for(let py=top-1;py<=bottom;py++)for(let px=left-1;px<=right;px++){
+            if(occupied[py*128+px])assert.fail(`${layout.id} on ${surface} touches another motif at ${tiles}×${tiles}`);
+          }
+          for(let py=top;py<bottom;py++)occupied.fill(1,py*128+left,py*128+right);
+        }
+      }
+    }
+  }
+});
+
+test('saved crossed bands separate coincident motifs without rewriting the original print',()=>{
+  const saved=JSON.parse(JSON.stringify(makeClothingPattern(rng(73),{...patternOptions,layoutId:'faixa-cruzada-1'})));
+  saved.emblems[1].y=saved.emblems[4].y=.45;
+  const original=JSON.stringify(saved),placed=clothingPrintEmblems(saved);
+  assert(placed[1].y+placed[1].h<placed[4].y);
+  assert.equal(JSON.stringify(saved),original);
+  for(const [i,e] of placed.entries())assert.deepEqual(e,{...saved.emblems[i],y:e.y});
+  assert.equal(clothingPrintEmblems({...saved,garmentUV:undefined}),saved.emblems);
+  assert.equal(clothingPrintEmblems({...saved,layoutId:'handmade'}),saved.emblems);
+  saved.emblems[1].y=.27;
+  assert.equal(clothingPrintEmblems(saved),saved.emblems,'a separate custom placement is preserved');
 });
 
 test('automatic garment patterns select catalog layouts and respect textile selection',()=>{

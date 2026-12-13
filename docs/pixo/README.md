@@ -4,7 +4,7 @@ Documentação do desenho procedural, da integração no jogo e da validação v
 
 [Gramática e critérios de desenho](gramatica.md) · [Análise do esenho](esenho.md) · [Galeria interativa](../../tests/graffiti_lettering_preview.html) · [Repertórios e aplicação atual](repertorios-por-explorar.md) · [Cor e acabamento](cor-e-acabamento.md) · [Galeria de pintura](../../tests/graffiti_paint_preview.html) · [Validação da pintura](validacao-pintura.md) · [Composição horizontal](composicao-horizontal.md)
 
-A aplicação atual reúne 24 famílias originais de letras e 30 combinações de estilo/família. A expansão de pintura acrescentou quatro anatomias de bomb/bubble, duas mãos de ponta larga, execução vazada e pintura procedural com 12 paletas e seis acabamentos. Veja [cor e acabamento](cor-e-acabamento.md), [novas massas](expansao-massas-vivas.md) e [ponta larga](expansao-ponta-larga.md). A expansão anterior acrescentou sete famílias às onze iniciais e volume pintado. As decisões de desenho estão registradas em [novos traços de pixo e tag](expansao-tracos.md), [estêncil com pontes locais](expansao-stencil.md) e [bloco e volume](expansao-bloco-volume.md). Os desenhos participam da escolha autônoma dos cidadãos, das texturas do mundo e do salvamento.
+A aplicação atual reúne **26 famílias originais** em **32 combinações de estilo/família**. Além das quatro novas anatomias de bomb/bubble, das duas mãos de ponta larga e da execução vazada, o renderer agora oferece duas construções próprias de blackletter: textura e rotunda. As doze paletas e seis acabamentos continuam procedurais. Veja [cor e acabamento](cor-e-acabamento.md), [novas massas](expansao-massas-vivas.md), [ponta larga](expansao-ponta-larga.md) e o [catálogo de repertórios](repertorios-por-explorar.md). A expansão anterior acrescentou sete famílias às onze iniciais e volume pintado. As decisões de desenho estão registradas em [novos traços de pixo e tag](expansao-tracos.md), [estêncil com pontes locais](expansao-stencil.md) e [bloco e volume](expansao-bloco-volume.md). Os desenhos participam da escolha autônoma dos cidadãos, das texturas do mundo e do salvamento.
 
 ![Pintura procedural com campos de cor, contornos e reservas de luz](imagens/pintura/cor-viva.jpg)
 
@@ -20,9 +20,9 @@ O gerador é uma interpretação procedural para o jogo. Não é uma declaraçã
 
 ## Aplicação no jogo
 
-O módulo [city_graffiti_lettering.js](../../js/city_graffiti_lettering.js) fornece `layoutGraffitiLettering(text, options)` e `drawGraffitiLettering(ctx, text, options)`. A primeira função mede e compõe; a segunda pinta o mesmo plano e o retorna. `style` escolhe `pixo`, `tag`, `bomb`, `bubble`, `stencil`, `block`, `3d`, `calligraffiti` ou `throwup`; `writerSeed` mantém a identidade do autor; `seed` controla o depósito de tinta; `tool` aceita `spray` ou `roller`. `width`, `height`, `x`, `y`, `padding`, `inkColor` e `outlineColor` controlam suporte e cores.
+O módulo [city_graffiti_lettering.js](../../js/city_graffiti_lettering.js) fornece `layoutGraffitiLettering(text, options)` e `drawGraffitiLettering(ctx, text, options)`. A primeira função mede e compõe; a segunda pinta o mesmo plano e o retorna. `style` escolhe `pixo`, `tag`, `bomb`, `bubble`, `stencil`, `block`, `3d`, `calligraffiti`, `throwup` ou `blackletter`; `writerSeed` mantém a identidade do autor; `seed` controla o depósito de tinta; `tool` aceita `spray` ou `roller`. `width`, `height`, `x`, `y`, `padding`, `inkColor` e `outlineColor` controlam suporte e cores.
 
-São **24 famílias de letras**, exibidas em 30 combinações de estilo/família no atlas. `3d` compartilha as duas frentes de `block`; `throwup` reutiliza as quatro anatomias de `bomb`, pintando contornos com o corpo vazado. Essas execuções não são contadas como alfabetos adicionais.
+São **26 famílias de letras**, exibidas em 32 combinações de estilo/família no atlas. `3d` compartilha as duas frentes de `block`; `throwup` reutiliza as quatro anatomias de `bomb`, pintando contornos com o corpo vazado. Essas execuções não são contadas como alfabetos adicionais.
 
 | Repertório | Famílias originais |
 | --- | --- |
@@ -33,6 +33,7 @@ São **24 famílias de letras**, exibidas em 30 combinações de estilo/família
 | Estêncil | placa, curva |
 | Bloco, também usado em 3D | painel, chanfro |
 | Ponta larga / calligraffiti | fita, angular |
+| Blackletter | textura, rotunda |
 
 Os nomes descrevem os desenhos do módulo, sem afirmar categorias históricas ou regionais. O autor conserva construção, proporção, inclinação, espaçamento e curso da palavra entre execuções. O [atlas atual](imagens/expansao-repertorios/autorias.jpg) e as provas de parentesco em tinta única permitem avaliar diferenças na geometria.
 
@@ -42,7 +43,7 @@ Os alfabetos de traço vivem em [city_graffiti_stroke_letters.js](../../js/city_
 
 O renderer de rua usa esses caminhos nas texturas existentes, e o inspetor reproduz o mesmo plano, enquadrando os limites da tinta com margem e escala uniforme. A prévia usa o pigmento cadastrado sobre um fundo de contraste; a parede continua ajustando sua tinta conforme a superfície real. A resolução acompanha a proporção física, com teto de 2048 pixels por eixo. O gerador mantém cada grafema recebido, incluindo acentos compostos/decompostos; a condensação anterior das mensagens da simulação continua ocorrendo antes da chamada. Caracteres externos ao repertório devolvem `null` antes de pintar, permitindo o fallback integral do renderer.
 
-A [galeria](../../tests/graffiti_lettering_preview.html) permite alterar texto, autor, execução, ferramenta e muro, comparar instrumentos sob condições constantes e inspecionar alfabetos e diferentes proporções. O atlas oferece 30 combinações com botões “Usar autor”; “Tinta única” evidencia a mancha; amostras de 128 × 64 e 256 × 128 pixels mantêm tamanho CSS nativo. Sirva a raiz do repositório por HTTP e abra `/tests/graffiti_lettering_preview.html`; módulos ES não devem ser abertos diretamente com `file://`.
+A [galeria](../../tests/graffiti_lettering_preview.html) permite alterar texto, autor, execução, ferramenta e muro, comparar instrumentos sob condições constantes e inspecionar alfabetos e diferentes proporções. O atlas oferece 32 combinações com botões “Usar autor”; “Tinta única” evidencia a mancha; amostras de 128 × 64 e 256 × 128 pixels mantêm tamanho CSS nativo. A faixa multi-tile mostra uma fachada 4:1 com inscrição longa e acabamento colorido. Sirva a raiz do repositório por HTTP e abra `/tests/graffiti_lettering_preview.html`; módulos ES não devem ser abertos diretamente com `file://`.
 
 ![Amostras históricas dos sete repertórios da expansão anterior](imagens/expansao-repertorios/amostras.jpg)
 

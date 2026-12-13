@@ -1,4 +1,27 @@
 import { TILE_WATER } from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
+
+// Days and terrain are simulation choices.
+// Append new collections to preserve the order used by saved cities.
+const herb=(label,scientific,color,days,terrain=[0,9],form='flowering')=>
+  ({label,scientific,color,grow:days*1440,wood:0,tree:false,form,terrain});
+export const REGIONAL_PLANTS={
+  heliconia_acuminata:herb('Helicônia-acuminada','Heliconia acuminata',0x507d46,2),
+  heliconia_chartacea:herb('Helicônia-pendente-rosa','Heliconia chartacea',0x498152,4,[0]),
+  heliconia_hirsuta:herb('Helicônia-hirsuta','Heliconia hirsuta',0x629544,2),
+  heliconia_spathocircinata:herb('Helicônia-espiral','Heliconia spathocircinata',0x577f41,3),
+  heliconia_velutina:herb('Helicônia-aveludada','Heliconia velutina',0x568748,3,[0]),
+  chamaecostus_congestiflorus:herb('Costácea-de-franja','Chamaecostus congestiflorus',0x447953,2),
+  costus_arabicus:herb('Cana-do-brejo-branca','Costus arabicus',0x51834a,3,[0]),
+  costus_guanaiensis:herb('Cana-de-labelo-listrado','Costus guanaiensis',0x69884e,4,[0]),
+  costus_lasius:herb('Cana-de-espiga-amarela','Costus lasius',0x6a9648,2),
+  costus_scaber:herb('Cana-de-espiga-alaranjada','Costus scaber',0x467b43,3),
+  praxelis_diffusa:herb('Práxelis','Praxelis diffusa',0x59883e,1),
+  chamaecrista_diphylla:herb('Chamaecrista-de-dois-folíolos','Chamaecrista diphylla',0x709746,1),
+  mimosa_pudica:herb('Dormideira','Mimosa pudica',0x468448,1),
+  ageratum_conyzoides:herb('Mentrasto','Ageratum conyzoides',0x598038,1),
+  clitoria_guianensis:herb('Clitória-do-campo','Clitoria guianensis',0x528445,2),
+  crotalaria_maypurensis:herb('Crotalária-de-folha-estreita','Crotalaria maypurensis',0x728c38,2),
+};
 export const NATURAL_PLANTS = {
   coconut_palm: { label: 'Coqueiro', color: 0x548d38, grow: 4 * 1440, wood: 4, terrain: [0,3,9] },
   royal_palm: { label: 'Palmeira-real', color: 0x6a9b46, grow: 4 * 1440, wood: 4, terrain: [0,3,9] },
@@ -71,6 +94,7 @@ export const NATURAL_PLANTS = {
   girassol_mexicano: { label:'Margaridão-amarelo', scientific:'Tithonia diversifolia', color:0x5c8b3f, grow:2*1440, wood:0, tree:false, form:'crop', terrain:[0,9] },
   cosmos_gigante: { label:'Cosmo-gigante', scientific:'Cosmos bipinnatus', color:0x5e8a43, grow:2*1440, wood:0, tree:false, form:'crop', terrain:[0,9] },
   capim_dourado: { label:'Capim-dourado', scientific:'Syngonanthus nitens', color:0x8f923b, grow:3*1440, wood:0, tree:false, form:'crop', terrain:[0,3,9] },
+  ...REGIONAL_PLANTS,
 };
 
 // Products are renewable unless explicitly harvested as timber. Ornamental

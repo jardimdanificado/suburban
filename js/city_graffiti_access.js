@@ -1,5 +1,5 @@
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
-import {fitGraffitiToWall,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor} from './city_graffiti_surfaces.js';
+import {fitGraffitiToWall,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor,surfacePatchesOverlap,streetGraffitiOverlapWearScore} from './city_graffiti_surfaces.js';
 import {GRAFFITI_TILE_WIDTH} from './city_graffiti_size.js';
 import {surfaceElevation} from './city_terrain.js';
 import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
@@ -24,13 +24,28 @@ export function upperGraffitiSurfaces(city,c,radius=4,options={}){
 
 // Route validation is expensive in tall buildings. Consumers choosing a single
 // surface can stop as soon as they find an accessible wall.
-export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false,buildingId=null,preferLarge=false}={}){
+export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false,allowOverlap=false,buildingId=null,preferLarge=false}={}){
  let occupancy=null;
- const installationReserved=support=>{
-  if(ignoreOccupancy)return false;
+ const inspectUpper=support=>{
+  if(ignoreOccupancy)return support;
   occupancy??=surfaceOccupancyIndex(city);
-  for(const record of occupancy(support))if((record.kind==='job'||record.kind==='campaign')&&upperWallOverlaps(support,record.support))return true;
-  return false;
+  const overlappedArt=[];
+  for(const record of occupancy(support)){
+   if((record.kind==='job'||record.kind==='campaign'||record.kind==='graffiti')&&(upperWallOverlaps(support,record.support)||surfacePatchesOverlap(support,record.support)))return null;
+   if(record.kind==='art'&&(upperWallOverlaps(support,record.support)||surfacePatchesOverlap(support,record.support))){
+    const art=record.value;
+    if(!allowOverlap)return null;
+    if(art?.campaignDecorationId!=null||art?.support?.kind!=='street-graffiti'||art?.support?.paper||art?.materialUsed==='panfletos')return null;
+    overlappedArt.push(art);
+   }
+  }
+  if(!overlappedArt.length)return support;
+  return {
+   ...support,
+   _overlapCount:overlappedArt.length,
+   _overlapWear:streetGraffitiOverlapWearScore(city,overlappedArt),
+   _overlapTargets:overlappedArt.map(art=>art.support).filter(Boolean),
+  };
  };
  const buildings=buildingId==null?city.buildings:typeof city.building==='function'?[city.building(buildingId)].filter(Boolean):city.buildings.filter(b=>b.id===buildingId);
  for(const b of buildings){
@@ -44,29 +59,46 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy
     const dx=[0,1,0,-1][side],dy=[-1,0,1,0][side],x=b.entity.x+unit.x+.5,y=b.entity.y+unit.y+.5;
     const position={x:x+dx*.525,y:y+dy*.525,z:0},wallBase={x:x+dx*.66,y:y+dy*.66},accessPoint={x:x+dx*.3,y:y+dy*.3,z:unit.z*CITY_FLOOR_HEIGHT};
     const key=`wall:${b.id}:${side}:${side%2?unit.y+.5:unit.x+.5}:${unit.z}`;
-    if(!ignoreOccupancy&&(city.justice.art.some(p=>!p.entity.destroyed&&p.support?.key===key)||city.citizens.some(p=>p.graffitiMission?.surface?.key===key)))continue;
+    if(!ignoreOccupancy&&((!allowOverlap&&city.justice.art.some(p=>!p.entity.destroyed&&p.support?.key===key))||city.citizens.some(p=>p.graffitiMission?.surface?.key===key)))continue;
     if(!city.walkable(Math.floor(wallBase.x),Math.floor(wallBase.y)))continue;
     const support={kind:'street-graffiti',surface:'wall',key,buildingId:b.id,unitId:unit.id,floor:unit.z,side,position,accessPoint,approach:wallBase,rotation:[Math.PI,Math.PI/2,0,-Math.PI/2][side],width:GRAFFITI_TILE_WIDTH,height:1.64,tileWidth:1,tileHeight:1};
     if(graffitiWallHasWindow(b,support)||graffitiWallHasBalcony(b,support))continue;
     fitGraffitiToWall(city,support);
-    if(installationReserved(support))continue;
-    records.push({support,unit,side,floor:unit.z,offset:side%2?unit.y+.5:unit.x+.5});
-    if(preferLarge)singles.push(support);else yield support;
+    const inspected=inspectUpper(support);
+    if(!inspected)continue;
+    records.push({support:inspected,unit,side,floor:unit.z,offset:side%2?unit.y+.5:unit.x+.5});
+    if(preferLarge)singles.push(inspected);else yield inspected;
    }
   }
   if(preferLarge){
    const merged=[];
-   for(const support of mergedUpperWallSupports(b,records))if(!installationReserved(support))merged.push(support);
+   for(const support of mergedUpperWallSupports(b,records)){
+    const inspected=inspectUpper(support);
+    if(inspected)merged.push(inspected);
+   }
    // Offer largest continuous upper walls first so multi-tile murals fill empty facades.
-   const ordered=[...merged,...singles].sort((a,z)=>
-    ((z.tileWidth||1)*(z.tileHeight||1))-((a.tileWidth||1)*(a.tileHeight||1))||
-    (z.width*z.height)-(a.width*a.height)||
-    (z.tileWidth||1)-(a.tileWidth||1)||
-    (a.floor??0)-(z.floor??0)
-   );
+   const ordered=[...merged,...singles].sort((a,z)=>{
+    if(allowOverlap){
+     const oa=a._overlapCount?1:0,oz=z._overlapCount?1:0;
+     if(oa!==oz)return oa-oz;
+     if(oa&&oz){
+      const diff=(z._overlapWear??0)-(a._overlapWear??0);
+      if(Math.abs(diff)>.01)return diff;
+     }
+    }
+    // When an autonomous painter requests a large support, put the broadest
+    // continuous run first. Area breaks ties so taller murals remain useful.
+    return (z.tileWidth||1)-(a.tileWidth||1)||
+     ((z.tileWidth||1)*(z.tileHeight||1))-((a.tileWidth||1)*(a.tileHeight||1))||
+     (z.width*z.height)-(a.width*a.height)||
+     (a.floor??0)-(z.floor??0);
+   });
    for(const support of ordered)yield support;
   }else{
-   for(const support of mergedUpperWallSupports(b,records))if(!installationReserved(support))yield support;
+   for(const support of mergedUpperWallSupports(b,records)){
+    const inspected=inspectUpper(support);
+    if(inspected)yield inspected;
+   }
   }
  }
 }

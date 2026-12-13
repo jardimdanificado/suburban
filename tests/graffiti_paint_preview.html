@@ -29,7 +29,7 @@ import {drawStyledStreetGraffiti} from '../js/city_renderer_3d.js';
 import {graffitiCanvasSize} from '../js/city_graffiti_size.js';
 import {VECTOR_GRAFFITI_STYLES} from '../js/city_graffiti_styles.js';
 const $=id=>document.getElementById(id),results=[],errors=[],treatments=['fade','split','chrome','bands','spots','rays'];
-const names={pixo:'Pixo',tag:'Tag',bomb:'Bomb',bubble:'Bubble',stencil:'Estêncil',block:'Bloco','3d':'3D pintado',calligraffiti:'Ponta larga',throwup:'Throw-up vazado'},treatmentNames={fade:'Degradê',split:'Divisão',chrome:'Cromado',bands:'Faixas',spots:'Manchas',rays:'Raios'};
+const names={pixo:'Pixo',tag:'Tag',bomb:'Bomb',bubble:'Bubble',stencil:'Estêncil',block:'Bloco','3d':'3D pintado',calligraffiti:'Ponta larga',throwup:'Throw-up vazado',blackletter:'Blackletter'},treatmentNames={fade:'Degradê',split:'Divisão',chrome:'Cromado',bands:'Faixas',spots:'Manchas',rays:'Raios'};
 for(const style of VECTOR_GRAFFITI_STYLES){const option=document.createElement('option');option.value=style;option.textContent=names[style]||style;$('style').append(option);}$('style').value='bomb';
 for(const palette of GRAFFITI_PALETTES){const option=document.createElement('option');option.value=palette.id;option.textContent=palette.id;$('palette').append(option);}
 const query=new URLSearchParams(location.search);for(const key of ['message','style','writer','seed','treatment','tool','palette'])if(query.has(key))$(key).value=query.get(key);$('mono').checked=query.has('mono');

@@ -38,7 +38,7 @@ const MockTHREE = {
   DoubleSide: 2,
 };
 
-test('desktop MID and OVERVIEW keep meadow flowers enabled while mobile and FAR keep them off', () => {
+test('desktop CLOSE and MID keep meadow flowers while overview, mobile and FAR omit them', () => {
   const close = terrainZoomDetail(1.2, false, false, 30);
   const mid = terrainZoomDetail(0.7, false, false, 16);
   const overview = terrainZoomDetail(0.7, false, false, 8);
@@ -48,31 +48,22 @@ test('desktop MID and OVERVIEW keep meadow flowers enabled while mobile and FAR 
 
   assert.equal(close.smallDetails, true);
   assert.equal(mid.smallDetails, true);
-  assert.equal(overview.smallDetails, true);
-  assert.ok(overview.detailDensityBoost > 1);
+  assert.equal(overview.smallDetails, false);
+  assert.equal(overview.grassAxis, 4);
   assert.equal(far.smallDetails, false);
   assert.equal(mobileClose.smallDetails, false);
   assert.equal(mobileMid.smallDetails, false);
 });
 
-test('boosted overview meadow details retain sparser flowers concentrated on lush patches', () => {
+test('middle distance keeps all three short meadow species at lower density', () => {
   const surface = [];
   for (let z = 0; z < 24; z++) for (let x = 0; x < 24; x++) surface.push(...tile(x, z));
-  const closeGrass = grassRoots(surface, undefined, undefined, { bladesPerAxis: 24 });
-  const overviewGrass = grassRoots(surface, undefined, undefined, { bladesPerAxis: 4 });
+  const closeGrass = grassRoots(surface, undefined, undefined, { bladesPerAxis: terrainZoomDetail(1.2).grassAxis });
+  const midGrass = grassRoots(surface, undefined, undefined, { bladesPerAxis: terrainZoomDetail(.7).grassAxis });
   const closeDetails = grassDetailInstances(closeGrass.roots, closeGrass.shades);
-  const overviewDefault = grassDetailInstances(overviewGrass.roots, overviewGrass.shades);
-  const overview = terrainZoomDetail(0.7, false, false, 8);
-  const overviewBoosted = grassDetailInstances(overviewGrass.roots, overviewGrass.shades, { densityBoost: overview.detailDensityBoost });
-
-  const closeCount = closeDetails.roots.length / 3;
-  const boostedCount = overviewBoosted.roots.length / 3;
-  const defaultCount = overviewDefault.roots.length / 3;
-  assert.ok(boostedCount > defaultCount && boostedCount < closeCount, `${boostedCount} overview vs ${closeCount} close`);
-
-  let colorful = 0;
-  for (let i = 0; i < boostedCount; i++) if (overviewBoosted.shapes[i * 4 + 2] > 0.04) colorful++;
-  assert.ok(colorful / boostedCount > 0.7, 'distant meadow accents favor colorful flowers');
+  const midDetails = grassDetailInstances(midGrass.roots, midGrass.shades);
+  assert.ok(midDetails.roots.length < closeDetails.roots.length);
+  assert.deepEqual(new Set(midDetails.types),new Set([0,1,2]));
 });
 
 test('volumetric grass and detail shaders wire distance band uniforms and scaling safely', () => {

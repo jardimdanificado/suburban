@@ -272,6 +272,30 @@ test('advertisement expires after seven days without repeating owner payments',(
   assert.equal(piece.entity.destroyed,true);assert.equal(f.owner.balance,paid);
 });
 
+for(const [surface,format]of [['wall','poster'],['facade','banner'],['wall','graffiti']])test(`${format} advertisements withstand four times the vandalism of ordinary graffiti`,()=>{
+  const f=fixture(),{city,installer}=f,piece=finish(city,order(f,{surface,format})),
+    graffiti=city.justice.createArtwork({kind:'graffiti',message:'Pixo comum',x:piece.entity.x,y:piece.entity.y});
+  Object.assign(installer.entity,{x:piece.entity.x,y:piece.entity.y});
+  city.justice.canObserve=()=>true;
+  const recorded=[];city.justice.crimeRecord=(type,actorId,ownerId,details)=>{const record={id:recorded.length+1,type,actorId,details};recorded.push(record);return record;};
+  assert(city.justice.damageArtwork(graffiti.id,100,installer.id));
+  assert.equal(graffiti.entity.destroyed,true);
+  assert(city.justice.damageArtwork(piece.id,100,installer.id));
+  assert.equal(piece.damaged,25);assert.equal(piece.entity.destroyed,false);
+  assert.equal(piece.damageHistory[0].damage,25);assert.equal(recorded.at(-1).details.damage,25);
+  for(let i=0;i<3;i++)assert(city.justice.damageArtwork(piece.id,100,installer.id));
+  assert.equal(piece.damaged,100);assert.equal(piece.entity.destroyed,true);
+  assert.equal(piece.destroyedBy,installer.id);assert.equal(piece.damageHistory.length,4);
+});
+
+test('cleaning an unauthorized tag reveals the commercial message without removing the advertisement',()=>{
+  const f=fixture(),piece=finish(f.city,order(f,{format:'graffiti'})),message=piece.message;
+  piece.layers.push({id:1,kind:'graffiti',message:'Pixo por cima',creatorId:f.installer.id});
+  assert(f.city.justice.finishArtworkCleaning({id:99,status:'completed',completedBy:f.installer.id,artId:piece.id,layerId:1}));
+  assert.equal(piece.entity.destroyed,false);assert.equal(piece.message,message);
+  assert.equal(piece.layers.length,0);assert.equal(piece.removedLayers.length,1);
+});
+
 test('automatic commercial orders reserve money and wait for a real installer',()=>{
   const f=fixture();f.city.economy.businesses=[f.company];f.city.minute=570;f.city.hour=9;
   updateAdvertising(f.city.gigs);const jobs=f.city.gigs.jobs.filter(j=>j.advertisement);assert.equal(jobs.length,1);assert.equal(f.city.justice.art.length,0);assert.equal(f.owner.balance,0);

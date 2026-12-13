@@ -976,9 +976,11 @@ export class CityFauna {
 
     if (animal.stateTimer > 0) return;
 
-    // 3. Sleep at night
-    const restingPeriod = spec.activity === 'nocturnal' ? !isNight : isNight;
-    const restChance = spec.activity === 'nocturnal' && !isNight ? 1 : 0.45;
+    // 3. Rest outside the species' activity window.
+    const timeOfDay = minute % 1440;
+    const atDawn = timeOfDay >= 270 && timeOfDay < 420;
+    const restingPeriod = spec.activity === 'dawn' ? !atDawn : spec.activity === 'nocturnal' ? !isNight : isNight;
+    const restChance = spec.activity === 'dawn' || (spec.activity === 'nocturnal' && !isNight) ? 1 : 0.45;
     if (restingPeriod && spec.temperament !== 'predator' && Math.random() < restChance) {
       animal.state = 'sleep';
       animal.action = 'Dormindo';

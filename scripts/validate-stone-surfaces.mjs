@@ -93,6 +93,78 @@ try{
     check('Local scan provenance identifies the three CC0-1.0 sources',provenance.status===200&&provenance.manifest?.license==='CC0-1.0'&&Object.values(scanIds).every(id=>provenance.manifest.sources?.some(source=>source.id===id)),provenance);
     const styleToggle=await page.evaluate(()=>{const p=window.stoneLightingPreview;p.setNormalMaps(false);p.setRockStyle('mountain');const disabled=p.snapshot();const enabled=p.setNormalMaps(true),correctMap=p.renderer.materials.terrainRock0.normalMap===p.surfaces.mountain.normalMap;p.setRockStyle('rock');p.setZoom(4);p.setHour(17);return{disabled,enabled,correctMap,restored:p.renderer.materials.terrainRock0.map===p.surfaces.rock.map};});
     check('Changing scan while normals are disabled restores the selected normal map',!styleToggle.disabled.normal&&styleToggle.enabled.normal&&styleToggle.correctMap&&styleToggle.restored,styleToggle);
+    const mixed=await page.evaluate(async()=>{
+      const p=window.stoneLightingPreview,r=p.renderer,{TILE_MOUNTAIN,TILE_PEAK}=await import('/js/world_gen.js');
+      p.setWetness(0);p.setView(false);p.setRockStyle('rock');p.setTerrainScenario('mixed');p.setHour(12);p.setZoom(5);
+      const tiers=[['terrainMountain0',TILE_MOUNTAIN],['terrainPeak0',TILE_PEAK]].map(([key,type])=>{
+        const meshes=[];let vertices=0,min=Infinity,max=-Infinity,hasBlend=true;
+        for(const chunk of r.terrainChunks.values())chunk.terrain.traverse(mesh=>{
+          if(mesh.userData.terrainMaterialKey!==key)return;
+          const position=mesh.geometry.getAttribute('position'),blend=mesh.geometry.getAttribute('rockBlend');
+          vertices+=position.count;hasBlend&&=!!blend&&blend.count===position.count;
+          if(blend)for(const value of blend.array){min=Math.min(min,value);max=Math.max(max,value);}
+          meshes.push({vertices:position.count,blendCount:blend?.count||0,activeMaterial:mesh.material===r.materials[key]});
+        });
+        const material=r.materials[key],base=material.userData.rockBaseSurface;
+        return{key,tiles:Array.from(p.world.map).filter(tile=>tile===type).length,vertices,min,max,hasBlend,meshes,
+          layered:material.defines?.STONE_LAYERED===1,baseMaps:base?.map===p.surfaces.rock.map&&base?.normalMap===p.surfaces.rock.normalMap&&base?.surfaceMap===p.surfaces.rock.surfaceMap,
+          baseScale:base?1/base.asset.worldSize:null,lowScale:r.materials.terrainRock0.userData.rockSurfaceScale.value};
+      });
+      return{state:p.snapshot(),tiers};
+    });
+    check('Mixed high rocks use curved facets and continuous bounded mineral blending',mixed.tiers.every(tier=>tier.tiles>0&&tier.vertices>=tier.tiles*24&&tier.hasBlend&&tier.min===0&&tier.max>0&&tier.max<=.420001&&tier.meshes.every(mesh=>mesh.activeMaterial)),mixed);
+    check('High rock layers share the foothill maps and projection scale at their boundary',mixed.tiers.every(tier=>tier.layered&&tier.baseMaps&&tier.baseScale===tier.lowScale),mixed.tiers);
+    for(const [name,hour,zoom]of [['mixed-midday',12,5],['mixed-close',12,7],['mixed-night',21,5]]){
+      const state=await page.evaluate(({hour,zoom})=>{const p=window.stoneLightingPreview;p.setHour(hour);return p.setZoom(zoom);},{hour,zoom});
+      scenes.push({name,...state});check(`${name}: scene renders without WebGL errors`,state.terrainScenario==='mixed'&&!state.shaderErrors&&!state.webglErrors&&state.webglError===0&&state.calls>0,state);
+      await page.screenshot({path:resolve(output,`${name}.png`)});
+    }
+    const mixedNormals=await page.evaluate(()=>{
+      const p=window.stoneLightingPreview,r=p.renderer;p.setHour(12);p.setZoom(5);
+      const before=['terrainMountain0','terrainPeak0'].map(key=>({key,base:r.materials[key].userData.rockBaseSurface,normal:r.materials[key].normalMap}));
+      const disabled=p.setNormalMaps(false),off=before.map(({key,base})=>({key,noNormal:!r.materials[key].normalMap,basePreserved:r.materials[key].userData.rockBaseSurface===base,layered:r.materials[key].defines?.STONE_LAYERED===1}));
+      const enabled=p.setNormalMaps(true),on=before.map(({key,base,normal})=>({key,normalRestored:r.materials[key].normalMap===normal,basePreserved:r.materials[key].userData.rockBaseSurface===base,layered:r.materials[key].defines?.STONE_LAYERED===1}));
+      return{disabled,enabled,off,on};
+    });
+    check('Mixed layers preserve base blending when surface normals switch off and on',mixedNormals.off.every(tier=>tier.noNormal&&tier.basePreserved&&tier.layered)&&mixedNormals.on.every(tier=>tier.normalRestored&&tier.basePreserved&&tier.layered)&&!mixedNormals.disabled.shaderErrors&&!mixedNormals.enabled.shaderErrors&&!mixedNormals.enabled.webglErrors,mixedNormals);
+    const variation=await page.evaluate(()=>{
+      const p=window.stoneLightingPreview;p.setHour(12);p.setWetness(0);p.setZoom(5);p.setTextureVariation(false);const repeated=p.captureStoneSamples();
+      const enabled=p.setTextureVariation(true),varied=p.captureStoneSamples();let total=0,changed=0;
+      for(let i=0;i<repeated.length;i++){const delta=Math.abs(repeated[i]-varied[i]);total+=delta;if(delta>1)changed++;}
+      return{enabled,channels:repeated.length,changed,meanDifference:total/Math.max(1,repeated.length)};
+    });
+    check('World-space texture variation visibly changes the mixed rock surface',variation.channels>0&&variation.changed>0&&variation.meanDifference>1&&!variation.enabled.shaderErrors&&!variation.enabled.webglErrors,variation);
+    const repetitionProbe=await page.evaluate(async()=>{
+      const THREE=await import('https://esm.sh/three@0.160.0');
+      const {createRockSurfaceMaterial}=await import('/js/rock_surface_material.js?v=cc0-rock-patches-2');
+      const surface=window.stoneLightingPreview.surfaces.rock,material=createRockSurfaceMaterial(THREE,surface,false);
+      material.aoMap=null;material.roughnessMap=null;material.vertexColors=false;material.dithering=false;
+      const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});
+      renderer.setPixelRatio(1);renderer.setSize(768,384,false);renderer.toneMapping=THREE.NoToneMapping;
+      const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(-3,3,1.5,-1.5,.1,20);
+      camera.position.set(3,10,1.5);camera.up.set(0,0,-1);camera.lookAt(3,0,1.5);
+      const geometry=new THREE.PlaneGeometry(6,3);geometry.rotateX(-Math.PI/2);
+      const plane=new THREE.Mesh(geometry,material);plane.position.set(3,0,1.5);scene.add(plane,new THREE.AmbientLight(0xffffff,Math.PI));
+      const shaderErrors=[];renderer.debug.onShaderError=(gl,program,vertex,fragment)=>shaderErrors.push({program:gl.getProgramInfoLog(program),vertex:gl.getShaderInfoLog(vertex),fragment:gl.getShaderInfoLog(fragment)});
+      const capture=enabled=>{material.userData.rockSurfaceVariation.value=enabled?1:0;renderer.render(scene,camera);const gl=renderer.getContext(),pixels=new Uint8Array(768*384*4);gl.readPixels(0,0,768,384,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return{pixels,error:gl.getError(),image:renderer.domElement.toDataURL('image/png')};};
+      const repeated=capture(false),varied=capture(true);
+      const compare=(pixels,shift)=>{
+        let absolute=0,channels=0,sumA=0,sumB=0,sumAA=0,sumBB=0,sumAB=0;
+        for(let y=8;y<376;y++)for(let x=8;x<768-shift-8;x++)for(let channel=0;channel<3;channel++){
+          const a=pixels[(y*768+x)*4+channel],b=pixels[(y*768+x+shift)*4+channel];
+          absolute+=Math.abs(a-b);channels++;sumA+=a;sumB+=b;sumAA+=a*a;sumBB+=b*b;sumAB+=a*b;
+        }
+        const covariance=sumAB-sumA*sumB/channels,varianceA=sumAA-sumA*sumA/channels,varianceB=sumBB-sumB*sumB/channels;
+        return{shiftPixels:shift,shiftMeters:shift/128,channels,meanDifference:absolute/channels,correlation:covariance/Math.sqrt(varianceA*varianceB)};
+      };
+      const result={size:[768,384],periodMeters:surface.asset.worldSize,shaderErrors,webglErrors:[repeated.error,varied.error],
+        repeated:[192,384,576].map(shift=>compare(repeated.pixels,shift)),varied:[192,384,576].map(shift=>compare(varied.pixels,shift)),images:{repeated:repeated.image,varied:varied.image}};
+      geometry.dispose();material.dispose();renderer.dispose();return result;
+    });
+    for(const [name,dataUrl]of Object.entries(repetitionProbe.images))await writeFile(resolve(output,`texture-period-${name}.png`),Buffer.from(dataUrl.split(',')[1],'base64'));
+    delete repetitionProbe.images;
+    check('Planar albedo probe removes the scan repeat at three physical period offsets',!repetitionProbe.shaderErrors.length&&repetitionProbe.webglErrors.every(error=>error===0)&&repetitionProbe.repeated.every(sample=>sample.meanDifference<.25&&sample.correlation>.999)&&repetitionProbe.varied.every(sample=>sample.meanDifference>1&&sample.correlation<.995),repetitionProbe);
+    await page.evaluate(()=>{const p=window.stoneLightingPreview;p.setTerrainScenario('low');p.setTextureVariation(true);p.setRockStyle('rock');p.setZoom(4);p.setHour(17);});
   }
   const final=await page.evaluate(()=>({errors:window.stoneLightingPreview.errors,shaderErrors:window.stoneLightingPreview.shaderErrors,webglErrors:window.stoneLightingPreview.webglErrors}));
   // This fixture has no animals. The main renderer eagerly requests optional

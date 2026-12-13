@@ -81,6 +81,7 @@ function createMesh() {
       { x: fx, y: fy, z: fz, rx: rBot, ry: rBot * 1.1, pitch: Math.PI * 0.5 },
       { x: fx, y: fy - 0.02, z: fz + rBot * 0.28, rx: rBot * pawScale, ry: rBot * (pawScale + 0.12), pitch: Math.PI * 0.5 },
     ], 6);
+    return [fx, fy - 0.02, fz + rBot * 0.28];
   }
 
   function addChain(points, sides = 6) {
@@ -757,7 +758,7 @@ function buildSmallLizard(spec, p) {
     pseudogonatodes: { body: 0.37, width: 0.046, depth: 0.043, head: 0.08, leg: 0.10, tail: 0.35, toes: 4, pads: false, low: true },
     thecadactylus: { body: 0.64, width: 0.12, depth: 0.095, head: 0.17, leg: 0.23, tail: 0.58, toes: 5, pads: true, webbed: true, carrotTail: true },
     anolis: { body: 0.43, width: 0.062, depth: 0.053, head: 0.10, leg: 0.24, tail: 0.74, toes: 5, pads: true, dewlap: true },
-    anolis_nitens: { body: 0.40, width: 0.055, depth: 0.05, head: 0.095, leg: 0.18, tail: 0.68, toes: 5, pads: true, dewlap: true },
+    anolis_nitens: { body: 0.40, width: 0.055, depth: 0.05, head: 0.095, leg: 0.18, tail: 0.68, toes: 5, pads: 0.45, dewlap: true },
     anolis_ortonii: { body: 0.46, width: 0.075, depth: 0.06, head: 0.115, leg: 0.23, tail: 0.72, toes: 5, pads: true, dewlap: true, bluntSnout: true },
     polychrus: { body: 0.58, width: 0.072, depth: 0.055, head: 0.15, leg: 0.22, tail: 0.86, toes: 5, pads: false, conicalEyes: true, slow: true },
     plica_umbra: { body: 0.50, width: 0.10, depth: 0.08, head: 0.13, leg: 0.22, tail: 0.58, toes: 5, pads: false, crest: true },
@@ -765,6 +766,7 @@ function buildSmallLizard(spec, p) {
     uracentron: { body: 0.52, width: 0.105, depth: 0.078, head: 0.12, leg: 0.19, tail: 0.22, toes: 4, pads: false, spinyTail: true },
   };
   const c = profiles[spec.id] || profiles.gonatodes;
+  const detailed = spec.id === 'anolis_nitens' || spec.id === 'anolis_ortonii' || spec.id === 'polychrus';
   const sy = p.spineYaw || 0;
   const bodyY = (p.sleep ? 0.09 : c.low ? 0.115 : 0.19) + (p.bob || 0);
   const curve = z => Math.sin(sy + z * 2.2) * (spec.id === 'plica_umbra' ? 0.035 : 0.022);
@@ -788,7 +790,7 @@ function buildSmallLizard(spec, p) {
     { x: curve(0.24), y: headY, z: neckZ, rx: c.width * 0.44, ry: back * 0.48 },
     { x: hx * 0.5, y: headY + c.head * 0.18, z: neckZ + c.head * 0.58, rx: c.head * 0.82, ry: c.head * 0.70 },
     { x: hx, y: headY + c.head * 0.12, z: headZ, rx: c.head * 0.74, ry: c.head * 0.62 },
-    { x: hx + Math.sin(headYaw) * c.head * 0.26, y: headY - 0.005, z: headZ + c.head * 0.42, rx: c.head * 0.38, ry: c.head * 0.35 },
+    { x: hx + Math.sin(headYaw) * c.head * 0.26, y: headY - 0.005, z: headZ + c.head * (c.bluntSnout ? 0.28 : 0.42), rx: c.head * (c.bluntSnout ? 0.57 : 0.38), ry: c.head * 0.35 },
   ], 8);
 
   const limb = c.leg, width = c.width * 0.68;
@@ -804,14 +806,26 @@ function buildSmallLizard(spec, p) {
     const len = fore ? limb * (spec.id.startsWith('anolis') || spec.id.startsWith('plica') ? 1.08 : 0.82) : limb;
     const radius = spec.id === 'coleodactylus' ? 0.009 : spec.id === 'thecadactylus' ? 0.028 : 0.017;
     const hipY = bodyY - back * 0.42;
-    m.addLimb(x, hipY, z, len * 0.48, len * 0.52, radius * 1.15, radius, radius * 0.68,
-      swing + (p.sleep ? (fore ? 0.18 : -0.12) : 0), knee, side * 0.12, c.pads ? 1.42 : 1.12);
-    const footZ = z + Math.sin(swing) * len * 0.68 + 0.025;
-    const footY = hipY - len * 0.90;
-    toeCenters.push({ side, x, y: footY, z: footZ, fore });
+    const upper = c.bluntSnout ? 0.5 : 0.48;
+    const ankle = m.addLimb(x, hipY, z, len * upper, len * (1 - upper), radius * 1.15, radius, radius * 0.68,
+      swing + (p.sleep ? (fore ? 0.18 : -0.12) : 0), knee, side * (detailed ? 0.76 : 0.12), c.pads ? 1.42 : 1.12);
+    const footX = detailed ? ankle[0] : x;
+    const footY = detailed ? ankle[1] : hipY - len * 0.90;
+    const footZ = detailed ? ankle[2] : z + Math.sin(swing) * len * 0.68 + 0.025;
+    toeCenters.push({ side, x: footX, y: footY, z: footZ, fore });
     const count = c.toes;
     for (let toe = 0; toe < count; toe++) {
       const lateral = (toe - (count - 1) * 0.5) * (spec.id === 'coleodactylus' ? 0.012 : 0.018);
+      if (detailed) {
+        const length = [0.034, 0.057, 0.077, 0.086, 0.052][toe] * (c.slow ? 1.4 : 1);
+        const pad = Number(c.pads) * radius * 0.42;
+        m.addChain([
+          { x: footX + lateral * 0.20, y: footY, z: footZ, rx: 0.006, ry: 0.006 },
+          { x: footX + lateral * 0.79, y: footY - 0.003, z: footZ + length * 0.68, rx: 0.0045 + pad, ry: 0.0045 },
+          { x: footX + lateral * 1.09, y: footY + (c.slow ? -0.012 : 0), z: footZ + length, rx: 0.0015, ry: 0.002 },
+        ], 5);
+        continue;
+      }
       const toeLen = c.pads ? (toe === Math.floor(count / 2) ? 0.085 : 0.065) : 0.055;
       const tx = x + lateral;
       const ty = footY - (c.pads ? 0.006 : 0.002);
@@ -836,15 +850,16 @@ function buildSmallLizard(spec, p) {
     }
   }
 
-  const tailStart = -bodyZ * 1.05;
-  const tailLen = c.tail;
+  const tailStart = -bodyZ * (detailed ? 0.37 : 1.05);
+  const tailLen = c.tail * (c.slow ? 1.52 : detailed ? 1.22 : 1);
   const tailBase = c.carrotTail ? c.width * 0.82 : c.width * 0.55;
   const tailWave = p.tailYaw || 0;
-  m.addChain([
-    { x: curve(-0.3), y: bodyY - 0.008, z: tailStart, rx: tailBase, ry: back * 0.68 },
+  const tailRings = [
+    { x: curve(detailed ? -0.34 : -0.3), y: bodyY - 0.008, z: tailStart, rx: tailBase, ry: back * 0.68 },
     { x: Math.sin(tailWave * 0.5) * tailLen * 0.20, y: bodyY - 0.012 + (p.tailPitch || 0) * 0.018, z: tailStart - tailLen * 0.52, rx: c.carrotTail ? tailBase * 0.72 : tailBase * 0.48, ry: back * 0.43 },
     { x: Math.sin(tailWave) * tailLen * 0.38, y: bodyY - 0.015 + (p.tailPitch || 0) * 0.035, z: tailStart - tailLen, rx: tailBase * 0.16, ry: back * 0.16 },
-  ], 7);
+  ];
+  m.addChain(detailed ? tailRings.reverse() : tailRings, 7);
 
   if (c.crest) {
     for (let i = 0; i < 8; i++) {
@@ -880,11 +895,12 @@ function buildSmallLizard(spec, p) {
       }
     }
   }
-  if (c.dewlap) {
+  if (c.dewlap || c.slow) {
+    const drop = spec.id === 'anolis_nitens' ? 0.50 : c.slow ? 0.72 : 1;
     m.addLoft([
       { x: hx, y: headY - c.head * 0.47, z: neckZ + c.head * 0.12, rx: c.head * 0.28, ry: c.head * 0.18 },
-      { x: hx, y: headY - c.head * 0.82, z: neckZ + c.head * 0.20, rx: c.head * 0.44, ry: c.head * 0.14 },
-      { x: hx, y: headY - c.head * 1.10, z: neckZ + c.head * 0.26, rx: c.head * 0.16, ry: c.head * 0.07 },
+      { x: hx, y: headY - c.head * (0.47 + 0.35 * drop), z: neckZ + c.head * 0.20, rx: c.head * 0.44, ry: c.head * 0.14 },
+      { x: hx, y: headY - c.head * (0.47 + 0.63 * drop), z: neckZ + c.head * 0.26, rx: c.head * 0.16, ry: c.head * 0.07 },
     ], 6);
   }
   if (c.conicalEyes) {
@@ -902,10 +918,22 @@ function buildSmallLizard(spec, p) {
   return m;
 }
 
-function buildAmphisbaena(p) {
+function buildAmphisbaena(spec, p) {
   const m = createMesh();
   const sy = p.spineYaw || 0;
   const bob = p.bob || 0;
+  if (spec.id === 'amphisbaena_alba') {
+    const rings = Array.from({ length: 43 }, (_, i) => {
+      const f = i / 42;
+      const taper = Math.min(1, 0.51 + f * 8, 0.56 + (1 - f) * 11);
+      const r = (i % 2 ? 0.093 : 0.101) * taper;
+      const wave = f * Math.PI * 1.7 + sy * 3.2;
+      return { x: Math.sin(wave) * 0.107, y: 0.106 + bob, z: -0.69 + f * 1.38,
+        rx: r * (f > 0.93 ? 1.05 : 1), ry: r * 0.77, yaw: Math.cos(wave) * 0.34 };
+    });
+    m.addLoft(rings, 9);
+    return m;
+  }
   const rings = [];
   const count = 18;
   for (let i = 0; i < count; i++) {
@@ -919,9 +947,9 @@ function buildAmphisbaena(p) {
   m.addLoft(rings, 8);
   // The blunt tail resembles the head, but a constriction marks its one-time break plane.
   m.addLoft([
-    { ...rings[0], z: -0.66, rx: 0.046, ry: 0.045 },
-    { ...rings[0], z: -0.70, rx: 0.032, ry: 0.032 },
     { ...rings[0], z: -0.78, rx: 0.045, ry: 0.043 },
+    { ...rings[0], z: -0.70, rx: 0.032, ry: 0.032 },
+    { ...rings[0], z: -0.60, rx: 0.057, ry: 0.053 },
   ], 8);
   return m;
 }
@@ -1061,13 +1089,18 @@ function buildAnimalMesh(spec, clip, frame) {
   }
   if (spec.bodyPlan === 'caiman') return { mesh: buildReptile(p), airborneLift: 0 };
   if (['gecko', 'anole', 'plica', 'uracentron', 'polychrus'].includes(spec.bodyPlan)) return { mesh: buildSmallLizard(spec, p), airborneLift: 0 };
-  if (spec.bodyPlan === 'amphisbaena') return { mesh: buildAmphisbaena(p), airborneLift: 0 };
+  if (spec.bodyPlan === 'amphisbaena') return { mesh: buildAmphisbaena(spec, p), airborneLift: 0 };
   if (spec.bodyPlan === 'sloth' || spec.bodyPlan === 'monkey') return { mesh: buildPrimate(spec, p), airborneLift: p.airborneLift || 0 };
   return { mesh: buildQuadruped(spec, p), airborneLift: p.airborneLift || 0 };
 }
 
 let generated = 0;
+let speciesCount = 0;
+const selected = new Set(process.argv.slice(2));
+for (const id of selected) if (!Object.hasOwn(ANIMAL_SPECIES, id)) throw Error('Unknown animal species: ' + id);
 for (const [id, spec] of Object.entries(ANIMAL_SPECIES)) {
+  if (selected.size && !selected.has(id)) continue;
+  speciesCount++;
   for (const [clip, frames] of Object.entries(ANIMAL_CLIPS)) {
     const dir = path.join('data', 'animals', id, clip);
     fs.mkdirSync(dir, { recursive: true });
@@ -1078,4 +1111,4 @@ for (const [id, spec] of Object.entries(ANIMAL_SPECIES)) {
     }
   }
 }
-console.log(`Generated ${generated} sculpted low-poly animal OBJ frames across ${Object.keys(ANIMAL_SPECIES).length} species.`);
+console.log(`Generated ${generated} sculpted low-poly animal OBJ frames across ${speciesCount} species.`);

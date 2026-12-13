@@ -118,8 +118,9 @@ export function fittedTopSurface(data,piece='camiseta',morphVertex=()=>[0,0,0],o
     if(length(offset)>point.ease*2.5)offset=mul(offset,point.ease*2.5/length(offset));
     point.outer={p:add(point.p,offset),d:point.d};
   }
-  const positions=[],normals=[],morphDeltas=[],normalLinear=[],normalQuadratic=[],edges=new Map();
-  const triangle=(a,b,c)=>{
+  const positions=[],normals=[],morphDeltas=[],normalLinear=[],normalQuadratic=[],edges=new Map(),printRegions=[];
+  const triangle=(a,b,c,region)=>{
+    printRegions.push(region);
     const u=sub(b.p,a.p),v=sub(c.p,a.p),du=sub(b.d,a.d),dv=sub(c.d,a.d),normal=cross(u,v),area=length(normal);
     const scale=1/Math.max(area,1e-15),n=mul(normal,scale),linear=mul(add(cross(du,v),cross(u,dv)),scale),quadratic=mul(cross(du,dv),scale);
     for(const point of [a,b,c]){positions.push(...point.p);normals.push(...n);morphDeltas.push(...point.d);normalLinear.push(...linear);normalQuadratic.push(...quadratic);}
@@ -142,12 +143,12 @@ export function fittedTopSurface(data,piece='camiseta',morphVertex=()=>[0,0,0],o
     center.p=add(center.p,offset);
     for(let i=0;i<panel.vertices.length;i++){
       const a=panel.vertices[i],b=panel.vertices[(i+1)%panel.vertices.length],key=edgeKey(a.id,b.id),edge=edges.get(key)||{a,b,count:0};edge.count++;edges.set(key,edge);
-      triangle(a.outer,b.outer,center);
+      triangle(a.outer,b.outer,center,panel.region==='arm'||panel.region==='shoulder'?2:0);
     }
   }
   const shellTriangleCount=positions.length/9;
   // Narrow return faces finish the collar, sleeves and hem, without capping
   // their openings. They also hide the clearance when viewed from below.
-  for(const {a,b,count}of edges.values())if(count===1){triangle(b.outer,a.outer,a);triangle(b.outer,a,b);}
-  return {positions:new Float32Array(positions),normals:new Float32Array(normals),morphDeltas:new Float32Array(morphDeltas),normalLinear:new Float32Array(normalLinear),normalQuadratic:new Float32Array(normalQuadratic),bodyMask,shellTriangleCount};
+  for(const {a,b,count}of edges.values())if(count===1){triangle(b.outer,a.outer,a,3);triangle(b.outer,a,b,3);}
+  return {positions:new Float32Array(positions),normals:new Float32Array(normals),morphDeltas:new Float32Array(morphDeltas),normalLinear:new Float32Array(normalLinear),normalQuadratic:new Float32Array(normalQuadratic),bodyMask,shellTriangleCount,printRegions:Uint8Array.from(printRegions)};
 }

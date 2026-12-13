@@ -55,6 +55,40 @@ test('ordinary walking allocates only temporary marks; dirt roads additionally a
   }
 });
 
+for(const [label,properties]of [['footsteps',{citizen:{}}],['wheels',{cityVehicle:{good:'bicicleta'}}]])test(`commercial ground advertisements resist ${label} longer than graffiti`,()=>{
+  const run=commercial=>{
+    const f=setup(),piece={id:1,commercial,entity:{x:3,y:3},support:{kind:'street-graffiti',surface:'ground',position:{x:3,y:3},width:2,height:2},color:0x3570ad},
+      city={justice:{art:[piece]}},entity={id:2,x:3,y:3,properties};
+    f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
+    entity.y=3.25;f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
+    const firstWear=piece.wearProgress;
+    for(let i=1;i<40;i++){
+      entity.y=i%2?3:3.25;f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
+    }
+    return {piece,firstWear};
+  };
+  const graffiti=run(false),advertisement=run(true);
+  assert(graffiti.firstWear>0);assert.equal(advertisement.firstWear,graffiti.firstWear/4);
+  assert.equal(graffiti.piece.wearProgress,1);
+  if(label==='footsteps')assert(Math.abs(advertisement.piece.wearProgress-.25)<1e-9);
+  else assert(advertisement.piece.wearProgress>0,'wheel traffic still wears the advertisement');
+  assert(advertisement.piece.groundSmudges.every(smudge=>smudge.strength===.25));
+});
+
+test('footsteps carry less ink away from commercial ground advertisements',()=>{
+  const carry=commercial=>{
+    const f=setup(),piece={id:1,commercial,entity:{x:3,y:3},support:{kind:'street-graffiti',surface:'ground',position:{x:3,y:3},width:2,height:2},color:0x3570ad},
+      entity={id:2,x:3,y:3,properties:{citizen:{}}},city={justice:{art:[piece]}};
+    f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
+    entity.y=3.5;f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
+    entity.y=4.5;f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
+    return f.draws.filter(draw=>draw.pass==='paint').flatMap(draw=>draw.attributes.paintRgba.filter((_,i)=>i%4===3));
+  };
+  const graffiti=carry(false),advertisement=carry(true);
+  assert(graffiti.length>0);assert.equal(advertisement.length,graffiti.length);
+  graffiti.forEach((load,i)=>assert.equal(advertisement[i],load/4));
+});
+
 test('paint erasure cannot allocate an empty layer and still clears an existing paint atlas',()=>{
   const f=setup();f.tracks.ensureWorld(f.renderer,f.world);
   f.tracks.erasePaint(f.renderer,[{x:3,y:3,radius:.5}]);assert.equal(f.targets.length,0);

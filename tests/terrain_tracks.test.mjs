@@ -47,6 +47,37 @@ test('sand preserves its existing material hook; grass shares the same timestamp
   assert.equal(g.uniforms.terrainTrackMap,uniforms.terrainTrackMap);assert.ok(g.vertexShader.includes('transformed = grassRoot + (transformed - grassRoot) * recovery;'));
 });
 
+test('a fresh footstep darkens fully worn earth before grass grows back',async()=>{
+  const {addDirtTracksToMaterial,addGrassTracksToMaterial,addSandDepositsToMaterial,TerrainTracks,createTerrainTrackUniforms}=await import('../js/terrain_tracks.js');
+  const {terrainTrackRenderer}=await import('./helpers/terrain_track_renderer.mjs');
+  const {THREE}=terrainTrackRenderer(),uniforms=createTerrainTrackUniforms(THREE),earth={map:{},asset:{worldSize:1.3}};
+  const writer=new TerrainTracks(THREE,uniforms).material.fragmentShader;
+  const code=new Function('vContactKind','abs','return '+writer.match(/float contactCode=([^;]+);/u)[1]);
+  const step=(edge,value)=>Number(value>=edge),smoothstep=(start,end,value)=>1-trackStrength(value,start,end);
+  for(const hook of [addDirtTracksToMaterial,addGrassTracksToMaterial,addSandTracksToMaterial,addSandDepositsToMaterial]){
+    const material={map:earth.map,customProgramCacheKey:()=>''};
+    hook(material,uniforms,hook===addGrassTracksToMaterial?earth:null);
+    const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <color_fragment>'};
+    material.onBeforeCompile(shader);
+    const fragment=shader.fragmentShader,strength=fragment.match(/float freshStep = ([^;]+);/u);
+    if(hook===addSandTracksToMaterial||hook===addSandDepositsToMaterial){
+      assert.equal(strength,null,'sand and paving keep their own shading');
+      continue;
+    }
+    assert(!fragment.includes('texture2D(terrainTrackEarthMap,'),'keep the shaded earth texel');
+    const factor=fragment.match(/diffuseColor\.rgb \*= ([^;]*freshStep[^;]*);/u)[1];
+    const shade=new Function('deposit','depositBorn','terrainTrackTime','step','smoothstep','imprint','permanentDeposit',
+      'const freshStep = '+strength[1]+'; return '+factor);
+    const brightness=(kind,age)=>shade({a:code(kind,Math.abs)},100-age,100,step,smoothstep,1,.2);
+    for(const foot of [-1,1]){
+      assert(brightness(foot,0)<.5,'new steps must remain distinct on fully trampled ground');
+      assert(brightness(foot,0)<brightness(foot,8)&&brightness(foot,8)<1);
+      assert.equal(brightness(foot,GRASS_TRACK_HOLD),1,'fresh shading fades before grass recovers');
+    }
+    for(const kind of [0,2])assert.equal(brightness(kind,0),1,'wheels and hulls keep their own marks');
+  }
+});
+
 test('render tracking falls back to entity positions until a body transform exists, and freezes when paused',async()=>{
   const {TerrainTracks}=await import('../js/terrain_tracks.js');
   const tracker=Object.create(TerrainTracks.prototype),entity={id:1,x:3,y:3,properties:{citizen:{}}};

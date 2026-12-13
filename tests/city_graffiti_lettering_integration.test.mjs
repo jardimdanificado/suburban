@@ -110,6 +110,15 @@ test('simulation messages keep vector lettering after the existing wall-text con
   }
 });
 
+test('low horizontal wall strips use their full area-based text capacity',()=>{
+ const message='MORADIA PARA TODA A GENTE QUE VIVE NA CIDADE',support={kind:'street-graffiti',surface:'wall',width:3.44,height:.86,tileWidth:4,tileHeight:1};
+ const {ctx}=context(),art=piece({graffitiStyle:'bomb',message,support}),plan=drawStyledStreetGraffiti(ctx,art,art,0x983e32);
+ assert.equal(plan.text,message,'a short wide band should use its physical area without an extra width penalty');
+ assert.ok(plan.lines.length<=3,'a four-tile run should compose a long phrase in a few broad lines');
+ assert.ok(plan.bounds.width>=ctx.canvas.width*.9,'lettering should use nearly all available horizontal space');
+ assert.ok(plan.bounds.width/plan.bounds.height>=2,'the resulting mural should read wider than it is tall');
+});
+
 test('vector texture dimensions match the physical surface and stay within the existing resource ceiling',()=>{
   for(const [width,height] of [[.86,1.64],[1.72,.42],[.86,.86],[6.02,14.76],[20,.4],[.1,200]]){
     const size=graffitiCanvasSize({...wall,width,height},{preserveAspect:true});

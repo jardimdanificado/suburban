@@ -6,29 +6,33 @@ import * as THREE from 'https://esm.sh/three@0.160.0';
 import {BOTANICAL_TREE_MODELS,botanicalTreeTextures,addBotanicalTreeWind,BotanicalTreeInstances} from '../js/botanical_trees.js?v=tree-canopy-8';
 import {PLANT_SPECIES} from '../js/city_nature.js';
 try{
- const renderer=new THREE.WebGLRenderer({antialias:false,preserveDrawingBuffer:true});renderer.setPixelRatio(1);document.body.append(renderer.domElement);
+ const options=new URLSearchParams(location.search),kinds=options.get('kind')?.split(','),compact=options.has('compact');
+ const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(1);document.body.append(renderer.domElement);
  let errors=0;renderer.debug.onShaderError=()=>errors++;
- const surfaces=botanicalTreeTextures(THREE),material=addBotanicalTreeWind(new THREE.MeshStandardMaterial({...surfaces,alphaTest:.5,color:0xffffff,vertexColors:true,roughness:.92,normalScale:new THREE.Vector2(.5,.5),side:THREE.DoubleSide}));
+ const {map,normalMap,ready}=botanicalTreeTextures(THREE);await ready;
+ const material=addBotanicalTreeWind(new THREE.MeshStandardMaterial({map,normalMap,alphaTest:.5,color:0xffffff,vertexColors:true,roughness:.92,normalScale:new THREE.Vector2(.5,.5),side:THREE.DoubleSide}));
  const views=[],group=new THREE.Group(),models=new BotanicalTreeInstances(THREE,group,material,4),matrix=new THREE.Matrix4();models.begin();
- for(const id of Object.keys(BOTANICAL_TREE_MODELS)){
-   models.add(id,matrix,1);const mesh=models.batches.get(id).mesh;group.remove(mesh);
+ for(const [id,spec] of Object.entries(BOTANICAL_TREE_MODELS)){
+   if(kinds&&!kinds.includes(spec.kind)&&!kinds.includes(id))continue;
+   const variant=options.has('variant')&&!!spec.variant;
+   models.add(id,matrix,1,compact,variant);const mesh=[...models.batches.values()].at(-1).mesh;group.remove(mesh);
    const scene=new THREE.Scene();scene.background=new THREE.Color(0xb7c7c5);scene.add(mesh,new THREE.HemisphereLight(0xe8f1ff,0x64734c,2.2));
    const sun=new THREE.DirectionalLight(0xffefcd,2.3);sun.position.set(-4,9,6);scene.add(sun);
    mesh.geometry.computeBoundingBox();const box=mesh.geometry.boundingBox,size=new THREE.Vector3(),center=new THREE.Vector3();box.getSize(size);box.getCenter(center);
    const ground=new THREE.Mesh(new THREE.CircleGeometry(Math.max(size.x,size.z)*.7,32),new THREE.MeshStandardMaterial({color:0x84916c,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.02;scene.add(ground);
-   const label=document.createElement('div');label.className='label';label.textContent=PLANT_SPECIES[id]?.label||id;document.body.append(label);
+   const label=document.createElement('div');label.className='label';label.textContent=PLANT_SPECIES[id]?.scientific||PLANT_SPECIES[id]?.label||id;document.body.append(label);
    const camera=new THREE.OrthographicCamera(-3,3,3,-3,.1,80);views.push({id,scene,mesh,camera,size,center,label});
    const option=document.createElement('option');option.value=id;option.textContent=label.textContent;document.querySelector('#species').append(option);
  }
- models.end();let angle=.62,young=false;
+ models.end();let angle=Number(options.get('angle')??.37),young=false;
  const draw=()=>{
-   const selected=document.querySelector('#species').value,list=selected==='all'?views:views.filter(v=>v.id===selected),cols=selected==='all'?Math.max(3,Math.floor(innerWidth/190)):1,rows=Math.ceil(list.length/cols),w=Math.floor(innerWidth/cols),h=selected==='all'?230:innerHeight-60;
+   const selected=document.querySelector('#species').value,list=selected==='all'?views:views.filter(v=>v.id===selected),cols=selected==='all'?Math.max(1,Number(options.get('cols'))||Math.floor(innerWidth/215)):1,rows=Math.ceil(list.length/cols),w=Math.floor(innerWidth/cols),h=selected==='all'?Number(options.get('cell')||245):innerHeight-60;
    renderer.setSize(innerWidth,rows*h);renderer.setScissorTest(true);
    for(const view of views)view.label.style.display='none';
    for(const [index,view]of list.entries()){
      const x=(index%cols)*w,y=Math.floor(index/cols)*h,span=Math.max(view.size.y*1.03,view.size.x*.95,view.size.z*.95)*.62;
      const aspect=w/(h-25),camera=view.camera;camera.left=-span*aspect;camera.right=span*aspect;camera.top=span;camera.bottom=-span;
-     camera.position.set(view.center.x+Math.sin(angle)*12,view.center.y+7,view.center.z+Math.cos(angle)*12);camera.lookAt(view.center);camera.updateProjectionMatrix();
+     camera.position.set(view.center.x+Math.sin(angle)*12,view.center.y+Number(options.get('elevation')||6),view.center.z+Math.cos(angle)*12);camera.lookAt(view.center);camera.updateProjectionMatrix();
      renderer.setViewport(x,rows*h-y-h+25,w,h-25);renderer.setScissor(x,rows*h-y-h,w,h);renderer.render(view.scene,camera);
      Object.assign(view.label.style,{display:'block',left:`${x}px`,top:`${60+y+h-23}px`,width:`${w}px`});
    }

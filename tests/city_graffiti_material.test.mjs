@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {drawGraffitiMaterial,graffitiMaterialMetrics,graffitiMaterialEnvelope} from '../js/city_graffiti_material.js';
+import {GRAFFITI_PAINT_TREATMENTS} from '../js/city_graffiti_paint.js';
 
 function context(){
  const ctx={canvas:{width:240,height:90},globalAlpha:.61,globalCompositeOperation:'source-over',lineWidth:1,records:[],stack:[],path:[]};
@@ -157,4 +158,37 @@ test('flourishes receive paint and face details are masked by the exact evenodd 
  assert.ok(paint.records.some(r=>r.op==='drawImage'),'the contained crease should reach the new pigment layer');
  assert.ok(paint.records.some(r=>r.op==='fill'&&r.path.some(c=>c.args[1]>60)),'line flourish should receive material');
  assert.ok(wall.records.every(r=>r.composite==='source-over'));
+});
+
+test('colorful murals keep a dark outer contour without a light keyline cutout fringe',()=>{
+ for(const style of ['bomb','bubble','3d','throwup']){
+  const p=plan('spray',style),ctx=context(),glyph=p.lines[0].glyphs[0];
+  p.outlineWidth=3;p.material={filled:style!=='throwup',shadowX:2.8,shadowY:3.7};glyph.facePathCount=1;
+  drawGraffitiMaterial(ctx,p,{outlineColor:'#181623',paintPalette:'barro',color:0xc96638});
+  const strokes=ctx.records.filter(r=>r.op==='stroke');
+  const outerRim=strokes.find(r=>r.width>p.outlineWidth*3&&r.color!=='#181623'&&r.color!=='#241b3e');
+  assert.equal(outerRim,undefined,`${style} must not paint a bright keyline border outside the dark outline`);
+ }
+});
+
+test('ordinary wall paint has no white edge glint while chrome retains reflected light',async()=>{
+ const {drawGraffitiMaterial:drawIsolated}=await import('../js/city_graffiti_material.js?matte-edge-test');
+ const wall=context(),paint=context(),mask=context();let created=0;
+ const document={createElement:()=>[paint,mask][Math.min(created++,1)].canvas};
+ for(const ctx of [wall,paint,mask]){
+  ctx.canvas.ownerDocument=document;ctx.canvas.getContext=()=>ctx;
+  ctx.translate=()=>{};ctx.createLinearGradient=()=>({addColorStop(){}});
+  const stroke=ctx.stroke;ctx.stroke=(...args)=>{stroke(...args);ctx.records.at(-1).color=ctx.strokeStyle;};
+ }
+ for(const style of ['bomb','bubble','block','3d'])for(const paintTreatment of GRAFFITI_PAINT_TREATMENTS){
+  wall.records=[];paint.records=[];mask.records=[];
+  const p=plan('spray',style),glyph=p.lines[0].glyphs[0];
+  p.outlineWidth=3;p.material.filled=true;p.bounds={...glyph.bounds};glyph.facePathCount=1;
+  glyph.paths=[[{op:'M',x:30,y:30},{op:'L',x:200,y:30},{op:'L',x:200,y:50},{op:'L',x:30,y:50},{op:'L',x:30,y:30}]];
+  drawIsolated(wall,p,{paintTreatment,paintPalette:'violeta'});
+  const glints=mask.records.filter(r=>r.op==='stroke'&&r.color==='#fff8e0');
+  assert.equal(glints.length>0,paintTreatment==='chrome',style+' · '+paintTreatment);
+  assert.ok(mask.records.some(r=>r.op==='fill'&&r.composite==='destination-in'),'fill patterns remain inside the letters');
+  assert.ok(wall.records.every(r=>r.composite==='source-over'),'the wall stays intact');
+ }
 });

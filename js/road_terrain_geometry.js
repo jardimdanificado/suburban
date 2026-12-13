@@ -1,5 +1,5 @@
 import {WATER_LEVEL,SAND_WATERLINE_HEIGHT} from './water_surface.js?v=shore-runup-2';
-import {baseTerrainTile,TILE_SAND,TILE_STONE,TILE_WATER,TILE_VOID,TILE_ROAD_GRASS,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL,TILE_ROAD_HILL_STONE} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
+import {baseTerrainTile,TILE_SAND,TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_WATER,TILE_VOID,TILE_ROAD_GRASS,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL,TILE_ROAD_HILL_STONE} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 
 const HEIGHTS=[1.1,5.5,0,.4,3.8,0,1.1,.4,1.1,2.3,7.5,.4,2.3,2.3];
 const ROADS=new Set([TILE_ROAD_GRASS,TILE_ROAD_GRASS_STONE,TILE_ROAD_SAND,TILE_ROAD_SAND_STONE,TILE_ROAD_HILL,TILE_ROAD_HILL_STONE]);
@@ -15,6 +15,8 @@ const caches=new WeakMap();
 
 export const terrainTileHeight=tile=>HEIGHTS[baseTerrainTile(tile)]??0;
 const at=(world,x,y)=>x<0||y<0||x>=world.width||y>=world.height?TILE_VOID:world.map?world.map[y*world.width+x]:world.getTile(x,y);
+const highRock=tile=>tile===TILE_MOUNTAIN||tile===TILE_PEAK;
+const naturalRock=tile=>tile===TILE_STONE||highRock(tile);
 function stoneVertexSeed(world,x,y,salt=0){
   let hash=Math.imul((x|0)^((world.seed||0)>>>0)^salt,0x45d9f3b);hash=Math.imul(hash^(hash>>>16)^Math.imul(y|0,0x27d4eb2d),0x45d9f3b);return(hash^(hash>>>16))>>>0;
 }
@@ -38,6 +40,14 @@ function stoneRelief(world,x,y){
 function stoneVertexHeight(world,x,y){
   let count=0;for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++)if(baseTerrainTile(at(world,x+dx,y+dy))===TILE_STONE)count++;
   return terrainTileHeight(TILE_STONE)-(4-count)*.22+stoneRelief(world,x,y);
+}
+const highRockRelief=(world,x,y)=>stoneRelief(world,x,y)*1.45;
+function highRockInteriorCorner(world,x,y){
+  for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){
+    const tx=x+dx,ty=y+dy;
+    if(!highRock(baseTerrainTile(at(world,tx,ty)))||buildingLotHeight(world,tx,ty)!==null||world.hasSidewalk?.(tx,ty)||world.sidewalkTiles?.has(ty*world.width+tx))return false;
+  }
+  return true;
 }
 export function terrainVertexOffset(){
   return {x:0,z:0};
@@ -80,7 +90,10 @@ function cacheFor(world){
 function naturalCorner(world,x,y){
   let sum=0,count=0;
   for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++){const tx=x+dx,ty=y+dy,tile=at(world,tx,ty);if(tile!==TILE_WATER&&tile!==TILE_VOID){const base=baseTerrainTile(tile);sum+=base===TILE_STONE?stoneVertexHeight(world,x,y):base===TILE_SAND?sandVertexHeight(world,x,y):terrainTileHeight(tile);count++;}}
-  return count?sum/count:0;
+  const height=count?sum/count:0;
+  // Only the high massif's interior changes. Its contact with foothills,
+  // ordinary ground and engineered edges retains the previous shared height.
+  return highRockInteriorCorner(world,x,y)?height+highRockRelief(world,x,y):height;
 }
 export function terrainCornerHeight(world,x,y){
   if(!Number.isFinite(world.revision)||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>world.width||y>world.height)return naturalCorner(world,x,y);
@@ -88,11 +101,9 @@ export function terrainCornerHeight(world,x,y){
   if(cache.marks[index]!==cache.generation){cache.values[index]=naturalCorner(world,x,y);cache.marks[index]=cache.generation;}
   return cache.values[index];
 }
-// Rocky foothill tiles read better as flat shelves. Keep the surrounding
-// grass interpolation intact and let the renderer close the height break with
-// a visible stone face.
+// All natural rock tiers share the same boundary vertices.
 export function terrainTileSurfaceCorners(world,x,y){
-  if(baseTerrainTile(at(world,x,y))!==TILE_STONE)return null;
+  if(!naturalRock(baseTerrainTile(at(world,x,y))))return null;
   return [terrainCornerHeight(world,x,y),terrainCornerHeight(world,x+1,y),terrainCornerHeight(world,x+1,y+1),terrainCornerHeight(world,x,y+1)];
 }
 export function terrainTileSurfaceVertices(world,x,y){
@@ -106,20 +117,26 @@ export function terrainTileSurfaceVertices(world,x,y){
 // Shared edge vertices keep independently rebuilt chunks watertight. Eight
 // coarse facets replace the flat tile lid without adding objects or materials.
 export function terrainStoneSurface(world,x,y){
-  if(baseTerrainTile(at(world,x,y))!==TILE_STONE)return null;
+  const tile=baseTerrainTile(at(world,x,y));
+  if(!naturalRock(tile))return null;
+  const high=highRock(tile),reliefAt=high?highRockRelief:stoneRelief;
   const cache=Number.isFinite(world.revision)?cacheFor(world):null,key=y*world.width+x;
   if(cache?.stones.has(key))return cache.stones.get(key);
   const corners=terrainTileSurfaceVertices(world,x,y),ring=[];
-  const relief=corners.map(point=>stoneRelief(world,point[0],point[2]));
+  const relief=corners.map(point=>reliefAt(world,point[0],point[2]));
   for(let i=0;i<4;i++){
     const a=corners[i],b=corners[(i+1)%4];
     // Boundary midpoints stay on the existing retaining and cliff panels.
     // Interior edges follow curvature from the same continuous rock field.
     // External or engineered edges remain collinear with their wall panel.
     const edge=EDGES[i],nx=x+edge.dx,ny=y+edge.dy;
-    const naturalEdge=baseTerrainTile(at(world,nx,ny))===TILE_STONE&&!engineeredSurfaceCorners(world,x,y)&&!engineeredSurfaceCorners(world,nx,ny);
+    const neighbor=baseTerrainTile(at(world,nx,ny));
+    // The foothill/high boundary stays linear on both sides, preserving the
+    // existing lower rocks exactly while high tiers share their curved edge.
+    const naturalEdge=(high?highRock(neighbor):neighbor===TILE_STONE)&&!engineeredSurfaceCorners(world,x,y)&&!engineeredSurfaceCorners(world,nx,ny);
     const mx=(a[0]+b[0])/2,mz=(a[2]+b[2])/2;
-    const curvature=naturalEdge?Math.max(-.22,Math.min(.22,stoneRelief(world,mx,mz)-(relief[i]+relief[(i+1)%4])/2)):0;
+    const edgeLimit=high?.32:.22;
+    const curvature=naturalEdge?Math.max(-edgeLimit,Math.min(edgeLimit,reliefAt(world,mx,mz)-(relief[i]+relief[(i+1)%4])/2)):0;
     ring.push(a,[mx,(a[1]+b[1])/2+curvature,mz]);
   }
   const u=.34+(stoneVertexSeed(world,x,y,0x165667b1)/4294967295)*.32;
@@ -127,7 +144,8 @@ export function terrainStoneSurface(world,x,y){
   const weights=[(1-u)*(1-v),u*(1-v),u*v,(1-u)*v];
   const plane=corners.reduce((sum,p,i)=>sum+weights[i]*p[1],0);
   const reliefPlane=relief.reduce((sum,height,i)=>sum+weights[i]*height,0);
-  const centerHeight=plane+Math.max(-.24,Math.min(.24,stoneRelief(world,x+u,y+v)-reliefPlane));
+  const centerLimit=high?.36:.24;
+  const centerHeight=plane+Math.max(-centerLimit,Math.min(centerLimit,reliefAt(world,x+u,y+v)-reliefPlane));
   const center=[x+u,centerHeight,y+v];
   const surface={ring,center};cache?.stones.set(key,surface);return surface;
 }

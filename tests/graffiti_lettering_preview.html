@@ -13,7 +13,7 @@
 </head>
 <body>
 <main>
-<header><div><p class="eyebrow">Suburban · caderno visual</p><h1>A letra ocupa a rua.</h1></div><p>Vinte e quatro famílias de letras e nove execuções. Compare gesto, matriz, ponta larga, massa, contorno e volume pintado usando o mesmo texto.</p></header>
+<header><div><p class="eyebrow">Suburban · caderno visual</p><h1>A letra ocupa a rua.</h1></div><p>Vinte e seis famílias de letras e dez execuções. Compare gesto, matriz, ponta larga, massa, contorno, volume pintado e blackletter usando o mesmo texto.</p></header>
 <div class="controls">
 <form id="controls">
 <label>Inscrição<input id="message" value="SUBURBAN" maxlength="640" aria-label="Texto da inscrição"></label>
@@ -22,18 +22,18 @@
 <label>Ferramenta<select id="tool"><option value="spray">Spray</option><option value="roller">Rolo</option></select></label>
 <label>Superfície<select id="surface"><option value="light">Muro claro</option><option value="dark">Muro escuro</option></select></label>
 </form>
-<div class="toolbar"><button type="button" data-text="SUBURBAN">Assinatura</button><button type="button" data-text="A RUA É NOSSA!">Frase curta</button><button type="button" data-text="NINGUÉM APAGA A MEMÓRIA DE UMA CIDADE QUE INSISTE EM CRIAR.">Frase longa</button><button type="button" id="new-writer">Outro autor</button><button type="button" id="new-seed">Outra execução</button><label class="view-toggle"><input type="checkbox" id="silhouette">Tinta única</label><label class="bounds-toggle"><input type="checkbox" id="show-bounds">Ver limites da tinta</label></div>
+<div class="toolbar"><button type="button" data-text="SUBURBAN">Assinatura</button><button type="button" data-text="A RUA É NOSSA!">Frase curta</button><button type="button" data-text="NINGUÉM APAGA A MEMÓRIA DE UMA CIDADE QUE INSISTE EM CRIAR.">Frase longa</button><button type="button" data-text="MORADIA PARA TODA A GENTE QUE VIVE NA CIDADE">Faixa de fachada</button><button type="button" id="new-writer">Outro autor</button><button type="button" id="new-seed">Outra execução</button><label class="view-toggle"><input type="checkbox" id="silhouette">Tinta única</label><label class="bounds-toggle"><input type="checkbox" id="show-bounds">Ver limites da tinta</label></div>
 </div>
 <p id="status" role="status">Preparando os desenhos…</p>
 <div id="main-grid" class="grid"></div>
 <div class="secondary">
-<div class="section-title"><h2>Atlas de construções.</h2><p class="atlas-note">24 famílias originais em 30 combinações: o volume compartilha os dois blocos e o throw-up vazado compartilha as quatro massas bomb. Selecione uma amostra para usar seu autor; texto, ferramenta e muro acompanham os controles.</p></div>
+<div class="section-title"><h2>Atlas de construções.</h2><p class="atlas-note">26 famílias originais em 32 combinações: o volume compartilha os dois blocos e o throw-up vazado compartilha as quatro massas bomb. Blackletter oferece textura e rotunda, com hastes quebradas e ponta larga. Selecione uma amostra para usar seu autor; texto, ferramenta e muro acompanham os controles.</p></div>
 <div id="atlas" class="atlas"></div>
 <div class="section-title"><h2>Uma identidade, três encontros.</h2><p>O autor mantém sua construção entre execuções. O terceiro desenho muda de autor.</p></div>
 <div id="authors" class="authors"></div>
 <div class="section-title"><h2>O instrumento deixa sua marca.</h2><p>Mesmo texto, autor, execução e dimensão. Apenas a ferramenta muda.</p></div>
 <div id="materials" class="grid"></div>
-<div class="section-title"><h2>O muro muda de proporção.</h2><p>Ajuste integral do texto em faixa, pano de parede, quadrado e pilar.</p></div>
+<div class="section-title"><h2>O muro muda de proporção.</h2><p>Faixa fina, fachada de quatro tiles, pano de parede, quadrado e pilar.</p></div>
 <div id="ratios" class="ratio-grid"></div>
 <div class="section-title"><h2>O desenho no tamanho do pixel.</h2><p>128 × 64 e 256 × 128 px, sem ampliação na página. A tinta única ajuda a ler cheios, vazios e encontros.</p></div>
 <div id="pixel-proofs" class="pixel-proofs"></div>
@@ -58,6 +58,7 @@ const styleDescriptions={
  '3d':{title:'3D pintado',note:'As mesmas frentes de bloco com planos de profundidade externos e internos, pintados na parede.'},
  calligraffiti:{title:'Calligraffiti',note:'Fita e angular: trajetórias originais pintadas com uma ponta larga de ângulo estável.'},
  throwup:{title:'Throw-up vazado',note:'As quatro mãos bomb em contorno; o próprio muro participa do interior da peça.'},
+ blackletter:{title:'Blackletter',note:'Textura e rotunda autorais, com coroas quebradas, hastes estreitas e contato de ponta larga.'},
 };
 const styles=VECTOR_GRAFFITI_STYLES.map(id=>({id,...styleDescriptions[id]}));
 const results=[],errors=[];
@@ -72,8 +73,8 @@ function specimen(parent,{label,sub='',note='',width=640,height=240,cls='',style
 }
 const main=styles.map(style=>({style,...specimen($('main-grid'),{label:style.title,note:style.note,styleId:style.id})}));
 const familyOrder=GRAFFITI_LETTER_FAMILIES;
-const familyLabels={travessa:'Travessa',arco:'Arco',forquilha:'Forquilha',dobra:'Dobra',grade:'Grade',meandro:'Meandro',retorno:'Retorno','laço':'Laço',corte:'Corte',espiral:'Espiral',lobo:'Lobo',cunha:'Cunha',gancho:'Gancho',quilha:'Quilha',ar:'Barriga de ar',almofada:'Almofada',gomos:'Gomos',anel:'Anel',placa:'Placa',curva:'Curva',painel:'Painel',chanfro:'Chanfro',fita:'Fita',angular:'Angular'};
-const familyNotes={travessa:'Hastes e travessas.',arco:'Arcos altos, vãos abertos.',forquilha:'Bifurcações e diagonais.',dobra:'Retornos angulares.',grade:'Hastes e ligações em grade.',meandro:'Percursos e retornos em meandro.',retorno:'Voltas em um gesto.','laço':'Laços e ligações.',corte:'Quebras no gesto.',espiral:'Enrolamentos e saídas em espiral.',lobo:'Dobras e massa compacta.',cunha:'Cunhas e coroas planas.',gancho:'Terminais dobrados, olhos angulares.',quilha:'Coroas pesadas, bases em ponta.',ar:'Lobos de ar desiguais.',almofada:'Coroas fendidas, terminais baixos.',gomos:'Lóbulos segmentam o corpo.',anel:'Massa tubular, olhos arredondados.',placa:'Matriz de barras e pontes retas.',curva:'Matriz de ombros curvos e pontes.',painel:'Barras compactas, olhos abertos.',chanfro:'Frente larga, encontros chanfrados.',fita:'Ombros curvos e ponta larga oblíqua.',angular:'Coroas quebradas e contato direcional.'};
+const familyLabels={travessa:'Travessa',arco:'Arco',forquilha:'Forquilha',dobra:'Dobra',grade:'Grade',meandro:'Meandro',retorno:'Retorno','laço':'Laço',corte:'Corte',espiral:'Espiral',lobo:'Lobo',cunha:'Cunha',gancho:'Gancho',quilha:'Quilha',ar:'Barriga de ar',almofada:'Almofada',gomos:'Gomos',anel:'Anel',placa:'Placa',curva:'Curva',painel:'Painel',chanfro:'Chanfro',fita:'Fita',angular:'Angular',textura:'Textura',rotunda:'Rotunda'};
+const familyNotes={travessa:'Hastes e travessas.',arco:'Arcos altos, vãos abertos.',forquilha:'Bifurcações e diagonais.',dobra:'Retornos angulares.',grade:'Hastes e ligações em grade.',meandro:'Percursos e retornos em meandro.',retorno:'Voltas em um gesto.','laço':'Laços e ligações.',corte:'Quebras no gesto.',espiral:'Enrolamentos e saídas em espiral.',lobo:'Dobras e massa compacta.',cunha:'Cunhas e coroas planas.',gancho:'Terminais dobrados, olhos angulares.',quilha:'Coroas pesadas, bases em ponta.',ar:'Lobos de ar desiguais.',almofada:'Coroas fendidas, terminais baixos.',gomos:'Lóbulos segmentam o corpo.',anel:'Massa tubular, olhos arredondados.',placa:'Matriz de barras e pontes retas.',curva:'Matriz de ombros curvos e pontes.',painel:'Barras compactas, olhos abertos.',chanfro:'Frente larga, encontros chanfrados.',fita:'Ombros curvos e ponta larga oblíqua.',angular:'Coroas quebradas e contato direcional.',textura:'Hastes estreitas, coroas quebradas e pés angulares.',rotunda:'Curvas compactas, olhos abertos e terminais redondos.'};
 const atlas=styles.flatMap(style=>{
  const seeds=new Map(),families=familyOrder[style.id];
  for(let writerSeed=0;writerSeed<256&&seeds.size<families.length;writerSeed++){
@@ -89,7 +90,7 @@ const atlas=styles.flatMap(style=>{
 });
 const authors=[0,1,2].map(index=>specimen($('authors'),{label:index===2?'Outro autor':`Mesmo autor · execução ${index+1}`,width:640,height:260}));
 const materials=['spray','roller'].map(tool=>({tool,...specimen($('materials'),{label:tool==='spray'?'Spray':'Rolo',sub:'Mesmo autor e execução',width:640,height:240})}));
-const ratios=[{label:'Faixa',w:1280,h:144,cls:'band'},{label:'Parede',w:760,h:390,cls:'wide'},{label:'Quadrado',w:380,h:380},{label:'Pilar',w:192,h:680}].map(item=>({...item,...specimen($('ratios'),{label:item.label,sub:`${item.w} × ${item.h}`,width:item.w,height:item.h,cls:item.cls})}));
+const ratios=[{label:'Faixa',w:1280,h:144,cls:'band'},{label:'Fachada · 4 tiles',w:1280,h:320,cls:'band',style:'bomb',color:'#ed4b72'},{label:'Parede',w:760,h:390,cls:'wide'},{label:'Quadrado',w:380,h:380},{label:'Pilar',w:192,h:680}].map(item=>({...item,...specimen($('ratios'),{label:item.label,sub:`${item.w} × ${item.h}`,width:item.w,height:item.h,cls:item.cls})}));
 const pixelProofs=styles.flatMap(style=>[128,256].map(width=>({style,...specimen($('pixel-proofs'),{label:style.title,sub:`${width} × ${width/2} px · 1:1`,note:'Um pixel do desenho por pixel CSS.',width,height:width/2,styleId:style.id})})));
 const repertoireText='ABCDEFGHIJKLM\nNOPQRSTUVWXYZ\n0123456789 ÀÁÂÃÄ ÈÉÊË ÌÍÎÏ ÒÓÔÕÖ ÙÚÛÜ Ç\n.,:;!? “RUA” (26) [2026] +−= / #@&% ·•… Nº 1ª';
 const repertoire=styles.map(style=>({style,...specimen($('repertoire'),{label:style.title,width:1280,height:480,styleId:style.id})}));
@@ -97,8 +98,8 @@ function paint(item,text,opts){
  const {canvas,wall}=item,ctx=canvas.getContext('2d'),dark=$('surface').value==='dark';
  wall?.classList.toggle('dark',dark);ctx.clearRect(0,0,canvas.width,canvas.height);
  const silhouette=$('silhouette').checked,ink=dark?'#f0edd9':'#181d1b';
- const palette={bomb:dark?'#d6d98b':'#819caa',bubble:dark?'#d6d98b':'#819caa',block:dark?'#e6bc80':'#b7874f','3d':dark?'#acdce2':'#75a7bb'};
- const color=silhouette?ink:palette[opts.style]||ink;
+ const palette={bomb:dark?'#d6d98b':'#819caa',bubble:dark?'#d6d98b':'#819caa',block:dark?'#e6bc80':'#b7874f','3d':dark?'#acdce2':'#75a7bb',blackletter:dark?'#f0ab79':'#b34e58'};
+ const color=silhouette?ink:opts.color||palette[opts.style]||ink;
  const plan=drawGraffitiLettering(ctx,text,{...opts,width:canvas.width,height:canvas.height,color,paintMode:silhouette?'mono':'auto',outlineColor:silhouette?ink:dark?'#0d1211':'#252d29',shadowColor:silhouette?ink:'#151319'});
  if(plan&&silhouette){ctx.save();ctx.globalCompositeOperation='source-in';ctx.fillStyle=ink;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
  if(!plan){item.extra&&(item.extra.textContent='Repertório externo: usar fallback da cena');errors.push({style:opts.style,text,reason:'unsupported'});return null;}
@@ -117,7 +118,7 @@ function render(){
   for(let i=0;i<authors.length;i++)paint(authors[i],text,{...opts,style:'tag',writerSeed:opts.writerSeed+(i===2?19:0),seed:opts.seed+(i===1?83:0)});
   for(const item of atlas){paint(item,text,{...opts,style:item.style.id,writerSeed:item.writerSeed});const selected=opts.writerSeed===item.writerSeed;item.button.setAttribute('aria-pressed',String(selected));item.canvas.closest('.specimen').dataset.selected=String(selected);}
   for(const item of materials)paint(item,text,{...opts,style:'pixo',tool:item.tool});
-  for(const item of ratios)paint(item,text,{...opts,style:'pixo'});
+  for(const item of ratios)paint(item,text,{...opts,style:item.style||'pixo',color:item.color});
   for(const item of pixelProofs)paint(item,text,{...opts,style:item.style.id});
   const street=$('street-canvas');paint({canvas:street},text,{...opts,style:'pixo'});
   for(const item of repertoire)paint(item,repertoireText,{...opts,style:item.style.id});

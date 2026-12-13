@@ -1,11 +1,11 @@
 // Shared between simulation, renderer and previews. Append new choices so the
 // original nine remain in their established order.
-export const GRAFFITI_STYLES=Object.freeze(['pixo','tag','stencil','bubble','spray','irregular','stacked','bomb','rasurada','block','3d','calligraffiti','throwup']);
-export const VECTOR_GRAFFITI_STYLES=Object.freeze(['pixo','tag','bomb','bubble','stencil','block','3d','calligraffiti','throwup']);
+export const GRAFFITI_STYLES=Object.freeze(['pixo','tag','stencil','bubble','spray','irregular','stacked','bomb','rasurada','block','3d','calligraffiti','throwup','blackletter']);
+export const VECTOR_GRAFFITI_STYLES=Object.freeze(['pixo','tag','bomb','bubble','stencil','block','3d','calligraffiti','throwup','blackletter']);
 export const PIXO_GRAFFITI_STYLES=Object.freeze(['pixo','tag','rasurada','spray']);
-export const MEDIUM_GRAFFITI_STYLES=Object.freeze(['stencil','calligraffiti','irregular','stacked']);
+export const MEDIUM_GRAFFITI_STYLES=Object.freeze(['stencil','calligraffiti','irregular','stacked','blackletter']);
 export const LARGE_GRAFFITI_STYLES=Object.freeze(['bomb','bubble','block','3d','throwup']);
-export const COLORFUL_GRAFFITI_STYLES=Object.freeze(['bomb','bubble','block','3d','calligraffiti','throwup','irregular','stacked']);
+export const COLORFUL_GRAFFITI_STYLES=Object.freeze(['bomb','bubble','block','3d','calligraffiti','throwup','irregular','stacked','blackletter']);
 export const isVectorGraffitiStyle=style=>VECTOR_GRAFFITI_STYLES.includes(style);
 export const isPixoGraffitiStyle=style=>PIXO_GRAFFITI_STYLES.includes(style);
 export const isColorfulGraffitiStyle=style=>COLORFUL_GRAFFITI_STYLES.includes(style);
@@ -29,4 +29,5 @@ export const GRAFFITI_LETTER_FAMILIES=Object.freeze({
  bomb:Object.freeze(['lobo','cunha','gancho','quilha']),bubble:Object.freeze(['ar','almofada','gomos','anel']),
  stencil:Object.freeze(['placa','curva']),block:Object.freeze(['painel','chanfro']),'3d':Object.freeze(['painel','chanfro']),
  calligraffiti:Object.freeze(['fita','angular']),throwup:Object.freeze(['lobo','cunha','gancho','quilha']),
+ blackletter:Object.freeze(['textura','rotunda']),
 });

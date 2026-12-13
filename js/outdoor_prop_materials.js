@@ -99,12 +99,12 @@ function atlas(THREE){
  };
  let result;
  if(typeof document!=='undefined'&&THREE.TextureLoader){
-  // Bake with scripts/generate-outdoor-prop-textures.mjs. Loading the shared
-  // images keeps pixel generation out of the first visible prop's frame.
-  const loader=new THREE.TextureLoader(),load=(file,color)=>configure(loader.load(new URL(`../data/textures/outdoor-props/${file}?v=natural-wear-2`,import.meta.url).href),color);
+  // CC0 fibers/grain are baked by scripts/generate-outdoor-prop-textures.mjs.
+  // Shared images keep pixel generation out of the first visible prop's frame.
+  const loader=new THREE.TextureLoader(),load=(file,color)=>configure(loader.load(new URL(`../data/textures/outdoor-props/${file}?v=cc0-fibers-4`,import.meta.url).href),color);
   result={map:load('color.png',true),normalMap:load('normal.png',false)};
  }else{
-  // Node geometry tests have no image loader; use the same authoritative pixels.
+  // Geometry-only Node tests use the base painted atlas without decoded scans.
   const pixels=outdoorPropAtlasPixels(),texture=(bytes,color)=>{
    const map=configure(new THREE.DataTexture(bytes,pixels.width,pixels.height,THREE.RGBAFormat),color);map.needsUpdate=true;return map;
   };

@@ -5,7 +5,7 @@ const playwright=process.env.SUBURBAN_BENCH_PLAYWRIGHT,chromiumPath=process.env.
 if(!playwright||!chromiumPath)throw Error('Set SUBURBAN_BENCH_PLAYWRIGHT and SUBURBAN_BENCH_CHROMIUM to the installed browser runtime.');
 const {chromium}=await import(pathToFileURL(resolve(playwright)).href);
 const output=resolve(process.argv[2]||'/tmp/suburban-pixo-gallery-smoke.json'),root=fileURLToPath(new URL('../',import.meta.url)).replace(/\/$/,'');
-const expected={pixo:6,tag:4,bomb:4,bubble:4,stencil:2,block:2,'3d':2,calligraffiti:2,throwup:4},styleCount=Object.keys(expected).length,familyCount=Object.values(expected).reduce((a,b)=>a+b,0),compositionCount=styleCount*4+familyCount+10;
+const expected={pixo:6,tag:4,bomb:4,bubble:4,stencil:2,block:2,'3d':2,calligraffiti:2,throwup:4,blackletter:2},styleCount=Object.keys(expected).length,familyCount=Object.values(expected).reduce((a,b)=>a+b,0),compositionCount=styleCount*4+familyCount+11;
 const report={startedAt:new Date().toISOString(),scope:'Gallery browser smoke',checks:[],consoleErrors:[],pageErrors:[],failedRequests:[],externalNetwork:'blocked',imagesGenerated:0};
 const check=(name,passed,details={})=>{report.checks.push({name,passed,...details});if(!passed)throw Error(name);};
 let browser;
@@ -28,7 +28,7 @@ try{
  const snapshot=()=>page.evaluate(()=>{
   const api=window.letteringPreview;
   const hash=canvas=>{let h=2166136261;const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;let painted=0;for(let i=0;i<data.length;i++){h=Math.imul(h^data[i],16777619);if(i%4===3&&data[i])painted++;}return{hash:h>>>0,painted};};
-  return{status:document.getElementById('status').textContent,errors:[...api.errors],count:api.results.length,atlas:[...document.querySelectorAll('#atlas article')].map((a,i)=>({index:i,label:a.querySelector('h3').textContent,caption:a.querySelector('.caption span').textContent,button:a.querySelector('button').getAttribute('aria-label'),pressed:a.querySelector('button').getAttribute('aria-pressed'),dark:a.querySelector('.wall').classList.contains('dark'),backgroundImage:getComputedStyle(a.querySelector('.wall')).backgroundImage,...hash(a.querySelector('canvas'))})),results:api.results.map(r=>({style:r.style,text:r.text,width:r.width,height:r.height,writerSeed:r.writerSeed,seed:r.seed})),silhouette:document.body.dataset.silhouette,writer:document.getElementById('writer').value,seed:document.getElementById('seed').value,tool:document.getElementById('tool').value,surface:document.getElementById('surface').value,api:{keys:Object.keys(api).sort(),sameApi:window.__api===api,sameResults:window.__results===api.results,sameErrors:window.__errors===api.errors,functions:['render','layoutGraffitiLettering','drawGraffitiLettering'].every(k=>typeof api[k]==='function')}};
+  return{status:document.getElementById('status').textContent,errors:[...api.errors],count:api.results.length,atlas:[...document.querySelectorAll('#atlas article')].map((a,i)=>({index:i,label:a.querySelector('h3').textContent,caption:a.querySelector('.caption span').textContent,button:a.querySelector('button').getAttribute('aria-label'),pressed:a.querySelector('button').getAttribute('aria-pressed'),dark:a.querySelector('.wall').classList.contains('dark'),backgroundImage:getComputedStyle(a.querySelector('.wall')).backgroundImage,...hash(a.querySelector('canvas'))})),results:api.results.map(r=>({style:r.style,text:r.text,width:r.width,height:r.height,bounds:r.bounds,lines:r.lines,fontSize:r.fontSize,writerSeed:r.writerSeed,seed:r.seed})),silhouette:document.body.dataset.silhouette,writer:document.getElementById('writer').value,seed:document.getElementById('seed').value,tool:document.getElementById('tool').value,surface:document.getElementById('surface').value,api:{keys:Object.keys(api).sort(),sameApi:window.__api===api,sameResults:window.__results===api.results,sameErrors:window.__errors===api.errors,functions:['render','layoutGraffitiLettering','drawGraffitiLettering'].every(k=>typeof api[k]==='function')}};
  });
  let state=await snapshot();
  check(`Initial gallery renders all ${styleCount} executions and ${compositionCount} valid compositions`,state.count===compositionCount&&state.errors.length===0,{count:state.count,status:state.status});
@@ -73,6 +73,17 @@ try{
  await page.locator('#show-bounds').check();state=await snapshot();check('Bounds toggle renders without errors',state.errors.length===0&&await page.locator('#show-bounds').isChecked());
  await page.locator('[data-text="NINGUÉM APAGA A MEMÓRIA DE UMA CIDADE QUE INSISTE EM CRIAR."]').click();state=await snapshot();
  check('Long-text preset updates all atlas inscriptions without overflow',state.errors.length===0&&state.results.filter(r=>r.width===480&&r.height===230).every(r=>r.text==='NINGUÉM APAGA A MEMÓRIA DE UMA CIDADE QUE INSISTE EM CRIAR.'));
+ await page.locator('[data-text="MORADIA PARA TODA A GENTE QUE VIVE NA CIDADE"]').click();state=await snapshot();
+ await page.locator('#silhouette').uncheck();await page.selectOption('#surface','light');state=await snapshot();
+ const facadeProofs=await page.evaluate(({text,styles})=>styles.map(style=>{
+  const plan=window.letteringPreview.layoutGraffitiLettering(text,{style,writerSeed:77,seed:19,width:1280,height:320});
+  return{style,text:plan?.text,lines:plan?.lines.length,bounds:plan?.bounds};
+ }),{text:'MORADIA PARA TODA A GENTE QUE VIVE NA CIDADE',styles:Object.keys(expected)});
+ const visibleFacade=state.results.find(r=>r.width===1280&&r.height===320);
+ check('Four-tile facade composes a complete phrase across broad lines',facadeProofs.length===styleCount&&facadeProofs.every(r=>r.text==='MORADIA PARA TODA A GENTE QUE VIVE NA CIDADE'&&r.lines<=3&&r.bounds.width>=1280*.8&&r.bounds.width/r.bounds.height>=2)&&visibleFacade?.style==='bomb'&&visibleFacade.text==='MORADIA PARA TODA A GENTE QUE VIVE NA CIDADE'&&state.errors.length===0,{facades:facadeProofs.map(r=>({style:r.style,lines:r.lines,horizontalCoverage:r.bounds.width/1280,aspect:r.bounds.width/r.bounds.height})),visibleFacade:visibleFacade?{style:visibleFacade.style,lines:visibleFacade.lines,bounds:visibleFacade.bounds}:null});
+ const facadeScreenshot=output.replace(/\.json$/,'-facade.jpg');
+ await page.locator('#ratios article').nth(1).screenshot({path:facadeScreenshot,type:'jpeg',quality:88});
+ report.facadeScreenshot=facadeScreenshot;report.imagesGenerated++;
  await page.locator('#new-writer').click();const nextWriter=await page.locator('#writer').inputValue();check('Outro autor button advances existing control',Number(nextWriter)===Number(state.writer)+19);
  await page.locator('#new-seed').click();const nextSeed=await page.locator('#seed').inputValue();check('Outra execução button advances existing control',Number(nextSeed)===Number(state.seed)+83);
  await page.locator('#message').fill('SERENO');

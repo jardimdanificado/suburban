@@ -1,0 +1,219 @@
+{
+  "license": "CC0-1.0",
+  "sources": [
+    {
+      "id": "cotton_jersey",
+      "provider": "Poly Haven",
+      "source_manifest": "../surfaces/sources.json",
+      "processing": "Neutral luminance around 222/255; maps reduced to 512px"
+    },
+    {
+      "id": "fine_grained_wood",
+      "provider": "Poly Haven",
+      "source_manifest": "../surfaces/sources.json",
+      "processing": "Neutral albedo with expanded contrast along the photographed grain; maps reduced to 512px"
+    },
+    {
+      "id": "white_plaster_rough_02",
+      "provider": "Poly Haven",
+      "source_manifest": "../surfaces/sources.json",
+      "processing": "Neutral albedo: attenuated broad stains while keeping the photographed pits and trowel marks; maps reduced to 512px"
+    },
+    {
+      "id": "rusty_painted_metal",
+      "provider": "Poly Haven",
+      "source_manifest": "../surfaces/sources.json",
+      "processing": "Neutral luminance around 222/255; maps reduced to 512px"
+    },
+    {
+      "id": "hessian_230",
+      "provider": "Poly Haven",
+      "source_manifest": "../surfaces/sources.json",
+      "processing": "Enlarged grayscale crop of the actual threads, mirrored to tile for clothes, flags and sails",
+      "crop": [
+        412,
+        350,
+        540,
+        478
+      ]
+    },
+    {
+      "id": "bark_brown_02",
+      "provider": "Poly Haven",
+      "source_manifest": "../surfaces/sources.json",
+      "processing": "Neutral bark luminance and OpenGL normal in the first botanical strip"
+    },
+    {
+      "id": "LeafSet001",
+      "name": "Leaf Set 001",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "license_url": "https://docs.ambientcg.com/license/",
+      "page_url": "https://ambientcg.com/a/LeafSet001",
+      "original": {
+        "url": "https://ambientcg.com/get?file=LeafSet001_1K-JPG.zip",
+        "bytes": 3319979,
+        "sha256": "8ed9935aa00f0d0a1b8671db4406e424fb4b41f1d2f290971d14968280a52199"
+      },
+      "processing": "Leaf crop and crown atlas resized to original UV strips; neutral luminance, crown alpha retained; bark from bark_brown_02",
+      "crop": [
+        53,
+        38,
+        249,
+        409
+      ]
+    },
+    {
+      "id": "window-imperfections",
+      "provider": "Suburban",
+      "license": "CC0-1.0",
+      "processing": "Deterministic generated streaks, shallow waves and roughness; no external image"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "cotton_color.webp",
+      "sha256": "413947b2f8dfdf6a8261d57e07fc552be08c75605cb6a62fd91e4a836dc028ed",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "cotton_normal.webp",
+      "sha256": "630f2f665da12557393eef1ed3e2166ace3d79d9a5cb69335463aae36849fb00",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "cotton_surface.webp",
+      "sha256": "b39e27d028660ed8b651de5fcc70dfd46d1fdc720a2793572d818a3cf146ec93",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "wood_color.webp",
+      "sha256": "18c3d3a9ca36f0f5c06c2cee5c592d0a778a64d2a0753214ddd9aba59575c3ce",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "wood_normal.webp",
+      "sha256": "2818b0d2e0145f2feaa3b80a13adfbfdece275a6d4f0c4203584a0eefdb60274",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "wood_surface.webp",
+      "sha256": "47e87093251e51280026a4ae17e42d8b694e690b1c79f322013132c14a46998a",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "plaster_color.webp",
+      "sha256": "4b99990d5ba7fad642526d7c76dcdfed965ebd184fe610525256a0869296b6e7",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "plaster_normal.webp",
+      "sha256": "2b0bd319f5361e6436a6010f4bfcd3c32be7596756ff71bd2f1997b30b708b28",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "plaster_surface.webp",
+      "sha256": "73ad89b617ad2827a42ff60b6408f464855947f9d50c56fc25ac1f14fdfc1e31",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "metal_color.webp",
+      "sha256": "6b2e81c51940052160359b9b0b6ab9bbb075ee995aacda4aacd4b779b2726927",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "metal_normal.webp",
+      "sha256": "ad24c0d9d58f197d8211c925c2d171e6420f1aeca64383e9a7807d5911b4f9ff",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "metal_surface.webp",
+      "sha256": "6aa3a06eee6eb1a440929cd33fd4dfd64545569c9f3613158200d44bd970147d",
+      "dimensions": [
+        512,
+        512
+      ]
+    },
+    {
+      "path": "weave_color.webp",
+      "sha256": "de798dd563920cd594aaac5644949bd5cc71e7b896cd382d430702e71e7d3ea9",
+      "dimensions": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "botanical_color.webp",
+      "sha256": "f2533ecf04ec200894e219901f0abcb757d1a528683c0bf445bca5c409454c87",
+      "dimensions": [
+        768,
+        512
+      ]
+    },
+    {
+      "path": "botanical_normal.webp",
+      "sha256": "ac8fadc49a35600985980d6f9df7c4ad8089bcff9104014fa9ce037a8f35c6df",
+      "dimensions": [
+        768,
+        512
+      ]
+    },
+    {
+      "path": "glass_color.webp",
+      "sha256": "f85da719806d0118d4b10e564f47362cf9ca565f76ab2a1e25f0ce90a193b24d",
+      "dimensions": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "glass_normal.webp",
+      "sha256": "ef8a1e5df78fd60a28e2bb485f083e33d3e4d2b701034cea11a7952a662f0d7e",
+      "dimensions": [
+        256,
+        256
+      ]
+    },
+    {
+      "path": "glass_surface.webp",
+      "sha256": "9dd1b25cfd8b04623aec6734305b3a0e4527aaa0dbdbe4eea4313564ea07e4ab",
+      "dimensions": [
+        256,
+        256
+      ]
+    }
+  ]
+}

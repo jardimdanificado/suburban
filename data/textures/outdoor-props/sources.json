@@ -1,0 +1,88 @@
+{
+  "license": "CC0-1.0",
+  "source_manifest": "../surfaces/sources.json",
+  "processing": "Existing procedural colors, seams, paint and wear multiplied by normalized CC0 albedo; normals combined and renormalized. Atlas flipY=false: scan green direction inverted.",
+  "cell_size": 128,
+  "sources": [
+    {
+      "id": "fine_grained_wood",
+      "cells": [
+        0,
+        1,
+        7
+      ],
+      "inputs": [
+        {
+          "path": "data/textures/surfaces/fine_grained_wood_diff_1k.webp",
+          "sha256": "63d7a5bf206efaffdaab5681eedde63931341b730ef521593089100b9a1cbbe7"
+        },
+        {
+          "path": "data/textures/surfaces/fine_grained_wood_nor_gl_1k.webp",
+          "sha256": "aa34dd7e28b9d33588b9aef0d29999649736478d28f4e4b13dd42415831ce0d4"
+        }
+      ]
+    },
+    {
+      "id": "cotton_jersey",
+      "cells": [
+        3,
+        4,
+        5,
+        11,
+        14,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "inputs": [
+        {
+          "path": "data/textures/surfaces/cotton_jersey_diff_1k.webp",
+          "sha256": "c64d838ace5306a11eb205f4e331ef385070fbc15d84250e0db66930c14e16ee"
+        },
+        {
+          "path": "data/textures/surfaces/cotton_jersey_nor_gl_1k.webp",
+          "sha256": "a9ba2ae79dfd5d40a47a8459511478ff7164b2eee50ae4271264480f1ed73a21"
+        }
+      ]
+    },
+    {
+      "id": "hessian_230",
+      "cells": [
+        6
+      ],
+      "inputs": [
+        {
+          "path": "data/textures/surfaces/hessian_230_diff_1k.webp",
+          "sha256": "d6ae1aca25215e0be9c94a0fa523a8d9d285e4a62d5f19313a1b07531da17cc8"
+        },
+        {
+          "path": "data/textures/surfaces/hessian_230_nor_gl_1k.webp",
+          "sha256": "c2f77bbab20612f1d9af2befbc8df8ecd72a0f31287211fe02b5fa15e11dd161"
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "path": "color.png",
+      "sha256": "1196ed4cd429c8aa48e40c9a266a6dd316a15266b6d86c611ada3468a28f1e16"
+    },
+    {
+      "path": "normal.png",
+      "sha256": "b535830c436baaf50edcb8ebe7408e4d5a07f35cd0c67f8d967a06ac602f807f"
+    }
+  ]
+}

@@ -3,7 +3,7 @@ import { inventoryFree } from './city_inventory.js';
 import { tileAt, ROAD_TILES } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { TILE_WATER } from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {reducedCadence} from './city_fast_forward.js';
-import {NATURAL_PLANTS} from './plant_catalog.js';
+import {NATURAL_PLANTS,REGIONAL_PLANTS} from './plant_catalog.js';
 import {FARM_CROPS} from './farm_crop_catalog.js';
 import {
   applyGrassFixtures,
@@ -23,6 +23,12 @@ for(const [good,crop] of Object.entries(FARM_CROPS)){
  const species=crop.plantSpecies||good;if(PLANT_SPECIES[species])continue;
  PLANT_SPECIES[species]={label:crop.label,scientific:({cubensis:'Psilocybe cubensis',amanita:'Amanita muscaria',peyote:'Lophophora williamsii',trombeta_anjo:'Brugmansia suaveolens'})[species]||'',color:0x398a29,grow:crop.grow*12,wood:0,tree:false,form:'crop',renderSize:1,terrain:[0,9],crop:good,products:{[good]:3}};
 }
+// tropicaliaVarietyIndex was saved after the original catalog AND its crops.
+// Preserve that prefix when extending the natural catalog, even on partial saves.
+const FLORA_INTRODUCTIONS=[
+  ...Object.keys(PLANT_SPECIES).filter(id=>!REGIONAL_PLANTS[id]&&(PLANT_SPECIES[id].scientific||PLANT_SPECIES[id].form==='crop')),
+  ...Object.keys(REGIONAL_PLANTS),
+];
 const citizenFree=c=>{c.inventoryCapacity??=24;return inventoryFree(c);};
 export const NATURE_RULES = { maxPlants: 1000, maxSeeds: 240, germinationMinutes: 360, seedAttemptsPerHour: 12, naturalSeedInterval: 1440, naturalSeedCooldown: 7 * 1440, naturalSeedSpacing: 3 };
 /** Wild royal palms also spread through cuttings planted by residents. */
@@ -158,10 +164,10 @@ export class CityNature {
   }
   seedNewFloraForExistingCities() {
     if(this.tropicaliaVarietyIndex==null)this.tropicaliaVarietyIndex=0;
-    const additions=Object.keys(PLANT_SPECIES).filter(id=>PLANT_SPECIES[id].scientific||PLANT_SPECIES[id].form==='crop');
-    if(this.plants.size>=NATURE_RULES.maxPlants)return;
+    const additions=FLORA_INTRODUCTIONS;
+    if(this.tropicaliaVarietyIndex>=additions.length||this.plants.size>=NATURE_RULES.maxPlants)return;
     let placed=0,checked=0;
-    while(this.tropicaliaVarietyIndex<additions.length&&placed<4&&checked<8){
+    while(this.tropicaliaVarietyIndex<additions.length&&this.plants.size<NATURE_RULES.maxPlants&&placed<4&&checked<8){
       const species=additions[this.tropicaliaVarietyIndex++];checked++;
       if([...this.plants.values()].some(plant=>plant.species===species))continue;
       for(let attempt=0;attempt<48;attempt++){

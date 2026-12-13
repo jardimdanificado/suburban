@@ -6,6 +6,7 @@ import {buildingGround} from './city_terrain.js?v=entrance-retaining-clearance-1
 import {CITY_FLOOR_HEIGHT,buildingInteriorColumns} from './city_building_geometry.js';
 import {furnitureModel} from './city_furniture_models.js?v=no-beach-towels-1';
 import {roomFurniture} from './city_furniture_catalog.js?v=fast-speeds-1';
+import {cc0PropMaterial} from './cc0_surface_textures.js';
 
 /** Greenhouse decks expose the actual beds on each floor; no decorative yield. */
 export function syncVerticalFarm(renderer,THREE,entity,b,world){
@@ -17,7 +18,8 @@ export function syncVerticalFarm(renderer,THREE,entity,b,world){
  if(!group){
   group=new THREE.Group();group.userData.signature=signature;group.userData.cityBuilding=b;group.userData.floorGroups=[];
   const material=(kind,color)=>renderer.createCityBuildingMaterial?.(kind,color,b.id%32)||new THREE.MeshLambertMaterial({color});
-  const wall=material('wall',b.wallColor??style.wall),trim=material('wall',style.trim),deck=material('wall',0x928571),wood=material('wood',0x79553d),accent=material('wood',style.accent),soil=new THREE.MeshLambertMaterial({color:b.crop==='muda_water_lily'?0x427f88:0x59412b});
+  const wall=material('wall',b.wallColor??style.wall),trim=material('wall',style.trim),deck=material('wall',0x928571),wood=material('wood',0x79553d),accent=material('wood',style.accent);
+  const soil=b.crop==='muda_water_lily'?new THREE.MeshLambertMaterial({color:0x427f88}):cc0PropMaterial(THREE,'farm',0xffffff);
   const cells=farmCells(b),stairX=Math.floor(b.width/2),stairY=Math.floor(b.depth/2),matrix=new THREE.Matrix4();
   const instances=(level,geometry,material,positions)=>{if(!positions.length){geometry.dispose();return;}const mesh=new THREE.InstancedMesh(geometry,material,positions.length);positions.forEach(([x,y,z],i)=>{matrix.makeTranslation(x,y,z);mesh.setMatrixAt(i,matrix);});mesh.receiveShadow=true;mesh.castShadow=true;level.add(mesh);};
   for(let z=0;z<b.floors;z++){

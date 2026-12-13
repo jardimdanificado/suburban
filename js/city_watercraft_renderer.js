@@ -11,6 +11,7 @@ import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-defaul
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 import {syncTreeDirt} from './entity_dirt_renderer.js';
+import {cc0MaterialDetailTextures} from './cc0_surface_textures.js';
 
 const dockWood=0x735033,ropeColor=0xb49a6f;
 function nearestShore(world,origin){
@@ -36,22 +37,53 @@ function makeDock(THREE,port){
   return group;
 }
 function makeBoatModel(THREE,kind){
-  const spec=BOAT_CLASSES[kind],group=new THREE.Group(),hullMaterial=boatMaterial(THREE,kind==='canoe'?'wood':'metal',kind==='canoe'?0xa47a48:kind==='cargo'?0x344b58:kind==='ferry'?0x246b72:0xeee7d4),deckMaterial=boatMaterial(THREE,'wood',0xc5a777),dark=boatMaterial(THREE,'metal',0x303c40);
+  const canoe=kind==='canoe',cargo=kind==='cargo',ferry=kind==='ferry';
+  const spec=BOAT_CLASSES[kind],group=new THREE.Group(),hullMaterial=boatMaterial(THREE,canoe?'wood':'metal',canoe?0xa47a48:cargo?0x344b58:ferry?0x246b72:0xeee7d4),deckMaterial=boatMaterial(THREE,'wood',0xd2ad77),dark=boatMaterial(THREE,'metal',0x303c40);
+  const stripe=boatMaterial(THREE,canoe?'wood':'metal',canoe?0x694329:cargo?0xb05432:ferry?0xf3d699:0x247c79);
   const {length,width}=BOAT_HULL_DIMENSIONS[kind];
   const outline=new THREE.Shape();outline.moveTo(0,length*.5);outline.lineTo(width*.38,length*.28);outline.lineTo(width*.5,length*.08);outline.lineTo(width*.5,-length*.36);outline.lineTo(width*.36,-length*.46);outline.lineTo(kind==='canoe'?0:-width*.36,-length*.46);outline.lineTo(-width*.5,-length*.36);outline.lineTo(-width*.5,length*.08);outline.lineTo(-width*.38,length*.28);outline.closePath();
-  const geometry=new THREE.ExtrudeGeometry(outline,{depth:.19,bevelEnabled:false,steps:1,curveSegments:12});geometry.rotateX(Math.PI/2);
-  const hull=new THREE.Mesh(geometry,hullMaterial);hull.position.y=.24;hull.castShadow=true;hull.receiveShadow=true;group.add(hull);
-  const deck=new THREE.Mesh(new THREE.ShapeGeometry(outline,12),deckMaterial);deck.rotation.x=-Math.PI/2;deck.rotation.z=Math.PI;deck.scale.set(.86,.9,1);deck.position.y=.245;deck.receiveShadow=true;group.add(deck);
+  const points=outline.getPoints();if(points[0].equals(points.at(-1)))points.pop();
+  const courses=[[.05,.64,.92],[.12,.83,.96],[.16,.92,.98],[.24,1,1]];
+  const geometry=new THREE.BufferGeometry(),vertices=[],uvs=[],colors=[];
+  const point=(p,[y,beam,long])=>[p.x*beam,y,p.y*long];
+  const shoreColor=stripe.color,topColor=hullMaterial.color.clone();
+  for(let band=0;band<courses.length-1;band++){
+    let distance=0;
+    const tint=band===1?shoreColor:topColor;
+    for(let i=0;i<points.length;i++){
+      const a=points[i],b=points[(i+1)%points.length],next=distance+a.distanceTo(b);
+      for(const [p,row,u]of [[a,band,distance],[b,band,next],[b,band+1,next],[a,band,distance],[b,band+1,next],[a,band+1,distance]]){
+        const pt=point(p,courses[row]);vertices.push(...pt);uvs.push(canoe?pt[1]*7:u*.85,canoe?u*.95:pt[1]*2.1);colors.push(tint.r,tint.g,tint.b);
+      }
+      distance=next;
+    }
+  }
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+  hullMaterial.color.setHex(0xffffff);hullMaterial.vertexColors=true;hullMaterial.side=THREE.DoubleSide;stripe.dispose();
+  const hull=new THREE.Mesh(geometry,hullMaterial);hull.castShadow=hull.receiveShadow=true;group.add(hull);
+  const deckGeometry=new THREE.ShapeGeometry(outline),deckUv=deckGeometry.attributes.uv,deckPos=deckGeometry.attributes.position;
+  for(let i=0;i<deckUv.count;i++)deckUv.setXY(i,deckPos.getX(i)*2.7+.12,deckPos.getY(i)*.67+.35);
+  const deck=new THREE.Mesh(deckGeometry,deckMaterial);deck.rotation.x=-Math.PI/2;deck.rotation.z=Math.PI;deck.scale.set(canoe?.79:.9,canoe?.90:.94,1);deck.position.y=canoe?.131:.237;deck.receiveShadow=true;group.add(deck);
+  const keel=new THREE.Mesh(new THREE.ShapeGeometry(outline),dark);keel.rotation.x=Math.PI/2;keel.scale.set(.64,.92,1);keel.position.y=.05;group.add(keel);
+  if(!canoe)for(let x=-width*.29;x<=width*.30;x+=width*.14){const joint=new THREE.Mesh(new THREE.BoxGeometry(.008,.006,length*.63),dark);joint.position.set(x,.24,-length*.055);group.add(joint);}
   // A tapered bow and stern make the silhouette read as a boat from the high camera.
-  const rimPoints=outline.getPoints(48).map(p=>new THREE.Vector3(p.x,.28,p.y));
-  const rim=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPoints,true),64,.018,5,true),dark);group.add(rim);
+  const rimPoints=points.map(p=>new THREE.Vector3(p.x,.253,p.y));
+  const rim=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPoints,true),32,.018,5,true),canoe?deckMaterial:dark);group.add(rim);
   if(kind==='canoe'){
     const paddle=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,length*.68),deckMaterial);paddle.position.set(width*.25,.34,0);paddle.rotation.y=.18;group.add(paddle);
     const blade=new THREE.Mesh(new THREE.BoxGeometry(.13,.035,.32),deckMaterial);blade.position.set(width*.25+Math.sin(.18)*length*.29,.34,Math.cos(.18)*length*.29);blade.rotation.y=.18;group.add(blade);
   }
   if(kind!=='canoe'){
-    const cabin=new THREE.Mesh(new THREE.BoxGeometry(kind==='cargo'?.68:.43,.34,kind==='cargo'?.62:.48),boatMaterial(THREE,'metal',kind==='cargo'?0xe4dcc4:0xf2eee0));cabin.position.set(0,.46,-length*.24);cabin.castShadow=true;group.add(cabin);
-    for(const x of [-.16,.16]){const window=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.025),new THREE.MeshLambertMaterial({color:0x9bd0d0,emissive:0x152829}));window.position.set(x,.53,-length*.24-.25);group.add(window);}
+    const cabinWidth=cargo?.58:ferry?.48:.38,cabinLength=cargo?.53:ferry?.49:.34,cabinZ=-length*.24;
+    const cabin=new THREE.Mesh(new THREE.BoxGeometry(cabinWidth,.26,cabinLength),boatMaterial(THREE,'metal',cargo?0xe4dcc4:0xf2eee0));cabin.position.set(0,.39,cabinZ);cabin.castShadow=true;group.add(cabin);
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(cabinWidth+.05,.035,cabinLength+.06),dark);roof.position.set(0,.53,cabinZ);group.add(roof);
+    const glass=cc0MaterialDetailTextures(THREE,'glass'),windowMaterial=new THREE.MeshStandardMaterial({color:0x659ca6,map:glass?.map,normalMap:glass?.normalMap,roughness:.25});
+    for(const x of [-1,1]){
+      for(const z of [-1,1]){const window=new THREE.Mesh(new THREE.BoxGeometry(cabinWidth*.30,.095,.012),windowMaterial);window.position.set(x*cabinWidth*.21,.447,cabinZ+z*cabinLength*.505);group.add(window);}
+      const sideWindow=new THREE.Mesh(new THREE.BoxGeometry(.012,.095,cabinLength*.66),windowMaterial);sideWindow.position.set(x*cabinWidth*.505,.447,cabinZ);group.add(sideWindow);
+    }
+    if(cargo)for(const x of [-.14,.14])for(const z of [.20,.42]){const crate=new THREE.Mesh(new THREE.BoxGeometry(.23,.15,.19),deckMaterial);crate.position.set(x,.315,z);group.add(crate);}
   }
   const mast=(z,height,sailWidth)=>{
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.04,height,6),dark);pole.position.set(0,.3+height/2,z);pole.castShadow=true;group.add(pole);

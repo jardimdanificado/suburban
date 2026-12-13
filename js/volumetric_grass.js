@@ -101,7 +101,16 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       attribute float grassShade;
       attribute vec3 grassTint;
       varying vec3 vGrassTint;
-      ${details ? "attribute vec3 detailColor; attribute float detailPart;" : ""}
+      ${details ? `attribute vec3 detailColor; attribute float detailPart;
+      attribute vec4 detailB;
+      attribute vec4 detailC;
+      attribute float detailType;
+      vec3 meadowColor(float detailPart, vec3 green, vec3 bloom){
+        if(detailPart > 2.5)return mix(bloom,vec3(.97,.54,.09),.54);
+        if(detailPart > 1.5)return green*.73;
+        if(detailPart > .5)return bloom;
+        return green;
+      }` : ""}
       uniform float grassSimTick;
       uniform float uGrassPixelsPerTile;
       uniform float uGrassZoom;
@@ -132,7 +141,9 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
         vMapUv = (mapTransform * vec3(grassRoot.xz / 8.0, 1.0)).xy;
       #endif
     `).replace('#include <begin_vertex>', `#include <begin_vertex>
-      float h = position.y;
+      ${details ? `vec4 organ = detailType < .5 ? vec4(position,detailPart) : (detailType < 1.5 ? detailB : detailC);
+      vec3 bladePosition = organ.xyz;` : 'vec3 bladePosition = position;'}
+      float h = bladePosition.y;
       float angle = grassShape.x;
       vec2 across = vec2(cos(angle), sin(angle));
       vec2 forward = vec2(-across.y, across.x);
@@ -200,8 +211,9 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       float tallDetailScale = uGrassFieldEnabled > 0.5 ? clamp(fieldHeight / 1.05, 0.45, 1.28) * tallBloomActive : 1.0;
       float widthScale = mix(1.0, .65, bandT) * bandFade * mix(1.0, 1.15, fieldTall) * tallBloomActive;
       float heightScale = mix(1.0, .65, bandT) * bandFade * tallDetailScale;`
-        : `float detailFieldScale = uGrassFieldEnabled > 0.5 ? clamp(fieldHeight / 0.24, 0.68, 2.35) : 1.0;
-      float widthScale = mix(1.0, .65, bandT) * bandFade;
+        : `float regrowth = uGrassFieldEnabled > 0.5 ? smoothstep(.165, .215, fieldHeight) : 1.0;
+      float detailFieldScale = clamp(fieldHeight / 0.24, 0.68, 2.35) * regrowth;
+      float widthScale = mix(1.0, .65, bandT) * bandFade * regrowth;
       float heightScale = mix(1.0, .65, bandT) * bandFade * detailFieldScale;`}
       float leanScale = 0.065;`
         : `float bandKeep = bandIsPersp ? mix(1.0, .22, bandT) : mix(1.0, .55, bandT);
@@ -220,9 +232,9 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       float arch = ${!details ? "bend * bend * mix(1.0, 1.45, fieldTall)" : "bend"};
       vec2 wind = vec2(.75, .35) * sin(windEpoch * .68 + grassShape.w) * .018 * mix(1.0, 0.45, bandT) * bandFade${!details ? " * (1.0 + fieldTall * 1.25)" : tallMeadow ? " * (1.0 + fieldTall * 0.9)" : ""};
       transformed = grassRoot + vec3(
-        across.x * position.x * grassShape.z * ${details?'1.65':'1.25'} * widthScale + forward.x * (arch * leanScale * heightScale + position.z * grassShape.z * widthScale) + wind.x * arch,
+        across.x * bladePosition.x * grassShape.z * ${details?'1.0':'1.25'} * widthScale + forward.x * (arch * leanScale * heightScale + bladePosition.z * grassShape.z * widthScale) + wind.x * arch,
         h * grassShape.y * heightScale,
-        across.y * position.x * grassShape.z * ${details?'1.65':'1.25'} * widthScale + forward.y * (arch * leanScale * heightScale + position.z * grassShape.z * widthScale) + wind.y * arch);
+        across.y * bladePosition.x * grassShape.z * ${details?'1.0':'1.25'} * widthScale + forward.y * (arch * leanScale * heightScale + bladePosition.z * grassShape.z * widthScale) + wind.y * arch);
       ${tracks ? `float contactStrength = terrainTrackStrength(grassRoot.xz, ${GRASS_TRACK_HOLD.toFixed(1)}, ${GRASS_TRACK_LIFE.toFixed(1)});
       // Expand grass contact by 2.5 cm while keeping sand imprints unchanged.
       for(int side=0;side<4;side++){
@@ -232,12 +244,13 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       float recovery=1.0-contactStrength;
       transformed = grassRoot + (transformed - grassRoot) * recovery;
       transformed.xz += across * (h * contactStrength * recovery * 0.35 * fieldTall);` : ""}
-      ${details ? (tallMeadow ? "vDetailColor = detailPart > 2.5 ? mix(detailColor, vec3(.88,.65,.23), .38) : detailPart > 1.5 ? vec3(.24,.38,.12) * fieldTint : detailPart > .5 ? detailColor : vec3(.23,.38,.10) * fieldTint;" : "vDetailColor = detailPart > 2.5 ? mix(detailColor, vec3(.88,.65,.23), .38) : detailPart > 1.5 ? vec3(.24,.38,.12) : detailPart > .5 ? detailColor : vec3(.23,.38,.10);") : ""}
-      ${details&&grassPalette?'if(h<=.72)vDetailColor=mix(vDetailColor,vec3(.65),uGrassPaletteEnabled);':''}
+      ${details ? `vec3 green = vec3(.135,.30,.051) * fieldTint;
+      ${grassPalette?'green=mix(green,vec3(.88),uGrassPaletteEnabled);':''}
+      vDetailColor=meadowColor(organ.w,green,detailColor);` : ''}
       vGrassShelter=grassShelter;
       vShelterWorld=(modelMatrix*vec4(transformed,1.0)).xz;
       vBandT = bandT;
-      vBladeHeight = h;
+      vBladeHeight = ${details?'mod(organ.w,2.0)':'h'};
       vBladeShade = grassShade;
       vGrassTint = grassTint * ${grassPalette&&!details ? 'mix(fieldTint,vec3(1.0),uGrassPaletteEnabled)' : 'fieldTint'};
       ${tracks ? "vBladeWorld = (modelMatrix * vec4(transformed, 1.0)).xz;" : ""}
@@ -261,7 +274,7 @@ export function createVolumetricGrassMaterial(THREE, base, time, tracks = null, 
       normal = normalize(vNormal);
     `);
   };
-  material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v6-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}:tuft-volume-v3`;
+  material.customProgramCacheKey = () => `lambert-grass-canopy-ticks-v6-details-${details}-tall-${tallMeadow}-tracks-${!!tracks}-field-${!!grassField}:tuft-volume-v3:meadow-2`;
   if(grassPalette)applyGrassPaletteToMaterial(material,grassPalette,{grass:true,details});
   return material;
 }

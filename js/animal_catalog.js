@@ -193,7 +193,7 @@ export const ANIMAL_SPECIES = Object.freeze({
   anolis_nitens: {
     id: 'anolis_nitens', label: 'Papa-vento-da-serapilheira', scientific: 'Anolis nitens nitens',
     category: 'wild', bodyPlan: 'anole', diet: 'insectivore', temperament: 'shy',
-    activity: 'diurnal', microhabitat: 'leaf_litter', terrain: [0, 9], speed: 0.68, size: 0.07,
+    activity: 'diurnal', nearTree: true, microhabitat: 'leaf_litter', terrain: [0, 9], speed: 0.68, size: 0.07,
     visualVariants: ['female', 'male'], color: 0x807767, accentColor: 0x9f4035, maxWild: 6,
     products: {},
   },
@@ -239,6 +239,13 @@ export const ANIMAL_SPECIES = Object.freeze({
     category: 'wild', bodyPlan: 'amphisbaena', diet: 'insectivore', temperament: 'shy',
     activity: 'crepuscular', fossorial: true, microhabitat: 'underground_leaf_litter', terrain: [0, 9], speed: 0.62, size: 0.32,
     color: 0xe5dfcf, accentColor: 0x242327, maxWild: 3,
+    products: {},
+  },
+  amphisbaena_alba: {
+    id: 'amphisbaena_alba', label: 'Anfisbena-branca', scientific: 'Amphisbaena alba',
+    category: 'wild', bodyPlan: 'amphisbaena', diet: 'insectivore', temperament: 'shy',
+    activity: 'dawn', fossorial: true, microhabitat: 'underground_leaf_litter', terrain: [0, 9],
+    speed: 0.55, size: 0.32, color: 0xcbb697, accentColor: 0x8b6f53, maxWild: 3,
     products: {},
   },
   onca: {
@@ -333,7 +340,7 @@ const ANIMAL_SCALES = {
   garca: 0.54, colhereiro: 0.47, guara: 0.38, urubu: 0.58, gaviao: 0.45,
   iguana: 0.52, coleodactylus: 0.021, gonatodes: 0.03, hemidactylus: 0.038,
   pseudogonatodes: 0.024, thecadactylus: 0.06, anolis: 0.04,
-  anolis_nitens: 0.035, anolis_ortonii: 0.037, polychrus: 0.045, plica_umbra: 0.05,
+  anolis_nitens: 0.035, anolis_ortonii: 0.037, polychrus: 0.10, plica_umbra: 0.05,
   plica_plica: 0.08, uracentron: 0.05, amphisbaena: 0.23,
   quati: 0.33, macaco: 0.45, preguica: 0.45, coruja: 0.43,
   arara: 0.42, tucano: 0.41, papagaio: 0.45, galinha: 0.41, pato: 0.42,

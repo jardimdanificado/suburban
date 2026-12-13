@@ -138,15 +138,11 @@ test('CityAnimalModels loads OBJ frames and batches visible animals', async () =
   const THREE = { Group, BufferGeometry, Float32BufferAttribute: BufferAttribute, MeshLambertMaterial, Matrix4, Vector3, Quaternion, Color, InstancedMesh, DynamicDrawUsage: 1 };
   const group = new Group();
   const missingSpecies = ANIMAL_SPECIES_IDS.find(species => species !== 'vaca');
-  const expectedFrames = ANIMAL_SPECIES_IDS.reduce((total, species) => {
-    if (species === missingSpecies) return total;
-    return total + Object.entries(ANIMAL_CLIPS).reduce((speciesTotal, [clip, frames]) =>
-      speciesTotal + frames.filter(frame => fs.existsSync(path.join('data', 'animals', species, clip, `${frame}.obj`))).length, 0);
-  }, 0);
+  const expectedFrames = (ANIMAL_SPECIES_IDS.length - 1) * Object.values(ANIMAL_CLIPS).flat().length - 1;
   const models = new CityAnimalModels(THREE, group, {
     fetchAsset: async (url) => {
       const rel = url.pathname.replace(/^.*\/data\/animals\//, '');
-      if (rel.startsWith(`${missingSpecies}/`)) return { ok: false, status: 404 };
+      if (rel.startsWith(`${missingSpecies}/`) || rel === 'vaca/walk/0.obj') return { ok: false, status: 404 };
       const text = fs.readFileSync(path.join('data', 'animals', rel), 'utf8');
       return { ok: true, text: async () => text };
     },
@@ -154,6 +150,7 @@ test('CityAnimalModels loads OBJ frames and batches visible animals', async () =
   const ok = await models.loading;
   assert.equal(ok, true);
   assert.equal(models.frames.size, expectedFrames);
+  assert.match(models.error.message, /404/);
 
   const world = createWorld(24, 24, 0);
   const city = createMockCity(world);
@@ -176,6 +173,16 @@ test('CityAnimalModels loads OBJ frames and batches visible animals', async () =
   models.end();
   assert.equal(group.children.length, 1);
   assert.equal(group.children[0].count, 1);
+
+  // A missing walk frame can fall back to the same animal's idle geometry.
+  cow._renderMoving = true;
+  cow.entity.x += 0.001;
+  models.begin(0.016, 1);
+  assert.equal(models.add(cow.entity, 1.0), true);
+  models.end();
+  const walk = models.batches.get('vaca:default:walk:0');
+  assert.ok(walk?.mesh.visible);
+  assert.equal(walk.mesh.geometry.attributes.position, models.frames.get('vaca:idle:0').attributes.position);
 });
 
 test('ranches spawn livestock, feed restores hunger, and hunting harvests products', async () => {
@@ -293,7 +300,7 @@ test('reptiles have distinct natural-history profiles and visible morphs', async
     'anolis', 'plica_umbra', 'plica_plica', 'uracentron', 'amphisbaena',
   ];
   for (const id of expected) assert.ok(ANIMAL_SPECIES[id], `${id} should be in the animal catalog`);
-  assert.equal(ANIMAL_SPECIES.iguana.size, 0.62, 'adult iguana should read as a large lizard, not a tiny gecko');
+  assert.ok(ANIMAL_SPECIES.iguana.size > ANIMAL_SPECIES.thecadactylus.size * 5, 'adult iguana should read as a large lizard, not a gecko');
   assert.deepEqual(ANIMAL_SPECIES.iguana.visualVariants, ['juvenile', 'adult']);
   assert.equal(ANIMAL_SPECIES.hemidactylus.activity, 'nocturnal');
   assert.equal(ANIMAL_SPECIES.gonatodes.activity, 'diurnal');

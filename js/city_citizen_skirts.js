@@ -140,10 +140,11 @@ function garmentSurface(data,piece,morphVertex,dress){
   // Bind in the waist's own frame. Bent and floating poses can project the
   // waist edge-on in the hip frame, which would lose its closed contour.
   const waistInner=boundWaist(waist,rings[0]);
-  const positions=[],normals=[],morphDeltas=[],normalLinear=[],normalQuadratic=[];
-  const triangle=(a,b,c)=>{
+  const positions=[],normals=[],morphDeltas=[],normalLinear=[],normalQuadratic=[],printRegions=[];
+  const triangle=(a,b,c,region=0)=>{
     const u=sub(b.p,a.p),v=sub(c.p,a.p),du=sub(b.d,a.d),dv=sub(c.d,a.d),normal=cross(u,v),area=length(normal);
     if(area<1e-11)return;
+    if(dress)printRegions.push(region);
     const linear=mul(add(cross(du,v),cross(u,dv)),1/area),quadratic=mul(cross(du,dv),1/area),n=mul(normal,1/area);
     for(const point of [a,b,c]){positions.push(...point.p);normals.push(...n);morphDeltas.push(...point.d);normalLinear.push(...linear);normalQuadratic.push(...quadratic);}
   };
@@ -158,6 +159,7 @@ function garmentSurface(data,piece,morphVertex,dress){
     const edgeKey=(a,b)=>[a.p.join(','),b.p.join(',')].sort().join('|');
     const waistEdges=new Map(waist.map((a,i)=>[edgeKey(a,waist[(i+1)%waist.length]),i]));
     for(const face of bodice){
+      const id=face%MIRROR,region=(id>=66&&id<=81)||(id>=94&&id<=104)?2:0;
       const points=[0,1,2].map(corner=>bodyPoint(face,corner));let split=false;
       for(let corner=0;corner<3;corner++){
         const a=points[corner],b=points[(corner+1)%3],edge=waistEdges.get(edgeKey(a,b));
@@ -165,10 +167,10 @@ function garmentSurface(data,piece,morphVertex,dress){
         const bindings=waistInner.filter(point=>point.edge===edge&&point.t>1e-8&&point.t<1-1e-8).sort((a,b)=>a.t-b.t);
         if(a.p.join(',')!==waist[edge].p.join(','))bindings.reverse();
         const arc=[a,...bindings,b];
-        for(let i=0;i<arc.length-1;i++)triangle(points[(corner+2)%3],arc[i],arc[i+1]);
+        for(let i=0;i<arc.length-1;i++)triangle(points[(corner+2)%3],arc[i],arc[i+1],region);
         split=true;break;
       }
-      if(!split)triangle(...points);
+      if(!split)triangle(...points,region);
     }
     // Sew matching samples to the waist section before descending to the hip.
     // The same samples split the bodice above, preserving every corner and
@@ -202,12 +204,12 @@ function garmentSurface(data,piece,morphVertex,dress){
   const shellTriangleCount=positions.length/9;
   for(const face of [...covered,...covered.map(id=>id+MIRROR)]){
     const points=[0,1,2].map(corner=>bodyPoint(face,corner));
-    triangle(points[0],points[2],points[1]);
+    triangle(points[0],points[2],points[1],3);
   }
   const bodyMask=new Uint8Array(CITIZEN_BODY_FACE_COUNT);
   for(const face of covered){bodyMask[face]=1;bodyMask[face+MIRROR]=1;}
   for(const face of bodice)bodyMask[face]=1;
-  return {positions:new Float32Array(positions),normals:new Float32Array(normals),morphDeltas:new Float32Array(morphDeltas),normalLinear:new Float32Array(normalLinear),normalQuadratic:new Float32Array(normalQuadratic),bodyMask,rings,waistInner,waist,shellTriangleCount};
+  return {positions:new Float32Array(positions),normals:new Float32Array(normals),morphDeltas:new Float32Array(morphDeltas),normalLinear:new Float32Array(normalLinear),normalQuadratic:new Float32Array(normalQuadratic),bodyMask,rings,waistInner,waist,shellTriangleCount,printRegions:dress?Uint8Array.from(printRegions):undefined};
 }
 
 /** A single fitted skirt construction for standing, walking, seated and lying poses. */

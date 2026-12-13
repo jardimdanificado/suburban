@@ -1,6 +1,6 @@
 # Validação da pintura procedural
 
-Continuação da [expansão vetorial](validacao-expansao.md), com seis novas famílias de letras, cor, acabamento, ponta larga e execução vazada. O estado atual soma **24 famílias originais** e **30 combinações de estilo/família**. As quatro frentes bomb são reutilizadas em throw-up; as duas frentes de bloco são reutilizadas em 3D. Paletas e acabamentos não são contados como alfabetos.
+Continuação da [expansão vetorial](validacao-expansao.md), agora também com duas famílias originais de blackletter e composição ampliada para fachadas horizontais. O estado atual soma **26 famílias** e **32 combinações de estilo/família**. As quatro frentes bomb são reutilizadas em throw-up; as duas frentes de bloco são reutilizadas em 3D. Paletas e acabamentos não são contados como alfabetos.
 
 ![Amostras de construção e pintura](imagens/pintura/cor-viva.jpg)
 
@@ -17,7 +17,7 @@ As escolhas visuais e fontes estão em [cor e acabamento](cor-e-acabamento.md), 
 
 ## Provas técnicas
 
-A execução focada de **115 testes passou**, incluindo composição, material, anatomias, matriz de estêncil, volume, ponta larga, seleção autônoma, serialização, grafite urbano e acesso a fachadas. [Log preservado](validacao/pintura/testes.log).
+A execução focada de **138 testes passou**, incluindo composição, material, anatomias, matriz de estêncil, volume, ponta larga, seleção autônoma, serialização, blackletter, grafite urbano, acesso a fachadas e amostragem da escolha entre paredes largas, compactas e chão. [Log preservado](validacao/horizontal/testes.log).
 
 ```bash
 node --test --test-isolation=none \
@@ -31,6 +31,8 @@ node --test --test-isolation=none \
  tests/city_graffiti_paint.test.mjs \
  tests/city_graffiti_calligraphy.test.mjs \
  tests/city_graffiti_nib.test.mjs \
+ tests/city_graffiti_blackletter.test.mjs \
+ tests/city_graffiti_wall_usage.test.mjs \
  tests/justice_graffiti.test.mjs \
  tests/graffiti_upper_floors.test.mjs
 ```
@@ -49,7 +51,7 @@ A prova no Chromium 159.0.8154.6 usou os módulos reais e bloqueou rede externa.
 | Renderer instalado e material fezes em tinta única | 18 | Execução preservada |
 | Cena Three.js/WebGL | 9 peças | Texturas visíveis, cache estável, erro GL zero |
 
-A [galeria de pintura](../../tests/graffiti_paint_preview.html) permite mudar inscrição, autor, execução, ferramenta, acabamento e paleta. Os controles, retorno a tinta única e larguras 320/375/850/1440 px foram verificados, incluindo pixels em escala CSS 1:1. O [atlas](../../tests/graffiti_lettering_preview.html) passou nas 55 verificações atualizadas para 24 famílias/30 combinações. [Relatórios das galerias](validacao/pintura/galeria-pintura.json) e [atlas](validacao/pintura/galeria-atlas.json).
+A [galeria de pintura](../../tests/graffiti_paint_preview.html) permite mudar inscrição, autor, execução, ferramenta, acabamento e paleta. Os controles, retorno a tinta única e larguras 320/375/850/1440 px foram verificados, incluindo pixels em escala CSS 1:1. O atlas atualizado passou em 58 verificações para 26 famílias/32 combinações; a [prova 4:1 de fachada](composicao-horizontal.md) confere frase longa em todas as dez execuções vetoriais. [Relatórios das galerias](validacao/pintura/galeria-pintura.json) e [atlas](validacao/pintura/galeria-atlas.json); validação horizontal em [JSON](validacao/horizontal/fachada-quatro-tiles.json).
 
 ## Custo e reprodução
 

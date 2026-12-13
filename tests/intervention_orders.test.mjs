@@ -26,6 +26,23 @@ test('art removal requires a worker at the site and preserves the artwork histor
  assert.equal(job.status,'completed');assert(piece.entity.destroyed);assert.equal(piece.removalJobId,job.id);assert.equal(piece.message,'Memória da cidade');assert.equal(piece.creatorId,c.id);assert(city.justice.art.includes(piece));assert.equal(totalMoney(city),city.currency.netIssued());
 });
 
+test('commercial advertisements require more removal work and remain until that work is finished',()=>{
+ const city=setup({starter:true,population:24}),hall=city.buildings.find(b=>b.type==='townhall'),c=city.citizens.find(c=>!city.politics.officeHolder(c)),point=hall.door;
+ const graffiti=city.justice.createArtwork({kind:'graffiti',message:'Pixo',x:point.x,y:point.y}),
+   advertisement=city.justice.createArtwork({kind:'banner',message:'Anúncio',commercial:true,x:point.x,y:point.y});
+ const removal=city.politics.intervene('removeArtwork',graffiti.id);assert(removal,city.lastError);
+ const ordinaryJob=city.gigs.get(removal.gigId);city.gigs.cancel(ordinaryJob,'teste de resistência');
+ const result=city.politics.intervene('removeArtwork',advertisement.id);assert(result,city.lastError);const job=city.gigs.get(result.gigId);
+ assert.equal(ordinaryJob.required,24);assert.equal(job.required,96);
+ Object.assign(c.entity,{x:job.point.x,y:job.point.y});Object.assign(c,{path:[],indoorLocation:null,deliveryId:null,cleaningJobId:null,conversation:null,informalJobId:job.id});
+ for(const key of Object.keys(c.needs))c.needs[key]=95;
+ Object.assign(job,{workerId:c.id,status:'working',progress:ordinaryJob.required-1});city.gigs.updateMinute();
+ assert.equal(job.status,'working');assert.equal(advertisement.entity.destroyed,false);
+ job.progress=job.required-1;city.gigs.updateMinute();
+ assert.equal(job.status,'completed');assert.equal(advertisement.entity.destroyed,true);
+ assert.equal(advertisement.removalJobId,job.id);assert.equal(totalMoney(city),city.currency.netIssued());
+});
+
 test('intervention visibility persists and hides all contextual controls; menus start collapsed',()=>{
  let saved='{}';const storage={getItem:()=>saved,setItem:(_,s)=>{saved=s;}},renderer=new Proxy({}, {get:()=>()=>{}}),options=new OptionsPanel({renderer,time:{},step(){},storage});
  options.apply('showInterventions',false);const restored=new OptionsPanel({renderer,time:{},step(){},storage});assert.equal(restored.values.showInterventions,false);

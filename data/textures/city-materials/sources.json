@@ -1,0 +1,355 @@
+{
+  "license": "CC0-1.0",
+  "processing": "Neutral albedo in sRGB; OpenGL normals in linear space.",
+  "sources": [
+    {
+      "id": "clay_roof_tiles_02",
+      "name": "Clay Roof Tiles 02",
+      "provider": "Poly Haven",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "dimensions_mm": [
+        2500,
+        2500
+      ],
+      "page_url": "https://polyhaven.com/a/clay_roof_tiles_02",
+      "license_url": "https://polyhaven.com/license",
+      "originals": {
+        "color": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_diff_1k.jpg",
+          "bytes": 903929,
+          "sha256": "227a062b38b170e02c27eaa513dae45dc8bc893a62cbd8d0c08e2c32b381fc25"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_nor_gl_1k.jpg",
+          "bytes": 990101,
+          "sha256": "1548d3ebce335a4590d9e421556c4189a7b63852c793a568c71b9e533f8b62d5"
+        }
+      },
+      "material": "clay",
+      "outputs": [
+        {
+          "path": "clay_color.webp",
+          "bytes": 74840,
+          "sha256": "4a8ebe4340678503b2a107d96f7ebf3a27f7b81f97bdc1978122ee54cc78370f",
+          "dimensions": [
+            512,
+            512
+          ]
+        },
+        {
+          "path": "clay_normal.webp",
+          "bytes": 444044,
+          "sha256": "218294ee83a51ac191a755102fdf13ca78dafa4d4006cb794d96cc83c2751212",
+          "dimensions": [
+            512,
+            512
+          ]
+        }
+      ]
+    },
+    {
+      "id": "corrugated_iron_02",
+      "name": "Corrugated Iron 02",
+      "provider": "Poly Haven",
+      "authors": {
+        "Jenelle van Heerden": "Processing",
+        "Sergej Majboroda": "Photography"
+      },
+      "dimensions_mm": [
+        2700.000047683716,
+        2700.000047683716
+      ],
+      "page_url": "https://polyhaven.com/a/corrugated_iron_02",
+      "license_url": "https://polyhaven.com/license",
+      "originals": {
+        "color": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_diff_1k.jpg",
+          "bytes": 568492,
+          "sha256": "7a7b43099d015c1b08ebb175da5965caeae44b86de65a727b3fffa20a7c69a93"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/corrugated_iron_02/corrugated_iron_02_nor_gl_1k.jpg",
+          "bytes": 489773,
+          "sha256": "9743c93668689c36a67e9c4dc8d6a0870fe91202f82dcdaf70ddc330c12f9ecb"
+        }
+      },
+      "material": "corrugated",
+      "outputs": [
+        {
+          "path": "corrugated_color.webp",
+          "bytes": 45332,
+          "sha256": "87f701865e35834da6625d861ae09e9bb388ceef4f85113551607ec0ee789a5e",
+          "dimensions": [
+            512,
+            512
+          ]
+        },
+        {
+          "path": "corrugated_normal.webp",
+          "bytes": 309122,
+          "sha256": "0fcedd8137476564333c616e60d58d56f1ddc5592f0925950abfb23075c02a5e",
+          "dimensions": [
+            512,
+            512
+          ]
+        }
+      ]
+    },
+    {
+      "id": "smooth_concrete_floor",
+      "name": "Smooth Concrete Floor",
+      "provider": "Poly Haven",
+      "authors": {
+        "Dimitrios Savva": "All"
+      },
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "page_url": "https://polyhaven.com/a/smooth_concrete_floor",
+      "license_url": "https://polyhaven.com/license",
+      "originals": {
+        "color": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_diff_1k.jpg",
+          "bytes": 861674,
+          "sha256": "079587ae48fb3e2bfb0d0f9209eb75dc26ee30e213403d96377a30f6f6955092"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_nor_gl_1k.jpg",
+          "bytes": 529251,
+          "sha256": "588bdbcc16b8dfa2869a2c154c076a419abb8ed83284691c2dffdddfcf20cc0c"
+        }
+      },
+      "material": "concrete",
+      "outputs": [
+        {
+          "path": "concrete_color.webp",
+          "bytes": 51660,
+          "sha256": "43f5e9f373951e03efb4802dc35f175bee3c532059c9de1861e3b90b526886c3",
+          "dimensions": [
+            512,
+            512
+          ]
+        },
+        {
+          "path": "concrete_normal.webp",
+          "bytes": 234594,
+          "sha256": "a76e3ee42afed5574cd7ea0ebe100d0773f3d9437bed0a43a1e8aa1ae51ba942",
+          "dimensions": [
+            512,
+            512
+          ]
+        }
+      ]
+    },
+    {
+      "id": "painted_brick",
+      "name": "Painted Brick",
+      "provider": "Poly Haven",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "dimensions_mm": [
+        1800.0000715255737,
+        1800.0000715255737
+      ],
+      "page_url": "https://polyhaven.com/a/painted_brick",
+      "license_url": "https://polyhaven.com/license",
+      "originals": {
+        "color": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_brick/painted_brick_diff_1k.jpg",
+          "bytes": 842226,
+          "sha256": "927c8742a483ff37a76a2571e5470215ca7b1d2acd62d6e93303ed109374f0ec"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_brick/painted_brick_nor_gl_1k.jpg",
+          "bytes": 1138659,
+          "sha256": "1bdb3aa98c76933a258cbd7d755e04eda7667b58aaebb6178f15ea142ad05db0"
+        }
+      },
+      "material": "brick",
+      "outputs": [
+        {
+          "path": "brick_color.webp",
+          "bytes": 57494,
+          "sha256": "b15d82ea64371d1bbb9b3677c3260699bfaf26c6e91fca4613bb542dde7d5606",
+          "dimensions": [
+            512,
+            512
+          ]
+        },
+        {
+          "path": "brick_normal.webp",
+          "bytes": 499200,
+          "sha256": "a204ce6b7efaf82637b2f9fb3b4434fd2848a30da0fc92888bd0692cbc45f34d",
+          "dimensions": [
+            512,
+            512
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concrete_pavers_03",
+      "name": "Concrete Pavers 03",
+      "provider": "Poly Haven",
+      "authors": {
+        "Charlotte Baglioni": "All"
+      },
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "page_url": "https://polyhaven.com/a/concrete_pavers_03",
+      "license_url": "https://polyhaven.com/license",
+      "originals": {
+        "color": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavers_03/concrete_pavers_03_diff_1k.jpg",
+          "bytes": 847336,
+          "sha256": "0e52f80ccadad053b8196b85dac0144516b60c836b54e1e9f9d7ca6c6835b4b8"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_pavers_03/concrete_pavers_03_nor_gl_1k.jpg",
+          "bytes": 639876,
+          "sha256": "3f8ddcfaf53b9b1c052dc6d97a61f9180153b87f1d25bcd69fef2e483573eebd"
+        }
+      },
+      "material": "pavers",
+      "outputs": [
+        {
+          "path": "pavers_color.webp",
+          "bytes": 69922,
+          "sha256": "bdc411cd48138abd6b8c3cb30b0e1eac10a2144b6a17c56e2f30567dd8790a76",
+          "dimensions": [
+            512,
+            512
+          ]
+        },
+        {
+          "path": "pavers_normal.webp",
+          "bytes": 307310,
+          "sha256": "53aaef9ce5bc4425e699a0ec0fd26f5d9713bdabd6013519408fa7970899a562",
+          "dimensions": [
+            512,
+            512
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brown_leather",
+      "name": "Brown Leather",
+      "provider": "Poly Haven",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions_mm": [
+        400.0000059604645,
+        400.00003576278687
+      ],
+      "page_url": "https://polyhaven.com/a/brown_leather",
+      "license_url": "https://polyhaven.com/license",
+      "originals": {
+        "color": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg",
+          "bytes": 503348,
+          "sha256": "7e9e1d6566d1fd91d4ceb4966c4820361e85d53a7a828b6bab3b2a093a876cd1"
+        },
+        "normal": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg",
+          "bytes": 863280,
+          "sha256": "506a0b7650c2dea285e247f26ed2d0d6ec38fc10dd584359f0d203e9c082236d"
+        }
+      },
+      "material": "leather",
+      "outputs": [
+        {
+          "path": "leather_color.webp",
+          "bytes": 21008,
+          "sha256": "6260754c54c494b2fedb58ad90b8761263317126a3b8dbefbe8d99408584bd48",
+          "dimensions": [
+            256,
+            256
+          ]
+        },
+        {
+          "path": "leather_normal.webp",
+          "bytes": 99658,
+          "sha256": "7868a3c746006a5978ddcfe147a50197450a33463fd11a381f23b2d893b6578f",
+          "dimensions": [
+            256,
+            256
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Plastic011",
+      "name": "Plastic 011",
+      "provider": "ambientCG",
+      "page_url": "https://ambientcg.com/a/Plastic011",
+      "license_url": "https://docs.ambientcg.com/license/",
+      "original": {
+        "url": "https://ambientcg.com/get?file=Plastic011_1K-JPG.zip",
+        "bytes": 3965484,
+        "sha256": "f60ea94c0ecc8b0782cdbb2c5192989410ec80577ba394f8f312b8212a127da5"
+      },
+      "material": "plastic",
+      "outputs": [
+        {
+          "path": "plastic_color.webp",
+          "bytes": 6246,
+          "sha256": "83491b5ac5ba8e1edf4f859180cd2e508aae2dd0e454b58f1ae5dbc8a24b6028",
+          "dimensions": [
+            256,
+            256
+          ]
+        },
+        {
+          "path": "plastic_normal.webp",
+          "bytes": 16322,
+          "sha256": "1339f34629075a1c6d219d8255e27723a908e03989700cdc04d2c182415c34fa",
+          "dimensions": [
+            256,
+            256
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Cardboard001",
+      "name": "Cardboard 001",
+      "provider": "ambientCG",
+      "page_url": "https://ambientcg.com/a/Cardboard001",
+      "license_url": "https://docs.ambientcg.com/license/",
+      "original": {
+        "url": "https://ambientcg.com/get?file=Cardboard001_1K-JPG.zip",
+        "bytes": 6706789,
+        "sha256": "59c1f49dcac80ece23a95b4445127a4d56e3e05b9ffd0b051fd793bb2afc2230"
+      },
+      "material": "cardboard",
+      "outputs": [
+        {
+          "path": "cardboard_color.webp",
+          "bytes": 5692,
+          "sha256": "d6bd5811efba56a2d03bc13bd7539ed41143903011ab01a9b998028d10c10ccb",
+          "dimensions": [
+            256,
+            256
+          ]
+        },
+        {
+          "path": "cardboard_normal.webp",
+          "bytes": 86114,
+          "sha256": "e4a1ad73ccb4c4d346a7ce1bdbdda42111c676d83f76d392bcb6541ff37c17b3",
+          "dimensions": [
+            256,
+            256
+          ]
+        }
+      ]
+    }
+  ]
+}

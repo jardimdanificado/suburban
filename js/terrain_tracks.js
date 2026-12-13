@@ -3,6 +3,7 @@ import {BOAT_HULL_DIMENSIONS,BOAT_CLASSES} from './boat_types.js?v=local-sea-tra
 import {TILE_SAND,TILE_WATER,TILE_VOID,TILE_ROAD_GRASS,TILE_ROAD_HILL,TILE_FLOOR,TILE_HILL} from './world_gen.js';
 import {MOBILITY_GROUND_CONTACTS} from './city_mobility_models.js?v=ground-contacts-1';
 import {ANIMAL_SPECIES} from './animal_catalog.js?v=fauna-scale-2';
+import {artworkResistance} from './city_artwork_durability.js';
 export const VEHICLE_CONTACTS = MOBILITY_GROUND_CONTACTS;
 const turn = (a,b) => Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const contact = (x,z,angle,offset) => ({x:x+Math.cos(angle)*offset[0]+Math.sin(angle)*offset[1],z:z-Math.sin(angle)*offset[0]+Math.cos(angle)*offset[1]});
@@ -204,7 +205,7 @@ export class PaintCarry {
       }
       if(stepped){
         if(!state){state={remaining:0,load:0,color:0xffffff};map.set(foot,state);}
-        state.remaining=capacity;state.load=1;state.color=stepped.inkColor??0xffffff;
+        state.remaining=capacity;state.load=1/artworkResistance(stepped.piece);state.color=stepped.inkColor??0xffffff;
         continue;
       }
       if(!state||state.remaining<=0)continue;
@@ -246,40 +247,54 @@ export const TERRAIN_TRACK_GLSL = `
     return terrainTrackStrength(uv, mark, permanent, hold, life);
   }
 `;
-function addGroundTracksToMaterial(material,uniforms,grass){
+function addGroundTracksToMaterial(material,uniforms,surface,earth=null,carriedSurfaces=null){
+  const grass=surface==='grass',soil=grass||surface==='dirt';
   const hold=grass?GRASS_TRACK_HOLD:SAND_TRACK_HOLD,life=grass?GRASS_TRACK_LIFE:SAND_TRACK_LIFE;
+  // Exposed earth already includes vertex shading. Mixing its raw scan back
+  // into the ground would brighten footprints in shaded or dimmed areas.
+  const exposeEarth=grass&&!(earth&&material.map===earth.map);
   const compile=material.onBeforeCompile,cacheKey=material.customProgramCacheKey.bind(material);
   const programKey=cacheKey();
   material.onBeforeCompile=shader=>{
     compile?.call(material,shader);Object.assign(shader.uniforms,uniforms);
+    if(earth)shader.uniforms.terrainTrackEarthMap={value:earth.map};
+    if(carriedSurfaces){shader.uniforms.terrainTrackCarrySandMap={value:carriedSurfaces.sand.map};shader.uniforms.terrainTrackCarryDirtMap={value:carriedSurfaces.dirt.map};}
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vTrackWorld;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nvTrackWorld = (modelMatrix * vec4(position, 1.0)).xz;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vTrackWorld;\n${TERRAIN_TRACK_GLSL}`)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec2 vTrackWorld;\n${earth?'uniform sampler2D terrainTrackEarthMap;':''}\n${carriedSurfaces?'uniform sampler2D terrainTrackCarrySandMap;\nuniform sampler2D terrainTrackCarryDirtMap;':''}\n${TERRAIN_TRACK_GLSL}`)
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec4 deposit = texture2D(terrainTrackMap, vTrackWorld / terrainTrackWorldSize);
         float permanentDeposit = texture2D(terrainPermanentTrackMap, vTrackWorld / terrainTrackWorldSize).r;
         float depositBorn = dot(floor(deposit.rgb * 255.0 + .5), vec3(65536.0,256.0,1.0)) * .1;
-        float sand = deposit.a * (1.0-step(.75,deposit.a)) * (1.0-smoothstep(${DEPOSIT_HOLD.toFixed(1)},${DEPOSIT_LIFE.toFixed(1)},terrainTrackTime-depositBorn));
-        float dirt = step(.60,deposit.a)*(1.0-step(.75,deposit.a))*(1.0-smoothstep(${DEPOSIT_HOLD.toFixed(1)},${DEPOSIT_LIFE.toFixed(1)},terrainTrackTime-depositBorn));
+        float depositFade = 1.0-smoothstep(${DEPOSIT_HOLD.toFixed(1)},${DEPOSIT_LIFE.toFixed(1)},terrainTrackTime-depositBorn);
+        float sand = deposit.a * (1.0-step(.55,deposit.a)) * depositFade;
+        float dirt = step(.55,deposit.a)*(1.0-step(.75,deposit.a))*depositFade;
         sand = max(sand,step(.25,permanentDeposit)*(1.0-step(.55,permanentDeposit))*(.2+1.5*(permanentDeposit-.3)));
         dirt = max(dirt,step(.55,permanentDeposit));
         vec2 trackUv = vTrackWorld / terrainTrackWorldSize;
         float imprint = terrainTrackStrength(trackUv, deposit, permanentDeposit, ${hold.toFixed(1)}, ${life.toFixed(1)});
         vec2 texel = terrainTrackTexel;
         float lip = terrainTrackStrength(vTrackWorld + texel * vec2(.8, .8), ${hold.toFixed(1)}, ${life.toFixed(1)}) - imprint;
-        ${grass===null ? '' : grass ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.065, .046, .025), imprint * .72);' : 'diffuseColor.rgb *= 1.0 - imprint * .32 + lip * .12;'}
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.64,.49,.26), sand * 1.85);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.23,.12), dirt * 1.35);
+        ${exposeEarth ? `diffuseColor.rgb = mix(diffuseColor.rgb, ${earth?`texture2D(terrainTrackEarthMap,vTrackWorld / ${earth.asset.worldSize.toFixed(6)}).rgb`:'vec3(.065, .046, .025)'}, imprint * .72);` : ''}
+        ${surface==='hard' ? '' : 'diffuseColor.rgb *= 1.0 - imprint * .32 + lip * .12;'}
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.64,.49,.26), clamp(sand * 1.85,0.0,1.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.34,.23,.12), dirt);
+        ${carriedSurfaces?`vec3 carriedSandColor=texture2D(terrainTrackCarrySandMap,vTrackWorld / ${carriedSurfaces.sand.asset.worldSize.toFixed(6)}).rgb;\n        vec3 carriedDirtColor=texture2D(terrainTrackCarryDirtMap,vTrackWorld / ${carriedSurfaces.dirt.asset.worldSize.toFixed(6)}).rgb;\n        diffuseColor.rgb=mix(diffuseColor.rgb,carriedSandColor,clamp(sand,0.0,.70));\n        diffuseColor.rgb=mix(diffuseColor.rgb,carriedDirtColor,clamp(dirt*.8,0.0,.65));`:''}
+        ${soil?`// A fully worn path still takes fresh footprints. Only the last step's
+        // timestamp matters here, independently of permanent road wear.
+        float freshStep = step(.9, deposit.a) * (1.0 - smoothstep(0.0, 16.0, terrainTrackTime - depositBorn));
+        diffuseColor.rgb *= 1.0 - .76 * freshStep;`:''}
         vec4 paintMark = texture2D(terrainPaintMap, vTrackWorld / terrainTrackWorldSize);
         diffuseColor.rgb = mix(diffuseColor.rgb, paintMark.rgb, paintMark.a * .85);
       `);
   };
-  material.customProgramCacheKey=()=>`${programKey}|ground-contact-tracks-v10-${grass}`;
+  material.customProgramCacheKey=()=>`${programKey}|ground-contact-tracks-v13-${surface}-${exposeEarth}${earth?':cc0-earth-v1':''}${carriedSurfaces?':cc0-carried-residue-1':''}`;
 }
 
-export function addSandDepositsToMaterial(material,uniforms){addGroundTracksToMaterial(material,uniforms,null);}
-export function addSandTracksToMaterial(material,uniforms){addGroundTracksToMaterial(material,uniforms,false);}
-export function addGrassTracksToMaterial(material,uniforms){addGroundTracksToMaterial(material,uniforms,true);}
+export function addSandDepositsToMaterial(material,uniforms,carriedSurfaces=null){addGroundTracksToMaterial(material,uniforms,'hard',null,carriedSurfaces);}
+export function addSandTracksToMaterial(material,uniforms,carriedSurfaces=null){addGroundTracksToMaterial(material,uniforms,'sand',null,carriedSurfaces);}
+export function addDirtTracksToMaterial(material,uniforms,carriedSurfaces=null){addGroundTracksToMaterial(material,uniforms,'dirt',null,carriedSurfaces);}
+export function addGrassTracksToMaterial(material,uniforms,earth=null,carriedSurfaces=null){addGroundTracksToMaterial(material,uniforms,'grass',earth,carriedSurfaces);}
 
 export class TerrainTracks {
   constructor(THREE,uniforms){
@@ -346,7 +361,9 @@ export class TerrainTracks {
           }
           float ticks=floor(terrainTrackTime*10.0);
           vec3 packed=vec3(floor(ticks/65536.0),floor(mod(ticks,65536.0)/256.0),mod(ticks,256.0));
-          gl_FragColor=vec4(packed/255.0,vDeposit>0.0?.2+.3*vDeposit:vDeposit<0.0?.6+.14*abs(vDeposit):1.0);
+          // Keep both contact codes above the carried residue range (.2 to .74).
+          float contactCode=abs(vContactKind)>.5&&abs(vContactKind)<1.5?1.0:.8;
+          gl_FragColor=vec4(packed/255.0,vDeposit>0.0?.2+.3*vDeposit:vDeposit<0.0?.6+.14*abs(vDeposit):contactCode);
         }`});
   }
   clear(){
@@ -508,10 +525,10 @@ export class TerrainTracks {
     }
     const onStepGroundSource=(item,u,v,stamp,citizen)=>{
       if(item.piece){
-        const p=item.piece;p.groundSmudges??=[];
-        p.groundSmudges.push({u,v,dx:Math.sin(stamp.angle),dz:Math.cos(stamp.angle),kind:stamp.kind});
+        const p=item.piece,strength=1/artworkResistance(p);p.groundSmudges??=[];
+        p.groundSmudges.push({u,v,dx:Math.sin(stamp.angle),dz:Math.cos(stamp.angle),kind:stamp.kind,strength});
         if(p.groundSmudges.length>48)p.groundSmudges.shift();
-        p.wearProgress=Math.min(1,(p.wearProgress||0)+(Math.abs(stamp.kind)===1?.025:.045));
+        p.wearProgress=Math.min(1,(p.wearProgress||0)+(Math.abs(stamp.kind)===1?.025:.045)*strength);
         p._smudgeSteps=(p._smudgeSteps||0)+1;
         if(p._smudgeSteps===1||p._smudgeSteps%4===0||p.wearProgress>=1){p.smudgeRevision=(p.smudgeRevision||0)+1;if(p.wearProgress>=1)this._groundSourceCache=null;}
       }

@@ -4,6 +4,7 @@ import {drawGraffitiMaterial,graffitiMaterialMetrics} from './city_graffiti_mate
 import {stencilLetterProfile,stencilLetterGlyph} from './city_graffiti_stencil_letters.js';
 import {blockLetterProfile,blockLetterGlyph,blockLetterDepth,blockLetterVolume} from './city_graffiti_block_letters.js';
 import {calligraphyLetterProfile,calligraphyLetterGlyph} from './city_graffiti_calligraphy_letters.js';
+import {blackletterProfile,blackletterGlyph} from './city_graffiti_blackletter.js';
 import {isVectorGraffitiStyle} from './city_graffiti_styles.js';
 
 // Original vector lettering for Suburban. No font files,
@@ -42,6 +43,7 @@ const PUNCT={
 function profile(style,seed){
  if(style==='pixo'||style==='tag')return strokeLetterProfile(style,seed);
  if(style==='calligraffiti')return calligraphyLetterProfile(seed);
+ if(style==='blackletter')return blackletterProfile(seed);
  if(style==='stencil')return stencilLetterProfile(seed);
  if(style==='block'||style==='3d')return blockLetterProfile(seed,style==='3d');
  const mass=massLetterProfile(style==='throwup'?'bomb':style,seed);
@@ -121,7 +123,7 @@ function atom(char,style,writer,writerSeed,context={}){
  if(/^\s+$/u.test(char))return{char,base:null,kind:'space',width:char==='\t'?1.2:.33,advance:char==='\t'?1.2:.33,paths:[],bounds:null};
  const decomposed=Array.from(char.normalize('NFD')),base=decomposed[0]?.toUpperCase(),marks=decomposed.slice(1);
  const letter=style==='pixo'||style==='tag'?strokeLetterGlyph(base,style,writer,context):
-  style==='calligraffiti'?calligraphyLetterGlyph(base,writerSeed):style==='stencil'?stencilLetterGlyph(base,writerSeed):
+  style==='calligraffiti'?calligraphyLetterGlyph(base,writerSeed):style==='blackletter'?blackletterGlyph(base,writerSeed):style==='stencil'?stencilLetterGlyph(base,writerSeed):
   style==='block'||style==='3d'?blockLetterGlyph(base,writerSeed):massLetterGlyph(base,style==='throwup'?'bomb':style,writerSeed);
  const data=letter||PUNCT[base],kind=letter?'letter':'punctuation';
  if(base?.length!==1||!data||marks.some(m=>!MARKS.has(m))){
@@ -302,8 +304,9 @@ function composeHorizontal(atoms,style,tool,availableWidth,availableHeight,write
   const rows=partition(high+1e-7,true),key=rows.map(row=>row.at(-1)?.index??'empty').join(':');
   if(key===lastKey)continue;lastKey=key;
   const layout=measureRows(rows,style,metrics,1,writer,writerSeed,cache,signatureMode),
-   size=Math.min(availableWidth/Math.max(.0001,layout.width),availableHeight/Math.max(.0001,layout.height)),
-   score=size/rows.length**.61;
+   size=Math.min(availableWidth/Math.max(.0001,layout.width),availableHeight/Math.max(.0001,layout.height));
+  const rowExponent=style==='blackletter'?.86:.61,
+   score=size/rows.length**rowExponent;
   if(!best||score>best.score+1e-8)best={size,score,layout:{...layout,width:layout.width*size,height:layout.height*size}};
   // Even a zero-height path has this much paint around it. Later candidates
   // cannot beat the current reading size once their minimum height is too tall.

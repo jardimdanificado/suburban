@@ -87,11 +87,12 @@ export function surfacePatchesOverlap(a,b){
 }
 
 /** Adds randomized size, in-plane rotation, and offset bounded inside a street-graffiti support. */
-export function streetGraffitiPaintSupport(support,seed=1,{maxTilt=null,minWidth=null,keepFull=false,preferCompact=false}={}){
+export function streetGraffitiPaintSupport(support,seed=1,{maxTilt=null,minWidth=null,keepFull=false,preferCompact=false,preferWide=false,overlapTargets=null}={}){
   if(!support||support.kind!=='street-graffiti'||support.paper)return support;
   const base={...support};
   delete base._overlapWear;
   delete base._overlapCount;
+  delete base._overlapTargets;
   const availW=Math.max(.2,Number(support.width)||WALL_TILE_WIDTH);
   const availH=Math.max(.2,Number(support.height)||(support.surface==='wall'?GRAFFITI_WALL_TILE_HEIGHT:WALL_TILE_WIDTH));
   if(keepFull){
@@ -103,9 +104,12 @@ export function streetGraffitiPaintSupport(support,seed=1,{maxTilt=null,minWidth
   const supportsLarge=(limitW>=2.42&&limitH>=1.42)||(limitW>=1.52&&limitH>=2.42&&limitW*limitH>=4.55);
   const supportsMedium=limitW>=1.52&&limitH>=1.22&&limitW*limitH>=2.52;
   const tiltCap=maxTilt??(support.surface==='ground'?Math.PI:.61);
+  const targets=Array.isArray(overlapTargets)&&overlapTargets.length?overlapTargets.map(t=>surfacePatchBox(t)).filter(Boolean):[];
+  const me=targets.length?surfacePatchBox({...support,paint:null}):null;
+  const favorHorizontal=preferWide&&support.surface==='wall'&&limitW>=1.52&&!targets.length;
   let pw,ph,angle,tierMinW=0,tierMinH=0,tierMinArea=0;
   const roll=rand();
-  if(!preferCompact&&supportsLarge&&roll<.46){
+  if(!preferCompact&&!targets.length&&supportsLarge&&roll<(favorHorizontal?.68:.46)){
     const verticalLarge=!(limitW>=2.42&&limitH>=1.42);
     tierMinW=verticalLarge?1.52:2.42;
     tierMinH=verticalLarge?2.42:1.42;
@@ -113,16 +117,16 @@ export function streetGraffitiPaintSupport(support,seed=1,{maxTilt=null,minWidth
     pw=tierMinW+(limitW-tierMinW)*(.25+.75*rand());
     ph=tierMinH+(limitH-tierMinH)*(.3+.7*rand());
     angle=(rand()-.5)*2*Math.min(tiltCap,.22);
-  }else if(!preferCompact&&supportsMedium&&roll<(supportsLarge?.72:.55)){
+  }else if(!preferCompact&&supportsMedium&&roll<(targets.length?.42:supportsLarge?favorHorizontal?.92:.72:favorHorizontal?.8:.55)){
     tierMinW=1.52;tierMinH=1.22;tierMinArea=2.52;
     pw=Math.min(limitW,tierMinW+Math.min(limitW-tierMinW,.86)*(.25+.75*rand()));
     ph=Math.max(tierMinH,Math.min(limitH,tierMinArea/pw+.02+(limitH-Math.max(tierMinH,tierMinArea/pw+.02))*rand()));
     angle=(rand()-.5)*2*Math.min(tiltCap,.32);
   }else{
-    const maxCompactW=supportsLarge||supportsMedium?Math.min(limitW,1.35):limitW;
-    const maxCompactH=supportsLarge||supportsMedium?Math.min(limitH,1.28):limitH;
-    const floorW=Math.max(.26,Math.min(maxCompactW,minWidth||Math.min(maxCompactW*.44,Math.max(.36,maxCompactW*.38))));
-    const floorH=Math.max(.22,Math.min(maxCompactH,maxCompactH*.44));
+    const maxCompactW=targets.length?limitW*(.52+.3*rand()):supportsLarge||supportsMedium?Math.min(limitW,1.35):limitW;
+    const maxCompactH=targets.length?limitH*(.52+.3*rand()):supportsLarge||supportsMedium?Math.min(limitH,1.28):limitH;
+    const floorW=Math.max(.26,Math.min(maxCompactW,minWidth||Math.min(maxCompactW*.48,Math.max(.34,maxCompactW*.38))));
+    const floorH=Math.max(.22,Math.min(maxCompactH,maxCompactH*.46));
     pw=floorW+(maxCompactW-floorW)*rand();
     ph=floorH+(maxCompactH-floorH)*rand();
     angle=support.surface==='ground'&&maxTilt==null?(rand()-.5)*Math.PI*2:(rand()-.5)*2*tiltCap;
@@ -154,7 +158,25 @@ export function streetGraffitiPaintSupport(support,seed=1,{maxTilt=null,minWidth
   const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
   const spanX=pw*c+ph*s,spanY=pw*s+ph*c;
   const slackX=Math.max(0,limitW-spanX),slackY=Math.max(0,limitH-spanY);
-  const offsetX=(rand()-.5)*slackX,offsetY=(rand()-.5)*slackY;
+  let offsetX=(rand()-.5)*slackX,offsetY=(rand()-.5)*slackY;
+  // When overlapping an existing piece, shift toward an edge/half so both remain partly visible.
+  if(me&&targets.length){
+    const target=targets[Math.floor(rand()*targets.length)%targets.length];
+    const relX=support.surface==='ground'?target.cx-me.cx:target.cu-me.cu;
+    const relY=support.surface==='ground'?target.cy-me.cy:target.cv-me.cv;
+    const tw=support.surface==='ground'?target.hx*2:target.hu*2;
+    const th=support.surface==='ground'?target.hy*2:target.hv*2;
+    const maxOffX=slackX/2,maxOffY=slackY/2;
+    const clampAxis=(v,lim)=>Math.max(-lim,Math.min(lim,v));
+    const roomLeft=relX+maxOffX,roomRight=maxOffX-relX;
+    const dirX=roomLeft>roomRight*1.2?-1:roomRight>roomLeft*1.2?1:(rand()<.5?-1:1);
+    const shiftX=Math.min((spanX+tw)*.36,Math.min(tw,spanX)*(.32+.28*rand())+Math.abs(tw-spanX)*.18);
+    const roomDown=relY+maxOffY,roomUp=maxOffY-relY;
+    const dirY=roomDown>roomUp*1.2?-1:roomUp>roomDown*1.2?1:(rand()<.5?-1:1);
+    const shiftY=Math.min((spanY+th)*.34,Math.min(th,spanY)*(.28+.28*rand())+Math.abs(th-spanY)*.15);
+    offsetX=clampAxis(relX+dirX*shiftX,maxOffX);
+    offsetY=clampAxis(relY+dirY*shiftY,maxOffY);
+  }
   const round=v=>Math.round(v*1000)/1000;
   return {
     ...base,
@@ -303,6 +325,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
     if(overlappedArt.length){
       support._overlapCount=overlappedArt.length;
       support._overlapWear=streetGraffitiOverlapWearScore(city,overlappedArt);
+      support._overlapTargets=overlappedArt.map(art=>art.support).filter(Boolean);
     }
     return support;
   };

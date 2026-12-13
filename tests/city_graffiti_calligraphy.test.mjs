@@ -36,6 +36,6 @@ test('throwup reuses its author bomb anatomy and composition while retaining an 
   // Geometry is the same when the material supplies the same fitting envelope.
   if(hollow.strokeWidth/hollow.fontSize===bomb.strokeWidth/bomb.fontSize)assert.deepEqual(hollow.glyphs.map(g=>g.paths),bomb.glyphs.map(g=>g.paths));
  }
- assert.deepEqual(GRAFFITI_STYLES.slice(-2),['calligraffiti','throwup']);
+ assert.deepEqual(GRAFFITI_STYLES.slice(-3),['calligraffiti','throwup','blackletter']);
  assert.deepEqual(GRAFFITI_LETTER_FAMILIES.throwup,GRAFFITI_LETTER_FAMILIES.bomb);
 });

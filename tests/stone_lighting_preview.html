@@ -17,9 +17,11 @@
 <aside>
   <h1>Pedra natural</h1>
   <p>Texturas de rocha digitalizada, Poly Haven · CC0. Compare topo e encostas sob diferentes direções de luz.</p>
+  <label>Terreno <select id="terrain-scenario"><option value="low">Afloramento baixo</option><option value="mixed">Montanhas e picos</option></select></label>
   <label>Rocha <select id="rock-style"><option value="rock">Rock 06</option><option value="mountain">Dark Rock 02</option><option value="peak">Rock Boulder Dry</option></select></label>
   <label>Iluminação <select id="hour"><option value="12">Meio-dia · 12h</option><option value="17" selected>Fim de tarde · 17h</option><option value="21">Noite · 21h</option></select></label>
   <label>Detalhe da superfície <input id="normals" type="checkbox" checked></label>
+  <label>Variação natural <input id="variation" type="checkbox" checked></label>
   <label>Superfície molhada <input id="wetness" type="checkbox"></label>
   <label>Aproximação <input id="zoom" type="range" min="2.5" max="10" step="0.5" value="4"></label>
   <button id="rotate">Ver a face oposta</button>
@@ -29,7 +31,7 @@
 <script type="module">
 import * as THREE from 'https://esm.sh/three@0.160.0';
 import {RCT3DRenderer} from '../js/renderer_3d.js';
-import {TILE_FLOOR,TILE_STONE,TILE_SAND,TILE_WATER,TILE_VOID,TILE_ROAD_GRASS_STONE} from '../js/world_gen.js';
+import {TILE_FLOOR,TILE_STONE,TILE_MOUNTAIN,TILE_PEAK,TILE_SAND,TILE_WATER,TILE_VOID,TILE_ROAD_GRASS_STONE} from '../js/world_gen.js';
 import {WorldClock} from '../js/world.js';
 import {terrainSurfaceElevation} from '../js/road_terrain_geometry.js';
 import {rockSurfaceTextures} from '../js/rock_surface_textures.js?v=cc0-rock-scans-1';
@@ -51,6 +53,12 @@ try{
   for(let y=10;y<=17;y++)for(let x=24;x<width;x++)world.map[y*width+x]=TILE_WATER;
   for(let x=8;x<=22;x++)world.map[19*width+x]=TILE_ROAD_GRASS_STONE;
   world.cityLampPosts=[{id:'stone-preview-lamp',x:19,y:18.5,built:true,lit:false}];
+  const lowMap=world.map.slice(),mixedMap=world.map.slice();
+  for(const [y,from,to]of [[12,16,18],[13,15,20],[14,16,21],[15,17,21],[16,18,20]])for(let x=from;x<=to;x++)mixedMap[y*width+x]=TILE_MOUNTAIN;
+  mixedMap[14*width+19]=TILE_PEAK;mixedMap[15*width+19]=TILE_PEAK;
+  mixedMap[11*width+15]=TILE_MOUNTAIN;mixedMap[15*width+14]=TILE_MOUNTAIN;
+  const initialScenario=new URLSearchParams(location.search).get('terrain')==='mixed'?'mixed':'low';
+  if(initialScenario==='mixed')world.map.set(mixedMap);
 
   const renderer=new RCT3DRenderer(document.querySelector('#view'));
   const city={world,initialSeed:42,minute:1020,structureRevision:0,buildings:[],citizens:[],weather:{rain:0,clouds:0,wetness:0,windX:0,windY:0},building(){return null;}};
@@ -66,7 +74,8 @@ try{
   for(const [style,surface]of Object.entries(surfaces))for(const texture of [surface.map,surface.normalMap,surface.roughnessMap,surface.aoMap]){
     if(texture.image?.width!==2048||texture.image?.height!==2048)throw Error(`Textura 2K indisponível: ${style}`);
   }
-  Object.assign(preview,{renderer,world,city,lamp,lampEnabled:true,surfaces,rockStyle:'rock'});
+  Object.assign(preview,{renderer,world,city,lamp,lampEnabled:true,surfaces,rockStyle:'rock',terrainScenario:initialScenario});
+  document.querySelector('#terrain-scenario').value=initialScenario;
   const render=()=>{
     // A fixed simulation tick makes screenshots comparable between settings.
     renderer.simTick=0;renderer.render(world,[],0,0,0);
@@ -78,13 +87,24 @@ try{
   preview.snapshot=()=>{
     const material=renderer.materials.terrainRock0;
     const webglError=renderer.renderer.getContext().getError();if(webglError)preview.webglErrors.push(webglError);
-    return {hour:world.clock.hour,zoom:renderer.zoom,rockStyle:preview.rockStyle,normalMaps:renderer.normalMapControl.enabled,material:material.type,wetness:renderer.weatherWetnessUniform.value,
+    return {hour:world.clock.hour,zoom:renderer.zoom,terrainScenario:preview.terrainScenario,rockStyle:preview.rockStyle,normalMaps:renderer.normalMapControl.enabled,material:material.type,wetness:renderer.weatherWetnessUniform.value,
       albedo:!!material.map,normal:!!material.normalMap,roughness:!!material.roughnessMap,ao:!!material.aoMap,
       textureSize:material.map?.image?.width,shaderErrors:preview.shaderErrors.length,
       localNightLights:renderer.nightLighting?.uniforms.nightLightCount.value||0,nightLightingHook:material.customProgramCacheKey().includes('local-night-lights'),
       webglError,webglErrors:preview.webglErrors.length,calls:renderer.renderer.info.render.calls,triangles:renderer.renderer.info.render.triangles};
   };
   preview.render=render;
+  preview.setTextureVariation=enabled=>{
+    for(const dict of [renderer.materialsIso,renderer.materialsPerspective])for(const material of Object.values(dict))
+      if(material.userData?.rockSurfaceVariation)material.userData.rockSurfaceVariation.value=enabled?1:0;
+    document.querySelector('#variation').checked=enabled;return render();
+  };
+  preview.setTerrainScenario=scenario=>{
+    if(!['low','mixed'].includes(scenario))throw Error('Cenário desconhecido: '+scenario);
+    world.map.set(scenario==='mixed'?mixedMap:lowMap);world.revision++;
+    preview.terrainScenario=scenario;document.querySelector('#terrain-scenario').value=scenario;
+    renderer.invalidateTerrainAt(NaN,NaN);renderer.renderer.shadowMap.needsUpdate=true;return render();
+  };
   preview.setRockStyle=style=>{
     const surface=surfaces[style];if(!surface)throw Error(`Rocha desconhecida: ${style}`);
     for(const dict of [renderer.materialsIso,renderer.materialsPerspective])for(const [key,material]of Object.entries(dict)){
@@ -119,8 +139,10 @@ try{
   preview.setZoom=zoom=>{renderer.setCamera(17,16,Number(zoom));document.querySelector('#zoom').value=String(zoom);return render();};
   preview.setView=opposite=>{renderer.fixedRotationY=opposite?Math.PI*1.25:Math.PI*.25;renderer.renderer.shadowMap.needsUpdate=true;return render();};
   document.querySelector('#hour').onchange=event=>preview.setHour(Number(event.target.value));
+  document.querySelector('#terrain-scenario').onchange=event=>preview.setTerrainScenario(event.target.value);
   document.querySelector('#rock-style').onchange=event=>preview.setRockStyle(event.target.value);
   document.querySelector('#normals').onchange=event=>preview.setNormalMaps(event.target.checked);
+  document.querySelector('#variation').onchange=event=>preview.setTextureVariation(event.target.checked);
   document.querySelector('#wetness').onchange=event=>preview.setWetness(event.target.checked?.85:0);
   document.querySelector('#zoom').oninput=event=>preview.setZoom(Number(event.target.value));
   let opposite=false;document.querySelector('#rotate').onclick=()=>preview.setView(opposite=!opposite);

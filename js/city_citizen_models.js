@@ -6,6 +6,7 @@ import {advanceCitizenGait} from './city_citizen_gait.js';
 import {wickerBasketSurface} from './city_mobility_models.js?v=cargo-box-rear-1';
 import {crateGeometry,cargoCrateMaterial,cargoCrateColor,CARGO_CRATE_DIMENSIONS} from './city_cargo_crate.js';
 import {partyFlagCanvas,drawPartyFlag} from './city_party_flags.js';
+import {clothingPrintEmblems} from './city_clothing_layouts.js';
 import {clothingPanelUV} from './city_clothing_uv.js';
 import {clothingPhotoImage,drawClothingPhotoPanel} from './city_clothing_photo_art.js';
 import {campaignPortrait,campaignPortraitKey} from './city_campaign_portraits.js';
@@ -19,6 +20,7 @@ import {TROUSER_PIECES,fittedTrouserSurface} from './city_citizen_trousers.js?v=
 import {createPoseWeightMorph,createCarryWeightMorph,fitCarryPose,computeWeightMorphAttributes} from './city_citizen_weight_morph.js?v=close-carry-grip-1';
 import {citizenHairFrame} from './city_hair_geometry.js';
 import {dirtVisual} from './city_dirt.js';
+import {addCottonWeave} from './cc0_surface_textures.js';
 /** OBJ snapshots share one geometry per frame and one instanced draw per visible frame. */
 export const CITIZEN_MODEL_FRAMES=Object.freeze({idle:[0],run:[0,1,2,3,4],caminhar:[0,1,2,3,4,5],use:[0,1,2],use_alt:[0,1,2],a_postos:[0,1],chute:[0,1],derrotado:[0,1],dormindo:[0],morto:[0],murro:[0,1],sentado_no_banco:[0],sentado_no_chao:[0],acenar:[0,1,2,3,4,5],comemorar:[0,1,2,3],conversar:[0,1,2,3],cavar:[0,1,2,3],colher:[0,1,2,3],aplaudir:[0,1,2,3,4,5],beber:[0,1,2,3],pescar:[0],chorar:[0,1,2,3],tocar_violao:[0,1,2,3],escalar:[0,1,2,3,4,5],pichar:[0,1,2,3],pedalar:[0,1,2,3],patinete:[0,1,2,3],skate:[0,1,2,3],patins:[0,1,2,3],empurrar_carrinho:[0,1,2,3],dancar_samba:[0,1,2,3,4,5,6,7,8,9],dancar_salsa:[0,1,2,3,4,5,6,7,8,9],dancar_rumba:[0,1,2,3,4,5,6,7,8,9],dancar_hiphop:[0,1,2,3,4,5,6,7,8,9],dancar_boba:[0,1,2,3,4,5,6,7,8,9],dancar_breakdance:[0,1,2,3,4,5,6,7,8,9],dancar_macarena:[0,1,2,3,4,5,6,7,8,9],nadar:[0,1,2,3,4,5],boiar:[0,1,2,3],carregar:[0,1,2,3,4,5],carregar_parado:[0,1,2,3],droga_cafe_andar:[0,1,2,3,4,5],droga_cafe_idle:[0,1,2,3],droga_alcool_andar:[0,1,2,3,4,5],droga_alcool_idle:[0,1,2,3],droga_folha_coca_andar:[0,1,2,3,4,5],droga_folha_coca_idle:[0,1,2,3],droga_tabaco_andar:[0,1,2,3,4,5],droga_tabaco_idle:[0,1,2,3],droga_cannabis_andar:[0,1,2,3,4,5],droga_cannabis_idle:[0,1,2,3],droga_coca_andar:[0,1,2,3,4,5],droga_coca_idle:[0,1,2,3],droga_cubensis_andar:[0,1,2,3,4,5],droga_cubensis_idle:[0,1,2,3],droga_amanita_andar:[0,1,2,3,4,5],droga_amanita_idle:[0,1,2,3],droga_peyote_andar:[0,1,2,3,4,5],droga_peyote_idle:[0,1,2,3],droga_trombeta_anjo_andar:[0,1,2,3,4,5],droga_trombeta_anjo_idle:[0,1,2,3]});
 const citizenHasPath=c=>c?._renderPathActive??!!c?.path?.length;
@@ -429,7 +431,7 @@ function independentGarmentCut(data,surface){
   const parts=splitGarmentSurface(data,surface.bodyMask);
   const smooth=smoothCitizenNormals(surface.positions,surface.normals,[surface.normalLinear,surface.normalQuadratic]);
   parts.clothes=surface.positions;parts.clothesNormals=smooth.normals;
-  return {mask:surface.bodyMask,parts,attributes:{weightMorph:surface.morphDeltas,weightNormalLinear:smooth.derivatives[0],weightNormalQuadratic:smooth.derivatives[1]}};
+  return {mask:surface.bodyMask,parts,printRegions:surface.printRegions,attributes:{weightMorph:surface.morphDeltas,weightNormalLinear:smooth.derivatives[0],weightNormalQuadratic:smooth.derivatives[1]}};
 }
 const CORE_CITIZEN_CLIPS = new Set(['idle']);
 const PRELOAD_WALK_CLIPS = ['caminhar', 'run'];
@@ -448,9 +450,16 @@ export class CityCitizenModels {
     // along its flat normal, which tears open seams around knees and ankles.
     this.fittedMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
     this.footwearMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-    for(const material of [this.material,this.combinedMaterial,this.dressMaterial,this.skirtMaterial,this.fittedMaterial,this.footwearMaterial])this.decorateMaterial(material);
+    this.clothingMaterial=this.enableWeightMorph(new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}));
+    this.decorateClothingMaterial(this.combinedMaterial,'combined');
+    for(const material of [this.clothingMaterial,this.dressMaterial,this.skirtMaterial,this.fittedMaterial])this.decorateClothingMaterial(material);
+    for(const material of [this.material,this.footwearMaterial])this.decorateMaterial(material);
     this.hair=new CityCitizenHair(THREE,group,this.decorateMaterial);
     this.loading=this.load().catch(error=>{this.error=error.message;console.warn('Modelos dos cidadãos indisponíveis; usando sprites.',error.message);return false;});
+  }
+  decorateClothingMaterial(material,projection='citizen'){
+    if(this.THREE.InstancedBufferAttribute)addCottonWeave(this.THREE,material,{projection});
+    this.decorateMaterial(material);
   }
   applyPixelDirtShader(shader){
     shader.vertexShader=shader.vertexShader
@@ -678,13 +687,13 @@ if (vCitizenDirt.a > 0.05) {
     const canvas=document.createElement('canvas');canvas.width=panels?384:128;canvas.height=128;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     let texture;
-    const repeat=Math.max(1,Math.min(4,Math.floor(Number(patternFlag.tileRepeat)||1)));
+    const repeat=Math.max(1,Math.min(4,Math.floor(Number(patternFlag.tileRepeat)||1))),motifs=clothingPrintEmblems(patternFlag);
     const repaint=()=>{
       const onReady=()=>{repaint();if(texture)texture.needsUpdate=true;};
       if(!panels){drawPartyFlag(ctx,patternFlag,0,0,128,128,onReady,{border:false});return;}
       // Each panel has its own field. Only textile motifs continue onto sleeves.
       for(const [index,surface]of ['front','back','sleeves'].entries()){
-        const emblems=(patternFlag.emblems||[]).filter(emblem=>surface==='sleeves'?patternFlag.repeated&&emblem.surface==='both':!emblem.surface||emblem.surface===surface||emblem.surface==='both');
+        const emblems=motifs.filter(emblem=>surface==='sleeves'?patternFlag.repeated&&emblem.surface==='both':!emblem.surface||emblem.surface===surface||emblem.surface==='both');
         const flag={...patternFlag,skin:null,emblems,texts:[]},tiles=patternFlag.repeated?repeat:1,size=124/tiles;
         ctx.fillStyle=patternFlag.background;ctx.fillRect(index*128,0,128,128);
         for(let row=0;row<tiles;row++)for(let col=0;col<tiles;col++)drawPartyFlag(ctx,flag,index*128+2+col*size,2+row*size,size,size,onReady,{border:false,fitSymbols:true});
@@ -694,14 +703,14 @@ if (vCitizenDirt.a > 0.05) {
     texture=new this.THREE.CanvasTexture(canvas);texture.magFilter=this.THREE.NearestFilter;texture.minFilter=this.THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=this.THREE.SRGBColorSpace;
     if(!panels&&repeat>1&&this.THREE.RepeatWrapping!=null){texture.wrapS=this.THREE.RepeatWrapping;texture.wrapT=this.THREE.RepeatWrapping;texture.repeat?.set?.(repeat,repeat);}
     const material=(dress?this.enableDressMorph.bind(this):this.enableWeightMorph.bind(this))(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));
-    this.decorateMaterial(material);this.printMaterials.set(key,material);return material;
+    this.decorateClothingMaterial(material);this.printMaterials.set(key,material);return material;
   }
   artworkPrintMaterial(artPrint,dress=false){
     if(artPrint.garmentUV==='panels-v1')return this.photoPrintMaterial(artPrint,dress);
     const key=`artwork-print:${dress?'dress:':''}${artPrint.cacheKey||artPrint.artId}`;if(this.printMaterials.has(key))return this.printMaterials.get(key);if(typeof document==='undefined'||!this.THREE.CanvasTexture)return this.material;const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d',{willReadFrequently:!!artPrint.partyFlag}),ink='#352c27',color=/^#[0-9a-f]{6}$/i.test(artPrint.color)?artPrint.color:'#9b5944';ctx.fillStyle=artPrint.companyLogo?.background||'#eee2cc';ctx.fillRect(0,0,128,128);ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.strokeRect(5,5,118,118);
     let texture;if(artPrint.partyFlag||artPrint.companyLogo){const repaint=()=>{drawPartyFlag(ctx,artPrint.partyFlag||artPrint.companyLogo,13,13,102,67,()=>{repaint();if(texture)texture.needsUpdate=true;});};repaint();ctx.fillStyle='#f7f0dc';ctx.fillRect(12,84,104,30);ctx.fillStyle=ink;ctx.font='bold 22px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(artPrint.companyLogo?artPrint.message:artPrint.partyNumber??''),64,99,96);}
     else{ctx.fillStyle=color;ctx.fillRect(21,15,86,65);ctx.fillStyle='rgba(255,255,255,.62)';ctx.beginPath();ctx.arc(64,47,22,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();if(artPrint.kind==='flags'){ctx.moveTo(38,31);ctx.lineTo(52,31);ctx.lineTo(45,52);ctx.closePath();ctx.moveTo(58,31);ctx.lineTo(72,31);ctx.lineTo(65,52);ctx.closePath();ctx.moveTo(78,31);ctx.lineTo(92,31);ctx.lineTo(85,52);ctx.closePath();}else if(['statue','monument'].includes(artPrint.kind)){ctx.rect(45,35,38,26);ctx.arc(64,28,10,0,Math.PI*2);}else{ctx.moveTo(39,57);ctx.lineTo(47,39);ctx.lineTo(56,54);ctx.lineTo(67,29);ctx.lineTo(79,55);ctx.lineTo(89,43);ctx.lineTo(96,59);ctx.closePath();}ctx.fill();ctx.fillStyle=ink;ctx.font='bold 11px sans-serif';ctx.textAlign='center';const words=String(artPrint.message||'ARTE').split(/\s+/);let lines=[],line='';for(const word of words){if(line&&ctx.measureText(`${line} ${word}`).width>112){lines.push(line);line=word;}else line=line?`${line} ${word}`:word;}if(line)lines.push(line);for(let i=0;i<Math.min(3,lines.length);i++)ctx.fillText(lines[i],64,91+i*12,112);}
-    texture??=new this.THREE.CanvasTexture(canvas);texture.magFilter=this.THREE.NearestFilter;texture.minFilter=this.THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=this.THREE.SRGBColorSpace;const material=(dress?this.enableDressMorph.bind(this):this.enableWeightMorph.bind(this))(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));this.decorateMaterial(material);this.printMaterials.set(key,material);return material;
+    texture??=new this.THREE.CanvasTexture(canvas);texture.magFilter=this.THREE.NearestFilter;texture.minFilter=this.THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=this.THREE.SRGBColorSpace;const material=(dress?this.enableDressMorph.bind(this):this.enableWeightMorph.bind(this))(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));this.decorateClothingMaterial(material);this.printMaterials.set(key,material);return material;
   }
   resolveClothingPhoto(artPrint,onReady=null){
     if(artPrint.picture?.kind==='candidate'){
@@ -740,7 +749,7 @@ if (vCitizenDirt.a > 0.05) {
     };
     const material=(dress?this.enableDressMorph.bind(this):this.enableWeightMorph.bind(this))(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));
     material.userData??={};material.userData.clothingPhoto=entry;
-    this.decorateMaterial(material);this.printMaterials.set(key,material);entry.refresh();
+    this.decorateClothingMaterial(material);this.printMaterials.set(key,material);entry.refresh();
     (this._activeClothingPhotos??=new Set()).add(entry);return material;
   }
   refreshClothingPhotos(){
@@ -769,20 +778,20 @@ if (vCitizenDirt.a > 0.05) {
       shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\n  vec2 patternUv = vec2((mod(floor(vCitizenPattern + 0.5), 6.0) + fract(vMapUv.x * 2.0)) / 6.0, fract(vMapUv.y * 2.0));\n  vec4 tropicalPattern = texture2D(map, patternUv);\n  diffuseColor.rgb = mix(diffuseColor.rgb, tropicalPattern.rgb * vColor, tropicalPattern.a);\n#endif');
     };
     material.customProgramCacheKey=()=>`${baseCacheKey()}:citizen-print-atlas-2`;
-    this.decorateMaterial(material);this[cacheKey]=material;return material;
+    this.decorateClothingMaterial(material);this[cacheKey]=material;return material;
   }
   legacyPrintedMaterial(piece,baseColor='#ffffff',printId='hibisco'){
     const baseHex=typeof baseColor==='number'?`#${baseColor.toString(16).padStart(6,'0')}`:typeof baseColor==='string'&&/^#[0-9a-f]{6}$/i.test(baseColor)?baseColor:'#ffffff',patternId=TROPICAL_PRINTS.includes(printId)?printId:'hibisco',key=`${piece}:${baseHex}:${patternId}`;
     if(this.printMaterials.has(key))return this.printMaterials.get(key);
     if(typeof document==='undefined'||!this.THREE.CanvasTexture)return this.material;
-    const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d'),rgb=[1,3,5].map(i=>parseInt(baseHex.slice(i,i+2),16)),luminance=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)/255,ink=luminance>.5?'#17495c':'#f7edce',leaf=luminance>.5?'#17633f':'#66d99a',leafLight=luminance>.5?'#2e9862':'#a4efb9',coral=luminance>.5?'#cf365f':'#ff7585',sun=luminance>.5?'#efb932':'#ffe26b',lagoon=luminance>.5?'#168a91':'#65e0d3';ctx.fillStyle=baseHex;ctx.fillRect(0,0,128,128);
+    const social=piece==='camisa social',canvas=document.createElement('canvas');canvas.height=128;canvas.width=social?384:128;const ctx=canvas.getContext('2d'),rgb=[1,3,5].map(i=>parseInt(baseHex.slice(i,i+2),16)),luminance=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)/255,ink=luminance>.5?'#17495c':'#f7edce',leaf=luminance>.5?'#17633f':'#66d99a',leafLight=luminance>.5?'#2e9862':'#a4efb9',coral=luminance>.5?'#cf365f':'#ff7585',sun=luminance>.5?'#efb932':'#ffe26b',lagoon=luminance>.5?'#168a91':'#65e0d3';ctx.fillStyle=baseHex;ctx.fillRect(0,0,canvas.width,128);
     const flower=(x,y,r,petal=coral,center=sun)=>{ctx.fillStyle=petal;for(let i=0;i<5;i++){const a=i*Math.PI*2/5;ctx.beginPath();ctx.ellipse(x+Math.cos(a)*r*.64,y+Math.sin(a)*r*.64,r*.38,r*.7,a,0,Math.PI*2);ctx.fill();}ctx.fillStyle=center;ctx.beginPath();ctx.arc(x,y,r*.27,0,Math.PI*2);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=Math.max(1,r*.1);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+r*.58,y-r*.18);ctx.stroke();ctx.fillStyle=sun;ctx.beginPath();ctx.arc(x+r*.62,y-r*.2,r*.11,0,Math.PI*2);ctx.fill();};
     const tropicalLeaf=(x,y,length,angle,color=leaf)=>{ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(length*.45,-length*.18,length,0);ctx.quadraticCurveTo(length*.48,length*.22,0,0);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(length*.48,length*.02,length,0);ctx.stroke();ctx.restore();};
     const palm=(x,y,scale=1,angle=0)=>{ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.strokeStyle=leafLight;ctx.lineWidth=3*scale;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(10*scale,-15*scale,2*scale,-48*scale);ctx.stroke();for(let side of [-1,1])for(let i=0;i<5;i++){const t=i/5,px=2*scale+side*t*5*scale,py=-8*scale-t*39*scale;ctx.strokeStyle=i%2?leaf:leafLight;ctx.lineWidth=2*scale;ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(px+side*12*scale,py-3*scale,px+side*25*scale,py+side*5*scale);ctx.stroke();}ctx.restore();};
     const pineapple=(x,y,scale=1)=>{ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);ctx.fillStyle=sun;ctx.beginPath();ctx.ellipse(0,6,11,17,0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=2;for(let d=-10;d<=10;d+=8){ctx.beginPath();ctx.moveTo(d,-6);ctx.lineTo(d+8,18);ctx.stroke();}for(let d=-10;d<=10;d+=10){ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(d,-23);ctx.lineTo(4,-9);ctx.fillStyle=leaf;ctx.fill();}ctx.restore();};
-    if(piece==='camisa social'){
+    if(social){
       ctx.fillStyle='#374052';ctx.beginPath();ctx.moveTo(56,16);ctx.lineTo(72,16);ctx.lineTo(70,34);ctx.lineTo(78,86);ctx.lineTo(64,114);ctx.lineTo(50,86);ctx.lineTo(58,34);ctx.closePath();ctx.fill();
-      ctx.strokeStyle='#a8a39a';ctx.lineWidth=6;ctx.strokeRect(90,50,20,24);
+      ctx.strokeStyle='#a8a39a';ctx.lineWidth=3;ctx.strokeRect(83,41,15,20);
     }else if(patternId==='ondas-caribenhas'){
       for(let row=-1;row<6;row++){const y=row*27;for(const [color,phase]of [[lagoon,0],[ink,9],[leafLight,18]]){ctx.strokeStyle=color;ctx.lineWidth=8;ctx.beginPath();for(let x=-8;x<=136;x+=4){const py=y+phase+Math.sin((x+row*11)/18)*8;if(x===-8)ctx.moveTo(x,py);else ctx.lineTo(x,py);}ctx.stroke();}}
       for(const x of [22,86]){ctx.fillStyle=sun;ctx.beginPath();ctx.arc(x,30+(x%3)*14,8,0,Math.PI*2);ctx.fill();}
@@ -798,7 +807,7 @@ if (vCitizenDirt.a > 0.05) {
       for(let y=24,row=0;y<152;y+=64,row++)for(let x=28+(row%2)*37;x<152;x+=72){flower(x,y,22,coral,sun);tropicalLeaf(x-28,y+22,29,-.8,leaf);tropicalLeaf(x+27,y+24,25,.55,leafLight);}
     }
     const texture=new this.THREE.CanvasTexture(canvas);texture.wrapS=this.THREE.ClampToEdgeWrapping;texture.wrapT=this.THREE.ClampToEdgeWrapping;texture.magFilter=this.THREE.NearestFilter;texture.minFilter=this.THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=this.THREE.SRGBColorSpace;
-    const material=this.enableWeightMorph(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));this.decorateMaterial(material);this.printMaterials.set(key,material);return material;
+    const material=this.enableWeightMorph(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));this.decorateClothingMaterial(material);this.printMaterials.set(key,material);return material;
   }
   async load(){
     if(!this.fetchAsset)throw Error('Carregamento de OBJ indisponível');
@@ -963,7 +972,7 @@ if (vCitizenDirt.a > 0.05) {
         const smooth=smoothCitizenNormals(surface.positions,surface.normals,[surface.normalLinear,surface.normalQuadratic]);
         parts.clothes=surface.positions;parts.clothesNormals=smooth.normals;
         const attributes={weightMorph:surface.morphDeltas,weightNormalLinear:smooth.derivatives[0],weightNormalQuadratic:smooth.derivatives[1],skirtMorph:surface.morphDeltas,skirtNormalLinear:smooth.derivatives[0],skirtNormalQuadratic:smooth.derivatives[1]};
-        dressCuts[piece]={parts,attributes};
+        dressCuts[piece]={parts,attributes,printRegions:surface.printRegions};
       }
       dressCuts['vestido estampado']=dressCuts.vestido;
       const trouserCuts={};
@@ -982,7 +991,7 @@ if (vCitizenDirt.a > 0.05) {
       // and canonical coordinates. Share the source geometry; instance
       // attributes are still installed on separate batch geometries by instancedGeometry.
       const garmentGeometries=new Map(),independentGeometries=new WeakMap();
-      const makeGarmentGeometry = (positions, normals, {faces, attributes, reference, withUV, hideBack}) => {
+      const makeGarmentGeometry = (positions, normals, {faces, attributes, reference, withUV, hideBack,printRegions}) => {
         let cache=garmentGeometries;
         if(attributes){if(!independentGeometries.has(attributes))independentGeometries.set(attributes,new Map());cache=independentGeometries.get(attributes);}
         const cacheKey=attributes?`${withUV?1:0}:${hideBack?1:0}`:faces?`${withUV?1:0}:${hideBack?1:0}:${faces.join(',')}`:null;
@@ -991,7 +1000,10 @@ if (vCitizenDirt.a > 0.05) {
         geometry.setAttribute('position', new this.THREE.Float32BufferAttribute(positions, 3));
         geometry.setAttribute('normal', new this.THREE.Float32BufferAttribute(normals, 3));
         attachCanonicalBodyPos(geometry, positions, reference?.attributes.position.array);
-        if (withUV) {
+        if(printRegions)(geometry.userData??={}).clothingPrintRegions=reference?.userData?.clothingPrintRegions||printRegions;
+        if (withUV&&printRegions?.length===positions.length/9) {
+          geometry.setAttribute('uv',new this.THREE.Float32BufferAttribute(clothingPanelUV(geometry),2));
+        } else if (withUV) {
           let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
           for (let i = 0; i < positions.length; i += 3) {
             minX = Math.min(minX, positions[i]); maxX = Math.max(maxX, positions[i]);
@@ -1025,11 +1037,12 @@ if (vCitizenDirt.a > 0.05) {
         else parts=splitGarmentSurface(data,masks[piece]);
         const idleOutfit=key==='idle:0'?null:this.outfits.get(`idle:0:${piece}`);
         const printed=PRINTED_GARMENTS.has(piece);
-        const garmentMaterial=printed?this.printedMaterial(piece):DRESS_PIECES.has(piece)?this.dressMaterial:SKIRT_PIECES.has(piece)?this.skirtMaterial:this.material;
+        const garmentMaterial=printed?this.printedMaterial(piece):DRESS_PIECES.has(piece)?this.dressMaterial:SKIRT_PIECES.has(piece)?this.skirtMaterial:this.clothingMaterial;
         const outfit = {
           body: makeGarmentGeometry(parts.body, parts.bodyNormals, {faces: parts.bodyFaces, reference: idleOutfit?.body}),
           clothes: makeGarmentGeometry(parts.clothes, parts.clothesNormals, {
             withUV: printed || piece === 'macacão' || piece === 'vestido solto', hideBack: piece === 'camisa social',
+            printRegions:independent?.printRegions||dressCuts[piece]?.printRegions,
             attributes: independent?.attributes || (DRESS_PIECES.has(piece) ? dressCuts[piece].attributes : null),
             faces: SKIRT_PIECES.has(piece) ? null : parts.clothesFaces, reference: idleOutfit?.clothes
           }),
@@ -1051,7 +1064,7 @@ if (vCitizenDirt.a > 0.05) {
             faces: combined.bodyFaces, reference: idleOutfit?.[bodyKey]
           });
           outfit[clothesKey] = makeGarmentGeometry(top.clothes, top.clothesNormals, {
-            withUV: printed, hideBack: piece === 'camisa social', attributes:topCut?.attributes,faces: top.clothesFaces, reference: idleOutfit?.[clothesKey]
+            withUV: printed, hideBack: piece === 'camisa social', printRegions:topCut?.printRegions,attributes:topCut?.attributes,faces: top.clothesFaces, reference: idleOutfit?.[clothesKey]
           });
         }
         this.outfits.set(`${key}:${piece}`,outfit);
@@ -1162,7 +1175,8 @@ if (vCitizenDirt.a > 0.05) {
       const suffix=lowerSkirt?(lowerSkirt.includes('longa')?'SaiaLonga':'Saia'):lowerPiece?'Trousers':null;
       const bodySource=(suffix?outfit?.[`bodyWith${suffix}`]:null)||lowerOutfit?.body||outfit?.body||this.frames.get(key);
       const rawClothingSource=(suffix?outfit?.[`clothesWith${suffix}`]:null)||outfit?.clothes;
-      const clothingSource=(garment?.patternFlag?.garmentUV==='panels-v1'||garment?.artPrint?.garmentUV==='panels-v1')?this.clothingPrintGeometry(rawClothingSource):rawClothingSource;
+      const panelPrint=garment?.patternFlag?.garmentUV==='panels-v1'||garment?.artPrint?.garmentUV==='panels-v1';
+      const clothingSource=panelPrint?this.clothingPrintGeometry(rawClothingSource):rawClothingSource;
       const combine=!!(outfit&&COMBINABLE_GARMENTS.has(piece)&&!printed&&!lowerSkirt&&this.THREE.InstancedBufferAttribute);
       const combinedSource=combine?this.combinedCitizenSurface(bodySource,clothingSource):null;
       const batchKey=`${piece?`${key}:${piece}:${garmentMaterial?.uuid||'shared'}${lowerPiece?`+${lowerPiece}`:''}`:lowerPiece?`${key}:lower:${lowerPiece}`:key}${combine?':combined':''}`;
@@ -1203,6 +1217,7 @@ if (vCitizenDirt.a > 0.05) {
     if(flag&&!c.ridingVehicleId&&!c.mobilityTrip&&!c.deliveryId){
       const flagKey=JSON.stringify(flag);let carrier=this.campaignFlags.get(entity.id);
       if(!carrier||carrier.flagKey!==flagKey){if(carrier){this.group.remove(carrier.group);carrier.group.traverse(o=>{o.geometry?.dispose();if(o.material!==carrier.material)o.material?.dispose();});}let material=this.campaignFlagMaterials.get(flagKey);if(!material){let texture;const canvas=partyFlagCanvas(flag,()=>{if(texture)texture.needsUpdate=true;});texture=new this.THREE.CanvasTexture(canvas);texture.magFilter=this.THREE.NearestFilter;texture.minFilter=this.THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=this.THREE.SRGBColorSpace;material=new this.THREE.MeshLambertMaterial({map:texture,side:this.THREE.DoubleSide});this.campaignFlagMaterials.set(flagKey,material);}const group=createHeadFlag(this.THREE,material);this.group.add(group);carrier={group,material,flagKey};this.campaignFlags.set(entity.id,carrier);}
+      addCottonWeave(this.THREE,carrier.material);
       if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}
       const attachment=this.headAttachments.get(key),point=attachment.position,normal=attachment.normal,delta=attachment.morphDelta||citizenVertexWeightDelta([point.x,point.y,point.z]),mount=carrier.group.userData.mount;
       mount.position.set(point.x+poseBodyShape.fat*delta[0],point.y+poseBodyShape.fat*delta[1],point.z+poseBodyShape.fat*delta[2]);this.headFlagNormal.copy(normal).normalize();mount.quaternion.setFromUnitVectors(this.axis,this.headFlagNormal);

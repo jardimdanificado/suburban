@@ -37,9 +37,9 @@ function cellHash(seed,x,y){
  * width profiles reduce this maximum; effects never enlarge the skeleton. */
 export function graffitiMaterialMetrics(style,tool='spray'){
  tool=tool==='roller'||tool==='rolo'?'roller':'spray';
- const filled=['bomb','bubble','stencil','block','3d','throwup'].includes(style),mass=['bomb','bubble','throwup'].includes(style);
- const stroke=mass?(style==='bubble'?.205:.174):filled?.09:style==='calligraffiti'?(tool==='roller'?.17:.145):style==='tag'?(tool==='roller'?.110:.087):(tool==='roller'?.070:.044);
- const outline=mass?.035:style==='block'||style==='3d'?.018:0;
+ const filled=['bomb','bubble','stencil','block','3d','throwup','blackletter'].includes(style),mass=['bomb','bubble','throwup'].includes(style);
+ const stroke=mass?(style==='bubble'?.205:.174):filled?.09:style==='calligraffiti'?(tool==='roller'?.17:.145):style==='blackletter'?(tool==='roller'?.205:.18):style==='tag'?(tool==='roller'?.110:.087):(tool==='roller'?.070:.044);
+ const outline=mass?.035:style==='block'||style==='3d'||style==='blackletter'?.025:0;
  return{stroke,outline,radius:filled?stroke/2+outline:style==='calligraffiti'?stroke/2:tool==='roller'?stroke*Math.SQRT2/2:stroke*.8,
   shadowX:mass?.028:0,shadowY:mass?.037:0,filled};
 }
@@ -47,7 +47,7 @@ export function graffitiMaterialMetrics(style,tool='spray'){
 /** Pixel margins to add to the exact path bounds before fitting. Positive
  * shadow offsets extend the right/bottom edge by the indicated amount. */
 export function graffitiMaterialEnvelope(plan){
- const filled=plan.material?.filled??['bomb','bubble'].includes(plan.style),w=plan.strokeWidth||0,o=plan.outlineWidth||0;
+ const filled=plan.material?.filled??['bomb','bubble','blackletter'].includes(plan.style),w=plan.strokeWidth||0,o=plan.outlineWidth||0;
  return{radius:filled?w/2+o:plan.style==='calligraffiti'?w/2:plan.tool==='roller'||plan.tool==='rolo'?w*Math.SQRT2/2:w*.8,
   shadowX:filled?(plan.material?.shadowX??(plan.fontSize||0)*.028):0,
   shadowY:filled?(plan.material?.shadowY??(plan.fontSize||0)*.037):0};
@@ -258,15 +258,16 @@ function inkFaces(ctx,faces,plan,ink,outline,shadow,alpha,finish){
   if(finish.hollow){
    // A throw-up leaves the wall and earlier writing visible throughout its
    // body. Outline the contours directly; never erase an already painted fill.
-   faceContour(ctx,face,finish.colorful?finish.keyline:outline,alpha,plan.outlineWidth*3.6);
    faceContour(ctx,face,outline,alpha,plan.outlineWidth*2.15);
-   faceContour(ctx,face,finish.colorful?fill:ink,alpha,plan.outlineWidth*.82);
+   faceContour(ctx,face,finish.colorful?fill:ink,alpha,plan.outlineWidth*.9);
    continue;
   }
   // Aerosol sits immediately beside the filled boundary, including counters.
-  // Its extent is smaller than the normalized paint envelope above.
-  if(!roller)facePass(ctx,face,ink,alpha*.06,ink,plan.outlineWidth*3);
-  if(finish.colorful&&plan.outlineWidth>0)faceContour(ctx,face,finish.keyline,alpha,plan.outlineWidth*4.3);
+  // Keep dark outline pigments on colorful murals so translucent pixels never create a light halo.
+  if(!roller){
+   const haze=finish.colorful?outline:ink;
+   facePass(ctx,face,haze,alpha*.06,haze,plan.outlineWidth*(finish.colorful?2.35:3));
+  }
   facePass(ctx,face,outline,alpha,outline,plan.outlineWidth*2);
   facePass(ctx,face,fill,alpha*(roller?.88:.97),ink,0);
   faceEmbellishment(ctx,face,plan,finish,alpha);
@@ -290,23 +291,23 @@ function faceEmbellishment(ctx,face,plan,finish,alpha){
  mask.save();
  try{
   mask.translate(-left,-top);graffitiFillPattern(mask,plan,finish,1,b);
-  // Broken light on the upper/left-facing outer contour. The exact front mask
-  // keeps every highlight on paint and keeps all internal eyes transparent.
-  mask.strokeStyle=finish.highlight;mask.globalAlpha=.78;mask.lineCap='round';mask.lineJoin='round';
-  mask.lineWidth=Math.max(.5,plan.fontSize*.024);
-  let previous=null,index=0;
-  for(const c of face.paths[0]){
-   if(c.op==='M'){previous=c;continue;}
-   const steps=c.op==='L'?2:10;
-   for(let i=1;i<=steps;i++){
-    const a=point(c,previous,(i-1)/steps),p=point(c,previous,i/steps),dx=p.x-a.x,dy=p.y-a.y;
-    // Outer paths in the mass/block alphabets are clockwise. Counterclockwise
-    // forms still retain a directional glint; this never changes silhouette.
-    if(dx-dy>Math.hypot(dx,dy)*.24&&(index+++face.index)%7<5){
-     mask.beginPath();mask.moveTo(a.x,a.y);mask.lineTo(p.x,p.y);mask.stroke();
+  // A white rim makes ordinary wall paint look like a cut-out sticker.
+  // Reserve reflected edge light for the explicitly metallic finish.
+  if(finish.treatment==='chrome'){
+   mask.strokeStyle=finish.highlight;mask.globalAlpha=.78;mask.lineCap='round';mask.lineJoin='round';
+   mask.lineWidth=Math.max(.5,plan.fontSize*.024);
+   let previous=null,index=0;
+   for(const c of face.paths[0]){
+    if(c.op==='M'){previous=c;continue;}
+    const steps=c.op==='L'?2:10;
+    for(let i=1;i<=steps;i++){
+     const a=point(c,previous,(i-1)/steps),p=point(c,previous,i/steps),dx=p.x-a.x,dy=p.y-a.y;
+     if(dx-dy>Math.hypot(dx,dy)*.24&&(index+++face.index)%7<5){
+      mask.beginPath();mask.moveTo(a.x,a.y);mask.lineTo(p.x,p.y);mask.stroke();
+     }
     }
+    previous=c;
    }
-   previous=c;
   }
   mask.globalAlpha=1;mask.globalCompositeOperation='destination-in';mask.fillStyle='#000';mask.beginPath();
   for(const path of face.paths)append(mask,path);mask.fill('evenodd');
@@ -331,10 +332,10 @@ function edgeAccents(ctx,faces,plan,finish,alpha){
   }
   if(r()<.48){
    const p=points[Math.floor(r()*points.length)],nx=p.ty*sign,ny=-p.tx*sign;
-   ctx.fillStyle=finish.accent;
+   ctx.fillStyle=finish.stops[2];
    for(let j=0;j<3;j++){
-    const offset=cap*(.027+r()*.017),radius=cap*(.003+r()*.005);
-    ctx.globalAlpha=alpha*(.26+r()*.4);circle(ctx,p.x+nx*offset+p.tx*(r()-.5)*cap*.018,p.y+ny*offset+p.ty*(r()-.5)*cap*.018,radius);
+    const offset=cap*(.024+r()*.015),radius=cap*(.003+r()*.005);
+    ctx.globalAlpha=alpha*(.22+r()*.32);circle(ctx,p.x+nx*offset+p.tx*(r()-.5)*cap*.018,p.y+ny*offset+p.ty*(r()-.5)*cap*.018,radius);
    }
   }
  }
@@ -457,12 +458,13 @@ export function drawGraffitiMaterial(ctx,plan,options={}){
   if(transform)paint.setTransform(transform);
   paint.lineJoin='round';paint.lineCap='round';
   inkFaces(paint,faces,plan,ink,outline,shadow,alpha,finish);
-  if(plan.style==='calligraffiti'){
+  if(plan.style==='calligraffiti'||plan.style==='blackletter'){
    if(finish.colorful){
-    // Two swept rectangular contacts keep a thin dark edge even where the
-    // front becomes silver/white. Both stay inside the original nib envelope.
+    // Two swept rectangular contacts keep a thin dark edge around both
+    // calligraphic ribbons and the broken blackletter stems.
     drawGraffitiNib(paint,entries,plan,outline,alpha);
-    const core=entries.map(entry=>({...entry,widths:entry.widths.map(w=>w*.83)}));
+    const coreScale=plan.style==='blackletter'?.70:.83;
+    const core=entries.map(entry=>({...entry,widths:entry.widths.map(w=>w*coreScale)}));
     drawGraffitiNib(paint,core,plan,graffitiFill(paint,plan,finish),alpha);
    }else drawGraffitiNib(paint,entries,plan,ink,alpha);
   }
@@ -474,7 +476,7 @@ export function drawGraffitiMaterial(ctx,plan,options={}){
    paint.save();
    try{paint.globalCompositeOperation='source-atop';graffitiFillPattern(paint,plan,finish,1);}finally{paint.restore();}
   }
-  if(plan.style!=='calligraffiti')borderPigment(paint,entries,plan,ink,alpha);
+  if(plan.style!=='calligraffiti'&&plan.style!=='blackletter')borderPigment(paint,entries,plan,ink,alpha);
   edgeAccents(paint,faces,plan,finish,alpha);
   if(layer){
    dryContact(paint,entries,faces,plan);

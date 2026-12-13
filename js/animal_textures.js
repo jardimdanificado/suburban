@@ -35,13 +35,14 @@ const SPECIES_PATTERNS = {
   pseudogonatodes: { base: [128, 112, 92], accent: [76, 68, 58], belly: [174, 166, 150], pattern: 'gecko_u_w', bump: 0.36 },
   thecadactylus: { base: [112, 104, 90], accent: [62, 58, 52], belly: [190, 182, 164], pattern: 'gecko_webbed', bump: 0.4 },
   anolis: { base: [126, 112, 90], accent: [68, 58, 48], belly: [212, 204, 186], pattern: 'anole', bump: 0.34 },
-  anolis_nitens: { base: [128, 116, 98], accent: [70, 62, 52], belly: [208, 202, 190], pattern: 'anole', bump: 0.32 },
-  anolis_ortonii: { base: [126, 112, 94], accent: [66, 56, 50], belly: [204, 196, 184], pattern: 'anole', bump: 0.34 },
+  anolis_nitens: { base: [136, 118, 96], accent: [65, 48, 36], belly: [189, 173, 152], pattern: 'anole_litter', bump: 0.32 },
+  anolis_ortonii: { base: [133, 129, 117], accent: [71, 65, 56], belly: [201, 194, 181], pattern: 'anole_banded_tail', bump: 0.34 },
   polychrus: { base: [118, 128, 84], accent: [66, 80, 54], belly: [156, 160, 126], pattern: 'polychrus', bump: 0.3 },
   plica_umbra: { base: [82, 126, 72], accent: [38, 76, 50], belly: [124, 148, 104], pattern: 'plica', bump: 0.5 },
   plica_plica: { base: [104, 142, 68], accent: [38, 72, 42], belly: [148, 160, 112], pattern: 'plica', bump: 0.55 },
   uracentron: { base: [88, 152, 90], accent: [24, 38, 30], belly: [168, 190, 120], pattern: 'uracentron', bump: 0.55 },
   amphisbaena: { base: [224, 216, 196], accent: [35, 34, 38], belly: [240, 230, 210], pattern: 'annuli', bump: 0.42 },
+  amphisbaena_alba: { base: [220, 200, 169], accent: [159, 130, 101], belly: [240, 225, 198], pattern: 'annuli_pale', bump: 0.36 },
   bem_te_vi: { base: [118, 94, 62], accent: [240, 202, 48], belly: [238, 198, 46], pattern: 'stripe', bump: 0.3 },
   sabia: { base: [136, 108, 84], accent: [216, 114, 40], belly: [216, 114, 40], pattern: 'belly', bump: 0.3 },
   beija_flor: { base: [34, 138, 106], accent: [36, 72, 170], wing: [28, 96, 86], pattern: 'feathers', bump: 0.25 },
@@ -134,10 +135,10 @@ function patternForVariant(species, variant, base) {
   if (species === 'gonatodes' && variant === 'female') {
     return { ...base, base: [126, 104, 80], accent: [82, 70, 58], belly: [210, 202, 184], pattern: 'gecko_micro' };
   }
-  if (species.startsWith('anolis') && variant === 'male') {
+  if (species === 'anolis' && variant === 'male') {
     return { ...base, base: [130, 114, 90], accent: [178, 58, 44], belly: [212, 202, 184], pattern: 'anole_male' };
   }
-  if (species.startsWith('anolis') && variant === 'female') {
+  if (species === 'anolis' && variant === 'female') {
     return { ...base, base: [132, 118, 98], accent: [88, 76, 64], belly: [216, 206, 188], pattern: 'anole' };
   }
   if (species === 'plica_umbra' && variant === 'brown') {
@@ -155,6 +156,9 @@ export function generateAnimalTextureData(species, size = 128, variant = 'defaul
     bump: 0.35,
   };
   const cfg = patternForVariant(species, variant, baseCfg);
+  const feathered=!!spec.products?.penas||spec.canFly||['chicken','duck','rhea'].includes(spec.bodyPlan);
+  const scaled=spec.aquatic||/^(scales|iguana|gecko|anole|polychrus|plica|uracentron|annuli)/.test(cfg.pattern);
+  const furry=!feathered&&!scaled&&!['porco','tatu','ovelha'].includes(species);
   const seed = species.split('').reduce((s, ch, i) => s + ch.charCodeAt(0) * (i + 3), 17);
   const diffuse = new Uint8Array(size * size * 4);
   const height = new Float32Array(size * size);
@@ -226,6 +230,27 @@ export function generateAnimalTextureData(species, size = 128, variant = 'defaul
           h = 0.30 + grain * (cfg.pattern === 'gecko_tubercles' ? 0.46 : 0.2);
           break;
         }
+        case 'anole_litter': {
+          const trunk = smoothstep(0.39, 0.48, u) * (1 - smoothstep(0.81, 0.90, u));
+          const chevron = smoothstep(0.40, 0.78, Math.cos((u - 0.19 * (1 - v)) * 59));
+          const hip = (1 - smoothstep(0.025, 0.060, Math.abs(u - 0.49 - (1 - v) * 0.10))) * smoothstep(0.58, 0.77, v);
+          const throat = smoothstep(0.83, 0.89, u) * smoothstep(0.52, 0.64, v) * (1 - smoothstep(0.67, 0.76, v));
+          rgb = mixRGB(rgb, cfg.accent, Math.max(hip * 0.72, chevron * trunk * smoothstep(0.64, 0.82, v) * 0.65));
+          rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.65);
+          rgb = mixRGB(rgb, [156, 53, 40], throat * 0.73);
+          h = 0.34 + furGrain * 0.27;
+          break;
+        }
+        case 'anole_banded_tail': {
+          const bands = smoothstep(0.16, 0.62, Math.sin(u * 118)) * (1 - smoothstep(0.37, 0.49, u));
+          const marble = smoothstep(0.52, 0.69, macro) * smoothstep(0.42, 0.58, u);
+          const throat = smoothstep(0.84, 0.91, u) * smoothstep(0.24, 0.40, v) * (1 - smoothstep(0.55, 0.65, v));
+          rgb = mixRGB(rgb, cfg.accent, Math.max(bands * 0.84, marble * 0.48));
+          rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.62);
+          rgb = mixRGB(rgb, [208, 104, 54], throat * (variant === 'male' ? 0.86 : 0.25));
+          h = 0.35 + furGrain * 0.20;
+          break;
+        }
         case 'anole':
         case 'anole_male': {
           const trunk = smoothstep(0.12, 0.24, u) * (1 - smoothstep(0.68, 0.78, u));
@@ -269,6 +294,13 @@ export function generateAnimalTextureData(species, size = 128, variant = 'defaul
           rgb = mixRGB(rgb, cfg.accent, crescents * 0.82 + reticulation * 0.38);
           if (cfg.belly) rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.45);
           h = 0.28 + furGrain * 0.18 + crescents * 0.12;
+          break;
+        }
+        case 'annuli_pale': {
+          const groove = smoothstep(0.66, 0.94, Math.cos(u * 21 * Math.PI * 2));
+          rgb = mixRGB(rgb, cfg.accent, groove * (0.40 + macro * 0.12) * (1 - smoothstep(0.89, 0.96, u)));
+          rgb = mixRGB(rgb, cfg.belly, bellyMask * 0.68);
+          h = 0.48 - groove * 0.24 + furGrain * 0.08;
           break;
         }
         case 'annuli': {
@@ -495,7 +527,27 @@ export function generateAnimalTextureData(species, size = 128, variant = 'defaul
         if (glint < 0.011) rgb = mixRGB(rgb, [235, 235, 240], 0.65);
       }
 
-      const [r, g, b] = shadeRGB(rgb, counterShade);
+      // Detail follows the body UVs, so movement never makes the coat slide.
+      const bodyMask=(1-hoofMask)*(cfg.beak?1-smoothstep(.79,.9,u):1)*(1-smoothstep(.022,.045,.045-eyeD));
+      let detail=0;
+      if(feathered||scaled){
+        const column=u*(feathered?12:spec.aquatic?15:20)+(macro-.5)*.8;
+        const row=v*(feathered?17:spec.aquatic?13:21)+(macro-.5)*.5;
+        const gx=column-Math.floor(column),gy=row+((Math.floor(column)&1)*.5);
+        const lateral=2*Math.abs(gy-Math.floor(gy)-.5);
+        const arc=(gx+.44*lateral*lateral)%1;
+        const edge=smoothstep(.77,.91,arc)*(1-smoothstep(.92,1,arc));
+        const ridge=1-smoothstep(0,feathered?.22:.62,lateral);
+        detail=(1-arc)*.14-edge*.25+ridge*(feathered?.065:.05)-.05;
+        if(feathered)detail+=Math.cos((arc*5-lateral*2.6)*6.283)*.025;
+      }else if(furry){
+        const shag=species==='preguica'||species==='tamandua',bend=valueNoise(u*11,v*9,seed+3);
+        const locks=valueNoise(u*(shag?17:25),v*(shag?45:60)+bend*6,seed+53);
+        const hairs=valueNoise(u*43,v*105+bend*9,seed+121);
+        detail=(locks-.48)*.36+(hairs-.5)*.12;
+      }
+      h+=detail*bodyMask*.56;
+      const [r, g, b] = shadeRGB(rgb, counterShade*(1+detail*bodyMask));
       const idx = (y * size + x) * 4;
       diffuse[idx] = r;
       diffuse[idx + 1] = g;
@@ -532,7 +584,8 @@ export function createAnimalSpeciesTextures(THREE, species, size = 128, variant 
   const makeTex = (data, srgb) => {
     const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
     tex.magFilter = filter;
-    tex.minFilter = filter;
+    tex.minFilter = (size & (size-1))===0?(THREE.LinearMipmapLinearFilter??filter):filter;
+    tex.generateMipmaps=tex.minFilter!==filter;
     tex.wrapS = THREE.ClampToEdgeWrapping ?? THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping ?? THREE.RepeatWrapping;
     if (srgb && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;

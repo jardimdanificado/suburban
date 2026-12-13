@@ -1,0 +1,2786 @@
+{
+  "startedAt": "2026-12-13T05:58:09.947Z",
+  "scope": "Gallery browser smoke",
+  "checks": [
+    {
+      "name": "Initial gallery renders all 10 executions and 83 valid compositions",
+      "passed": true,
+      "count": 83,
+      "status": "83 composições · texto integral preservado · limites geométricos conferidos"
+    },
+    {
+      "name": "Existing preview API and array identities are preserved",
+      "passed": true,
+      "api": {
+        "keys": [
+          "drawGraffitiLettering",
+          "errors",
+          "layoutGraffitiLettering",
+          "render",
+          "results"
+        ],
+        "sameApi": true,
+        "sameResults": true,
+        "sameErrors": true,
+        "functions": true
+      }
+    },
+    {
+      "name": "Atlas exposes all 32 distinct style/family combinations",
+      "passed": true,
+      "counts": {
+        "pixo": 6,
+        "tag": 4,
+        "bomb": 4,
+        "bubble": 4,
+        "stencil": 2,
+        "block": 2,
+        "3d": 2,
+        "calligraffiti": 2,
+        "throwup": 4,
+        "blackletter": 2
+      },
+      "families": [
+        {
+          "style": "pixo",
+          "writerSeed": 2,
+          "family": "travessa",
+          "declaredFamily": "travessa",
+          "label": "Travessa"
+        },
+        {
+          "style": "pixo",
+          "writerSeed": 1,
+          "family": "arco",
+          "declaredFamily": "arco",
+          "label": "Arco"
+        },
+        {
+          "style": "pixo",
+          "writerSeed": 0,
+          "family": "forquilha",
+          "declaredFamily": "forquilha",
+          "label": "Forquilha"
+        },
+        {
+          "style": "pixo",
+          "writerSeed": 8,
+          "family": "dobra",
+          "declaredFamily": "dobra",
+          "label": "Dobra"
+        },
+        {
+          "style": "pixo",
+          "writerSeed": 27,
+          "family": "grade",
+          "declaredFamily": "grade",
+          "label": "Grade"
+        },
+        {
+          "style": "pixo",
+          "writerSeed": 3,
+          "family": "meandro",
+          "declaredFamily": "meandro",
+          "label": "Meandro"
+        },
+        {
+          "style": "tag",
+          "writerSeed": 5,
+          "family": "retorno",
+          "declaredFamily": "retorno",
+          "label": "Retorno"
+        },
+        {
+          "style": "tag",
+          "writerSeed": 0,
+          "family": "laço",
+          "declaredFamily": "laço",
+          "label": "Laço"
+        },
+        {
+          "style": "tag",
+          "writerSeed": 2,
+          "family": "corte",
+          "declaredFamily": "corte",
+          "label": "Corte"
+        },
+        {
+          "style": "tag",
+          "writerSeed": 4,
+          "family": "espiral",
+          "declaredFamily": "espiral",
+          "label": "Espiral"
+        },
+        {
+          "style": "bomb",
+          "writerSeed": 0,
+          "family": "lobo",
+          "declaredFamily": "lobo",
+          "label": "Lobo"
+        },
+        {
+          "style": "bomb",
+          "writerSeed": 1,
+          "family": "cunha",
+          "declaredFamily": "cunha",
+          "label": "Cunha"
+        },
+        {
+          "style": "bomb",
+          "writerSeed": 3,
+          "family": "gancho",
+          "declaredFamily": "gancho",
+          "label": "Gancho"
+        },
+        {
+          "style": "bomb",
+          "writerSeed": 5,
+          "family": "quilha",
+          "declaredFamily": "quilha",
+          "label": "Quilha"
+        },
+        {
+          "style": "bubble",
+          "writerSeed": 0,
+          "family": "ar",
+          "declaredFamily": "ar",
+          "label": "Barriga de ar"
+        },
+        {
+          "style": "bubble",
+          "writerSeed": 1,
+          "family": "almofada",
+          "declaredFamily": "almofada",
+          "label": "Almofada"
+        },
+        {
+          "style": "bubble",
+          "writerSeed": 6,
+          "family": "gomos",
+          "declaredFamily": "gomos",
+          "label": "Gomos"
+        },
+        {
+          "style": "bubble",
+          "writerSeed": 4,
+          "family": "anel",
+          "declaredFamily": "anel",
+          "label": "Anel"
+        },
+        {
+          "style": "stencil",
+          "writerSeed": 1,
+          "family": "placa",
+          "declaredFamily": "placa",
+          "label": "Placa"
+        },
+        {
+          "style": "stencil",
+          "writerSeed": 0,
+          "family": "curva",
+          "declaredFamily": "curva",
+          "label": "Curva"
+        },
+        {
+          "style": "block",
+          "writerSeed": 1,
+          "family": "painel",
+          "declaredFamily": "painel",
+          "label": "Painel"
+        },
+        {
+          "style": "block",
+          "writerSeed": 0,
+          "family": "chanfro",
+          "declaredFamily": "chanfro",
+          "label": "Chanfro"
+        },
+        {
+          "style": "3d",
+          "writerSeed": 1,
+          "family": "painel",
+          "declaredFamily": "painel",
+          "label": "Painel"
+        },
+        {
+          "style": "3d",
+          "writerSeed": 0,
+          "family": "chanfro",
+          "declaredFamily": "chanfro",
+          "label": "Chanfro"
+        },
+        {
+          "style": "calligraffiti",
+          "writerSeed": 0,
+          "family": "fita",
+          "declaredFamily": "fita",
+          "label": "Fita"
+        },
+        {
+          "style": "calligraffiti",
+          "writerSeed": 1,
+          "family": "angular",
+          "declaredFamily": "angular",
+          "label": "Angular"
+        },
+        {
+          "style": "throwup",
+          "writerSeed": 0,
+          "family": "lobo",
+          "declaredFamily": "lobo",
+          "label": "Lobo"
+        },
+        {
+          "style": "throwup",
+          "writerSeed": 1,
+          "family": "cunha",
+          "declaredFamily": "cunha",
+          "label": "Cunha"
+        },
+        {
+          "style": "throwup",
+          "writerSeed": 3,
+          "family": "gancho",
+          "declaredFamily": "gancho",
+          "label": "Gancho"
+        },
+        {
+          "style": "throwup",
+          "writerSeed": 5,
+          "family": "quilha",
+          "declaredFamily": "quilha",
+          "label": "Quilha"
+        },
+        {
+          "style": "blackletter",
+          "writerSeed": 1,
+          "family": "textura",
+          "declaredFamily": "textura",
+          "label": "Textura"
+        },
+        {
+          "style": "blackletter",
+          "writerSeed": 0,
+          "family": "rotunda",
+          "declaredFamily": "rotunda",
+          "label": "Rotunda"
+        }
+      ]
+    },
+    {
+      "name": "All 10 executions have a main comparison",
+      "passed": true,
+      "styles": [
+        "pixo",
+        "tag",
+        "bomb",
+        "bubble",
+        "stencil",
+        "block",
+        "3d",
+        "calligraffiti",
+        "throwup",
+        "blackletter"
+      ]
+    },
+    {
+      "name": "All atlas canvases contain paint",
+      "passed": true,
+      "paintedPixels": [
+        {
+          "family": "Travessa",
+          "pixels": 24760
+        },
+        {
+          "family": "Arco",
+          "pixels": 17772
+        },
+        {
+          "family": "Forquilha",
+          "pixels": 25174
+        },
+        {
+          "family": "Dobra",
+          "pixels": 26327
+        },
+        {
+          "family": "Grade",
+          "pixels": 12786
+        },
+        {
+          "family": "Meandro",
+          "pixels": 10226
+        },
+        {
+          "family": "Retorno",
+          "pixels": 15172
+        },
+        {
+          "family": "Laço",
+          "pixels": 17124
+        },
+        {
+          "family": "Corte",
+          "pixels": 16679
+        },
+        {
+          "family": "Espiral",
+          "pixels": 14331
+        },
+        {
+          "family": "Lobo",
+          "pixels": 27746
+        },
+        {
+          "family": "Cunha",
+          "pixels": 27652
+        },
+        {
+          "family": "Gancho",
+          "pixels": 26193
+        },
+        {
+          "family": "Quilha",
+          "pixels": 24885
+        },
+        {
+          "family": "Barriga de ar",
+          "pixels": 25310
+        },
+        {
+          "family": "Almofada",
+          "pixels": 28646
+        },
+        {
+          "family": "Gomos",
+          "pixels": 22841
+        },
+        {
+          "family": "Anel",
+          "pixels": 22620
+        },
+        {
+          "family": "Placa",
+          "pixels": 19908
+        },
+        {
+          "family": "Curva",
+          "pixels": 17884
+        },
+        {
+          "family": "Painel",
+          "pixels": 29083
+        },
+        {
+          "family": "Chanfro",
+          "pixels": 21163
+        },
+        {
+          "family": "Painel",
+          "pixels": 30379
+        },
+        {
+          "family": "Chanfro",
+          "pixels": 23065
+        },
+        {
+          "family": "Fita",
+          "pixels": 11413
+        },
+        {
+          "family": "Angular",
+          "pixels": 12734
+        },
+        {
+          "family": "Lobo",
+          "pixels": 12987
+        },
+        {
+          "family": "Cunha",
+          "pixels": 13118
+        },
+        {
+          "family": "Gancho",
+          "pixels": 13272
+        },
+        {
+          "family": "Quilha",
+          "pixels": 12158
+        },
+        {
+          "family": "Textura",
+          "pixels": 26542
+        },
+        {
+          "family": "Rotunda",
+          "pixels": 23081
+        }
+      ]
+    },
+    {
+      "name": "Usar autor selects pixo/travessa",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects pixo/arco",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects pixo/forquilha",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects pixo/dobra",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects pixo/grade",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects pixo/meandro",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects tag/retorno",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects tag/laço",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects tag/corte",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects tag/espiral",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects bomb/lobo",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects bomb/cunha",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects bomb/gancho",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects bomb/quilha",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects bubble/ar",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects bubble/almofada",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects bubble/gomos",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects bubble/anel",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects stencil/placa",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects stencil/curva",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects block/painel",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects block/chanfro",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects 3d/painel",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects 3d/chanfro",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects calligraffiti/fita",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects calligraffiti/angular",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects throwup/lobo",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects throwup/cunha",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects throwup/gancho",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects throwup/quilha",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects blackletter/textura",
+      "passed": true
+    },
+    {
+      "name": "Usar autor selects blackletter/rotunda",
+      "passed": true
+    },
+    {
+      "name": "Text control updates every atlas canvas and preserves the full inscription",
+      "passed": true,
+      "changedAtlasCanvases": 32
+    },
+    {
+      "name": "Tool control repaints every atlas canvas with roller",
+      "passed": true,
+      "changedAtlasCanvases": 32
+    },
+    {
+      "name": "Surface control updates all atlas walls and paint contrast",
+      "passed": true,
+      "changedAtlasCanvases": 32
+    },
+    {
+      "name": "Tinta única removes wall grids and flattens colored faces and depth planes",
+      "passed": true,
+      "changedAtlasCanvases": 32,
+      "changedMassCanvases": 18
+    },
+    {
+      "name": "Single-ink proof retains opaque paint in all families without depth shading",
+      "passed": true,
+      "families": [
+        {
+          "style": "pixo",
+          "family": "travessa",
+          "colorCount": 8
+        },
+        {
+          "style": "pixo",
+          "family": "arco",
+          "colorCount": 8
+        },
+        {
+          "style": "pixo",
+          "family": "forquilha",
+          "colorCount": 8
+        },
+        {
+          "style": "pixo",
+          "family": "dobra",
+          "colorCount": 8
+        },
+        {
+          "style": "pixo",
+          "family": "grade",
+          "colorCount": 8
+        },
+        {
+          "style": "pixo",
+          "family": "meandro",
+          "colorCount": 8
+        },
+        {
+          "style": "tag",
+          "family": "retorno",
+          "colorCount": 8
+        },
+        {
+          "style": "tag",
+          "family": "laço",
+          "colorCount": 8
+        },
+        {
+          "style": "tag",
+          "family": "corte",
+          "colorCount": 8
+        },
+        {
+          "style": "tag",
+          "family": "espiral",
+          "colorCount": 8
+        },
+        {
+          "style": "bomb",
+          "family": "lobo",
+          "colorCount": 8
+        },
+        {
+          "style": "bomb",
+          "family": "cunha",
+          "colorCount": 8
+        },
+        {
+          "style": "bomb",
+          "family": "gancho",
+          "colorCount": 8
+        },
+        {
+          "style": "bomb",
+          "family": "quilha",
+          "colorCount": 8
+        },
+        {
+          "style": "bubble",
+          "family": "ar",
+          "colorCount": 8
+        },
+        {
+          "style": "bubble",
+          "family": "almofada",
+          "colorCount": 8
+        },
+        {
+          "style": "bubble",
+          "family": "gomos",
+          "colorCount": 8
+        },
+        {
+          "style": "bubble",
+          "family": "anel",
+          "colorCount": 8
+        },
+        {
+          "style": "stencil",
+          "family": "placa",
+          "colorCount": 8
+        },
+        {
+          "style": "stencil",
+          "family": "curva",
+          "colorCount": 8
+        },
+        {
+          "style": "block",
+          "family": "painel",
+          "colorCount": 8
+        },
+        {
+          "style": "block",
+          "family": "chanfro",
+          "colorCount": 8
+        },
+        {
+          "style": "3d",
+          "family": "painel",
+          "colorCount": 8
+        },
+        {
+          "style": "3d",
+          "family": "chanfro",
+          "colorCount": 8
+        },
+        {
+          "style": "calligraffiti",
+          "family": "fita",
+          "colorCount": 8
+        },
+        {
+          "style": "calligraffiti",
+          "family": "angular",
+          "colorCount": 8
+        },
+        {
+          "style": "throwup",
+          "family": "lobo",
+          "colorCount": 8
+        },
+        {
+          "style": "throwup",
+          "family": "cunha",
+          "colorCount": 8
+        },
+        {
+          "style": "throwup",
+          "family": "gancho",
+          "colorCount": 8
+        },
+        {
+          "style": "throwup",
+          "family": "quilha",
+          "colorCount": 8
+        },
+        {
+          "style": "blackletter",
+          "family": "textura",
+          "colorCount": 8
+        },
+        {
+          "style": "blackletter",
+          "family": "rotunda",
+          "colorCount": 8
+        }
+      ]
+    },
+    {
+      "name": "Bounds toggle renders without errors",
+      "passed": true
+    },
+    {
+      "name": "Long-text preset updates all atlas inscriptions without overflow",
+      "passed": true
+    },
+    {
+      "name": "Four-tile facade composes a complete phrase across broad lines",
+      "passed": true,
+      "facades": [
+        {
+          "style": "pixo",
+          "lines": 2,
+          "horizontalCoverage": 0.8601842808279703,
+          "aspect": 3.7810298058372314
+        },
+        {
+          "style": "tag",
+          "lines": 2,
+          "horizontalCoverage": 0.9374838785626263,
+          "aspect": 4.120808257418138
+        },
+        {
+          "style": "bomb",
+          "lines": 2,
+          "horizontalCoverage": 0.9775000000000007,
+          "aspect": 6.155980996182781
+        },
+        {
+          "style": "bubble",
+          "lines": 2,
+          "horizontalCoverage": 0.9775000000000006,
+          "aspect": 6.7992083424027285
+        },
+        {
+          "style": "stencil",
+          "lines": 2,
+          "horizontalCoverage": 0.9774999999999998,
+          "aspect": 7.615543901631192
+        },
+        {
+          "style": "block",
+          "lines": 2,
+          "horizontalCoverage": 0.9775,
+          "aspect": 6.658604171549098
+        },
+        {
+          "style": "3d",
+          "lines": 2,
+          "horizontalCoverage": 0.9775000000000004,
+          "aspect": 6.4536047603743825
+        },
+        {
+          "style": "calligraffiti",
+          "lines": 2,
+          "horizontalCoverage": 0.9774999999999998,
+          "aspect": 6.205317062499895
+        },
+        {
+          "style": "throwup",
+          "lines": 2,
+          "horizontalCoverage": 0.9775000000000007,
+          "aspect": 6.155980996182781
+        },
+        {
+          "style": "blackletter",
+          "lines": 1,
+          "horizontalCoverage": 0.9775000000000003,
+          "aspect": 13.446042862258837
+        }
+      ],
+      "visibleFacade": {
+        "style": "bomb",
+        "lines": 2,
+        "bounds": {
+          "x": 14.399999999999974,
+          "y": 56.880975395272515,
+          "width": 1251.2000000000005,
+          "height": 206.23804920945497,
+          "minX": 14.399999999999974,
+          "minY": 56.880975395272515,
+          "maxX": 1265.6000000000004,
+          "maxY": 263.1190246047275
+        }
+      }
+    },
+    {
+      "name": "Outro autor button advances existing control",
+      "passed": true
+    },
+    {
+      "name": "Outra execução button advances existing control",
+      "passed": true
+    },
+    {
+      "name": "Native pixel proof sizes remain 1:1 at 1440px viewport",
+      "passed": true,
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "canvases": [
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        }
+      ]
+    },
+    {
+      "name": "Gallery fits 1440px viewport without document overflow",
+      "passed": true,
+      "documentWidth": 1440,
+      "viewport": 1440
+    },
+    {
+      "name": "Native pixel proof sizes remain 1:1 at 850px viewport",
+      "passed": true,
+      "viewport": 850,
+      "documentWidth": 850,
+      "canvases": [
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        }
+      ]
+    },
+    {
+      "name": "Gallery fits 850px viewport without document overflow",
+      "passed": true,
+      "documentWidth": 850,
+      "viewport": 850
+    },
+    {
+      "name": "Native pixel proof sizes remain 1:1 at 375px viewport",
+      "passed": true,
+      "viewport": 375,
+      "documentWidth": 375,
+      "canvases": [
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        }
+      ]
+    },
+    {
+      "name": "Gallery fits 375px viewport without document overflow",
+      "passed": true,
+      "documentWidth": 375,
+      "viewport": 375
+    },
+    {
+      "name": "Native pixel proof sizes remain 1:1 at 320px viewport",
+      "passed": true,
+      "viewport": 320,
+      "documentWidth": 320,
+      "canvases": [
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        }
+      ]
+    },
+    {
+      "name": "Gallery fits 320px viewport without document overflow",
+      "passed": true,
+      "documentWidth": 320,
+      "viewport": 320
+    },
+    {
+      "name": "Preview API remains valid after all interactions",
+      "passed": true,
+      "api": {
+        "keys": [
+          "drawGraffitiLettering",
+          "errors",
+          "layoutGraffitiLettering",
+          "render",
+          "results"
+        ],
+        "sameApi": true,
+        "sameResults": true,
+        "sameErrors": true,
+        "functions": true
+      },
+      "compositionCount": 83
+    },
+    {
+      "name": "Existing query controls plus silhouette initialize correctly",
+      "passed": true,
+      "text": "SERENO",
+      "writer": "8",
+      "seed": "102",
+      "tool": "roller",
+      "surface": "dark",
+      "silhouette": true,
+      "errors": 0
+    },
+    {
+      "name": "No browser console errors, page errors, or failed requests",
+      "passed": true,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": []
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "externalNetwork": "blocked",
+  "imagesGenerated": 1,
+  "browser": "159.0.8154.58",
+  "authorActions": [
+    {
+      "index": 0,
+      "style": "pixo",
+      "writerSeed": 2,
+      "family": "travessa",
+      "declaredFamily": "travessa",
+      "label": "Travessa",
+      "selected": 2,
+      "pressed": "true",
+      "mainWriters": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "index": 1,
+      "style": "pixo",
+      "writerSeed": 1,
+      "family": "arco",
+      "declaredFamily": "arco",
+      "label": "Arco",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 2,
+      "style": "pixo",
+      "writerSeed": 0,
+      "family": "forquilha",
+      "declaredFamily": "forquilha",
+      "label": "Forquilha",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 3,
+      "style": "pixo",
+      "writerSeed": 8,
+      "family": "dobra",
+      "declaredFamily": "dobra",
+      "label": "Dobra",
+      "selected": 8,
+      "pressed": "true",
+      "mainWriters": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ]
+    },
+    {
+      "index": 4,
+      "style": "pixo",
+      "writerSeed": 27,
+      "family": "grade",
+      "declaredFamily": "grade",
+      "label": "Grade",
+      "selected": 27,
+      "pressed": "true",
+      "mainWriters": [
+        27,
+        27,
+        27,
+        27,
+        27,
+        27,
+        27,
+        27,
+        27,
+        27
+      ]
+    },
+    {
+      "index": 5,
+      "style": "pixo",
+      "writerSeed": 3,
+      "family": "meandro",
+      "declaredFamily": "meandro",
+      "label": "Meandro",
+      "selected": 3,
+      "pressed": "true",
+      "mainWriters": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "index": 6,
+      "style": "tag",
+      "writerSeed": 5,
+      "family": "retorno",
+      "declaredFamily": "retorno",
+      "label": "Retorno",
+      "selected": 5,
+      "pressed": "true",
+      "mainWriters": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "index": 7,
+      "style": "tag",
+      "writerSeed": 0,
+      "family": "laço",
+      "declaredFamily": "laço",
+      "label": "Laço",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 8,
+      "style": "tag",
+      "writerSeed": 2,
+      "family": "corte",
+      "declaredFamily": "corte",
+      "label": "Corte",
+      "selected": 2,
+      "pressed": "true",
+      "mainWriters": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "index": 9,
+      "style": "tag",
+      "writerSeed": 4,
+      "family": "espiral",
+      "declaredFamily": "espiral",
+      "label": "Espiral",
+      "selected": 4,
+      "pressed": "true",
+      "mainWriters": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "index": 10,
+      "style": "bomb",
+      "writerSeed": 0,
+      "family": "lobo",
+      "declaredFamily": "lobo",
+      "label": "Lobo",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 11,
+      "style": "bomb",
+      "writerSeed": 1,
+      "family": "cunha",
+      "declaredFamily": "cunha",
+      "label": "Cunha",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 12,
+      "style": "bomb",
+      "writerSeed": 3,
+      "family": "gancho",
+      "declaredFamily": "gancho",
+      "label": "Gancho",
+      "selected": 3,
+      "pressed": "true",
+      "mainWriters": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "index": 13,
+      "style": "bomb",
+      "writerSeed": 5,
+      "family": "quilha",
+      "declaredFamily": "quilha",
+      "label": "Quilha",
+      "selected": 5,
+      "pressed": "true",
+      "mainWriters": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "index": 14,
+      "style": "bubble",
+      "writerSeed": 0,
+      "family": "ar",
+      "declaredFamily": "ar",
+      "label": "Barriga de ar",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 15,
+      "style": "bubble",
+      "writerSeed": 1,
+      "family": "almofada",
+      "declaredFamily": "almofada",
+      "label": "Almofada",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 16,
+      "style": "bubble",
+      "writerSeed": 6,
+      "family": "gomos",
+      "declaredFamily": "gomos",
+      "label": "Gomos",
+      "selected": 6,
+      "pressed": "true",
+      "mainWriters": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6
+      ]
+    },
+    {
+      "index": 17,
+      "style": "bubble",
+      "writerSeed": 4,
+      "family": "anel",
+      "declaredFamily": "anel",
+      "label": "Anel",
+      "selected": 4,
+      "pressed": "true",
+      "mainWriters": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "index": 18,
+      "style": "stencil",
+      "writerSeed": 1,
+      "family": "placa",
+      "declaredFamily": "placa",
+      "label": "Placa",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 19,
+      "style": "stencil",
+      "writerSeed": 0,
+      "family": "curva",
+      "declaredFamily": "curva",
+      "label": "Curva",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 20,
+      "style": "block",
+      "writerSeed": 1,
+      "family": "painel",
+      "declaredFamily": "painel",
+      "label": "Painel",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 21,
+      "style": "block",
+      "writerSeed": 0,
+      "family": "chanfro",
+      "declaredFamily": "chanfro",
+      "label": "Chanfro",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 22,
+      "style": "3d",
+      "writerSeed": 1,
+      "family": "painel",
+      "declaredFamily": "painel",
+      "label": "Painel",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 23,
+      "style": "3d",
+      "writerSeed": 0,
+      "family": "chanfro",
+      "declaredFamily": "chanfro",
+      "label": "Chanfro",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 24,
+      "style": "calligraffiti",
+      "writerSeed": 0,
+      "family": "fita",
+      "declaredFamily": "fita",
+      "label": "Fita",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 25,
+      "style": "calligraffiti",
+      "writerSeed": 1,
+      "family": "angular",
+      "declaredFamily": "angular",
+      "label": "Angular",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 26,
+      "style": "throwup",
+      "writerSeed": 0,
+      "family": "lobo",
+      "declaredFamily": "lobo",
+      "label": "Lobo",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 27,
+      "style": "throwup",
+      "writerSeed": 1,
+      "family": "cunha",
+      "declaredFamily": "cunha",
+      "label": "Cunha",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 28,
+      "style": "throwup",
+      "writerSeed": 3,
+      "family": "gancho",
+      "declaredFamily": "gancho",
+      "label": "Gancho",
+      "selected": 3,
+      "pressed": "true",
+      "mainWriters": [
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    {
+      "index": 29,
+      "style": "throwup",
+      "writerSeed": 5,
+      "family": "quilha",
+      "declaredFamily": "quilha",
+      "label": "Quilha",
+      "selected": 5,
+      "pressed": "true",
+      "mainWriters": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "index": 30,
+      "style": "blackletter",
+      "writerSeed": 1,
+      "family": "textura",
+      "declaredFamily": "textura",
+      "label": "Textura",
+      "selected": 1,
+      "pressed": "true",
+      "mainWriters": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 31,
+      "style": "blackletter",
+      "writerSeed": 0,
+      "family": "rotunda",
+      "declaredFamily": "rotunda",
+      "label": "Rotunda",
+      "selected": 0,
+      "pressed": "true",
+      "mainWriters": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "facadeScreenshot": "../../imagens/horizontal/fachada-quatro-tiles.jpg",
+  "nativeSizes": [
+    {
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "canvases": [
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        }
+      ]
+    },
+    {
+      "viewport": 850,
+      "documentWidth": 850,
+      "canvases": [
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        }
+      ]
+    },
+    {
+      "viewport": 375,
+      "documentWidth": 375,
+      "canvases": [
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        }
+      ]
+    },
+    {
+      "viewport": 320,
+      "documentWidth": 320,
+      "canvases": [
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        },
+        {
+          "width": 128,
+          "height": 64,
+          "cssWidth": 128,
+          "cssHeight": 64,
+          "maxWidth": "none"
+        },
+        {
+          "width": 256,
+          "height": 128,
+          "cssWidth": 256,
+          "cssHeight": 128,
+          "maxWidth": "none"
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "completedAt": "2026-12-13T05:58:56.113Z",
+  "facadeScreenshotBytes": 94865
+}

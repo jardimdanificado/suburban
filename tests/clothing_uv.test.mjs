@@ -7,7 +7,7 @@ import {fittedDressSurface} from '../js/city_citizen_skirts.js';
 import {clothingPanelUV} from '../js/city_clothing_uv.js';
 
 const idle=fs.readFile(new URL('../data/animals/humano/idle/0.obj',import.meta.url),'utf8').then(parseCitizenOBJ);
-const sourceFor=positions=>({attributes:{position:{array:positions,itemSize:3}}});
+const sourceFor=(positions,printRegions)=>({attributes:{position:{array:positions,itemSize:3}},...(printRegions?{userData:{clothingPrintRegions:printRegions}}:{})});
 const panelAt=(uv,triangle)=>Math.floor(uv[triangle*6]*3);
 
 test('clothing atlas separates chest, back and sleeves with a sampling gutter',async()=>{
@@ -25,6 +25,51 @@ test('clothing atlas separates chest, back and sleeves with a sampling gutter',a
     }
     assert(panels.has(0)&&panels.has(1),`${piece}: distinct front and back`);
     assert.equal(panels.has(2),piece!=='regata',`${piece}: only sleeved cuts have sleeve graphics`);
+  }
+});
+
+test('production print regions keep shirt and dress graphics on their own atlas panels',async()=>{
+  const data=await idle,fixtures=[
+    ...['camiseta','camisa','camisa social','camisa estampada','regata'].map(piece=>({piece,surface:fittedTopSurface(data,piece),sleeves:piece!=='regata'})),
+    ...['vestido','vestido estampado'].map(piece=>({piece,surface:fittedDressSurface(data,piece),sleeves:true})),
+  ];
+  for(const {piece,surface,sleeves}of fixtures){
+    const {positions,printRegions}=surface;
+    assert(printRegions instanceof Uint8Array,`${piece}: production surface supplies per-triangle print regions`);
+    assert.equal(printRegions.length,positions.length/9,`${piece}: one print region per triangle`);
+    const source=sourceFor(positions,printRegions);
+    source.attributes.citizenBodyPos={array:positions,itemSize:3};
+    // The renderer carries both canonical coordinates and print regions on the geometry.
+    const uv=clothingPanelUV(source),counts=new Map();
+    assert.equal(uv.length,positions.length/3*2);
+    for(let triangle=0;triangle<printRegions.length;triangle++){
+      const region=printRegions[triangle],panel=panelAt(uv,triangle);
+      counts.set(`${region}:${panel}`,(counts.get(`${region}:${panel}`)||0)+1);
+      for(let corner=0;corner<3;corner++){
+        const at=(triangle*3+corner)*2,u=uv[at],v=uv[at+1];
+        assert(Number.isFinite(u)&&Number.isFinite(v),`${piece}: finite UVs`);
+        if(region===3){
+          assert(Math.abs(u-4/256/6)<1e-7&&Math.abs(v-.5)<1e-7,`${piece}: inner return faces sample the neutral gutter`);
+          continue;
+        }
+        assert.equal(Math.floor(u*3),panel,`${piece}: a triangle stays inside its atlas panel`);
+        assert(u*3-panel>=4/256-1e-6&&u*3-panel<=1-4/256+1e-6,`${piece}: horizontal UV stays inside panel gutter`);
+        assert(v>=4/256-1e-6&&v<=1-4/256+1e-6,`${piece}: vertical UV stays inside texture gutter`);
+      }
+      if(region===0){
+        assert(panel===0||panel===1,`${piece}: torso maps only to front or back`);
+        const at=triangle*9,ax=positions[at],ay=positions[at+1],bx=positions[at+3],by=positions[at+4],cx=positions[at+6],cy=positions[at+7];
+        const normalZ=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+        assert.equal(panel,normalZ>=0?0:1,`${piece}: front/back follows the outward face direction`);
+      }else if(region===2){
+        assert.equal(panel,2,`${piece}: sleeves use their dedicated panel`);
+      }else{
+        assert.equal(region,3,`${piece}: only the inner return faces use the neutral gutter`);
+      }
+    }
+    assert((counts.get('0:0')||0)>0&& (counts.get('0:1')||0)>0,`${piece}: torso has distinct front and back panels`);
+    assert.equal((counts.get('2:2')||0)>0,sleeves,`${piece}: sleeve region matches the cut`);
+    assert((counts.get('3:0')||0)>0,`${piece}: inner return faces stay out of printed areas`);
   }
 });
 

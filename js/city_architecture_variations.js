@@ -2,12 +2,16 @@ import {buildingFloorDesign} from './city_facade_patterns.js';
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';
 import {HOUSE_STYLES} from './city_culture.js?v=colonial-colored-trim-1';
 import {INDUSTRIES} from './city_industries.js';
+import {cc0MaterialDetailTextures} from './cc0_surface_textures.js';
 
 import {mergeStaticMeshes} from './city_static_mesh.js?v=static-batch-3';
 
 const archTextureCache=new WeakMap();
 function architectureSurfaceTextures(THREE,kind){
  if(!THREE?.DataTexture)return null;
+ if(['wood','plaster','metal'].includes(kind)){
+  const scan=cc0MaterialDetailTextures(THREE,kind);if(scan)return scan;
+ }
  let byKind=archTextureCache.get(THREE);
  if(!byKind){byKind=new Map();archTextureCache.set(THREE,byKind);}
  if(byKind.has(kind))return byKind.get(kind);
@@ -65,10 +69,27 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   const key=`${color}:${kind}`;
   if(!mats.has(key)){
    const tex=architectureSurfaceTextures(THREE,kind);
-   mats.set(key,new THREE.MeshLambertMaterial(tex?{color,map:tex.map,normalMap:tex.normalMap}:{color}));
+   const material=new THREE.MeshLambertMaterial(tex?{color,map:tex.map,normalMap:tex.normalMap}:{color});
+   if(tex?.normalMap)material.normalScale?.set?.(kind==='metal'?.08:.14,kind==='metal'?.08:.14);
+   mats.set(key,material);
   }
   return mats.get(key);
  };
+ if(b.type!=='jail'&&windowDetails.length){
+  const scan=cc0MaterialDetailTextures(THREE,'glass');
+  const parameters={color:0x9fc3ca,transparent:true,opacity:.29,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true};
+  const material=new THREE.MeshStandardMaterial({...parameters,map:scan?.map,normalMap:scan?.normalMap,roughnessMap:scan?.surfaceMap,roughness:.48,normalScale:new THREE.Vector2(.07,.07)});
+  const panes=new THREE.InstancedMesh(new THREE.PlaneGeometry(.34,.8),material,windowDetails.length),transform=new THREE.Matrix4();
+  panes.count=0;
+  for(const {unit,side,openingBit} of windowDetails){
+   if(!unit.hasWindow||openingBit!==({back:1,front:2,left:4,right:8})[side])continue;
+   const lateral=side==='left'||side==='right',sign=side==='front'||side==='right'?1:-1;
+   transform.makeRotationY(lateral?sign*Math.PI/2:sign<0?Math.PI:0);
+   transform.setPosition(unit.x+(lateral?.5+sign*.49:.5),unit.z*CITY_FLOOR_HEIGHT+.96,unit.y+(lateral?.5:.5+sign*.49));
+   panes.setMatrixAt(panes.count++,transform);
+  }
+  panes.receiveShadow=true;root.add(panes);
+ }
  const addBox=(w,h,d,x,y,z,color,kind)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,kind));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;root.add(m);return m;};
  const box=(w,h,d,x,y,z,color,kind)=>{
   if(w<=0||h<=0||d<=0)return;
@@ -386,11 +407,14 @@ export function addArchitectureVariations(THREE,parent,b,spaces=[],windowDetails
   const dutch=motif==='dutch_colonial',colonialForm=dutch?style.dutchForm:style.colonialForm;
   // Preserve animated shutters, but replace their many scene nodes with a
   // handful of instanced batches per building facade.
-  const shutterPanelMaterial=new THREE.MeshLambertMaterial({color:style.accent}),shutterSlatMaterial=new THREE.MeshLambertMaterial({color:style.trim});
   const shutterGeometry={front:{glass:new THREE.BoxGeometry(.135,.66,.012),panel:new THREE.BoxGeometry(.2,.76,.045),slat:new THREE.BoxGeometry(.2,.035,.07)},side:{glass:new THREE.BoxGeometry(.012,.66,.135),panel:new THREE.BoxGeometry(.045,.76,.2),slat:new THREE.BoxGeometry(.07,.035,.2)}};
   const shutterParts={front:[],side:[]},shutterMatrix=new THREE.Matrix4(),shutterPosition=new THREE.Vector3(),shutterQuaternion=new THREE.Quaternion(),shutterScale=new THREE.Vector3(1,1,1),shutterAxis=new THREE.Vector3(0,1,0);
   const makeShutterMaterial=(axis,parameters)=>{
-   const material=new THREE.MeshLambertMaterial(parameters),baseProgramKey=material.customProgramCacheKey();
+   const glassScan=parameters.transparent?cc0MaterialDetailTextures(THREE,'glass'):null;
+   const materialParameters=glassScan?{...parameters,map:glassScan.map,normalMap:glassScan.normalMap,roughnessMap:glassScan.surfaceMap,roughness:.16,metalness:.02}:parameters;
+   const MaterialClass=parameters.transparent&&THREE.MeshPhysicalMaterial?THREE.MeshPhysicalMaterial:THREE.MeshLambertMaterial;
+   const material=new MaterialClass(materialParameters),baseProgramKey=material.customProgramCacheKey();
+   if(glassScan)material.normalScale?.set?.(.025,.025);
    material.customProgramCacheKey=()=>`${baseProgramKey}:shutter-facade-normal:${axis}:two-sided-shutters-1`;
    material.onBeforeCompile=shader=>{
     const facadeNormal=axis==='front'?'vec3(0.0,0.0,sign(instanceMatrix[2][2]))':'vec3(sign(instanceMatrix[0][0]),0.0,0.0)';

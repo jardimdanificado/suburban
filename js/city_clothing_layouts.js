@@ -32,7 +32,7 @@ const layouts=[
   {id:'gola-em-arco',name:'Arco junto à gola',family:'Barras e molduras',slots:[slot(.14,.2,.12,.12,'both'),slot(.29,.13,.12,.12,'both'),slot(.44,.1,.12,.12,'both'),slot(.59,.13,.12,.12,'both'),slot(.74,.2,.12,.12,'both')]},
   {id:'moldura-lateral',name:'Moldura nas duas laterais',family:'Barras e molduras',slots:[...column(.06,5,.12,'both'),...column(.82,5,.12,'both')]},
   {id:'moldura-completa',name:'Moldura em toda a borda',family:'Barras e molduras',slots:[...row(.05,4,.12,'both'),...row(.83,4,.12,'both'),...Array.from({length:4},(_,i)=>slot(.06,.23+i*.14,.12,.12,'both')),...Array.from({length:4},(_,i)=>slot(.82,.23+i*.14,.12,.12,'both'))]},
-  {id:'barra-em-degraus',name:'Barra em degraus',family:'Barras e molduras',slots:Array.from({length:8},(_,i)=>slot(.055+i*.112,.84-Math.floor(i/2)*.105,.105,.105,'both'))},
+  {id:'barra-em-degraus',name:'Barra em degraus',family:'Barras e molduras',slots:Array.from({length:8},(_,i)=>slot(.063+i*.112,.84-Math.floor(i/2)*.105,.09,.09,'both'))},
 
   {id:'triangulo',name:'Três motivos em triângulo',family:'Geométricas',slots:[slot(.39,.18,.22,.22),slot(.17,.57,.22,.22),slot(.61,.57,.22,.22)]},
   {id:'triangulo-invertido',name:'Triângulo invertido',family:'Geométricas',slots:[slot(.17,.22,.22,.22),slot(.61,.22,.22,.22),slot(.39,.61,.22,.22)]},
@@ -98,25 +98,31 @@ for(const [id,name,points]of localPlacements)add(id,name,'Localizadas',points.ma
 const bandForms=[
   ['v','Faixa em V',(n,s)=>[...line(.15,.2,.5,.69,n,s),...line(.5,.69,.85,.2,n,s).slice(1)]],
   ['v-invertido','Faixa em V invertido',(n,s)=>[...line(.15,.76,.5,.27,n,s),...line(.5,.27,.85,.76,n,s).slice(1)]],
-  ['onda','Faixa ondulada',(n,s)=>Array.from({length:n*2+1},(_,i)=>centered(.12+i*.76/(n*2),.46+Math.sin(i*Math.PI/n)*.18,s))],
-  ['escada','Faixa em escada',(n,s)=>Array.from({length:n*2},(_,i)=>centered(.16+Math.floor(i/2)*.68/(n-1),.18+i*.64/(n*2-1),s))],
-  ['cruzada','Faixas que se cruzam',(n,s)=>[...line(.17,.2,.83,.8,n,s),...line(.83,.2,.17,.8,n,s,'front',true)]],
+  ['onda','Faixa ondulada',(n,s,dense)=>Array.from({length:n*2+1},(_,i)=>centered(.1+i*.8/(n*2),.46+Math.sin(i*Math.PI/n)*s*1.8,dense))],
+  ['escada','Faixa em escada',(n,s,dense)=>Array.from({length:n*2},(_,i)=>centered(.5+(Math.floor(i/2)/(n-1)-.5)*(.48+2*s),.14+i*.72/(n*2-1),dense))],
+  ['cruzada','Faixas que se cruzam',(n,s)=>{
+    const down=line(.17,.2,.83,.8,n,s),up=line(.83,.2,.17,.8,n,s,'front',true);
+    // Odd counts put both middle motifs at the crossing. Split them vertically.
+    if(n%2){const mid=(n-1)/2;down[mid].y-=s*.75;up[mid].y+=s*.75;}
+    return [...down,...up];
+  }],
   ['tripla','Três faixas horizontais',(n,s)=>[...line(.16,.23,.84,.23,n,s),...line(.16,.5,.84,.5,n,s,'front',true),...line(.16,.77,.84,.77,n,s)]],
   ['trilho','Faixa em trilho',(n,s)=>[...line(.32,.16,.32,.84,n,s),...line(.68,.16,.68,.84,n,s,'front',true),centered(.5,.5,s)]],
-  ['serpentina','Faixa serpentina',(n,s)=>Array.from({length:n*2},(_,i)=>centered(.5+Math.sin(i*Math.PI/(n-1))*.29,.13+i*.74/(n*2-1),s))]
+  ['serpentina','Faixa serpentina',(n,s,dense)=>Array.from({length:n*2},(_,i)=>centered(.5+Math.sin(i*Math.PI/(n-1))*(.09+2*s),.13+i*.74/(n*2-1),dense))]
 ];
-for(const [id,name,build]of bandForms)for(const [i,[n,size]]of [[3,.1],[4,.1],[4,.14],[5,.09]].entries()){
-  const slots=build(n,size).slice(0,16);add(`faixa-${id}-${i+1}`,`${name} · composição ${i+1}`,'Faixas',slots);
+// Paths that double back need a smaller motif at tight bends.
+for(const [id,name,build]of bandForms)for(const [i,[n,size,dense]]of [[3,.1,.1],[4,.1,.07],[4,.14,.08],[5,.09,.06]].entries()){
+  const slots=build(n,size,dense).slice(0,16);add(`faixa-${id}-${i+1}`,`${name} · composição ${i+1}`,'Faixas',slots);
 }
 
 const borderForms=[
   ['barra-arco','Barra em arco',(n,s)=>arc(.5,.72,.35,.16,n,Math.PI,0,s,'both')],
   ['barra-v','Barra em ponta',(n,s)=>[...line(.12,.7,.5,.89,n,s,'both'),...line(.5,.89,.88,.7,n,s,'both').slice(1)]],
   ['barra-v-invertido','Barra com ponta alta',(n,s)=>[...line(.12,.89,.5,.67,n,s,'both'),...line(.5,.67,.88,.89,n,s,'both').slice(1)]],
-  ['gola-dupla','Gola com arco duplo',(n,s)=>[...arc(.5,.13,.34,.18,n,0,Math.PI,s,'both'),...arc(.5,.13,.23,.11,n,0,Math.PI,s,'both')]],
+  ['gola-dupla','Gola com arco duplo',(n,s)=>[...arc(.5,.13,.34,.23,n,0,Math.PI,s,'both'),...arc(.5,.13,.22,.11,n,0,Math.PI,s,'both')]],
   ['moldura-u','Moldura em U',(n,s)=>[...line(.12,.24,.12,.86,n,s,'both'),...line(.88,.24,.88,.86,n,s,'both'),...line(.3,.86,.7,.86,n-1,s,'both')]],
   ['moldura-u-invertido','Moldura em U invertido',(n,s)=>[...line(.12,.14,.12,.77,n,s,'both'),...line(.88,.14,.88,.77,n,s,'both'),...line(.3,.14,.7,.14,n-1,s,'both')]],
-  ['moldura-cantos','Moldura de cantos abertos',(n,s)=>[...line(.13,.14,.36,.14,n,s,'both'),...line(.64,.14,.87,.14,n,s,'both'),...line(.13,.86,.36,.86,n,s,'both'),...line(.64,.86,.87,.86,n,s,'both')]],
+  ['moldura-cantos','Moldura de cantos abertos',(n,s)=>[...line(.11,.14,.4,.14,n,s,'both'),...line(.6,.14,.89,.14,n,s,'both'),...line(.11,.86,.4,.86,n,s,'both'),...line(.6,.86,.89,.86,n,s,'both')]],
   ['moldura-meia','Meia moldura lateral',(n,s)=>[...line(.13,.15,.13,.85,n+1,s,'both'),...line(.34,.85,.8,.85,n,s,'both')]],
   ['moldura-portico','Moldura em pórtico',(n,s)=>[...arc(.5,.42,.34,.27,n+2,Math.PI,2*Math.PI,s,'both'),...line(.16,.53,.16,.86,n-1,s,'both'),...line(.84,.53,.84,.86,n-1,s,'both')]],
   ['bordas-desencontradas','Bordas desencontradas',(n,s)=>[...line(.13,.14,.68,.14,n,s,'both'),...line(.32,.86,.87,.86,n,s,'both')]],
@@ -129,12 +135,12 @@ for(const [id,name,build]of borderForms)for(const [i,[n,size]]of [[3,.09],[4,.07
 const geometryForms=[
   ['orbita','Órbita elíptica',(n,s)=>arc(.5,.5,.31,.2,n,0,2*Math.PI*(n-1)/n,s)],
   ['orbita-alta','Órbita vertical',(n,s)=>arc(.5,.5,.2,.34,n,0,2*Math.PI*(n-1)/n,s)],
-  ['espiral','Espiral de motivos',(n,s)=>Array.from({length:n},(_,i)=>{const a=i*Math.PI*3/(n-1),r=.07+i*.27/(n-1);return centered(.5+Math.cos(a)*r,.5+Math.sin(a)*r,s);})],
-  ['leque','Leque aberto',(n,s)=>arc(.5,.66,.34,.35,n,Math.PI,2*Math.PI,s)],
+  ['espiral','Espiral de motivos',(n,s)=>Array.from({length:n},(_,i)=>{const a=i*Math.PI*3/(n-1),r=.1+i*.26/(n-1);return centered(.5+Math.cos(a)*r,.5+Math.sin(a)*r,s);})],
+  ['leque','Leque aberto',(n,s)=>arc(.5,.69,.39,.4,n,Math.PI,2*Math.PI,s)],
   ['raios','Raios em torno do centro',(n,s)=>[centered(.5,.5,s*1.7),...arc(.5,.5,.29,.3,n-1,0,2*Math.PI*(n-2)/(n-1),s)]],
-  ['ampulheta','Ampulheta de motivos',(n,s)=>Array.from({length:n},(_,i)=>{const y=.16+i*.68/(n-1),x=.5+(i%2?1:-1)*Math.abs(y-.5)*.78;return centered(x,y,s);})],
+  ['ampulheta','Ampulheta de motivos',(n,s)=>Array.from({length:n},(_,i)=>{const y=.16+i*.68/(n-1),x=.5+(i%2?1:-1)*(.025+Math.abs(y-.5)*.78);return centered(x,y,s);})],
   ['diamantes-duplos','Dois losangos encaixados',(n,s)=>[...arc(.5,.5,.32,.34,n/2,-Math.PI/2,Math.PI*1.5-2*Math.PI/(n/2),s),...arc(.5,.5,.16,.17,n/2,-Math.PI/2,Math.PI*1.5-2*Math.PI/(n/2),s*.8)]],
-  ['constelacao','Constelação assimétrica',(n,s)=>Array.from({length:n},(_,i)=>centered(.14+((i*7)%11)*.065,.14+((i*5+2)%13)*.055,i%3===0?s*1.3:s))]
+  ['constelacao','Constelação assimétrica',(n,s)=>Array.from({length:n},(_,i)=>centered(.14+((i*7)%13)*.06,.14+((i*5+2)%14)*.055,i%3===0?s*1.3:s))]
 ];
 for(const [id,name,build]of geometryForms)for(const [i,[n,size]]of [[6,.11],[8,.09],[10,.075],[12,.065]].entries())add(`${id}-${i+1}`,`${name} · ${n} motivos`,'Geométricas',build(n,size));
 add('quadrado-central-aberto','Quadrado central aberto','Geométricas',[...line(.26,.26,.74,.26,3,.11),...line(.26,.74,.74,.74,3,.11),centered(.26,.5,.11),centered(.74,.5,.11)]);
@@ -147,19 +153,19 @@ const textileForms=[
   ['zigue-zague','Zigue-zague corrido',(size,v)=>Array.from({length:12},(_,i)=>{const r=Math.floor(i/3),c=i%3;return centered(.16+c*.32+(r%2?v:0),.13+r*.235,size,'both',c%2?'b':'a');})],
   ['diagonais-escalonadas','Diagonais escalonadas',(size,v)=>Array.from({length:12},(_,i)=>{const r=Math.floor(i/4),c=i%4;return centered(.12+c*.24,.17+r*.255+c*v,size,'both');})],
   ['ladrilho-losango','Ladrilho em losango',(size,v)=>Array.from({length:13},(_,i)=>{const r=Math.floor(i/3),c=i%3;return centered(.2+c*.29+(r%2?v:0),.12+r*.18,size,'both',(r+c)%2?'b':'a');})],
-  ['arcos-corridos','Arcos em repetição',(size,v)=>[...arc(.5,.18,.33,.12+v,4,Math.PI,0,size,'both'),...arc(.5,.45,.33,.12+v,4,Math.PI,0,size,'both'),...arc(.5,.72,.33,.12+v,4,Math.PI,0,size,'both')]],
+  ['arcos-corridos','Arcos em repetição',(size,v)=>[...arc(.5,.18,.36,.12+v,4,Math.PI,0,size,'both'),...arc(.5,.45,.36,.12+v,4,Math.PI,0,size,'both'),...arc(.5,.72,.36,.12+v,4,Math.PI,0,size,'both')]],
   ['malha-alternada','Malha com escala alternada',(size,v)=>Array.from({length:16},(_,i)=>{const r=Math.floor(i/4),c=i%4;return centered(.13+c*.245,.13+r*.245,size*((r+c)%2?1:1+v*3),'both',(r+c)%2?'a':'b');})]
 ];
 for(const [id,name,build]of textileForms)for(const [i,[size,shift]]of [[.075,.025],[.1,.04],[.12,.055],[.14,.07]].entries())add(`${id}-${i+1}`,`${name} · ritmo ${i+1}`,'Estampas corridas',build(size,shift),true);
 
 const pairedForms=[
   ['selo-constelacao','Selo e constelação',(v)=>[centered(.73,.24,.12+v*.02),...geometryForms[7][2](6+v*2,.075).map(s=>({...s,surface:'back'}))]],
-  ['faixa-frente-coluna-costas','Faixa à frente e coluna atrás',(v)=>[...line(.2,.31+v*.06,.8,.31+v*.06,3+v,.11),...line(.5,.16,.5,.84,3+v,.12,'back')]],
+  ['faixa-frente-coluna-costas','Faixa à frente e coluna atrás',(v)=>[...line(.17,.31+v*.06,.83,.31+v*.06,3+v,.11),...line(.5,.15,.5,.85,3+v,.12,'back')]],
   ['frente-central-costas-barras','Frente central e barras atrás',(v)=>[centered(.5,.44,.3+v*.08),...line(.17,.2,.83,.2,3+v,.095,'back'),...line(.17,.82,.83,.82,3+v,.095,'back')]],
-  ['frente-diagonal-costas-anel','Diagonal e anel atrás',(v)=>[...line(.2,.2,.8,.8,3+v,.12),...arc(.5,.49,.27,.3,4+v*2,0,2*Math.PI*(3+v*2)/(4+v*2),.1,'back')]],
+  ['frente-diagonal-costas-anel','Diagonal e anel atrás',(v)=>[...line(.15,.15,.85,.85,3+v,.12),...arc(.5,.49,.27,.3,4+v*2,0,2*Math.PI*(3+v*2)/(4+v*2),.1,'back')]],
   ['barra-frente-selo-costas','Barra à frente e selo atrás',(v)=>[...line(.16,.78-v*.04,.84,.78-v*.04,4+v,.09),centered(.5,.23+v*.1,.18+v*.06,'back')]],
   ['selo-frente-triplo-costas','Selo à frente e três quadros atrás',(v)=>[centered(.29,.24+v*.05,.14),...line(.5,.21,.5,.79,3,.16+v*.025,'back')]],
-  ['dupla-frente-leque-costas','Dupla à frente e leque atrás',(v)=>[centered(.29,.3+v*.07,.16),centered(.71,.3+v*.07,.16),...arc(.5,.64,.32,.32,4+v,Math.PI,2*Math.PI,.11,'back')]]
+  ['dupla-frente-leque-costas','Dupla à frente e leque atrás',(v)=>[centered(.29,.3+v*.07,.16),centered(.71,.3+v*.07,.16),...arc(.5,.64,.36,.36,4+v,Math.PI,2*Math.PI,.11,'back')]]
 ];
 for(const [id,name,build]of pairedForms)for(let variant=0;variant<4;variant++)add(`${id}-${variant+1}`,`${name} · composição ${variant+1}`,'Frente e costas',build(variant));
 
@@ -200,3 +206,19 @@ export const PHOTO_PRINT_LAYOUTS=Object.freeze(CLOTHING_PRINT_LAYOUTS.filter(lay
 
 const layoutsById=new Map(CLOTHING_PRINT_LAYOUTS.map(layout=>[layout.id,layout]));
 export const getClothingPrintLayout=id=>layoutsById.get(id);
+
+// Saved patterns include their original positions. Reflow only crowded catalog
+// prints when preparing the texture, keeping the saved art and palette intact.
+export function clothingPrintEmblems(pattern){
+  const emblems=pattern.emblems||[],layout=getClothingPrintLayout(pattern.layoutId),slots=layout?.slots;
+  if(pattern.garmentUV!=='panels-v1'||!slots||slots.length!==emblems.length||emblems.some((e,i)=>e.surface!==slots[i].surface))return emblems;
+  if(emblems.every(({x,y,w,h},i)=>x===slots[i].x&&y===slots[i].y&&w===slots[i].w&&h===slots[i].h))return emblems;
+  const clearance=layout.repeated?.04:.02;
+  for(let i=1;i<emblems.length;i++)for(let j=0;j<i;j++){
+    const a=emblems[i],b=emblems[j];
+    if(a.surface!==b.surface&&a.surface!=='both'&&b.surface!=='both')continue;
+    const gap=Math.max(a.x-b.x-b.w,b.x-a.x-a.w,a.y-b.y-b.h,b.y-a.y-a.h);
+    if(gap<clearance-1e-6)return slots.map(({x,y,w,h},index)=>({...emblems[index],x,y,w,h}));
+  }
+  return emblems;
+}

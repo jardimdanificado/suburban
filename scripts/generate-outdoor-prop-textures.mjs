@@ -1,4 +1,4 @@
-// Rebuild the browser atlas from its authoritative pixel generator.
+// Rebuild painted seams/wear, then bake the bundled CC0 grain and fibers.
 // Requires Python 3 with Pillow; no npm dependencies are needed.
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
@@ -24,6 +24,7 @@ try{
   execFileSync('python3',['-c',encode,path,String(width),String(height),raw],{timeout:30000});
   console.log(`${path} (${width}×${height})`);
  }
+ execFileSync('python3',[fileURLToPath(new URL('./bake-cc0-prop-atlas.py',import.meta.url))],{timeout:60000,stdio:'inherit'});
 }finally{
  rmSync(temporary,{recursive:true,force:true});
 }

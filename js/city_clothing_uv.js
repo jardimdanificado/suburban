@@ -2,14 +2,53 @@ const GUTTER=4/256;
 const clamp=value=>Math.max(0,Math.min(1,value));
 const canonicalUVs=new WeakMap();
 
+function fittedPanelUV(canonical,count,regions){
+  const points=canonical.array,stride=canonical.itemSize,panels=new Uint8Array(regions),uv=new Float32Array(count*2);
+  const bounds=Array.from({length:3},()=>({left:Infinity,right:-Infinity,bottom:Infinity,top:-Infinity,centerTop:-Infinity,centerBottom:Infinity}));
+  for(let i=0;i<regions.length;i++){
+    if(regions[i]===3)continue;
+    const a=i*3*stride,b=a+stride,c=b+stride;
+    const dz=(points[b]-points[a])*(points[c+1]-points[a+1])-(points[b+1]-points[a+1])*(points[c]-points[a]);
+    const panel=panels[i]=regions[i]===2?2:dz>=0?0:1,box=bounds[panel];
+    for(const [p,q]of [[a,b],[b,c],[c,a]]){
+      const x=points[p],y=points[p+1];
+      box.left=Math.min(box.left,panel===2?Math.abs(x):x);box.right=Math.max(box.right,panel===2?Math.abs(x):x);
+      box.bottom=Math.min(box.bottom,y);box.top=Math.max(box.top,y);
+      if((x<=0&&points[q]>0)||(points[q]<=0&&x>0)){
+        const t=x/(x-points[q]),cy=y+(points[q+1]-y)*t;
+        box.centerTop=Math.max(box.centerTop,cy);box.centerBottom=Math.min(box.centerBottom,cy);
+      }
+    }
+  }
+  for(let i=0;i<count;i++){
+    const panel=panels[Math.floor(i/3)],at=i*stride;
+    if(panel===3){uv[i*2]=GUTTER/6;uv[i*2+1]=.5;continue;}
+    const box=bounds[panel],top=panel===2||!Number.isFinite(box.centerTop)?box.top:box.centerTop;
+    const bottom=panel===2||!Number.isFinite(box.centerBottom)?box.bottom:box.centerBottom;
+    // Keep the width constant across rows. In particular, a slightly uneven
+    // hem must not squeeze one vertex of a rectangular print into a corner.
+    const width=Math.max(1e-6,box.right-box.left),x=panel===2?(Math.abs(points[at])-box.left)/width:.5+points[at]/(width*.94);
+    const y=(points[at+1]-bottom)/Math.max(1e-6,top-bottom);
+    uv[i*2]=(panel+GUTTER+clamp(panel===1?1-x:x)*(1-2*GUTTER))/3;
+    uv[i*2+1]=GUTTER+clamp(y)*(1-2*GUTTER);
+  }
+  return uv;
+}
+
 /** Front, back and sleeves occupy equal columns of the clothing atlas.
  * Canonical cloth coordinates bind placement to the idle cut, so animation
  * and weight morphing never cause a graphic to slide across the garment. */
 export function clothingPanelUV(source){
   const position=source.attributes.position,canonical=source.attributes.citizenBodyPos||position;
-  const count=position.array.length/position.itemSize,cacheKey=`${canonical.itemSize}:${count}`;
+  const count=position.array.length/position.itemSize,regions=source.userData?.clothingPrintRegions;
+  const fitted=regions?.length===count/3,cacheKey=`${canonical.itemSize}:${count}:${fitted?'fitted':'inferred'}`;
   let cache=canonicalUVs.get(canonical.array);
   if(cache?.has(cacheKey))return cache.get(cacheKey);
+  if(fitted){
+    const uv=fittedPanelUV(canonical,count,regions);
+    if(!cache){cache=new Map();canonicalUVs.set(canonical.array,cache);}
+    cache.set(cacheKey,uv);return uv;
+  }
   const points=new Float32Array(count*3);
   for(let vertex=0;vertex<count;vertex++)for(let axis=0;axis<3;axis++)points[vertex*3+axis]=canonical.array[vertex*canonical.itemSize+axis];
   let minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;

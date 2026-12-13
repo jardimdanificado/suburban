@@ -1,10 +1,11 @@
 import {upperGraffitiSurfaceCandidates,reachUpperGraffiti} from './city_graffiti_access.js';
 import {ensureWallArtDesign} from './city_wall_art.js';
 import {graffitiContent} from './city_graffiti_text.js';
-import {graffitiTextLimit} from './city_graffiti_size.js';
-import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiSurfaceLabel,fitGraffitiToWall,streetGraffitiPaintSupport,surfacePatchesOverlap,streetGraffitiOverlapWearScore} from './city_graffiti_surfaces.js';
+import {graffitiTextLimit,GRAFFITI_TILE_WIDTH} from './city_graffiti_size.js';
+import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiSurfaceLabel,fitGraffitiToWall,streetGraffitiPaintSupport} from './city_graffiti_surfaces.js';
 import {recordAdvertisementImpression} from './city_advertisement_effects.js';
 import {advertisementSurfaceExists} from './city_advertising_surfaces.js';
+import {artworkResistance} from './city_artwork_durability.js';
 import {dispatchPoliceAudits,updatePoliceAudit} from './city_police_financial_audit.js';
 import {offerPoliceBribe,considerPoliceBribe,reopenBribedInvestigation} from './city_police_bribery.js';
 import {offerWitnessBribe,considerWitnessBribe,alterBribedTestimony} from './city_witness_bribery.js';
@@ -27,6 +28,11 @@ import {favoriteColors,pickGraffitiColor} from './city_colors.js';
 import {GRAFFITI_STYLES,VECTOR_GRAFFITI_STYLES,allowedGraffitiStylesForSupport} from './city_graffiti_styles.js';
 export {GRAFFITI_STYLES};
 function pickGraffitiStyle(c,random=Math.random,support=null){const pool=allowedGraffitiStylesForSupport(support,VECTOR_GRAFFITI_STYLES);return pool[Math.floor(random()*pool.length)]||'pixo';}
+function graffitiHorizontalBonus(support){
+  if(support?.surface!=='wall')return 0;
+  const tiles=Math.max(1,Math.round(Number(support.tileWidth)||((Number(support.width)||GRAFFITI_TILE_WIDTH)/GRAFFITI_TILE_WIDTH)));
+  return Math.min(2.5,Math.max(0,tiles-1)*.55);
+}
 // Hate graffiti needs both a bigoted author and an actual victim. The target is
 // taken from the building owner, the mayor or someone walking nearby, so the
 // slur has a named person and the prejudice incident has a victim.
@@ -1014,44 +1020,120 @@ export class CityJustice {
     const city=this.city;
     if(!c||c.entity.destroyed||c.dead||c.custody||c.graffitiMission||c.task&&!['walk','leisure','social'].includes(c.task)||c.conversation||c.mobilityTrip||c.ridingVehicleId||c.indoorLocation||c.deliveryId||c.cleaningJobId||city.urgentNeed?.(c)||!city.society.isAdult(c)||(c.traits?.honesty??.5)>.35||(c.traits?.riskTolerance??.5)<.5||(c.skills?.artistic??0)<4||city.minute-(c.lastGraffitiAttemptAt??-Infinity)<60||city.minute-(c.lastGraffitiAt??-Infinity)<1440)return false;
     c.lastGraffitiAttemptAt=city.minute;const darkness=city.hour<7||city.hour>=19;if(city.random()>(darkness?0.35:0.12))return false;
-    const upper=upperGraffitiSurfaceCandidates(city,c,4,{preferLarge:true}),first=upper.next(),ground=nearbyGraffitiSurfaces(city,c);
-    const upperArea=first.done?0:(first.value.width||.86)*(first.value.height||1.64),groundArea=ground.length?(ground[0].width||.86)*(ground[0].height||.86):0;
-    const preferUpper=!first.done&&city.random()<(upperArea>groundArea*1.5?.7:.4);
-    const targets=(function*(){
-      if(preferUpper){yield first.value;yield* upper;}
-      yield* ground;
-      if(!preferUpper&&!first.done){yield first.value;yield* upper;}
-    })();let route=null,probes=0;const maxProbes=city.fastForward?4:8;
-    for(const support of targets){if(++probes>maxProbes)break;const path=city.findPath(c.entity,support.approach);if(path!==null){route={support,path};break;}}
+    const crowdScores=new WeakMap();
+    const crowdCount=support=>{
+      if(crowdScores.has(support))return crowdScores.get(support);
+      let score=0;
+      const bx=support.position?.x,by=support.position?.y;
+      for(const p of this.art){
+        if(p.entity.destroyed||!p.support)continue;
+        if(support.buildingId!=null&&p.support.buildingId===support.buildingId&&p.support.side===support.side)score+=2;
+        else if(bx!=null&&p.entity&&Math.hypot(p.entity.x-bx,p.entity.y-by)<3.2)score+=1;
+      }
+      for(const other of city.citizens){
+        const s=other.graffitiMission?.surface;if(!s)continue;
+        if(support.buildingId!=null&&s.buildingId===support.buildingId&&s.side===support.side)score+=3;
+        else if(bx!=null&&s.position&&Math.hypot(s.position.x-bx,s.position.y-by)<3.2)score+=1.5;
+      }
+      crowdScores.set(support,score);return score;
+    };
+    // Compare a bounded sample from several nearby facades. The surface iterator
+    // orders each building internally, so a quota prevents the first building in
+    // the array from hiding a broader wall in the next one.
+    const upperBuildings=(city.buildings||[]).filter(building=>
+      building?.door&&!building.entity?.destroyed&&building.active!==false&&building.constructionKind!=='open-air'&&
+      !building.officeTenantOf&&Math.hypot(building.door.x-c.entity.x,building.door.y-c.entity.y)<=4)
+      .map(building=>({building,distance:Math.hypot(building.door.x-c.entity.x,building.door.y-c.entity.y)}))
+      .sort((a,b)=>a.distance-b.distance);
+    const upperCandidates=options=>{
+      const out=[],buildingLimit=city.fastForward?3:6,perBuilding=city.fastForward?2:4,totalLimit=city.fastForward?12:24;
+      for(const {building} of upperBuildings.slice(0,buildingLimit)){
+        if(building.id==null)continue;
+        let count=0;
+        for(const support of upperGraffitiSurfaceCandidates(city,c,4,{...options,buildingId:building.id,preferLarge:true})){
+          out.push(support);if(++count>=perBuilding||out.length>=totalLimit)break;
+        }
+        if(out.length>=totalLimit)break;
+      }
+      return out;
+    };
+    const upperList=upperCandidates({});
+    const ground=nearbyGraffitiSurfaces(city,c);
+    const upperArea=upperList.length?(upperList[0].width||.86)*(upperList[0].height||1.64):0,groundArea=ground.length?(ground[0].width||.86)*(ground[0].height||.86):0;
+    const preferUpper=upperList.length>0&&city.random()<(upperArea>groundArea*1.5?.7:.4);
+    const supportScore=entry=>entry.crowd-graffitiHorizontalBonus(entry.support);
+    const category=support=>{
+      if(support.surface!=='wall')return 'other';
+      const tiles=Math.max(1,Math.round(Number(support.tileWidth)||((Number(support.width)||GRAFFITI_TILE_WIDTH)/GRAFFITI_TILE_WIDTH)));
+      return tiles>=2?'wideWall':'compactWall';
+    };
+    const freeBuckets={wideWall:[],compactWall:[],other:[]},freeKeys=new Set(),candidateLimit=8;
+    const orderedSupports=preferUpper?[...upperList,...ground]:[...ground,...upperList];
+    for(const support of orderedSupports){
+      const kind=category(support),bucket=freeBuckets[kind],key=`${kind}:${support.key??`${support.surface}:${support.position?.x}:${support.position?.y}:${support.position?.z}`}`;
+      if(bucket.length>=candidateLimit||freeKeys.has(key))continue;
+      freeKeys.add(key);bucket.push({support,crowd:crowdCount(support)});
+      if(Object.values(freeBuckets).every(items=>items.length>=candidateLimit))break;
+    }
+    for(const bucket of Object.values(freeBuckets))bucket.sort((a,b)=>supportScore(a)-supportScore(b));
+    let route=null,probes=0;const maxProbes=city.fastForward?4:8;
+    // Probe each scale/surface class before trying a second choice from any one
+    // class. A wide wall stays favored, while a compact wall or ground remains
+    // available to the weighted choice when both routes are clear.
+    const probeOrder=preferUpper?['wideWall','compactWall','other']:['other','compactWall','wideWall'];
+    const classRoutes=new Map(),roundLimit=Math.max(...Object.values(freeBuckets).map(items=>items.length));
+    for(let round=0;round<roundLimit&&probes<maxProbes;round++){
+      for(const kind of probeOrder){
+        if(classRoutes.has(kind))continue;
+        const entry=freeBuckets[kind][round];if(!entry)continue;
+        if(++probes>maxProbes)break;
+        const path=city.findPath(c.entity,entry.support.approach);
+        if(path!==null)classRoutes.set(kind,{...entry,path});
+      }
+    }
+    if(classRoutes.size){
+      const weights=preferUpper?{wideWall:6,compactWall:2.5,other:1.5}:{wideWall:4.5,compactWall:2,other:3},
+        kinds=['wideWall','compactWall','other'].filter(kind=>classRoutes.has(kind)),total=kinds.reduce((sum,kind)=>sum+weights[kind],0);
+      let roll=(kinds.length>1?city.random():0)*total,pick=kinds.at(-1);
+      for(const kind of kinds){roll-=weights[kind];if(roll<0){pick=kind;break;}}
+      const chosen=classRoutes.get(pick);route={support:chosen.support,path:chosen.path};
+    }
     if(!route){
       const overlapCandidates=[...nearbyGraffitiSurfaces(city,c,4,{allowOverlap:true})];
-      const reservedKeys=new Set(),reservedMissions=[];
-      for(const other of city.citizens)if(other.graffitiMission?.surface){reservedKeys.add(other.graffitiMission.surface.key);reservedMissions.push(other.graffitiMission.surface);}
-      for(const job of city.gigs?.jobs||[]){if(job.status!=='done'&&job.status!=='cancelled'&&job.artworkFacadeSupport){reservedKeys.add(job.artworkFacadeSupport.key);reservedMissions.push(job.artworkFacadeSupport);}}
-      let upperCount=0;
-      for(const candidate of upperGraffitiSurfaceCandidates(city,c,4,{ignoreOccupancy:true,preferLarge:true})){
-        if(++upperCount>12)break;
-        if(reservedKeys.has(candidate.key)||reservedMissions.some(s=>surfacePatchesOverlap(candidate,s)))continue;
-        const hits=this.art.filter(p=>!p.entity.destroyed&&(p.support?.key===candidate.key||(p.support&&surfacePatchesOverlap(candidate,p.support))));
-        if(hits.some(p=>p.campaignDecorationId!=null||p.support?.kind!=='street-graffiti'||p.support?.paper||p.materialUsed==='panfletos'))continue;
-        if(hits.length){candidate._overlapCount=hits.length;candidate._overlapWear=streetGraffitiOverlapWearScore(city,hits);}
-        overlapCandidates.push(candidate);
-      }
-      overlapCandidates.sort((a,b)=>{
-        const oa=a._overlapCount?1:0,ob=b._overlapCount?1:0;
+      overlapCandidates.push(...upperCandidates({allowOverlap:true}));
+      const overlapBuckets={wideWall:[],compactWall:[],other:[]},overlapLimit=8;
+      const overlapPriority=(a,b)=>{
+        const oa=a.support._overlapCount?1:0,ob=b.support._overlapCount?1:0;
         if(oa!==ob)return oa-ob;
-        const diff=(b._overlapWear??0)-(a._overlapWear??0);
-        return Math.abs(diff)>.01?diff:0;
+        const wear=(b.support._overlapWear??0)-(a.support._overlapWear??0);
+        if(Math.abs(wear)>.01)return wear;
+        return (b.horizontalBonus||0)-(a.horizontalBonus||0);
+      };
+      overlapCandidates.forEach((support,index)=>{
+        const bucket=overlapBuckets[category(support)],entry={support,index,horizontalBonus:graffitiHorizontalBonus(support)};
+        bucket.push(entry);bucket.sort((a,b)=>overlapPriority(a,b)||a.index-b.index);if(bucket.length>overlapLimit)bucket.pop();
       });
+      const rankedOverlaps=Object.values(overlapBuckets).flat().map(entry=>({...entry,crowd:crowdCount(entry.support)}));
+      rankedOverlaps.sort((a,b)=>overlapPriority(a,b)||supportScore(a)-supportScore(b)||a.index-b.index);
       let overlapProbes=0;
-      for(const support of overlapCandidates){
+      const wornPool=[];
+      for(const {support} of rankedOverlaps){
         if(++overlapProbes>maxProbes*2)break;
         const path=city.findPath(c.entity,support.approach);
-        if(path!==null){route={support,path};break;}
+        if(path===null)continue;
+        if(!wornPool.length){wornPool.push({support,path});continue;}
+        const topWear=wornPool[0].support._overlapWear??0,wear=support._overlapWear??0;
+        if(Math.abs(topWear-wear)<=.05){wornPool.push({support,path});if(wornPool.length>=3)break;}
+        else break;
+      }
+      if(wornPool.length){
+        const pick=wornPool.length===1?wornPool[0]:wornPool[Math.floor(city.random()*wornPool.length)%wornPool.length];
+        route=pick;
       }
     }
     if(!route)return false;
-    route.support=streetGraffitiPaintSupport(route.support,Math.floor(city.random()*0x7fffffff)^Math.imul((city.minute||0)+1,2654435761)^Math.imul((c.id||0)+1,2246822519));
+    const horizontalTiles=Math.max(1,Math.round(Number(route.support.tileWidth)||((Number(route.support.width)||GRAFFITI_TILE_WIDTH)/GRAFFITI_TILE_WIDTH)));
+    route.support=streetGraffitiPaintSupport(route.support,Math.floor(city.random()*0x7fffffff)^Math.imul((city.minute||0)+1,2654435761)^Math.imul((c.id||0)+1,2246822519),{overlapTargets:route.support._overlapTargets,preferWide:route.support.surface==='wall'&&horizontalTiles>=2});
     const building=route.support.buildingId!=null?city.building(route.support.buildingId):null,owner=building?.ownerId!=null?city.society.citizen(building.ownerId):null,mayor=city.economy?.mayorId!=null?city.society.citizen(city.economy.mayorId):null;
     const hostilityRoll=city.random();
     const targetPerson=owner&&owner.id!==c.id?owner:mayor&&mayor.id!==c.id?mayor:null;
@@ -1146,7 +1228,7 @@ export class CityJustice {
   damageArtwork(artId,damage,actorId=null){
     const city=this.city,piece=this.art.find(a=>a.id===artId&&!a.entity.destroyed),actor=city.society.citizen(actorId);if(!piece||!Number.isFinite(damage)||damage<=0)return false;
     const scene=piece.scene||{buildingId:null,unitId:null,floor:null,height:0};if(actorId!=null&&(!actor||dist(this.observationPosition(actor),piece.entity)>1.6||!this.canObserve(actor,piece.entity,scene)))return false;
-    const applied=Math.min(100-(piece.damaged||0),damage);piece.damaged=(piece.damaged||0)+applied;
+    const applied=Math.min(100-(piece.damaged||0),damage/artworkResistance(piece));piece.damaged=(piece.damaged||0)+applied;
     const owner=city.building(piece.buildingId)?.ownerId??piece.creatorId,record=actor?this.crimeRecord('vandalism',actor.id,owner,{artId:piece.id,damage:applied,position:{x:piece.entity.x,y:piece.entity.y},scene}):null;
     piece.damageHistory??=[];piece.damageHistory.push({minute:city.minute,actorId,damage:applied,caseId:record?.id??null});
     if(piece.damaged>=100){piece.entity.destroyed=true;piece.destroyedAt=city.minute;piece.destroyedBy=actorId;piece.debris={artId:piece.id,x:piece.entity.x,y:piece.entity.y,createdAt:city.minute};}

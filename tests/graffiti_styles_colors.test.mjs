@@ -38,7 +38,7 @@ const THREE = {
   Group, Mesh, BufferGeometry, Float32BufferAttribute: Attribute,
   BoxGeometry: Geometry, PlaneGeometry: Geometry, CylinderGeometry: Geometry,
   SphereGeometry: Geometry, MeshLambertMaterial: Material, CanvasTexture: Texture,
-  DoubleSide: 2, SRGBColorSpace: 'srgb'
+  DoubleSide: 2, SRGBColorSpace: 'srgb', LinearFilter: 'linear', LinearMipmapLinearFilter: 'linear-mipmap-linear'
 };
 
 function settleUrbanArt(renderer, city, world) {
@@ -92,6 +92,24 @@ function makeFakeCanvas(recordedFonts = [], recordedColors = []) {
   canvas.getContext = () => ctx;
   return canvas;
 }
+
+test('resistant ground smudges preserve more visible ink and legacy smudges keep their original strength', () => {
+  const alphaAfterSmudge = strength => {
+    const canvas = makeFakeCanvas();canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d');let result;
+    ctx.getImageData = (_x, _y, width, height) => ({data:new Uint8ClampedArray(width * height * 4).fill(255)});
+    ctx.putImageData = image => {result = image.data;};
+    const smudge = {u:.5,v:.5,dx:1,dz:0,kind:1,...(strength == null ? {} : {strength})},
+      piece = {id:1,graffitiStyle:'pixo',support:{kind:'street-graffiti',surface:'ground',width:1,height:1},groundSmudges:[smudge]};
+    drawStyledStreetGraffiti(ctx, piece, {message:'Tinta'}, 0x3570ad);
+    assert(result);assert.equal(result[3],255,'ink outside the contact remains intact');
+    return result[(128 * 256 + 128) * 4 + 3];
+  };
+  const ordinary = alphaAfterSmudge(1),resistant = alphaAfterSmudge(.25);
+  assert(ordinary < resistant && resistant < 255);
+  assert(Math.abs((255 - resistant) - (255 - ordinary) / 4) <= 1);
+  assert.equal(alphaAfterSmudge(),ordinary);
+});
 
 test('pickGraffitiColor chooses non-disliked RGB colors biased toward tagger taste', () => {
   const citizen = { id: 7 };
@@ -179,6 +197,10 @@ test('street graffiti renders all font styles including irregular mixed letter s
       const group = renderer.urbanArtMeshes.get(piece.id);
       assert.ok(group, `style ${piece.graffitiStyle} must render`);
       assert.equal(group.children.length, 1);
+      const texture=group.children[0].material.options.map;
+      assert.equal(texture.magFilter,THREE.LinearFilter,'vector paint should stay smooth when enlarged');
+      assert.equal(texture.minFilter,THREE.LinearMipmapLinearFilter,'distant walls should use filtered mip levels');
+      assert.equal(texture.generateMipmaps,true,'street graffiti should avoid minification shimmer');
     }
     const distinctFonts = new Set(fonts);
     assert.ok(distinctFonts.size >= 4, `expected varied fonts/sizes, got ${distinctFonts.size}`);

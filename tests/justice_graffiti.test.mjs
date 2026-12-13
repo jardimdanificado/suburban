@@ -169,6 +169,53 @@ test('citizens prefer a wide wall when both tiles share the same height',()=>{
  assert.equal(support.surface,'wall');assert(support.width>1,'the wide wall wins over its single tiles');assert.equal(support.unitIds.length,2);
 });
 
+test('autonomous selection favors the longest available horizontal facade',()=>{
+ const {city,citizen,justice}=fixture(),building=city.buildings[0];
+ building.width=6;building.depth=2;building.door=null;building.type='townhall';
+ building.units=[];for(let y=0;y<2;y++)for(let x=0;x<6;x++)building.units.push({id:100+y*6+x,x,y,z:0,hasWindow:false});
+ justice.art=[];citizen.entity={x:4.5,y:3.5};citizen.path=[];city.random=()=>0;
+ assert.equal(justice.considerAutonomousGraffiti(citizen),true);
+ assert.equal(citizen.graffitiMission.surface.surface,'wall');
+ assert.equal(citizen.graffitiMission.surface.tileWidth,6,'a full horizontal run should beat the shorter facade choices');
+});
+
+test('autonomous wall search reaches a wide facade in a nearby second building',()=>{
+ const {city,citizen,justice}=fixture(),narrow=city.buildings[0];
+ narrow.width=1;narrow.depth=1;narrow.floors=2;narrow.entity={x:5,y:5,properties:{name:'Prédio estreito'}};
+ narrow.door={x:5.5,y:7.5};narrow.units=[{id:900,buildingId:narrow.id,x:0,y:0,z:1,hasWindow:false}];
+ const wide={id:10,width:6,depth:2,floors:2,door:{x:8.5,y:7.5},entity:{x:8,y:5,properties:{name:'Prédio largo'}},units:[],circulation:[]};
+ for(let y=0;y<wide.depth;y++)for(let x=0;x<wide.width;x++)wide.units.push({id:1000+y*wide.width+x,buildingId:wide.id,x,y,z:1,hasWindow:false});
+ city.buildings.push(wide);city.building=id=>city.buildings.find(building=>building.id===id)||null;
+ justice.art=[];citizen.entity={x:5.5,y:7.5};citizen.path=[];city.random=()=>0;
+ assert.equal(justice.considerAutonomousGraffiti(citizen),true);
+ assert.equal(citizen.graffitiMission.surface.buildingId,wide.id,'the second nearby building remains in the candidate pool');
+ assert.equal(citizen.graffitiMission.surface.tileWidth,6,'the artist can use its full continuous facade');
+});
+
+test('autonomous painting usually takes broad facades while retaining compact walls and ground',()=>{
+ const counts={wide:0,compact:0,ground:0,upper:0,other:0},sampleSize=2000;
+ for(let seed=1;seed<=sampleSize;seed++){
+  const citizen={id:1,task:'leisure',entity:{x:4.5,y:8.5,properties:{name:'Artista'}},traits:{honesty:.1,riskTolerance:.8},skills:{artistic:20},path:[]};
+  const building={id:9,width:6,depth:4,floors:3,door:{x:4.5,y:8.5},entity:{x:4,y:4,properties:{name:'Torre'}},units:[],terrain:{base:1.16}};
+  for(let z=0;z<3;z++)for(let y=0;y<4;y++)for(let x=0;x<6;x++)building.units.push({id:z*24+y*6+x+1,buildingId:9,x,y,z,hasWindow:false});
+  let nextId=1,roll=0,rng=seed>>>0;
+  const city={minute:1440,hour:22,buildings:[building],world:{width:24,height:24,getTile:()=>8},createEntity:data=>({...data,id:nextId++}),citizens:[citizen],society:{isAdult:()=>true,citizen:id=>id===citizen.id?citizen:null},building:id=>id===building.id?building:null,walkable:()=>true,findPath:()=>[],urgentNeed:()=>false,random:()=>{if(roll++===0)return .05;rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296;},log:()=>({id:1}),currency:{price:n=>n},gigs:{jobs:[]}};
+  const justice=new CityJustice(city);city.justice=justice;justice.crimeRecord=()=>({id:7});
+  assert.equal(justice.considerAutonomousGraffiti(citizen),true);
+  const surface=citizen.graffitiMission.surface;
+  if(surface.surface==='wall'){
+   if(surface.tileWidth>=2)counts.wide++;else counts.compact++;
+   if((surface.floor??0)>0||(surface.tileHeight??1)>1)counts.upper++;
+  }else if(surface.surface==='ground')counts.ground++;
+  else counts.other++;
+ }
+ assert.equal(counts.other,0,'each support should classify as a wall or ground');
+ assert(counts.wide/sampleSize>=.50,`expected broad facades in at least 50% of choices, got ${counts.wide}/${sampleSize}`);
+ assert(counts.compact/sampleSize>=.18,`compact walls should remain selectable, got ${counts.compact}/${sampleSize}`);
+ assert(counts.ground/sampleSize>=.17,`ground should remain selectable, got ${counts.ground}/${sampleSize}`);
+ assert(counts.upper/sampleSize>=.32,`upper floors should remain represented, got ${counts.upper}/${sampleSize}`);
+});
+
 test('a wide wall blocks overlapping single-tile targets for other painters',()=>{
  const {city,citizen,justice}=fixture(),building=city.buildings[0];
  building.terrain={base:1.16};building.door=null;building.type='townhall';
@@ -505,4 +552,36 @@ test('street graffiti uses randomized size, rotation and bounded offset and pref
  assert.equal(started,true,'autonomous artist falls back to overlapping when crowded');
  assert.equal(artist.graffitiMission.surface.key,groundA.key,'autonomous artist chooses worn pixo before fresh pixo');
  assert(artist.graffitiMission.surface.paint,'autonomous graffiti mission receives randomized paint support');
+
+ // Overlapping paint shifts partially off the target pixo center instead of matching the same encaixe.
+ const targetWall={kind:'street-graffiti',surface:'wall',buildingId:901,side:2,rotation:0,width:2.58,height:1.64,tileWidth:3,tileHeight:1,position:{x:10,y:10.025,z:.9},approach:{x:10,y:10.5}};
+ const oldPieceSupport={...targetWall,paint:{angle:.05,width:1.6,height:1.1,offsetX:0,offsetZ:0}};
+ let shiftedCount=0;
+ for(let s=1;s<=10;s++){
+  const shifted=streetGraffitiPaintSupport(targetWall,s,{overlapTargets:[oldPieceSupport]});
+  const dx=Math.abs(shifted.paint.offsetX-(oldPieceSupport.paint.offsetX||0)),dz=Math.abs(shifted.paint.offsetZ-(oldPieceSupport.paint.offsetZ||0));
+  if(dx>=.18||dz>=.15)shiftedCount++;
+  const verts=graffitiSurfaceVertices(city.world,shifted);
+  for(let i=0;i<12;i+=3)assert(Math.abs(verts[i]-targetWall.position.x)<=targetWall.width/2+1e-6);
+ }
+ assert(shiftedCount>=8,'overlapping pixos shift to cover a side/corner instead of centering identically');
+
+ // Multiple autonomous artists near a multi-sided building spread across untouched faces rather than piling onto one side.
+ city.justice.art=[];
+ const multi=city.buildings.find(b=>!b.entity.destroyed&&(b.width||0)>=3&&(b.depth||0)>=3);
+ if(multi){
+  const adults=city.citizens.filter(p=>city.society.isAdult(p)&&!p.custody&&!p.graffitiMission).slice(0,2);
+  if(adults.length===2){
+   const bCity=Object.assign(Object.create(Object.getPrototypeOf(city)),city,{buildings:[multi],building:id=>id===multi.id?multi:null,citizens:adults,walkable:()=>true,findPath:(_from,to)=>[to],random:()=>.05});
+   bCity.justice=new CityJustice(bCity);
+   for(const a of adults){
+    a.skills={...a.skills,artistic:8};a.traits={...a.traits,honesty:.1,riskTolerance:.8};
+    a.needs={...a.needs,energy:90,health:90};a.task=null;a.conversation=null;a.mobilityTrip=null;a.ridingVehicleId=null;a.indoorLocation=null;a.deliveryId=null;a.cleaningJobId=null;
+    a.lastGraffitiAttemptAt=-Infinity;a.lastGraffitiAt=-Infinity;
+    Object.assign(a.entity,{x:multi.door.x,y:multi.door.y});
+    assert.equal(bCity.justice.considerAutonomousGraffiti(a),true);
+   }
+   assert.notEqual(adults[0].graffitiMission.surface.key,adults[1].graffitiMission.surface.key,'second artist picks another clean surface instead of piling onto the first');
+  }
+ }
 });

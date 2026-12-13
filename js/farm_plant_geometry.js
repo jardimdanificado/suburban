@@ -1,4 +1,4 @@
-import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,createBotanicalTreeGeometry} from './botanical_trees.js?v=tree-canopy-8';
+import {BOTANICAL_TREE_MODELS,botanicalMeshBuilder,botanicalTreeSurface,createBotanicalTreeGeometry} from './botanical_trees.js?v=regional-flora-1';
 import {createTravellerPalmGeometry} from './traveller_palm.js?v=ravenala-colors-3';
 import {foliageColor,vegetationColor} from './vegetation_color.js';
 import {NATURAL_PLANTS} from './plant_catalog.js';
@@ -12,8 +12,9 @@ export function farmPlantSurface(good){
  const resolved=FARM_CROPS[good]?good:NATURAL_PLANTS[good]?.crop||good;
  if(!FARM_CROPS[resolved])return null;
  good=resolved;
- let seed=7;for(const c of good)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
  const species=FARM_CROPS[good].plantSpecies,natural=NATURAL_PLANTS[species];
+ if(BOTANICAL_TREE_MODELS[species])return botanicalTreeSurface(species);
+ let seed=7;for(const c of good)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
  const b=botanicalMeshBuilder(seed),leaf=foliageColor(0x35872b),light=foliageColor(0x74ab35),stem=foliageColor(0x598735),gold=vegetationColor(0xd8ae46);
  const point=(r,h,a)=>[Math.cos(a)*r,h,Math.sin(a)*r];
  const leaves=(h,count,width,length)=>{for(let i=0;i<count;i++){const a=i*2.399,h0=h*(.2+.65*i/count),p=point(.02,h0,a),q=point(length,h0+.06,a);b.tube([0,h0,0],p,.009,.005,stem);b.blade(p,q,width,i%2?leaf:light,{shape:'lance',segments:4,fold:.25});}};

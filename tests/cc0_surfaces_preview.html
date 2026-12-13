@@ -1,0 +1,66 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Superfícies CC0 · Suburban</title>
+<style>body{margin:0;background:#b8cacc;font:14px system-ui;color:#293e36}#view{height:100vh}aside{position:absolute;z-index:2;left:18px;top:18px;background:#f7f5ebed;padding:17px;border-radius:8px;max-width:280px}h1{font-size:19px;margin:0 0 8px}p{font-size:12px;line-height:1.5}button{padding:7px;margin:3px;border:1px solid #b2b9aa;background:#fffdf5;border-radius:4px;cursor:pointer}#status{font-size:11px;white-space:pre-wrap}</style>
+<aside><h1>Superfícies CC0</h1><p>Praia, trilhas, lavoura, móveis, árvores, barco e fachada com vidro.</p><button id="day">Dia / entardecer</button><button id="wet">Seco / molhado</button><button id="normals">Alternar relevo</button><button id="camera">Alternar câmera</button><button id="close">Aproximar</button><pre id="status">Carregando…</pre></aside><div id="view"></div>
+<script type="module">
+import * as THREE from 'https://esm.sh/three@0.160.0';
+import {RCT3DRenderer} from '../js/renderer_3d.js';
+import {TILE_FLOOR,TILE_SAND,TILE_WATER,TILE_VOID,TILE_ROAD_GRASS} from '../js/world_gen.js';
+import {WorldClock} from '../js/world.js';
+import {cc0SurfaceTextures,cc0MaterialDetailTextures} from '../js/cc0_surface_textures.js';
+import {addArchitectureVariations} from '../js/city_architecture_variations.js';
+import {createBotanicalTreeGeometry} from '../js/botanical_trees.js';
+import {furnitureModel} from '../js/city_furniture_models.js';
+import {mergeStaticMeshes} from '../js/city_static_mesh.js';
+import {terrainSurfaceElevation} from '../js/road_terrain_geometry.js';
+import {syncConstructionSites} from '../js/city_construction_renderer.js';
+const preview=window.cc0SurfacesPreview={ready:false,errors:[],shaderErrors:[],surfaces:{}};
+try{
+ const width=24,height=24,world={width,height,seed:42,revision:1,waterTopologyRevision:1,map:new Uint8Array(width*height).fill(TILE_WATER),clock:new WorldClock(),getTile(x,y){return x<0||y<0||x>=width||y>=height?TILE_VOID:this.map[y*width+x];}};
+ for(let y=2;y<22;y++)for(let x=2;x<22;x++)world.map[y*width+x]=x<8?TILE_SAND:TILE_FLOOR;
+ for(let y=7;y<13;y++)for(let x=14;x<20;x++)world.map[y*width+x]=14;
+ for(let y=3;y<21;y++)world.map[y*width+11]=TILE_ROAD_GRASS;
+ const renderer=new RCT3DRenderer(document.querySelector('#view'));
+ const flag={background:'#16446b',foreground:'#f5c74b',backgroundStyle:'cross',colors:['#16446b','#f5c74b'],texts:[],emblems:[]};
+ const boat={id:1,boatClass:'launch',x:6,y:1,angle:.5};
+ const city={world,initialSeed:42,minute:720,structureRevision:0,buildings:[],citizens:[],municipalIdentity:{flag},vehicles:{units:new Map([[boat.id,boat]])},weather:{rain:0,clouds:0,wetness:0,windX:0,windY:0},building(){return null;}};
+ renderer.cityDevelopment={city,plots:[{id:1,x:15,y:3,width:4,depth:3}],projects:[{id:1,plotId:1,service:'building',status:'building'}]};
+ renderer.setResolutionScale(1);renderer.setTerrainOptimizations(false);renderer.setPaused(true);renderer.setCamera(11,11,4);
+ renderer.setGraphicOptions({fog:'OFF',chroma:false,godRays:false,lensFlare:false,dust:false});
+ renderer.renderer.debug.onShaderError=(gl,program,vertex,fragment)=>preview.shaderErrors.push({program:gl.getProgramInfoLog(program),vertex:gl.getShaderInfoLog(vertex),fragment:gl.getShaderInfoLog(fragment)});
+ for(const kind of ['sand','dirt','farm'])preview.surfaces[kind]=cc0SurfaceTextures(THREE,kind);
+ await Promise.all(Object.values(preview.surfaces).map(surface=>surface.ready));
+ const detail=Object.fromEntries(['cotton','wood','metal','glass','plaster'].map(kind=>[kind,cc0MaterialDetailTextures(THREE,kind)]));
+ const treeMaterial=renderer.materialsPerspective.botanicalTree;
+ await Promise.all([...Object.values(detail).map(surface=>surface.ready),treeMaterial.map.userData.cc0MaterialReady]);
+ const tree=new THREE.Mesh(createBotanicalTreeGeometry(THREE,'mango'),treeMaterial);tree.position.set(10,terrainSurfaceElevation(world,10,14),14);renderer.scene.add(tree);
+ const house=new THREE.Group(),unit={id:1,x:0,y:0,z:0,hasWindow:true};
+ house.position.set(12,terrainSurfaceElevation(world,12,13),13);renderer.scene.add(house);
+ const wallMaterial=renderer.createCityBuildingMaterial('wall',0xf0dfc5),left=new THREE.Mesh(new THREE.BoxGeometry(.32,1.9,1),wallMaterial),right=left.clone();
+ left.position.set(.16,.95,.5);right.position.set(.84,.95,.5);house.add(left,right);
+ const lintel=new THREE.Mesh(new THREE.BoxGeometry(.36,.48,1),wallMaterial),sill=lintel.clone();lintel.position.set(.5,1.62,.5);sill.position.set(.5,.3,.5);house.add(lintel,sill);
+ addArchitectureVariations(THREE,house,{id:1,type:'residential',architecture:'portuguese_colonial_sobrado_cal',width:1,depth:1,floors:1,units:[unit]},[],[{unit,side:'front',openingBit:2}]);
+ renderer.decorateCityMaterials(house);
+ const props=[];
+ for(const [type,x,z,extra]of [['beach_chair',5,8,{umbrellaStyle:1}],['sofa',15,15,{}],['bed',17,15,{}],['table',19,15,{}]]){
+  const model=furnitureModel(THREE,{type,...extra});mergeStaticMeshes(THREE,model);model.position.set(x,terrainSurfaceElevation(world,x,z),z);renderer.scene.add(model);renderer.registerSurfaceMaterials(model);props.push({type,model});
+ }
+ syncConstructionSites(renderer,THREE,world,renderer.cityDevelopment);
+ const atlas=[];for(const {model}of props)model.traverse(object=>{if(object.material?.map)atlas.push(object.material.map,object.material.normalMap);});
+ await Promise.all([...new Set(atlas)].filter(Boolean).map(texture=>texture.image?.complete?Promise.resolve():new Promise((resolve,reject)=>{const check=()=>{if(texture.image?.complete&&texture.image.naturalWidth)resolve();else if(performance.now()-started>20000)reject(Error('Atlas indisponível'));else setTimeout(check,30);};const started=performance.now();check();})));
+ Object.assign(preview,{renderer,world,city,props,detail,tree,house,wallMaterial});
+ preview.render=()=>{renderer.simTick=0;renderer.render(world,[],0,0,0);const gl=renderer.renderer.getContext(),error=gl.getError();if(error)throw Error('WebGL: '+error);if(preview.shaderErrors.length)throw Error('Shader inválido');document.querySelector('#status').textContent=`Poly Haven · CC0\n${world.clock.hour}h · ${city.weather.wetness?'molhado':'seco'}\n${renderer.normalMapControl.enabled?'Relevo ativo':'Relevo desligado'} · WebGL OK`;return {calls:renderer.renderer.info.render.calls,shaderErrors:preview.shaderErrors.length,webglError:error};};
+ preview.setHour=hour=>{world.clock.hour=hour;world.clock.minute=0;world.clock.tick(0);city.minute=hour*60;renderer.renderer.shadowMap.needsUpdate=true;return preview.render();};
+ preview.setWetness=wetness=>{city.weather.wetness=wetness;return preview.render();};
+ preview.setNormals=enabled=>{renderer.setGraphicOptions({normalMaps:enabled});tree.material=renderer.materials.botanicalTree;return preview.render();};
+ preview.setZoom=zoom=>{renderer.setCamera(11,11,zoom);return preview.render();};
+ preview.setPerspective=enabled=>{renderer.setFreeCameraMode(enabled);if(enabled){renderer.freeCamX=11;renderer.freeCamY=13;renderer.freeCamZ=23;renderer.fpYaw=Math.PI;renderer.fpPitch=-.7;}return preview.render();};
+ document.querySelector('#day').onclick=()=>preview.setHour(world.clock.hour===12?17:12);
+ document.querySelector('#wet').onclick=()=>preview.setWetness(city.weather.wetness?0:.85);
+ document.querySelector('#normals').onclick=()=>preview.setNormals(!renderer.normalMapControl.enabled);
+ document.querySelector('#camera').onclick=()=>preview.setPerspective(!renderer.isPerspectiveActive());
+ document.querySelector('#close').onclick=()=>preview.setZoom(renderer.zoom===4?8:4);
+ preview.setHour(12);
+ renderer.terrainTracks.paint(renderer.renderer,[{x:11.5,z:13.5,width:.45,length:.55,angle:0,kind:2,deposit:1},{x:11.5,z:14.3,width:.45,length:.55,angle:0,kind:2,deposit:-1}]);
+ preview.render();preview.ready=true;document.body.dataset.ready='true';
+}catch(error){preview.errors.push(error.stack||String(error));document.querySelector('#status').textContent=error.stack||String(error);document.body.dataset.ready='error';}
+</script></html>

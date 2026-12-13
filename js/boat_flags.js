@@ -2,6 +2,7 @@ import {syncBoatSails,boatSailsUnderway} from './boat_sails.js';
 import {partyFlagCanvas} from './city_party_flags.js';
 import {clothFlagGeometry,animateClothFlag,flagWindTime} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {BOAT_HULL_DIMENSIONS} from './boat_types.js?v=local-sea-travel-2';
+import {addCottonWeave} from './cc0_surface_textures.js';
 
 export function boatFlagIdentity(city,coordinator,vessel,person=null){
   const homeId=vessel?.homeCityId,currentId=city.worldPort?.cityId||city.id;
@@ -32,7 +33,7 @@ export function syncBoatFlags(renderer,THREE,city,group){
       const add=(flag,w,y)=>{
         let texture;const canvas=partyFlagCanvas(flag,()=>{if(texture)texture.needsUpdate=true;});
         texture=new THREE.CanvasTexture(canvas);texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=THREE.SRGBColorSpace;
-        const material=new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide});
+        const material=new THREE.MeshLambertMaterial({map:texture,side:THREE.DoubleSide});addCottonWeave(THREE,material);
         material.userData.boatFlag=true;
         const cloth=new THREE.Mesh(clothFlagGeometry(THREE,w,w*76/120),material);cloth.position.set(w/2,y,0);flags.add(cloth);
       };

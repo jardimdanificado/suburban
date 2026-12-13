@@ -466,6 +466,7 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   if(!Object.prototype.hasOwnProperty.call(city.buildingTypes,'barber'))city.buildingTypes.barber=structuredClone(BUILDING_TYPES.barber);
   if(!Object.prototype.hasOwnProperty.call(city.buildingTypes,'vehicle_wash'))city.buildingTypes.vehicle_wash=structuredClone(BUILDING_TYPES.vehicle_wash);
   for(const [good,spec]of Object.entries(GOODS))if(spec.plantSpecies&&!Object.prototype.hasOwnProperty.call(city.economy.goods,good)){
+    city.economy.crops=CROPS;
     city.economy.goods[good]={...spec};
     for(const key of ['initialStock','produced','consumed','lost'])city.economy[key][good]??=0;
     for(const holder of [...city.buildings,...city.citizens,city.worldPort,city.economy.importDepot].filter(h=>h?.inventory)){holder.inventory[good]??=0;holder.incoming??={};}

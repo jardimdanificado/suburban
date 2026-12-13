@@ -25,6 +25,14 @@ test('upper wall search preserves candidate order and stops before unused buildi
  candidates.return();
 });
 
+test('preferLarge puts the longest continuous upper facade before taller narrow choices',()=>{
+ const {city,c,building}=fixture();building.width=6;building.depth=2;building.units=[];
+ for(let z=0;z<3;z++)for(let y=0;y<2;y++)for(let x=0;x<6;x++)building.units.push({id:900+z*12+y*6+x,buildingId:building.id,x,y,z,hasWindow:false});
+ const first=upperGraffitiSurfaceCandidates(city,c,8,{preferLarge:true}).next().value;
+ assert(first);assert.equal(first.tileWidth,6,'the full horizontal facade should lead the large-support selection');
+ assert(first.tileHeight>=2,'the broad facade can still use available upper floors when the wall is continuous');
+});
+
 test('upper walls retain floor height, exclude windows/balconies, and disappear when their floor is removed',()=>{
  const {city,c,building}=fixture(),surfaces=upperGraffitiSurfaces(city,c);
  assert(surfaces.length);const support=surfaces.find(s=>s.side===0);
@@ -172,8 +180,21 @@ test('simulation frames preserve installation climbing and let the contract fini
 
 test('considerAutonomousGraffiti picks free surfaces first and worn upper or ground pixos over fresh when crowded',async()=>{
  const {streetGraffitiOverlapWearScore}=await import('../js/city_graffiti_surfaces.js');
+ const {upperGraffitiSurfaceCandidates}=await import('../js/city_graffiti_access.js');
  const city=setup({starter:true,population:12});
  const c=city.citizens.find(p=>city.society.isAdult(p));
  assert(c);
  assert(streetGraffitiOverlapWearScore(city,[{createdAt:100,faces:[{rainWear:.8}]}])>streetGraffitiOverlapWearScore(city,[{createdAt:100,faces:[{rainWear:0}]}]));
+
+ // Merged upper wall artwork blocks overlapping upper candidates during normal free search.
+ const multiFloor={id:777,width:4,depth:3,floors:3,active:true,door:{x:11.5,y:13.5},entity:{x:10,y:10,properties:{name:'Galeria'}},units:[],terrain:{base:1}};
+ for(let z=0;z<3;z++)for(let y=0;y<3;y++)for(let x=0;x<4;x++)multiFloor.units.push({id:77700+z*12+y*4+x,buildingId:777,x,y,z,hasWindow:false});
+ const observer={entity:{x:11.5,y:13.5}};
+ const mockCity={buildings:[multiFloor],building:id=>id===777?multiFloor:null,walkable:()=>true,world:{width:24,height:24,getTile:()=>8},justice:{art:[]},citizens:[],gigs:{jobs:[]}};
+ const initial=[...upperGraffitiSurfaceCandidates(mockCity,observer,8,{preferLarge:true})];
+ assert(initial.length>0);
+ const big=initial[0];
+ mockCity.justice.art.push({id:888,kind:'graffiti',support:big,entity:{x:big.position.x,y:big.position.y,destroyed:false}});
+ const afterFree=[...upperGraffitiSurfaceCandidates(mockCity,observer,8,{preferLarge:true})];
+ assert(afterFree.every(s=>s.side!==big.side||s.floor>=(big.floor+(big.tileHeight||1))||s.floor+(s.tileHeight||1)<=big.floor),'free upper candidates must not collide across merged floor layers on the painted face');
 });
