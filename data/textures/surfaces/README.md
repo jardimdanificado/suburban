@@ -26,6 +26,8 @@ Algodão, juta e madeira também são incorporados ao atlas existente em `../out
 
 O [manifesto dos mapas auxiliares](../material-details/sources.json) registra as versões compactas de algodão, madeira, reboco e metal. O atlas das árvores junta a casca da Poly Haven ao Leaf Set 001 da ambientCG. Guarda uma faixa opaca para as folhas individuais e outra com recortes para a copa. As marcas e ondulações dos vidros são geradas no projeto.
 
+A textura de grama usa a fotografia Leafy Grass, de Charlotte Baglioni, da Poly Haven. A versão opaca de 512 × 512 px guarda os detalhes das folhas em tons neutros para receber a cor de cada região do mapa.
+
 ## Materiais da cidade
 
 O [manifesto dos materiais da cidade](../city-materials/sources.json) reúne as fontes CC0 da Poly Haven e da ambientCG, os arquivos originais e os hashes das versões locais. Cada material compartilha uma imagem de cor neutra em sRGB e uma de normais OpenGL em espaço linear. Os mapas de cobertura e alvenaria têm 512 × 512 px, exceto a palha, que usa 256 × 256 px como os materiais de objetos pequenos.

@@ -204,16 +204,21 @@ test('earth stays exposed nearby and blends continuously into the canopy with di
   const material={customProgramCacheKey:()=> 'earth',onBeforeCompile(shader,actualRenderer){
     assert.equal(this,material);assert.equal(actualRenderer,renderer);shader.uniforms.original={value:true};
   }};
-  applyGrassPaletteToMaterial(material,uniforms,{soil:true,distanceBand});
+  const canopyMap={name:'neutral grass'};
+  applyGrassPaletteToMaterial(material,uniforms,{soil:true,canopyMap,distanceBand});
   const makeShader=()=>({uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',fragmentShader:'#include <common>\n#include <map_fragment>\n#include <color_fragment>'});
   const shader=makeShader();material.onBeforeCompile(shader,renderer);
   assert.equal(shader.uniforms.original.value,true);
+  assert.equal(shader.uniforms.uGrassCanopyMap.value,canopyMap);
+  assert.equal(shader.uniforms.uGrassMinCover.value,0);
+  assert.ok(shader.fragmentShader.includes('vec3 canopyColor=texture2D(uGrassCanopyMap,vGrassCanopyWorld.xz/8.0).rgb*grassPaletteAt('));
   for(const [name,ref] of Object.entries({uGrassPaletteMap:uniforms.map,uGrassPaletteWorldSize:uniforms.worldSize,uGrassPaletteEnabled:uniforms.enabled,uGrassCanopyPixelsPerTile:distanceBand.pixelsPerTile,uGrassCanopyPerspective:distanceBand.perspective}))assert.equal(shader.uniforms[name],ref);
   const expression=shader.fragmentShader.match(/float canopyCover\s*=\s*([^;]+);/)?.[1];
   assert.ok(expression);
   const smoothstep=(low,high,value)=>{const t=Math.max(0,Math.min(1,(value-low)/(high-low)));return t*t*(3-2*t);};
   const cover=new Function('smoothstep','distance','cameraPosition','vGrassCanopyWorld','uGrassCanopyPerspective','uGrassCanopyPixelsPerTile',`return (${expression});`);
   const evaluate=(perspective,distance,pixels)=>cover(smoothstep,(a,b)=>Math.abs(a-b),distance,0,perspective,pixels);
+  for(const pixels of [25.71,24,22.89,12])assert.equal(evaluate(0,0,pixels),1,'complete cover across the first density reduction');
   for(const values of [Array.from({length:101},(_,distance)=>evaluate(1,distance,48)),Array.from({length:101},(_,i)=>evaluate(0,0,101-i))]){
     assert.equal(values[0],0,'nearby gaps must retain the earth color');
     assert.equal(values.at(-1),1,'distant unresolved grass must contribute canopy color');
@@ -224,11 +229,16 @@ test('earth stays exposed nearby and blends continuously into the canopy with di
   assert.notEqual(material.customProgramCacheKey(),ground.customProgramCacheKey(),'canopy and ordinary ground require distinct shader programs');
   // Contact marks compose after the canopy calculation, with shared live
   // references, so distance blending does not erase the existing track hook.
-  const canopyMaterial={customProgramCacheKey:()=> 'earth',onBeforeCompile(){}};
-  applyGrassPaletteToMaterial(canopyMaterial,uniforms,{soil:true,distanceBand});
-  const trackMap={value:null};addGrassTracksToMaterial(canopyMaterial,{terrainTrackMap:trackMap});
+  const earth={map:{}},canopyMaterial={map:earth.map,customProgramCacheKey:()=> 'earth',onBeforeCompile(){}};
+  applyGrassPaletteToMaterial(canopyMaterial,uniforms,{soil:true,canopyMap,lowDensity:true,distanceBand});
+  const trackMap={value:null};addGrassTracksToMaterial(canopyMaterial,{terrainTrackMap:trackMap},earth);
   const tracked=makeShader();canopyMaterial.onBeforeCompile(tracked);
   assert.equal(tracked.uniforms.terrainTrackMap,trackMap);
   assert.equal(tracked.uniforms.uGrassCanopyPixelsPerTile,distanceBand.pixelsPerTile);
+  assert.equal(tracked.uniforms.uGrassCanopyMap.value,canopyMap);
+  assert.equal(tracked.uniforms.uGrassMinCover.value,1,'sparse mobile and mid-distance meshes retain the full underlying lawn');
+  assert.ok(tracked.fragmentShader.includes('max(uGrassMinCover,canopyCover)*uGrassPaletteEnabled'));
+  assert.ok(tracked.fragmentShader.includes('grassSoilColor *= vColor.rgb'));
+  assert.ok(tracked.fragmentShader.includes('mix(diffuseColor.rgb, grassSoilColor, imprint)'));
   assert.ok(tracked.fragmentShader.indexOf('canopyCover')<tracked.fragmentShader.indexOf('vec4 deposit'));
 });

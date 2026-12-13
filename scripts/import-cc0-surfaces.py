@@ -77,6 +77,11 @@ def main():
                         changes='Soil maps downsampled with box averaging; no channel repacking or normal inversion'),
                     sources=sources)
     (output / 'sources.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
+    # Grass only needs the diffuse image for the neutral foliage texture.
+    for endpoint in ['info', 'files']:
+        download(f'https://api.polyhaven.com/{endpoint}/leafy_grass', args.cache / f'leafy_grass-{endpoint}.json')
+    grass = json.loads((args.cache / 'leafy_grass-files.json').read_text())['Diffuse']['1k']['jpg']
+    download(grass['url'], args.cache / 'leafy_grass_diff_1k.jpg')
     ambient_meta = args.cache / 'LeafSet001-info.json'
     ambient_zip = args.cache / 'LeafSet001_1K-JPG.zip'
     download('https://ambientcg.com/api/v2/full_json?id=LeafSet001&include=downloadData', ambient_meta)

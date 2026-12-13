@@ -147,7 +147,7 @@ vec3 grassBladePaletteAt(vec2 world,float detail){
   return mix(dominant,accent,(1.0-step(.10,rank))*.45*detail*uGrassPaletteEnabled)*grassCanopyVariation(world);
 }`;
 
-export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,details=false,soil=false,distanceBand=null}={}){
+export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,details=false,soil=false,canopyMap=null,lowDensity=false,distanceBand=null}={}){
   const compile=material.onBeforeCompile,key=material.customProgramCacheKey?.()||'';
   material.onBeforeCompile=(shader,renderer)=>{
     compile?.call(material,shader,renderer);
@@ -155,19 +155,28 @@ export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,detai
     shader.uniforms.uGrassPaletteWorldSize=uniforms.worldSize;
     shader.uniforms.uGrassPaletteEnabled=uniforms.enabled;
     if(soil){
+      shader.uniforms.uGrassCanopyMap={value:canopyMap};
+      shader.uniforms.uGrassMinCover={value:lowDensity?1:0};
       shader.uniforms.uGrassCanopyPixelsPerTile=distanceBand.pixelsPerTile;
       shader.uniforms.uGrassCanopyPerspective=distanceBand.perspective;
       shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGrassCanopyWorld;')
         .replace('#include <begin_vertex>','#include <begin_vertex>\nvGrassCanopyWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>\n${LOOKUP}\nuniform float uGrassCanopyPixelsPerTile;\nuniform float uGrassCanopyPerspective;\nvarying vec3 vGrassCanopyWorld;`)
+      shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+        ${LOOKUP}
+        #define GRASS_CANOPY_SOIL
+        uniform sampler2D uGrassCanopyMap;
+        uniform float uGrassMinCover;
+        uniform float uGrassCanopyPixelsPerTile;
+        uniform float uGrassCanopyPerspective;
+        varying vec3 vGrassCanopyWorld;`)
         .replace('#include <map_fragment>',`
-          vec3 grassSoilColor=diffuseColor.rgb;
           #include <map_fragment>
-          // Beyond individual leaves the pixel represents their shared canopy.
-          // Nearby gaps keep the original earth color and texture untouched.
-          float canopyCover=uGrassCanopyPerspective>.5?smoothstep(4.0,24.0,distance(cameraPosition,vGrassCanopyWorld)):1.0-smoothstep(12.0,36.0,uGrassCanopyPixelsPerTile);
-          vec3 canopyColor=diffuseColor.rgb/max(grassSoilColor,vec3(.001))*grassPaletteAt(vGrassCanopyWorld.xz)*grassCanopyVariation(vGrassCanopyWorld.xz)*.82;
-          diffuseColor.rgb=mix(diffuseColor.rgb,canopyColor,canopyCover*.96*uGrassPaletteEnabled);
+          // Finish the blend before the mesh drops from 24 to 12 roots per axis.
+          // Sample the same neutral texture as the far ground and the blades.
+          vec3 grassSoilColor=diffuseColor.rgb;
+          float canopyCover=uGrassCanopyPerspective>.5?smoothstep(2.0,20.0,distance(cameraPosition,vGrassCanopyWorld)):1.0-smoothstep(26.0,60.0,uGrassCanopyPixelsPerTile);
+          vec3 canopyColor=texture2D(uGrassCanopyMap,vGrassCanopyWorld.xz/8.0).rgb*grassPaletteAt(vGrassCanopyWorld.xz)*grassCanopyVariation(vGrassCanopyWorld.xz);
+          diffuseColor.rgb=mix(grassSoilColor,canopyColor,max(uGrassMinCover,canopyCover)*uGrassPaletteEnabled);
         `);
     }else if(grass){
       shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>\n${LOOKUP}\n${details?'':BLADE_PALETTE}\nvarying vec3 vGrassPaletteColor;`)
@@ -181,6 +190,6 @@ export function applyGrassPaletteToMaterial(material,uniforms,{grass=false,detai
         .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=grassPaletteAt(vGrassPaletteWorld)*grassCanopyVariation(vGrassPaletteWorld);');
     }
   };
-  material.customProgramCacheKey=()=>`${key}:grass-palette-atlas-v4:${soil?'canopy':grass?'blade':'ground'}:${details}`;
+  material.customProgramCacheKey=()=>`${key}:grass-palette-atlas-v5:${soil?'canopy':grass?'blade':'ground'}:${details}`;
   return material;
 }

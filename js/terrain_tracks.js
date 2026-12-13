@@ -275,6 +275,13 @@ function addGroundTracksToMaterial(material,uniforms,surface,earth=null,carriedS
         float imprint = terrainTrackStrength(trackUv, deposit, permanentDeposit, ${hold.toFixed(1)}, ${life.toFixed(1)});
         vec2 texel = terrainTrackTexel;
         float lip = terrainTrackStrength(vTrackWorld + texel * vec2(.8, .8), ${hold.toFixed(1)}, ${life.toFixed(1)}) - imprint;
+        #ifdef GRASS_CANOPY_SOIL
+          // Reveal the original earth under worn grass, including terrain shading.
+          #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+            grassSoilColor *= vColor.rgb;
+          #endif
+          diffuseColor.rgb = mix(diffuseColor.rgb, grassSoilColor, imprint);
+        #endif
         ${exposeEarth ? `diffuseColor.rgb = mix(diffuseColor.rgb, ${earth?`texture2D(terrainTrackEarthMap,vTrackWorld / ${earth.asset.worldSize.toFixed(6)}).rgb`:'vec3(.065, .046, .025)'}, imprint * .72);` : ''}
         ${surface==='hard' ? '' : 'diffuseColor.rgb *= 1.0 - imprint * .32 + lip * .12;'}
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.64,.49,.26), clamp(sand * 1.85,0.0,1.0));

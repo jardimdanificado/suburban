@@ -17,6 +17,7 @@
 </header>
 <script type="module">
 import * as THREE from 'https://esm.sh/three@0.160.0';
+import {cc0MaterialDetailTextures,cc0SurfaceTextures,addWorldSurfaceUV} from '../js/cc0_surface_textures.js';
 import {createVolumetricGrassMaterial,createVolumetricGrassMesh} from '../js/volumetric_grass.js';
 import {GRASS_PALETTE,createGrassPaletteUniforms,syncGrassPalette,applyGrassPaletteToMaterial} from '../js/grass_palette.js';
 const status=document.querySelector('#status');
@@ -38,14 +39,12 @@ try{
   const paletteUniforms=createGrassPaletteUniforms(THREE);syncGrassPalette(THREE,paletteUniforms,world);
   const time={value:180},distanceBand={pixelsPerTile:{value:24},zoom:{value:1},perspective:{value:0}};
   const grassGroup=new THREE.Group();scene.add(grassGroup);
-  const makeTexture=()=>{
-    const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d'),image=ctx.createImageData(128,128);
-    for(let i=0;i<128*128;i++){const n=(Math.sin(i*12.9898)*43758.5453)%1,tone=210+Math.floor(n*14);image.data.set([tone,tone,tone,255],i*4);}
-    ctx.putImageData(image,0,0);const map=new THREE.CanvasTexture(canvas);map.wrapS=map.wrapT=THREE.RepeatWrapping;map.colorSpace=THREE.SRGBColorSpace;return map;
-  };
-  const bladeBase=new THREE.MeshLambertMaterial({color:0xffffff,map:makeTexture(),vertexColors:true,side:THREE.DoubleSide});
-  const groundMaterial=bladeBase.clone();groundMaterial.color.setHex(0x705139);
-  applyGrassPaletteToMaterial(groundMaterial,paletteUniforms,{soil:true,distanceBand});
+  const lawn=cc0MaterialDetailTextures(THREE,'grass'),earth=cc0SurfaceTextures(THREE,'dirt');
+  await Promise.all([lawn.ready,earth.ready]);
+  const bladeBase=new THREE.MeshLambertMaterial({color:0xffffff,map:lawn.map,vertexColors:true,side:THREE.DoubleSide});
+  const groundMaterial=bladeBase.clone();groundMaterial.map=earth.map;
+  addWorldSurfaceUV(groundMaterial,earth.asset.worldSize);
+  applyGrassPaletteToMaterial(groundMaterial,paletteUniforms,{soil:true,canopyMap:lawn.map,distanceBand});
   const grassMaterial=createVolumetricGrassMaterial(THREE,bladeBase,time,null,{distanceBand,grassPalette:paletteUniforms});
   const height=(x,z)=>Math.max(0,(x-30)/20)*1.7+Math.sin(x*.12)*Math.cos(z*.13)*.38;
   const chunks=[],excludedCells=new Set(Array.from({length:36},(_,z)=>`23,${z}`));let blades=0;

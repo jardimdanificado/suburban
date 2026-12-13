@@ -76,7 +76,7 @@ test('distant blades and meadow accents shrink monotonically instead of inflatin
    for(let step=0;step<=10;step++){
     // Evaluate the actual emitted scale, holding shape, growth and density
     // fixed so this checks only the camera-distance contribution.
-    const state={bandT:step/10,bandFade:1,fieldWidthScale:1.48,bladeWidthRank:.8,fieldScale:6.5,fieldTall:1,tuftShape:1,tallBloomActive:1,tallDetailScale:1.28,detailFieldScale:2.35};
+    const state={bandT:step/10,bandFade:1,fieldWidthScale:1.48,bladeWidthRank:.8,fieldScale:6.5,fieldTall:1,tuftShape:1,tallBloomActive:1,tallDetailScale:1.28,detailFieldScale:2.35,regrowth:1};
     const value=new Function('mix',...Object.keys(state),`return (${expression});`)(mix,...Object.values(state));
     assert.ok(Number.isFinite(value)&&value>0);
     if(values.length)assert.ok(value<=values.at(-1)+1e-12,`${dimension} grew with distance for ${JSON.stringify(options)}`);

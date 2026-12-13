@@ -23,7 +23,7 @@ import {packGrassFieldTextureData,GRASS_MAX_HEIGHT} from './grass_growth.js';
 import {createGrassPaletteUniforms,syncGrassPalette,disposeGrassPalette,applyGrassPaletteToMaterial} from './grass_palette.js';
 import {addShoreFoamShader,cachedShoreFoamTileSurface} from './water_foam.js?v=zoom-coast-12';
 import {farmSurfaceTile} from './city_farm_ground.js?v=whole-farm-soil-1';
-import {createTerrainTrackUniforms,addSandTracksToMaterial,addDirtTracksToMaterial,addGrassTracksToMaterial,addSandDepositsToMaterial,TerrainTracks} from './terrain_tracks.js?v=soil-footprints-3';
+import {createTerrainTrackUniforms,addSandTracksToMaterial,addDirtTracksToMaterial,addGrassTracksToMaterial,addSandDepositsToMaterial,TerrainTracks} from './terrain_tracks.js?v=grass-cover-1';
 import {cachedConstructionFootprint,grassExclusionCells,grassExclusionSignature,grassChunkSignatures} from './city_site_footprints.js?v=local-chunk-mask-3';
 import {batchGrassBlades,createVolumetricGrassMaterial,createVolumetricGrassMesh} from './volumetric_grass.js?v=field-capitula-1';
 import {syncSubstanceSmoke} from './city_substance_smoke.js?v=active-substance-effects-1';
@@ -602,7 +602,11 @@ export function applyTextureAnisotropy(tex, aniso = currentGlobalAnisotropy) {
   REGISTERED_TEXTURES.add(tex);
   const level = Math.max(1, Math.min(16, typeof aniso === "number" ? aniso : parseInt(aniso, 10) || 1));
   tex.anisotropy = level;
-  if (level > 1) {
+  // Fine grass needs filtered mip levels even in the orthographic view.
+  if (tex.userData?.grassCanopy) {
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+  } else if (level > 1) {
     tex.generateMipmaps = true;
     tex.minFilter = THREE.NearestMipmapLinearFilter;
   } else {
@@ -3212,56 +3216,6 @@ function generateProceduralTerrainNormalMap(type, intensity = 0.45) {
   return tex;
 }
 
-function createCaribbeanGrassTexture() {
-  const size = 256, canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d"), image = ctx.createImageData(size, size), data = image.data;
-  const hash = (x, y) => {
-    let value = Math.imul(x ^ Math.imul(y, 374761393), 668265263);
-    value = Math.imul(value ^ (value >>> 13), 1274126177) >>> 0;
-    return value / 0xffffffff;
-  };
-  const noise = (x, y, cells) => {
-    const gx = x / size * cells, gy = y / size * cells, ix = Math.floor(gx), iy = Math.floor(gy);
-    const fx = gx - ix, fy = gy - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-    const wrap = value => (value % cells + cells) % cells;
-    const a = hash(wrap(ix), wrap(iy)), b = hash(wrap(ix + 1), wrap(iy)), c = hash(wrap(ix), wrap(iy + 1)), d = hash(wrap(ix + 1), wrap(iy + 1));
-    return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
-  };
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const broad = noise(x, y, 3), patch = noise(x, y, 8), grain = noise(x, y, 21);
-    const tone = Math.max(0, Math.min(1, broad * .58 + patch * .37 + grain * .05));
-    const i = (y * size + x) * 4;
-    data[i] = data[i + 1] = data[i + 2] = 190 + tone * 58;
-    data[i + 3] = 255;
-  }
-  ctx.putImageData(image, 0, 0);
-  // Short overlapping tufts remain legible after mip filtering. The neutral
-  // value texture leaves hue to the world palette and keeps earth brown.
-  for(let i=0;i<1200;i++){
-    const x=hash(i+91,17)*size,y=hash(i+37,83)*size,length=2+hash(i+7,211)*6;
-    const angle=hash(i+41,23)*Math.PI*2,dx=Math.cos(angle)*length,dy=Math.sin(angle)*length;
-    ctx.strokeStyle="rgba(45,45,45,.15)";ctx.lineWidth=2.4;
-    for(const ox of [-size,0,size])for(const oy of [-size,0,size]){
-      if(x+ox+9<0||x+ox-9>size||y+oy+9<0||y+oy-9>size)continue;
-      ctx.beginPath();ctx.moveTo(x+ox,y+oy);ctx.quadraticCurveTo(x+ox+dx*.5,y+oy+dy*.4,x+ox+dx,y+oy+dy);ctx.stroke();
-      ctx.strokeStyle=i%3?"rgba(255,255,255,.42)":"rgba(250,250,250,.20)";ctx.lineWidth=.8;
-      for(let leaf=-1;leaf<=1;leaf++){
-        ctx.beginPath();ctx.moveTo(x+ox,y+oy);ctx.quadraticCurveTo(x+ox+dx*.45-dy*leaf*.23,y+oy+dy*.45+dx*leaf*.23,x+ox+dx-dy*leaf*.30,y+oy+dy+dx*leaf*.30);ctx.stroke();
-      }
-      ctx.strokeStyle="rgba(45,45,45,.15)";ctx.lineWidth=2.4;
-    }
-  }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  applyTextureAnisotropy(texture);
-  return texture;
-}
-
 // ---------------------------------------------------------------------------
 // Foliage & Plant Pixelated Normal Map Generator (Oak, Pine, Cactus)
 // ---------------------------------------------------------------------------
@@ -4121,7 +4075,8 @@ export class RCT3DRenderer {
     this._lastPerspState = null;
     // 4.6 Texture-Derived & Procedural Normal Maps
     const normGrass = generateProceduralTerrainNormalMap("grass", 0.90);
-    const caribbeanGrass = createCaribbeanGrassTexture();
+    const grassTexture = cc0MaterialDetailTextures(THREE,'grass').map;
+    grassTexture.userData.grassCanopy = true;
     const caribbeanWater = createCaribbeanWaterTexture(),waterRipples=generateWaterNormalMap(2.6);
     waterRipples.repeat.set(1.8,1.37);
     // Keep the water plane below the terrain as a horizon fill. It covers the
@@ -4221,13 +4176,13 @@ export class RCT3DRenderer {
       ...terrainSurfaceMaterials(normalMapsEnabled,'RetainingWall','retainingWall',null,0,.78,.04),
       roadRailing:makeMat(normalMapsEnabled,{color:0xffffff,vertexColors:true,dithering:true,side:THREE.DoubleSide},null,0,.82,.02),
       farmSoil:cc0GroundMaterial(THREE,'farm',normalMapsEnabled),
-      [TILE_FLOOR]: makeMat(normalMapsEnabled, { map: caribbeanGrass, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.3, 0.95, 0),
+      [TILE_FLOOR]: makeMat(normalMapsEnabled, { map: grassTexture, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.3, 0.95, 0),
       beachShells: new THREE.MeshLambertMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,dithering:true}),
       shoreSand: cc0GroundMaterial(THREE,'sand',normalMapsEnabled),
       waterBed: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Pebbles.png", 0x5c4a2e, 0xcab070, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.45, 0.92, 0.01),
       sandClean: cc0GroundMaterial(THREE,'sand',normalMapsEnabled),
       [TILE_SAND]: cc0GroundMaterial(THREE,'sand',normalMapsEnabled),
-      [TILE_HILL]: makeMat(normalMapsEnabled, { map: caribbeanGrass, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.75, 0.82, 0.02),
+      [TILE_HILL]: makeMat(normalMapsEnabled, { map: grassTexture, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.75, 0.82, 0.02),
       [TILE_STONE]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('rock',0),normalMapsEnabled,this.weatherWetnessUniform),
       [TILE_MOUNTAIN]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('mountain',0),normalMapsEnabled,this.weatherWetnessUniform,rockSurfaceTextures('rock',0)),
       [TILE_PEAK]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('peak',0),normalMapsEnabled,this.weatherWetnessUniform,rockSurfaceTextures('rock',0)),
@@ -4506,8 +4461,8 @@ export class RCT3DRenderer {
       for(const tile of [TILE_FLOOR,TILE_HILL]){
         const base=dict[tile],compile=base.onBeforeCompile,key=base.customProgramCacheKey();
         const earth=cc0SurfaceTextures(THREE,'dirt');
-        // Nearby gaps show brown earth; the distance shader represents the
-        // unresolved canopy without enlarging individual blades.
+        // Sparse meshes (including mobile) always need textured grass between roots.
+        // Only the full-density mesh can expose earth at close range.
         for(const band of [1,2]){
           const soil=base.clone();
           soil.map=earth.map;
@@ -4518,7 +4473,9 @@ export class RCT3DRenderer {
           soil.customProgramCacheKey=()=>key+':soil-earth-cc0-v2';
           addWorldSurfaceUV(soil,earth.asset.worldSize);
           soil.userData.nightTerrainSlopeLighting=true;
-          applyGrassPaletteToMaterial(soil,this.grassPaletteUniforms,{soil:true,distanceBand:this.foliageDistanceBandUniforms});
+          applyGrassPaletteToMaterial(soil,this.grassPaletteUniforms,{
+            soil:true,canopyMap:base.map,lowDensity:band===1,distanceBand:this.foliageDistanceBandUniforms,
+          });
           addGrassTracksToMaterial(soil,this.terrainTrackUniforms,earth,this.carriedGroundSurfaces);
           dict[`grassSoil${tile}_${band}`]=soil;
         }
@@ -7586,6 +7543,8 @@ export class RCT3DRenderer {
           bucketKey=`terrain${materialCategory}${variant}`;
         }
 
+        // Keep the earth visible in cleared lots even when grass is fully textured.
+        if(this._grassExclusionCells?.size&&(bucketKey===TILE_FLOOR||bucketKey===TILE_HILL)&&this._grassExclusionCells.has(`${tx},${ty}`))bucketKey='terrainDirtRoad0';
         const bucket = tileMeshBuckets[bucketKey] || tileMeshBuckets[tType] || tileMeshBuckets[TILE_FLOOR];
         if (!bucket) continue;
 
@@ -7617,6 +7576,7 @@ export class RCT3DRenderer {
           ]){
             const nx=tx+edge.dx,ny=ty+edge.dy,neighborType=this.getTileTypeAt(map,nx,ny);
             if(neighborType===tType||world.hasSidewalk?.(nx,ny)||engineeredSurfaceCorners(world,nx,ny)||terrainTileTouchesStone(world,nx,ny))continue;
+            if((neighborType===TILE_FLOOR||neighborType===TILE_HILL)&&this._grassExclusionCells?.has(`${nx},${ny}`))continue;
             const neighborHasSprite=detailBand===2&&shouldRenderTerrainSprite(nx,ny,neighborType);
             const neighborIsFarm=FARM_TILES.has(farmSurfaceTile(neighborType,!!this._farmSoilCells?.has(`${nx},${ny}`)));
             const neighborKey=neighborIsFarm?'farmSoil':neighborType===TILE_SAND&&!neighborHasSprite?'sandClean':String(neighborType);

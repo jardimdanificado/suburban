@@ -22,6 +22,30 @@ def save(image, name, color=False):
     return dict(path=name, sha256=hashlib.sha256(path.read_bytes()).hexdigest(), dimensions=list(image.size))
 
 
+def grass_detail(cache):
+    info = json.loads((cache / 'leafy_grass-info.json').read_text())
+    published = json.loads((cache / 'leafy_grass-files.json').read_text())['Diffuse']['1k']['jpg']
+    original = cache / 'leafy_grass_diff_1k.jpg'
+    data = original.read_bytes()
+    if len(data) != published['size'] or hashlib.md5(data).hexdigest() != published['md5']:
+        raise RuntimeError(f'Original integrity mismatch: {original}')
+    grass = Image.open(original).convert('L').resize((512, 512), Image.Resampling.BOX)
+    # Filter across repeat boundaries so broad shading fades without seams.
+    tiled = Image.new('L', (1536, 1536))
+    for y in range(3):
+        for x in range(3):
+            tiled.paste(grass, (x * 512, y * 512))
+    broad = tiled.filter(ImageFilter.GaussianBlur(17)).crop((512, 512, 1024, 1024))
+    mean = ImageStat.Stat(grass).mean[0]
+    grass.putdata([round(max(144, min(255, 219 + 1.5 * (value - local) + .24 * (local - mean))))
+                   for value, local in zip(grass.tobytes(), broad.tobytes())])
+    source = dict(id='leafy_grass', name=info['name'], provider='Poly Haven', authors=info['authors'],
+                  license='CC0-1.0', license_url='https://polyhaven.com/license', page_url='https://polyhaven.com/a/leafy_grass',
+                  original=dict(url=published['url'], bytes=len(data), md5=published['md5'], sha256=hashlib.sha256(data).hexdigest()),
+                  processing='Neutral sRGB luminance with reduced broad shading and enhanced leaf detail, tiled at 512px')
+    return source, save(grass.convert('RGB'), 'grass_color.webp', True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, default=Path('/tmp/suburban-cc0-downloads'))
@@ -132,6 +156,9 @@ def main():
             rough.putpixel((x, y), (255, round(70 + streak * 90 + noise * 14), 0))
     outputs.extend([save(glass, 'glass_color.webp', True), save(glass_normal, 'glass_normal.webp'), save(rough, 'glass_surface.webp')])
     sources.append(dict(id='window-imperfections', provider='Suburban', license='CC0-1.0', processing='Deterministic generated streaks, shallow waves and roughness; no external image'))
+    grass_source, grass_map = grass_detail(args.cache)
+    sources.append(grass_source)
+    outputs.append(grass_map)
     manifest = dict(license='CC0-1.0', sources=sources, outputs=outputs)
     (OUTPUT / 'sources.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
     print(f'{len(outputs)} material detail maps generated, with provenance.')

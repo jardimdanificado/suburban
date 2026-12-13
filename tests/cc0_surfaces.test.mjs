@@ -42,6 +42,27 @@ function runtime(){
     TextureLoader:class{load(url,done,progress,fail){const texture={};requests.push({url,texture,done,fail});return texture;}}};
   return {THREE,requests};
 }
+test('the lawn and blades share a single verified, mip-filtered CC0 grass map',async()=>{
+  const root=new URL('../material-details/',directory);
+  const manifest=JSON.parse(await readFile(new URL('sources.json',root),'utf8'));
+  const source=manifest.sources.find(s=>s.id==='leafy_grass');
+  const output=manifest.outputs.find(o=>o.path==='grass_color.webp');
+  assert.equal(source.license,'CC0-1.0');
+  assert.deepEqual(output.dimensions,[512,512]);
+  const file=new URL(output.path,root);
+  assert.equal(sha256(await readFile(file)),output.sha256);
+  const {THREE,requests}=runtime(),grass=cc0MaterialDetailTextures(THREE,'grass');
+  assert.equal(cc0MaterialDetailTextures(THREE,'grass'),grass);
+  assert.equal(requests.length,1);
+  assert.equal(new URL(requests[0].url).pathname,file.pathname);
+  assert.equal(grass.map.colorSpace,THREE.SRGBColorSpace);
+  assert.equal(grass.map.wrapS,THREE.RepeatWrapping);
+  assert.equal(grass.map.wrapT,THREE.RepeatWrapping);
+  assert.equal(grass.map.minFilter,THREE.LinearMipmapLinearFilter);
+  assert.equal(grass.map.generateMipmaps,true);
+  requests[0].done();await grass.ready;
+});
+
 test('city materials load the verified CC0 color and normal pair once per runtime',async()=>{
   const root=new URL('../city-materials/',directory);
   const manifest=JSON.parse(await readFile(new URL('sources.json',root),'utf8'));

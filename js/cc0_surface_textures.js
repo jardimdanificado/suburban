@@ -20,20 +20,20 @@ export function surfaceRepeatSize(kind){
 const detailRuntimes = new WeakMap();
 
 export function cc0MaterialDetailTextures(THREE,kind){
-  const packed=DETAILS.has(kind);
-  if(!packed&&!Object.hasOwn(CITY_DETAILS,kind))throw new Error(`Unknown material detail: ${kind}`);
+  const packed=DETAILS.has(kind),colorOnly=kind==='grass';
+  if(!packed&&!colorOnly&&!Object.hasOwn(CITY_DETAILS,kind))throw new Error(`Unknown material detail: ${kind}`);
   if(!THREE?.TextureLoader)return null;
   let cache=detailRuntimes.get(THREE);if(!cache){cache=new Map();detailRuntimes.set(THREE,cache);}
   if(cache.has(kind))return cache.get(kind);
   const loader=new THREE.TextureLoader(),pending=[];
   const load=(suffix,colorSpace)=>{
-    const url=new URL(`../data/textures/${packed?'material-details':'city-materials'}/${kind}_${suffix}.webp?v=street-finish-1`,import.meta.url).href;
+    const url=new URL(`../data/textures/${packed||colorOnly?'material-details':'city-materials'}/${kind}_${suffix}.webp?v=street-finish-1`,import.meta.url).href;
     let done,fail;pending.push(new Promise((resolve,reject)=>{done=resolve;fail=reject;}));
     const texture=loader.load(url,done,undefined,error=>fail(new Error(`Could not load ${kind} detail: ${url}`,{cause:error})));
     texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;
     texture.generateMipmaps=true;texture.anisotropy=4;texture.flipY=true;texture.colorSpace=colorSpace;return texture;
   };
-  const map=load('color',THREE.SRGBColorSpace),normalMap=load('normal',THREE.NoColorSpace),surfaceMap=packed?load('surface',THREE.NoColorSpace):null;
+  const map=load('color',THREE.SRGBColorSpace),normalMap=colorOnly?null:load('normal',THREE.NoColorSpace),surfaceMap=packed?load('surface',THREE.NoColorSpace):null;
   const ready=Promise.all(pending);ready.catch(()=>{});
   const result={map,normalMap,surfaceMap,roughnessMap:surfaceMap,ready};cache.set(kind,result);return result;
 }
