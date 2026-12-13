@@ -6,6 +6,9 @@ import {advanceCitizenGait} from './city_citizen_gait.js';
 import {wickerBasketSurface} from './city_mobility_models.js?v=cargo-box-rear-1';
 import {crateGeometry,cargoCrateMaterial,cargoCrateColor,CARGO_CRATE_DIMENSIONS} from './city_cargo_crate.js';
 import {partyFlagCanvas,drawPartyFlag} from './city_party_flags.js';
+import {clothingPanelUV} from './city_clothing_uv.js';
+import {clothingPhotoImage,drawClothingPhotoPanel} from './city_clothing_photo_art.js';
+import {campaignPortrait,campaignPortraitKey} from './city_campaign_portraits.js';
 import {clothFlagGeometry,animateClothFlag} from './city_flag_animation.js?v=flag-wind-tick-13';
 import {bodyFatAmount} from './city_body_metrics.js?v=citizen-access-1';
 import {HEADWEAR_TYPES,TROPICAL_PRINTS,wornGarment,wornLowerGarment} from './city_clothing.js?v=party-apparel-1';
@@ -622,7 +625,7 @@ if (vCitizenDirt.a > 0.05) {
     }
     const capStillMatches=!capId||appearance?.capId===capId&&(cesta||currentPartyCap===appearance.partyCap&&currentPartyCap?.garmentId===capId);
     if(appearance&&capStillMatches&&appearance.wardrobe===wardrobe&&appearance.wearingIndex===wearingIndex&&appearance.garment===garment&&appearance.garmentPiece===garment?.piece&&appearance.garmentColor===garment?.color&&appearance.printIdValue===garment?.printId&&appearance.patternIdValue===garment?.patternId&&appearance.patternFlagValue===garment?.patternFlag&&appearance.artPrintValue===garment?.artPrint&&appearance.artworkIdValue===garment?.artworkId&&appearance.lowerIndex===lowerIndex&&appearance.lower===lower&&appearance.lowerPiece===lower?.piece&&appearance.lowerColor===lower?.color&&appearance.headwearIndex===headwearIndex&&appearance.headwear===headwear&&appearance.headwearPiece===headwear?.piece&&appearance.headwearColor===headwear?.color&&appearance.footwearIndex===footwearIndex&&appearance.footwear===footwear&&appearance.footwearPiece===footwear?.piece&&appearance.footwearColor===footwear?.color&&appearance.handwearIndex===handwearIndex&&appearance.handwear===handwear&&appearance.handwearPiece===handwear?.piece&&appearance.handwearColor===handwear?.color&&appearance.partyCapPiece===currentPartyCap?.piece&&appearance.partyCapColor===currentPartyCap?.color&&appearance.partyCapNumber===currentPartyCap?.partyNumber&&appearance.partyCapFlag===currentPartyCap?.partyFlag&&appearance.capId===capId&&appearance.cesta===cesta)return appearance;
-    const piece=RENDERED_GARMENTS.includes(garment?.piece)?garment.piece:null,hasPatternFlag=!!garment?.patternFlag,printed=PRINTED_GARMENTS.has(piece)||!!garment?.artPrint?.companyLogo||hasPatternFlag,patterned=PATTERNED_GARMENTS.has(piece)&&!garment?.artPrint&&!hasPatternFlag,garmentHex=typeof garment?.color==='number'?`#${garment.color.toString(16).padStart(6,'0')}`:typeof garment?.color==='string'&&/^#[0-9a-f]{6}$/i.test(garment.color)?garment.color:'#8d806e',printId=garment?.printId||TROPICAL_PRINTS[entity.id%TROPICAL_PRINTS.length],garmentMaterial=printed?this.printedMaterial(piece,garmentHex,printId,garment?.artPrint,garment?.patternFlag,garment?.patternId):null,lowerSkirt=SKIRT_PIECES.has(lower?.piece)?lower.piece:null;
+    const piece=RENDERED_GARMENTS.includes(garment?.piece)?garment.piece:null,hasPatternFlag=!!garment?.patternFlag,printed=PRINTED_GARMENTS.has(piece)||!!garment?.artPrint?.companyLogo||garment?.artPrint?.garmentUV==='panels-v1'||hasPatternFlag,patterned=PATTERNED_GARMENTS.has(piece)&&!garment?.artPrint&&!hasPatternFlag,garmentHex=typeof garment?.color==='number'?`#${garment.color.toString(16).padStart(6,'0')}`:typeof garment?.color==='string'&&/^#[0-9a-f]{6}$/i.test(garment.color)?garment.color:'#8d806e',printId=garment?.printId||TROPICAL_PRINTS[entity.id%TROPICAL_PRINTS.length],garmentMaterial=printed?this.printedMaterial(piece,garmentHex,printId,garment?.artPrint,garment?.patternFlag,garment?.patternId):null,lowerSkirt=SKIRT_PIECES.has(lower?.piece)?lower.piece:null;
     let partyCap=currentPartyCap||null,partyCapIndex=partyCap?wardrobe.indexOf(partyCap):-1;
     const hat=cesta?{piece:'cesta',color:0xb8874f}:partyCap||headwear,items=[hat,footwear,lower,handwear].filter(Boolean);if(partyCap?.partyNumber!=null)items.push({piece:`party-number-${partyCap.partyNumber}`,color:partyCap.partyFlag?.foreground||'#f7f0dc'});
     const colorHex=raw=>typeof raw==='number'?raw:typeof raw==='string'&&/^#[0-9a-f]{6}$/i.test(raw)?parseInt(raw.slice(1),16):0x8d806e;
@@ -644,6 +647,22 @@ if (vCitizenDirt.a > 0.05) {
     if(typeof attribute.addUpdateRange==='function'&&Number.isFinite(min)&&Number.isFinite(max))attribute.addUpdateRange(min*16,(max-min+1)*16);
     attribute.needsUpdate=true;mesh.userData.instanceMatrixDirty=false;mesh.userData.matrixDirtyMin=null;mesh.userData.matrixDirtyMax=null;
   }
+  clothingPrintGeometry(source){
+    if(!source)return source;
+    const cache=this._clothingPrintGeometries??=new WeakMap();
+    if(cache.has(source))return cache.get(source);
+    const geometry=new this.THREE.BufferGeometry();
+    for(const [name,attribute]of Object.entries(source.attributes))if(name!=='uv')geometry.setAttribute(name,attribute);
+    if(source.index&&geometry.setIndex)geometry.setIndex(source.index);
+    geometry.setAttribute('uv',new this.THREE.Float32BufferAttribute(clothingPanelUV(source),2));
+    geometry.boundingBox=source.boundingBox;geometry.boundingSphere=source.boundingSphere;
+    geometry.userData={...source.userData};
+    source.addEventListener?.('dispose',()=>{
+      for(const name of Object.keys(geometry.attributes))if(name!=='uv')geometry.deleteAttribute(name);
+      geometry.setIndex?.(null);geometry.dispose();cache.delete(source);
+    });
+    cache.set(source,geometry);return geometry;
+  }
   printedMaterial(piece,baseColor='#ffffff',printId='hibisco',artPrint=null,patternFlag=null,patternId=null){
     const dress=DRESS_PIECES.has(piece);
     if(patternFlag)return this.clothingPatternMaterial(patternFlag,dress,patternId||printId);
@@ -652,25 +671,80 @@ if (vCitizenDirt.a > 0.05) {
     return this.legacyPrintedMaterial(piece,baseColor,printId);
   }
   clothingPatternMaterial(patternFlag,dress=false,patternKey=null){
-    const key=`clothing-pattern:${dress?'dress:':''}${patternKey||patternFlag.patternId||JSON.stringify(patternFlag)}`;
+    const panels=patternFlag.garmentUV==='panels-v1';
+    const key=`clothing-pattern:${dress?'dress:':''}${patternKey||patternFlag.patternId||''}:${JSON.stringify(patternFlag)}`;
     if(this.printMaterials.has(key))return this.printMaterials.get(key);
     if(typeof document==='undefined'||!this.THREE.CanvasTexture)return this.material;
-    const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+    const canvas=document.createElement('canvas');canvas.width=panels?384:128;canvas.height=128;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     let texture;
-    const repaint=()=>{drawPartyFlag(ctx,patternFlag,0,0,128,128,()=>{repaint();if(texture)texture.needsUpdate=true;},{border:false});};
+    const repeat=Math.max(1,Math.min(4,Math.floor(Number(patternFlag.tileRepeat)||1)));
+    const repaint=()=>{
+      const onReady=()=>{repaint();if(texture)texture.needsUpdate=true;};
+      if(!panels){drawPartyFlag(ctx,patternFlag,0,0,128,128,onReady,{border:false});return;}
+      // Each panel has its own field. Only textile motifs continue onto sleeves.
+      for(const [index,surface]of ['front','back','sleeves'].entries()){
+        const emblems=(patternFlag.emblems||[]).filter(emblem=>surface==='sleeves'?patternFlag.repeated&&emblem.surface==='both':!emblem.surface||emblem.surface===surface||emblem.surface==='both');
+        const flag={...patternFlag,skin:null,emblems,texts:[]},tiles=patternFlag.repeated?repeat:1,size=124/tiles;
+        ctx.fillStyle=patternFlag.background;ctx.fillRect(index*128,0,128,128);
+        for(let row=0;row<tiles;row++)for(let col=0;col<tiles;col++)drawPartyFlag(ctx,flag,index*128+2+col*size,2+row*size,size,size,onReady,{border:false,fitSymbols:true});
+      }
+    };
     repaint();
     texture=new this.THREE.CanvasTexture(canvas);texture.magFilter=this.THREE.NearestFilter;texture.minFilter=this.THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=this.THREE.SRGBColorSpace;
-    const repeat=Math.max(1,Number(patternFlag.tileRepeat)||1);
-    if(repeat>1&&this.THREE.RepeatWrapping!=null){texture.wrapS=this.THREE.RepeatWrapping;texture.wrapT=this.THREE.RepeatWrapping;texture.repeat?.set?.(repeat,repeat);}
+    if(!panels&&repeat>1&&this.THREE.RepeatWrapping!=null){texture.wrapS=this.THREE.RepeatWrapping;texture.wrapT=this.THREE.RepeatWrapping;texture.repeat?.set?.(repeat,repeat);}
     const material=(dress?this.enableDressMorph.bind(this):this.enableWeightMorph.bind(this))(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));
     this.decorateMaterial(material);this.printMaterials.set(key,material);return material;
   }
   artworkPrintMaterial(artPrint,dress=false){
+    if(artPrint.garmentUV==='panels-v1')return this.photoPrintMaterial(artPrint,dress);
     const key=`artwork-print:${dress?'dress:':''}${artPrint.cacheKey||artPrint.artId}`;if(this.printMaterials.has(key))return this.printMaterials.get(key);if(typeof document==='undefined'||!this.THREE.CanvasTexture)return this.material;const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d',{willReadFrequently:!!artPrint.partyFlag}),ink='#352c27',color=/^#[0-9a-f]{6}$/i.test(artPrint.color)?artPrint.color:'#9b5944';ctx.fillStyle=artPrint.companyLogo?.background||'#eee2cc';ctx.fillRect(0,0,128,128);ctx.strokeStyle=ink;ctx.lineWidth=5;ctx.strokeRect(5,5,118,118);
     let texture;if(artPrint.partyFlag||artPrint.companyLogo){const repaint=()=>{drawPartyFlag(ctx,artPrint.partyFlag||artPrint.companyLogo,13,13,102,67,()=>{repaint();if(texture)texture.needsUpdate=true;});};repaint();ctx.fillStyle='#f7f0dc';ctx.fillRect(12,84,104,30);ctx.fillStyle=ink;ctx.font='bold 22px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(artPrint.companyLogo?artPrint.message:artPrint.partyNumber??''),64,99,96);}
     else{ctx.fillStyle=color;ctx.fillRect(21,15,86,65);ctx.fillStyle='rgba(255,255,255,.62)';ctx.beginPath();ctx.arc(64,47,22,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();if(artPrint.kind==='flags'){ctx.moveTo(38,31);ctx.lineTo(52,31);ctx.lineTo(45,52);ctx.closePath();ctx.moveTo(58,31);ctx.lineTo(72,31);ctx.lineTo(65,52);ctx.closePath();ctx.moveTo(78,31);ctx.lineTo(92,31);ctx.lineTo(85,52);ctx.closePath();}else if(['statue','monument'].includes(artPrint.kind)){ctx.rect(45,35,38,26);ctx.arc(64,28,10,0,Math.PI*2);}else{ctx.moveTo(39,57);ctx.lineTo(47,39);ctx.lineTo(56,54);ctx.lineTo(67,29);ctx.lineTo(79,55);ctx.lineTo(89,43);ctx.lineTo(96,59);ctx.closePath();}ctx.fill();ctx.fillStyle=ink;ctx.font='bold 11px sans-serif';ctx.textAlign='center';const words=String(artPrint.message||'ARTE').split(/\s+/);let lines=[],line='';for(const word of words){if(line&&ctx.measureText(`${line} ${word}`).width>112){lines.push(line);line=word;}else line=line?`${line} ${word}`:word;}if(line)lines.push(line);for(let i=0;i<Math.min(3,lines.length);i++)ctx.fillText(lines[i],64,91+i*12,112);}
     texture??=new this.THREE.CanvasTexture(canvas);texture.magFilter=this.THREE.NearestFilter;texture.minFilter=this.THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=this.THREE.SRGBColorSpace;const material=(dress?this.enableDressMorph.bind(this):this.enableWeightMorph.bind(this))(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));this.decorateMaterial(material);this.printMaterials.set(key,material);return material;
+  }
+  resolveClothingPhoto(artPrint,onReady=null){
+    if(artPrint.picture?.kind==='candidate'){
+      const host=this.clothingPhotoHost,data=artPrint.picture.data;
+      if(!host||!data)return {canvas:null,version:0};
+      // The saved nomination supplies the appearance even after the election
+      // or the citizen changes. Share the world's portrait rendering budget.
+      const key=campaignPortraitKey(data),canvas=campaignPortrait(host,this.THREE,data);
+      (host.campaignPreviewKeys??=new Set()).add(key);
+      return {canvas,version:host.campaignPortraits?.get(key)?.version||0};
+    }
+    const canvas=clothingPhotoImage(artPrint.picture?.photo,onReady);
+    return {canvas,version:canvas?1:0};
+  }
+  photoPrintMaterial(artPrint,dress=false){
+    // Serial identifiers can repeat after loading another city. The saved
+    // pixels, layout and nomination are all part of the material identity.
+    const {artId,cacheKey,printedAt,...content}=artPrint;
+    const key=`clothing-photo:${dress?'dress:':''}${JSON.stringify(content)}`;
+    if(this.printMaterials.has(key))return this.printMaterials.get(key);
+    if(typeof document==='undefined'||!this.THREE.CanvasTexture)return this.material;
+    const canvas=document.createElement('canvas');canvas.width=384;canvas.height=128;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true}),texture=new this.THREE.CanvasTexture(canvas);
+    texture.magFilter=this.THREE.NearestFilter;texture.minFilter=this.THREE.NearestFilter;texture.generateMipmaps=false;texture.colorSpace=this.THREE.SRGBColorSpace;
+    const entry={artPrint,source:undefined,version:undefined,refresh:null};
+    entry.refresh=()=>{
+      const resolved=this.resolveClothingPhoto(artPrint,entry.refresh)||{},source=resolved.canvas||null,version=resolved.version||0;
+      if(entry.source===source&&entry.version===version)return false;
+      entry.source=source;entry.version=version;
+      for(const [index,surface]of ['front','back','sleeves'].entries()){
+        // Match the UV gutter of the symbolic garment atlas.
+        ctx.fillStyle=artPrint.background||artPrint.partyFlag?.background||'#f3eee3';ctx.fillRect(index*128,0,128,128);
+        drawClothingPhotoPanel(ctx,artPrint,surface,index*128+2,2,124,124,source);
+      }
+      texture.needsUpdate=true;return true;
+    };
+    const material=(dress?this.enableDressMorph.bind(this):this.enableWeightMorph.bind(this))(new this.THREE.MeshLambertMaterial({color:0xffffff,map:texture,side:this.THREE.DoubleSide}));
+    material.userData??={};material.userData.clothingPhoto=entry;
+    this.decorateMaterial(material);this.printMaterials.set(key,material);entry.refresh();
+    (this._activeClothingPhotos??=new Set()).add(entry);return material;
+  }
+  refreshClothingPhotos(){
+    for(const entry of this._activeClothingPhotos||[])entry.refresh();
   }
   tropicalPrintMaterial(dress=false){
     const cacheKey=dress?'dressPrintAtlasMaterial':'printAtlasMaterial';if(this[cacheKey])return this[cacheKey];
@@ -998,7 +1072,7 @@ if (vCitizenDirt.a > 0.05) {
   citizenDirtVisual(c,garmentDirt=0){
     return dirtVisual(c,garmentDirt);
   }
-  begin(dt=0,speed=1,simTick=null){this.hair.begin();this.frameToken++;this.animationPaused=speed<=0;this.frameDelta=Math.max(0,Math.min(.1,dt));this.clock+=this.frameDelta*Math.max(0,Math.min(2,speed));this.campaignFlagTime=Number.isFinite(simTick)?Math.floor(simTick/20)*.1:Math.floor(this.clock*3)/10;this.activeCampaignFlags.clear();this.flyCount=0;if(this.flyMesh){this.flyMesh.count=0;this.flyMesh.visible=false;}this.swimFoamCount=0;if(this.swimFoamMesh){this.swimFoamMesh.count=0;this.swimFoamMesh.visible=false;}for(const batch of this.activeBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}if(batch.clothingMesh){batch.clothingMesh.count=0;batch.clothingMesh.visible=false;}}this.activeBatches.clear();for(const batch of this.activeHeadwearBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}}this.activeHeadwearBatches.clear();}
+  begin(dt=0,speed=1,simTick=null){this._activeClothingPhotos?.clear();this.hair.begin();this.frameToken++;this.animationPaused=speed<=0;this.frameDelta=Math.max(0,Math.min(.1,dt));this.clock+=this.frameDelta*Math.max(0,Math.min(2,speed));this.campaignFlagTime=Number.isFinite(simTick)?Math.floor(simTick/20)*.1:Math.floor(this.clock*3)/10;this.activeCampaignFlags.clear();this.flyCount=0;if(this.flyMesh){this.flyMesh.count=0;this.flyMesh.visible=false;}this.swimFoamCount=0;if(this.swimFoamMesh){this.swimFoamMesh.count=0;this.swimFoamMesh.visible=false;}for(const batch of this.activeBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}if(batch.clothingMesh){batch.clothingMesh.count=0;batch.clothingMesh.visible=false;}}this.activeBatches.clear();for(const batch of this.activeHeadwearBatches){batch.count=0;if(batch.mesh){batch.mesh.count=0;batch.mesh.visible=false;}}this.activeHeadwearBatches.clear();}
   add(entity,surfaceH,{hidden=false,dimmed=false,perspective=false,smoothMovement=false,vehicleAngle=null,visualOffset=null,indoorBounds=null,activeCampaignElectionId=null,activeCampaignStatus=null,inWater=undefined,waterSurfaceY=null,waterBedY=null,outline=null,mobileMode=false}={}){
     if(!this.ready)return false;
     const c=entity.properties.citizen;if(!c)return false;
@@ -1075,6 +1149,8 @@ if (vCitizenDirt.a > 0.05) {
     if(c.climbing){motion.angle=Math.atan2(c.climbing.facingX-x,c.climbing.facingY-y);renderAngle=motion.angle;}
     else if(!traveling&&!sleeping&&c.facingTarget)motion.angle=Math.atan2(c.facingTarget.x-x,c.facingTarget.y-y);
     const appearance=this.appearanceFor(c,entity),{piece,printed,patterned,garment,garmentHex,garmentColorHex,printId,garmentMaterial,lower,lowerSkirt,itemColorHexes}=appearance;
+    const photo=garmentMaterial?.userData?.clothingPhoto;
+    if(photo)(this._activeClothingPhotos??=new Set()).add(photo);
     // Replaced appearances never return. Keep pose resolution for the current
     // appearance instead of retaining every daily wardrobe-array replacement.
     if(motion.poseAppearance!==appearance){motion.poseBatches?.clear();motion.poseAppearance=appearance;}
@@ -1085,7 +1161,8 @@ if (vCitizenDirt.a > 0.05) {
       const lowerPiece=lowerSkirt||(TROUSER_PIECES.has(lower?.piece)?lower.piece:null),lowerOutfit=lowerPiece?this.outfits.get(`${key}:${lowerPiece}`):null;
       const suffix=lowerSkirt?(lowerSkirt.includes('longa')?'SaiaLonga':'Saia'):lowerPiece?'Trousers':null;
       const bodySource=(suffix?outfit?.[`bodyWith${suffix}`]:null)||lowerOutfit?.body||outfit?.body||this.frames.get(key);
-      const clothingSource=(suffix?outfit?.[`clothesWith${suffix}`]:null)||outfit?.clothes;
+      const rawClothingSource=(suffix?outfit?.[`clothesWith${suffix}`]:null)||outfit?.clothes;
+      const clothingSource=(garment?.patternFlag?.garmentUV==='panels-v1'||garment?.artPrint?.garmentUV==='panels-v1')?this.clothingPrintGeometry(rawClothingSource):rawClothingSource;
       const combine=!!(outfit&&COMBINABLE_GARMENTS.has(piece)&&!printed&&!lowerSkirt&&this.THREE.InstancedBufferAttribute);
       const combinedSource=combine?this.combinedCitizenSurface(bodySource,clothingSource):null;
       const batchKey=`${piece?`${key}:${piece}:${garmentMaterial?.uuid||'shared'}${lowerPiece?`+${lowerPiece}`:''}`:lowerPiece?`${key}:lower:${lowerPiece}`:key}${combine?':combined':''}`;
@@ -1302,6 +1379,7 @@ if (density < bayer) discard;`);
     return true;
   }
   end(){
+    this.refreshClothingPhotos();
     this.hair.end();
     const flushBatch=batch=>{
       batch.mesh.count=batch.count;
@@ -1315,5 +1393,5 @@ if (density < bayer) discard;`);
     if(this.swimFoamMesh){this.swimFoamMesh.count=this.swimFoamCount;this.swimFoamMesh.visible=this.swimFoamCount>0;if(this.swimFoamCount>0)this.swimFoamMesh.instanceMatrix.needsUpdate=true;}
     for(const [id,carrier]of this.campaignFlags)if(!this.activeCampaignFlags.has(id)){this.group.remove(carrier.group);carrier.group.traverse(o=>{o.geometry?.dispose();if(o.material!==carrier.material)o.material?.dispose();});this.campaignFlags.delete(id);}
   }
-  clear(){this.hair.clear();for(const b of this.batches.values()){this.group.remove(b.mesh);this.disposeBatchMesh(b.mesh);if(b.clothingMesh){this.group.remove(b.clothingMesh);this.disposeBatchMesh(b.clothingMesh);}}for(const b of this.headwearBatches.values()){this.group.remove(b.mesh);this.disposeBatchMesh(b.mesh);}if(this.flyMesh){this.group.remove(this.flyMesh);this.flyMesh.geometry.dispose();this.flyMesh.material.dispose();this.flyMesh=null;this.flyCapacity=0;this.flyCount=0;}if(this.swimFoamMesh){this.group.remove(this.swimFoamMesh);this.swimFoamMesh.geometry.dispose();this.swimFoamMesh.material.dispose();this.swimFoamMesh=null;this.swimFoamCapacity=0;this.swimFoamCount=0;}for(const carrier of this.campaignFlags.values()){this.group.remove(carrier.group);carrier.group.traverse(o=>{o.geometry?.dispose();if(o.material!==carrier.material)o.material?.dispose();});}for(const material of this.campaignFlagMaterials.values()){material.map?.dispose();material.dispose();}this.campaignFlags.clear();this.campaignFlagMaterials.clear();this.activeCampaignFlags.clear();this.activeBatches.clear();this.activeHeadwearBatches.clear();this.batches.clear();this.headwearBatches.clear();this.motion=new WeakMap();this.clock=0;}
+  clear(){this._activeClothingPhotos?.clear();this.hair.clear();for(const b of this.batches.values()){this.group.remove(b.mesh);this.disposeBatchMesh(b.mesh);if(b.clothingMesh){this.group.remove(b.clothingMesh);this.disposeBatchMesh(b.clothingMesh);}}for(const b of this.headwearBatches.values()){this.group.remove(b.mesh);this.disposeBatchMesh(b.mesh);}if(this.flyMesh){this.group.remove(this.flyMesh);this.flyMesh.geometry.dispose();this.flyMesh.material.dispose();this.flyMesh=null;this.flyCapacity=0;this.flyCount=0;}if(this.swimFoamMesh){this.group.remove(this.swimFoamMesh);this.swimFoamMesh.geometry.dispose();this.swimFoamMesh.material.dispose();this.swimFoamMesh=null;this.swimFoamCapacity=0;this.swimFoamCount=0;}for(const carrier of this.campaignFlags.values()){this.group.remove(carrier.group);carrier.group.traverse(o=>{o.geometry?.dispose();if(o.material!==carrier.material)o.material?.dispose();});}for(const material of this.campaignFlagMaterials.values()){material.map?.dispose();material.dispose();}this.campaignFlags.clear();this.campaignFlagMaterials.clear();this.activeCampaignFlags.clear();this.activeBatches.clear();this.activeHeadwearBatches.clear();this.batches.clear();this.headwearBatches.clear();this.motion=new WeakMap();this.clock=0;}
 }

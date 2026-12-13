@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layouts e fotografias nas roupas · Suburban</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;background:#f2efe7;color:#29382f;font:14px system-ui,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:#f2efe7f7;border-bottom:1px solid #d3d6c9;padding:18px max(18px,calc((100vw - 1320px)/2));backdrop-filter:blur(10px)}
+  h1{margin:0;font-size:25px;letter-spacing:-.5px}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px 17px;margin-top:14px}
+  label{display:flex;align-items:center;gap:7px;font-size:12px;color:#4c5b50}select,button{padding:7px 9px;border:1px solid #bdc7b6;border-radius:5px;background:#fffef8;color:#29382f;font:inherit}button{cursor:pointer}
+  #symbol{max-width:210px}input[type=range]{width:90px;accent-color:#52785b}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #52785b;outline-offset:3px}
+  .views{display:flex;gap:5px}.views button{font-size:12px}output{font-variant-numeric:tabular-nums}#status{margin:12px 0 0;min-height:17px;font-size:12px;color:#65735f}
+  main{max-width:1320px;margin:auto;padding:20px 18px 30px}.intro{color:#586758;line-height:1.5;margin:0 0 18px;max-width:1050px}.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  figure{margin:0;border:1px solid #cdd3c3;border-radius:8px;overflow:hidden;background:#e3e8db}figure[hidden]{display:none}.viewport{height:232px;position:relative;cursor:grab;touch-action:pan-y}.viewport:active{cursor:grabbing}
+  .number{position:absolute;top:10px;left:11px;font-size:11px;color:#75816d;z-index:3;pointer-events:none}figcaption{position:relative;z-index:3;background:#fffef8;padding:11px 12px 10px;border-top:1px solid #cdd3c3;min-height:63px}
+  figcaption strong{font-size:13px;font-weight:600;line-height:1.35}figcaption small{display:block;margin-top:4px;color:#737e6c;font-size:10px}.plans{position:relative;z-index:3;display:flex;justify-content:center;gap:18px;background:#fffef8;padding:0 12px 12px}
+  .plan{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:9px;text-transform:uppercase;letter-spacing:.6px;color:#7a8375}.plan canvas{width:58px;height:72px;border:1px solid #d5d6ca;image-rendering:pixelated;display:block}
+  #models-view{position:fixed;inset:0;z-index:2;pointer-events:none;display:block}footer{margin-top:20px;color:#75806e;font-size:12px;line-height:1.5}#error{white-space:pre-wrap;color:#9b3026;background:#fff6ee;padding:14px;border:1px solid #d6aa95}
+  @media(max-width:1150px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media(max-width:850px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}header{padding:15px 18px}.viewport{height:225px}}
+  @media(max-width:590px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}header{position:relative;padding:14px 12px}h1{font-size:22px}main{padding:17px 10px}.viewport{height:210px}.controls{gap:9px}select{max-width:170px}figcaption{padding:10px}.plans{gap:12px}.plan canvas{width:48px;height:60px}}
+  .pagination{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:12px}.pagination button:disabled{opacity:.4;cursor:default}#photo{max-width:210px}
+</style>
+<header>
+  <h1 id="title">Maneiras de vestir desenhos e fotografias</h1>
+  <div class="controls">
+    <label>Peça <select id="piece"><option value="camiseta">Camiseta</option><option value="camisa">Camisa</option><option value="regata">Regata</option><option value="vestido estampado">Vestido</option><option value="vestido solto">Vestido solto</option></select></label>
+    <label>Desenho <select id="symbol"></select></label>
+    <label>Cores <select id="palette"><option value="marinho">Marinho e creme</option><option value="terracota">Terracota e creme</option><option value="clara">Areia e carvão</option></select></label>
+    <label>Família <select id="family"><option value="">Todas</option></select></label>
+    <label>Fotografia <select id="photo"><option value="square">Cidade: praça / dia</option><option value="street">Cidade: rua / entardecer</option><option value="candidate">Campanha: candidata</option></select></label>
+    <label>Corpo <input id="weight" type="range" min="42" max="160" step="1" value="61"><output id="weightValue">61 kg</output></label>
+    <label>Pose <select id="pose"><option value="idle">Em pé</option><option value="caminhar">Caminhando</option><option value="acenar">Acenando</option></select></label>
+    <div class="views" aria-label="Ângulo de visão"><button type="button" data-view="0">Frente</button><button type="button" data-view="0.65">¾</button><button type="button" data-view="3.141592653589793">Costas</button></div>
+  </div>
+  <div class="pagination"><button type="button" id="previous">← Anterior</button><output id="pageValue"></output><button type="button" id="next">Próxima →</button></div>
+  <p id="status" role="status">Carregando as roupas e os desenhos…</p>
+</header>
+<main>
+  <p class="intro"><span id="catalogCount"></span> composições de símbolos e fotografias: emblemas pequenos, estampas grandes, faixas, barras, molduras e repetições. Na família Fotografias, compare dois lugares e momentos de uma cidade de demonstração ou o retrato de uma candidatura de demonstração. Cada página mostra até 24 roupas.</p>
+  <div id="gallery" class="grid"></div>
+  <footer>Os retratos usam os modelos e as estampas do jogo. Os painéis abaixo de cada roupa mostram a disposição completa do desenho; o recorte final acompanha a modelagem da peça.</footer>
+  <pre id="error" hidden></pre>
+</main>
+<script type="module">
+import * as THREE from 'https://esm.sh/three@0.160.0';
+import {CityCitizenModels,CITIZEN_MODEL_FRAMES} from '../js/city_citizen_models.js';
+import {CLOTHING_PRINT_LAYOUTS} from '../js/city_clothing_layouts.js';
+import {makeClothingPattern,drawPartyFlag} from '../js/city_party_flags.js';
+import {applyPatternToGarment} from '../js/city_clothing.js';
+import {CITY_SYMBOLS} from '../js/city_symbols.js';
+import {setCitizenHair} from '../js/city_hair.js';
+import {bodyFatAmount} from '../js/city_body_metrics.js';
+import {drawClothingPhotoPanel} from '../js/city_clothing_photo_art.js';
+import {campaignPortrait,campaignPortraitKey} from '../js/city_campaign_portraits.js';
+import {createClothingPhotoFixtures} from './clothing_photo_fixture.js';
+
+const $=id=>document.getElementById(id),status=$('status'),gallery=$('gallery');
+const palettes={marinho:['#253e51','#f4e5be','#c4a45e','#f4e5be'],terracota:['#994e3d','#fff1cf','#5a7461','#fff1cf'],clara:['#e7ddc7','#343c36','#aa5140','#343c36']};
+const names={idle:'Em pé',caminhar:'Caminhando',acenar:'Acenando'},fps=clip=>clip==='caminhar'?6.5:4;
+const preview=window.clothingLayoutsPreview={ready:false,errors:[],shaderErrors:0,people:[],layouts:CLOTHING_PRINT_LAYOUTS,selectedPose:{clip:'idle',frame:0}};
+const pageSize=24;
+let dirty=true,yaw=0,pitch=.06,frameIndex=0,bodyHeight=170,poseRequest=0,drag=null,pageIndex=0;
+document.title=`${CLOTHING_PRINT_LAYOUTS.length} layouts e fotografias · Suburban`;$('title').textContent=`${CLOTHING_PRINT_LAYOUTS.length} maneiras de vestir desenhos e fotografias`;$('catalogCount').textContent=CLOTHING_PRINT_LAYOUTS.length;
+const fail=error=>{preview.ready=false;preview.errors.push(error.stack||String(error));status.textContent='Falha ao carregar a galeria.';$('error').hidden=false;$('error').textContent=error.stack||String(error);console.error(error);};
+
+try{
+  const symbols=['Feature_Flower.png',...CITY_SYMBOLS.filter(s=>s!=='Feature_Flower.png')];
+  for(const skin of symbols){const option=document.createElement('option');option.value=skin;option.textContent=skin.replace(/\.png$/i,'').replaceAll('_',' ');$('symbol').append(option);}
+  for(const family of new Set(CLOTHING_PRINT_LAYOUTS.map(l=>l.family))){const option=document.createElement('option');option.value=family;option.textContent=family;$('family').append(option);}
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.domElement.id='models-view';renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.autoClear=false;renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.debug.onShaderError=(gl,program,vertexShader,fragmentShader)=>{preview.shaderErrors++;const report=[gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertexShader),gl.getShaderInfoLog(fragmentShader)].filter(Boolean).join('\n');preview.errors.push(report||'Falha de shader sem diagnóstico do driver');console.error('Falha no shader de estampa:',report);};document.body.append(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0xe3e8db);scene.add(new THREE.HemisphereLight(0xf4f7ff,0x81745e,2.2));
+  const sun=new THREE.DirectionalLight(0xffefdc,2.2);sun.position.set(-4,7,8);scene.add(sun);const fill=new THREE.DirectionalLight(0xe3edff,1.1);fill.position.set(4,3,-3);scene.add(fill);
+  const group=new THREE.Group();scene.add(group);const models=new CityCitizenModels(THREE,group,{lazySecondaryClips:true});Object.assign(preview,{renderer,scene,models,group});
+  await models.loading;if(!models.ready)throw Error(models.error||'Não foi possível carregar os modelos.');
+
+  const fixtures=await createClothingPhotoFixtures(THREE,renderer,models);preview.photoEvidence=fixtures.evidence;
+  const photoCanvases=new Map([[fixtures.square.photo.dataURL,fixtures.square.canvas],[fixtures.street.photo.dataURL,fixtures.street.canvas]]);
+  const resolvePhoto=artPrint=>{
+    if(artPrint?.picture?.kind==='candidate'){const data=artPrint.picture.data,canvas=campaignPortrait(fixtures.campaignHost,THREE,data,fixtures.candidate),key=campaignPortraitKey(data,fixtures.candidate);return {canvas,version:fixtures.campaignHost.campaignPortraits?.get(key)?.version||0};}
+    return {canvas:photoCanvases.get(artPrint?.picture?.photo?.dataURL)||null,version:1};
+  };
+  models.resolveClothingPhoto=resolvePhoto;Object.assign(preview,{fixtures,resolvePhoto});
+  const people=preview.people;
+  for(const [i,layout]of CLOTHING_PRINT_LAYOUTS.entries()){
+    const figure=document.createElement('figure'),viewport=document.createElement('div'),number=document.createElement('span'),caption=document.createElement('figcaption'),title=document.createElement('strong'),subtitle=document.createElement('small'),plans=document.createElement('div');
+    figure.dataset.layout=layout.id;viewport.className='viewport';number.className='number';number.textContent=String(i+1).padStart(2,'0');viewport.append(number);title.textContent=layout.name;subtitle.textContent=layout.family;caption.append(title,subtitle);plans.className='plans';
+    const panels={};for(const [surface,label]of [['front','Frente'],['back','Costas']]){const wrap=document.createElement('div'),canvas=document.createElement('canvas'),text=document.createElement('span');wrap.className='plan';canvas.width=128;canvas.height=160;canvas.setAttribute('aria-label',`${layout.name} · ${label}`);text.textContent=label;wrap.append(canvas,text);plans.append(wrap);panels[surface]=canvas;}
+    figure.append(viewport,caption,plans);gallery.append(figure);
+    const entity={id:(i+1)*17,x:i*5,y:0,properties:{name:layout.name,render:{color:0xc58c68,size:1},citizen:{id:(i+1)*17,task:null,path:[],bodyHeightCm:170,bodyWeightKg:61,wardrobe:[],wearingIndex:0,headwearIndex:-1,lowerWearIndex:1,footwearIndex:-1,handwearIndex:-1}}};
+    const c=entity.properties.citizen;setCitizenHair(c,{style:'raspado',color:'#35251c'});
+    const item={layout,entity,c,figure,viewport,panels,subtitle,camera:new THREE.PerspectiveCamera(37,1,.01,40),target:new THREE.Vector3(),radius:.7};people.push(item);
+    viewport.addEventListener('pointerdown',event=>{if(event.button!==0)return;drag={id:event.pointerId,x:event.clientX,y:event.clientY,yaw,pitch};viewport.setPointerCapture(event.pointerId);});
+    viewport.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;yaw=drag.yaw+(event.clientX-drag.x)*.012;pitch=Math.max(-.65,Math.min(.65,drag.pitch+(event.clientY-drag.y)*.009));dirty=true;});
+    const release=event=>{if(drag?.id===event.pointerId)drag=null;};viewport.addEventListener('pointerup',release);viewport.addEventListener('pointercancel',release);
+  }
+  function drawPanels(item){
+    if(item.artPrint){
+      const {canvas,version}=resolvePhoto(item.artPrint);item.photoVersion=version;
+      for(const [surface,panel]of Object.entries(item.panels))drawClothingPhotoPanel(panel.getContext('2d',{willReadFrequently:true}),item.artPrint,surface,0,0,panel.width,panel.height,canvas);
+      return;
+    }
+    const flag=item.pattern.flag;
+    for(const [surface,canvas]of Object.entries(item.panels)){
+      const filtered={...flag,skin:null,emblems:flag.emblems.filter(e=>!e.surface||e.surface==='both'||e.surface===surface)};
+      drawPartyFlag(canvas.getContext('2d',{willReadFrequently:true}),filtered,0,0,canvas.width,canvas.height,()=>{if(item.pattern?.flag!==flag)return;drawPanels(item);dirty=true;},{border:false,fitSymbols:true});
+    }
+  }
+  function clearBatches(){models.clear();}
+  function makePhotoPrint(item){
+    const selection=$('photo').value,layoutId=item.layout.id;
+    if(selection==='candidate')return Object.freeze({...fixtures.campaign,layoutId,cacheKey:`preview-candidate:${layoutId}:${fixtures.campaign.cacheKey}:${$('palette').value}`,background:palettes[$('palette').value][0]});
+    const source=fixtures[selection];
+    return Object.freeze({kind:'city-photo',garmentUV:'panels-v1',layoutId,cacheKey:`preview-photo:${selection}:${layoutId}:${$('palette').value}`,picture:Object.freeze({kind:'city-scene',photo:source.photo}),background:palettes[$('palette').value][0],message:source.label});
+  }
+  function updatePatterns(){
+    const colors=palettes[$('palette').value],skin=$('symbol').value;
+    for(const [i,item]of people.entries()){
+      if(item.layout.purpose==='photo'){item.pattern=null;item.artPrint=makePhotoPrint(item);item.subtitle.textContent=`Fotografias · ${$('photo').selectedOptions[0].textContent}`;continue;}
+      let seed=i+17;const city={random:()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}};
+      const generated=makeClothingPattern(city,{layoutId:item.layout.id,colors,preferredSymbol:skin,backgroundStyle:'solid'});
+      // Keep every motif identical so only its placement changes between cards.
+      const flag=Object.freeze({...generated,tileRepeat:1,emblems:Object.freeze(generated.emblems.map(e=>Object.freeze({...e,skin,detailMode:'detailed'})))});
+      item.pattern={patternId:`preview:${item.layout.id}:${skin}:${$('palette').value}`,flag,background:flag.background,colors:[...colors],symbols:[skin]};
+    }
+    updatePiece();for(const item of people)if(!item.figure.hidden)drawPanels(item);
+  }
+  function updatePiece(){
+    clearBatches();const piece=$('piece').value,dress=piece.startsWith('vestido');
+    for(const item of people){
+      const garment={piece,color:item.pattern?.background||item.artPrint?.background||'#f3eee3',dirt:0,condition:100};
+      if(item.artPrint)garment.artPrint=item.artPrint;else applyPatternToGarment(garment,item.pattern);
+      item.c.wardrobe=[garment,...(dress?[]:[{piece:'calça',color:'#6b756e',dirt:0,condition:100}])];item.c.lowerWearIndex=dress?-1:1;item.piece=piece;
+    }
+    preview.piece=piece;dirty=true;
+  }
+  function updateBody(){const weight=Number($('weight').value);$('weightValue').textContent=`${weight} kg`;for(const {c}of people){c.bodyWeightKg=weight;c.bodyHeightCm=bodyHeight;}preview.weight=weight;preview.height=bodyHeight;dirty=true;}
+  function applyPage(index=pageIndex){
+    const family=$('family').value,filtered=people.filter(item=>!family||family===item.layout.family),pages=Math.max(1,Math.ceil(filtered.length/pageSize));
+    pageIndex=Math.max(0,Math.min(pages-1,index));const visible=new Set(filtered.slice(pageIndex*pageSize,(pageIndex+1)*pageSize));
+    clearBatches();for(const item of people){item.figure.hidden=!visible.has(item);if(visible.has(item)&&(item.pattern||item.artPrint))drawPanels(item);}
+    $('previous').disabled=pageIndex===0;$('next').disabled=pageIndex>=pages-1;$('pageValue').textContent=`Página ${pageIndex+1} de ${pages} · ${filtered.length} layouts`;
+    Object.assign(preview,{pageIndex,pageSize,pageCount:pages,visibleLayouts:[...visible].map(item=>item.layout.id)});dirty=true;
+  }
+  function filterFamily(){applyPage(0);}
+  async function changePose(index=0){
+    const request=++poseRequest,clip=$('pose').value,frames=CITIZEN_MODEL_FRAMES[clip];frameIndex=Math.max(0,Math.min(frames.length-1,index));preview.ready=false;status.textContent=`Carregando ${names[clip]||clip}…`;
+    models.ensureClipLoaded(clip);await models._clipChain;if(request!==poseRequest)return;if(!models.frames.has(`${clip}:${frames[frameIndex]}`))throw Error('Não foi possível carregar a pose: '+clip);dirty=true;draw();
+  }
+  const matrix=new THREE.Matrix4(),point=new THREE.Vector3(),bounds=new THREE.Box3(),size=new THREE.Vector3();
+  function draw(){
+    const clip=$('pose').value,frames=CITIZEN_MODEL_FRAMES[clip],frame=frames[frameIndex],key=`${clip}:${frame}`,body=models.frames.get(key);if(!body)return;
+    const visible=people.filter(item=>!item.figure.hidden);models.refreshClothingPhotos?.();
+    for(const item of visible)if(item.artPrint){const photo=resolvePhoto(item.artPrint);if(photo.version!==item.photoVersion)drawPanels(item);}
+    const time=(frame+.001)/fps(clip);models.begin(0,0);models.clock=time;
+    for(const item of visible){
+      const e=item.entity;item.c.combatAnimation={clip,sequence:e.id};let motion=models.motion.get(e);if(!motion){motion={x:e.x,y:e.y,renderX:e.x,renderY:e.y,angle:0,renderAngle:0,walkDistance:0,walkFrame:0,renderClimbZ:0};models.motion.set(e,motion);}
+      motion.walkFrame=time*8;motion.actionToken=`${clip}:${e.id}`;motion.actionStartedAt=0;models.add(e,0,{perspective:true});motion.bodyMesh.getMatrixAt(motion.bodyIndex,matrix);
+      const fat=bodyFatAmount(item.c),positions=body.attributes.position.array,morph=body.attributes.weightMorph.array;bounds.makeEmpty();
+      for(let i=0;i<positions.length;i+=3){point.set(positions[i]+fat*morph[i],positions[i+1]+fat*morph[i+1],positions[i+2]+fat*morph[i+2]).applyMatrix4(matrix);bounds.expandByPoint(point);}
+      bounds.getCenter(item.target);bounds.getSize(size);item.radius=Math.max(.48,size.length()/2);
+    }
+    models.end();
+    const width=innerWidth,height=innerHeight,ratio=Math.min(devicePixelRatio,2);if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);if(renderer.domElement.clientWidth!==width||renderer.domElement.clientHeight!==height)renderer.setSize(width,height);
+    renderer.setScissorTest(false);renderer.setClearColor(0x000000,0);renderer.clear(true,true,true);renderer.setScissorTest(true);const headerBottom=Math.max(0,document.querySelector('header').getBoundingClientRect().bottom);
+    for(const item of visible){
+      const rect=item.viewport.getBoundingClientRect(),left=Math.max(0,rect.left),bottom=Math.min(height,rect.bottom),right=Math.min(width,rect.right),top=Math.max(headerBottom,rect.top);if(bottom<=top||right<=left)continue;
+      const camera=item.camera,target=item.target;camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();const halfFov=Math.atan(Math.tan(camera.fov*Math.PI/360)*Math.min(1,camera.aspect)),distance=item.radius/Math.sin(halfFov)*1.04;
+      camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance);camera.lookAt(target);renderer.setViewport(rect.left,height-rect.bottom,rect.width,rect.height);renderer.setScissor(left,height-bottom,right-left,bottom-top);renderer.render(scene,camera);
+    }
+    renderer.setScissorTest(false);Object.assign(preview,{ready:true,selectedPose:{clip,frame},yaw,pitch,renderedFrames:(preview.renderedFrames||0)+1});const count=people.filter(item=>!item.figure.hidden).length;
+    status.textContent=`${count} roupas nesta página · ${people.length} layouts · ${$('piece').selectedOptions[0].textContent} · ${names[clip]||clip} · ${preview.shaderErrors?`${preview.shaderErrors} erros de shader`:'shader OK'}`;dirty=false;
+  }
+  $('piece').addEventListener('change',updatePiece);$('symbol').addEventListener('change',updatePatterns);$('palette').addEventListener('change',updatePatterns);$('photo').addEventListener('change',updatePatterns);$('family').addEventListener('change',filterFamily);$('weight').addEventListener('input',updateBody);$('pose').addEventListener('change',()=>changePose($('pose').value==='idle'?0:2).catch(fail));
+  $('previous').addEventListener('click',()=>applyPage(pageIndex-1));$('next').addEventListener('click',()=>applyPage(pageIndex+1));
+  for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{yaw=Number(button.dataset.view);pitch=.06;dirty=true;});addEventListener('resize',()=>dirty=true);addEventListener('scroll',()=>dirty=true,{passive:true});
+  preview.render=()=>{dirty=true;draw();};
+  preview.selectPiece=piece=>{if(!Array.from($('piece').options).some(option=>option.value===piece))throw Error('Peça inválida: '+piece);$('piece').value=piece;updatePiece();draw();};
+  preview.selectLayoutSymbol=skin=>{if(!symbols.includes(skin))throw Error('Desenho inválido: '+skin);$('symbol').value=skin;updatePatterns();draw();};
+  preview.selectPage=index=>{if(!Number.isInteger(index)||index<0)throw Error('Página inválida: '+index);applyPage(index);draw();};
+  preview.selectPhoto=selection=>{if(!['square','street','candidate'].includes(selection))throw Error('Fotografia inválida: '+selection);$('photo').value=selection;updatePatterns();draw();};
+  preview.refreshPhoto=()=>{for(const item of people)if(!item.figure.hidden&&item.artPrint)drawPanels(item);models.refreshClothingPhotos?.();draw();};
+  preview.selectPalette=name=>{if(!palettes[name])throw Error('Paleta inválida: '+name);$('palette').value=name;updatePatterns();draw();};
+  preview.setView=(angle,elevation=.06)=>{yaw=angle;pitch=elevation;draw();};
+  preview.setBody=(weight,height=170)=>{$('weight').value=String(weight);bodyHeight=height;updateBody();draw();};
+  preview.selectPose=(clip,frame=0)=>{if(!names[clip])throw Error('Pose inválida: '+clip);$('pose').value=clip;return changePose(frame);};
+  preview.selectFamily=family=>{if(family&&!CLOTHING_PRINT_LAYOUTS.some(l=>l.family===family))throw Error('Família inválida: '+family);$('family').value=family;filterFamily();draw();};
+  applyPage(0);updatePatterns();updateBody();await changePose();
+  let lastPhotoCheck=0;renderer.setAnimationLoop(now=>{
+    if(now-lastPhotoCheck>250&&$('photo').value==='candidate'&&people.some(item=>!item.figure.hidden&&item.artPrint)){lastPhotoCheck=now;for(const entry of fixtures.campaignHost.campaignPortraits?.values()||[])if(entry.dirty){dirty=true;break;}}
+    if(dirty)draw();
+  });
+}catch(error){fail(error);}
+</script>
+</html>

@@ -256,7 +256,8 @@ test('makeClothingPattern produces both repeated textile motifs and emblem print
   assert.equal(repeated.texts.length,0);
 
   const emblem=makeClothingPattern({random:rng},{repeated:false,tileRepeat:1});
-  assert(emblem.emblems.length>=1&&emblem.emblems.length<=4);
+  assert(emblem.emblems.length>=1&&emblem.emblems.length<=16);
+  assert.equal(emblem.repeated,false);
   assert.equal(emblem.tileRepeat,1);
 
   const previousDoc=globalThis.document;
@@ -284,9 +285,13 @@ test('makeClothingPattern produces both repeated textile motifs and emblem print
       DoubleSide:2
     },{},{fetchAsset:null});
     const mat=models.clothingPatternMaterial(repeated,false,'rep-test');
-    assert.equal(mat.map.wrapS,1000);
-    assert.equal(mat.map.wrapT,1000);
-    assert.deepEqual(repeatedArgs,[2,2]);
+    assert.equal(mat.map.image.width,384);
+    assert.equal(mat.map.image.height,128);
+    assert.equal(repeatedArgs,null,'panel repeats are baked without wrapping into neighboring surfaces');
+    const legacy=models.clothingPatternMaterial({...repeated,garmentUV:undefined},false,'legacy-rep-test');
+    assert.equal(legacy.map.wrapS,1000);
+    assert.equal(legacy.map.wrapT,1000);
+    assert.deepEqual(repeatedArgs,[2,2],'saved textile patterns retain their wrapping');
   }finally{
     globalThis.document=previousDoc;
   }

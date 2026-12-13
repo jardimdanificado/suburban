@@ -22,12 +22,18 @@ function stoneVertexSeed(world,x,y,salt=0){
 // at every tile center. Small grain keeps the silhouette from becoming uniform.
 function stoneRelief(world,x,y){
   const smooth=t=>t*t*(3-2*t);
-  const octave=(scale,salt)=>{
-    const u=x/scale,v=y/scale,gx=Math.floor(u),gy=Math.floor(v),sx=smooth(u-gx),sy=smooth(v-gy);
+  const octave=(scale,salt,px=x,py=y)=>{
+    const u=px/scale,v=py/scale,gx=Math.floor(u),gy=Math.floor(v),sx=smooth(u-gx),sy=smooth(v-gy);
     const sample=(dx,dy)=>stoneVertexSeed(world,gx+dx,gy+dy,salt)/4294967295;
     return ((sample(0,0)*(1-sx)+sample(1,0)*sx)*(1-sy)+(sample(0,1)*(1-sx)+sample(1,1)*sx)*sy-.5);
   };
-  return octave(3.4,0x517cc1b7)*1.15+octave(1.65,0x9e3779b9)*.34;
+  // Folded strata and small weathered ledges cut across the map at an angle.
+  // Sampling one field at corners, edge midpoints and centers avoids a repeated
+  // summit or depression assigned independently to each square tile.
+  const along=x*.88+y*.47,across=-x*.47+y*.88;
+  const folded=Math.abs(octave(2.15,0x6a09e667,along,across))*2-.30;
+  return octave(3.4,0x517cc1b7)*1.15+octave(1.65,0x9e3779b9)*.34
+    +folded*.62+octave(.94,0x3c6ef372,along,across)*.22;
 }
 function stoneVertexHeight(world,x,y){
   let count=0;for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++)if(baseTerrainTile(at(world,x+dx,y+dy))===TILE_STONE)count++;
@@ -104,17 +110,24 @@ export function terrainStoneSurface(world,x,y){
   const cache=Number.isFinite(world.revision)?cacheFor(world):null,key=y*world.width+x;
   if(cache?.stones.has(key))return cache.stones.get(key);
   const corners=terrainTileSurfaceVertices(world,x,y),ring=[];
+  const relief=corners.map(point=>stoneRelief(world,point[0],point[2]));
   for(let i=0;i<4;i++){
     const a=corners[i],b=corners[(i+1)%4];
     // Boundary midpoints stay on the existing retaining and cliff panels.
-    // Interior edges share their seeded ridge with the adjacent rock tile.
-    // Collinear midpoints avoid a repeated ridge along each tile boundary.
-    ring.push(a,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]);
+    // Interior edges follow curvature from the same continuous rock field.
+    // External or engineered edges remain collinear with their wall panel.
+    const edge=EDGES[i],nx=x+edge.dx,ny=y+edge.dy;
+    const naturalEdge=baseTerrainTile(at(world,nx,ny))===TILE_STONE&&!engineeredSurfaceCorners(world,x,y)&&!engineeredSurfaceCorners(world,nx,ny);
+    const mx=(a[0]+b[0])/2,mz=(a[2]+b[2])/2;
+    const curvature=naturalEdge?Math.max(-.22,Math.min(.22,stoneRelief(world,mx,mz)-(relief[i]+relief[(i+1)%4])/2)):0;
+    ring.push(a,[mx,(a[1]+b[1])/2+curvature,mz]);
   }
   const u=.34+(stoneVertexSeed(world,x,y,0x165667b1)/4294967295)*.32;
   const v=.34+(stoneVertexSeed(world,x,y,0x85ebca6b)/4294967295)*.32;
   const weights=[(1-u)*(1-v),u*(1-v),u*v,(1-u)*v];
-  const centerHeight=corners.reduce((sum,p,i)=>sum+weights[i]*p[1],0)+stoneRelief(world,x+u,y+v)*.14;
+  const plane=corners.reduce((sum,p,i)=>sum+weights[i]*p[1],0);
+  const reliefPlane=relief.reduce((sum,height,i)=>sum+weights[i]*height,0);
+  const centerHeight=plane+Math.max(-.24,Math.min(.24,stoneRelief(world,x+u,y+v)-reliefPlane));
   const center=[x+u,centerHeight,y+v];
   const surface={ring,center};cache?.stones.set(key,surface);return surface;
 }

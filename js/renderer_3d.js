@@ -1,4 +1,5 @@
 import {NormalMapControl} from './normal_map_control.js';
+import {bindClothingPhotoCapture} from './city_clothing_photo_capture.js';
 import {SelectionOutline} from './selection_outline.js';
 import {terrainSurfaceNormals} from './terrain_surface_normals.js';
 import {createFarmPlantGeometry} from './farm_plant_geometry.js?v=onion-model-1';
@@ -32,7 +33,8 @@ import {syncTreeDirt} from './entity_dirt_renderer.js';
 import {syncCityFavoriteMarkers} from './city_activity_renderer.js?v=favorite-player-marker-5';
 import {FARM_TILES,baseTerrainTile} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
 import {streetSurfaceTextures} from './street_surface_textures.js?v=ground-realism-2';
-import {rockSurfaceTextures as buildRockSurfaceTextures} from './rock_surface_textures.js?v=realistic-rock-1';
+import {rockSurfaceTextures as buildRockSurfaceTextures} from './rock_surface_textures.js?v=cc0-rock-scans-1';
+import {createRockSurfaceMaterial} from './rock_surface_material.js?v=cc0-rock-scans-1';
 import {terrainTransitionTriangles,sampleTerrainQuad} from './terrain_transition_geometry.js';
 import {addTerrainDitherToMaterial} from './terrain_transition_material.js';
 import {waterPollutionAt,waterTint} from './city_water.js';
@@ -55,7 +57,7 @@ import { syncBirdNests } from './city_bird_nests.js';
 import { syncCombatStains } from './city_stains_3d.js';
 import { flagNightFactor } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {partyFlagCanvas} from './city_party_flags.js?v=municipal-flag-quality-1-canvas-readback-1';
-import {terrainTileHeight,terrainCornerHeight,terrainSurfaceElevation,terrainTileSurfaceCorners,terrainTileSurfaceVertices,terrainStoneSurface,terrainTileTouchesStone,terrainVertexOffset,streetSurfaceCorners,roadRetainingFaces,roadRailingAllowed,buildingLotHeight,buildingLotCorners,engineeredSurfaceCorners,lotRetainingFaces} from './road_terrain_geometry.js?v=low-water-shore-4';
+import {terrainTileHeight,terrainCornerHeight,terrainSurfaceElevation,terrainTileSurfaceCorners,terrainTileSurfaceVertices,terrainStoneSurface,terrainTileTouchesStone,terrainVertexOffset,streetSurfaceCorners,roadRetainingFaces,roadRailingAllowed,buildingLotHeight,buildingLotCorners,engineeredSurfaceCorners,lotRetainingFaces} from './road_terrain_geometry.js?v=continuous-rock-ledges-3';
 import { ASSET_DATA } from "./assets_data.js";
 import {
   MAP_WIDTH,
@@ -4201,36 +4203,13 @@ export class RCT3DRenderer {
       return material;
     };
 
-    const addStoneTriplanarShader = (material) => {
-      const prevCompile = material.onBeforeCompile;
-      const prevKey = material.customProgramCacheKey;
-      material.onBeforeCompile = (shader, renderer) => {
-        if (prevCompile) prevCompile.call(material, shader, renderer);
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vStoneWorldPos;\nvarying vec3 vStoneWorldNormal;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStoneWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvStoneWorldNormal = normalize(mat3(modelMatrix) * objectNormal);');
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', '#include <common>\nvarying vec3 vStoneWorldPos;\nvarying vec3 vStoneWorldNormal;')
-          .replace('#include <map_fragment>', `#ifdef USE_MAP
-  vec3 stoneW = pow(abs(vStoneWorldNormal), vec3(4.0));
-  stoneW /= max(stoneW.x + stoneW.y + stoneW.z, 1e-4);
-  vec4 sampledXZ = texture2D( map, vStoneWorldPos.xz * 0.5 );
-  vec4 sampledXY = texture2D( map, vStoneWorldPos.xy * 0.5 );
-  vec4 sampledZY = texture2D( map, vStoneWorldPos.zy * 0.5 );
-  diffuseColor *= sampledXZ * stoneW.y + sampledXY * stoneW.z + sampledZY * stoneW.x;
-#endif`);
-      };
-      material.customProgramCacheKey = () => `${prevKey ? prevKey.call(material) + ':' : ''}stone-triplanar-1`;
-      return material;
-    };
-
     const terrainSurfaceMaterials = (normalMapsEnabled, category, style, normalMap, normalScale, roughness, metalness) => Object.fromEntries(
       Array.from({length:4},(_,variant)=>{
         const street=style==='pavedRoad'||style.startsWith('sidewalk');
         const stone=['rock','mountain','peak'].includes(style);
-        const surface=street?streetSurfaceTextures(THREE,style,variant):stone?rockSurfaceTextures(style,variant):{map:createTerrainSurfaceTexture(style,variant),normalMap};
-        const mat=makeMat(normalMapsEnabled,{map:surface.map,color:0xffffff,dithering:true,vertexColors:true,side:THREE.DoubleSide},surface.normalMap,stone?.65:normalScale,roughness,metalness);
-        return [`terrain${category}${variant}`,stone?addStoneTriplanarShader(mat):mat];
+        const surface=street?streetSurfaceTextures(THREE,style,variant):stone?rockSurfaceTextures(style,0):{map:createTerrainSurfaceTexture(style,variant),normalMap};
+        const mat=stone?createRockSurfaceMaterial(THREE,surface,normalMapsEnabled,this.weatherWetnessUniform):makeMat(normalMapsEnabled,{map:surface.map,color:0xffffff,dithering:true,vertexColors:true,side:THREE.DoubleSide},surface.normalMap,normalScale,roughness,metalness);
+        return [`terrain${category}${variant}`,mat];
       })
     );
 
@@ -4254,9 +4233,9 @@ export class RCT3DRenderer {
       sandClean: makeMat(normalMapsEnabled, { color: 0xdec078, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.42, 0.90, 0.01),
       [TILE_SAND]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Pebbles.png", 0x6e5228, 0xdec078, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normSand, 0.46, 0.88, 0.02),
       [TILE_HILL]: makeMat(normalMapsEnabled, { map: caribbeanGrass, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, normGrass, 0.75, 0.82, 0.02),
-      [TILE_STONE]: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('rock', 0).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('rock', 0).normalMap, 0.65, 0.78, 0.05),
-      [TILE_MOUNTAIN]: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('mountain', 0).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('mountain', 0).normalMap, 0.65, 0.74, 0.06),
-      [TILE_PEAK]: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('peak', 0).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('peak', 0).normalMap, 0.65, 0.68, 0.08),
+      [TILE_STONE]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('rock',0),normalMapsEnabled,this.weatherWetnessUniform),
+      [TILE_MOUNTAIN]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('mountain',0),normalMapsEnabled,this.weatherWetnessUniform),
+      [TILE_PEAK]: createRockSurfaceMaterial(THREE,rockSurfaceTextures('peak',0),normalMapsEnabled,this.weatherWetnessUniform),
       [TILE_WATER]: makeWaterMaterial(),
       waterFoam: makeFoamMaterial(),
       [TILE_ROAD_GRASS]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Stone_B.png", 0xb6a98a, 0x5d5140, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normStoneB, 1.0, 0.72, 0.05),
@@ -4265,7 +4244,7 @@ export class RCT3DRenderer {
       [TILE_ROAD_GRASS_STONE]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Brick_A.png", 0x909098, 0x383842, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normBrickA, 1.1, 0.65, 0.08),
       [TILE_ROAD_SAND_STONE]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Brick_A.png", 0x909098, 0x383842, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normBrickA, 1.1, 0.65, 0.08),
       [TILE_ROAD_HILL_STONE]: makeMat(normalMapsEnabled, { map: createTintedTexture("Feature_Brick_A.png", 0x909098, 0x383842, 1.0), dithering: true, vertexColors: true, side: THREE.DoubleSide }, normBrickA, 1.1, 0.65, 0.08),
-      cliff: makeMat(normalMapsEnabled, { map: rockSurfaceTextures('rock', 1).map, color: 0xffffff, dithering: true, vertexColors: true, side: THREE.DoubleSide }, rockSurfaceTextures('rock', 1).normalMap, 0.65, 0.78, 0.05),
+      cliff: createRockSurfaceMaterial(THREE,rockSurfaceTextures('rock',0),normalMapsEnabled,this.weatherWetnessUniform),
       treeTrunk: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0x583c1e, dithering: true }, treeSurfaces.normalMap, 0.68, 0.92, 0),
       bananaStem: makeMat(normalMapsEnabled, { color: 0xffffff, dithering: true }, normWood, 0.24, 0.92, 0),
       oakLeaves: makeMat(normalMapsEnabled, { map:treeSurfaces.map,color: 0x3e8226, dithering: true }, treeSurfaces.normalMap, 0.68, 0.72, 0.01),
@@ -4483,13 +4462,13 @@ export class RCT3DRenderer {
       zoom: { value: 1 },
       perspective: { value: 0 },
     };
-    // Apply Bayer ordered dithering to all materials in both Isometric and 1P/3P Perspective modes
+    // Keep the photographic rock scans' continuous color and mineral detail.
     for (const dict of [this.materialsIso, this.materialsPerspective]) {
       for (const mat of Object.values(dict)) {
         if (Array.isArray(mat)) {
-          for (const m of mat) applyRetroDitherToMaterial(m);
+          for (const m of mat) if (!m?.userData?.naturalRock) applyRetroDitherToMaterial(m);
         } else {
-          applyRetroDitherToMaterial(mat);
+          if (!mat?.userData?.naturalRock) applyRetroDitherToMaterial(mat);
         }
       }
       addBotanicalTreeWind(dict.botanicalTree, this.foliageDistanceBandUniforms);
@@ -5159,6 +5138,7 @@ export class RCT3DRenderer {
       applyRetroDitherToMaterial(material,32,1.0);
       material.customProgramCacheKey=()=>`${cacheKey()}:citizen-smooth-dither-1`;
     }});
+    this.cityCitizenModels.clothingPhotoHost=this;
     this.cityAnimalModels=new CityAnimalModels(THREE,this.entityGroup,{decorateMaterial:material=>{
       const cacheKey=material.customProgramCacheKey.bind(material);
       applyRetroDitherToMaterial(material,32,1.0);
@@ -7602,7 +7582,8 @@ export class RCT3DRenderer {
         if (!isSidewalk && surfaceType === TILE_SAND && !hasSprite) bucketKey = "sandClean";
         if (textureCategory) {
           const materialCategory={rock:'Rock',mountain:'Mountain',peak:'Peak',dirtRoad:'DirtRoad',pavedRoad:'PavedRoad',sidewalk:'Sidewalk',sidewalkTree:'SidewalkTree'}[textureCategory];
-          bucketKey=`terrain${materialCategory}${terrainTextureHash(tx,ty,tType)&3}`;
+          const variant=['rock','mountain','peak'].includes(textureCategory)?0:terrainTextureHash(tx,ty,tType)&3;
+          bucketKey=`terrain${materialCategory}${variant}`;
         }
 
         const bucket = tileMeshBuckets[bucketKey] || tileMeshBuckets[tType] || tileMeshBuckets[TILE_FLOOR];
@@ -7746,7 +7727,7 @@ export class RCT3DRenderer {
             const lowB=otherStone?.[otherIndexB]||[edge.b[0]+offsetB.x,otherSurface?otherSurface[otherIndexB]:terrainCornerHeight(world,...edge.b),edge.b[1]+offsetB.z];
             const highA=edge.pointA,highB=edge.pointB,diffA=highA[1]-lowA[1],diffB=highB[1]-lowB[1];
             const cuts=diffA*diffB<0?[0,diffA/(diffA-diffB),1]:[0,1];
-            const wall=tileMeshBuckets[`terrainRock${terrainTextureHash(tx,ty,TILE_STONE)&3}`];
+            const wall=tileMeshBuckets.terrainRock0;
             const along=point=>edge.side===0||edge.side===2?point[0]:point[2];
             const cornerMid=(lower,upper,gridPt)=>{
               const gx=gridPt[0],gz=gridPt[1];
@@ -7827,7 +7808,7 @@ export class RCT3DRenderer {
         } else if(stoneShelf&&!lotCorners&&!streetCorners&&!isSidewalk){
           const {ring,center}=terrainStoneSurface(world,tx,ty);
           for(let face=0;face<ring.length;face++){
-            const tone=.97+(terrainTextureHash(tx,ty,TILE_STONE)%7)/100;
+            const tone=1;
             // Clockwise winding keeps the coarse facets facing upward.
             for(const point of [center,ring[(face+1)%ring.length],ring[face]]){
               bucket.pos.push(...point);bucket.uvs.push(point[0]*.5,point[2]*.5);
@@ -7849,7 +7830,7 @@ export class RCT3DRenderer {
           );
           pushTerrainTileUvs(bucket, tx, ty, surfaceType,(lotCorners||isSidewalk)?'sidewalk':null);
           const toneHash=terrainTextureHash(tx,ty,tType)>>>8;
-          const textureTone=(lotCorners||isSidewalk)?1:textureCategory==='pavedRoad'?(.96+(toneHash%9)/100):(textureCategory==='mountain'||textureCategory==='peak')?(.93+(toneHash%13)/100):textureCategory?(.82+(toneHash%33)/100):1;
+          const textureTone=(lotCorners||isSidewalk)?1:textureCategory==='pavedRoad'?(.96+(toneHash%9)/100):(textureCategory==='mountain'||textureCategory==='peak')?1:textureCategory?(.82+(toneHash%33)/100):1;
           // Triangle 1: (0,0), (0,1), (1,1)
           bucket.colors.push(zoneMult * ao00 * textureTone, zoneMult * ao00 * textureTone, zoneMult * ao00 * textureTone);
           bucket.colors.push(zoneMult * ao01 * textureTone, zoneMult * ao01 * textureTone, zoneMult * ao01 * textureTone);
@@ -10064,6 +10045,7 @@ export class RCT3DRenderer {
       }
       this.renderer.render(this.scene, activeCam);
     }
+    bindClothingPhotoCapture(this,THREE,simCity,activeCam);
     this.presentPixels();
     if (this.profileFrame) this.frameProfile = {terrain:profileTerrain-profileStart,city:profileCity-profileTerrain,entities:profilePrepared-profileCity,entityLoop:profileEntityLoop-profileCity,entityRest:profilePrepared-profileEntityLoop,citizenDetails:profileCitizenDetails,citizenClass:profileCitizenDetails?profileCitizenClass:null,citizenSurface:profileCitizenDetails?profileCitizenSurface:null,citizenBody:profileCitizenDetails?profileCitizenBody:null,webgl:performance.now()-profilePrepared};
   }

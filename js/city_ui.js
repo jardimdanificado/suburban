@@ -28,7 +28,8 @@ import {renderResume,requirements,occupiedPositions,ownerSelfHire} from './city_
 import {renderFiscalReport} from './city_fiscal_ui.js';
 import {renderMobility,renderVehicle,renderWorldVessel,renderAssembly,renderParking} from './city_vehicles_ui.js?v=shared-crossings-1';
 import {SOAP_CHARGES_PER_BAR} from './city_vehicle_wash.js';
-import {appearance,clothingOdor,wornGarment,wornLowerGarment,wornHeadwear,wornFootwear,wornHandwear,GARMENT_TYPES,CLOTHING_STYLES,brandPreference,clothingPreference,craftClothingPattern,createClothingLine} from './city_clothing.js?v=party-apparel-1';
+import {appearance,clothingOdor,wornGarment,wornLowerGarment,wornHeadwear,wornFootwear,wornHandwear,GARMENT_TYPES,CLOTHING_STYLES,brandPreference,clothingPreference} from './city_clothing.js?v=party-apparel-1';
+import {captureClothingCityPhoto} from './city_clothing_photo_capture.js';
 import {newsroomGenre} from './city_newspapers.js';
 import {renderPartyOrganizationWindow} from './city_party_organization_ui.js';
 import {renderPartyDossier,renderContractDossier,renderPollResponseDossier} from './city_government_records_ui.js?v=custom-history-filters-1';
@@ -690,12 +691,24 @@ export class CityUI {
       if(['clothing_store','tailor'].includes(b.type)){
         p.heading('LINHAS DE ROUPA E TIRAGEM');
         p.buttons([
-          {label:'CONFECCIONAR NOVO PADRÃO',click:()=>{const created=craftClothingPattern(city,b,{applyToStock:true});this.notice=created?`Novo padrão ${created.patternId} confeccionado (${created.symbols.length} símbolos).`:'Não foi possível confeccionar padrão.';}},
-          {label:'CRIAR NOVA LINHA',click:()=>{const line=createClothingLine(city,b);this.notice=line?`${line.name} criada (tiragem fixa de ${line.editionSize} peças).`:'Não foi possível criar linha.';}}
+          {label:'CONFECCIONAR NOVO PADRÃO',click:()=>{const created=city.clothingAction('pattern',{buildingId:b.id});this.notice=created===true?'Padrão solicitado à confecção.':created?`Novo padrão ${created.patternId} confeccionado (${created.symbols.length} símbolos).`:city.lastError||'Não foi possível confeccionar padrão.';}},
+          {label:'CRIAR NOVA LINHA',click:()=>{const line=city.clothingAction('line',{buildingId:b.id});this.notice=line===true?'Nova linha solicitada à confecção.':line?`${line.name} criada (tiragem fixa de ${line.editionSize} peças).`:city.lastError||'Não foi possível criar linha.';}}
         ]);
+        p.note('Enquadre um lugar na vista 3D e fotografe este momento para uma tiragem de camisetas. A foto conserva o cenário e o horário atuais.');
+        const photograph=layoutId=>{
+          try{
+            const photo=captureClothingCityPhoto(city);
+            if(!photo){this.notice='Abra a vista 3D da cidade antes de fotografar.';return;}
+            const line=city.clothingAction('photo-line',{buildingId:b.id,photo,layoutId});
+            this.notice=line===true?'Linha fotográfica solicitada à confecção.':line?`${line.name} criada com a fotografia da cidade.`:city.lastError||'Não foi possível criar a linha fotográfica.';
+          }catch{this.notice='Não foi possível fotografar esta vista. Aguarde o próximo quadro 3D e tente novamente.';}
+        };
+        p.buttons([{label:'FOTOGRAFAR VISTA · FRENTE',click:()=>photograph('foto-cartao-postal')},{label:'FOTOGRAFAR VISTA · COSTAS',click:()=>photograph('foto-cartao-costas')}]);
+        const photographs=(city.clothingPhotos||[]);
+        if(photographs.length){p.kv('Fotografias conservadas',photographs.length);for(const photo of photographs.slice(-3).reverse())p.record(photo.title||photo.place.label,`${stamp(photo.capturedAt)} · ${photo.place.label} · (${photo.place.x.toFixed(1)}, ${photo.place.y.toFixed(1)})`,()=>{});}
         const lines=(b.clothingLines||[]).slice(-8).reverse();
         if(!lines.length)p.note('Nenhuma linha de roupa criada ainda.');
-        else for(const line of lines)p.record(line.name,`${colorName(line.color)}${line.pattern?` · ${line.pattern.symbols.length} símbolos`:''} · tiragem ${line.produced}/${line.editionSize}`,()=>{});
+        else for(const line of lines)p.record(line.name,`${colorName(line.color)}${line.artPrint?.kind==='city-photo'?' · fotografia da cidade':line.pattern?` · ${line.pattern.symbols.length} símbolos`:''} · tiragem ${line.produced}/${line.editionSize}`,()=>{});
         const patterns=(b.clothingPatterns||[]).slice(-6).reverse();
         if(patterns.length&&p.visible(44)){
           patterns.forEach((pat,idx)=>{drawPartyFlag(p.ui.ctx,pat.flag,p.x+idx*46,p.y,40,40,null,{border:false});});

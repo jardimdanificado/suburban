@@ -1,0 +1,325 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "provider_license_url": "https://polyhaven.com/license",
+  "processing": {
+    "tool": "Pillow",
+    "resolution_px": [
+      2048,
+      2048
+    ],
+    "mode": "RGB",
+    "albedo": "WebP quality=90, method=6",
+    "normal_and_arm": "WebP lossless=True, method=6; decoded RGB bytes verified identical to original JPEG decode",
+    "changes": "Format conversion only; no resampling, channel repacking, normal inversion or color edits."
+  },
+  "sources": [
+    {
+      "id": "rock_06",
+      "name": "Rock 06",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/rock_06",
+      "metadata_url": "https://api.polyhaven.com/info/rock_06",
+      "files_url": "https://api.polyhaven.com/files/rock_06",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions_mm": [
+        1500,
+        1500
+      ],
+      "max_resolution_px": [
+        8192,
+        8192
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "rock_06_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_06/rock_06_diff_2k.jpg",
+            "sha256": "cd0e306ee8fb9ddc11f8d7c4dc709fa09caf91ebdd7941ab79196654f1789481",
+            "md5": "4372f38840b6c9d2f3741bea8c2b292b",
+            "bytes": 3266219,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "rock_06_diff_2k.webp",
+            "url": "data/textures/rocks/rock_06_diff_2k.webp",
+            "sha256": "f8bce27d808f9fdad93845e08f29c1f324b3a0c6433f374ef04621e7d6ebfcd2",
+            "bytes": 1842488,
+            "format": "WebP",
+            "lossless": false,
+            "quality": 90,
+            "method": 6
+          }
+        },
+        {
+          "role": "OpenGL tangent-space normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "rock_06_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_06/rock_06_nor_gl_2k.jpg",
+            "sha256": "d86110c0af6375563efa6d296d37300e04089b99124e29f16373b04ec492ab6e",
+            "md5": "c22b99edea6fc33a5398c88627fc1395",
+            "bytes": 2764058,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "rock_06_nor_gl_2k.webp",
+            "url": "data/textures/rocks/rock_06_nor_gl_2k.webp",
+            "sha256": "f61a3dc05647cadf03914c13844b97a13d2037d6ae2c02d85a0008591eb96852",
+            "bytes": 7025206,
+            "format": "WebP",
+            "lossless": true,
+            "method": 6
+          }
+        },
+        {
+          "role": "R=ambient occlusion, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "rock_06_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_06/rock_06_arm_2k.jpg",
+            "sha256": "c7090991f48a8e5d8a1e73279847fc42a899fefd0f8b6fdf77fbb1716153a07a",
+            "md5": "1595f73eb93d9963d9d91130282ec355",
+            "bytes": 416462,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "rock_06_arm_2k.webp",
+            "url": "data/textures/rocks/rock_06_arm_2k.webp",
+            "sha256": "03042adb573f696f6a5875876ce7045fa37b9bea0936a5fddd74054026e0e44a",
+            "bytes": 3214554,
+            "format": "WebP",
+            "lossless": true,
+            "method": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "dark_rock_02",
+      "name": "Dark Rock 02",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/dark_rock_02",
+      "metadata_url": "https://api.polyhaven.com/info/dark_rock_02",
+      "files_url": "https://api.polyhaven.com/files/dark_rock_02",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "dimensions_mm": [
+        2000.9167194366455,
+        2000.917911529541
+      ],
+      "max_resolution_px": [
+        8192,
+        8192
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "dark_rock_02_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_diff_2k.jpg",
+            "sha256": "da78fb6dd90414ada98f6e1627aca6bc1acb480c8bce7aabfbde8e3beb666a71",
+            "md5": "492ae574844fa49cba63aee89ef226d1",
+            "bytes": 2441558,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "dark_rock_02_diff_2k.webp",
+            "url": "data/textures/rocks/dark_rock_02_diff_2k.webp",
+            "sha256": "40d080caac194e871573294d08e1d4d4549ba98c9f995d8ddce50e5b79ed87b1",
+            "bytes": 514220,
+            "format": "WebP",
+            "lossless": false,
+            "quality": 90,
+            "method": 6
+          }
+        },
+        {
+          "role": "OpenGL tangent-space normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "dark_rock_02_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_nor_gl_2k.jpg",
+            "sha256": "37710c782598f158e07310dcbd3a8a89247d31255e6f21136707f66c3653bdec",
+            "md5": "bfde991c327e33704686fb7ede0561a7",
+            "bytes": 3870014,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "dark_rock_02_nor_gl_2k.webp",
+            "url": "data/textures/rocks/dark_rock_02_nor_gl_2k.webp",
+            "sha256": "e914f2e22f28a9fb3757c5bf8c714b2d97c1720ce6b40d34165e0e6277a19858",
+            "bytes": 6563612,
+            "format": "WebP",
+            "lossless": true,
+            "method": 6
+          }
+        },
+        {
+          "role": "R=ambient occlusion, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "dark_rock_02_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock_02/dark_rock_02_arm_2k.jpg",
+            "sha256": "e34aa572f0c578eadbf9d812ad514a22775880c7b19a6b98e979d99474fccbb5",
+            "md5": "97fb8a2c3fcef2e1679c709c386311ca",
+            "bytes": 2575178,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "dark_rock_02_arm_2k.webp",
+            "url": "data/textures/rocks/dark_rock_02_arm_2k.webp",
+            "sha256": "dded578cbda52bbc38184bcaa96ea96cd71ba11cdc1facd5ab76e9faa91756a5",
+            "bytes": 4614144,
+            "format": "WebP",
+            "lossless": true,
+            "method": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "rock_boulder_dry",
+      "name": "Rock Boulder Dry",
+      "provider": "Poly Haven",
+      "page_url": "https://polyhaven.com/a/rock_boulder_dry",
+      "metadata_url": "https://api.polyhaven.com/info/rock_boulder_dry",
+      "files_url": "https://api.polyhaven.com/files/rock_boulder_dry",
+      "license": "CC0-1.0",
+      "license_url": "https://polyhaven.com/license",
+      "authors": {
+        "Dimitrios Savva": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "dimensions_mm": [
+        1799.9999523162842,
+        1800.0001907348633
+      ],
+      "max_resolution_px": [
+        16384,
+        16384
+      ],
+      "maps": [
+        {
+          "role": "albedo",
+          "suffix": "diff",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "rock_boulder_dry_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_boulder_dry/rock_boulder_dry_diff_2k.jpg",
+            "sha256": "c66de7f7b48ef1ba542c17af780787ca6d43da2160a46ff3544dd9fcdf65ca30",
+            "md5": "fbc9cf377db427f54381f463c0639e1f",
+            "bytes": 3437626,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "rock_boulder_dry_diff_2k.webp",
+            "url": "data/textures/rocks/rock_boulder_dry_diff_2k.webp",
+            "sha256": "8603cc4a0b251277d322322ba2cafecf0835b938609498ed69c9bee38130a383",
+            "bytes": 1347664,
+            "format": "WebP",
+            "lossless": false,
+            "quality": 90,
+            "method": 6
+          }
+        },
+        {
+          "role": "OpenGL tangent-space normal",
+          "suffix": "nor_gl",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "rock_boulder_dry_nor_gl_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_boulder_dry/rock_boulder_dry_nor_gl_2k.jpg",
+            "sha256": "72a3c96d563fc17ac36c568802e106222e6480512d98e07318e1f431cea33dd6",
+            "md5": "513ef3fdaadd106c38a9c40919918cc0",
+            "bytes": 3307320,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "rock_boulder_dry_nor_gl_2k.webp",
+            "url": "data/textures/rocks/rock_boulder_dry_nor_gl_2k.webp",
+            "sha256": "cd160a79319ab59eb73a3c9d18e2f72dc93d7472d3780162d320b2eef15da248",
+            "bytes": 5951932,
+            "format": "WebP",
+            "lossless": true,
+            "method": 6
+          }
+        },
+        {
+          "role": "R=ambient occlusion, G=roughness, B=metalness",
+          "suffix": "arm",
+          "dimensions_px": [
+            2048,
+            2048
+          ],
+          "channels": "RGB",
+          "original": {
+            "filename": "rock_boulder_dry_arm_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_boulder_dry/rock_boulder_dry_arm_2k.jpg",
+            "sha256": "9ef398eebef2a9477daa6a260ebe85003de0790bb7d8f7e5fd0d80b6943ea70e",
+            "md5": "acee3a43c7fc3bbe79c343cb3bb3b113",
+            "bytes": 3164814,
+            "format": "JPEG"
+          },
+          "derived": {
+            "path": "rock_boulder_dry_arm_2k.webp",
+            "url": "data/textures/rocks/rock_boulder_dry_arm_2k.webp",
+            "sha256": "e11561c3073616217d2905a4aa5715486e257184fc3341a26255bfe998ab6683",
+            "bytes": 5316966,
+            "format": "WebP",
+            "lossless": true,
+            "method": 6
+          }
+        }
+      ]
+    }
+  ]
+}

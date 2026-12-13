@@ -7,10 +7,11 @@ import {drawFlagText,FLAG_TEXT_FONTS} from './city_flag_text.js';
 import {gerarPaletaDeBandeira} from './paletas_bandeiras.js';
 import {ADDITIONAL_FLAG_BACKGROUNDS,drawAdditionalFlagBackground} from './city_flag_patterns.js';
 import {FLAG_COMPOSITION_LAYOUTS,flagCompositionFamilies} from './city_flag_compositions.js';
+import {CLOTHING_PRINT_LAYOUTS,getClothingPrintLayout} from './city_clothing_layouts.js';
 
 export const COUNCIL_INSTITUTIONAL_FLAG=Object.freeze({foreground:'#f5e9bf',background:'#4c655c',skin:'Feature_Flower.png',pattern:1});
 const PARTY_EMBLEMS=CITY_SYMBOLS;
-const imageCache=new Map(),tintedCache=new Map(),pendingImages=new Map();
+const imageCache=new Map(),tintedCache=new Map(),pendingImages=new Map(),symbolBoundsCache=new WeakMap();
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const ICON_LAYOUTS=Object.freeze({
   0:[{name:'apenas-texto',slots:[]}],
@@ -224,7 +225,7 @@ function layoutEmblems(city,party,layout,palette){
  const used=new Set(),detailModes=new Map(),repeatSkins=new Map();return Object.freeze(layout.slots.map((slot,index)=>{
   let skin;if(slot.repeatGroup&&repeatSkins.has(slot.repeatGroup))skin=repeatSkins.get(slot.repeatGroup);else{skin=weightedSprite(city,party,used);used.add(skin);if(slot.repeatGroup)repeatSkins.set(slot.repeatGroup,skin);}const area=layout.iconArea;
   const color=palette[3]||palette[1],shade=color,detailGroup=slot.detailGroup??index;if(!detailModes.has(detailGroup))detailModes.set(detailGroup,city.random()<.8?'detailed':'flat');
-  return Object.freeze({skin,x:area.x+slot.x*area.w,y:area.y+slot.y*area.h,w:slot.w*area.w,h:slot.h*area.h,...(slot.mount?{mount:slot.mount}:{}),...(slot.fieldIndex!=null?{fieldIndex:slot.fieldIndex}:{}),...(slot.crop?{crop:Object.freeze({...slot.crop})}:{}),...(slot.clip?{clip:Object.freeze({x:area.x+slot.clip.x*area.w,y:area.y+slot.clip.y*area.h,w:slot.clip.w*area.w,h:slot.clip.h*area.h})}:{}),color,shade,detailMode:detailModes.get(detailGroup),backgroundMode:'transparent'});
+  return Object.freeze({skin,x:area.x+slot.x*area.w,y:area.y+slot.y*area.h,w:slot.w*area.w,h:slot.h*area.h,...(slot.surface?{surface:slot.surface}:{}),...(slot.mount?{mount:slot.mount}:{}),...(slot.fieldIndex!=null?{fieldIndex:slot.fieldIndex}:{}),...(slot.crop?{crop:Object.freeze({...slot.crop})}:{}),...(slot.clip?{clip:Object.freeze({x:area.x+slot.clip.x*area.w,y:area.y+slot.clip.y*area.h,w:slot.clip.w*area.w,h:slot.clip.h*area.h})}:{}),color,shade,detailMode:detailModes.get(detailGroup),backgroundMode:'transparent'});
  }));
 }
 function flagPalette(city,hue,background,foreground){
@@ -285,43 +286,25 @@ export function makeMunicipalFlag(city,identity={}){
  for(let attempt=0;attempt<48;attempt++){flag=makePartyFlag(city,-1,[],subject);if(flag.emblems.length&&flag.backgroundStyle!=='solid')return flag;}
  return flag;
 }
-const REPEATED_TEXTILE_ARRANGEMENTS=Object.freeze([
- {name:'grade-3x3',slots:Array.from({length:9},(_,i)=>{const row=Math.floor(i/3),col=i%3;return {x:.04+col*.32,y:.04+row*.32,w:.26,h:.26,repeatGroup:'a',detailGroup:'a'};})},
- {name:'intercalada-3x3',slots:Array.from({length:9},(_,i)=>{const row=Math.floor(i/3),col=i%3,shift=row%2?.12:0;return {x:.02+col*.31+shift,y:.04+row*.32,w:.24,h:.24,repeatGroup:'a',detailGroup:'a'};})},
- {name:'grade-4x4',slots:Array.from({length:16},(_,i)=>{const row=Math.floor(i/4),col=i%4;return {x:.03+col*.24,y:.03+row*.24,w:.2,h:.2,repeatGroup:'a',detailGroup:'a'};})},
- {name:'xadrez-simbolos-3x3',slots:Array.from({length:9},(_,i)=>{const row=Math.floor(i/3),col=i%3,g=(row+col)%2?'b':'a';return {x:.04+col*.32,y:.04+row*.32,w:.26,h:.26,repeatGroup:g,detailGroup:g};})},
- {name:'listra-dupla-repetida',slots:Array.from({length:10},(_,i)=>{const row=Math.floor(i/5),col=i%5,g=row%2?'b':'a';return {x:.025+col*.19,y:row===0?.14:.58,w:.14,h:.28,repeatGroup:g,detailGroup:g};})},
- {name:'diagonal-repetida-4',slots:Array.from({length:8},(_,i)=>{const row=Math.floor(i/4),col=i%4;return {x:.04+col*.24+(row%2?.1:0),y:.12+row*.44,w:.18,h:.32,repeatGroup:col%2?'b':'a',detailGroup:'a'};})}
-]);
 export function makeClothingPattern(city,options={}){
  const rng=typeof city?.random==='function'?city:{random:Math.random};
  const legacy=()=>{const hue=rng.random()*360,background=randomColor(hue,.22+rng.random()*.42,.68);let foreground=randomColor((hue+180)%360,.85,.62);if(flagContrast(foreground,background)<4.5)foreground=flagContrast('#ffffff',background)>=flagContrast('#111111',background)?'#ffffff':'#111111';return {background,foreground,colors:flagPalette(rng,hue,background,foreground),colorSource:'legacy'};};
  const palette=Array.isArray(options.colors)&&options.colors.length>=2?{background:options.colors[0],foreground:options.colors[1],colors:Object.freeze([...options.colors]),colorSource:'custom'}:choosePartyPalette(rng,legacy);
  const {background,foreground,colors}=palette;
- const nonSolid=PARTY_FLAG_BACKGROUNDS.filter(style=>style!=='solid');
- const backgroundChoices=[...Array(14).fill('solid'),...nonSolid];
- const backgroundStyle=options.backgroundStyle&&PARTY_FLAG_BACKGROUNDS.includes(options.backgroundStyle)?options.backgroundStyle:backgroundChoices[Math.floor(rng.random()*backgroundChoices.length)];
+ const selected=getClothingPrintLayout(options.layoutId),requested=selected?.purpose==='photo'?null:selected;
  const useRepeated=options.repeated!=null?!!options.repeated:rng.random()<.55;
- let layout,arrangementName,tileRepeat;
- if(useRepeated){
-  const arrangement=REPEATED_TEXTILE_ARRANGEMENTS[Math.floor(rng.random()*REPEATED_TEXTILE_ARRANGEMENTS.length)];
-  arrangementName=arrangement.name;
-  layout={slots:arrangement.slots,iconArea:{x:.02,y:.02,w:.96,h:.96}};
-  tileRepeat=Number.isInteger(options.tileRepeat)&&options.tileRepeat>=1?options.tileRepeat:rng.random()<.65?2:1;
- }else{
-  const count=1+Math.floor(rng.random()*4);
-  const arrangements=ICON_LAYOUTS[count];
-  const arrangement=chooseFlagArrangement(rng,arrangements,backgroundStyle,count);
-  arrangementName=arrangement.name;
-  layout=PARTY_FLAG_LAYOUTS.find(item=>item.id===`${count}-${arrangement.name}-${TEXT_LAYOUTS[0].id}`)||PARTY_FLAG_LAYOUTS.find(item=>item.count===count&&item.textLayout==='sem-texto');
-  tileRepeat=Number.isInteger(options.tileRepeat)&&options.tileRepeat>=1?options.tileRepeat:rng.random()<.35?2:1;
- }
+ const choices=CLOTHING_PRINT_LAYOUTS.filter(item=>item.purpose!=='photo'&&item.repeated===useRepeated);
+ const composition=requested||choices[Math.floor(rng.random()*choices.length)];
+ const backgroundStyle=options.backgroundStyle&&PARTY_FLAG_BACKGROUNDS.includes(options.backgroundStyle)?options.backgroundStyle:'solid';
+ const layout={slots:composition.slots,iconArea:{x:0,y:0,w:1,h:1}};
+ // Positioned graphics occur once; textile repeats are baked per panel.
+ const tileRepeat=composition.repeated&&Number.isInteger(options.tileRepeat)&&options.tileRepeat>=1?Math.min(4,options.tileRepeat):1;
  let emblems=layoutEmblems(rng,null,layout,colors);
  if(options.preferredSymbol&&emblems.length){
   const skin=Number.isInteger(options.preferredSymbol)?CITY_SYMBOLS[options.preferredSymbol]:CITY_SYMBOLS.includes(options.preferredSymbol)?options.preferredSymbol:null;
   if(skin)emblems=Object.freeze(emblems.map((emblem,i)=>i===0||emblem.skin===emblems[0].skin&&layout.slots[i]?.repeatGroup?Object.freeze({...emblem,skin}):emblem));
  }
- return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:Math.floor(rng.random()*3),backgroundStyle,layoutId:layout.id||`repeated-${arrangementName}`,layoutName:arrangementName,textLayout:'sem-texto',tileRepeat,colorSource:palette.colorSource,emblems,texts:Object.freeze([])});
+ return Object.freeze({foreground,background,colors,paletteVersion:3,detailVersion:1,pattern:Math.floor(rng.random()*3),backgroundStyle,layoutId:composition.id,layoutName:composition.name,layoutFamily:composition.family,garmentUV:'panels-v1',repeated:composition.repeated,textLayout:'sem-texto',tileRepeat,colorSource:palette.colorSource,emblems,texts:Object.freeze([])});
 }
 function remapMunicipalFlag(city,flag,emblems,texts,identity){
  const count=emblems.length,textCount=texts.length,layouts=PARTY_FLAG_LAYOUTS.filter(layout=>layout.slots.length===count&&layout.textBoxes.length===textCount),fitting=layouts.filter(layout=>layout.textBoxes.every((box,index)=>textFitsBox(texts[index].value,box))),matching=fitting.filter(layout=>layout.textLayout===flag.textLayout),area=layout=>layout.textBoxes.reduce((sum,box)=>sum+box.w*box.h,0),largest=Math.max(0,...layouts.map(area)),roomiest=layouts.filter(layout=>area(layout)>=largest-1e-6),pool=matching.length?matching:fitting.length?fitting:roomiest,arrangementMatches=pool.filter(layout=>layout.arrangement===flag.layoutName),families=flagCompositionFamilies(flag.backgroundStyle),familyMatches=pool.filter(layout=>layout.families?.some(family=>families.includes(family))),choices=arrangementMatches.length?arrangementMatches:familyMatches.length?familyMatches:pool,chosen=choices[Math.floor(city.random()*choices.length)];
@@ -430,6 +413,19 @@ function tintedSprite(filename,foreground,background,transparent,detailed,onRead
  // and mouths. Alpha reveals the actual pattern beneath, not a palette color.
  for(let i=0;i<data.length;i+=4){if(!data[i+3])continue;const light=data[i]+data[i+1]+data[i+2]>380;if(!light&&transparent&&detailed){data[i+3]=0;continue;}const color=light||transparent?fg:bg;data[i]=color[0];data[i+1]=color[1];data[i+2]=color[2];}
  context.putImageData(pixels,0,0);tintedCache.set(key,canvas);return canvas;
+}
+// Clothing placements size the visible motif, independently of sprite padding.
+// Tinted canvases are immutable and shared, so each needs only one alpha scan.
+function visibleSymbolBounds(image){
+ if(symbolBoundsCache.has(image))return symbolBoundsCache.get(image);
+ const width=image.width,height=image.height,context=image.getContext?.('2d',{willReadFrequently:true});
+ let bounds={x:0,y:0,w:width,h:height};
+ if(context?.getImageData){
+  const {data}=context.getImageData(0,0,width,height);let minX=width,minY=height,maxX=-1,maxY=-1;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(data[(y*width+x)*4+3]>0){minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);}
+  if(maxX>=minX&&maxY>=minY)bounds={x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1};
+ }
+ symbolBoundsCache.set(image,bounds);return bounds;
 }
 function starPath(ctx,cx,cy,outer,inner,points=5){ctx.beginPath();for(let i=0;i<points*2;i++){const angle=-Math.PI/2+i*Math.PI/points,r=i%2?inner:outer,x=cx+Math.cos(angle)*r,y=cy+Math.sin(angle)*r;if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}ctx.closePath();}
 function fillStripes(ctx,x,y,w,h,orientation,count,reverse=false){
@@ -583,7 +579,7 @@ export function drawPartyFlag(ctx,flag,x,y,w=60,h=38,onReady=null,options=null){
    drawFlagMount(ctx,mountShape,dx,dy,dw,dh,mount);
    const inset=mountShape==='lozenge'?.3:mountShape==='shield'?.24:mountShape==='hexagon'?.23:.19;dx+=dw*inset;dy+=dh*inset;dw*=1-inset*2;dh*=1-inset*2;
   }
-  const crop=emblem.crop,sx=crop?crop.x*image.width:0,sy=crop?crop.y*image.height:0,sw=crop?crop.w*image.width:image.width,sh=crop?crop.h*image.height:image.height,scale=Math.min(dw/sw,dh/sh),drawW=sw*scale,drawH=sh*scale,drawX=dx+(dw-drawW)/2,drawY=dy+(dh-drawH)/2;ctx.drawImage(image,sx,sy,sw,sh,drawX,drawY,drawW,drawH);ctx.restore();
+  const crop=emblem.crop,bounds=!crop&&options?.fitSymbols?visibleSymbolBounds(image):{x:0,y:0,w:image.width,h:image.height},sx=crop?crop.x*image.width:bounds.x,sy=crop?crop.y*image.height:bounds.y,sw=crop?crop.w*image.width:bounds.w,sh=crop?crop.h*image.height:bounds.h,scale=Math.min(dw/sw,dh/sh),drawW=sw*scale,drawH=sh*scale,drawX=dx+(dw-drawW)/2,drawY=dy+(dh-drawH)/2;ctx.drawImage(image,sx,sy,sw,sh,drawX,drawY,drawW,drawH);ctx.restore();
  }
  const seenTexts=new Set();
  for(const original of flag.texts||[]){

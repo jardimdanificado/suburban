@@ -33,8 +33,15 @@ test('outer rock edges remain on existing wall panels and roads keep grid-aligne
   assert.equal(ring[0][2],3);assert.equal(ring[2][2],3);
 });
 
-test('walking elevation follows the new coarse rock triangles',()=>{
-  const world=fixture();world.map[27]=TILE_STONE;
+test('engineered lots keep the adjoining rocky edge on their retaining panel',()=>{
+  const world=fixture();world.map.fill(TILE_STONE);world.buildingLotTiles=new Map([[28,4]]);
+  const {ring}=terrainStoneSurface(world,3,3),neighbor=terrainStoneSurface(world,4,3);
+  near(ring[3][1],(ring[2][1]+ring[4][1])/2);
+  assert.deepEqual(ring[3],neighbor.ring[7]);
+});
+
+test('walking elevation follows the coarse triangles including curved shared edges',()=>{
+  const world=fixture();world.map.fill(TILE_STONE);
   const {ring,center}=terrainStoneSurface(world,3,3);
   near(terrainSurfaceElevation(world,center[0],center[2]),center[1]);
   for(let i=0;i<8;i++){
@@ -54,4 +61,28 @@ test('rock relief has no systematic raised summit at each tile center',()=>{
     if(center[1]<plane)valleys++;
   }
   assert.ok(valleys>0,'centers can follow valleys instead of always rising');
+});
+
+test('natural ledges cross tile and chunk edges while retaining exact shared samples',()=>{
+  const world={width:36,height:36,seed:42,revision:1,map:new Uint8Array(36*36).fill(TILE_STONE)};
+  let raised=0,lowered=0,curved=0,meanDelta=0,count=0;
+  for(let y=2;y<34;y++)for(let x=2;x<34;x++){
+    const {ring,center}=terrainStoneSurface(world,x,y),east=terrainStoneSurface(world,x+1,y);
+    for(const [a,b]of [[2,0],[3,7],[4,6]])assert.deepEqual(ring[a],east.ring[b]);
+    const u=center[0]-x,v=center[2]-y;
+    const plane=ring[0][1]*(1-u)*(1-v)+ring[2][1]*u*(1-v)+ring[4][1]*u*v+ring[6][1]*(1-u)*v;
+    const delta=center[1]-plane;meanDelta+=delta;count++;
+    assert.ok(Math.abs(delta)<=.2400001,'local curvature cannot form a tall tile-sized pyramid');
+    if(delta>.02)raised++;if(delta<-.02)lowered++;
+    for(let i=0;i<8;i+=2){
+      const point=ring[i+1],linear=(ring[i][1]+ring[(i+2)%8][1])/2;
+      assert.ok(Math.abs(point[1]-linear)<=.2200001);
+      if(Math.abs(point[1]-linear)>.015)curved++;
+      near(terrainSurfaceElevation(world,point[0],point[2]),point[1]);
+      assert.ok(ring[i][1]>2.8&&ring[i][1]<4.9,'outcrops retain the original rock altitude range');
+    }
+  }
+  assert.ok(curved>count,'continuous ledges change actual geometry between corners');
+  assert.ok(raised>count*.25&&lowered>count*.25,'curvature includes outcrops and fissures');
+  assert.ok(Math.abs(meanDelta/count)<.015,'tile centers have no systematic height bias');
 });

@@ -1,5 +1,6 @@
 import {advertisementPreferenceBonus} from './city_advertisement_effects.js';
 import {updateEnvironmentalDirt} from './city_environment_dirt.js';
+import {clothingAction} from './city_clothing_actions.js';
 import {weatherAtMinute,updateCityWeather} from './city_weather.js';
 import {CityResourceCatalog} from './city_resource_catalog.js';
 import {CityResourceExtraction} from './city_resource_extraction.js';
@@ -1805,6 +1806,7 @@ export class CitySimulation {
       if (parent && (child.homeId !== parent.homeId || child.homeUnitId !== parent.homeUnitId)) this.society.houseChild(child);
     }
   }
+  clothingAction(action, options = {}) { return clothingAction(this, action, options); }
   gameAction(action, options = {}) { return gameAction(this, action, options); }
   familyAction(action, options = {}) { return familyAction(this, action, options); }
   mayorAction(action, options = {}) { return mayorAction(this, action, options); }

@@ -2,6 +2,7 @@ import {COLOR_PALETTE,colorAffinity,dislikesColor,favoriteColors} from './city_c
 import {bindCompanyUniformCity,companyUniform,manufactureCompanyUniform} from './city_company_uniforms.js';
 import {symbolAffinity} from './city_symbols.js';
 import {makeClothingPattern} from './city_party_flags.js';
+import {makeCampaignShirtPrint} from './city_clothing_campaign_prints.js';
 /** Durable garments keep their manufacturer through wholesale transport. */
 export const HEADWEAR_TYPES=new Set(['boné','cartola','chapéu','chapéu nordestino','chapéu de cangaceiro','chapéu de couro','chapéu de vaqueiro','chapéu de palha pequeno','chapéu de palha médio','chapéu de palha grande','chapéu de pescador','boina','gorro','viseira','turbante','capacete de obra','quepe','chapéu de festa','chapéu de cozinheiro','boné para trás']);
 export const GARMENT_TYPES=['camisa','camisa social','camisa estampada','camiseta','regata','terno','vestido','vestido estampado','vestido solto','casaco','saia','saia longa','saia solta','saia longa solta','macacão','calça','calça social','shorts','bermuda','sunga','biquíni','maiô','luvas','sapatos','botas',...HEADWEAR_TYPES];
@@ -65,10 +66,11 @@ export function createClothingLine(city,b,options={}){
   // Rotate all headwear through every fourth line, alongside the regular clothing runs.
   const headwear=[...HEADWEAR_TYPES];
   const piece=options.piece&&GARMENT_TYPES.includes(options.piece)?options.piece:(seq%4===0?headwear[(b.id+Math.floor(seq/4)-1)%headwear.length]:seq%2===1?patternedPieces[(b.id+seq)%patternedPieces.length]:defaultPieces[(b.id+seq*3+Math.floor(rng.random()*defaultPieces.length))%defaultPieces.length]);
-  const patterned=['camisa estampada','vestido estampado'].includes(piece);
+  const artPrint=options.artPrint||null;
+  const patterned=!artPrint&&['camisa estampada','vestido estampado'].includes(piece);
   const pattern=patterned?craftClothingPattern(city,b,options):null;
   const color=pattern?.background||options.color||COLOR_PALETTE[(b.id+seq*7+Math.floor(rng.random()*COLOR_PALETTE.length))%COLOR_PALETTE.length].hex;
-  const style=patterned?'estampado':piece.includes('social')||piece==='terno'?'social':CLOTHING_STYLES[(b.id*3+seq)%5];
+  const style=patterned||artPrint?'estampado':piece.includes('social')||piece==='terno'?'social':CLOTHING_STYLES[(b.id*3+seq)%5];
   const editionSize=Number.isInteger(options.editionSize)&&options.editionSize>0?options.editionSize:6+((b.id+seq*3)%10);
   const line={
     lineId:`line-${b.id}-${seq}`,
@@ -77,6 +79,7 @@ export function createClothingLine(city,b,options={}){
     style,
     color,
     pattern,
+    ...(artPrint?{artPrint}:{}),
     editionSize,
     produced:0,
     createdAt:city?.minute??0,
@@ -232,9 +235,10 @@ export function manufactureClothes(city,b,n){
     }
     const piece=party?(order.piece||'boné'):line.piece;
     const patterned=!party&&['camisa estampada','vestido estampado'].includes(piece);
-    const g={piece,style:party?(piece==='camisa estampada'?'estampado':CLOTHING_STYLES[(b.id*3+serial)%5]):line.style,color:party?party.flag.background:line.color,brandId:b.id,brandName:b.entity.properties.name,quality:Math.min(100,40+(b.productionQuality||0)+Math.min(40,(b.workers||[]).length*5)),condition:100,dirt:0,manufacturedAt:city.minute,...(!party?{lineId:line.lineId,lineName:line.name,editionNumber:line.produced+1,editionSize:line.editionSize}:{}),...(party?{reservedPartyId:party.id,partyNumber:party.number,partyFlag:party.flag,...(piece==='camisa estampada'?{artPrint:{artId:`tailor-${b.id}-${serial}`,cacheKey:`party-${party.id}-${party.number}`,kind:'flags',partyNumber:party.number,partyFlag:party.flag,message:party.short,color:party.flag.foreground}}:{})}: {})};
+    const g={piece,style:party?(piece==='camisa estampada'?'estampado':CLOTHING_STYLES[(b.id*3+serial)%5]):line.style,color:party?party.flag.background:line.color,brandId:b.id,brandName:b.entity.properties.name,quality:Math.min(100,40+(b.productionQuality||0)+Math.min(40,(b.workers||[]).length*5)),condition:100,dirt:0,manufacturedAt:city.minute,...(!party?{lineId:line.lineId,lineName:line.name,editionNumber:line.produced+1,editionSize:line.editionSize}:{}),...(party?{reservedPartyId:party.id,partyNumber:party.number,partyFlag:party.flag,...(piece==='camisa estampada'?{artPrint:makeCampaignShirtPrint(city,party,serial)||{artId:`tailor-${b.id}-${serial}`,cacheKey:`party-${party.id}-${party.number}`,kind:'flags',partyNumber:party.number,partyFlag:party.flag,message:party.short,color:party.flag.foreground}}:{})}: {})};
     if(!party){
       if(patterned&&line.pattern)applyPatternToGarment(g,line.pattern);
+      if(line.artPrint)g.artPrint=line.artPrint;
       line.produced++;
     }
     if(order)order.source.remaining--;
