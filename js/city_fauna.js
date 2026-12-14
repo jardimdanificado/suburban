@@ -553,17 +553,17 @@ export class CityFauna {
   nearbyThreat(animal) {
     const spec = ANIMAL_SPECIES[animal.species];
     const radius = spec.temperament === 'predator' ? FAUNA_RULES.predatorSightRadius : FAUNA_RULES.fleeRadius;
-    const buckets=getFaunaCitizenGrid(this.city),r=Math.ceil(radius/12),bx=Math.floor(animal.x/12),by=Math.floor(animal.y/12);
+    const {x,y}=animal,buckets=getFaunaCitizenGrid(this.city),r=Math.ceil(radius/12),bx=Math.floor(x/12),by=Math.floor(y/12);
     let closest = null, bestDist2 = radius * radius;
     for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
       const list=buckets.get((((bx+dx)&0xFFFF)<<16)|((by+dy)&0xFFFF));if(!list)continue;
       for(let i=0;i<list.length;i++){
-        const c=list[i];if(c.dead||!c.entity||c.entity.destroyed)continue;
-        const cx=c.entity.x-animal.x,cy=c.entity.y-animal.y,d2=cx*cx+cy*cy;
-        if(d2<bestDist2){bestDist2=d2;closest={x:c.entity.x,y:c.entity.y,kind:'citizen',citizen:c,dist:Math.sqrt(d2)};}
+        const c=list[i],entity=c.entity;if(c.dead||!entity||entity.destroyed)continue;
+        const cx=entity.x-x,cy=entity.y-y,d2=cx*cx+cy*cy;
+        if(d2<bestDist2){bestDist2=d2;closest=c;}
       }
     }
-    return closest;
+    return closest&&{x:closest.entity.x,y:closest.entity.y,kind:'citizen',citizen:closest,dist:Math.sqrt(bestDist2)};
   }
 
   moveTowards(animal, tx, ty, speedScale = 1, dt = 0.016, spec = ANIMAL_SPECIES[animal.species]) {

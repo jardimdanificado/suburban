@@ -204,14 +204,18 @@ const appearanceCache=new WeakMap();
 // party-issue inputs (g.partyOwnerId vs c.political.partyId).
 const moodCache=new WeakMap();
 export function appearance(c){
-  const g=wornGarment(c);if(!g)return 30;
+  return garmentAppearance(c,wornGarment(c));
+}
+function garmentAppearance(c,g){
+  if(!g)return 30;
   const old=appearanceCache.get(c),brand=g.brandId==null?0:c.brandPreferences?.[g.brandId];
   if(old&&old.g===g&&old.id===c.id&&old.colors===c.colorPreferences&&Object.isFrozen(c.colorPreferences)&&old.brand===brand&&old.condition===g.condition&&old.dirt===g.dirt&&old.quality===g.quality&&old.piece===g.piece&&old.style===g.style&&old.color===g.color&&old.brandId===g.brandId)return old.score;
   const score=Math.max(0,Math.min(100,garmentScore(c,g)));
   if(Object.isFrozen(c.colorPreferences))appearanceCache.set(c,{g,id:c.id,colors:c.colorPreferences,brand:g.brandId==null?0:c.brandPreferences?.[g.brandId],condition:g.condition,dirt:g.dirt,quality:g.quality,piece:g.piece,style:g.style,color:g.color,brandId:g.brandId,score});
   return score;
 }
-export const clothingOdor=c=>Math.max(0,Math.min(100,(wornGarment(c)?.dirt||0)-20));
+const garmentOdor=g=>Math.max(0,Math.min(100,(g?.dirt||0)-20));
+export const clothingOdor=c=>garmentOdor(wornGarment(c));
 export function clothingMood(c){
   const g=wornGarment(c);
   const cached=moodCache.get(c);
@@ -221,7 +225,7 @@ export function clothingMood(c){
     // guard above even when dirt is identical.
     if(cached.piece===g?.piece&&cached.quality===g?.quality&&cached.condition===g?.condition)return cached.mood;
   }
-  const mood=(appearance(c)-50)/12-clothingOdor(c)*.035;
+  const mood=(garmentAppearance(c,g)-50)/12-garmentOdor(g)*.035;
   moodCache.set(c,{g,dirt:g?.dirt||0,piece:g?.piece,quality:g?.quality,condition:g?.condition,brand:g?.brandId==null?0:c.brandPreferences?.[g?.brandId],colors:c.colorPreferences,partyOwner:g?.partyOwnerId,party:c.political?.partyId,mood});
   return mood;
 }

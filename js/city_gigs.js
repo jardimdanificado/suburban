@@ -138,15 +138,27 @@ export class CityGigs{
   if(job.kind==='art-installation')job.waitingReason=null;
   if(job.kind==='vehicle-wash'){const v=city.vehicles?.units?.get(job.vehicleId);if(!freeWashVehicle(v)||dirtVisual(v).level<5)return [];job.point={x:v.x,y:v.y};}
   const point=job.artworkSupport?b.door:['gardening','art-cleaning','art-installation','art-removal','public-cleaning','vehicle-wash'].includes(job.kind)?job.point:job.scope==='frontage'?this.frontagePoint(b):b.door;if(!point)return [];
-  const eligible=city.citizens.filter(c=>!c.playerControlled&&!c.playerManaged&&!c.entity.destroyed&&!c.dead&&!c.custody&&!city.politics.officeHolder(c)&&city.society.isAdult(c)&&(!GIG_SERVICES[job.kind]||(c.skills?.[GIG_SERVICES[job.kind].skill]||0)>=GIG_SERVICES[job.kind].minSkill)&&(!job.preferredArtistId||c.id===job.preferredArtistId)&&(!job.advertisement||!c.indoorLocation&&(c.unconsciousUntil||0)<=city.minute)&&(!job.artworkSupport||!c.indoorLocation||c.indoorLocation.buildingId===b.id)&&!c.role?.includes('councilor')&&(job.preferredArtistId===c.id||!c.jobId)&&(job.preferredArtistId===c.id||!(c.businessIds?.length))&&(!c.task||INTERRUPTIBLE.has(c.task))&&!c.path?.length&&!c.deliveryId&&!c.cleaningJobId&&!c.informalJobId&&!c.conversation&&!c.workMeal&&!c.mobilityTrip&&!c.ridingVehicleId&&!city.urgentNeed(c)&&c.needs.energy>25&&(job.kind!=='art-installation'||job.advertisement&&job.advertisement.format!=='graffiti'||(c.skills?.artistic||0)>0))
-   .sort((a,z)=>GIG_SERVICES[job.kind]?((z.skills?.[GIG_SERVICES[job.kind].skill]||0)-(a.skills?.[GIG_SERVICES[job.kind].skill]||0)||Math.hypot(a.entity.x-point.x,a.entity.y-point.y)-Math.hypot(z.entity.x-point.x,z.entity.y-point.y)||a.id-z.id):job.kind==='art-installation'?((z.skills?.artistic||0)-(a.skills?.artistic||0)||Math.hypot(a.entity.x-point.x,a.entity.y-point.y)-Math.hypot(z.entity.x-point.x,z.entity.y-point.y)||a.id-z.id):Math.hypot(a.entity.x-point.x,a.entity.y-point.y)-Math.hypot(z.entity.x-point.x,z.entity.y-point.y)||a.id-z.id);
+  const service=GIG_SERVICES[job.kind],skill=service?.skill??(job.kind==='art-installation'?'artistic':null);
+  const eligible=[];
+  for(const c of city.citizens){
+   if(c.path?.length||c.task&&!INTERRUPTIBLE.has(c.task)||c.deliveryId||c.cleaningJobId||c.informalJobId||c.conversation||c.workMeal||c.mobilityTrip||c.ridingVehicleId)continue;
+   if(job.preferredArtistId!==c.id&&(job.preferredArtistId||c.jobId||c.businessIds?.length))continue;
+   if(c.playerControlled||c.playerManaged||c.entity.destroyed||c.dead||c.custody||c.role?.includes('councilor'))continue;
+   if(job.advertisement&&(c.indoorLocation||(c.unconsciousUntil||0)>city.minute)||job.artworkSupport&&c.indoorLocation&&c.indoorLocation.buildingId!==b.id)continue;
+   const score=skill?(c.skills?.[skill]||0):0;
+   if(service&&!(score>=service.minSkill))continue;
+   if(job.kind==='art-installation'&&(!job.advertisement||job.advertisement.format==='graffiti')&&!(c.skills?.artistic>0))continue;
+   if(city.politics.officeHolder(c)||!city.society.isAdult(c)||city.urgentNeed(c)||!(c.needs.energy>25))continue;
+   eligible.push({citizen:c,score,distance:Math.hypot(c.entity.x-point.x,c.entity.y-point.y)});
+  }
+  eligible.sort((a,z)=>z.score-a.score||a.distance-z.distance||a.citizen.id-z.citizen.id);
   job.availableCandidatePool=eligible.length;if(!eligible.length)return [];
   // A posted gig previously ran A* once for every resident just to find one
   // worker. Probe a small rotating batch; unreachable candidates do not starve
   // everyone farther down the list because the next dispatch advances the cursor.
   const count=Math.min(city.fastForward?2:3,eligible.length),start=(job.candidateCursor||0)%eligible.length,reachable=[];
   const support=job.artworkSupport,bridge=support?.kind==='skybridge'?(city.skybridgeLinksForRevision?.()||[]).find(item=>item.id===support.linkId):null,interiorTarget=support?.kind==='skybridge'?bridge&&{x:b.entity.x+b.units.find(u=>u.id===support.unitId).x+.5,y:b.entity.y+b.units.find(u=>u.id===support.unitId).y+.5,z:support.floor*CITY_FLOOR_HEIGHT}:support?{x:job.point.x,y:job.point.y,z:job.point.z||0}:null;
-  for(let i=0;i<count;i++){const candidate=eligible[(start+i)%eligible.length],inside=candidate.indoorLocation?.buildingId===b.id;if((inside||city.findPath(candidate.entity,point)!==null)&&(!support||interiorTarget&&interiorRoute(b,{x:b.door.x,y:b.door.y,z:0},interiorTarget)!==null)){reachable.push(candidate);break;}}
+  for(let i=0;i<count;i++){const candidate=eligible[(start+i)%eligible.length].citizen,inside=candidate.indoorLocation?.buildingId===b.id;if((inside||city.findPath(candidate.entity,point)!==null)&&(!support||interiorTarget&&interiorRoute(b,{x:b.door.x,y:b.door.y,z:0},interiorTarget)!==null)){reachable.push(candidate);break;}}
   job.candidateCursor=(start+count)%eligible.length;return reachable;
  }
  frontagePoint(b,{excludeArtId=null}={}){

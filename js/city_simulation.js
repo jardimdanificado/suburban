@@ -85,7 +85,7 @@ import { inventoryFree } from './city_inventory.js';
 import { CityEconomy, PUBLIC_TYPES, JOB_SKILL, ECONOMY_RULES } from './city_economy.js?v=econ-fix-7';
 import {CityEducation,SCHOOL_SPEC} from './city_education.js';
 import { CitySociety, EVENT_CATEGORIES, ensureAgeClock } from './city_society.js?v=ff2-speed-1';
-import { chooseBuildingSite, terrainWalkable, canStep, inspectBuildingSite, findTerrainPath, findSharedTerrainPath, layDirtPath, generateSettlement, hasSettlementAccess, settlementConnected, tileAt, roadTravelCost, ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, wearRoad, syncBuildingTerrain } from './city_terrain.js?v=minimal-settlement-2';
+import { chooseBuildingSite, walkableTile, canStep, canStepBetweenTiles, inspectBuildingSite, findTerrainPath, findSharedTerrainPath, layDirtPath, generateSettlement, hasSettlementAccess, settlementConnected, tileAt, roadTravelCost, ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, wearRoad, syncBuildingTerrain } from './city_terrain.js?v=minimal-settlement-2';
 import {findBoatPath,BOAT_CLASSES} from './city_water_transport.js?v=regional-supply-4';
 import {createSeaEdgeNavigation} from './sea_edge_navigation.js?v=sea-edge-routes-1';
 const NON_FOOD_BUILDING_TYPES=new Set(['house','apartment','villa','shack','quarry','iron_mine','bauxite_mine','builder','cleaner','carrier','lamp_service','waste_collector','office_tower','industrial_tower','school']);
@@ -1004,10 +1004,10 @@ export class CitySimulation {
     }
     return this._pathBlockedGrid;
   }
-  walkable(x, y) {
+  walkable(x, y, tile=tileAt(this.world,x,y)) {
     const width = this.world.width, height = this.world.height;
     if (x < 0 || y < 0 || x >= width || y >= height) return false;
-    if (!terrainWalkable(this.world, x, y)) return false;
+    if (!walkableTile(tile)) return false;
     const grid = this._ensureBlockedGrid();
     return grid[y * width + x] === 0;
   }
@@ -1930,7 +1930,7 @@ export class CitySimulation {
       if(c.policeInvestigation){if(c.indoorLocation&&!syncCitizenInterior(this,c))continue;this.justice.updatePoliceInvestigation(c);continue;}
       if(c.policePatrol){if(c.indoorLocation&&!syncCitizenInterior(this,c))continue;this.justice.updatePolicePatrol(c);continue;}
       if(c.skybridgeTransit){this.finishSkybridgeTransit(c);if(c.skybridgeTransit)continue;}
-      if(age>=18&&!c.indoorLocation&&!c.businessIds.length&&!this.politics.officeHolder(c)&&this.minute>=(c.career?.nextDiscoveryAt??c.id%RECRUITMENT_RULES.discoveryInterval)){if(citizenDetail)measureCitizen('vacancyDiscovery',()=>discoverVacancies(this,c));else discoverVacancies(this,c);}
+      if(age>=18&&!c.indoorLocation&&!c.businessIds.length&&this.minute>=(c.career?.nextDiscoveryAt??c.id%RECRUITMENT_RULES.discoveryInterval)&&!this.politics.officeHolder(c)){if(citizenDetail)measureCitizen('vacancyDiscovery',()=>discoverVacancies(this,c));else discoverVacancies(this,c);}
       if(c.sharedBoatRide){if(this.urgentNeed(c)&&c.sharedBoatRide.state==='approaching')releaseSharedPassenger(this,c,{cancel:true});else continue;}
       if(c.mobilityTrip||c.ridingVehicleId)continue;
       let mealAdvanced=false;if(c.workMeal){if(citizenDetail)measureCitizen('workMealAdvance',()=>{mealAdvanced=this.workMeals.advance(c);});else mealAdvanced=this.workMeals.advance(c);}if(mealAdvanced)continue;
@@ -1939,12 +1939,14 @@ export class CitySimulation {
       if(c.task==='energy'&&c.sleep?.active&&!c.path.length&&(!urgent||urgent==='energy')){this.performTask(c);continue;}
       if (urgent && c.conversation) { const other = this.society.citizen(c.conversation.a === c.id ? c.conversation.b : c.conversation.a); if (other) other.conversation = null; c.conversation = null; }
       const taskNeed=c.task==='supplies'?this.supplies.need(c):c.task==='lake-water'?'water':(c.task==='provisions'||c.task==='workmeal')?'food':c.task==='swim-hygiene'?'hygiene':c.task==='swim-leisure'?'leisure':c.task;
-      const dirtTotal=citizenDirtTotal(c),{highDirt,normalDirt}=hygieneThresholds(c);
-      const completingEssential = !c.path.length && (c.task!=='toilet'&&c.task!=='food'&&c.task!=='health'&&c.task!=='hygiene'||!!c.indoorLocation?.unitId&&!c.indoorLocation?.path?.length) && ESSENTIAL_TASKS.has(c.task) && (n[taskNeed] < (c.task==='energy'?18:75) || (c.task==='hygiene'||c.task==='swim-hygiene')&&dirtTotal>5) && !(urgent==='health'&&n.health<10) && !(c.task==='energy'&&urgent&&urgent!=='energy');
+      const interruptible=INTERRUPTIBLE_TASKS.has(c.task),washing=c.task==='hygiene'||c.task==='swim-hygiene';
+      // A task may wash the citizen before we schedule the next routine review.
+      const dirtTotal=c.homeUnitId||interruptible||washing?citizenDirtTotal(c):0;
+      const completingEssential = urgent && !c.path.length && (c.task!=='toilet'&&c.task!=='food'&&c.task!=='health'&&c.task!=='hygiene'||!!c.indoorLocation?.unitId&&!c.indoorLocation?.path?.length) && ESSENTIAL_TASKS.has(c.task) && (n[taskNeed] < (c.task==='energy'?18:75) || washing&&dirtTotal>5) && !(urgent==='health'&&n.health<10) && !(c.task==='energy'&&urgent&&urgent!=='energy');
       if (!c.deliveryId && !c.cleaningJobId && !c.informalJobId && urgent && taskNeed !== urgent && !completingEssential && age >= 6) { if(c.sleep?.active)interruptSleep(this,c);c.task = null; c.path = []; }
-      if(!c.deliveryId&&!urgent&&!c.conversation&&(INTERRUPTIBLE_TASKS.has(c.task)||(c.task==='energy'&&n.energy>65))){
+      if(!c.deliveryId&&!urgent&&!c.conversation&&(interruptible||(c.task==='energy'&&n.energy>65))){
         const workTask=c.task==='work'||c.task==='manage';
-        if(INTERRUPTIBLE_TASKS.has(c.task)&&(n.toilet<22||n.hygiene<20||dirtTotal>=(workTask?75:highDirt))){c.task=null;c.path=[];}
+        if(interruptible&&(n.toilet<22||n.hygiene<20||dirtTotal>=(workTask?75:hygieneThresholds(c).highDirt))){c.task=null;c.path=[];}
         else for(const child of this.childrenOf(c.id))if(this.society.age(child)<6&&Math.min(child.needs.food,child.needs.water,child.needs.hygiene,child.needs.social)<25){c.task=null;c.path=[];break;}
       }
       // Keep physical boat trips through routine reviews; urgent needs above may cancel them safely.
@@ -1966,7 +1968,7 @@ export class CitySimulation {
       }
       if (!c.path.length && c.task){if(citizenDetail)measureCitizen('taskExecution',()=>this.performTask(c));else this.performTask(c);}
       if(!c.task){
-        const stable=c.homeUnitId&&n.food>35&&n.water>35&&n.energy>35&&n.health>35&&n.toilet>35&&n.hygiene>35&&dirtTotal<normalDirt;
+        const stable=c.homeUnitId&&n.food>35&&n.water>35&&n.energy>35&&n.health>35&&n.toilet>35&&n.hygiene>35&&dirtTotal<hygieneThresholds(c).normalDirt;
         c._nextTaskAt=Math.min(nextRoutineReview(this,c,stable,urgent),c._hygieneRouteAfter??Infinity,c._toiletRouteAfter??Infinity);c._retryUrgent=urgent;c._routineRevision=routineRevision(this,c);
       }
     }
@@ -2060,8 +2062,8 @@ export class CitySimulation {
     }
     for (const c of movers) {
       if(c.climbing){c.path=[];continue;}
-      if(advanceFishing(this,c,dt))continue;
-      if(!c.indoorLocation&&advanceLocalBoatTrip(this,c,dt))continue;
+      if((c.fishingJob||c.fishingPose)&&advanceFishing(this,c,dt))continue;
+      if(!c.indoorLocation&&(c.sharedBoatRide||c.localBoatTrip||c.path?.[0]?.boatPlan)&&advanceLocalBoatTrip(this,c,dt))continue;
       if(c.ridingVehicleId)continue;
       if(c.indoorLocation){advanceCitizenInterior(this,c,dt*(this.society.isAdult(c)?4:2.5));continue;}
       // Vehicle eligibility is minute based (including its 20-minute search
@@ -2086,11 +2088,13 @@ export class CitySimulation {
           if(!this.justice?.routeWorkerOffSkybridge?.(c)){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;}
           break;
         }
-        const pBridge=p.skybridgeId||(c.skybridgeZ>0?c.skybridgeId:null),elevated=!!pBridge,boatWaypoint=!!p.boatClass,tx=Math.floor(p.x),ty=Math.floor(p.y),tile=tileAt(this.world,tx,ty),swimTile=!elevated&&!boatWaypoint&&tile===TILE_WATER,allowBenchSeat=!!(p.benchSeat&&c.seatId&&terrainWalkable(this.world,tx,ty));
+        const pBridge=p.skybridgeId||(c.skybridgeZ>0?c.skybridgeId:null),elevated=!!pBridge,boatWaypoint=!!p.boatClass,tx=Math.floor(p.x),ty=Math.floor(p.y),tile=tileAt(this.world,tx,ty),swimTile=!elevated&&!boatWaypoint&&tile===TILE_WATER,allowBenchSeat=!!(p.benchSeat&&c.seatId&&walkableTile(tile));
         if(pBridge&&!this.skybridgeLinksForRevision().some(link=>link.id===pBridge)){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;break;}
         if(boatWaypoint&&tile!==TILE_WATER){c.path=[];c.task=null;c.boatClass=null;break;}
-        const curTileHere=tileAt(this.world,Math.floor(c.entity.x),Math.floor(c.entity.y)),fromWater=curTileHere===TILE_WATER;
-        if(!elevated&&!boatWaypoint&&!swimTile&&!allowBenchSeat&&(!this.walkable(tx,ty)||!fromWater&&!canStep(this.world,Math.floor(c.entity.x),Math.floor(c.entity.y),tx,ty))){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;break;}
+        if(!elevated&&!boatWaypoint&&!swimTile&&!allowBenchSeat){
+          const x=Math.floor(c.entity.x),y=Math.floor(c.entity.y),from=x===tx&&y===ty?tile:tileAt(this.world,x,y);
+          if(!this.walkable(tx,ty,tile)||from!==TILE_WATER&&from!==tile&&!canStepBetweenTiles(from,tile)){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;break;}
+        }
         const lane=!elevated&&!boatWaypoint&&!c.playerControlled&&c.path.length>1?SUBTILE_WALK_OFFSETS[c.id&3]:null;
         const targetX=lane?tx+0.5+lane[0]:p.x,targetY=lane?ty+0.5+lane[1]:p.y;
         const dx=targetX-c.entity.x,dy=targetY-c.entity.y,dz=(p.z||0)-(c.skybridgeZ||0),len=Math.hypot(dx,dy,dz);

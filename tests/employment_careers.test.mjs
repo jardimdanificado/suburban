@@ -14,6 +14,18 @@ function staffLaborAgency(city){
  assert(secretary&&office?.buildingId,'career application tests need an appointed labor secretary');
  secretary.task='work';secretary.indoorLocation={buildingId:office.buildingId,unitId:city.building(office.buildingId)?.units[0]?.id||1,path:[],exiting:false};
 }
+test('future interviews follow agency changes and withdrawals before checking attendance',()=>{
+ const {city,b,c}=fixture();city.minute=600;staffLaborAgency(city);
+ const a=apply(city,c,b),office=city.politics.secretaries.find(row=>row.officeId==='labor');
+ assert.equal(a.status,'análise');assert(a.interviewAt>city.minute);
+ const replacement=city.buildings.find(item=>item.active&&!item.entity.destroyed&&item.id!==office.buildingId&&item.door);
+ office.buildingId=replacement.id;
+ advanceRecruitment(city);
+ assert.equal(a.agencyBuildingId,replacement.id);assert(a.interviewAt>city.minute);assert.equal(a.submittedAt,undefined);
+ career(c).applications=[];advanceRecruitment(city);
+ assert.equal(a.status,'retirado');assert.equal(c.career.pendingInterview,null);
+ assert(!city.economy.recruitmentQueue.some(entry=>entry.application===a));
+});
 test('companies have individual salary bases, respect the minimum and accept employment policy changes',()=>{
  const {city,b}=fixture(),other=city.buildings.find(f=>f.type==='builder');
  assert.notEqual(b.baseWage,other.baseWage);

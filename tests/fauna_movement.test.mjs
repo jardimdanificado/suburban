@@ -35,6 +35,18 @@ function animal(extra = {}) {
   return {species: 'coelho', x: 10.5, y: 12.5, entity: {x: 10.5, y: 12.5}, targetX: 20.5, targetY: 22.5, ...extra};
 }
 
+test('nearby threats keep the first tie and follow live movement within the same minute', () => {
+  const first={id:2,entity:{x:9.5,y:12.5}},second={id:1,entity:{x:11.5,y:12.5}};
+  const fauna=new CityFauna({minute:480,citizens:[first,second]}),subject=animal();
+  assert.equal(fauna.nearbyThreat(subject).citizen,first);
+  second.entity.x=10.75;
+  assert.deepEqual(fauna.nearbyThreat(subject),{x:10.75,y:12.5,kind:'citizen',citizen:second,dist:.25});
+  second.entity.destroyed=true;
+  assert.equal(fauna.nearbyThreat(subject).citizen,first);
+  first.dead=true;
+  assert.equal(fauna.nearbyThreat(subject),null);
+});
+
 function compare(input, target, rejected = 0, speedScale, dt) {
   const before = structuredClone(input), after = structuredClone(input), calls = [[], []];
   const contexts = calls.map(log => {

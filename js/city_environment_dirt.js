@@ -9,11 +9,13 @@ import {grassDirtMultiplier} from './grass_growth.js';
 // history stay local to the authoritative city and never enlarge snapshots.
 const local=new WeakMap(),sourceCaches=new WeakMap();
 const BUCKET=2,SPLASH_RADIUS=1.1;
-const key=(x,y)=>`${Math.floor(x/BUCKET)},${Math.floor(y/BUCKET)}`;
+// Signed bucket coordinates include the small margin around the map edges.
+const bucketKey=(bx,by)=>bx*65536+by;
+const key=(x,y)=>bucketKey(Math.floor(x/BUCKET),Math.floor(y/BUCKET));
 const tileAt=(world,x,y)=>x<0||y<0||x>=world.width||y>=world.height?TILE_VOID:world.getTile?world.getTile(x,y):world.map?.[y*world.width+x];
 const clamp01=n=>Math.max(0,Math.min(1,n));
 function addBucket(grid,item,minX=item.x,minY=item.y,maxX=item.x,maxY=item.y){
-  for(let y=Math.floor(minY/BUCKET);y<=Math.floor(maxY/BUCKET);y++)for(let x=Math.floor(minX/BUCKET);x<=Math.floor(maxX/BUCKET);x++){const k=`${x},${y}`;let list=grid.get(k);if(!list)grid.set(k,list=[]);list.push(item);}
+  for(let y=Math.floor(minY/BUCKET);y<=Math.floor(maxY/BUCKET);y++)for(let x=Math.floor(minX/BUCKET);x<=Math.floor(maxX/BUCKET);x++){const k=bucketKey(x,y);let list=grid.get(k);if(!list)grid.set(k,list=[]);list.push(item);}
 }
 function sourceIndex(city){
   const sanitation=city.sanitation,art=city.justice?.art;
@@ -91,7 +93,7 @@ function splash(city,index,vehicle,stamp,source,distance,speed){
   if(!source||source.kind==='tinta'||distance<=0)return;
   const x=stamp.x,y=stamp.z,height=groundHeight(city,x,y),seen=new Set(),radius=SPLASH_RADIUS;
   const amount=distance*source.amount*Math.min(1.5,.35+speed*.15)*(source.kind==='terra'?.35:1);
-  for(let gy=Math.floor((y-radius)/BUCKET);gy<=Math.floor((y+radius)/BUCKET);gy++)for(let gx=Math.floor((x-radius)/BUCKET);gx<=Math.floor((x+radius)/BUCKET);gx++)for(const target of index.targets.get(`${gx},${gy}`)||[]){
+  for(let gy=Math.floor((y-radius)/BUCKET);gy<=Math.floor((y+radius)/BUCKET);gy++)for(let gx=Math.floor((x-radius)/BUCKET);gx<=Math.floor((x+radius)/BUCKET);gx++)for(const target of index.targets.get(bucketKey(gx,gy))||[]){
     const subject=target.subject;if(subject===vehicle||seen.has(subject))continue;seen.add(subject);
     let px=target.x,py=target.y,targetHeight=target.height;
     if(target.type==='building'){const point=wallPoint(subject,x,y);if(!point)continue;px=point.x;py=point.y;targetHeight=subject.terrain?.base??groundHeight(city,px,py);}
@@ -116,7 +118,7 @@ function splash(city,index,vehicle,stamp,source,distance,speed){
   }
 }
 function rinse(city,subject,x,y,fraction,washBody=true){
-  const removed=washBody?washDirt(subject,fraction):0;
+  const removed=washBody&&(subject.dirtSources||subject.dirtZones||subject.wardrobe||Number.isFinite(subject.cleanliness))?washDirt(subject,fraction):0;
   if(washBody&&subject.needs&&Number.isFinite(subject.needs.hygiene))subject.needs.hygiene=Math.min(100,subject.needs.hygiene+fraction*35);
   const loads=subject.dirtContactLoads;
   if(loads)for(const key in loads){
@@ -150,7 +152,7 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
   }
   state.time+=dt;
   state.step++;
-  let index=null,sources=null;const pendingDeposits=new Map();
+  let index=null,sources=null,pendingDeposits=null;
   const update=(subject,type)=>{
     const entity=subject.entity||subject,x=entity.x,y=entity.y;
     if(!Number.isFinite(x)||!Number.isFinite(y)){if(type==='citizen')state.wetCitizens.delete(subject);return;}
@@ -201,7 +203,7 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
       if(type==='vehicle'&&distance>0&&carried.kind!=='tinta'){index??=targetIndex(city);splash(city,index,subject,stamp,carried,distance,travel/dt);}
       if(!source&&(type==='vehicle'||carried.amount>=.25)&&['barro','terra'].includes(carried.kind)){
         const depositKey=`${Math.floor(stamp.x)},${Math.floor(stamp.z)}`;
-        if(state.time-(state.deposited.get(depositKey)??-Infinity)>20){const previousDeposit=pendingDeposits.get(depositKey);pendingDeposits.set(depositKey,{x:stamp.x,y:stamp.z,color:carried.color,amount:(previousDeposit?.amount||0)+distance*carried.amount*(type==='vehicle'?.45:.3)});}
+        if(state.time-(state.deposited.get(depositKey)??-Infinity)>20){pendingDeposits??=new Map();const previousDeposit=pendingDeposits.get(depositKey);pendingDeposits.set(depositKey,{x:stamp.x,y:stamp.z,color:carried.color,amount:(previousDeposit?.amount||0)+distance*carried.amount*(type==='vehicle'?.45:.3)});}
       }
       if(!source||source.kind!==load.kind)load.remaining=Math.max(0,load.remaining-(walking?1:distance));
     }
@@ -222,6 +224,6 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
   for(const vehicle of city.vehicles?.units?.values()||[])update(vehicle,'vehicle');
   // Batch physical deposits after all contacts so a wheel cannot immediately
   // reload the dirt it just shed, and ground-source indexes stay stable.
-  for(const [cell,deposit]of pendingDeposits){if(deposit.amount<.025)continue;city.sanitation?.addStain?.({kind:'mud',scope:'street',...deposit,radius:.18});state.deposited.set(cell,state.time);}
+  if(pendingDeposits)for(const [cell,deposit]of pendingDeposits){if(deposit.amount<.025)continue;city.sanitation?.addStain?.({kind:'mud',scope:'street',...deposit,radius:.18});state.deposited.set(cell,state.time);}
   if(state.deposited.size>1024)for(const [cell,time]of state.deposited)if(state.time-time>20)state.deposited.delete(cell);
 }

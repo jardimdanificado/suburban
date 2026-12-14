@@ -94,10 +94,21 @@ function allocateRecord(kind,data){
   return Object.fromEntries(entries);
 }
 
+// IDs start at one and are dense in young cities. Bound the fast lookup table
+// so a long-running session can keep retiring nodes without growing it forever.
+const BASELINE_LIMIT=262144;
+class NodeBaselines extends Map {
+  byId=[];
+  get(id){return id<BASELINE_LIMIT?this.byId[id]:super.get(id);}
+  set(id,node){if(id<BASELINE_LIMIT)this.byId[id]=node;return super.set(id,node);}
+  delete(id){if(id<BASELINE_LIMIT)this.byId[id]=undefined;return super.delete(id);}
+  clear(){this.byId=[];super.clear();}
+}
+
 /** Incremental object graph transport. References (including cycles) retain their identity.
  * Only changed nodes cross the worker boundary; journals are not recopied every frame. */
 export class CityStateGraph {
-  constructor() { this.supportsFieldTailPatches=true; this.supportsTerrainEraseBatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new Map(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; this.mutableIds=null; this.resourceLotArchive=null; }
+  constructor() { this.supportsFieldTailPatches=true; this.supportsTerrainEraseBatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new NodeBaselines(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; this.mutableIds=null; this.resourceLotArchive=null; }
   ref(value) {
     if (value === null || typeof value !== 'object') return value;
     const id = this.ids.get(value);
@@ -185,7 +196,7 @@ export class CityStateGraph {
       // Existing nodes already occupy this ID in objects. Reinsert only new or
       // reappearing nodes, avoiding a Map write for every edge on every snapshot.
       if(!previous){this.objects.set(id, object);this.mutableIds?.add(id);}
-      let kind, data, fields=false;
+      let kind, data;
       if (previous?.kind === 'FrozenObject' || previous?.kind === 'FrozenArray' || previous?.kind === 'SocialMemory' || previous?.kind === 'SocialFact') return id;
       if(lotArchive&&object===lotArchive.journal.lots){
         const entries=lotArchive.journal.entries,start=lotArchive.count;
@@ -244,7 +255,10 @@ export class CityStateGraph {
         if(reset||drop||start!==object.length){const rows=[];for(let i=start;i<object.length;i++){const e=object[i];rows.push(e.minute,e.from,e.to,e.amount,e.reason,e.eventId);}nodes.push({id,kind:'CityLedger',data:{reset,drop,rows}});}
         this.ledgerCursors.set(id,object.slice());this.previous.set(id,{kind:'CityLedger',data:[]});return id;
       }
-      else if (ArrayBuffer.isView(object)) { kind = object.constructor.name; data = object instanceof Uint8Array ? object.slice() : Array.from(object); }
+      else if (ArrayBuffer.isView(object)) {
+        kind = object.constructor.name;
+        data = object instanceof Uint8Array ? object : Array.from(object);
+      }
       else if (object instanceof Map) {
         kind = 'Map';
         const prevData = previous?.kind === 'Map' && previous.data.length === object.size * 2 ? previous.data : null;
@@ -291,7 +305,7 @@ export class CityStateGraph {
         } else { data = batchedErases?[]:object.map(reference); }
       }
       else {
-        kind = object.constructor?.name || 'Object';fields=true;
+        kind = object.constructor?.name || 'Object';
         const packedCitizen = packedFlags & PACKED_CITIZEN, packedEntity = packedFlags & PACKED_POSITION;
         let oldFields=previous?.kind===kind?previous.data:null;
         if(omitCitizenPaths&&packedCitizen&&oldFields){
@@ -341,20 +355,13 @@ export class CityStateGraph {
           if(delta.length+4<oldFields.length){nodes.push({id,kind,data:delta,patch:true});for(let i=0;i<delta.length;i+=2)oldFields[delta[i]+1]=delta[i+1];}
           else{data=oldFields.slice();for(let i=0;i<delta.length;i+=2)data[delta[i]+1]=delta[i+1];nodes.push({id,kind,data});this.previous.set(id,{kind,data});}
         }
+        if(object._socialPair)this.relationNodes.set(id,{revision:object.revision,children:[object.views,object.views[object.a],object.views[object.b],object.names,object.contexts].map(child=>this.ids.get(child)).filter(child=>child!=null)});
+        return id;
       }
-      if(fields){if(object._socialPair)this.relationNodes.set(id,{revision:object.revision,children:[object.views,object.views[object.a],object.views[object.b],object.names,object.contexts].map(child=>this.ids.get(child)).filter(child=>child!=null)});return id;}
-      if(object._socialPair)this.relationNodes.set(id,{revision:object.revision,children:[object.views,object.views[object.a],object.views[object.b],object.names,object.contexts].map(child=>this.ids.get(child)).filter(child=>child!=null)});
-      const old = this.previous.get(id);
-      if (!old || old.kind !== kind || !same(old.data, data)) {
-        // Stable object shapes usually change only a few fields (needs, cash, position).
-        // Preserve the complete baseline locally, but send just changed field offsets and values.
-        let delta=null;
-        if(fields && old?.kind===kind && old.data.length===data.length && data.length>=12){
-          delta=[];
-          for(let i=0;i<data.length;i+=2){if(old.data[i]!==data[i]){delta=null;break;}if(!Object.is(old.data[i+1],data[i+1]))delta.push(i,data[i+1]);}
-          if(delta && delta.length+4>=data.length)delta=null;
-        }
-        nodes.push(delta?{id,kind,data:delta,patch:true}:{id,kind,data});this.previous.set(id,{kind,data});
+      if (!previous || previous.kind !== kind || !same(previous.data, data)) {
+        // Own the byte snapshot only when it changes, before gameplay mutates it again.
+        if(data===object)data=object.slice();
+        nodes.push({id,kind,data});this.previous.set(id,{kind,data});
       }
       return id;
     };

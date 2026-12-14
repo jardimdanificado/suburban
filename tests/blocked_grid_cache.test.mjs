@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CitySimulation} from '../js/city_simulation.js';
 import {CityStateGraph} from '../js/city_state.js';
+import {TILE_FLOOR,TILE_WATER} from '../js/world_gen.js';
 
 function fixture() {
   return Object.assign(Object.create(CitySimulation.prototype), {
@@ -22,6 +23,19 @@ test('blocked grid retains occupied cells, living trees and floored bench positi
   const blocked = [...grid].flatMap((value, index) => value ? [index] : []);
   assert.deepEqual(blocked, [9, 18, 21]);
   for (let i = 0; i < 100; i++) assert.equal(city._ensureBlockedGrid(), grid);
+});
+
+test('a sampled walking tile still checks current obstacles without rereading terrain', () => {
+  const city=fixture();
+  let reads=0;
+  city.world.getTile=()=>{reads++;return TILE_FLOOR;};
+  assert.equal(city.walkable(3,1),true);
+  assert.equal(city.walkable(3,1,TILE_FLOOR),true);
+  assert.equal(city.walkable(3,1,TILE_WATER),false);
+  city.occupied.add('3,1');
+  assert.equal(city.walkable(3,1,TILE_FLOOR),false);
+  assert.equal(city.walkable(-1,1,TILE_FLOOR),false);
+  assert.equal(reads,1);
 });
 
 test('each collision-cache input invalidates the grid independently', () => {

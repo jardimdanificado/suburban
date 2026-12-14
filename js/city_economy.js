@@ -804,10 +804,12 @@ export class CityEconomy {
         const k=`${opportunity.type}:${opportunity.type==='farm'?opportunity.crop:''}`;
         const sameCount=existingByKey.get(k)||0,pendingCount=pendingByKey.get(k)||0;
         if (pendingCount >= 1 || (sameCount && opportunity.score < 60)) continue;
-        const rawLots=(canLeaseIndustry||canLeaseOffice)?[]:this.city.development.plots.filter(p=>automaticBuildingSize(opportunity.type,p)&&p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&(opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=32&&p.depth<=32&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type)))).slice(0,4);
-        const rawLot=rawLots[0];
         const refreshTowerVacancy=()=>{if(canLeaseIndustry)hasVacantIndustry=industrialSpaceDemand(this.city).vacant>0;if(canLeaseOffice){officeFloorReady=prepareOfficeSearch(this.city);hasVacantOffice=officeFloorReady.vacant>officeFloorReady.reserved;}};
-        if((canLeaseIndustry||canLeaseOffice||rawLot)&&opportunity.score>=60&&banks.length){
+        const considerLoan=opportunity.score>=60&&banks.length>0;
+        const rawLot=considerLoan&&!canLeaseIndustry&&!canLeaseOffice&&this.city.development.plots.find(p=>
+          p.ownerId==='treasury'&&p.forSale&&!p.buildingId&&!p.projectId&&automaticBuildingSize(opportunity.type,p)&&
+          (opportunity.type==='farm'?this.city.development.isFarmPlot(p):p.width<=32&&p.depth<=32&&(['quarry','iron_mine','bauxite_mine'].includes(opportunity.type)?p.type==='quarry':!['farm','quarry'].includes(p.type))));
+        if(considerLoan&&(canLeaseIndustry||canLeaseOffice||rawLot)){
           const candidates=investors.filter(c=>!c.startupProjectId&&c.creditAllowed!==false).sort((a,b)=>Number(!!a.jobId)-Number(!!b.jobId)||a.businessIds.length-b.businessIds.length||b.balance-a.balance).slice(0,6);
           let openedWithLoan=false;
           for(const starter of candidates){

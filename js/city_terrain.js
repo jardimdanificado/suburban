@@ -27,8 +27,10 @@ function entranceApproachIsClear(world,door,dx,dy,occupied){
 }
 export function isRoadAt(world,x,y){return ROAD_TILES.has(tileAt(world,x,y));}
 export function flagNightFactor(world){const hour=(world?.clock?.hour??12)+(world?.clock?.minute??0)/60;let glow=0;if(hour<5.5||hour>=19)glow=1;else if(hour<7)glow=1-(hour-5.5)/1.5;else if(hour>17.5)glow=(hour-17.5)/1.5;return 1-.82*Math.max(0,Math.min(1,glow));}
-export function terrainWalkable(world, x, y) { return land.has(baseTerrainTile(tileAt(world, x, y))); }
-export function canStep(world, x, y, nx, ny) { const a=tileHeight(tileAt(world,x,y)),b=tileHeight(tileAt(world,nx,ny));return terrainWalkable(world, nx, ny) && Math.abs(a-b) <= 1.25; }
+export function walkableTile(tile) { return land.has(baseTerrainTile(tile)); }
+export function terrainWalkable(world, x, y) { return walkableTile(tileAt(world, x, y)); }
+export function canStepBetweenTiles(from, to) { return walkableTile(to) && Math.abs(tileHeight(from)-tileHeight(to)) <= 1.25; }
+export function canStep(world, x, y, nx, ny) { return canStepBetweenTiles(tileAt(world,x,y),tileAt(world,nx,ny)); }
 export function roadFor(tile) {
   if ([TILE_FLOOR, TILE_ROAD_GRASS, TILE_ROAD_GRASS_STONE].includes(tile)) return TILE_ROAD_GRASS_STONE;
   if ([TILE_SAND, TILE_ROAD_SAND, TILE_ROAD_SAND_STONE].includes(tile)) return TILE_ROAD_SAND_STONE;

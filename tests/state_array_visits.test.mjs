@@ -9,6 +9,36 @@ function fixture(items){
  return{root,source,mirror,copy,sync(){packet=source.encode(root);mirror.apply(structuredClone(packet));return packet;}};
 }
 
+test('byte snapshots own their data and only send in-place changes once',()=>{
+ const bytes=new Uint8Array([9,1,2,3,9]).subarray(1,4),p=fixture([bytes,bytes]);
+ const id=p.source.ids.get(bytes),copy=p.copy.items[0];
+ assert.equal(copy,p.copy.items[1]);
+ assert(!p.sync().nodes.some(n=>n.id===id));
+ bytes[1]=255;
+ const packet=p.sync().nodes.find(n=>n.id===id);
+ assert.equal(copy,p.copy.items[0]);assert.deepEqual(copy,bytes);
+ bytes[1]=2;
+ assert.deepEqual(packet.data,new Uint8Array([1,255,3]));
+ assert.equal(copy[1],255);p.sync();assert.deepEqual(copy,bytes);
+ assert(!p.sync().nodes.some(n=>n.id===id));
+});
+
+test('retired nodes return with a fresh baseline on both sides of the dense ID limit',()=>{
+ const p=fixture([]),low={value:1},high={value:2};
+ p.source.nextId=262143;p.root.items.push(low,high);p.sync();
+ const ids=[low,high].map(child=>p.source.ids.get(child));
+ assert.deepEqual(ids,[262143,262144]);
+ p.root.items.length=0;
+ for(let i=0;i<4;i++)p.sync();
+ for(const graph of [p.source,p.mirror])for(const id of ids){
+  assert.equal(graph.previous.get(id),undefined);assert(!graph.previous.has(id));
+ }
+ low.value=3;high.value=4;p.root.items.push(high,low);
+ const packet=p.sync();
+ for(const id of ids)assert(packet.nodes.some(n=>n.id===id&&!n.patch&&!n.tailPatch));
+ assert.deepEqual(p.copy.items,[high,low]);
+});
+
 test('unchanged array references still synchronize changed children and retain reachable cycles',()=>{
  const child={value:1},items=[child];child.parent=items;const p=fixture(items);
  const arrayId=p.source.ids.get(items),childId=p.source.ids.get(child);

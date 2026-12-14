@@ -297,20 +297,26 @@ export function appointTrustedCandidates(city,offers){
   }
 }
 export function advanceRecruitment(city){
-  const queue=queueApplications(city),sessions=new Map(),publicAgency=laborAgency(city);
+  const queue=queueApplications(city);
+  if(!queue.length)return;
+  const sessions=new Map(),publicAgency=laborAgency(city),officeHours=city.hour>=8&&city.hour<17;
+  const directHiring=economicPolicy(city,'directHiring');
   for(const {citizenId,application:a} of queue){
     if(a.status!=='análise')continue;
     const c=city.society.citizen(citizenId),b=city.building(a.buildingId);
     if(c&&!c.career?.applications.includes(a)){finishApplication(a,'retirado','Inscrição retirada',city.minute);releaseInterview(city,c,a);continue;}
     if(!c||c.entity.destroyed||!b?.active||b.entity.destroyed||city.politics.officeHolder(c)||c.businessIds.length){finishApplication(a,'retirado','Candidato ou empresa indisponível',city.minute);if(c)releaseInterview(city,c,a);continue;}
-    if(isOpenAirWorkplace(b)&&a.recruitmentChannel==='employer'&&publicAgency){a.recruitmentChannel='agency';a.agencyBuildingId=publicAgency.building.id;a.interviewAt=agencyAppointmentTime(city,c,publicAgency);a.decideAt=a.interviewAt+RECRUITMENT_RULES.interviewDuration;}
-    if(!isOpenAirWorkplace(b)&&economicPolicy(city,'directHiring')&&a.recruitmentChannel!=='employer'&&(!publicAgency||(a.agencyDeferrals||0)>=2||city.minute-(a.appliedAt??a.interviewAt??city.minute)>1440)){a.recruitmentChannel='employer';a.agencyBuildingId=b.id;a.interviewAt=agencyAppointmentTime(city,c,{building:b});a.decideAt=a.interviewAt+RECRUITMENT_RULES.interviewDuration;}
-    const direct=a.recruitmentChannel==='employer'&&!isOpenAirWorkplace(b),agency=direct?{building:b}:publicAgency,agencyDeskOpen=!direct&&!!agency?.building?.active&&!agency.building.entity.destroyed&&city.hour>=8&&city.hour<17&&(a.agencyDeferrals||0)>=1,secretaryAvailable=direct?city.hour>=8&&city.hour<17:(secretaryPresent(city,agency)||agencyDeskOpen);
+    const openAir=isOpenAirWorkplace(b);
+    if(openAir&&a.recruitmentChannel==='employer'&&publicAgency){a.recruitmentChannel='agency';a.agencyBuildingId=publicAgency.building.id;a.interviewAt=agencyAppointmentTime(city,c,publicAgency);a.decideAt=a.interviewAt+RECRUITMENT_RULES.interviewDuration;}
+    if(!openAir&&directHiring&&a.recruitmentChannel!=='employer'&&(!publicAgency||(a.agencyDeferrals||0)>=2||city.minute-(a.appliedAt??a.interviewAt??city.minute)>1440)){a.recruitmentChannel='employer';a.agencyBuildingId=b.id;a.interviewAt=agencyAppointmentTime(city,c,{building:b});a.decideAt=a.interviewAt+RECRUITMENT_RULES.interviewDuration;}
+    const direct=a.recruitmentChannel==='employer'&&!openAir,agency=direct?{building:b}:publicAgency;
     if(!agency){a.resultDueAt=city.minute+30;continue;}
     if(a.agencyBuildingId!==agency.building.id){a.agencyBuildingId=agency.building.id;a.interviewAt=agencyAppointmentTime(city,c,agency);a.decideAt=a.interviewAt+RECRUITMENT_RULES.interviewDuration;}
+    // Changes to the employer or agency can reschedule an otherwise idle application.
+    if(city.minute<(a.submittedAt==null?a.interviewAt:a.resultDueAt??a.submittedAt+RECRUITMENT_RULES.minimumNotice))continue;
+    const secretaryAvailable=direct?officeHours:secretaryPresent(city,agency)||officeHours&&(a.agencyDeferrals||0)>=1;
     if(a.submittedAt==null){
       const present=c.task==='job-interview'&&c.targetId===agency.building.id&&(agency.building.constructionKind==='open-air'?!c.indoorLocation&&!c.path.length&&Math.hypot(c.entity.x-agency.building.door.x,c.entity.y-agency.building.door.y)<=.8:c.indoorLocation?.buildingId===agency.building.id&&!c.indoorLocation.exiting&&!c.indoorLocation.path?.length);
-      if(city.minute<a.interviewAt)continue;
       if(city.minute>=a.interviewAt&&!secretaryAvailable){a.agencyDeferrals=(a.agencyDeferrals||0)+1;a.interviewAt=agencyAppointmentTime(city,c,agency);a.decideAt=a.interviewAt+RECRUITMENT_RULES.interviewDuration;if(c.task==='job-interview'&&c.targetId===agency.building.id)endInterviewPause(city,c,agency.building.id);continue;}
       if(!present){if(city.minute>a.interviewAt+economicPolicy(city,'interviewGraceMinutes')){a.absentAt=city.minute;finishApplication(a,'reprovado',direct?'Não compareceu à entrevista na empresa':'Não compareceu à entrevista na Secretaria do Trabalho',city.minute);releaseInterview(city,c,a);}continue;}
       a.arrivedAt??=city.minute;a.interviewStartedAt??=city.minute;c.action=direct?'Entrevista presencial no empregador':'Entrevista na Secretaria do Trabalho';

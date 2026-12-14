@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {setup,totalMoney,ensureBusiness,finishActivityRoute} from './helpers/city.mjs';
+import {CityGigs} from '../js/city_gigs.js';
 import {GIG_SERVICES,createServiceOrder,postServiceDemand,serviceNeeded,settleServiceWages} from '../js/city_gig_services.js';
 
 function freeWorker(city,skill='construction'){
@@ -39,6 +40,19 @@ test('skilled gigs reject unqualified candidates and office holders',()=>{
  const job=createServiceOrder(city.gigs,'treasury',b.id,'electrical');assert(job);worker.skills.maintenance=0;
  assert(!city.gigs.candidates(job).includes(worker));worker.skills.maintenance=35;assert(city.gigs.candidates(job).includes(worker));
  worker.playerManaged=true;assert(!city.gigs.candidates(job).includes(worker));
+});
+
+test('gig dispatch ranks by skill, distance and id and rotates past unreachable workers',()=>{
+ const worker=(id,x,construction)=>({id,entity:{id,x,y:0},skills:{construction},needs:{energy:80}});
+ const citizens=[worker(4,1,12),worker(3,2,25),worker(2,-2,25),worker(1,8,30),worker(5,4,25),worker(6,1,2)];
+ const probes=[],city={citizens,building:()=>({id:9,door:{x:0,y:0}}),society:{isAdult:()=>true},
+  politics:{officeHolder:()=>false},urgentNeed:()=>false,findPath:entity=>{probes.push(entity.id);return entity.id===5?[]:null;}};
+ const gigs=new CityGigs(city),job={kind:'masonry',buildingId:9};
+ assert.deepEqual(gigs.candidates(job),[]);
+ assert.deepEqual(probes,[1,2,3]);assert.equal(job.availableCandidatePool,5);assert.equal(job.candidateCursor,3);
+ assert.equal(gigs.candidates(job)[0],citizens[4]);assert.deepEqual(probes,[1,2,3,5]);assert.equal(job.candidateCursor,1);
+ city.fastForward=true;probes.length=0;
+ assert.deepEqual(gigs.candidates(job),[]);assert.deepEqual(probes,[2,3]);assert.equal(job.candidateCursor,3);
 });
 
 test('interrupted temporary work preserves progress and splits escrow by actual contribution',()=>{
