@@ -9,7 +9,10 @@ import {interiorRoute,interiorUsePoint} from './city_interior_layout.js?v=route-
 // Indoor metadata adds the floor, room and the remaining interior route.
 const INDOOR_TASKS=new Set(['school','substance-production','plant-infusion','substance-deposit','work','manage','work-wait','shopping','supplies','job-interview','campaign-media','justice-report','police-oversight','food','water','health','energy','hygiene','toilet','care','caregiving','provisions','workmeal','council-session','construction','clean','informal-service','leisure','social','outdoor_leisure']);
 const OUTDOOR_WORK=new Set(['farm','quarry','forestry','fishery','herb_farm','rubber_grove','hunting_lodge','livestock_ranch']);
-const STABLE_ROOM_KINDS=Object.freeze({school:'service',water:'service',health:'treatment',supplies:'service','job-interview':'service','campaign-media':'service','justice-report':'service',leisure:'service',social:'service'});
+const STABLE_ROOM_KINDS=Object.freeze({
+ school:'service',water:'service',health:'treatment',supplies:'service','job-interview':'service','campaign-media':'service','justice-report':'service',leisure:'service',social:'service',
+ energy:'bedroom',care:'bedroom',caregiving:'bedroom','substance-production':'bedroom','plant-infusion':'bedroom','substance-deposit':'bedroom',provisions:'dining',hygiene:'bathroom',
+});
 const citizenKeys=[];
 const citizen=(city,id)=>city.accounts.get(Number.isInteger(id)&&id>=0&&id<65536?(citizenKeys[id]??=`citizen:${id}`):`citizen:${id}`)||city.society.citizen(id);
 const indoorCitizenCaches=new WeakMap();
@@ -161,6 +164,13 @@ export function outdoorCellReady(city,c,b,u,adjacent=false){
 }
 export function syncCitizenInterior(city,c){
  if(c.emergencyRelief)return true;
+ // Most travelers have no indoor state yet. Queues and meetings may still
+ // change a route while the citizen is outside.
+ if(!c.indoorLocation&&c.task!=='party-meeting'&&!c.workMeal&&
+    (!INDOOR_TASKS.has(c.task)||c.path?.length&&!c.serviceQueue))return true;
+ return syncInteriorActivity(city,c);
+}
+function syncInteriorActivity(city,c){
  if(c.task==='party-meeting'&&c.partyMeeting){
   const target=city.society.citizen(c.partyMeeting.targetId);
   if(!target||target.entity.destroyed||target.custody||city.minute>=c.partyMeeting.until||city.urgentNeed(c)){c.task=null;c.targetId=null;c.path=[];c.partyMeeting=null;return exit(city,c);}
@@ -193,7 +203,7 @@ export function syncCitizenInterior(city,c){
  // A resident already assigned to the same ordinary indoor activity needs
  // only destination/layout validation, not another room and service search.
  const stableKind=s&&(task==='work'||task==='manage'?(c.role==='councilor'?'office':'workspace'):STABLE_ROOM_KINDS[task]);
- if(stableKind&&s.targetRoomType===stableKind&&s.path&&!s.exiting&&s.task===task&&s.buildingId===c.targetId&&!c.path.length&&!c.entity.destroyed&&!c.deliveryId&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.mechanicJob&&!c.forestryJob&&!c.resourceJob&&!c.fishingJob&&!c.paintWorkId&&!c.washWorkId&&s.toiletTargetId===c.toiletTargetId){
+ if(stableKind&&s.targetRoomType===stableKind&&s.path&&s.phase&&!s.exiting&&s.task===task&&s.buildingId===c.targetId&&(task!=='energy'||c.homeUnitId)&&!c.path.length&&!c.entity.destroyed&&!c.deliveryId&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.mechanicJob&&!c.forestryJob&&!c.resourceJob&&!c.fishingJob&&!c.paintWorkId&&!c.washWorkId&&s.toiletTargetId===c.toiletTargetId){
   const site=city.building(s.buildingId);if(site&&site.constructionKind!=='open-air'&&s.layoutRevision===(site.layoutRevision||0)&&city.units.has(s.targetUnitId))return !s.path.length;
  }
  normalizeInterior(city,c);

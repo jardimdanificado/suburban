@@ -432,7 +432,19 @@ export function settlementConnected(city, a, b) {
   return ac===bc?true:cache.sealed[ac]||cache.sealed[bc]?false:null;
 }
 
-export function findTerrainPath(world, start, goal, blocked = new Set(), { limit = 15000, extraBlocked = null,preferRoads=true,roadOnly=false,blockedGrid=null,allowDiagonal=true,allowWater=false,waterCost=2.2 } = {}) {
+// Only callers replacing the obstacle grid on every change may share exits.
+// The low eight bits preserve A* direction order. Bit 8 marks a known dead end too.
+const pathExits=new WeakMap();
+function cachedExits(terrain,blockedGrid,allowWater,roadOnly){
+  const size=terrain.tiles.length;
+  if(size>1048576)return null;
+  let entry=pathExits.get(blockedGrid);
+  if(entry?.terrain!==terrain){entry={terrain,modes:[]};pathExits.set(blockedGrid,entry);}
+  const mode=(allowWater?1:0)|(roadOnly?2:0);
+  return entry.modes[mode]??=new Uint16Array(size);
+}
+
+export function findTerrainPath(world, start, goal, blocked = new Set(), { limit = 15000, extraBlocked = null,preferRoads=true,roadOnly=false,blockedGrid=null,allowDiagonal=true,allowWater=false,waterCost=2.2,cacheExits=false } = {}) {
   const sx = Math.floor(start.x), sy = Math.floor(start.y), gx = Math.floor(goal.x), gy = Math.floor(goal.y);
   if(sx<0||sy<0||gx<0||gy<0||sx>=world.width||gx>=world.width||sy>=world.height||gy>=world.height)return null;
   const terrain=terrainPathGrid(world),width=world.width,startKey=sy*width+sx,goalKey=gy*width+gx;
@@ -456,12 +468,13 @@ export function findTerrainPath(world, start, goal, blocked = new Set(), { limit
   // Search the much smaller street network first. Keep off-road shortcuts when
   // following the streets would cost more than a near-direct walk on flat land.
   if(preferRoads&&!extraBlocked&&terrain.roads[startKey]&&terrain.roads[goalKey]){
-    const direct=allowDiagonal?octileDistance(Math.abs(gx-sx),Math.abs(gy-sy)):Math.abs(gx-sx)+Math.abs(gy-sy),roadPath=findTerrainPath(world,start,goal,blocked,{limit:Math.min(limit,Math.max(128,direct*24)),preferRoads:false,roadOnly:true,blockedGrid,allowDiagonal});
+    const direct=allowDiagonal?octileDistance(Math.abs(gx-sx),Math.abs(gy-sy)):Math.abs(gx-sx)+Math.abs(gy-sy),roadPath=findTerrainPath(world,start,goal,blocked,{limit:Math.min(limit,Math.max(128,direct*24)),preferRoads:false,roadOnly:true,blockedGrid,allowDiagonal,cacheExits});
     if(roadPath){let cost=0,previous=startKey;for(const p of roadPath){const x=Math.floor(p.x),y=Math.floor(p.y),key=y*world.width+x,tile=terrain.tiles[key];cost+=(terrain.roads[key]?ROAD_RULES.pavedCost:tileCosts[tile])*Math.hypot(x-previous%world.width,y-Math.floor(previous/world.width))+Math.abs(terrain.elevations[key]-terrain.elevations[previous])*.7;previous=key;}
       if(cost<=direct*1.05)return roadPath;
     }
   }
   const size = width * world.height;
+  const exits=cacheExits&&blockedGrid&&!extraBlocked&&allowDiagonal?cachedExits(terrain,blockedGrid,allowWater,roadOnly):null;
   const isBlocked=index=>(blockedGrid?blockedGrid[index]!==0:blocked.has(tileKey(index%width,Math.floor(index/width))))||extraBlocked?.(index%width,Math.floor(index/width));
   let workspace = pathWorkspaces.get(world);
   if (!workspace || workspace.costs.length !== size) {
@@ -484,20 +497,28 @@ export function findTerrainPath(world, start, goal, blocked = new Set(), { limit
       return path.reverse();
     }
     const currentHeight=terrain.elevations[k],cx=k%width,cy=Math.floor(k/width),curWater=terrain.tiles[k]===TILE_WATER;
+    const known=exits?.[k]||0;
+    let valid=256;
     for (let direction=0;direction<(allowDiagonal?8:4);direction++) {
-      const x=cx+pathDx[direction],y=cy+pathDy[direction];if(x<0||y<0||x>=width||y>=world.height)continue;const nextKey=y*width+x,tile=terrain.tiles[nextKey],isWater=tile===TILE_WATER;
-      if(!terrain.walkable[nextKey]&&!(allowWater&&isWater))continue;
+      if(known&&!(known&(1<<direction)))continue;
+      const x=cx+pathDx[direction],y=cy+pathDy[direction];
+      if(!known&&(x<0||y<0||x>=width||y>=world.height))continue;
+      const nextKey=y*width+x,tile=terrain.tiles[nextKey],isWater=tile===TILE_WATER;
       const climb=(curWater||isWater)?0:Math.abs(currentHeight-terrain.elevations[nextKey]);
-      if (climb>1.25 || (blockedGrid?blockedGrid[nextKey]!==0:blocked.has(tileKey(x, y))) || extraBlocked?.(x, y)) continue;
-      if(roadOnly&&!terrain.roads[nextKey])continue;
-      if(direction>=4&&((curWater||isWater)||!diagonalClear(terrain,k,nextKey,cy*width+x,y*width+cx,isBlocked,roadOnly)))continue;
+      if(!known){
+        if(!terrain.walkable[nextKey]&&!(allowWater&&isWater))continue;
+        if (climb>1.25 || (blockedGrid?blockedGrid[nextKey]!==0:blocked.has(tileKey(x, y))) || extraBlocked?.(x, y)) continue;
+        if(roadOnly&&!terrain.roads[nextKey])continue;
+        if(direction>=4&&((curWater||isWater)||!diagonalClear(terrain,k,nextKey,cy*width+x,y*width+cx,isBlocked,roadOnly)))continue;
+        valid|=1<<direction;
+      }
       const stepBase=isWater?waterCost:(terrain.roads[nextKey]?ROAD_RULES.pavedCost:tileCosts[tile]);
       const cost = currentCost + stepBase * (direction>=4?Math.SQRT2:1) + climb * .7 + (!curWater&&isWater?2.5:0);
       if (marks[nextKey] === generation && cost >= costs[nextKey]) continue;
       marks[nextKey] = generation; costs[nextKey] = cost; parents[nextKey] = k;
       heapPush(workspace,nextKey,cost,cost+(allowDiagonal?octileDistance(Math.abs(gx-x),Math.abs(gy-y))*terrain.minCost:(Math.abs(gx-x)+Math.abs(gy-y))*.55));
     }
-
+    if(exits&&!known)exits[k]=valid;
   }
   return null;
 }

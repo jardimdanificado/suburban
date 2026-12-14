@@ -1021,7 +1021,7 @@ export class CitySimulation {
     if(!allowWater&&this.buildings?.length&&(connected!==null?connected===false:settlementConnected(this,start,goal)===false)){if(this.pathCache.size>=Math.max(2048,Math.min(16384,this.citizens.length*16)))this.pathCache.delete(this.pathCache.keys().next().value);this.pathCache.set(key,null);return null;}
     const shared=allowWater?undefined:findSharedTerrainPath(this,start,goal,grid);
     if(profile){const counter=shared===undefined?'aStarCalls':'sharedCalls';profile[counter]=(profile[counter]||0)+1;}
-    const route=shared===undefined?findTerrainPath(this.world,start,goal,this.occupied,{blockedGrid:grid,allowWater}):shared,mapped=route??null;
+    const route=shared===undefined?findTerrainPath(this.world,start,goal,this.occupied,{blockedGrid:grid,allowWater,cacheExits:true}):shared,mapped=route??null;
     if(this.pathCache.size>=Math.max(2048,Math.min(16384,this.citizens.length*16)))this.pathCache.delete(this.pathCache.keys().next().value);
     this.pathCache.set(key,mapped);return mapped;
   }

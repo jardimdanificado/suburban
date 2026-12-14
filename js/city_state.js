@@ -97,9 +97,10 @@ function allocateRecord(kind,data){
 // IDs start at one and are dense in young cities. Bound the fast lookup table
 // so a long-running session can keep retiring nodes without growing it forever.
 const BASELINE_LIMIT=262144;
-class NodeBaselines extends Map {
+class NodeTable extends Map {
   byId=[];
   get(id){return id<BASELINE_LIMIT?this.byId[id]:super.get(id);}
+  has(id){return id<BASELINE_LIMIT?this.byId[id]!==undefined:super.has(id);}
   set(id,node){if(id<BASELINE_LIMIT)this.byId[id]=node;return super.set(id,node);}
   delete(id){if(id<BASELINE_LIMIT)this.byId[id]=undefined;return super.delete(id);}
   clear(){this.byId=[];super.clear();}
@@ -108,7 +109,7 @@ class NodeBaselines extends Map {
 /** Incremental object graph transport. References (including cycles) retain their identity.
  * Only changed nodes cross the worker boundary; journals are not recopied every frame. */
 export class CityStateGraph {
-  constructor() { this.supportsFieldTailPatches=true; this.supportsTerrainEraseBatches=true; this.ids = new WeakMap(); this.objects = new Map(); this.previous = new NodeBaselines(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; this.mutableIds=null; this.resourceLotArchive=null; }
+  constructor() { this.supportsFieldTailPatches=true; this.supportsTerrainEraseBatches=true; this.ids = new WeakMap(); this.objects = new NodeTable(); this.previous = new NodeTable(); this.nextId = 1; this.historyCursors = new Map(); this.mapChildren = []; this.relationNodes = new Map(); this.ledgerCursors=new Map(); this.verifiedLedgerEntries=new WeakSet(); this.referenceTokens=[]; this.mutableIds=null; this.resourceLotArchive=null; }
   ref(value) {
     if (value === null || typeof value !== 'object') return value;
     const id = this.ids.get(value);
@@ -410,10 +411,12 @@ export class CityStateGraph {
     }
     const resolve = value => typeof value === 'string' && value.startsWith('@') ?
       value.startsWith('@s') ? value.slice(2) : this.objects.get(Number(value.slice(1))) : value;
-    for (const { id, kind, data, patch, tailPatch } of packet.nodes) {
+    const feeds=[];
+    for (const node of packet.nodes) {
+      const { id, kind, data, patch, tailPatch }=node;
+      if(kind==='CityFeed'){feeds.push(node);continue;}
       const object = this.objects.get(id);
-      if (kind === 'CityFeed') { /* Resolved after journal deltas below. */ }
-      else if(kind==='SocialMemory'||kind==='SocialFact'){const fields=kind==='SocialMemory'?socialMemoryFields:socialFactFields;for(let i=0;i<fields.length;i++)object[fields[i]]=data[i];}
+      if(kind==='SocialMemory'||kind==='SocialFact'){const fields=kind==='SocialMemory'?socialMemoryFields:socialFactFields;for(let i=0;i<fields.length;i++)object[fields[i]]=data[i];}
       else if(kind==='CityLedger'){if(data.reset)object.length=0;else if(data.drop)object.splice(0,data.drop);const rows=data.rows;for(let i=0;i<rows.length;i+=6){const entry={minute:rows[i],from:rows[i+1],to:rows[i+2],amount:rows[i+3],reason:rows[i+4]};if(rows[i+5]!==undefined)entry.eventId=rows[i+5];object.push(Object.freeze(entry));}}
       else if (kind === 'CityHistory') { for (let i=0;i<data.length;i+=2) object[data[i]]=resolve(data[i+1]); }
       else if (kind === 'Map') { object.clear(); for (let i = 0; i < data.length; i += 2) object.set(resolve(data[i]), resolve(data[i + 1])); }
@@ -440,21 +443,20 @@ export class CityStateGraph {
         if(patch&&!baseline)throw new Error(`Atualização parcial sem estado inicial: ${id}`);
         let sameShape=!patch&&!!baseline&&baseline.length===data.length;
         if(sameShape)for(let i=0;i<data.length;i+=2)if(baseline[i]!==data[i]){sameShape=false;break;}
-        const keys=patch||sameShape?null:new Set();
+        // Newly allocated records have no previous fields to remove.
+        const keys=patch||sameShape||!baseline?null:new Set();
         for(let i=0;i<data.length;i+=2){const key=patch?baseline[data[i]]:data[i];keys?.add(key);object[key]=resolve(data[i+1]);}
         if(keys)for (const key of Object.keys(object)) if (!keys.has(key) && !localFields.has(key) && !(key==='path'&&omittedPathCitizens?.has(object))) {
           const descriptor=Object.getOwnPropertyDescriptor(object,key);
           if (!descriptor.get && typeof descriptor.value !== 'function') delete object[key];
         }
       }
-      if(kind!=='CityFeed'){
-        if(kind==='FrozenObject'||kind==='FrozenArray'||kind==='SocialMemory'||kind==='SocialFact')Object.freeze(object);
-        if(patch){
-          const complete=this.previous.get(id)?.data;
-          if(!complete)throw new Error(`Atualização parcial sem estado inicial: ${id}`);
-          for(let i=0;i<data.length;i+=2)complete[data[i]+1]=data[i+1];
-        }else this.previous.set(id,{kind,data});
-      }
+      if(kind==='FrozenObject'||kind==='FrozenArray'||kind==='SocialMemory'||kind==='SocialFact')Object.freeze(object);
+      if(patch){
+        const complete=this.previous.get(id)?.data;
+        if(!complete)throw new Error(`Atualização parcial sem estado inicial: ${id}`);
+        for(let i=0;i<data.length;i+=2)complete[data[i]+1]=data[i+1];
+      }else this.previous.set(id,{kind,data});
     }
     for (const payload of packet.histories || []) {
       const history = this.objects.get(payload.id);
@@ -466,17 +468,16 @@ export class CityStateGraph {
       this.historyCursors.set(payload.id,cursor);
     }
     const root = this.objects.get(packet.rootId);
-    for (const {id,kind,data,patch} of packet.nodes) {
-      if (kind === 'CityFeed') {
-        const feed = this.objects.get(id), previous = new Map(feed.map(e=>[e.id,e]));
-        feed.length=0;
-        for (const eventId of data) {const entry=root.city.history.get(eventId)||previous.get(eventId);if(entry)feed.push(entry);}
-        if(patch){
-          const complete=this.previous.get(id)?.data;
-          if(!complete)throw new Error(`Atualização parcial sem estado inicial: ${id}`);
-          for(let i=0;i<data.length;i+=2)complete[data[i]+1]=data[i+1];
-        }else this.previous.set(id,{kind,data});
-      }
+    // Resolve only the feeds after their journal deltas have arrived.
+    for (const {id,kind,data,patch} of feeds) {
+      const feed = this.objects.get(id), previous = new Map(feed.map(e=>[e.id,e]));
+      feed.length=0;
+      for (const eventId of data) {const entry=root.city.history.get(eventId)||previous.get(eventId);if(entry)feed.push(entry);}
+      if(patch){
+        const complete=this.previous.get(id)?.data;
+        if(!complete)throw new Error(`Atualização parcial sem estado inicial: ${id}`);
+        for(let i=0;i<data.length;i+=2)complete[data[i]+1]=data[i+1];
+      }else this.previous.set(id,{kind,data});
     }
     for (const id of packet.removed) {this.objects.delete(id);this.previous.delete(id);this.historyCursors.delete(id);this.relationNodes.delete(id);}
     if(packet.packedNeeds){const people=root.city.citizens,data=packet.packedNeeds,stride=needFields.length+2;for(let i=0;i<people.length;i++){const citizen=people[i],needs=citizen.needs;if(!needs)continue;for(let j=0;j<needFields.length;j++)needs[needFields[j]]=data[i*stride+j];citizen.happiness=data[i*stride+needFields.length];citizen.mood=data[i*stride+needFields.length+1];}}
@@ -519,7 +520,28 @@ export function bindCityState(city,{rebuildIndexes=true}={}) {
   city.extraction??=new CityResourceExtraction(city);if(Object.getPrototypeOf(city.extraction)!==CityResourceExtraction.prototype)Object.setPrototypeOf(city.extraction,CityResourceExtraction.prototype);city.extraction.city=city;city.extraction.ensureState();
   city.paint??=new CityPaint(city);
   city.fiscal??=new CityFiscal(city);
-  if(city.substanceSchemaVersion!==6||city.goodsCatalogSchemaVersion!==3||city.developmentCatalogVersion!==1){city.economy.crops=CROPS;city.buildingTypes=BUILDING_TYPES;for(const [good,spec]of Object.entries(GOODS)){city.economy.goods[good]??={...spec};city.economy.goods[good].label??=spec.label;city.economy.goods[good].price??=spec.price;for(const key of ['initialStock','produced','consumed','lost'])city.economy[key][good]??=0;for(const b of [...city.buildings,...city.citizens,city.worldPort,city.economy.importDepot].filter(holder=>holder?.inventory)){b.inventory[good]??=0;b.incoming??={};}}city.substanceSchemaVersion=6;city.goodsCatalogSchemaVersion=3;city.developmentCatalogVersion=1;}
+  if(city.substanceSchemaVersion!==6||city.goodsCatalogSchemaVersion!==3||city.developmentCatalogVersion!==1){
+    city.economy.crops=CROPS;city.buildingTypes=BUILDING_TYPES;
+    const goods=Object.keys(GOODS);
+    for(const good of goods){
+      const spec=GOODS[good];
+      city.economy.goods[good]??={...spec};city.economy.goods[good].label??=spec.label;city.economy.goods[good].price??=spec.price;
+      for(const key of ['initialStock','produced','consumed','lost'])city.economy[key][good]??=0;
+    }
+    // Install missing slots in catalog order in one operation. This preserves
+    // inventory identity and lets repeated snapshots enumerate a shared shape.
+    const zero={value:0,writable:true,enumerable:true,configurable:true};
+    for(const holder of [...city.buildings,...city.citizens,city.worldPort,city.economy.importDepot]){
+      if(!holder?.inventory)continue;
+      const inventory=holder.inventory,missing={};
+      for(const good of goods)if(inventory[good]==null){
+        if(Object.hasOwn(inventory,good))inventory[good]=0;
+        else missing[good]=zero;
+      }
+      Object.defineProperties(inventory,missing);holder.incoming??={};
+    }
+    city.substanceSchemaVersion=6;city.goodsCatalogSchemaVersion=3;city.developmentCatalogVersion=1;
+  }
   if(!Object.prototype.hasOwnProperty.call(city.buildingTypes,'barber'))city.buildingTypes.barber=structuredClone(BUILDING_TYPES.barber);
   if(!Object.prototype.hasOwnProperty.call(city.buildingTypes,'vehicle_wash'))city.buildingTypes.vehicle_wash=structuredClone(BUILDING_TYPES.vehicle_wash);
   for(const [good,spec]of Object.entries(GOODS))if(spec.plantSpecies&&!Object.prototype.hasOwnProperty.call(city.economy.goods,good)){

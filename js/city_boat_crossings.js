@@ -32,7 +32,7 @@ export function crossingGroundRoute(city,from,to,transportMode){
   if(!city.occupied.has(destination)){
    // Only pack the obstacle grid when a destination could actually be reached.
    cache.blockedGrid??=occupiedGrid(city);
-   path=findTerrainPath(world,from,to,city.occupied,{preferRoads:false,blockedGrid:cache.blockedGrid});
+   path=findTerrainPath(world,from,to,city.occupied,{preferRoads:false,blockedGrid:cache.blockedGrid,cacheExits:true});
   }
   if(cache.paths.size>=512)cache.paths.delete(cache.paths.keys().next().value);
   cache.paths.set(key,path);

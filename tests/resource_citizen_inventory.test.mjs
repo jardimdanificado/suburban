@@ -9,6 +9,21 @@ function fixture(){
  const city={minute:600,worldPort:{cityId:'sparse-test',inventory:{}},citizens,buildings:[building],economy:{goods:{},initialStock:{},produced:{},consumed:{},lost:{}},currency:{price:n=>n}};
  city.resources=new CityResourceCatalog(city);return {city,citizens,building};
 }
+test('catalog migration keeps inventory aliases, order and writable slots across deltas',()=>{
+ const city=setup({starter:true,population:2,privateBanks:false});
+ const holder=city.citizens[0],inventory=holder.inventory={papelao:3,sabao:null};
+ city.goodsCatalogSchemaVersion=0;
+ const root={city,inventory},source=new CityStateGraph(),mirror=new CityStateGraph();
+ const view=mirror.apply(structuredClone(source.encode(root)));
+ bindCityState(city);
+ assert.equal(holder.inventory,inventory);assert.equal(inventory.papelao,3);assert.equal(inventory.sabao,0);
+ assert.ok(Object.keys(inventory).length>100);
+ const sync=()=>mirror.apply(structuredClone(source.encode(root,{fieldTailPatches:true})));
+ sync();assert.equal(view.city.citizens[0].inventory,view.inventory);
+ assert.deepEqual(Object.keys(view.inventory),Object.keys(inventory));
+ const key=Object.keys(inventory).at(-1);inventory[key]=9;sync();assert.equal(view.inventory[key],9);
+ delete inventory[key];sync();assert.deepEqual(view.inventory,inventory);
+});
 test('new biological goods do not create inventory slots in every citizen',()=>{
  const {city,citizens,building}=fixture(),inventories=citizens.map(c=>c.inventory);
  const good=city.resources.material('plant','mango','leaf');

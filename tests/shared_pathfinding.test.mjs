@@ -16,6 +16,29 @@ function validate(city,start,path,goal){
 }
 function cost(city,start,path){let last=start,total=0;for(const p of path){const tile=city.world.getTile(Math.floor(p.x),Math.floor(p.y));total+=roadTravelCost(tile)*Math.hypot(p.x-last.x,p.y-last.y)+Math.abs(tileHeight(tile)-tileHeight(city.world.getTile(Math.floor(last.x),Math.floor(last.y))))*.7;last=p;}return total;}
 
+test('cached exits preserve exact A* paths across movement modes, costs and grid revisions',()=>{
+  const city=fixture(),{world,occupied}=city,start={x:2.5,y:8.5},goal={x:29.5,y:8.5};
+  for(let x=0;x<32;x++)world.map[8*32+x]=TILE_ROAD_GRASS_STONE;
+  function compare(options={}){
+    const args={blockedGrid:city.blocked,...options};
+    const expected=findTerrainPath(world,start,goal,occupied,args);
+    for(let i=0;i<2;i++)assert.deepEqual(findTerrainPath(world,start,goal,occupied,{...args,cacheExits:true}),expected);
+    return expected;
+  }
+  assert.equal(compare().length,27);
+  city.blocked=city.blocked.slice();city.blocked[8*32+12]=1;
+  assert.equal(compare({roadOnly:true}),null);
+  assert.ok(compare());compare({allowDiagonal:false});compare({limit:5});
+  compare({extraBlocked:(x,y)=>x===13&&y>3});
+  for(let y=0;y<32;y++)world.map[y*32+16]=TILE_WATER;
+  world.revision++;
+  assert.equal(compare(),null);
+  assert.ok(compare({allowWater:true}));
+  assert.equal(compare(),null);
+  world.map[30*32+16]=TILE_FLOOR;world.revision++;
+  assert.ok(compare());compare({allowWater:true,waterCost:100});compare({allowWater:true,waterCost:1});
+});
+
 test('shared destinations preserve weighted shortest paths while expanding to new origins',()=>{
   const city=fixture();for(let x=0;x<32;x++)city.world.map[8*32+x]=TILE_ROAD_GRASS_STONE;
   for(let y=10;y<20;y++)for(let x=10;x<20;x++)city.world.map[y*32+x]=TILE_SAND;
