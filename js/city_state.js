@@ -68,6 +68,11 @@ const accessorFields = new Set(['wage','seedStock','price','balance','totalReven
 // Classify each field once in the visitor; local fields take precedence.
 const fieldPolicies=new Map([...localFields].map(key=>[key,1]));
 for(const key of accessorFields)fieldPolicies.set(key,(fieldPolicies.get(key)||0)|2);
+// Most fields are ordinary. Check the initial character and length before
+// hashing a key. Collisions only cause an extra exact lookup in fieldPolicies.
+const policyLengths = new Uint32Array(128);
+for (const key of fieldPolicies.keys()) policyLengths[key.charCodeAt(0) & 127] |= 1 << (key.length & 31);
+const PACKED_POSITION = 1, PACKED_CITIZEN = 2, PACKED_NEEDS = 4;
 const needFields=CITY_NEED_FIELDS;
 const socialMemoryFields=['salience','factId','eventId','kind','actorId','targetId','otherId','minute','description','firsthand','truth','impact'];
 const socialFactFields=['id','kind','actorId','targetId','aboutId','creatorId','truth','minute','eventId','description','parentEventId'];
@@ -107,11 +112,24 @@ export class CityStateGraph {
       this.resourceLotArchive=archiveJournal?{journal:archiveJournal,count:0}:null;
     }
     const lotArchive=this.resourceLotArchive;
-    let packedNeeds=null,needsSet=null,citizenSet=null,entitySet=null;
-    if(packPositions){entitySet=new WeakSet();for(const citizen of root.city.citizens)entitySet.add(citizen.entity);}
-    if(packNeeds){
-      const people=root.city.citizens,stride=needFields.length+2;packedNeeds=new Float64Array(people.length*stride);needsSet=new WeakSet();citizenSet=new WeakSet();
-      for(let i=0;i<people.length;i++){const citizen=people[i],needs=citizen.needs;citizenSet.add(citizen);needsSet.add(needs);for(let j=0;j<needFields.length;j++)packedNeeds[i*stride+j]=needs[needFields[j]];packedNeeds[i*stride+needFields.length]=citizen.happiness;packedNeeds[i*stride+needFields.length+1]=citizen.mood;}
+    let packedNeeds = null;
+    // One identity lookup per visited node. An alias can play several roles.
+    const packedNodes = packPositions || packNeeds ? new WeakMap() : null;
+    const markPacked = (object, flag) => packedNodes.set(object, (packedNodes.get(object) || 0) | flag);
+    if (packPositions) {
+      for (const citizen of root.city.citizens) markPacked(citizen.entity, PACKED_POSITION);
+    }
+    if (packNeeds) {
+      const people = root.city.citizens, stride = needFields.length + 2;
+      packedNeeds = new Float64Array(people.length * stride);
+      for (let i = 0; i < people.length; i++) {
+        const citizen = people[i], needs = citizen.needs;
+        markPacked(citizen, PACKED_CITIZEN);
+        markPacked(needs, PACKED_NEEDS);
+        for (let j = 0; j < needFields.length; j++) packedNeeds[i * stride + j] = needs[needFields[j]];
+        packedNeeds[i * stride + needFields.length] = citizen.happiness;
+        packedNeeds[i * stride + needFields.length + 1] = citizen.mood;
+      }
     }
     // Opt-in authoritative transaction contract: callers advance the revision
     // before every simulation step or command that may write to the graph.
@@ -132,7 +150,10 @@ export class CityStateGraph {
     this.visitGeneration=generation;
     const denseLimit=1048576;
     const mark=(id,object)=>{if(id<marks.length)marks[id]=generation;else visited.set(object,generation);};
-    const wasVisited=(id,object)=>id<marks.length?marks[id]===generation:visited.get(object)===generation;
+    // Removal checks only need to fetch the object when its ID exceeds the dense table.
+    const wasVisited = (id, object) => id < marks.length
+      ? marks[id] === generation
+      : visited.get(object ?? this.objects.get(id)) === generation;
     const ownLotTree=(lot)=>{
       const pending=[lot],seen=new WeakSet();
       while(pending.length){
@@ -177,7 +198,8 @@ export class CityStateGraph {
       if(previous?.data.length===0 && ((previous.kind==='Array'&&object.length===0)||(previous.kind==='Map'&&object.size===0)||(previous.kind==='Set'&&object.size===0)||(previous.kind==='Object'&&emptyPlainObject(object))))return id;
       // The initial graph establishes the needs objects. Subsequent worker
       // snapshots carry their numeric values in one compact typed array.
-      if(needsSet?.has(object)&&previous)return id;
+      const packedFlags = packedNodes?.get(object) || 0;
+      if ((packedFlags & PACKED_NEEDS) && previous) return id;
       if(object._socialPair && previous){const pair=this.relationNodes.get(id);if(pair?.revision===object.revision){for(const child of pair.children){const value=this.objects.get(child);if(value)mark(child,value);}return id;}}
       if (object === map && this.mapRevision === mapRevision && this.previous.has(id)) {
         for(const child of this.mapChildren){const value=this.objects.get(child);if(value)mark(child,value);}
@@ -261,7 +283,7 @@ export class CityStateGraph {
       }
       else {
         kind = object.constructor?.name || 'Object';fields=true;
-        const packedCitizen=!!citizenSet?.has(object),packedEntity=!!entitySet?.has(object);
+        const packedCitizen = packedFlags & PACKED_CITIZEN, packedEntity = packedFlags & PACKED_POSITION;
         let oldFields=previous?.kind===kind?previous.data:null;
         if(omitCitizenPaths&&packedCitizen&&oldFields){
           const pathIndex=oldFields.indexOf('path');
@@ -272,13 +294,23 @@ export class CityStateGraph {
         const keys = Object.keys(object);
         for (let keyAt = 0; keyAt < keys.length; keyAt++) {
           const key = keys[keyAt];
-          const policy=fieldPolicies.get(key)||0;
+          const possiblePolicy = policyLengths[key.charCodeAt(0) & 127] & (1 << (key.length & 31));
+          const policy = possiblePolicy ? fieldPolicies.get(key) || 0 : 0;
           if ((policy&1) || (omitCitizenPaths && packedCitizen && key === 'path')) continue;
           if((policy&2)&&Object.getOwnPropertyDescriptor(object,key)?.get)continue;
           const value=object[key];
           if(typeof value === 'function')continue;
           const sameKey = oldFields?.[index] === key;
-          const encoded=sameKey&&(((key==='happiness'||key==='mood')&&packedCitizen)||((key==='x'||key==='y')&&packedEntity))?oldFields[index+1]:reference(value);
+          // Only plain scalars can match their wire value directly. A literal
+          // starting with '@' may equal an old reference or escaped string.
+          if (!full && sameKey && Object.is(oldFields[index + 1], value) &&
+              (value === null || typeof value !== 'object') && (typeof value !== 'string' || !value.startsWith('@'))) {
+            index += 2;
+            continue;
+          }
+          const packedField = (packedCitizen && (key === 'happiness' || key === 'mood')) ||
+            (packedEntity && (key === 'x' || key === 'y'));
+          const encoded = sameKey && packedField ? oldFields[index + 1] : reference(value);
           if(full)full.push(key,encoded);
           else if(sameKey){if(!Object.is(oldFields[index+1],encoded))(delta??=[]).push(index,encoded);}
           else{
@@ -333,7 +365,16 @@ export class CityStateGraph {
     this.encodeCount=(this.encodeCount||0)+1;
     if(stateRevision!==undefined||this.encodeCount%4===0){
       const candidates=lotArchive?this.mutableIds:this.objects.keys();
-      for(const id of candidates){const object=this.objects.get(id);if(!wasVisited(id,object)){removed.push(id);this.objects.delete(id);this.mutableIds?.delete(id);this.previous.delete(id);this.relationNodes.delete(id);this.ledgerCursors.delete(id);this.historyCursors.delete(id);}}
+      for (const id of candidates) {
+        if (wasVisited(id)) continue;
+        removed.push(id);
+        this.objects.delete(id);
+        this.mutableIds?.delete(id);
+        this.previous.delete(id);
+        this.relationNodes.delete(id);
+        this.ledgerCursors.delete(id);
+        this.historyCursors.delete(id);
+      }
     }
     this.revisionRoot=root;this.stateRevision=stateRevision;this.encodingMode=encodingMode;this.entityRegistryRevision=registry?.revision;
     return { rootId, nodes, removed, histories, nextId: this.nextId, ...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{}) };

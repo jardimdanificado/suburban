@@ -167,3 +167,44 @@ test('capacity growth preserves existing instances and clear retains reusable so
   const current=batch.mesh;hair.clear();assert.equal(current.disposeCount,1);assert.equal(group.children.size,0);assert.equal(hair.batches.size,0);assert.equal(geometry.disposeCount,0);
   hair.begin();hair.add(people[0],'idle:0',bodyAt());hair.end();const restored=hair.batches.get('social:open');assert.equal(restored.mesh.geometry,geometry);assert.equal(restored.mesh.count,1);assert.equal(group.children.size,1);
 });
+
+test('repeated poses reuse the posed head and skip stable color conversions while tracking live changes', t => {
+  const {hair, group} = fixture(), c = citizen(42, 'social', 'castanho');
+  const color = t.mock.method(hair.color, 'setHex');
+  const draw = (body, covered = false) => {
+    hair.begin();
+    hair.add(c, 'idle:0', body, {fat: .6, covered});
+    hair.end();
+  };
+  draw(bodyAt());
+  const posed = hair.frameFor(c, 'idle:0', .6), batch = hair.batches.get('social:open');
+  const start = point(matrixAt(batch.mesh), [0, 0, 0]);
+  assert.equal(color.mock.callCount(), 1);
+  draw(bodyAt());
+  draw(bodyAt(2, 1, -3));
+  assert.equal(hair.frameFor(c, 'idle:0', .6), posed);
+  assert.equal(color.mock.callCount(), 1);
+  closePoint(point(matrixAt(batch.mesh), [0, 0, 0]), [start[0] + 2, start[1] + 1, start[2] - 3]);
+
+  c.appearance.hair.color = '#355cae';
+  draw(bodyAt(2, 1, -3));
+  assert.equal(color.mock.callCount(), 2);
+  closePoint(colorAt(batch.mesh), expectedColor(0x355cae));
+  c.appearance.hair.style = 'mullet';
+  draw(bodyAt(2, 1, -3));
+  const mullet = hair.batches.get('mullet:open');
+  assert.equal(batch.mesh.visible, false);
+  assert.equal(mullet.mesh.visible, true);
+  c.appearance.hair.color = '#a64c28';
+  draw(bodyAt(2, 1, -3), true);
+  const covered = hair.batches.get('mullet:covered');
+  assert.equal(mullet.mesh.visible, false);
+  assert.equal(covered.mesh.visible, true);
+  closePoint(colorAt(covered.mesh), expectedColor(0xa64c28));
+  hair.clear();
+  draw(bodyAt());
+  assert.equal(group.children.size, 1);
+  const restored = hair.batches.get('mullet:open');
+  assert.notEqual(restored.mesh, mullet.mesh);
+  closePoint(colorAt(restored.mesh), expectedColor(0xa64c28));
+});

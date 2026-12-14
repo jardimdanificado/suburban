@@ -17,6 +17,7 @@ import { initializeInventory, inventoryFree } from './city_inventory.js';
 const constructionDispatch = new WeakMap();
 const roadAccessCache = new WeakMap();
 const roadNetworkCache = new WeakMap();
+const PLOT_BUCKET_SIZE = 8;
 const contractorForService=service=>service==='road'||service==='road-repair'?'road_paving':null;
 const contractorHandles=(type,service)=>type==='builder'||type===contractorForService(service)||service==='road-repair'&&type==='road_maintenance';
 const FOUNDING_ESSENTIAL_WORKS = Object.freeze([
@@ -334,25 +335,29 @@ export class CityDevelopment {
     // New parcels reserve opposing balconies plus passage. Existing titles keep
     // their original clearance so saved property and contracted works stay usable.
     const gap=exceptId===null?this.plotSpacing:1;
-    const bucketSize=8,buckets=this.ensurePlotOverlapBuckets(),minX=Math.floor((x-gap)/bucketSize),maxX=Math.floor((x+width+gap)/bucketSize),minY=Math.floor((y-gap)/bucketSize),maxY=Math.floor((y+depth+gap)/bucketSize),checked=new Set();
+    const bucketSize=PLOT_BUCKET_SIZE,buckets=this.ensurePlotOverlapBuckets(),minX=Math.floor((x-gap)/bucketSize),maxX=Math.floor((x+width+gap)/bucketSize),minY=Math.floor((y-gap)/bucketSize),maxY=Math.floor((y+depth+gap)/bucketSize),checked=new Set();
     for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++)for(const p of buckets.get(`${bx},${by}`)||[]){
       if(checked.has(p))continue;checked.add(p);
       if(p.id!==exceptId&&x-gap<p.x+p.width&&x+width+gap>p.x&&y-gap<p.y+p.depth&&y+depth+gap>p.y)return true;
     }
     return false;
   }
+  plotCandidatesAt(x, y) {
+    const bx = Math.floor(x / PLOT_BUCKET_SIZE), by = Math.floor(y / PLOT_BUCKET_SIZE);
+    return this.ensurePlotOverlapBuckets().get(`${bx},${by}`);
+  }
   ensurePlotOverlapBuckets(){
     if(this.plotOverlapBuckets)return this.plotOverlapBuckets;
     this.plotOverlapBuckets=new Map();for(const plot of this.plots)this.addPlotOverlapBuckets(plot);return this.plotOverlapBuckets;
   }
   addPlotOverlapBuckets(plot){
-    if(!this.plotOverlapBuckets)return;const size=8,minX=Math.floor((plot.x-1)/size),maxX=Math.floor((plot.x+plot.width)/size),minY=Math.floor((plot.y-1)/size),maxY=Math.floor((plot.y+plot.depth)/size);
+    if(!this.plotOverlapBuckets)return;const size=PLOT_BUCKET_SIZE,minX=Math.floor((plot.x-1)/size),maxX=Math.floor((plot.x+plot.width)/size),minY=Math.floor((plot.y-1)/size),maxY=Math.floor((plot.y+plot.depth)/size);
     for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++){const key=`${bx},${by}`;let bucket=this.plotOverlapBuckets.get(key);if(!bucket)this.plotOverlapBuckets.set(key,bucket=new Set());bucket.add(plot);}
   }
   indexPlotForOverlap(plot){this.addPlotOverlapBuckets(plot);}
   removePlot(plot){
     const index=this.plots.indexOf(plot);if(index<0)return false;
-    if(this.plotOverlapBuckets){const size=8,minX=Math.floor((plot.x-1)/size),maxX=Math.floor((plot.x+plot.width)/size),minY=Math.floor((plot.y-1)/size),maxY=Math.floor((plot.y+plot.depth)/size);for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++){const key=`${bx},${by}`,bucket=this.plotOverlapBuckets.get(key);bucket?.delete(plot);if(bucket&&!bucket.size)this.plotOverlapBuckets.delete(key);}}
+    if(this.plotOverlapBuckets){const size=PLOT_BUCKET_SIZE,minX=Math.floor((plot.x-1)/size),maxX=Math.floor((plot.x+plot.width)/size),minY=Math.floor((plot.y-1)/size),maxY=Math.floor((plot.y+plot.depth)/size);for(let by=minY;by<=maxY;by++)for(let bx=minX;bx<=maxX;bx++){const key=`${bx},${by}`,bucket=this.plotOverlapBuckets.get(key);bucket?.delete(plot);if(bucket&&!bucket.size)this.plotOverlapBuckets.delete(key);}}
     this.plots.splice(index,1);return true;
   }
   isFarmPlot(plot) {

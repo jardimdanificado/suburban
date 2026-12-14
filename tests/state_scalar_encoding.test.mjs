@@ -44,6 +44,17 @@ test('scalar updates escape literal strings resembling previous wire tokens', ()
   }
 });
 
+test('a literal matching the previous reference token replaces the child and survives policy collisions', () => {
+  // These keys collide with "cache" and "price" in the initial/length filter.
+  const child = {quantity: 1};
+  const p = fixture({cargo: child, piece: 3, '': true, cache: {local: true}});
+  const token = '@' + p.source.ids.get(child);
+  assert.deepEqual(p.copy.subject, {cargo: {quantity: 1}, piece: 3, '': true});
+  p.root.subject.cargo = token;
+  p.sync();
+  assert.deepEqual(p.copy.subject, {cargo: token, piece: 3, '': true});
+});
+
 test('mixed scalar and reference fields keep child visits, identity and schema changes', () => {
   const child = {value: 1}, subject = {label: 'stable', value: 42, child};
   subject.self = subject; child.parent = subject;

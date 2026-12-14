@@ -561,6 +561,7 @@ export class CityVehicles {
   syncBoatTravelers(){
     const city=this.city,live=new Set();
     for(const person of city._movingCitizens||city.citizens){
+      if(!person.boatClass&&!person.boatVehicleId)continue;
       if(person.fishingJob||person.sharedBoatRide){if(person.boatVehicleId)live.add(person.boatVehicleId);continue;}
       if(person.localBoatTrip||!person.boatClass||person.entity.destroyed)continue;
       // A finished delivery used to keep the hull attached to a rider standing

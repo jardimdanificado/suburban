@@ -181,10 +181,28 @@ export function washDirt(subject,fraction=1){
   const keep=Math.max(0,1-fraction),stableZero=Number.isFinite(keep);let removed=0;
   // Water keeps washing clean records every frame. Zero needs no decimal
   // conversion; non-finite fractions retain the original multiplication.
-  if(subject.dirtSources){for(const key of Object.keys(subject.dirtSources)){const old=subject.dirtSources[key]||0;subject.dirtSources[key]=old===0&&stableZero?0:Number((old*keep).toFixed(2));removed+=old-subject.dirtSources[key];}syncDirtTints(subject,subject.dirtSources.tinta);}
-  if(subject.dirtZones)for(const key of Object.keys(subject.dirtZones)){const old=subject.dirtZones[key];subject.dirtZones[key]=old===0&&stableZero?0:Number((old*keep).toFixed(2));}
-  const worn=new Set([subject.wearingIndex,subject.lowerWearIndex,subject.footwearIndex,subject.headwearIndex,subject.handwearIndex]);
-  for(const idx of worn){const garment=Number.isInteger(idx)&&idx>=0?subject.wardrobe?.[idx]:null;if(garment&&garment.dirt>0){const old=garment.dirt;garment.dirt=Number((old*keep).toFixed(2));removed+=old-garment.dirt;}}
+  const sources=subject.dirtSources,zones=subject.dirtZones,wardrobe=subject.wardrobe;
+  if(sources){
+    for(const key of Object.keys(sources)){
+      const value=sources[key];if(stableZero&&Object.is(value,0))continue;
+      const old=value||0,next=Number((old*keep).toFixed(2));
+      sources[key]=next;removed+=old-next;
+    }
+    syncDirtTints(subject,sources.tinta);
+  }
+  if(zones)for(const key of Object.keys(zones)){
+    const old=zones[key];if(stableZero&&Object.is(old,0))continue;
+    zones[key]=Number((old*keep).toFixed(2));
+  }
+  if(wardrobe){
+    // A single garment can occupy several of the five slots. Wash it once.
+    const worn=[subject.wearingIndex,subject.lowerWearIndex,subject.footwearIndex,subject.headwearIndex,subject.handwearIndex];
+    for(let i=0;i<worn.length;i++){
+      const idx=worn[i];if(!Number.isInteger(idx)||idx<0||worn.indexOf(idx)!==i)continue;
+      const garment=wardrobe[idx];
+      if(garment&&garment.dirt>0){const old=garment.dirt;garment.dirt=Number((old*keep).toFixed(2));removed+=old-garment.dirt;}
+    }
+  }
   if(Number.isFinite(subject.cleanliness))subject.cleanliness=Math.min(100,subject.cleanliness+(100-subject.cleanliness)*(1-keep));
   return removed;
 }

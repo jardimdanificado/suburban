@@ -72,6 +72,7 @@ test('source contact transfers each contaminant and retains paint color',()=>{
 
 test('wheel splash reaches targets in every direction, benches, loose objects and a reachable facade',()=>{
   const {city,vehicle,move}=fixture();const people=[[4.2,5.3],[5.8,5.3],[5,4.3],[5,6.3]].map(([x,y],i)=>person(i+10,x,y));city.citizens.push(...people);
+  vehicle.good='skate'; // Front and rear wheels reach both ends of the test area.
   const animal={id:5,species:'coelho',entity:{x:4.4,y:5.1,properties:{}}};city.fauna.animals.set(5,animal);
   const other={id:6,good:'bicicleta',entity:{x:5.7,y:5.4,properties:{}}};city.vehicles.units.set(6,other);
   const bench={id:3,x:4.5,y:5.4,cleanliness:100};city.furniture.benches.push(bench);
@@ -103,6 +104,7 @@ test('splash observes absolute and relative target heights again on the next upd
 
 test('each wheel retains its own material for a short distance after leaving the source',()=>{
   const {city,vehicle,move}=fixture(TILE_ROAD);city.world.getTile=x=>x===4?TILE_SAND:TILE_ROAD;
+  vehicle.good='skate'; // Only the wheels on the left touch sand.
   updateEnvironmentalDirt(city,.1);move(vehicle,0,.3);
   assert.equal(vehicle.dirtContactLoads['wheel:0'].kind,'areia');assert.equal(vehicle.dirtContactLoads['wheel:1'],undefined);
   const before=vehicle.dirtSources.areia;city.world.getTile=()=>TILE_ROAD;move(vehicle,0,.3);assert(vehicle.dirtSources.areia>before);
@@ -122,6 +124,23 @@ test('active citizen updates keep stationary bathers in the wash set',()=>{
   assert(dirtVisual(bather).level<40);
 });
 
+test('moving and stationary bathers rinse once in order, and the next audit drops absent citizens',()=>{
+  const {city}=fixture(TILE_WATER),still=person(10,7,7),moving=person(11,8,7);
+  city.citizens.push(still,moving);
+  updateEnvironmentalDirt(city,.1,[]);
+  for(const c of city.citizens)c.dirtContactLoads={left:{amount:1,remaining:2}};
+  moving.entity.y+=.25;
+  updateEnvironmentalDirt(city,.1,[moving]);
+  const movingDose=.25*1.2+.1*.3,stillDose=.1*.3;
+  assert.deepEqual(city.pollution,[[8,7.25,movingDose],[7,7,stillDose]]);
+  assert.equal(moving.dirtContactLoads.left.amount,1-movingDose);
+  assert.equal(still.dirtContactLoads.left.amount,1-stillDose);
+  city.citizens.shift();city.minute++;
+  updateEnvironmentalDirt(city,.1,[]);
+  updateEnvironmentalDirt(city,.1,[]);
+  assert.deepEqual(city.pollution.map(([x])=>x),[8,7,8,8]);
+});
+
 test('citizens leaving water are removed from the wash set before the stationary fast path',()=>{
   const {city}=fixture(TILE_WATER),bather=person(11,7,7);city.citizens.push(bather);
   updateEnvironmentalDirt(city,.1,[bather]);
@@ -134,6 +153,21 @@ test('dirty boats wash in the water and large authoritative timesteps still samp
   const {city,vehicle,move}=fixture();updateEnvironmentalDirt(city,.1);move(vehicle,0,1,2);assert(vehicle.dirtSources.barro>0);
   const boat={id:5,good:'canoe',boatClass:'canoe',entity:{x:10,y:10,properties:{}},active:true};city.vehicles.units.set(5,boat);soilDirt(boat,'barro',20);city.setTile(TILE_WATER);
   updateEnvironmentalDirt(city,1);assert.equal(dirtVisual(boat).level,0);assert(city.pollution.length>0);
+});
+
+test('a long ground movement samples the same strides as its subdivisions',()=>{
+  function travel(steps){
+    const {city}=fixture(TILE_SAND),walker=person(12,5,5);
+    city.citizens.push(walker);updateEnvironmentalDirt(city,.1);
+    for(let i=0;i<steps;i++){
+      walker.entity.y+=4/steps;
+      updateEnvironmentalDirt(city,1/steps,[walker]);
+    }
+    return [walker.dirtSources,walker.dirtContactLoads,walker.dirtZones];
+  }
+  const [sources,loads,zones]=travel(1);
+  assert(sources.areia>0);
+  assert.deepEqual([sources,loads,zones],travel(16));
 });
 
 test('carried mud leaves authoritative ground stains once per location rather than once per wheel stamp',()=>{
@@ -203,6 +237,12 @@ test('washing zero and nonzero dirt preserves rounding, tint removal and polluti
   assert.deepEqual(subject,{dirtSources:{barro:.86,tinta:0,terra:0},dirtZones:{feet:1.65,legs:0,arms:0},wardrobe:[{dirt:2.42}],wearingIndex:0,cleanliness:86});
   const invalid={dirtSources:{terra:0},dirtZones:{feet:0}};
   washDirt(invalid,NaN);assert(Number.isNaN(invalid.dirtSources.terra));assert(Number.isNaN(invalid.dirtZones.feet));
+});
+
+test('washing counts a garment worn in several slots once and leaves the spare dry',()=>{
+  const c={wardrobe:[{dirt:4},{dirt:8},{dirt:16}],wearingIndex:0,lowerWearIndex:0,footwearIndex:1,headwearIndex:-1,handwearIndex:1};
+  assert.equal(washDirt(c,.5),6);
+  assert.deepEqual(c.wardrobe,[{dirt:2},{dirt:4},{dirt:16}]);
 });
 
 test('frontage cleaning removes facade dirt while preserving interior cleanliness',async()=>{

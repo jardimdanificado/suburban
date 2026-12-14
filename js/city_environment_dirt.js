@@ -31,9 +31,9 @@ function sourceIndex(city){
 export function groundDirtAt(city,x,y){
   return contactDirtAt(city,x,y,null);
 }
-function contactDirtAt(city,x,y,sources){
+function contactDirtAt(city,x,y,sources,sampledTile){
   const world=city?.world;if(!world)return null;
-  const tile=tileAt(world,Math.floor(x),Math.floor(y));if(tile===TILE_WATER||tile===TILE_VOID)return null;
+  const tile=sampledTile??tileAt(world,Math.floor(x),Math.floor(y));if(tile===TILE_WATER||tile===TILE_VOID)return null;
   let best=null;
   for(const source of (sources||sourceIndex(city)).get(key(x,y))||[]){if(Math.abs(x-source.x)>source.width/2||Math.abs(y-source.y)>source.height/2)continue;if(!best||source.priority>best.priority||source.priority===best.priority&&source.amount>best.amount)best=source;}
   if(best)return {kind:best.kind,color:best.color,amount:best.amount};
@@ -113,19 +113,23 @@ function splash(city,index,vehicle,stamp,source,distance,speed){
 function rinse(city,subject,x,y,fraction,washBody=true){
   const removed=washBody?washDirt(subject,fraction):0;
   if(washBody&&subject.needs&&Number.isFinite(subject.needs.hygiene))subject.needs.hygiene=Math.min(100,subject.needs.hygiene+fraction*35);
-  const loads=subject.dirtContactLoads;if(loads)for(const load of Object.values(loads)){if(!load)continue;const old=load.amount||0;load.amount=old*(1-fraction);load.remaining=0;if(old>0)city.water?.polluteAt?.(x,y,old*fraction);}
+  const loads=subject.dirtContactLoads;
+  if(loads)for(const key in loads){
+    if(!Object.hasOwn(loads,key))continue;
+    const load=loads[key];if(!load)continue;
+    const old=load.amount||0;
+    load.amount=old*(1-fraction);load.remaining=0;
+    if(old>0)city.water?.polluteAt?.(x,y,old*fraction);
+  }
   if(removed>0)city.water?.polluteAt?.(x,y,removed*1.4);
 }
-function contactsFor(state,entity,subject,type,x,y,dt){
-  const previous=state.motion.history.get(entity),vehicle=type==='vehicle'?subject.good:null,animalProfile=type==='animal'?animalTrackProfile(subject.species):null,angle=subject.angle??previous?.angle??0;
-  const dimensions=type==='vehicle'&&subject.towedByVehicleId&&BOAT_HULL_DIMENSIONS[subject.boatClass],hull=dimensions?{width:dimensions.width*(subject.boatClass==='canoe'?1:BOAT_CLASSES[subject.boatClass].scale),length:dimensions.length*(subject.boatClass==='canoe'?1:BOAT_CLASSES[subject.boatClass].scale)}:null;
-  const options={x,z:y,angle,vehicle,animalProfile,hull};
+function contactsFor(state,entity,subject,options,dt,previous,distance){
   // Subdivision avoids the renderer's teleport guard rejecting ordinary fast
   // simulation steps. Implausible jumps still discard contact history.
-  const distance=previous?Math.hypot(x-previous.x,y-previous.z):0;
   if(previous&&distance>Math.max(3,dt*18)){state.motion.reset(entity);delete subject.dirtContactLoads;state.motion.move(entity,options,state.time);return [];}
   if(previous&&state.time-previous.time>1)previous.time=state.time-.001;
-  if(!previous||distance<=2.5)return state.motion.move(entity,options,state.time);
+  if(!previous||distance<=2.5)return state.motion.move(entity,options,state.time,previous,distance);
+  const {x,z:y,angle}=options;
   const stamps=[],steps=Math.ceil(distance/2),turn=Math.atan2(Math.sin(angle-previous.angle),Math.cos(angle-previous.angle));
   for(let i=1;i<=steps;i++){const ratio=i/steps;stamps.push(...state.motion.move(entity,{...options,x:previous.x+(x-previous.x)*ratio,z:previous.z+(y-previous.z)*ratio,angle:previous.angle+turn*ratio},state.time));}
   return stamps;
@@ -134,7 +138,13 @@ function contactsFor(state,entity,subject,type,x,y,dt){
 /** Called once after authoritative citizen/vehicle/fauna movement, even offscreen. */
 export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
   if(!(dt>0)||!Number.isFinite(dt)||!city?.world)return;
-  let state=local.get(city);if(!state)local.set(city,state={time:0,motion:new TerrainTrackMotion(),deposited:new Map(),citizenAuditMinute:null,wetCitizens:new Set()});state.time+=dt;
+  let state=local.get(city);
+  if(!state){
+    state={time:0,step:0,motion:new TerrainTrackMotion(),deposited:new Map(),citizenAuditMinute:null,wetCitizens:new Map()};
+    local.set(city,state);
+  }
+  state.time+=dt;
+  state.step++;
   let index=null,sources=null;const pendingDeposits=new Map();
   const update=(subject,type)=>{
     const entity=subject.entity||subject;if(!entity||!Number.isFinite(entity.x)||!Number.isFinite(entity.y)){if(type==='citizen')state.wetCitizens.delete(subject);return;}
@@ -147,20 +157,31 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
     if(!outdoors(subject,type)||type==='citizen'&&(subject.ridingVehicleId||subject.ridingAnimalId||subject.boatClass||subject.seated||subject.furnitureUse?.pose==='lying')){if(type==='citizen')state.wetCitizens.delete(subject);state.motion.reset(entity);return;}
     tile??=tileAt(city.world,Math.floor(x),Math.floor(y));
     if(type==='citizen'&&tile!==TILE_WATER)state.wetCitizens.delete(subject);
-    const previous=state.motion.history.get(entity),travel=previous?Math.hypot(x-previous.x,y-previous.z):0;
+    const previous=state.motion.history.get(entity);
+    const travel=previous&&(previous.x!==x||previous.z!==y)?Math.hypot(x-previous.x,y-previous.z):0;
     if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){previous.time=state.time;return;}
     if(aboveGround(city,subject,type,x,y)){if(type==='citizen')state.wetCitizens.delete(subject);state.motion.reset(entity);return;}
     if(tile===TILE_WATER){
-      if(type==='citizen')state.wetCitizens.add(subject);
-      rinse(city,subject,x,y,Math.min(1,travel*1.2+dt*.3),type!=='citizen'||!subject.swimming);state.motion.move(entity,{x,z:y,angle:subject.angle||0,vehicle:type==='vehicle'?subject.good:null},state.time);return;
+      if(type==='citizen')state.wetCitizens.set(subject,state.step);
+      rinse(city,subject,x,y,Math.min(1,travel*1.2+dt*.3),type!=='citizen'||!subject.swimming);
+      state.motion.move(entity,{x,z:y,angle:subject.angle||0,vehicle:type==='vehicle'?subject.good:null},state.time,previous,travel);
+      return;
     }
-    const stamps=contactsFor(state,entity,subject,type,x,y,dt);if(!stamps.length)return;
+    const vehicle=type==='vehicle'?subject.good:null,animalProfile=type==='animal'?animalTrackProfile(subject.species):null;
+    const options={x,z:y,angle:subject.angle??previous?.angle??0,vehicle,animalProfile,hull:null};
+    const dimensions=type==='vehicle'&&subject.towedByVehicleId&&BOAT_HULL_DIMENSIONS[subject.boatClass];
+    if(dimensions){
+      const scale=subject.boatClass==='canoe'?1:BOAT_CLASSES[subject.boatClass].scale;
+      options.hull={width:dimensions.width*scale,length:dimensions.length*scale};
+    }
+    const stamps=contactsFor(state,entity,subject,options,dt,previous,travel);if(!stamps.length)return;
     let lastX=previous?.x??x,lastY=previous?.z??y;
     for(const stamp of stamps){
-      if(tileAt(city.world,Math.floor(stamp.x),Math.floor(stamp.z))===TILE_WATER){rinse(city,subject,stamp.x,stamp.z,1);continue;}
-      const walking=Math.abs(stamp.kind)===1,contact=walking?(stamp.kind<0?'left':'right'):`wheel:${stamp.carryContact??0}`,distance=walking?(type==='animal'?animalTrackProfile(subject.species).stride:.25):(stamp.carryDistance||Math.hypot(stamp.x-lastX,stamp.z-lastY));
+      const stampTile=tileAt(city.world,Math.floor(stamp.x),Math.floor(stamp.z));
+      if(stampTile===TILE_WATER){rinse(city,subject,stamp.x,stamp.z,1);continue;}
+      const walking=Math.abs(stamp.kind)===1,contact=walking?(stamp.kind<0?'left':'right'):`wheel:${stamp.carryContact??0}`,distance=walking?(animalProfile?.stride??.25):(stamp.carryDistance||Math.hypot(stamp.x-lastX,stamp.z-lastY));
       lastX=stamp.x;lastY=stamp.z;
-      const source=contactDirtAt(city,stamp.x,stamp.z,sources??=sourceIndex(city));let loads=subject.dirtContactLoads;
+      const source=contactDirtAt(city,stamp.x,stamp.z,sources??=sourceIndex(city),stampTile);let loads=subject.dirtContactLoads;
       if(!source&&!loads)continue;
       loads??=subject.dirtContactLoads={};const old=loads[contact];
       if(source){
@@ -182,14 +203,16 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
   };
   const allCitizens=city.citizens||[];
   const fullCitizenAudit=activeCitizens==null||state.citizenAuditMinute!==city.minute;
-  if(fullCitizenAudit){
-    state.citizenAuditMinute=city.minute;
-    if(state.wetCitizens.size){const present=new Set(allCitizens);for(const citizen of state.wetCitizens)if(!present.has(citizen))state.wetCitizens.delete(citizen);}
-  }
-  let citizens=allCitizens;
-  if(!fullCitizenAudit&&state.wetCitizens.size){const seen=new Set(activeCitizens||[]);citizens=[...(activeCitizens||[])];for(const citizen of state.wetCitizens)if(!seen.has(citizen)){seen.add(citizen);citizens.push(citizen);}}
-  if(!fullCitizenAudit&&!state.wetCitizens.size)citizens=activeCitizens||[];
+  const citizens=fullCitizenAudit?allCitizens:activeCitizens;
+  state.citizenAuditMinute=city.minute;
   for(const citizen of citizens)update(citizen,'citizen');
+  // Water needs continuous washing. Visit only bathers missed by the moving
+  // list. A full audit also retires anyone who has left the city.
+  for(const [citizen,lastWetStep] of state.wetCitizens){
+    if(lastWetStep===state.step)continue;
+    if(fullCitizenAudit)state.wetCitizens.delete(citizen);
+    else update(citizen,'citizen');
+  }
   for(const animal of city.fauna?.animals?.values()||[])update(animal,'animal');
   for(const vehicle of city.vehicles?.units?.values()||[])update(vehicle,'vehicle');
   // Batch physical deposits after all contacts so a wheel cannot immediately

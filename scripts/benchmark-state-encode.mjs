@@ -2,7 +2,11 @@
 // Alternate order within one process to reduce frequency/thermal interference.
 import {createHash} from 'node:crypto';
 import {resolve} from 'node:path';
+import {performance} from 'node:perf_hooks';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+// Wall-time budgets can stop the two planners at different points. Keep their
+// clock fixed in this benchmark only. Timings below use the real imported clock.
+Object.defineProperty(globalThis, 'performance', {value: {now: () => 0}});
 const checkout=fileURLToPath(new URL('../',import.meta.url)),baseline=resolve(process.argv[2]||checkout);
 const load=(directory,name)=>import(pathToFileURL(resolve(directory,'js',name)).href);
 const {CityStateGraph,bindCityState}=await load(checkout,'city_state.js'),{CityStateGraph:BeforeGraph,bindCityState:bindBefore}=await load(baseline,'city_state.js');

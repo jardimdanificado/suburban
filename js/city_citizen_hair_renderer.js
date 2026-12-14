@@ -39,11 +39,22 @@ export class CityCitizenHair {
     decorateMaterial(this.material);
   }
   setFrame(key,data,morphVertex){this.frames.set(key,citizenHairFrame(data,morphVertex));}
-  frameFor(c,key,fat=0){
-    const frame=this.frames.get(key);if(!frame)return null;
-    let motion=this.motion.get(c);
-    if(!motion||motion.frame!==frame||motion.fat!==fat){motion={frame,fat,posed:hairFrameAtWeight(frame,fat)};this.motion.set(c,motion);}
-    return motion.posed;
+  poseFor(c, frame, fat) {
+    let motion = this.motion.get(c);
+    if (!motion) {
+      motion = {};
+      this.motion.set(c, motion);
+    }
+    if (motion.frame !== frame || motion.fat !== fat) {
+      motion.frame = frame;
+      motion.fat = fat;
+      motion.posed = hairFrameAtWeight(frame, fat);
+    }
+    return motion;
+  }
+  frameFor(c, key, fat = 0) {
+    const frame = this.frames.get(key);
+    return frame ? this.poseFor(c, frame, fat).posed : null;
   }
   begin(){
     for(const batch of this.active){batch.count=0;batch.mesh.count=0;batch.mesh.visible=false;}
@@ -51,7 +62,43 @@ export class CityCitizenHair {
   }
   add(c,key,body,{fat=0,covered=false,dimmed=false,combatFlash=false,outline=null}={}){
     const frame=this.frames.get(key);if(!frame)return;
-    const hair=citizenHair(c),batchKey=`${hair.style}:${covered?'covered':'open'}`;
+    const hair = citizenHair(c), motion = this.poseFor(c, frame, fat);
+    if (motion.hair !== hair || motion.covered !== covered) {
+      motion.hair = hair;
+      motion.covered = covered;
+      motion.hex = Number.parseInt(hair.color.slice(1), 16);
+      motion.batch = this.batchFor(hair, covered);
+    }
+    const batch = motion.batch, geometry = batch.geometry;
+    if(batch.count===batch.capacity){
+      const capacity=Math.max(32,batch.capacity*2),mesh=new this.THREE.InstancedMesh(geometry,this.material,capacity);
+      mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
+      mesh.name = 'citizen-hair-' + batch.key;
+      if(batch.mesh){
+        for(let i=0;i<batch.count;i++){batch.mesh.getMatrixAt(i,this.matrix);mesh.setMatrixAt(i,this.matrix);batch.mesh.getColorAt(i,this.color);mesh.setColorAt(i,this.color);}
+        this.group.remove(batch.mesh);batch.mesh.dispose();
+      }
+      this.group.add(mesh);batch.mesh=mesh;batch.capacity=capacity;
+    }
+    hairWorldMatrix(this.matrix, body, motion.posed);
+    const index=batch.count,matrices=batch.mesh.instanceMatrix.array,offset=index*16;
+    let changed=false;for(let i=0;i<16;i++)if(Math.abs(matrices[offset+i]-this.matrix.elements[i])>1e-6){changed=true;break;}
+    if(changed){batch.mesh.setMatrixAt(index,this.matrix);batch.matrixDirty=true;}
+    const hex = combatFlash ? 0xff3333 : dimmed ? 0x555555 : motion.hex;
+    // Colors belong to slots, since a different citizen can use this slot next frame.
+    if (batch.hexes[index] !== hex) {
+      this.color.setHex(hex);
+      batch.mesh.setColorAt(index, this.color);
+      batch.hexes[index] = hex;
+      batch.colorDirty = true;
+    }
+    batch.count++;this.active.add(batch);
+    if(outline)outline.add(geometry,this.matrix,0);
+  }
+  batchFor(hair, covered) {
+    const batchKey=`${hair.style}:${covered?'covered':'open'}`;
+    let batch = this.batches.get(batchKey);
+    if (batch) return batch;
     let geometry=this.geometries.get(batchKey);
     if(!geometry){
       const data=hairSurface(hair.style,{covered});
@@ -60,28 +107,9 @@ export class CityCitizenHair {
       geometry.setAttribute('normal',new this.THREE.Float32BufferAttribute(data.normals,3));
       geometry.computeBoundingSphere();this.geometries.set(batchKey,geometry);
     }
-    let batch=this.batches.get(batchKey);
-    if(!batch){batch={count:0,capacity:0,mesh:null};this.batches.set(batchKey,batch);}
-    if(batch.count===batch.capacity){
-      const capacity=Math.max(32,batch.capacity*2),mesh=new this.THREE.InstancedMesh(geometry,this.material,capacity);
-      mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
-      mesh.name=`citizen-hair-${batchKey}`;
-      if(batch.mesh){
-        for(let i=0;i<batch.count;i++){batch.mesh.getMatrixAt(i,this.matrix);mesh.setMatrixAt(i,this.matrix);batch.mesh.getColorAt(i,this.color);mesh.setColorAt(i,this.color);}
-        this.group.remove(batch.mesh);batch.mesh.dispose();
-      }
-      this.group.add(mesh);batch.mesh=mesh;batch.capacity=capacity;
-    }
-    hairWorldMatrix(this.matrix,body,this.frameFor(c,key,fat));
-    const index=batch.count,matrices=batch.mesh.instanceMatrix.array,offset=index*16;
-    let changed=false;for(let i=0;i<16;i++)if(Math.abs(matrices[offset+i]-this.matrix.elements[i])>1e-6){changed=true;break;}
-    if(changed){batch.mesh.setMatrixAt(index,this.matrix);batch.matrixDirty=true;}
-    const hex=combatFlash?0xff3333:dimmed?0x555555:Number.parseInt(hair.color.slice(1),16);
-    this.color.setHex(hex);
-    const colors=batch.mesh.instanceColor?.array,colorOffset=index*3;
-    if(!colors||Math.abs(colors[colorOffset]-this.color.r)>1e-6||Math.abs(colors[colorOffset+1]-this.color.g)>1e-6||Math.abs(colors[colorOffset+2]-this.color.b)>1e-6){batch.mesh.setColorAt(index,this.color);batch.colorDirty=true;}
-    batch.count++;this.active.add(batch);
-    if(outline)outline.add(geometry,this.matrix,0);
+    batch = {key: batchKey, geometry, count: 0, capacity: 0, mesh: null, hexes: []};
+    this.batches.set(batchKey, batch);
+    return batch;
   }
   end(){
     for(const batch of this.active){

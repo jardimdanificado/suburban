@@ -642,7 +642,28 @@ if (vCitizenDirt.a > 0.05) {
     const hat=cesta?{piece:'cesta',color:0xb8874f}:partyCap||headwear,items=[hat,footwear,lower,handwear].filter(Boolean);if(partyCap?.partyNumber!=null)items.push({piece:`party-number-${partyCap.partyNumber}`,color:partyCap.partyFlag?.foreground||'#f7f0dc'});
     const colorHex=raw=>typeof raw==='number'?raw:typeof raw==='string'&&/^#[0-9a-f]{6}$/i.test(raw)?parseInt(raw.slice(1),16):0x8d806e;
     appearance={wardrobe,wearingIndex,garment,garmentPiece:garment?.piece,garmentColor:garment?.color,garmentColorHex:colorHex(garmentHex),printIdValue:garment?.printId,patternIdValue:garment?.patternId,patternFlagValue:garment?.patternFlag,artPrintValue:garment?.artPrint,artworkIdValue:garment?.artworkId,lowerIndex,lower,lowerPiece:lower?.piece,lowerColor:lower?.color,headwearIndex,headwear,headwearPiece:headwear?.piece,headwearColor:headwear?.color,footwearIndex,footwear,footwearPiece:footwear?.piece,footwearColor:footwear?.color,handwearIndex,handwear,handwearPiece:handwear?.piece,handwearColor:handwear?.color,capId,cesta,partyCap,partyCapIndex,partyCapPiece:partyCap?.piece,partyCapColor:partyCap?.color,partyCapNumber:partyCap?.partyNumber,partyCapFlag:partyCap?.partyFlag,piece,printed,patterned,garmentHex,printId,garmentMaterial,lowerSkirt,items,itemColorHexes:items.map(item=>colorHex(item?.color))};
+    appearance.coversHair = items.some(item => HEADWEAR_PIECES.has(item.piece) && item.piece !== 'viseira');
     this.appearanceCache.set(c,appearance);return appearance;
+  }
+  accessoryBatch(key, piece) {
+    const isPartyNumber = piece.startsWith('party-number-');
+    const isStaticHeadwear = isPartyNumber || HEADWEAR_PIECES.has(piece);
+    const batchKey = isStaticHeadwear ? piece : key + ':' + piece;
+    let batch = this.headwearBatches.get(batchKey);
+    if (batch) return batch;
+    const sourceKey = isStaticHeadwear ? 'static:' + piece : batchKey;
+    let source = this.headwear.get(sourceKey);
+    if (!source && isPartyNumber) {
+      source = partyNumberSurface(this.THREE, piece.slice('party-number-'.length));
+      this.headwear.set(sourceKey, source);
+    }
+    // Do not cache a missing source. A later frame may finish loading it.
+    if (!source) return null;
+    const isHandwear = HAND_PIECES.has(piece);
+    const isFittedClothing = LOWER_PIECES.has(piece) || isHandwear;
+    batch = {count: 0, capacity: 0, mesh: null, source, isPartyNumber, isStaticHeadwear, isHandwear, isFittedClothing};
+    this.headwearBatches.set(batchKey, batch);
+    return batch;
   }
   setInstanceMatrix(mesh,index,matrix){
     const attribute=mesh.instanceMatrix,offset=index*16,elements=matrix.elements;
@@ -1183,10 +1204,18 @@ if (vCitizenDirt.a > 0.05) {
       const combine=!!(outfit&&COMBINABLE_GARMENTS.has(piece)&&!printed&&!lowerSkirt&&this.THREE.InstancedBufferAttribute);
       const combinedSource=combine?this.combinedCitizenSurface(bodySource,clothingSource):null;
       const batchKey=`${piece?`${key}:${piece}:${garmentMaterial?.uuid||'shared'}${lowerPiece?`+${lowerPiece}`:''}`:lowerPiece?`${key}:lower:${lowerPiece}`:key}${combine?':combined':''}`;
-      resolved={batchKey,outfit,bodySource,clothingSource,combinedSource};poseBatch.set(appearance,resolved);
+      let batch = this.batches.get(batchKey);
+      if (!batch) {
+        batch = {count: 0, capacity: 0, mesh: null, clothingMesh: null, combined: !!combinedSource};
+        this.batches.set(batchKey, batch);
+      }
+      // A pose and appearance keep the same batches until clear(). Their meshes
+      // can still grow independently, and their instance slots change each frame.
+      resolved = {batch, outfit, bodySource, clothingSource, combinedSource, accessories: []};
+      poseBatch.set(appearance, resolved);
     }
-    const {batchKey,outfit,bodySource,clothingSource,combinedSource}=resolved;
-    let batch=this.batches.get(batchKey);if(!batch){batch={count:0,capacity:0,mesh:null,clothingMesh:null,combined:!!combinedSource};this.batches.set(batchKey,batch);}this.activeBatches.add(batch);
+    const {batch, outfit, bodySource, clothingSource, combinedSource, accessories} = resolved;
+    this.activeBatches.add(batch);
     if(batch.count===batch.capacity){
       // Citizen bodies are already rendered in shared animation/outfit batches.
       // Let the sun light them, but keep hundreds of moving low-poly bodies out
@@ -1228,7 +1257,14 @@ if (vCitizenDirt.a > 0.05) {
       animateClothFlag(carrier.group.userData.cloth,this.campaignFlagTime??Math.floor(this.clock*3)/10,(entity.id%19)*.31);this.activeCampaignFlags.add(entity.id);
     }
     const dz=c.dirtZones,zoneToken=dz?`${Math.round(dz.feet||0)}:${Math.round(dz.legs||0)}:${Math.round(dz.arms||0)}:${Math.round(dz.head||0)}:${Math.round(dz.seat||0)}:${Math.round(dz.back||0)}:${Math.round(dz.side||0)}:${Math.round(dz.torso||0)}`:'';
-    const combatFlash=entity.combatFlash>0,garmentDirt=garment?.dirt||0,dirtVisual=this.citizenDirtVisual(c,garmentDirt),dirtMix=dirtVisual.level>22?Math.min(.68,(dirtVisual.level-22)/145):0,altHex=dirtVisual.secondaryHex??dirtVisual.hex,altRatio=dimmed||combatFlash?0:(dirtVisual.secondaryRatio||0),dirtToken=`${Math.round(dirtVisual.level)}:${dirtVisual.hex}:${altHex}:${Math.round((dirtVisual.secondaryRatio||0)*20)}:${zoneToken}`,dirtLevel01=dirtVisual.level>22?Math.min(1,(dirtVisual.level-22)/78):0;
+    const combatFlash = entity.combatFlash > 0;
+    const dirtVisual = this.citizenDirtVisual(c, garment?.dirt || 0);
+    const altHex = dirtVisual.secondaryHex ?? dirtVisual.hex;
+    const altRatio = dimmed || combatFlash ? 0 : (dirtVisual.secondaryRatio || 0);
+    const dirtLevel01 = dirtVisual.level > 22 ? Math.min(1, (dirtVisual.level - 22) / 78) : 0;
+    const roundedDirt = Math.round(dirtVisual.level);
+    const dirtColors = dirtVisual.hex + ':' + altHex + ':' + Math.round((dirtVisual.secondaryRatio || 0) * 20);
+    const dirtToken = roundedDirt + ':' + dirtColors + ':' + zoneToken;
     const bodyColorToken=combatFlash?'flash':dimmed?'dim':`${entity.properties.render.color??0xe8e8e8}:${dirtToken}`;
     if(!transformUnchanged||motion.bodyColorToken!==bodyColorToken){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:entity.properties.render.color??0xe8e8e8);this.setInstanceColor(batch.mesh,batch.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.activeAltDirtColor.setHex(altHex);this.setInstanceDirt(batch.mesh,batch.count,this.activeDirtColor,dimmed||combatFlash?0:dirtLevel01,dz,this.activeAltDirtColor,altRatio);motion.bodyColorToken=bodyColorToken;}
     const presenceColor=presence?.color,clothingColorUnchanged=transformUnchanged&&motion.clothingColorAppearance===appearance&&motion.clothingColorDirt===dirtToken&&motion.clothingColorCombat===combatFlash&&motion.clothingColorDimmed===dimmed&&motion.clothingColorPresence===presenceColor;
@@ -1243,25 +1279,91 @@ if (vCitizenDirt.a > 0.05) {
     }
     if(this.hair.frames.has(key)){
       if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}
-      this.hair.add(c,key,this.matrix,{fat:poseBodyShape.fat,covered:appearance.items.some(item=>HEADWEAR_PIECES.has(item.piece)&&item.piece!=='viseira'),dimmed,combatFlash,outline});
+      this.hair.add(c,key,this.matrix,{fat:poseBodyShape.fat,covered:appearance.coversHair,dimmed,combatFlash,outline});
     }
     const items=appearance.items;
     motion.accessoryTransforms??=[];
-    for(let itemIndex=0;itemIndex<items.length;itemIndex++){const item=items[itemIndex];motion.accessoryTransforms[itemIndex]??={};if(!RENDERED_ACCESSORIES.has(item.piece)&&!item.piece.startsWith('party-number-')){motion.accessoryTransforms[itemIndex].key=null;continue;}
-      if(mobileMode&&!perspective&&(item.piece==='sapatos'||item.piece==='botas'||item.piece==='luvas')){motion.accessoryTransforms[itemIndex].key=null;continue;}
-      const itemKey=`${key}:${item.piece}`,isPartyNumber=item.piece.startsWith('party-number-'),isStaticHeadwear=HEADWEAR_PIECES.has(item.piece)||isPartyNumber,isFittedClothing=LOWER_PIECES.has(item.piece)||HAND_PIECES.has(item.piece);let source=this.headwear.get(isStaticHeadwear?`static:${item.piece}`:itemKey);if(!source&&isPartyNumber){source=partyNumberSurface(this.THREE,item.piece.slice('party-number-'.length));this.headwear.set(`static:${item.piece}`,source);}const batchKey=isStaticHeadwear?item.piece:itemKey;let head=this.headwearBatches.get(batchKey);
-      if(!head){head={count:0,capacity:0,mesh:null};this.headwearBatches.set(batchKey,head);}this.activeHeadwearBatches.add(head);
+    for (let itemIndex = 0; itemIndex < items.length; itemIndex++) {
+      const item = items[itemIndex];
+      const accessoryTransform = motion.accessoryTransforms[itemIndex] ??= {};
+      if (!RENDERED_ACCESSORIES.has(item.piece) && !item.piece.startsWith('party-number-')) {
+        accessoryTransform.key = null;
+        continue;
+      }
+      if (mobileMode && !perspective && (item.piece === 'sapatos' || item.piece === 'botas' || item.piece === 'luvas')) {
+        accessoryTransform.key = null;
+        continue;
+      }
+      const head = accessories[itemIndex] ??= this.accessoryBatch(key, item.piece);
+      if (!head) continue;
+      const {source, isPartyNumber, isStaticHeadwear, isFittedClothing} = head;
+      this.activeHeadwearBatches.add(head);
       if(head.count===head.capacity){
         const capacity=Math.max(32,head.capacity*2),itemMaterial=SKIRT_PIECES.has(item.piece)?this.skirtMaterial:['sapatos','botas'].includes(item.piece)?this.footwearMaterial:isFittedClothing?this.fittedMaterial:isStaticHeadwear?this.hair.material:this.material,mesh=new this.THREE.InstancedMesh(isFittedClothing?this.instancedGeometry(source,capacity):source,itemMaterial,capacity);mesh.instanceMatrix.setUsage(this.THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.castShadow=false;mesh.receiveShadow=false;
         if(head.mesh){for(let i=0;i<head.count;i++){head.mesh.getMatrixAt(i,this.matrix);mesh.setMatrixAt(i,this.matrix);head.mesh.getColorAt(i,this.color);this.setInstanceColor(mesh,i,this.color);const oldFat=head.mesh.geometry.attributes.instanceFat,newFat=mesh.geometry.attributes.instanceFat;if(oldFat&&newFat){newFat.array.set(oldFat.array.subarray(i*oldFat.itemSize,(i+1)*oldFat.itemSize),i*newFat.itemSize);mesh.userData.instanceFatDirty=true;}}if(head.count){mesh.userData.instanceMatrixDirty=true;mesh.userData.matrixDirtyMin=0;mesh.userData.matrixDirtyMax=head.count-1;}this.group.remove(head.mesh);this.disposeBatchMesh(head.mesh);}
         this.group.add(mesh);head.mesh=mesh;head.capacity=capacity;this.matrix.compose(this.position,this.quaternion,this.scale);
       }
-      const accessoryIndex=head.count,accessoryTransform=motion.accessoryTransforms[itemIndex],accessoryUnchanged=transformUnchanged&&accessoryTransform.key===itemKey&&accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex&&(!isStaticHeadwear||accessoryTransform.fatToken===poseBodyShape.fat),accessoryColorSlotUnchanged=accessoryTransform.batch===head&&accessoryTransform.mesh===head.mesh&&accessoryTransform.index===accessoryIndex;
-      if(!accessoryUnchanged){if(!matrixReady){this.quaternion.setFromAxisAngle(this.axis,renderAngle);if(lying)this.quaternion.multiply(this.lyingRotation);this.scale.set(size,size*heightScale,size);this.matrix.compose(this.position,this.quaternion,this.scale);matrixReady=true;}if(isStaticHeadwear){const anchor=this.headwearAnchors.get(`idle:0:${isPartyNumber?'boné':item.piece}`),posedHead=this.hair.frameFor(c,key,poseBodyShape.fat);if(anchor&&posedHead)headwearWorldMatrix(this.accessoryMatrix,this.matrix,posedHead,this.hair.frames.get('idle:0'),anchor);else{const fallback=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(fallback?.x||0,fallback?.y||0,fallback?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}this.setInstanceMatrix(head.mesh,accessoryIndex,this.accessoryMatrix);}else this.setInstanceMatrix(head.mesh,accessoryIndex,this.matrix);}
-      accessoryTransform.key=itemKey;accessoryTransform.batch=head;accessoryTransform.mesh=head.mesh;accessoryTransform.index=accessoryIndex;if(isStaticHeadwear)accessoryTransform.fatToken=poseBodyShape.fat;if(isFittedClothing&&(!accessoryUnchanged||accessoryTransform.fatToken!==poseBodyShape.fat)){this.setInstanceFat(head.mesh,accessoryIndex,poseBodyShape);accessoryTransform.fatToken=poseBodyShape.fat;}
-      const hex=itemColorHexes[itemIndex],itemDirt=isStaticHeadwear?Math.max(item.dirt||0,dz?.head||0):HAND_PIECES.has(item.piece)?Math.max(item.dirt||0,dz?.arms||0):Math.max(item.dirt||0,dirtVisual.level),itemDirtLevel01=itemDirt>22?Math.min(1,(itemDirt-22)/78):0,itemZones=isStaticHeadwear?(item.dirt>22||dz?.head>0?{head:Math.max(item.dirt||0,dz?.head||0)}:null):dz,itemDirtToken=`${Math.round(itemDirt)}:${dirtVisual.hex}:${altHex}:${Math.round((dirtVisual.secondaryRatio||0)*20)}:${isStaticHeadwear?Math.round(dz?.head||0):zoneToken}`,accessoryColorUnchanged=accessoryColorSlotUnchanged&&accessoryTransform.colorItem===item&&accessoryTransform.colorHex===hex&&accessoryTransform.colorDirt===itemDirtToken&&accessoryTransform.colorCombat===combatFlash&&accessoryTransform.colorDimmed===dimmed;if(!accessoryColorUnchanged){this.color.setHex(combatFlash?0xff3333:dimmed?0x555555:hex);this.setInstanceColor(head.mesh,head.count,this.color);this.activeDirtColor.setHex(dirtVisual.hex);this.activeAltDirtColor.setHex(altHex);this.setInstanceDirt(head.mesh,head.count,this.activeDirtColor,dimmed||combatFlash?0:itemDirtLevel01,itemZones,this.activeAltDirtColor,altRatio);accessoryTransform.colorItem=item;accessoryTransform.colorHex=hex;accessoryTransform.colorDirt=itemDirtToken;accessoryTransform.colorCombat=combatFlash;accessoryTransform.colorDimmed=dimmed;}head.count++;
+      const accessoryIndex = head.count;
+      // After a hidden or mobile frame, another citizen may have used this slot.
+      const sameAccessorySlot = accessoryTransform.frame === this.frameToken - 1 && accessoryTransform.batch === head &&
+        accessoryTransform.mesh === head.mesh && accessoryTransform.index === accessoryIndex;
+      const accessoryUnchanged = transformUnchanged && sameAccessorySlot && accessoryTransform.key === key &&
+        (!isStaticHeadwear || accessoryTransform.fatToken === poseBodyShape.fat);
+      if (!accessoryUnchanged || outline) {
+        if (!matrixReady) {
+          this.quaternion.setFromAxisAngle(this.axis, renderAngle);
+          if (lying) this.quaternion.multiply(this.lyingRotation);
+          this.scale.set(size, size * heightScale, size);
+          this.matrix.compose(this.position, this.quaternion, this.scale);
+          matrixReady = true;
+        }
+        if (isStaticHeadwear) {
+          const anchor = this.headwearAnchors.get('idle:0:' + (isPartyNumber ? 'boné' : item.piece));
+          const posedHead = this.hair.frameFor(c, key, poseBodyShape.fat);
+          if (anchor && posedHead) {
+            headwearWorldMatrix(this.accessoryMatrix, this.matrix, posedHead, this.hair.frames.get('idle:0'), anchor);
+          } else {
+            const fallback = this.headwearAnchors.get(key + ':' + item.piece);
+            this.accessoryOffset.set(fallback?.x || 0, fallback?.y || 0, fallback?.z || 0).applyMatrix4(this.matrix);
+            this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);
+          }
+        }
+        if (!accessoryUnchanged) this.setInstanceMatrix(head.mesh, accessoryIndex, isStaticHeadwear ? this.accessoryMatrix : this.matrix);
+      }
+      accessoryTransform.key = key;
+      accessoryTransform.batch = head;
+      accessoryTransform.mesh = head.mesh;
+      accessoryTransform.index = accessoryIndex;
+      if (isFittedClothing && (!accessoryUnchanged || accessoryTransform.fatToken !== poseBodyShape.fat)) {
+        this.setInstanceFat(head.mesh, accessoryIndex, poseBodyShape);
+      }
+      accessoryTransform.fatToken = poseBodyShape.fat;
+      const hex = itemColorHexes[itemIndex];
+      const bodyDirt = isStaticHeadwear ? dz?.head || 0 : head.isHandwear ? dz?.arms || 0 : dirtVisual.level;
+      const itemDirt = Math.max(item.dirt || 0, bodyDirt);
+      const roundedItemDirt = Math.round(itemDirt);
+      const itemDirtToken = !isStaticHeadwear && roundedItemDirt === roundedDirt
+        ? dirtToken : roundedItemDirt + ':' + dirtColors + ':' + (isStaticHeadwear ? Math.round(dz?.head || 0) : zoneToken);
+      const accessoryColorUnchanged = sameAccessorySlot && accessoryTransform.colorItem === item &&
+        accessoryTransform.colorHex === hex && accessoryTransform.colorDirt === itemDirtToken &&
+        accessoryTransform.colorCombat === combatFlash && accessoryTransform.colorDimmed === dimmed;
+      if (!accessoryColorUnchanged) {
+        const itemDirtLevel01 = itemDirt > 22 ? Math.min(1, (itemDirt - 22) / 78) : 0;
+        const itemZones = isStaticHeadwear ? (item.dirt > 22 || dz?.head > 0 ? {head: itemDirt} : null) : dz;
+        this.color.setHex(combatFlash ? 0xff3333 : dimmed ? 0x555555 : hex);
+        this.setInstanceColor(head.mesh, head.count, this.color);
+        this.activeDirtColor.setHex(dirtVisual.hex);
+        this.activeAltDirtColor.setHex(altHex);
+        this.setInstanceDirt(head.mesh, head.count, this.activeDirtColor, dimmed || combatFlash ? 0 : itemDirtLevel01, itemZones, this.activeAltDirtColor, altRatio);
+        accessoryTransform.colorItem = item;
+        accessoryTransform.colorHex = hex;
+        accessoryTransform.colorDirt = itemDirtToken;
+        accessoryTransform.colorCombat = combatFlash;
+        accessoryTransform.colorDimmed = dimmed;
+      }
+      accessoryTransform.frame = this.frameToken;
+      head.count++;
       if(outline){
-        if(isStaticHeadwear&&accessoryUnchanged){const anchor=this.headwearAnchors.get(`idle:0:${isPartyNumber?'boné':item.piece}`),posedHead=this.hair.frameFor(c,key,poseBodyShape.fat);if(anchor&&posedHead)headwearWorldMatrix(this.accessoryMatrix,this.matrix,posedHead,this.hair.frames.get('idle:0'),anchor);else{const fallback=this.headwearAnchors.get(itemKey);this.accessoryOffset.set(fallback?.x||0,fallback?.y||0,fallback?.z||0).applyMatrix4(this.matrix);this.accessoryMatrix.copy(this.matrix).setPosition(this.accessoryOffset);}}
         outline.add(source,isStaticHeadwear?this.accessoryMatrix:this.matrix,isFittedClothing?poseBodyShape.fat:0);
       }
     }

@@ -286,9 +286,9 @@ function startTrip(city,person,plan){
 function lookAhead(city,position,path,distance){let previous=position;for(const point of path){if(water(city,point.x,point.y))break;const length=Math.hypot(point.x-previous.x,point.y-previous.y);if(length>=distance){const ratio=distance/(length||1);return {x:previous.x+(point.x-previous.x)*ratio,y:previous.y+(point.y-previous.y)*ratio};}distance-=length;previous=point;}return previous;}
 export function advanceLocalBoatTrip(city,person,dt){
  if(person.sharedBoatRide)return advanceSharedPassenger(city,person,dt);
- const shared=person.path?.[0]?.boatPlan;
- if(shared?.sharedTripCitizenId!=null){if(!joinSharedCrossing(city,person,shared)){person.path=[];person.task=null;return true;}return advanceSharedPassenger(city,person,dt);}
- if(!person.localBoatTrip){const plan=person.path?.[0]?.boatPlan;if(!plan)return false;if(!startTrip(city,person,plan)){person.path=[];person.task=null;return true;}}
+ const plan=person.path?.[0]?.boatPlan;
+ if(plan?.sharedTripCitizenId!=null){if(!joinSharedCrossing(city,person,plan)){person.path=[];person.task=null;return true;}return advanceSharedPassenger(city,person,dt);}
+ if(!person.localBoatTrip){if(!plan)return false;if(!startTrip(city,person,plan)){person.path=[];person.task=null;return true;}}
  const trip=person.localBoatTrip,boat=city.vehicles.units.get(trip.boatId),bike=trip.bikeId!=null?city.vehicles.units.get(trip.bikeId):null;
  if(person.entity.destroyed||person.dead||person.custody||person.task!==trip.task||person.targetId!==trip.targetId||!boat||!boat.active||boat.scrapped||boat.localTripCitizenId!==person.id||bike&&(!bike.active||bike.scrapped||bike.condition<=15||bike.localTripCitizenId!==person.id)||!person.path?.length||!person.path[0].transportMode){releaseLocalBoatTrip(city,person,true);return true;}
  let remaining=Math.max(0,dt),guard=0;

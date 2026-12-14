@@ -184,10 +184,12 @@ export function hygieneThresholds(c) {
     normalDirt: 44 - cleanliness * 38,
   };
 }
-export function citizenDirtTotal(c) {
-  let total = (c?.wardrobe?.[c?.wearingIndex]?.dirt || 0) * 0.5;
-  if (c?.dirtSources) for (const k in c.dirtSources) total += c.dirtSources[k] || 0;
+function sourceDirtTotal(sources, total = 0) {
+  if (sources) for (const k in sources) if (Object.hasOwn(sources,k)) total += sources[k] || 0;
   return total;
+}
+export function citizenDirtTotal(c) {
+  return sourceDirtTotal(c?.dirtSources, (c?.wardrobe?.[c?.wearingIndex]?.dirt || 0) * 0.5);
 }
 export function cleanlinessMood(c) {
   const cleanliness = c?.traits?.cleanliness ?? 0.5;
@@ -1508,7 +1510,7 @@ export class CitySimulation {
     if(c.task==='swim-hygiene'||c.task==='swim-leisure'){
       const cx=Math.floor(c.entity.x),cy=Math.floor(c.entity.y);
       c.swimming=this.world.getTile(cx,cy)===TILE_WATER;
-      const srcDirt=c.dirtSources?Object.values(c.dirtSources).reduce((s,v)=>s+(v||0),0):0;
+      const srcDirt=sourceDirtTotal(c.dirtSources);
       const clothDirt=(c.wardrobe||[]).reduce((s,g)=>s+(g.dirt||0),0);
       const washLoad=Math.max(0,100-(c.needs.hygiene??100))*.6+srcDirt*1.4+clothDirt*.5;
       if(c.swimming&&washLoad>1)this.water?.polluteAt?.(c.entity.x,c.entity.y,washLoad);
@@ -2041,8 +2043,9 @@ export class CitySimulation {
     }
     const movementSetupMs=performance.now()-profileMark;profileMark=performance.now();
     for(const c of this.citizens){
-      const installation=c.climbing?.owner==='installation'&&(c.informalJobId!=null||c.campaign?.type==='paid');
-      if(!c.climbing||!c.graffitiMission&&!installation||c.entity.destroyed||c.dead||c.custody){if(c.climbing){c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;}continue;}
+      const climbing=c.climbing;if(!climbing)continue;
+      const installation=climbing.owner==='installation'&&(c.informalJobId!=null||c.campaign?.type==='paid');
+      if(!c.graffitiMission&&!installation||c.entity.destroyed||c.dead||c.custody){c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;continue;}
       c.path=[];c.entity.x=c.climbing.x;c.entity.y=c.climbing.y;
       if(c.climbing.phase==='up'){c.climbing.z=Math.min(c.climbing.targetZ,c.climbing.z+dt*.42);c.climbing.dtMoved=true;}
       else if(c.climbing.phase==='down'){
@@ -2094,7 +2097,7 @@ export class CitySimulation {
           c.mobilityTimeLostToday=(c.mobilityTimeLostToday||0)+travelled*cost;
           c.mobilityNeed=Math.min(100,(c.mobilityNeed||0)+travelled*cost*.22*(c.mobilityPriority||1));
           if(c.swimming){
-            const washFrac=Math.min(1,travelled*1.2),srcDirt=c.dirtSources?Object.values(c.dirtSources).reduce((s,v)=>s+(v||0),0):0,hygDirt=Math.max(0,100-(c.needs.hygiene??100));
+            const washFrac=Math.min(1,travelled*1.2),srcDirt=sourceDirtTotal(c.dirtSources),hygDirt=Math.max(0,100-(c.needs.hygiene??100));
             const washLoad=(srcDirt*1.4+hygDirt*.5)*washFrac;
             if(washLoad>.5)this.water?.polluteAt?.(c.entity.x,c.entity.y,washLoad);
             this.sanitation?.washCitizenDirt?.(c,washFrac);

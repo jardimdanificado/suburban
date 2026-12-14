@@ -140,9 +140,11 @@ export class CityFauna {
           this.removeNest(nest);
           continue;
         }
-        const spot = this.treePerchSpot(plant, nest.entityId || nest.ownerId || plant.id || 1);
-        const trunkDist = Math.hypot(nest.x - (plant.x + 0.5), nest.y - (plant.y + 0.5));
-        if (trunkDist < 0.22 || (nest.z || 0) < spot.z * 0.75) {
+        const seed = nest.entityId || nest.ownerId || plant.id || 1;
+        const dx = nest.x - (plant.x + 0.5), dy = nest.y - (plant.y + 0.5);
+        const nearTrunk = Math.abs(dx) < 0.22 && Math.abs(dy) < 0.22 && Math.hypot(dx, dy) < 0.22;
+        const spot = this.treePerchSpot(plant, seed, nearTrunk ? undefined : nest.z || 0);
+        if (spot && (nearTrunk || (nest.z || 0) < spot.z * 0.75)) {
           nest.x = spot.x;
           nest.y = spot.y;
           nest.z = spot.z;
@@ -168,7 +170,7 @@ export class CityFauna {
     }
   }
 
-  treePerchSpot(plant, seed = plant?.id || 1) {
+  treePerchSpot(plant, seed = plant?.id || 1, currentNestHeight) {
     if (!plant || plant.entity?.destroyed) return { x: 0, y: 0, z: 0, surface: 'tree', plantId: null };
     const species = plant.species || plant.entity?.properties?.species || '';
     const model = BOTANICAL_TREE_MODELS[species];
@@ -182,6 +184,8 @@ export class CityFauna {
     const baseHeight = model?.height || (species === 'coconut_palm' ? 3.2 : species === 'traveller_palm' ? 2.8 : 3.15);
     const H = baseHeight * totalScale;
     const z = isPalm ? Math.max(1.4, H * 0.90) : Math.max(1.2, H * 0.72);
+    // A nest clear of the trunk only needs a new branch if the canopy outgrew it.
+    if (currentNestHeight !== undefined && currentNestHeight >= z * 0.75) return null;
     const offsetR = isPalm
       ? Math.max(0.28, Math.min(0.55, (model?.length || 1.3) * totalScale * 0.30))
       : Math.max(0.32, Math.min(0.95, (model?.radius || 1.2) * totalScale * 0.48));
@@ -335,7 +339,12 @@ export class CityFauna {
     if (ROAD_TILES.has(tile) || world.hasSidewalk?.(ix, iy)) return false;
     const key = `${ix},${iy}`;
     if (city.occupied?.has(key)) return false;
-    if (city.development?.plots?.some(p => (buildingId == null || p.buildingId !== buildingId) && ix >= p.x && ix < p.x + p.width && iy >= p.y && iy < p.y + p.depth)) return false;
+    const development = city.development;
+    const plots = development?.plotCandidatesAt ? development.plotCandidatesAt(ix, iy) : development?.plots;
+    if (plots) for (const plot of plots) {
+      if (buildingId != null && plot.buildingId === buildingId) continue;
+      if (ix >= plot.x && ix < plot.x + plot.width && iy >= plot.y && iy < plot.y + plot.depth) return false;
+    }
     return true;
   }
 

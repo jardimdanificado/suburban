@@ -60,7 +60,9 @@ function person(id,piece=null){
 function assertPrivateDisposal(geometry){
   assert.equal(geometry.disposeCount,1,'retired wrapper must release its geometry resources');
   assert.equal(geometry.disposedIndex,null,'shared index must not enter disposal');
-  assert(Object.keys(geometry.disposedAttributes).length>=5);
+  for (const name of ['instanceFat', 'instanceDirtPacked', 'instanceDirtZones']) {
+    assert(geometry.disposedAttributes[name], 'missing owned attribute ' + name);
+  }
   for(const attribute of Object.values(geometry.disposedAttributes))assert.equal(attribute.isInstancedBufferAttribute,true,'shared static attributes must not enter disposal');
 }
 
@@ -81,6 +83,70 @@ test('fallback and static accessory geometries stay alive when their meshes are 
   const {model,body}=fixture(fallback);assert.equal(model.instancedGeometry(body,32),body);
   const mesh=new Mesh(body,model.material,32);model.disposeBatchMesh(mesh);
   assert.equal(mesh.disposeCount,1);assert.equal(body.disposeCount,0);assert(body.index);assert(body.attributes.position);
+});
+
+test('repeated poses reuse accessory batches and follow wardrobe changes, skipped draws and clear', t => {
+  const {model} = fixture(), first = person(1), second = person(2);
+  const shoe = {piece: 'sapatos', color: '#ff0000'};
+  Object.assign(first.properties.citizen, {wardrobe: [shoe], footwearIndex: 0});
+  Object.assign(second.properties.citizen, {wardrobe: [{piece: 'botas', color: '#00ff00'}], footwearIndex: 0});
+  model.headwear.set('idle:0:sapatos', surface());
+  model.headwear.set('idle:0:botas', surface());
+  const resolveAccessory = t.mock.method(model.headwearBatches, 'get');
+  const draw = (options = {}) => {
+    model.begin(1 / 60, 1);
+    model.add(first, 0, options);
+    model.add(second, 0);
+    model.end();
+  };
+  const color = mesh => Array.from(mesh.instanceColor.array.slice(0, 3));
+  draw();
+  const lookups = resolveAccessory.mock.callCount();
+  draw();
+  assert.equal(resolveAccessory.mock.callCount(), lookups, 'same pose and clothes skip batch lookups');
+  const shoes = model.headwearBatches.get('idle:0:sapatos').mesh;
+  const boots = model.headwearBatches.get('idle:0:botas').mesh;
+  assert.deepEqual(color(shoes), [1, 0, 0]);
+  shoe.piece = 'botas';
+  draw();
+  assert.equal(shoes.count, 0);
+  assert.equal(boots.count, 2);
+  assert.deepEqual(color(boots), [1, 0, 0]);
+  shoe.color = '#0000ff';
+  draw();
+  assert.deepEqual(color(boots), [0, 0, 1]);
+  for (const options of [{mobileMode: true}, {hidden: true}]) {
+    draw(options);
+    assert.equal(boots.count, 1);
+    assert.deepEqual(color(boots), [0, 1, 0]);
+    draw();
+    assert.equal(boots.count, 2);
+    assert.deepEqual(color(boots), [0, 0, 1]);
+    assert.equal(boots.instanceMatrix.array[12], Math.fround(first.x));
+  }
+  model.clear();
+  draw();
+  const restored = model.headwearBatches.get('idle:0:botas').mesh;
+  assert.notEqual(restored, boots);
+  assert.deepEqual(color(restored), [0, 0, 1]);
+});
+
+test('a late accessory asset is picked up without creating a mesh for its missing source', () => {
+  const {model, group} = fixture(), entity = person(9);
+  const c = entity.properties.citizen;
+  c.wardrobe.push({piece: 'sapatos', color: '#433025'});
+  c.footwearIndex = 0;
+  model.begin(1 / 60, 1);
+  model.add(entity, 0);
+  model.end();
+  assert.equal(group.children.size, 1, 'the body renders while shoes remain unloaded');
+  assert.equal(model.headwearBatches.has('idle:0:sapatos'), false);
+  model.headwear.set('idle:0:sapatos', surface());
+  model.begin(1 / 60, 1);
+  model.add(entity, 0);
+  model.end();
+  assert.ok(model.headwearBatches.get('idle:0:sapatos').mesh.geometry);
+  assert.equal(model.headwearBatches.get('idle:0:sapatos').count, 1);
 });
 
 test('body, clothing and fitted accessory growth and clear release only owned wrappers',()=>{

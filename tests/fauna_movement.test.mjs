@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CityFauna} from '../js/city_fauna.js';
+import {CityDevelopment} from '../js/city_development.js';
 import {ANIMAL_SPECIES} from '../js/animal_catalog.js?v=fauna-scale-2';
 
 // Baseline movement is the oracle: preserve exact arithmetic, retry order,
@@ -89,4 +90,52 @@ test('movement observes current coordinates and real obstacle changes on each ca
     assert.equal(contexts[1].moveTowards(subjects[1], 20.5, 22.5), expected);
     assert.deepEqual(subjects[1], subjects[0]);
   }
+});
+
+test('animal collisions respect plot borders, building access and changes to indexed lots', () => {
+  const city = {world: {width: 32, height: 32, getTile: () => 0}, currency: {price: n => n}};
+  const development = city.development = new CityDevelopment(city);
+  const fauna = new CityFauna(city);
+  const building = {id: 5, entity: {x: 7, y: 6}, width: 10, depth: 4};
+  const plot = development.attachBuilding(building);
+  const allowed = (x, y, id) => fauna.canOccupy(x, y, 'coelho', id);
+  assert.equal(allowed(6.99, 7), true);
+  assert.equal(allowed(7, 6), false);
+  assert.equal(allowed(16.99, 9.99), false);
+  assert.equal(allowed(17, 9), true);
+  assert.equal(allowed(16, 10), true);
+  assert.equal(allowed(8, 8, building.id), true);
+  plot.buildingId = null;
+  assert.equal(allowed(8, 8, building.id), false);
+  development.removePlot(plot);
+  assert.equal(allowed(8, 8), true);
+  development.attachBuilding(building);
+  assert.equal(allowed(8, 8), false);
+});
+
+test('a tree nest follows canopy growth and trunk clearance even within the same minute', () => {
+  const tree = {id: 1, species: 'oak', x: 10, y: 10, visualScale: 1, entity: {properties: {render: {size: 1}}}};
+  const city = {nature: {plants: new Map([[tree.id, tree]])}, createEntity: data => ({id: 9, ...data})};
+  const fauna = new CityFauna(city);
+  const height = fauna.treePerchSpot(tree).z;
+  const nest = fauna.placeNest({plantId: tree.id, x: 11, y: 10.5, z: height * 0.75});
+  const position = () => [nest.x, nest.y, nest.z, nest.entity.x, nest.entity.y];
+  const branch = () => {
+    const {x, y, z} = fauna.treePerchSpot(tree, nest.entityId);
+    return [x, y, z, x, y];
+  };
+  const initial = position();
+  fauna.update(1 / 60);
+  assert.deepEqual(position(), initial);
+  tree.entity.properties.render.size = 1.5;
+  fauna.update(1 / 60);
+  assert.deepEqual(position(), branch());
+  nest.x = nest.y = 10.5;
+  nest.z = 100;
+  fauna.update(1 / 60);
+  assert.deepEqual(position(), branch());
+  tree.entity.destroyed = true;
+  fauna.update(1 / 60);
+  assert.equal(nest.entity.destroyed, true);
+  assert.equal(fauna.nests.size, 0);
 });

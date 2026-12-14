@@ -95,17 +95,20 @@ export class GrassWear {
 export class TerrainTrackMotion {
   constructor(){this.history=new WeakMap();}
   reset(entity){this.history.delete(entity);}
-  move(entity,{x,z,angle=0,vehicle=null,scale=1,hull=null,animalProfile=null},time){
-    const previous=this.history.get(entity),state={x,z,angle,vehicle,time,remainder:previous?.remainder||0,foot:previous?.foot||0};
+  // Callers checking for jumps can reuse the same sample for contact spacing.
+  move(entity,{x,z,angle=0,vehicle=null,scale=1,hull=null,animalProfile=null},time,previous=this.history.get(entity),travel){
+    const state={x,z,angle,vehicle,time,remainder:previous?.remainder||0,foot:previous?.foot||0};
     this.history.set(entity,state);
     if(!previous||previous.vehicle!==vehicle||time-previous.time>1)return [];
-    const dx=x-previous.x,dz=z-previous.z,distance=Math.hypot(dx,dz),rotation=turn(previous.angle,angle),stamps=[];
+    const dx=x-previous.x,dz=z-previous.z,distance=travel??Math.hypot(dx,dz),stamps=[];
     if(distance>3||!Number.isFinite(distance)){state.remainder=0;return stamps;}
     if(hull){
+      const rotation=turn(previous.angle,angle);
       if(distance<.001&&Math.abs(rotation)<.005)return stamps;
       const steps=Math.max(1,Math.ceil(Math.max(distance/.08,Math.abs(rotation)/.08)));
       for(let step=1;step<=steps;step++){const ratio=step/steps;stamps.push({x:previous.x+dx*ratio,z:previous.z+dz*ratio,angle:previous.angle+rotation*ratio,width:hull.width,length:hull.length,kind:2,carryDistance:Math.max(distance,Math.abs(rotation)*Math.hypot(hull.width,hull.length)/2)/steps});}
     }else if(vehicle){
+      const rotation=turn(previous.angle,angle);
       const wheels=VEHICLE_CONTACTS[vehicle];if(!wheels||distance<.001&&Math.abs(rotation)<.005)return stamps;
       const steps=Math.max(1,Math.ceil(Math.max(distance/.06,Math.abs(rotation)/.08)));
       for(let step=1;step<=steps;step++){
@@ -118,12 +121,19 @@ export class TerrainTrackMotion {
           stamps.push({x:(from.x+to.x)/2,z:(from.z+to.z)/2,angle:Math.atan2(to.x-from.x,to.z-from.z),width:wheel[2],length:length+wheel[2],kind:0,carryContact:wheelIndex,carryDistance:length});
         }
       }
-    }else if(animalProfile&&distance>.00001){
-      const stride=animalProfile.stride;
-      for(let along=stride-state.remainder;along<=distance+1e-8;along+=stride){
+    }else if(distance>.00001){
+      const stride=animalProfile?animalProfile.stride:.25*scale,first=stride-state.remainder;
+      state.remainder=(state.remainder+distance)%stride;
+      // Most frames only advance a fraction of a stride.
+      if(first>distance+1e-8)return stamps;
+      const rotation=turn(previous.angle,angle);
+      for(let along=first;along<=distance+1e-8;along+=stride){
         const ratio=along/distance,heading=previous.angle+rotation*ratio,side=state.foot++%2?1:-1;
         const bx=previous.x+dx*ratio,bz=previous.z+dz*ratio;
-        if(animalProfile.quad){
+        if(!animalProfile){
+          stamps.push({x:bx+Math.cos(heading)*side*.075*scale,z:bz-Math.sin(heading)*side*.075*scale,
+            angle:heading,width:.10*scale,length:.22*scale,kind:side});
+        }else if(animalProfile.quad){
           const front=contact(bx,bz,heading,[side*animalProfile.lateral,animalProfile.frontZ]);
           const rear=contact(bx,bz,heading,[-side*animalProfile.lateral,animalProfile.rearZ]);
           stamps.push({x:front.x,z:front.z,angle:heading,width:animalProfile.width,length:animalProfile.length,kind:side,noGrassWear:!animalProfile.grass});
@@ -133,15 +143,6 @@ export class TerrainTrackMotion {
           stamps.push({x:foot.x,z:foot.z,angle:heading,width:animalProfile.width,length:animalProfile.length,kind:side,noGrassWear:!animalProfile.grass});
         }
       }
-      state.remainder=(state.remainder+distance)%stride;
-    }else if(distance>.00001){
-      const stride=.25*scale;
-      for(let along=stride-state.remainder;along<=distance+1e-8;along+=stride){
-        const ratio=along/distance,heading=previous.angle+rotation*ratio,side=state.foot++%2?1:-1;
-        stamps.push({x:previous.x+dx*ratio+Math.cos(heading)*side*.075*scale,z:previous.z+dz*ratio-Math.sin(heading)*side*.075*scale,
-          angle:heading,width:.10*scale,length:.22*scale,kind:side});
-      }
-      state.remainder=(state.remainder+distance)%stride;
     }
     return stamps;
   }
@@ -554,11 +555,12 @@ export class TerrainTracks {
       if(bounds&&(x<bounds.renderedMinTx-2||x>bounds.renderedMaxTx+2||z<bounds.renderedMinTy-2||z>bounds.renderedMaxTy+2)){this.motion.reset(entity);this.sandCarry.reset(entity);this.dirtCarry.reset(entity);this.paintCarry.reset(entity);continue;}
       const angle=vehicle?vehicle.angle||0:animal?animal.angle||0:motion?.renderAngle||0;
       const previous=this.motion.history.get(entity);
-      if(!previous||previous.vehicle!==(vehicle?.good||null)||this.time-previous.time>1||Math.hypot(x-previous.x,z-previous.z)>3){this.sandCarry.reset(entity);this.dirtCarry.reset(entity);this.paintCarry.reset(entity);}
+      const travel=previous?Math.hypot(x-previous.x,z-previous.z):0;
+      if(!previous||previous.vehicle!==(vehicle?.good||null)||this.time-previous.time>1||travel>3){this.sandCarry.reset(entity);this.dirtCarry.reset(entity);this.paintCarry.reset(entity);}
       const dimensions=vehicle?.towedByVehicleId&&BOAT_HULL_DIMENSIONS[vehicle.boatClass],hull=dimensions?{width:dimensions.width*(vehicle.boatClass==='canoe'?1:BOAT_CLASSES[vehicle.boatClass].scale),length:dimensions.length*(vehicle.boatClass==='canoe'?1:BOAT_CLASSES[vehicle.boatClass].scale)}:null;
       const animalProfile=animal?animalTrackProfile(animal.species):null;
       const scale=animal?(ANIMAL_SPECIES[animal.species]?.size||.5):(motion?.bodySize||1);
-      const contacts=this.motion.move(entity,{x,z,angle,vehicle:vehicle?.good||null,scale,hull,animalProfile},this.time);
+      const contacts=this.motion.move(entity,{x,z,angle,vehicle:vehicle?.good||null,scale,hull,animalProfile},this.time,previous,travel);
       if(seatedOnBench){
         const lastSeated=this._seatedFootCooldown.get(entity)??-Infinity;
         if(this.time-lastSeated>=10){
