@@ -64,7 +64,9 @@ encodeMs=applyMs=cloneMs=0;for(const key of Object.keys(counts))delete counts[ke
 const started=clock.now(),cpuStarted=process.threadCpuUsage?.()||process.cpuUsage();
 for(let i=0;i<ticks;i++){
   now+=16;
-  const at=clock.now();callback();const workerEnd=clock.now();times.push(workerEnd-at);flush();
+  const at=clock.now(),previousEncode=encodeMs;callback();const workerEnd=clock.now();times.push(workerEnd-at);
+  if(process.env.SUBURBAN_BENCH_TRACE==='1'&&encodeMs!==previousEncode)console.error({now,workerMs:workerEnd-at,encodeMs:encodeMs-previousEncode,nodes:messages.find(m=>m.type==='state')?.packet.nodes.length});
+  flush();
   if(bridge){
     const received=clock.now();bridge.interpolate(now);
     const end=clock.now();interpolationMs+=end-received;bridgeMs+=end-workerEnd;

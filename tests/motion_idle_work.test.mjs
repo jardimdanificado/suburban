@@ -20,6 +20,30 @@ function fixture(population=1){
  return{city,bridge,counts,packet:{positions,tick:0,elapsed:0}};
 }
 
+test('overview control follows panels, indoor inspection and pause without duplicate requests',()=>{
+ const {bridge,city}=fixture(),sent=[];
+ bridge.worker={postMessage:msg=>sent.push(msg)};bridge.active=true;
+ let overview=true;bridge.overview=()=>overview;
+ bridge.control();bridge.control();overview=false;bridge.control();
+ overview=true;city.detailedInteriorBuildingId=1;bridge.control();
+ city.detailedInteriorBuildingId=null;bridge.control();bridge.time.paused=true;bridge.control();
+ assert.deepEqual(sent.map(msg=>msg.overview),[true,false,false,true,false]);
+});
+
+test('stationary fauna leave the frame loop and wake for turns and departures',()=>{
+ const {bridge,city}=fixture(),animal={id:7,x:1,y:1,entity:{x:1,y:1}};
+ city.fauna={animals:new Map([[7,animal]])};
+ const send=(t,x,angle)=>bridge.applyAnimalPositions(Float64Array.of(7,x,1,angle,0,0),t);
+ for(let i=0;i<20;i++)send(i*100,1,0);
+ assert.equal(bridge.movingAnimals.size,0);assert.equal(bridge.animalMotion.get(7).points.length,2);
+ send(2000,1,1);assert.equal(bridge.movingAnimals.size,1);
+ bridge.interpolate(1950+MOTION_BUFFER_MS);assert.equal(animal.angle,.5);
+ bridge.interpolate(2000+MOTION_BUFFER_MS);assert.equal(bridge.movingAnimals.size,0);
+ send(2300,2,1);bridge.interpolate(2150+MOTION_BUFFER_MS);assert(animal.x>1&&animal.x<2);
+ bridge.interpolate(2300+MOTION_BUFFER_MS);assert.equal(animal.x,2);
+ assert.equal(bridge.movingAnimals.size,0);
+});
+
 test('unchanged citizens retire from frame interpolation without querying collision grids',t=>{
  let now=1000;t.mock.method(performance,'now',()=>now);
  const {bridge,counts,packet}=fixture(1024);

@@ -13,7 +13,7 @@ let fieldTailPatches=false, motionAck=false, awaitingMotionAck=false, terrainEra
 let state, entityRegistry, stateRevision=0, paused = false, speed = 1, lastTime = performance.now(), accumulator = 0;
 let cityId = 'city-1', observed=true;
 let detailedMovement=false, tickRemainder=0;
-let overview=false, lastScene=null;
+let overview=false, lastScene=null, deferredAt=null;
 let tick = 0, elapsed = 0, awaitingAck = false, lastSnapshot = 0, lastMotion = 0, lastSummary=0, lastSnapshotCost = 0, dirty = false, forceSnapshotPending = false, syncSnapshotPending = false;
 const pendingCheckpointIds=[];
 let lastUpdateMs=0,maxUpdateMs=0,maxUpdateMinute=0,maxUpdateProfile=null,updateTotalMs=0,updateCount=0,maxSnapshotMs=0,maxSnapshotMinute=0;
@@ -122,7 +122,7 @@ function sendTerrainErases(){
   postMessage({type:'terrain-erases',cityId,erases});
   terrainEraseCount=erases.length;terrainErasesInState=false;
 }
-function snapshot(force = false, sync = false) {
+function snapshot(force = false, sync = false, advancedMinute = false) {
   if (!state) return false;
   // A city nobody is viewing keeps its state in the worker. Periodic graphs
   // would still cost hundreds of milliseconds to encode and would force the
@@ -131,9 +131,13 @@ function snapshot(force = false, sync = false) {
   if (!observed && !sync) return false;
   if (awaitingAck) { if (force) forceSnapshotPending = true; if (sync) syncSnapshotPending = true; return false; }
   if (!force) {
-    const age=performance.now()-lastSnapshot,interval=stateInterval();
+    const now=performance.now(),age=now-lastSnapshot,interval=stateInterval();
     if(age<interval||age<Math.min(10000,interval*4)&&canDeferGraph(state.city))return false;
+    // Avoid stacking graph work on a payroll or task-choice spike. At high
+    // speeds every callback can advance the minute, so bound the extra wait.
+    if(overview&&advancedMinute&&now-(deferredAt??=now)<64)return false;
   }
+  deferredAt=null;
   // A slow graph encode can outlast the interpolation buffer. Deliver the
   // current pose first when the previous encode took a full motion interval.
   if(!force&&observed&&motionAck&&!paused&&lastSnapshotCost>=motionInterval()&&performance.now()-lastMotion>=motionInterval()/2)sendMotion(true);
@@ -321,6 +325,7 @@ setInterval(() => {
   if (!state) return;
   try {
     const now = performance.now(), dt = Math.min(.1, (now - lastTime) / 1000); lastTime = now;
+    const minuteBefore=state.city.minute;
     if (!paused&&!mayorDecisionBlocked(state.city)) {
       // A bounded backlog prevents a slow hour from causing endless catch-up work.
       accumulator = Math.min(accumulator + dt * speed, Math.max(.25, speed * .25));
@@ -343,7 +348,7 @@ setInterval(() => {
     entityRegistry?.flush();
     sendTerrainErases();
     sendSummary();
-    const snapshotDue = lastUpdateMs <= 12 || forceSnapshotPending || syncSnapshotPending || performance.now() - lastSnapshot >= stateInterval() * 1.5;
-    if (dirty && !(snapshotDue && snapshot())) sendMotion();
+    const snapshotDue = overview || lastUpdateMs <= 12 || forceSnapshotPending || syncSnapshotPending || performance.now() - lastSnapshot >= stateInterval() * 1.5;
+    if (dirty && !(snapshotDue && snapshot(false,false,minuteBefore!==state.city.minute))) sendMotion();
   } catch (error) { fail(error); }
 }, 16);

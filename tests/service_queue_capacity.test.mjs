@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {setup} from './helpers/city.mjs';
+import {setup,ensureBusiness} from './helpers/city.mjs';
 import {CityStateGraph,bindCityState} from '../js/city_state.js';
-import {reserveService,queueService} from '../js/city_service_queue.js';
+import {reserveService,queueService,stillWaitingForToilet} from '../js/city_service_queue.js';
 import {syncCitizenInterior,activityCellAvailable,advanceCitizenInterior} from '../js/city_interiors.js';
 import {beginActivitySearch,endActivitySearch} from '../js/city_activity_search.js';
 
@@ -11,8 +11,34 @@ function prepare(city,c,b){
  for(const key in c.needs)c.needs[key]=95;c.needs.water=0;c.provisions=4;c.pocket={water:0,food:[],receivedWater:0};c.entity.x=b.door.x;c.entity.y=b.door.y;c.task='supplies';c.supplyNeed='water';c.targetId=b.id;
 }
 
+test('indoor toilet waits wake on admission, invalidation, layout, audits and emergency deadlines',()=>{
+ const city=setup({starter:true,population:24}),b=ensureBusiness(city,'public_toilet');
+ const [first,next]=city.citizens,room=b.units[0],resource='toilet:'+room.id;
+ for(const c of [first,next]){
+  prepare(city,c,b);c.task='toilet';c.toiletTargetId=resource;
+  queueService(city,c,b,'toilet',resource,false,room,'bathroom');
+ }
+ assert(next.indoorLocation.queueSlot);
+ city.minute++;
+ assert(stillWaitingForToilet(city,next,b,true));assert.equal(next.lastProgressAt,city.minute);
+ first.task=null;assert(!stillWaitingForToilet(city,next,b,true));
+ queueService(city,next,b,'toilet',resource,false,room,'bathroom');
+ assert(!stillWaitingForToilet(city,next,b,true));assert(stillWaitingForToilet(city,next,b,false));
+ b.layoutRevision=(b.layoutRevision||0)+1;
+ assert(!stillWaitingForToilet(city,next,b,false));
+ queueService(city,next,b,'toilet',resource,false,room,'bathroom');
+ city.minute+=60;assert(!stillWaitingForToilet(city,next,b,false));
+ queueService(city,next,b,'toilet',resource,false,room,'bathroom');
+ next.needs.toilet=5;city.minute=b.serviceQueue[0].joinedAt+89;
+ assert(stillWaitingForToilet(city,next,b,false));
+ city.minute++;assert(!stillWaitingForToilet(city,next,b,false));
+ let relieved=false;city.sanitation.emergencyRelief=c=>{relieved=c===next;};
+ queueService(city,next,b,'toilet',resource,false,room,'bathroom');
+ assert(relieved);assert.equal(next.serviceQueue,null);
+});
+
 test('a room freed during a shared search admits the next waiting customer immediately',()=>{
- const city=setup({starter:true,population:24}),b=city.buildings.find(b=>b.type==='popular_refectory'),people=city.citizens.slice(0,5),room=b.units.find(u=>u.z===0);
+ const city=setup({starter:true,population:24}),b=ensureBusiness(city,'popular_refectory'),people=city.citizens.slice(0,5),room=b.units.find(u=>u.z===0);
  for(const u of b.units)u.roomType=u===room?'service':'laundry';b.layoutRevision=(b.layoutRevision||0)+1;
  for(const c of people)prepare(city,c,b);
  beginActivitySearch(city);
@@ -29,7 +55,7 @@ test('a room freed during a shared search admits the next waiting customer immed
 });
 
 test('waiting customers enter circulation and leave the indoor queue when a counter opens',()=>{
- const city=setup({starter:true,population:64}),b=city.buildings.find(b=>b.type==='popular_refectory'),people=city.citizens.slice(0,24);
+ const city=setup({starter:true,population:64}),b=ensureBusiness(city,'popular_refectory'),people=city.citizens.slice(0,24);
  for(const [i,c]of people.entries()){
   prepare(city,c,b);
   queueService(city,c,b,'supplies',i%2?'water':'food',false);
@@ -39,6 +65,9 @@ test('waiting customers enter circulation and leave the indoor queue when a coun
   assert(b.circulation.some(u=>u.z===Math.round(target.z/1.8)&&Math.floor(target.x-b.entity.x)===u.x&&Math.floor(target.y-b.entity.y)===u.y),'waiting destinations are in circulation');
   assert.equal(c.path.length,0,'waiting does not send anyone back outside');
  }
+ // An arrival can change the density of every waiting cell. Run the shared
+ // interior pass with the final queue size before comparing all positions.
+ for(const [i,c] of people.entries())queueService(city,c,b,'supplies',i%2?'water':'food',false);
  assert.equal(new Set(people.map(c=>c.indoorLocation.queueSlot)).size,people.length,'service types share distinct waiting positions');
  const first=people[0];advanceCitizenInterior(city,first,1000);
  const room=b.units.find(u=>u.roomType==='dining');
@@ -55,7 +84,7 @@ test('office customers enter the tower and wait on the service floor',()=>{
 });
 
 test('waiting pedestrians reserve available rooms while walking in the queue without overbooking a counter',()=>{
- const city=setup({starter:true,population:64}),b=city.buildings.find(b=>b.type==='popular_refectory'),people=city.citizens.slice(0,6);
+ const city=setup({starter:true,population:64}),b=ensureBusiness(city,'popular_refectory'),people=city.citizens.slice(0,6);
  for(const c of people){prepare(city,c,b);c.entity.x=b.door.x+5;c.path=[{x:c.entity.x+2,y:c.entity.y}];reserveService(city,c,b,'supplies','dining');}
  for(const c of people)syncCitizenInterior(city,c);
  const rooms=new Map();for(const c of people){assert(c.serviceQueue?.unitId,'an available counter is reserved before reaching the entrance');rooms.set(c.serviceQueue.unitId,(rooms.get(c.serviceQueue.unitId)||0)+1);assert(c.path.length);assert.deepEqual(c.path.at(-1),b.door);}
@@ -66,7 +95,7 @@ test('waiting pedestrians reserve available rooms while walking in the queue wit
 });
 
 test('512 simultaneous water pickups finish before dehydration and retain actual room capacity',()=>{
- const city=setup({starter:true,population:512}),b=city.buildings.find(b=>b.type==='popular_refectory'),people=[...city.citizens],start=city.minute;
+ const city=setup({starter:true,population:512}),b=ensureBusiness(city,'popular_refectory'),people=[...city.citizens],start=city.minute;
  for(const c of people)prepare(city,c,b);
  while(city.minute<start+360){
   city.update(.25);
@@ -77,7 +106,7 @@ test('512 simultaneous water pickups finish before dehydration and retain actual
 });
 
 test('counter reservations retain their capacity across the worker state transfer',()=>{
- const city=setup({starter:true,population:64}),b=city.buildings.find(b=>b.type==='popular_refectory'),people=city.citizens.slice(0,4);
+ const city=setup({starter:true,population:64}),b=ensureBusiness(city,'popular_refectory'),people=city.citizens.slice(0,4);
  for(const c of people){prepare(city,c,b);c.entity.x=b.door.x+5;c.path=[{x:c.entity.x+2,y:c.entity.y}];reserveService(city,c,b,'supplies','dining');syncCitizenInterior(city,c);}
  const mirror=new CityStateGraph().apply(structuredClone(new CityStateGraph().encode({city}))).city;bindCityState(mirror);
  const room=mirror.units.get(people[0].serviceQueue.unitId),other=mirror.citizens[10];

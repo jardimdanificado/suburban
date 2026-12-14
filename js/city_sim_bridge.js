@@ -161,8 +161,7 @@ function receiveInteriorMotion(bridge,packet,now){
     const pending=sample?.points?.some(point=>point.indoor);
     if(sample&&(position||pending)){
       live.add(id);sample.citizen=c;bridge.interiorMotion.set(id,sample);sampleInterior(bridge,sample,now);
-      // Retain the pose on the citizen. Only transitions need frame work.
-      if(!bridge.motion.has(id)&&position&&sample.points?.every(p=>p.indoor&&p.z===z))bridge.interiorMotion.delete(id);
+      sample.stillInside=!bridge.motion.has(id)&&!!position&&sample.points?.every(p=>p.indoor&&p.z===z);
     }else{renderIndoorPosition(c,position);bridge.interiorMotion.delete(id);}
   }
   for(const [id,sample]of bridge.interiorMotion)if(!live.has(id)){renderIndoorPosition(sample.citizen,null);bridge.interiorMotion.delete(id);}
@@ -475,7 +474,7 @@ export class CitySimulationBridge {
       if(sampleCitizenMotion(this.city.world,motion,now,this.motionOptions?.smoothMovement!==false))this.motion.delete(motion.id);
       sampleCitizenPath(motion,now);
     }
-    for(const motion of this.interiorMotion.values())sampleInterior(this,motion,now);
+    for(const motion of this.interiorMotion.values())if(!motion.stillInside)sampleInterior(this,motion,now);
     if(!this.time.paused)for(const motion of this.vehicleMotion.values())if(!motion.snap)sampleVehicleMotion(motion,now);
     if(!this.time.paused)for(const motion of this.movingAnimals||[]){
       if(sampleVehicleMotion(motion,now))this.movingAnimals.delete(motion);
