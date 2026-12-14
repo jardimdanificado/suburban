@@ -59,6 +59,19 @@ test('compact packets apply citizen poses once before sampling the new movement'
  assert.equal(counts.lookups,12,'boat membership must be applied only once');
 });
 
+test('combined position and interior packets sample a moving citizen once per delivery',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,packet,counts}=fixture();
+ packet.inside=Float64Array.of(1,NaN,NaN,NaN);
+ bridge.receiveMotion(packet);
+ for(let i=1;i<=6;i++){
+  now+=100;packet.positions.set([1,10.5+i*.1,10.5,1]);
+  counts.collision=0;bridge.receiveMotion(packet);
+  assert.equal(counts.collision,1);
+ }
+ assert.equal(counts.lookups,0,'the paired pose reuses the citizen already bound to the sample');
+});
+
 test('indoor packets consume one bounded movement queue for position and height',t=>{
  let now=1000;t.mock.method(performance,'now',()=>now);
  const {bridge,packet,city}=fixture(),c=city.citizens[0];

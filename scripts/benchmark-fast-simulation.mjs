@@ -25,8 +25,7 @@ if(controlled){
   Object.defineProperty(globalThis,'performance',{value:{now:()=>0}});
 }
 const load=name=>import(pathToFileURL(resolve(root,'js',name)).href);
-const {CitySimulation}=await load('city_simulation.js'),{World}=await load('world.js'),{CityStateGraph,bindCityState}=await load('city_state.js'),{FF_LOD_SPEED,simulationStepSeconds:checkoutStepSeconds}=await load('simulation_time.js');
-const dt=Number(process.env.SUBURBAN_BENCH_STEP)||(checkoutStepSeconds??simulationStepSeconds)(speed);
+const {CitySimulation}=await load('city_simulation.js'),{World}=await load('world.js'),{CityStateGraph,bindCityState}=await load('city_state.js'),{FF_LOD_SPEED,simulationStepSeconds:checkoutStepSeconds,workerStepSeconds}=await load('simulation_time.js');
 let nextId=1;const entities=[],world=new World(preset,seed,mapSize);
 const initial=new CitySimulation({world,population,seed,settlementPreset,startFoundingWorks,createEntity:data=>{const entity={id:nextId++,destroyed:false,...data};entities.push(entity);return entity;}});
 initial.initialize();
@@ -35,6 +34,7 @@ bindCityState(city);city.staggerInitialTaskDecisions();
 city.createEntity=data=>{const entity={id:state.nextId++,destroyed:false,...data};state.entities.push(entity);return entity;};
 // Warm-up is outside the measured region; retain its state and random stream.
 for(let i=0;i<warmupMinutes;i++)city.update(.25);
+const dt=Number(process.env.SUBURBAN_BENCH_STEP)||workerStepSeconds?.(speed,city,process.env.SUBURBAN_BENCH_DETAILED==='1')||(checkoutStepSeconds??simulationStepSeconds)(speed);
 city.profileDiagnostics=diagnostics;city.fastForward=(speed>=FF_LOD_SPEED||process.env.SUBURBAN_BENCH_FF==='1')&&process.env.SUBURBAN_BENCH_FF!=='0';city.fastForward2=speed>=128;
 const startMinute=city.minute,dailyEnabled=process.env.SUBURBAN_BENCH_DAILY==='1',daily=Array.from({length:Math.ceil(cityMinutes/1440)},(_,day)=>({day:day+1,minutes:0,updates:0,ms:0,samples:[],population:null,buildings:null,relations:null,phaseTotals:{}}));
 const phaseTotals={},phasePeaks={};

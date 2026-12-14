@@ -19,6 +19,17 @@ export function simulationStepSeconds(speed, minimum = 1 / 60) {
   return Math.min(.25, Math.max(minimum, speed / 128));
 }
 
+// Observers receive interpolated positions every 100 ms. Use subdivisions of
+// the city minute (250 ms) so each movement pass still visits every waypoint
+// and no extra minute is batched. Direct control keeps its input cadence.
+export function workerStepSeconds(speed, city, detailedMovement = false) {
+  if (speed < 1 || speed >= FF_LOD_SPEED || detailedMovement || city.characterGame?.mode === 'play' ||
+      city.detailedInteriorBuildingId != null || city.citizens.length < 128) return simulationStepSeconds(speed);
+  if (speed === 1) return 1 / 16;
+  if (speed <= 4) return 1 / 8;
+  return 1 / 4;
+}
+
 /** Fixed simulation steps keep experience rules independent of rendering FPS. */
 export class SimulationTime {
   constructor({now=()=>performance.now()}={}) {

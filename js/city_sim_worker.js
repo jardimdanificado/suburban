@@ -5,13 +5,15 @@ import {packFishing} from './fishing_motion.js';
 import {packBoatRiders,packBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
 import {packCitizenMotion} from './citizen_motion.js';
 import { CityStateGraph, bindCityState } from './city_state.js?v=upper-wall-advertising-1';
-import { FF_LOD_SPEED, FF2_SPEED, simulationStepSeconds } from './simulation_time.js?v=shared-clock-1';
+import { FF_LOD_SPEED, FF2_SPEED, simulationStepSeconds, workerStepSeconds } from './simulation_time.js?v=observer-steps-1';
 import { aquecerCatalogos } from './vocabulario.js';
 
 const graph = new CityStateGraph();
 let fieldTailPatches=false, motionAck=false, awaitingMotionAck=false, terrainEraseBatches=false, terrainEraseCount=0, terrainErasesInState=false;
 let state, entityRegistry, stateRevision=0, paused = false, speed = 1, lastTime = performance.now(), accumulator = 0;
 let cityId = 'city-1', observed=true;
+let detailedMovement=false, tickRemainder=0;
+let overview=false, lastScene=null;
 let tick = 0, elapsed = 0, awaitingAck = false, lastSnapshot = 0, lastMotion = 0, lastSummary=0, lastSnapshotCost = 0, dirty = false, forceSnapshotPending = false, syncSnapshotPending = false;
 const pendingCheckpointIds=[];
 let lastUpdateMs=0,maxUpdateMs=0,maxUpdateMinute=0,maxUpdateProfile=null,updateTotalMs=0,updateCount=0,maxSnapshotMs=0,maxSnapshotMinute=0;
@@ -32,6 +34,15 @@ const stateInterval = () => {
   return Math.max(speed>=32?3000:speed>=16?1200:populationFloor,populationFloor,Math.min(5000,lastSnapshotCost*10));
 };
 const motionInterval=()=>observed?(state?.city?.characterGame?.mode==='play'?33:speed>=128?320:100):500;
+// Motion packets carry positions, needs and the clock. Only defer the graph
+// while the urban scene is stable and no detail view needs it.
+function canDeferGraph(city){
+  return overview&&lastScene&&city.citizens.length>=128&&city.characterGame?.mode!=='play'&&
+    city.mayorCampaign?.mode!=='play'&&city.structureRevision===lastScene.structure&&
+    city.world.revision===lastScene.world&&city.obstacleRevision===lastScene.obstacles&&
+    city.citizens.length===lastScene.people&&city.politics.lastResult?.id===lastScene.election&&
+    city.vehicles.activeCount===lastScene.vehicles&&city.vehicles.boatCount===lastScene.boats;
+}
 const allowed = new Set(['clothingAction','gigs.createAdvertisementOrder','gigs.createServiceOrder','mayorAction','gameAction','familyAction','history.configureFavorites','paint.setPalette','paint.requestPurchase','paint.requestVehicle','paint.requestBuilding','vehicles.mountFlag','vehicles.removeFlag','politics.leaseHeadquarters','economy.rentOffice','economy.rentFarmFloor','economy.upgradeFarm','economy.configureEmployment','economy.offerShares','economy.buyShares','economy.cancelShareOffer','vehicles.configureAssembly','vehicles.buyVehicle','vehicles.transferVehicle','vehicles.revisePart','politics.research.commissionService','publications.write', 'publications.read', 'publications.configure', 'politics.executePlayerAction','politics.intervene','politics.startPublicWork','politics.submitBill', 'politics.vetoBill', 'bank.deposit', 'bank.withdraw', 'bank.lend', 'bank.fileRecoveryPlan', 'currency.retire', 'addBuilding', 'setPolicies', 'setCitizenFinance','reserveWorldExport','worldExportReservationInfo','departWorldExport','completeWorldExport','returnWorldExport','reserveWorldImport','cancelWorldImport','receiveWorldImport','deliverWorldImport','reserveWorldPayment','receiveWorldPayment','settleWorldPayment','receiveWorldFreightIncome','setWorldBoatAssigned','approachWorldBoat','reserveWorldBoatCrew','departWorldBoatCrew','returnWorldBoatCrew','payWorldPassengerFare','refundWorldPassengerFare','refundWorldPayment','finalizeWorldPayment','reserveWorldCitizenMigration','cancelWorldCitizenMigration','departWorldCitizenMigration','receiveWorldCitizenMigration','completeWorldCitizenMigration','reserveWorldHouseholdMigration','cancelWorldHouseholdMigration','departWorldHouseholdMigration','receiveWorldHouseholdMigration','completeWorldHouseholdMigration']);
 
 function vehiclePositions() {
@@ -119,13 +130,22 @@ function snapshot(force = false, sync = false) {
   // (city selection or save) request a state transfer.
   if (!observed && !sync) return false;
   if (awaitingAck) { if (force) forceSnapshotPending = true; if (sync) syncSnapshotPending = true; return false; }
-  if (!force && performance.now() - lastSnapshot < stateInterval()) return false;
+  if (!force) {
+    const age=performance.now()-lastSnapshot,interval=stateInterval();
+    if(age<interval||age<Math.min(10000,interval*4)&&canDeferGraph(state.city))return false;
+  }
+  // A slow graph encode can outlast the interpolation buffer. Deliver the
+  // current pose first when the previous encode took a full motion interval.
+  if(!force&&observed&&motionAck&&!paused&&lastSnapshotCost>=motionInterval()&&performance.now()-lastMotion>=motionInterval()/2)sendMotion(true);
   const started = performance.now();  // The compact typed array for citizen needs beats routing them through the
   // object graph (measured: graph deltas cost ~8% more bytes and ~10% more
   // encode time than the packed array). The journal cadence, however, stays: it
   // trades the same bytes for lighter per-snapshot encoding and apply.
   const terrainErases=terrainEraseBatches&&!terrainEraseCount?state.city.sanitation.pendingTerrainErases.slice(0,256):null;
-  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,omitTerrainErases:terrainEraseBatches,fieldTailPatches,historyEvery:sync?1:4,stateRevision}), {positions:motion,inside}=packCitizenMotion(state.city.citizens,false),vehicles = vehiclePositions(), animals = animalPositions();
+  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,omitTerrainErases:terrainEraseBatches,fieldTailPatches,historyEvery:sync||overview?1:4,stateRevision}), {positions:motion,inside}=packCitizenMotion(state.city.citizens,false),vehicles = vehiclePositions(), animals = animalPositions();
+  const city=state.city;
+  lastScene={structure:city.structureRevision,world:city.world.revision,obstacles:city.obstacleRevision,
+    people:city.citizens.length,election:city.politics.lastResult?.id,vehicles:city.vehicles.activeCount,boats:city.vehicles.boatCount};
   lastSnapshotCost=performance.now()-started;
   if(lastSnapshotCost>maxSnapshotMs){maxSnapshotMs=lastSnapshotCost;maxSnapshotMinute=state.city.minute;}
   const checkpointIds=pendingCheckpointIds.splice(0);
@@ -164,6 +184,8 @@ self.onmessage = ({ data }) => {
     if (data.type === 'init') {
       stateRevision++;
       cityId = data.cityId || 'city-1';
+      overview=false;
+      if(data.detailedMovement!==undefined)detailedMovement=data.detailedMovement===true;
       motionAck=data.stateFeatures?.motionAck===true;awaitingMotionAck=false;
       fieldTailPatches=data.stateFeatures?.fieldTailPatches===true&&graph.supportsFieldTailPatches===true;
       terrainEraseBatches=data.stateFeatures?.terrainEraseBatches===true&&graph.supportsTerrainEraseBatches===true;terrainEraseCount=0;terrainErasesInState=false;
@@ -194,6 +216,9 @@ self.onmessage = ({ data }) => {
       const timeChanged=paused!==data.paused||speed!==data.speed,observationChanged=observed!== (data.observed!==false);
       paused = data.paused; speed = data.speed;
       observed=data.observed!==false;
+      const wasOverview=overview;
+      overview=observed&&!paused&&data.detailBuildingId==null&&data.overview===true;
+      detailedMovement=data.detailedMovement===true;
       if(state){
         const pauseBills=data.pauseForCouncilBills===true;
         if(state.city.mayorPauseForCouncilBills!==pauseBills){state.city.mayorPauseForCouncilBills=pauseBills;dirty=true;}
@@ -209,6 +234,7 @@ self.onmessage = ({ data }) => {
       // Resuming observation needs a graph update even while paused so the
       // frozen mirror catches up before the city is drawn.
       if(observationChanged&&observed){lastSnapshot=0;dirty=true;}
+      if(wasOverview&&!overview&&observed&&dirty)snapshot(true,true);
     } else if (data.type === 'motion-ack') {
       awaitingMotionAck=false;
     } else if (data.type === 'terrain-erases-ack') {
@@ -298,12 +324,16 @@ setInterval(() => {
     if (!paused&&!mayorDecisionBlocked(state.city)) {
       // A bounded backlog prevents a slow hour from causing endless catch-up work.
       accumulator = Math.min(accumulator + dt * speed, Math.max(.25, speed * .25));
-      const deadline = performance.now() + (speed>=16?14:8), step=simulationStepSeconds(speed);
+      const deadline = performance.now() + (speed>=16?14:8), step=workerStepSeconds(speed,state.city,detailedMovement);
+      // Water, foliage and other animations use the original tick clock.
+      const ticksPerStep=step/simulationStepSeconds(speed);
       let steps = 0;
       while (accumulator >= step && steps < 240 && performance.now() < deadline) {
         const started=performance.now();stateRevision++;state.city.update(step);lastUpdateMs=performance.now()-started;recordProfile(state.city.lastUpdateProfile);updateTotalMs+=lastUpdateMs;updateCount++;
         if(lastUpdateMs>maxUpdateMs){maxUpdateMs=lastUpdateMs;maxUpdateMinute=state.city.minute;maxUpdateProfile=state.city.profileDiagnostics?state.city.lastUpdateProfile:null;}
-        accumulator -= step; tick++; elapsed += step; steps++;
+        accumulator -= step; elapsed += step; steps++;
+        tickRemainder+=ticksPerStep;
+        const wholeTicks=Math.floor(tickRemainder);tick+=wholeTicks;tickRemainder-=wholeTicks;
         if(mayorDecisionBlocked(state.city)){accumulator=0;break;}
       }
       if (steps) dirty = true;

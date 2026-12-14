@@ -10,6 +10,7 @@ const queueAuditInterval=60;
 // retain arrival order; outdoor places are reserved across all service types.
 const slotCaches=new WeakMap();
 const indoorWaitingCells=new WeakMap();
+const indoorWaits=new WeakMap();
 function waitingCells(b,shell){
  let cache=indoorWaitingCells.get(b);
  if(!cache||cache.shell!==shell||cache.layout!==(b.layoutRevision||0)||cache.shellLayout!==(shell.layoutRevision||0)||cache.units!==b.units||cache.halls!==shell.circulation||cache.floor!==b.officeFloor){
@@ -104,6 +105,28 @@ export function reserveService(city,c,b,kind,resource,track=true){
  if(!ticket){ticket={citizenId:c.id,buildingId:b.id,kind,resource,joinedAt:city.minute,sequence:entrance.nextServiceTicket=(entrance.nextServiceTicket||0)+1,slot:null};Object.defineProperties(ticket,{person:{value:c},queueKind:{value:queueKind(kind)}});entrance.serviceQueue.push(ticket);if(state?.queue===entrance.serviceQueue){state.initialized=true;if(track)trackTicket(city,entrance,ticket);queueChanged(entrance);}c.serviceQueue={buildingId:b.id,kind,resource,sequence:ticket.sequence};}
  return ticket;
 }
+function faceEntrance(city,c,b,kind){
+ c.lastProgressAt=city.minute;c.action=kind==='toilet'?'Aguardando na fila do banheiro':foodQueueKinds.has(kind)||kind==='food'?'Aguardando na fila de alimentação':'Aguardando na fila de atendimento';
+ if(!c.facingTarget||c.facingTarget.x!==b.door.x||c.facingTarget.y!==b.door.y||Object.keys(c.facingTarget).length!==2)c.facingTarget={x:b.door.x,y:b.door.y};
+}
+// Access and room reservations are checked by the caller. Only reuse the
+// waiting place until a queue change, admission, layout change or deadline.
+export function stillWaitingForToilet(city,c,b,ready){
+ const wait=indoorWaits.get(c.serviceQueue);
+ if(!wait)return false;
+ const {ticket,state,entrance,location}=wait;
+ if(c.indoorLocation!==location||location.queueSlot!==wait.slot||location.exiting||c.path.length||
+    b!==wait.building||ticket.resource!==c.toiletTargetId||ticket.admittedUnitId!=null||
+    state.queue!==entrance.serviceQueue||state.revision!==wait.revision||state.dirty.size||
+    city.minute-state.lastAudit>=queueAuditInterval||!state.tickets.has(ticket)||
+    (b.officeTenantOf?city.building(b.officeTenantOf)||b:b)!==entrance||
+    waitingCells(b,entrance)!==wait.cells||c.needs.toilet<10&&city.minute-ticket.joinedAt>=90)return false;
+ if(ready){
+  const first=ticketInfo.get(ticket)?.group?.values().next().value;
+  if(!first||first.sequence>=ticket.sequence)return false;
+ }
+ faceEntrance(city,c,b,'toilet');return true;
+}
 export function queueService(city,c,b,kind,resource,ready,room=null,roomKind=null){
  const entrance=b.officeTenantOf?city.building(b.officeTenantOf)||b:b;entrance.serviceQueue??=[];
  pruneQueue(city,entrance);
@@ -150,8 +173,7 @@ export function queueService(city,c,b,kind,resource,ready,room=null,roomKind=nul
   if(entry&&Math.hypot(c.entity.x-approach.x,c.entity.y-approach.y)>.75){const route=city.findPath(c.entity,approach);if(route!==null)c.path=route;c.action='Indo para a espera dentro do prédio';return false;}
   if(entry){c.indoorLocation={buildingId:b.id,targetUnitId:null,unitId:null,targetRoomType:'waiting',roomType:'circulation',floor:0,position:{x:c.entity.x,y:c.entity.y,z:0},path:[entry],phase:'waiting',task:kind,layoutRevision:b.layoutRevision||0,enteredAt:city.minute};inside=true;}
  }
- c.lastProgressAt=city.minute;c.action=kind==='toilet'?'Aguardando na fila do banheiro':['food','workmeal','supplies'].includes(kind)?'Aguardando na fila de alimentação':'Aguardando na fila de atendimento';
- if(!c.facingTarget||c.facingTarget.x!==b.door.x||c.facingTarget.y!==b.door.y||Object.keys(c.facingTarget).length!==2)c.facingTarget={x:b.door.x,y:b.door.y};
+ faceEntrance(city,c,b,kind);
  // Recompute ordinal positions after every departure: followers advance to
  // the head of the line instead of retaining a stale, empty slot.
  if(inside){
@@ -164,6 +186,10 @@ export function queueService(city,c,b,kind,resource,ready,room=null,roomKind=nul
   if(location.queueSlot!==slot){
    const target={x:shell.entity.x+cell.x+.2+.6*((within%side)+.5)/side,y:shell.entity.y+cell.y+.2+.6*(Math.floor(within/side)+.5)/side,z:cell.z*CITY_FLOOR_HEIGHT},path=interiorRoute(shell,location.position,target);
    if(path!==null){const reserved=city.units.get(location.targetUnitId||location.unitId);if(reserved?.activityReservedIds?.includes(c.id)){reserved.activityReservedIds=reserved.activityReservedIds.filter(id=>id!==c.id);invalidateActivitySearch(city,reserved.buildingId);}location.unitId=null;location.targetUnitId=null;c.workCell=null;location.path=path;location.targetRoomType='waiting';location.roomType='circulation';location.phase='waiting';location.queueSlot=slot;ticket.slot=`indoor:${slot}`;}
+  }
+  if(kind==='toilet'&&location.queueSlot===slot&&c.serviceQueue?.sequence===ticket.sequence){
+   const state=queueStates.get(entrance);
+   indoorWaits.set(c.serviceQueue,{ticket,state,entrance,location,slot,building:b,revision:state.revision,cells});
   }
   return false;
  }

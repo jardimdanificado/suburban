@@ -3,7 +3,7 @@ import {findActivityRoom,invalidateActivitySearch} from './city_activity_search.
 import {bodyMovementSpeedFactor} from './city_body_metrics.js?v=citizen-access-1';
 import {furnitureInteraction,roomFurniture} from './city_furniture_catalog.js?v=fast-speeds-1';
 import {buildingInteriorEntrance,CITY_FLOOR_HEIGHT} from './city_building_geometry.js?v=banner-placement-2';
-import {queueService} from './city_service_queue.js?v=fast-speeds-1';
+import {queueService,stillWaitingForToilet} from './city_service_queue.js?v=fast-speeds-1';
 import {interiorRoute,interiorUsePoint} from './city_interior_layout.js?v=route-cache-512-index-1';
 // Entity coordinates follow the resident through outdoor and indoor tiles.
 // Indoor metadata adds the floor, room and the remaining interior route.
@@ -223,6 +223,14 @@ function syncInteriorActivity(city,c){
    if(!facility||(!city.sanitation.allowed(c,facility)&&!trespass)){
    const entrance=b?.officeTenantOf?city.building(b.officeTenantOf):b;if(entrance?.serviceQueue)entrance.serviceQueue=entrance.serviceQueue.filter(q=>q.citizenId!==c.id||q.kind!=='toilet');
    c.task=null;c.targetId=null;c.toiletTargetId=null;c.path=[];c.serviceQueue=null;c.facingTarget=null;city.furniture?.release(c);return previous?exit(city,c):true;
+  }
+  if(queued&&b&&previous?.targetRoomType==='waiting'&&previous.buildingId===b.id&&!previous.exiting&&
+     !c.entity.destroyed&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.deliveryId&&!c.paintWorkId&&!c.serviceQueue.unitId){
+   const room=city.units.get(facility.unitId);
+   if(room){
+    const ready=activityCellAvailable(city,room,c,'bathroom')&&(!facility.occupantId||facility.occupantId===c.id||city.minute>=facility.busyUntil);
+    if(stillWaitingForToilet(city,c,b,ready))return false;
+   }
   }
  }
  if(task==='work-wait'&&c.seatId)return exit(city,c);

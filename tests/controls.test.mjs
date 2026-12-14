@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SimulationTime, SPEED_TIERS, FF_SPEED, FF2_SPEED, FF3_SPEED, FF4_SPEED } from "../js/simulation_time.js";
+import { SimulationTime, SPEED_TIERS, FF_SPEED, FF2_SPEED, FF3_SPEED, FF4_SPEED, workerStepSeconds, simulationStepSeconds } from "../js/simulation_time.js";
+import { CitySimulationBridge } from '../js/city_sim_bridge.js';
 import { OptionsPanel } from "../js/options.js";
 import { LegacyCanvasUI } from "../js/legacy_ui.js";
 import { WorldClock } from "../js/world.js";
@@ -22,6 +23,19 @@ test("all speed tiers advance the world clock and experience with fixed steps", 
     assert(Math.abs(time.elapsed - speed) < 1e-8);
     assert(Math.abs(clock.hour*60 + clock.minute + clock.minuteTimer - speed) < 1e-8);
   }
+});
+
+test('only large cities in observer mode use coarser subdivisions of a city minute',()=>{
+ const city={citizens:Array(128)},steps=new Map([[1,1/16],[2,1/8],[4,1/8],[8,.25],[16,.25]]);
+ for(const speed of SPEED_TIERS){
+  const original=simulationStepSeconds(speed),step=workerStepSeconds(speed,city);
+  assert.equal(step,steps.get(speed)??original);
+  if(steps.has(speed))assert.ok(Number.isInteger(.25/step)&&step<=.25);
+  assert.equal(workerStepSeconds(speed,city,true),original);
+  assert.equal(workerStepSeconds(speed,{citizens:Array(127)}),original);
+  assert.equal(workerStepSeconds(speed,{...city,characterGame:{mode:'play'}}),original);
+  assert.equal(workerStepSeconds(speed,{...city,detailedInteriorBuildingId:0}),original);
+ }
 });
 
 test("simulation produces the same steps at different rendering frame rates", () => {
@@ -117,10 +131,11 @@ test("options canvas buttons change settings and time, with clipped scrolling", 
   const panel = new OptionsPanel({ renderer, time, step: () => time.step(() => {}) });
   panel.open = true;
   ui.beginFrame(); panel.draw(ui);
-  ui.clickAt(190, 138);
+  const resolutionRow = panel.items.findIndex(item => item.key === 'resolution');
+  ui.clickAt(panel.bounds.x+panel.bounds.w-50, panel.bounds.y+62+22+resolutionRow*30+12);
   assert.equal(renderer.scaleFactor, 0.75);
-  const tabWidth=Math.floor((panel.bounds.w-32)/5);
-  ui.clickAt(panel.bounds.x+8+2*(tabWidth+4)+tabWidth/2,panel.bounds.y+42);
+  const tabWidth=Math.floor((panel.bounds.w-32)/4);
+  ui.clickAt(panel.bounds.x+8+tabWidth+4+tabWidth/2,panel.bounds.y+42);
   assert.equal(panel.tab, "TIME");
   ui.beginFrame(); panel.draw(ui);
   panel.scrollAt(30, 150, 1000);
@@ -220,6 +235,23 @@ test('time settings button exposes FF tiers and disables an active FF mode',()=>
  clickToggle();assert.equal(time.fastForwardEnabled,true);
  time.setSpeed(FF4_SPEED);
  clickToggle();assert.equal(time.fastForwardEnabled,false);assert.equal(time.speed,32);
+});
+
+test('the detailed time toggle persists and sends one worker control per change',()=>{
+ let saved='{}';const storage={getItem:()=>saved,setItem:(_key,value)=>{saved=value;}};
+ const ui=canvasUI(640,800),time=new SimulationTime(),messages=[];
+ const make=()=>new OptionsPanel({renderer:rendererMock(),time,step(){},storage});
+ const panel=make();panel.open=true;panel.tab='TIME';
+ const bridge=Object.assign(Object.create(CitySimulationBridge.prototype),{active:true,city:{},observed:true,time,motionOptions:panel.values,worker:{postMessage:data=>messages.push(data)}});
+ bridge.control();
+ for(const value of [true,false]){
+  ui.beginFrame();panel.draw(ui);
+  const columns=Math.max(1,Math.floor((panel.bounds.w-24)/64));
+  ui.clickAt(panel.bounds.x+24,panel.bounds.y+62+60+Math.ceil(time.speedTiers.length/columns)*28+12);
+  bridge.control();bridge.control();
+  assert.equal(make().values.detailedMovement,value);
+ }
+ assert.deepEqual(messages.map(m=>m.detailedMovement),[false,true,false]);
 });
 
 test('council project pause defaults off and persists both toggle values',()=>{
