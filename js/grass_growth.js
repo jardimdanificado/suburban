@@ -482,11 +482,11 @@ export function applyGrassFixtures(field, city = null, world = city?.world ?? nu
   return changed;
 }
 
-export function grassSpeedMultiplier(field, world, x, y, subjectHeight = 1.05) {
+export function grassSpeedMultiplier(field, world, x, y, subjectHeight = 1.05, sampledTile) {
   if (!field?.heights?.length || !world) return 1;
   const tx = Math.floor(x), ty = Math.floor(y);
   if (tx < 0 || ty < 0 || tx >= field.width || ty >= field.height) return 1;
-  const tile = world.getTile ? world.getTile(tx, ty) : world.map?.[ty * world.width + tx];
+  const tile = sampledTile ?? (world.getTile ? world.getTile(tx, ty) : world.map?.[ty * world.width + tx]);
   if (tile == null || ROAD_TILES.has(tile) || world.hasSidewalk?.(tx, ty)) return 1;
   const base = baseTerrainTile(dirtRoadGround(tile));
   if (base !== TILE_FLOOR && base !== TILE_HILL) return 1;
@@ -502,11 +502,11 @@ export function grassSpeedMultiplier(field, world, x, y, subjectHeight = 1.05) {
   return Math.max(0.55, 1 - curve * spec.penaltyMax);
 }
 
-export function grassDirtMultiplier(field, world, x, y) {
+export function grassDirtMultiplier(field, world, x, y, sampledTile) {
   if (!field?.heights?.length || !world) return 1;
   const tx = Math.floor(x), ty = Math.floor(y);
   if (tx < 0 || ty < 0 || tx >= field.width || ty >= field.height) return 1;
-  const tile = world.getTile ? world.getTile(tx, ty) : world.map?.[ty * world.width + tx];
+  const tile = sampledTile ?? (world.getTile ? world.getTile(tx, ty) : world.map?.[ty * world.width + tx]);
   if (tile == null || ROAD_TILES.has(tile) || world.hasSidewalk?.(tx, ty)) return 1;
   const h = byteToHeight(field.heights[ty * field.width + tx]);
   if (h <= 0.32) return 1;

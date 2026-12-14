@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CityBank} from '../js/city_bank.js';
+import {CityWelfare} from '../js/city_welfare.js';
 
 function fixture(){
  const people=[1,2,3].map(id=>({id,accountId:`citizen:${id}`,balance:0,entity:{destroyed:false},businessIds:[],creditAllowed:false,savingsRate:0}));
@@ -11,6 +12,25 @@ function fixture(){
  const add=(bankId,person,balance)=>{const d={bankId,clientId:person.accountId,balance,interestEarned:0},key=`deposit:${bankId}:${person.accountId}`;bank.deposits.set(key,d);accounts.set(key,d);return d;};
  return {city,bank,people,accounts,transfers,add};
 }
+
+test('benefits use combined savings after withdrawals and refresh them on every pass',()=>{
+ const {city,bank,people,accounts,add}=fixture(),[a,b]=people;
+ const treasury={balance:10000};accounts.set('treasury',treasury);
+ Object.defineProperty(city,'treasury',{get:()=>treasury.balance});
+ city.currency={price:n=>n};city.economy={refillPopularRefectory(){}};city.water={hourly(){}};
+ city.politics={policy:{economicPolicies:{socialDividendShare:0}}};
+ city.childrenOf=()=>[];city.welfare=new CityWelfare(city);
+ for(const c of people)c.needs={food:50,health:50};
+ const deposit=add(11,a,1800);add(12,a,900);add(11,b,1100);
+ city.welfare.hourly();
+ assert.deepEqual([a.balance,b.balance,city.welfare.spentToday],[1000,2400,1400]);
+ deposit.balance=0;
+ city.welfare.hourly();
+ assert.deepEqual([a.balance,b.balance,city.welfare.spentToday],[1600,2400,2000]);
+ bank.savings=()=>0;
+ city.welfare.hourly();
+ assert.deepEqual([a.balance,b.balance],[2500,2500]);
+});
 
 test('household withdrawals preserve per-client Map order, cash reserve limits and inactive-bank savings',()=>{
  const {bank,people,transfers,add}=fixture(),[a,b,child]=people;

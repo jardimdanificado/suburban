@@ -16,6 +16,35 @@ function fixture(){
   const justice=new CityJustice(city);city.justice=justice;justice.art.push(piece);justice.crimeRecord=()=>({id:7});return {city,justice,citizen,piece};
 }
 
+test('construction batches support checks while preserving tile events, cleaning and mission cancellation',()=>{
+  const {city,justice,citizen}=fixture(),events=[],scans=[];
+  city.world=new class World {
+    width=16;height=16;
+    getTile(){return 8;}
+    onTileChange(x,y){events.push([x,y]);}
+    setTile(x,y){this.onTileChange(x,y,8,3);}
+  };
+  justice.bindWorldTileHook();
+  const ground=x=>({kind:'street-graffiti',surface:'ground',tileX:x,tileY:2,tileWidth:2});
+  const [tag,other]=justice.art=[{id:1,entity:{},support:ground(1)},{id:2,entity:{},support:ground(10)}];
+  citizen.graffitiMission={surface:ground(6)};
+  city.gigs.jobs=[{kind:'art-cleaning',artId:1,status:'working'}];
+  city.gigs.cancel=job=>{job.status='cancelled';};
+  const invalidate=justice.invalidateStreetGraffitiForTiles.bind(justice);
+  justice.invalidateStreetGraffitiForTiles=(tiles,options)=>{scans.push(tiles.length);return invalidate(tiles,options);};
+  assert.throws(()=>justice.batchGraffitiTileChanges(()=>{
+    city.world.setTile(2,2);
+    justice.batchGraffitiTileChanges(()=>city.world.setTile(7,2));
+    assert.deepEqual(events,[[2,2],[7,2]]);
+    assert.deepEqual(scans,[]);
+    throw Error('interrupted');
+  }),/interrupted/);
+  assert.deepEqual(scans,[2]);assert.equal(tag.supportLostAt,city.minute);assert.ok(!other.entity.destroyed);
+  assert.equal(city.gigs.jobs[0].status,'cancelled');assert.equal(citizen.graffitiMission,null);
+  city.world.setTile(10,2);
+  assert.deepEqual(scans,[2,1]);assert.equal(other.entity.destroyed,true);
+});
+
 test('off-duty citizens paint a real surface without reading or defacing an artwork',()=>{
   const {city,justice,citizen,piece}=fixture();justice.art=[];
   assert.equal(justice.considerAutonomousGraffiti(citizen),true);

@@ -30,6 +30,10 @@ export const GIG_SERVICES=Object.freeze({
  'appliance-repair':service('Conserto de equipamento','maintenance','equipment',28,10),
 });
 const active=job=>job.status==='open'||job.status==='working';
+const productionByType=new Map();
+for(const [kind,spec] of Object.entries(GIG_SERVICES))if(spec.effect==='production'){
+ for(const type of spec.types)if(!productionByType.has(type))productionByType.set(type,kind);
+}
 const live=c=>c&&!c.entity.destroyed&&!c.dead;
 export const gigServiceLabel=job=>GIG_SERVICES[job?.kind]?.label||({repair:'Pequeno reparo',gardening:'Jardinagem','household-care':'Cuidados domiciliares','equipment-repair':'Reparo de equipamento','vehicle-wash':'Lavagem de veículo','public-cleaning':'Limpeza pública','art-installation':'Instalação artística','art-removal':'Retirada de arte','art-cleaning':'Limpeza de arte','street-resale':'Revenda ambulante consignada'})[job?.kind]||(job?.scope==='frontage'?'Faxina da frente':'Faxina interna');
 function payerCitizen(city,accountId){const c=city.accounts.get(accountId);return c?.entity?.properties?.citizen?c:city.citizens.find(person=>person.accountId===accountId);}
@@ -43,14 +47,17 @@ function productionReady(city,b){
 }
 export function serviceNeeded(city,b,kind,payerAccountId,beneficiaryId=null){
  const spec=GIG_SERVICES[kind];if(!spec||!b||b.entity.destroyed||['production','teaching'].includes(spec.effect)&&!b.active||spec.types&&!spec.types.includes(b.type))return false;
- const payer=payerCitizen(city,payerAccountId),beneficiary=city.society.citizen(beneficiaryId)||payer;
+ const payer=['sewing','laundry','equipment','care'].includes(spec.effect)?payerCitizen(city,payerAccountId):null;
  switch(spec.effect){
   case 'repair':return b.constructionKind!=='open-air'&&(b.condition??100)<85;
   case 'sewing':return !!payer?.wardrobe?.some(g=>g.condition>0&&g.condition<65);
   case 'laundry':return !!payer?.wardrobe?.some(g=>(g.dirt||0)>=20);
   case 'equipment':return Object.values(payer?.equipment||{}).some(item=>item&&Number.isFinite(item.condition)&&item.condition<70);
   case 'vehicle':return vehicles(city,payerAccountId).length>0;
-  case 'care':return present(city,beneficiary,b)&&!city.urgentNeed(beneficiary)&&Math.min(beneficiary.needs.social,beneficiary.needs.leisure)<65&&(kind==='childcare'?city.society.age(beneficiary)<6:city.society.age(beneficiary)>=65);
+  case 'care':{
+   const beneficiary=city.society.citizen(beneficiaryId)||payer;
+   return present(city,beneficiary,b)&&!city.urgentNeed(beneficiary)&&Math.min(beneficiary.needs.social,beneficiary.needs.leisure)<65&&(kind==='childcare'?city.society.age(beneficiary)<6:city.society.age(beneficiary)>=65);
+  }
   case 'teaching':return city.hour>=8&&city.hour<14&&city.citizens.some(c=>live(c)&&c.education?.schoolId===b.id&&!city.society.isAdult(c)&&(c.education?.day!==city.day||(c.education.dailyMinutes||0)<240));
   case 'production':return productionReady(city,b);
  }
@@ -113,29 +120,37 @@ export function finishService(gigs,job,b){
 export function postServiceDemand(gigs){
  const city=gigs.city,unemployed=city.citizens.filter(c=>live(c)&&city.society.isAdult(c)&&!c.jobId&&!c.businessIds?.length&&!city.politics.officeHolder(c));
  if(!unemployed.length)return 0;
- const cap=Math.min(32,Math.max(6,unemployed.length*2));if(gigs.jobs.filter(active).length>=cap)return 0;
+ const cap=Math.min(32,Math.max(6,unemployed.length*2)),initialActive=gigs.jobs.filter(active).length;if(initialActive>=cap)return 0;
  const residents=new Map();for(const c of city.citizens){const id=city.units.get(c.homeUnitId)?.buildingId;if(id==null||!live(c))continue;let list=residents.get(id);if(!list)residents.set(id,list=[]);list.push(c);}
  const buildings=city.buildings,limit=Math.min(8,Math.max(2,Math.ceil(unemployed.length/3))),start=(gigs.serviceCursor||0)%Math.max(1,buildings.length);let posted=0,visited=0;
  for(;visited<buildings.length&&posted<limit;visited++){
-  if(gigs.jobs.filter(active).length>=cap)break;
+  if(initialActive+posted>=cap)break;
   const b=buildings[(start+visited)%buildings.length];if(b.entity.destroyed||!b.active&&!residents.has(b.id)||city.minute-(b.lastServiceGigAt??-Infinity)<90)continue;
   const owner=city.society.citizen(b.ownerId),payer=b.type==='school'&&b.municipal?'treasury':b.accountId;
   const cash=city.accounts.get(payer)?.balance||0,household=residents.get(b.id)||[];
   let kinds=[];
   if((b.condition??100)<80)kinds.push(['masonry','carpentry','plumbing','electrical','roofing','painting'][b.id%6]);
   if(b.type==='school'&&(b.workers?.length||0)<b.jobs)kinds.push('substitute-teacher');
-  const production=Object.entries(GIG_SERVICES).find(([,spec])=>spec.effect==='production'&&spec.types.includes(b.type));
-  if(production&&((b.workers?.length||0)+(owner?1:0)<(b.jobs||1)||city.minute-(b.lastSaleAt??-Infinity)<180))kinds.push(production[0]);
+  const production=productionByType.get(b.type);
+  if(production&&((b.workers?.length||0)+(owner?1:0)<(b.jobs||1)||city.minute-(b.lastSaleAt??-Infinity)<180))kinds.push(production);
   for(const kind of kinds){
    const spec=GIG_SERVICES[kind],cost=Math.ceil(Math.max(city.currency.price(350),spec.minutes*Math.max(b.wage||0,city.politics.policy.minimumWage||5)*1.25));
    if(payer!=='treasury'&&cash<cost*3)continue;
    if(createServiceOrder(gigs,payer,b.id,kind)){b.lastServiceGigAt=city.minute;posted++;break;}
   }
   if(posted>=limit)break;
+  let dependents;
   for(const c of household){
    const floor=city.welfare?.subsistenceFloor?.(c)||city.currency.price(1500);if(c.balance<floor*2+city.currency.price(1000))continue;
    const requests=[['sewing',null],['laundry',null],['bicycle-repair',null],['appliance-repair',null]];
-   for(const dependent of household.filter(person=>person!==c&&(city.society.age(person)<6||city.society.age(person)>=65)))requests.push([city.society.age(dependent)<6?'childcare':'elder-care',dependent.id]);
+   if(!dependents){
+    dependents=[];
+    for(const person of household){
+     const age=city.society.age(person);
+     if(age<6||age>=65)dependents.push({person,kind:age<6?'childcare':'elder-care'});
+    }
+   }
+   for(const {person,kind} of dependents)if(person!==c)requests.push([kind,person.id]);
    for(const [kind,id]of requests){if(!createServiceOrder(gigs,c.accountId,b.id,kind,{beneficiaryId:id}))continue;b.lastServiceGigAt=city.minute;posted++;break;}
    if(posted>=limit||b.lastServiceGigAt===city.minute)break;
   }

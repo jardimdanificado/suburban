@@ -29,7 +29,7 @@ export class CityLife {
     this.city.relationships.onLoss(c,cause);
     return true;
   }
-  minute(c,elapsed=1) {
+  minute(c,elapsed=1,age) {
     const n = c.needs;
     // Repair invalid inputs before deprivation counters or other needs can use them.
     if(!Number.isFinite(n.food)||!Number.isFinite(n.water)||!Number.isFinite(n.energy)||!Number.isFinite(n.hygiene)||!Number.isFinite(n.toilet)||!Number.isFinite(n.social)||!Number.isFinite(n.leisure)||!Number.isFinite(n.health)||!Number.isFinite(n.shelter)||!Number.isFinite(n.safety)){
@@ -45,7 +45,7 @@ export class CityLife {
     if (c.deprivation.water >= LIFE_RULES.dehydrationMinutes) return this.die(c, 'desidratação');
     if (c.deprivation.food >= LIFE_RULES.starvationMinutes) return this.die(c, 'inanição');
     if (c.deprivation.health >= LIFE_RULES.terminalHealthMinutes) return this.die(c, 'falência da saúde');
-    if (this.city.society.age(c) >= 90 + c.initialAge % 15) return this.die(c, 'velhice');
+    if ((age??this.city.society.age(c)) >= 90 + c.initialAge % 15) return this.die(c, 'velhice');
     if(c.lastActivityCheckAt==null||this.city.minute-c.lastActivityCheckAt>=5){
       c.lastActivityCheckAt=this.city.minute;
       const watched = c.activity;

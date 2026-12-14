@@ -63,6 +63,12 @@ function hateGraffitiContent(city,c,support){
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const graffitiSupportRevisions=new WeakMap();
+const pendingGraffitiTiles=new WeakMap();
+function graffitiTileChanged(justice,x,y){
+  const batch=pendingGraffitiTiles.get(justice);
+  if(batch)batch.push({x,y});
+  else justice?.invalidateStreetGraffitiForTiles?.([{x,y}],{forceUpdated:true});
+}
 const REPORT_BUSY_TASKS=new Set(['vote','food','water','health','toilet','hygiene','energy','provisions','workmeal','supplies']);
 const buildingContainsPoint=(building,x,y)=>{const px=x-building.entity.x,py=y-building.entity.y;let localX,localY;switch((building.rotation||0)%4){case 1:localX=building.depth-py;localY=px;break;case 2:localX=building.width-px;localY=building.depth-py;break;case 3:localX=py;localY=building.width-px;break;default:localX=px;localY=py;}return localX>=0&&localX<building.width&&localY>=0&&localY<building.depth;};
 const cityUnitForInvestigation=(city,room)=>city.units?.get(room?.unitId??room?.targetUnitId)??null;
@@ -128,7 +134,7 @@ export class CityJustice {
     if(world.constructor?.name==='World'){
       if(!world.onTileChange?._isJusticeHook){
         const prev=world.onTileChange;
-        const hook=(x,y,tile,previous)=>{prev?.call(world,x,y,tile,previous);city.justice?.invalidateStreetGraffitiForTiles?.([{x,y}],{forceUpdated:true});};
+        const hook=(x,y,tile,previous)=>{prev?.call(world,x,y,tile,previous);graffitiTileChanged(city.justice,x,y);};
         hook._isJusticeHook=true;
         world.onTileChange=hook;
       }
@@ -137,7 +143,7 @@ export class CityJustice {
       const wrapped=function(x,y,tile){
         const prev=this.getTile?.(x,y);
         const res=orig.call(this,x,y,tile);
-        if(prev!==tile)city.justice?.invalidateStreetGraffitiForTiles?.([{x,y}],{forceUpdated:true});
+        if(prev!==tile)graffitiTileChanged(city.justice,x,y);
         return res;
       };
       wrapped._isJusticeWrapped=true;
@@ -405,6 +411,17 @@ export class CityJustice {
     if(this.city.minute%5===0)measure('stolenInventory',()=>{for(const citizen of this.city.citizens)if(citizen.inventoryProvenance?.length)reconcileStolenInventory(citizen);});
     if(this.city.minute%30===0){measure('streetGraffiti',()=>{for(const c of this.city.citizens)this.considerAutonomousGraffiti(c);});measure('fecesGraffiti',()=>this.considerFecesGraffiti());measure('artReaction',()=>this.reactToArt());}
     if(profile)this.lastMinuteProfile={...profile,...(this.lastMinuteProfile?.siteSearch?{siteSearch:this.lastMinuteProfile.siteSearch}:{})};
+  }
+  // Only defer the support scan. World observers still see each tile change.
+  batchGraffitiTileChanges(work){
+    if(pendingGraffitiTiles.has(this))return work();
+    const tiles=[];
+    pendingGraffitiTiles.set(this,tiles);
+    try{return work();}
+    finally{
+      pendingGraffitiTiles.delete(this);
+      if(tiles.length)this.invalidateStreetGraffitiForTiles(tiles,{forceUpdated:true});
+    }
   }
   invalidateStreetGraffitiForTiles(tiles=null,{forceUpdated=false}={}){
     const city=this.city;

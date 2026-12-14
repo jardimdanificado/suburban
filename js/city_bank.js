@@ -48,7 +48,17 @@ export class CityBank {
     }
     return this.available();
   }
-  savings(clientId) { return [...this.deposits.values()].filter(d => d.clientId === clientId).reduce((n,d) => n+d.balance,0); }
+  savings(clientId) {
+    let total=0;
+    for(const d of this.deposits.values())if(d.clientId===clientId)total+=d.balance;
+    return total;
+  }
+  savingsByClient() {
+    if(this.savings!==CityBank.prototype.savings)return null;
+    const totals=new Map();
+    for(const d of this.deposits.values())totals.set(d.clientId,(totals.get(d.clientId)??0)+d.balance);
+    return totals;
+  }
   deposit(bank, clientId, amount) {
     const city = this.city, client = city.accounts.get(clientId);
     if (!this.canServe(bank) || !client || !Number.isSafeInteger(amount) || amount <= 0) return false;

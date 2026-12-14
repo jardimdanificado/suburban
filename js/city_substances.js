@@ -88,7 +88,21 @@ export class CitySubstances {
   const nighttime=this.city.hour>=20||this.city.hour<5;
   const choices=Object.entries(SUBSTANCES).sort(([a],[b])=>(state.uses[b].withdrawal*5+state.uses[b].dependence*4)-(state.uses[a].withdrawal*5+state.uses[a].dependence*4));
   for(const [id,spec]of choices){const use=state.uses[id];if(!use.potential&&use.dependence<.1)continue;if(id==='coca'&&!use.count&&!this.dealer(c)&&substanceStance(c,id)<.3)continue;if(id==='cafe'&&(this.city.hour<5||this.city.hour>=18||c.needs.energy>82))continue;if(use.lastUseAt!=null&&this.city.minute-use.lastUseAt<spec.duration*2)continue;if(use.liking<-.5&&use.dependence<.1)continue;const goods=id==='alcool'?ALCOHOL_DRINKS:spec.hallucinogen?[`cha_${id}`,id]:[id],carried=goods.find(g=>(c.inventory?.[g]||0)>0);if(carried){if(spec.hallucinogen&&carried===id&&(!['cubensis','amanita'].includes(id)||this.city.random()<.5)&&this.startInfusion(c,id))return true;const product=this.selectProductLot(c,c,carried);return this.consume(c,carried,product);}
-   const illegal=this.law(id).regime==='prohibited',sellers=[...this.city.economy.businesses.filter(b=>b.active&&!b.entity.destroyed).flatMap(s=>goods.filter(g=>(s.inventory[g]||0)>0).map(g=>({seller:s,good:g,product:this.selectProductLot(c,s,g)}))),...(illegal?this.city.citizens.filter(s=>s!==c&&!s.entity.destroyed&&!s.indoorLocation&&!s.sleep?.active&&this.dealer(s)).flatMap(s=>goods.filter(g=>(s.inventory?.[g]||0)>0).map(g=>({seller:s,good:g,product:this.selectProductLot(c,s,g)}))):[])].filter(({seller,good})=>this.sellerAvailable(seller)&&this.canTrade(good,seller,c,{personal:true,illegal})).sort((a,b)=>this.productScore(c,b.product)-this.productScore(c,a.product)||distance(a.seller.door||a.seller.entity,c.entity)-distance(b.seller.door||b.seller.entity,c.entity));for(const {seller,good,product}of sellers.slice(0,4))if(c.balance>=this.quote(seller,good,illegal,product)&&this.route(c,seller,good,1,{illegal,product}))return true;
+   const illegal=this.law(id).regime==='prohibited',offers=[];
+   for(const seller of this.city.economy.businesses){
+    if(!seller.active||seller.entity.destroyed)continue;
+    for(const good of goods)if(seller.inventory[good]>0)offers.push({seller,good,product:this.selectProductLot(c,seller,good)});
+   }
+   if(illegal)for(const seller of this.city.citizens){
+    if(seller===c||seller.entity.destroyed||seller.indoorLocation||seller.sleep?.active)continue;
+    for(const good of goods){
+     if(!(seller.inventory?.[good]>0))continue;
+     if(!this.dealer(seller))break;
+     offers.push({seller,good,product:this.selectProductLot(c,seller,good)});
+    }
+   }
+   const sellers=offers.filter(({seller,good})=>this.sellerAvailable(seller)&&this.canTrade(good,seller,c,{personal:true,illegal})).sort((a,b)=>this.productScore(c,b.product)-this.productScore(c,a.product)||distance(a.seller.door||a.seller.entity,c.entity)-distance(b.seller.door||b.seller.entity,c.entity));
+   for(const {seller,good,product}of sellers.slice(0,4))if(c.balance>=this.quote(seller,good,illegal,product)&&this.route(c,seller,good,1,{illegal,product}))return true;
   }
   if(nighttime&&this.dealer(c)){const farm=c.businessIds.map(id=>this.city.building(id)).find(b=>b?.active&&b.illegalSubstanceStock&&(b.inventory.flor_cannabis||0)>0);if(farm){const path=this.city.findPath(c.entity,farm.door);if(path!==null){c.task='substance-vending';c.targetId=farm.id;c.path=path;c.substanceVendingUntil=this.city.minute+90;c.action='Indo negociar a produção oculta da fazenda';return true;}}}
   return this.considerCraft(c,nighttime);

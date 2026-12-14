@@ -42,7 +42,7 @@ function contactDirtAt(city,x,y,sources,sampledTile){
   if(tile===TILE_SAND||tile===TILE_ROAD_SAND)return {kind:'areia',color:DIRT_COLORS.areia,amount:.16};
   if(tile===TILE_ROAD_GRASS||tile===TILE_ROAD_HILL)return {kind:'barro',color:DIRT_COLORS.barro,amount:city.weather?.wetness>.35?.32:.25};
   if(FARM_TILES.has(tile))return {kind:'barro',color:DIRT_COLORS.barro,amount:.28};
-  if(baseTerrainTile(tile)===TILE_FLOOR||baseTerrainTile(tile)===TILE_HILL)return {kind:'terra',color:DIRT_COLORS.terra,amount:Math.min(.22,.08*grassDirtMultiplier(city.nature?.grass,world,x,y))};
+  if(baseTerrainTile(tile)===TILE_FLOOR||baseTerrainTile(tile)===TILE_HILL)return {kind:'terra',color:DIRT_COLORS.terra,amount:Math.min(.22,.08*grassDirtMultiplier(city.nature?.grass,world,x,y,tile))};
   return null;
 }
 
@@ -165,7 +165,7 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
     tile??=tileAt(city.world,Math.floor(x),Math.floor(y));
     if(type==='citizen'&&tile!==TILE_WATER&&state.wetCitizens.size)state.wetCitizens.delete(subject);
     const previous=state.motion.history.get(entity);
-    const travel=previous&&(previous.x!==x||previous.z!==y)?Math.hypot(x-previous.x,y-previous.z):0;
+    const travel=!previous?0:previous.x===x?Math.abs(y-previous.z):previous.z===y?Math.abs(x-previous.x):Math.hypot(x-previous.x,y-previous.z);
     if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){previous.time=state.time;return;}
     if(aboveGround(city,subject,type,x,y)){if(type==='citizen')state.wetCitizens.delete(subject);state.motion.reset(entity);return;}
     if(tile===TILE_WATER){
@@ -184,7 +184,8 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
     const stamps=contactsFor(state,entity,subject,options,dt,previous,travel);if(!stamps.length)return;
     let lastX=previous?.x??x,lastY=previous?.z??y;
     for(const stamp of stamps){
-      const stampTile=tileAt(city.world,Math.floor(stamp.x),Math.floor(stamp.z));
+      const sx=Math.floor(stamp.x),sy=Math.floor(stamp.z);
+      const stampTile=sx===Math.floor(x)&&sy===Math.floor(y)?tile:tileAt(city.world,sx,sy);
       if(stampTile===TILE_WATER){rinse(city,subject,stamp.x,stamp.z,1);continue;}
       const walking=Math.abs(stamp.kind)===1,contact=walking?(stamp.kind<0?'left':'right'):`wheel:${stamp.carryContact??0}`,distance=walking?(animalProfile?.stride??.25):(stamp.carryDistance||Math.hypot(stamp.x-lastX,stamp.z-lastY));
       lastX=stamp.x;lastY=stamp.z;
@@ -194,10 +195,11 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
       if(source){
         // The strongest material wins while the current charge is retained.
         const maxRemain=source.kind==='tinta'?(walking?1.5:.2):(walking?3:.75);
-        if(!old||old.remaining<=0||source.amount>=old.amount*.75||source.kind===old.kind)loads[contact]={kind:source.kind,color:source.color,amount:source.amount,remaining:maxRemain};
+        if(old&&old.kind===source.kind){old.color=source.color;old.amount=source.amount;old.remaining=maxRemain;}
+        else if(!old||old.remaining<=0||source.amount>=old.amount*.75)loads[contact]={kind:source.kind,color:source.color,amount:source.amount,remaining:maxRemain};
       }
       const load=loads[contact];if(!load||load.remaining<=0)continue;
-      const capacity=load.kind==='tinta'?(walking?1.5:.2):(walking?3:.75),carried={kind:load.kind,color:load.color,amount:load.amount*Math.min(1,load.remaining/capacity)};
+      const capacity=load.kind==='tinta'?(walking?1.5:.2):(walking?3:.75),carried=load.remaining>=capacity?load:{kind:load.kind,color:load.color,amount:load.amount*(load.remaining/capacity)};
       const soilFactor=type==='vehicle'?1.15:type==='citizen'?.25:1.4;
       soilDirt(subject,carried.kind,distance*carried.amount*soilFactor,carried.color,'feet');
       if(type==='vehicle'&&distance>0&&carried.kind!=='tinta'){index??=targetIndex(city);splash(city,index,subject,stamp,carried,distance,travel/dt);}

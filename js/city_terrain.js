@@ -46,8 +46,8 @@ export function dirtRoadFor(tile){
 const computeRoadTravelCost = tile => PAVED_ROAD_TILES.has(tile)?ROAD_RULES.pavedCost:DIRT_ROAD_TILES.has(tile)?ROAD_RULES.dirtCost:baseTerrainTile(tile)===TILE_HILL?1.6:baseTerrainTile(tile)===TILE_SAND?1.2:1;
 const tileCosts=(()=>{const values=new Float64Array(256);for(let tile=0;tile<values.length;tile++)values[tile]=computeRoadTravelCost(tile);return values;})();
 export const roadTravelCost = tile => tileCosts[tile] || 1;
-export function wearRoad(world,x,y,amount){
-  const tile=tileAt(world,x,y);if(!PAVED_ROAD_TILES.has(tile)||!(amount>0))return;
+export function wearRoad(world,x,y,amount,tile=tileAt(world,x,y)){
+  if(!PAVED_ROAD_TILES.has(tile)||!(amount>0))return;
   const key=tileKey(x,y),condition=Math.max(0,(world.roadCondition?.get(key)??100)-amount);
   const conditions=world.roadCondition??=new Map();
   if(condition<=ROAD_RULES.degradeAt){world.setTile(x,y,dirtRoadFor(tile));conditions.set(key,0);}

@@ -220,9 +220,21 @@ export function graffitiWallHasWindow(building,support,world=null){
 function wallUnitHasWindow(building,unit,side,floor=0,world=null){
   if(!unit?.hasWindow)return false;
   const entrance=buildingEntranceDoor(building);if(floor===0&&entrance?.unitId===unit.id)return false;
-  const occupied=new Set([...(building.units||[]),...(building.circulation||[])].map(u=>`${u.x},${u.y},${u.z}`));
-  let safe=0;
-  for(const [dx,dy,bit] of [[0,-1,1],[0,1,2],[-1,0,4],[1,0,8]])if(!occupied.has(`${unit.x+dx},${unit.y+dy},${unit.z}`))safe|=bit;
+  // Only the four neighbors on this floor can block the opening.
+  let safe=15;
+  for(const cells of [building.units,building.circulation]){
+    if(!cells)continue;
+    for(const cell of cells){
+      if(cell.z!==unit.z)continue;
+      if(cell.x===unit.x){
+        if(cell.y===unit.y-1)safe&=~1;
+        else if(cell.y===unit.y+1)safe&=~2;
+      }else if(cell.y===unit.y){
+        if(cell.x===unit.x-1)safe&=~4;
+        else if(cell.x===unit.x+1)safe&=~8;
+      }
+    }
+  }
   if(world&&floor===0&&building.entity){
     const base=building.terrain?.base??surfaceElevation(world,building.entity.x+unit.x+.5,building.entity.y+unit.y+.5);
     for(const bit of [1,2,4,8])if(tileEdgeMaxElevation(world,building.entity.x+unit.x,building.entity.y+unit.y,bit)>base+.48)safe&=~bit;

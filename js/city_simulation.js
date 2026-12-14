@@ -857,21 +857,23 @@ export class CitySimulation {
     this.structureRevision++;
     this.sanitation.setupBuilding(b);
     this.sanitation.setupBusinessRooms(b);
-    if(type==='farm')cultivateFarmTerrain(this,b);
-    if (plot) { plot.buildingId = b.id;plot.door={...b.door}; b.plotId = plot.id; } else this.development.attachBuilding(b, ownerAccountId);
-    b.accessPath = [terrain.door, ...access];
-    layDirtPath(this.world,b.accessPath);
-    if (kind !== 'open-air') syncBuildingTerrain(this.world, b);
-    if (b.accessPath.length) {
-      const roadCells = new Set(b.accessPath.map(p => `${Math.floor(p.x)},${Math.floor(p.y)}`));
-      for (const other of this.buildings) {
-        if (other === b || other.entity?.destroyed || other.constructionKind === 'open-air' || other.officeTenantOf || !other.door) continue;
-        const dx = Math.floor(other.door.x), dy = Math.floor(other.door.y);
-        for (const [ox, oy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
-          if (roadCells.has(`${dx + ox},${dy + oy}`)) { syncBuildingTerrain(this.world, other); break; }
+    this.justice.batchGraffitiTileChanges(()=>{
+      if(type==='farm')cultivateFarmTerrain(this,b);
+      if (plot) { plot.buildingId = b.id;plot.door={...b.door}; b.plotId = plot.id; } else this.development.attachBuilding(b, ownerAccountId);
+      b.accessPath = [terrain.door, ...access];
+      layDirtPath(this.world,b.accessPath);
+      if (kind !== 'open-air') syncBuildingTerrain(this.world, b);
+      if (b.accessPath.length) {
+        const roadCells = new Set(b.accessPath.map(p => `${Math.floor(p.x)},${Math.floor(p.y)}`));
+        for (const other of this.buildings) {
+          if (other === b || other.entity?.destroyed || other.constructionKind === 'open-air' || other.officeTenantOf || !other.door) continue;
+          const dx = Math.floor(other.door.x), dy = Math.floor(other.door.y);
+          for (const [ox, oy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
+            if (roadCells.has(`${dx + ox},${dy + oy}`)) { syncBuildingTerrain(this.world, other); break; }
+          }
         }
       }
-    }
+    });
     this.history.ownership(b, null, ownerAccountId, {action:'construction'});
     this.lastError = '';
     this.log(`${entity.properties.name}: ${b.units.length} espaços de 1×1×1.`, 'city', [], { kind: 'construction', buildingId: b.id });
@@ -1903,7 +1905,7 @@ export class CitySimulation {
       // and transport, where updateDetainee intentionally does not run the
       // in-cell care cycle yet.
       if(c.custody){const jail=this.building(c.custody.jailId);if(jail?.active&&!jail.entity.destroyed){this.justice.servePrisoner(c,jail);this.supplies.useCarried(c);}}
-      let died=false;if(citizenDetail)measureCitizen('lifeMinute',()=>{died=this.life.minute(c,elapsed);});else died=this.life.minute(c,elapsed);if(died){invalidateActivitySearch(this);continue;}
+      let died=false;if(citizenDetail)measureCitizen('lifeMinute',()=>{died=this.life.minute(c,elapsed,age);});else died=this.life.minute(c,elapsed,age);if(died){invalidateActivitySearch(this);continue;}
       this.justice.updateInjuries(c);
       if(this.sanitation.advanceEmergencyRelief(c))continue;
       if(c.custodyWaterDelivery){if(c.indoorLocation&&!syncCitizenInterior(this,c))continue;this.justice.updateCustodyWaterDelivery(c);continue;}
@@ -2091,16 +2093,25 @@ export class CitySimulation {
         const pBridge=p.skybridgeId||(c.skybridgeZ>0?c.skybridgeId:null),elevated=!!pBridge,boatWaypoint=!!p.boatClass,tx=Math.floor(p.x),ty=Math.floor(p.y),tile=tileAt(this.world,tx,ty),swimTile=!elevated&&!boatWaypoint&&tile===TILE_WATER,allowBenchSeat=!!(p.benchSeat&&c.seatId&&walkableTile(tile));
         if(pBridge&&!this.skybridgeLinksForRevision().some(link=>link.id===pBridge)){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;break;}
         if(boatWaypoint&&tile!==TILE_WATER){c.path=[];c.task=null;c.boatClass=null;break;}
+        const x=Math.floor(c.entity.x),y=Math.floor(c.entity.y);
+        let from;
         if(!elevated&&!boatWaypoint&&!swimTile&&!allowBenchSeat){
-          const x=Math.floor(c.entity.x),y=Math.floor(c.entity.y),from=x===tx&&y===ty?tile:tileAt(this.world,x,y);
+          from=x===tx&&y===ty?tile:tileAt(this.world,x,y);
           if(!this.walkable(tx,ty,tile)||from!==TILE_WATER&&from!==tile&&!canStepBetweenTiles(from,tile)){c.path=[];c.task=null;c.skybridgeZ=0;c.skybridgeId=null;break;}
         }
         const lane=!elevated&&!boatWaypoint&&!c.playerControlled&&c.path.length>1?SUBTILE_WALK_OFFSETS[c.id&3]:null;
         const targetX=lane?tx+0.5+lane[0]:p.x,targetY=lane?ty+0.5+lane[1]:p.y;
-        const dx=targetX-c.entity.x,dy=targetY-c.entity.y,dz=(p.z||0)-(c.skybridgeZ||0),len=Math.hypot(dx,dy,dz);
-        const boatSpec=boatWaypoint?BOAT_CLASSES[p.boatClass]:null,grassFactor=(!elevated&&!boatWaypoint&&!swimTile)?grassSpeedMultiplier(this.nature?.grass,this.world,c.entity.x,c.entity.y,((c.bodyHeightCm||170)/170)*(c.entity.properties?.render?.size||1)*(c.ridingAnimalId?1.25:1)):1,cost=(elevated?1.05:boatWaypoint?1/Math.max(.1,boatSpec?.speed||1):swimTile?2.2:roadTravelCost(tile))/Math.max(.45,grassFactor),available=distance/cost,travelled=Math.min(len,available);
+        const dx=targetX-c.entity.x,dy=targetY-c.entity.y,dz=(p.z||0)-(c.skybridgeZ||0);
+        // Keep the three-argument rounding for diagonal steps, even on flat land.
+        const len=dz===0&&dx===0?Math.abs(dy):dz===0&&dy===0?Math.abs(dx):Math.hypot(dx,dy,dz);
+        const boatSpec=boatWaypoint?BOAT_CLASSES[p.boatClass]:null,grassFactor=(!elevated&&!boatWaypoint&&!swimTile)?grassSpeedMultiplier(this.nature?.grass,this.world,c.entity.x,c.entity.y,((c.bodyHeightCm||170)/170)*(c.entity.properties?.render?.size||1)*(c.ridingAnimalId?1.25:1),from):1,cost=(elevated?1.05:boatWaypoint?1/Math.max(.1,boatSpec?.speed||1):swimTile?2.2:roadTravelCost(tile))/Math.max(.45,grassFactor),available=distance/cost,travelled=Math.min(len,available);
         if(len<=available){c.entity.x=targetX;c.entity.y=targetY;c.skybridgeZ=p.z||0;c.skybridgeId=pBridge||null;const curTile=tile;c.boatClass=boatWaypoint?p.boatClass:curTile===TILE_WATER?c.boatClass:null;if(!elevated&&!boatWaypoint&&!swimTile){this.recordTraffic(p);discoverStreetMarket(this.economy,c,p);}c.path.shift();distance=Math.max(0,distance-len*cost);c.swimming=!elevated&&!boatWaypoint&&curTile===TILE_WATER;}
-        else{const ratio=available/len;c.entity.x+=dx*ratio;c.entity.y+=dy*ratio;c.skybridgeZ=(c.skybridgeZ||0)+dz*ratio;c.skybridgeId=elevated?pBridge:null;const curTile=this.world.getTile(Math.floor(c.entity.x),Math.floor(c.entity.y));c.boatClass=boatWaypoint?p.boatClass:curTile===TILE_WATER?c.boatClass:null;distance=0;c.swimming=!elevated&&!boatWaypoint&&curTile===TILE_WATER;}
+        else{
+          const ratio=available/len;c.entity.x+=dx*ratio;c.entity.y+=dy*ratio;c.skybridgeZ=(c.skybridgeZ||0)+dz*ratio;c.skybridgeId=elevated?pBridge:null;
+          const px=Math.floor(c.entity.x),py=Math.floor(c.entity.y);
+          const curTile=px===tx&&py===ty?tile:from!=null&&px===x&&py===y?from:this.world.getTile(px,py);
+          c.boatClass=boatWaypoint?p.boatClass:curTile===TILE_WATER?c.boatClass:null;distance=0;c.swimming=!elevated&&!boatWaypoint&&curTile===TILE_WATER;
+        }
         if(travelled>0){
           movedAny=true;
           if(c.playerControlled&&this.characterGame?.input?.run)c.needs.energy=Math.max(0,c.needs.energy-travelled*.18);
@@ -2113,7 +2124,7 @@ export class CitySimulation {
             this.sanitation?.washCitizenDirt?.(c,washFrac);
             c.needs.hygiene=clamp(c.needs.hygiene+travelled*35);
           }
-          if(!elevated&&!boatWaypoint&&!swimTile){this.nature?.trampleGrass?.(c.entity.x,c.entity.y,travelled*.015);wearRoad(this.world,tx,ty,travelled*ROAD_RULES.wearPerCell);
+          if(!elevated&&!boatWaypoint&&!swimTile){this.nature?.trampleGrass?.(c.entity.x,c.entity.y,travelled*.015);wearRoad(this.world,tx,ty,travelled*ROAD_RULES.wearPerCell,tile);
           if(DIRT_ROAD_TILES.has(tile)){c.needs.hygiene=clamp(c.needs.hygiene-travelled*ROAD_RULES.hygienePerDirtCell*.6);c.mood=Math.max(-25,(c.mood||0)-travelled*ROAD_RULES.moodPerDirtCell);}}
         }
       }
