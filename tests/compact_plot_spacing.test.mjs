@@ -10,6 +10,34 @@ function fixture(){
 }
 function gap(a,b){return Math.max(a.x-b.x-b.width,b.x-a.x-a.width,a.y-b.y-b.depth,b.y-a.y-a.depth);}
 
+test('batch access retains registered plots and obstacles but releases rejected sites',()=>{
+ const {city,dev}=fixture(),search={};
+ city.buildings.push({door:{x:12.5,y:12.5}});
+ for(let y=0;y<128;y++)city.occupied.add(`112,${y}`);
+ assert(dev.createPlot(24,24));
+ assert(dev.createPlot(48,48,4,4,{search}));
+ const grid=search.grid;
+ assert.equal(dev.createPlot(117,24,4,4,{search}),null);
+ assert.equal(search.grid,grid);
+ for(let y=24;y<28;y++)for(let x=117;x<121;x++)assert.equal(grid[y*128+x],0);
+ for(const [x,y] of [[112,24],[24,24],[51,51]])assert.equal(grid[y*128+x],1);
+ city.occupied.delete('112,24');
+ assert(dev.createPlot(117,24),'a separate search sees the new opening');
+});
+
+test('catalogue access matches independent path checks with existing lots and obstacles',()=>{
+ const catalogue=shared=>{
+   const {city,dev}=fixture();city.initialSeed=1337;
+   city.buildings.push({door:{x:63.5,y:63.5}});
+   for(let y=40;y<90;y++)city.occupied.add(`55,${y}`);
+   assert(dev.createPlot(64,64));
+   if(!shared)dev.createPlot=(x,y,w,d,{type}={})=>CityDevelopment.prototype.createPlot.call(dev,x,y,w,d,{type});
+   dev.ensurePlots(12);
+   assert(dev.plots.length>=12);return dev.plots;
+ };
+ assert.deepEqual(catalogue(true),catalogue(false));
+});
+
 test('compact catalogue leaves room for opposing balconies and pedestrian passage',()=>{
  const {dev}=fixture();dev.ensurePlots(18);
  const urban=dev.plots.filter(p=>p.type!=='farm'&&p.type!=='quarry');

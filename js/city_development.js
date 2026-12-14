@@ -11,7 +11,7 @@ import {findPublicBuildingSite,acquirePublicBuildingSite} from './city_public_la
 import {INDUSTRIES} from './city_industries.js';
 import {floorCells} from './city_housing.js?v=housing-reconcile-1';
 import {MAX_BUILDING_SIDE,automaticBuildingSize,MIN_PLOT_CELLS} from './city_building_geometry.js';
-import { chooseBuildingSite, inspectBuildingSite, findTerrainPath, flatSiteLevel, tileAt, tileHeight, canStep, ROAD_TILES, PAVED_ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, pavePath, roadFor, wearRoad, isRoadAt, syncBuildingTerrain } from './city_terrain.js?v=entrance-retaining-clearance-1';
+import { chooseBuildingSite, inspectBuildingSite, findTerrainPath, plotAccessGrid, markPlotCells, flatSiteLevel, tileAt, tileHeight, canStep, ROAD_TILES, PAVED_ROAD_TILES, DIRT_ROAD_TILES, ROAD_RULES, pavePath, roadFor, wearRoad, isRoadAt, syncBuildingTerrain } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { initializeInventory, inventoryFree } from './city_inventory.js';
 
 const constructionDispatch = new WeakMap();
@@ -368,19 +368,25 @@ export class CityDevelopment {
     }
     return fertile >= plot.width * plot.depth * .75;
   }
-  createPlot(x, y, width = 4, depth = 4, { type = null } = {}) {
+  createPlot(x, y, width = 4, depth = 4, { type = null, search = null } = {}) {
     if (![x, y, width, depth].every(Number.isInteger) || width < 1 || depth < 1 || width*depth < MIN_PLOT_CELLS || width > MAX_BUILDING_SIDE || depth > MAX_BUILDING_SIDE || this.overlaps(x, y, width, depth)) return null;
     if (this.projects.some(p => p.service === 'road' && !p.cancelled && p.status !== 'completed' && p.route.some(t => t.x >= x && t.x < x + width && t.y >= y && t.y < y + depth))) return null;
     if (!type) for (let yy = y; yy < y + depth; yy++) for (let xx = x; xx < x + width; xx++) if (tileAt(this.city.world, xx, yy) === 4) type = 'quarry';
     if (type === 'farm' && !this.isFarmPlot({ x, y, width, depth, type })) return null;
     const terrain = inspectBuildingSite(this.city, x, y, width, depth, { type });
-    const level = flatSiteLevel(this.city.world, x, y, width, depth);
     if (terrain.error) return null;
+    const level = flatSiteLevel(this.city.world, x, y, width, depth);
     const hall = this.city.buildings[0];
     if(hall){
-      const blocked=new Set(this.city.occupied);
-      for(const p of [...this.plots,{x,y,width,depth}])for(let yy=p.y;yy<p.y+p.depth;yy++)for(let xx=p.x;xx<p.x+p.width;xx++)blocked.add(`${xx},${yy}`);
-      if(findTerrainPath(this.city.world,terrain.door,hall.door,blocked,{limit:4096})===null)return null;
+      const {world,occupied}=this.city;
+      const blockedGrid=search?.grid??plotAccessGrid(this.city,this.plots);
+      if(search)search.grid=blockedGrid;
+      // Inspection rules out overlap. Keep accepted footprints for this batch only.
+      markPlotCells(blockedGrid,world,x,y,width,depth);
+      if(findTerrainPath(world,terrain.door,hall.door,occupied,{limit:4096,blockedGrid})===null){
+        if(search)markPlotCells(blockedGrid,world,x,y,width,depth,0);
+        return null;
+      }
     }
     const p = { id: this.nextPlotId++, x, y, width, depth, type, door: terrain.door, level, ownerId: 'treasury', price: width * depth * this.city.currency.price(DEVELOPMENT_RULES.landPerCell), forSale: true, forRent: false, rent: 0, buildingId: null, projectId: null };
     this.plots.push(p); this.indexPlotForOverlap(p); return p;
@@ -405,6 +411,7 @@ export class CityDevelopment {
     const urgentPlotGap = stock.urban < 2 || stock.rural < 1;
     this.nextPlotSearchAt = this.city.minute + (urgentPlotGap ? 60 : (this.city.fastForward?(this.city.fastForward2?360+(this.city.day%361):180+(this.city.day%181)):60));
     const budget = this.hasSearchedPlots ? 24 : 96;
+    const search={grid:null};
     this.hasSearchedPlots = true;
     const ruralSizes = FARM_PLOT_SIZES;
     const urbanSizes = urbanPlotSizes(this.city,[[4,4],[5,5],[6,4],[4,6],[6,6],[8,6],[6,8],[8,8],[10,10],[12,12],[16,12],[20,16],[24,24],[32,32]]);
@@ -419,8 +426,8 @@ export class CityDevelopment {
       const point=!index?[0,0]:edge===0?[-r+n,-r]:edge===1?[r,-r+n]:edge===2?[r-n,r]:[-r,r-n];
       const x=Math.floor(center.x)+point[0]*stride,y=Math.floor(center.y)+point[1]*stride;
       if(x<1||y<1||x>=this.city.world.width-2||y>=this.city.world.height-2)continue;
-      if(stock.rural<ruralTarget)for(const [w,d]of ruralSizes){if(this.createPlot(x,y,w,d,{type:'farm'})){stock=supply();break;}}
-      if(stock.urban<count)for(let size=0;size<urbanSizes.length;size++){const [w,d]=urbanSizes[(urbanOffset()+size)%urbanSizes.length];if(this.createPlot(x,y,w,d)){stock=supply();break;}}
+      if(stock.rural<ruralTarget)for(const [w,d]of ruralSizes){if(this.createPlot(x,y,w,d,{type:'farm',search})){stock=supply();break;}}
+      if(stock.urban<count)for(let size=0;size<urbanSizes.length;size++){const [w,d]=urbanSizes[(urbanOffset()+size)%urbanSizes.length];if(this.createPlot(x,y,w,d,{search})){stock=supply();break;}}
     }
     if(stock.urban>=count&&stock.rural>=ruralTarget)return;
     const maxRadius = Math.max(this.city.world.width, this.city.world.height) * .65;
@@ -436,14 +443,14 @@ export class CityDevelopment {
       const x = Math.floor(center.x + Math.cos(angle) * radius), y = Math.floor(center.y + Math.sin(angle) * radius);
       let created = null;
       if (stock.rural < ruralTarget) for (const [width, depth] of ruralSizes) {
-        created = this.createPlot(x, y, width, depth, { type: 'farm' });
+        created = this.createPlot(x, y, width, depth, { type: 'farm', search });
         if (created) break;
       }
       if (!created && stock.urban < count) {
         const offset = urbanOffset();
         for (let i = 0; i < urbanSizes.length; i++) {
           const [width, depth] = urbanSizes[(offset + i) % urbanSizes.length];
-          created = this.createPlot(x, y, width, depth);
+          created = this.createPlot(x, y, width, depth, { search });
           if (created) break;
         }
       }

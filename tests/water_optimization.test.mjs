@@ -162,6 +162,27 @@ test('off-screen preparation waits while a visible chunk is blocked on grass',()
  waiting=false;r.advanceTerrainBuilds(w,visible,false,1000);assert.equal(background,1);assert.equal(r._terrainBuildJobs.size,0);
 });
 
+test('pending terrain follows the camera while visible roots delay prefetch',()=>{
+ const r=new Klass(),w=world(),group={add(){}},order=[];
+ let ready=false;
+ function* build(key){
+   while(!ready){order.push(key);yield {waitingForRoots:true};}
+   order.push(key);return {terrain:{},water:{},grid:{children:[]}};
+ }
+ const keys=['0,0','1,0','2,0'];
+ Object.assign(r,{camX:8,camY:8,terrainChunkSize:16,terrainChunks:new Map(),terrainGroup:group,waterGroup:group,
+   _terrainPrefetchKeys:new Set(keys),_terrainBuildJobs:new Map(keys.map(key=>[key,{world:w,steps:build(key)}]))});
+ r.advanceTerrainBuilds(w,new Set(keys.slice(0,2)),false,1000);
+ assert.deepEqual(order,['0,0','1,0']);
+ r.camX=40;order.length=0;
+ const visible=new Set(keys.slice(1));
+ r.advanceTerrainBuilds(w,visible,false,1000);
+ assert.deepEqual(order,['2,0','1,0']);
+ ready=true;order.length=0;r.advanceTerrainBuilds(w,visible,false,1000);
+ assert.deepEqual(order,['2,0','1,0','0,0']);
+ assert.equal(r._terrainBuildJobs.size,0);
+});
+
 test('continuous local edits cannot starve the currently visible terrain build',()=>{
  const r=new Klass(),w=world(),group=()=>({children:[],add(c){c.parent=this;},remove(){}}),make=signature=>({signature,terrain:group(),water:group(),grid:group()});let ready=false,starts=0;
  Object.assign(r,{zoom:.4,mapWidth:128,mapHeight:128,camX:40,camY:40,terrainChunks:new Map(),visibleTerrainChunkKeys:new Set(),terrainGroup:group(),waterGroup:group(),rctGridLineGroup:group(),isPerspectiveActive(){return false;},disposeTerrainChunk(c){c.disposed=true;},buildTerrainPlaceholder(){return make('pending');},*buildTerrainChunkSteps(...args){if(args[1]===32&&args[3]===32)starts++;const c=make(args[6]);yield c;while(!ready)yield {waitingForRoots:true};return c;}});

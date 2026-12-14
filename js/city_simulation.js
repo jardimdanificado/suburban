@@ -1995,7 +1995,11 @@ export class CitySimulation {
     if(societyParts)societyParts.socialUpdateMs=performance.now()-societyPartStart;
     const societyMs=performance.now()-profileMark;profileMark=performance.now();
     const movers=this._movingCitizens??=[];movers.length=0;
-    for(const c of this.citizens)if(c.sharedBoatRide||c.path.length||c.indoorLocation?.path?.length||c.deliveryId||c.ridingVehicleId||c.fishingJob)movers.push(c);
+    this._hasClimbers=false;
+    for(const c of this.citizens){
+      if(c.climbing)this._hasClimbers=true;
+      if(c.sharedBoatRide||c.path.length||c.indoorLocation?.path?.length||c.deliveryId||c.ridingVehicleId||c.fishingJob)movers.push(c);
+    }
     const moverSetupMs=performance.now()-profileMark;profileMark=performance.now();
     // Spread hourly work across minutes; keep the same order and one run per hour.
     if (this.minute % 60 === 0) this.hourlyPhase = 0;
@@ -2042,7 +2046,8 @@ export class CitySimulation {
       for(const s of this.logistics.shipments)if(wanted.delete(s.id)){shipmentIndex.set(s.id,s);if(!wanted.size)break;}
     }
     const movementSetupMs=performance.now()-profileMark;profileMark=performance.now();
-    for(const c of this.citizens){
+    // A restored city has no local activity flags until the next city minute.
+    if(this._hasClimbers!==false)for(const c of this.citizens??movers){
       const climbing=c.climbing;if(!climbing)continue;
       const installation=climbing.owner==='installation'&&(c.informalJobId!=null||c.campaign?.type==='paid');
       if(!c.graffitiMission&&!installation||c.entity.destroyed||c.dead||c.custody){c.climbing=null;c.skybridgeZ=0;c.facingTarget=null;continue;}
@@ -2067,7 +2072,8 @@ export class CitySimulation {
       if(!c.path.length&&c.skybridgeZ&&!c.skybridgeId){c.skybridgeZ=0;c.skybridgeId=null;}
       if (c.conversation || c.workMeal || !c.path.length) continue;
       if(c._benchExitPoint){const exit=c._benchExitPoint;c._benchExitPoint=null;if(Math.hypot(c.entity.x-exit.x,c.entity.y-exit.y)>.12&&this.walkable(Math.floor(exit.x),Math.floor(exit.y)))c.path.unshift({...exit});}
-      let distance = dt * (this.society.isAdult(c) ? 4 : 2.5) * (c.playerControlled&&this.characterGame?.input?.run&&c.needs.energy>12?1.65:1) * this.justice.mobilityFactor(c) * bodyMovementSpeedFactor(c) * (this.fauna?.mountSpeedFor?.(c) ?? 1);
+      const bodyFactor=bodyMovementSpeedFactor(c);
+      let distance = dt * (this.society.isAdult(c) ? 4 : 2.5) * (c.playerControlled&&this.characterGame?.input?.run&&c.needs.energy>12?1.65:1) * this.justice.mobilityFactor(c,bodyFactor) * bodyFactor * (this.fauna?.mountSpeedFor?.(c) ?? 1);
       let movedAny=false;
       while (distance > 0 && c.path.length) {
         const p = c.path[0];
@@ -2088,7 +2094,7 @@ export class CitySimulation {
         const lane=!elevated&&!boatWaypoint&&!c.playerControlled&&c.path.length>1?SUBTILE_WALK_OFFSETS[c.id&3]:null;
         const targetX=lane?tx+0.5+lane[0]:p.x,targetY=lane?ty+0.5+lane[1]:p.y;
         const dx=targetX-c.entity.x,dy=targetY-c.entity.y,dz=(p.z||0)-(c.skybridgeZ||0),len=Math.hypot(dx,dy,dz);
-        const boatSpec=boatWaypoint?BOAT_CLASSES[p.boatClass]:null,grassFactor=(!elevated&&!boatWaypoint&&!swimTile)?grassSpeedMultiplier(this.nature?.grass,this.world,c.entity.x,c.entity.y,((c.bodyHeightCm||170)/170)*(c.entity.properties.render?.size||1)*(c.ridingAnimalId?1.25:1)):1,cost=(elevated?1.05:boatWaypoint?1/Math.max(.1,boatSpec?.speed||1):swimTile?2.2:roadTravelCost(tile))/Math.max(.45,grassFactor),available=distance/cost,travelled=Math.min(len,available);
+        const boatSpec=boatWaypoint?BOAT_CLASSES[p.boatClass]:null,grassFactor=(!elevated&&!boatWaypoint&&!swimTile)?grassSpeedMultiplier(this.nature?.grass,this.world,c.entity.x,c.entity.y,((c.bodyHeightCm||170)/170)*(c.entity.properties?.render?.size||1)*(c.ridingAnimalId?1.25:1)):1,cost=(elevated?1.05:boatWaypoint?1/Math.max(.1,boatSpec?.speed||1):swimTile?2.2:roadTravelCost(tile))/Math.max(.45,grassFactor),available=distance/cost,travelled=Math.min(len,available);
         if(len<=available){c.entity.x=targetX;c.entity.y=targetY;c.skybridgeZ=p.z||0;c.skybridgeId=pBridge||null;const curTile=tile;c.boatClass=boatWaypoint?p.boatClass:curTile===TILE_WATER?c.boatClass:null;if(!elevated&&!boatWaypoint&&!swimTile){this.recordTraffic(p);discoverStreetMarket(this.economy,c,p);}c.path.shift();distance=Math.max(0,distance-len*cost);c.swimming=!elevated&&!boatWaypoint&&curTile===TILE_WATER;}
         else{const ratio=available/len;c.entity.x+=dx*ratio;c.entity.y+=dy*ratio;c.skybridgeZ=(c.skybridgeZ||0)+dz*ratio;c.skybridgeId=elevated?pBridge:null;const curTile=this.world.getTile(Math.floor(c.entity.x),Math.floor(c.entity.y));c.boatClass=boatWaypoint?p.boatClass:curTile===TILE_WATER?c.boatClass:null;distance=0;c.swimming=!elevated&&!boatWaypoint&&curTile===TILE_WATER;}
         if(travelled>0){

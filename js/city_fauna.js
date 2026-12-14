@@ -566,21 +566,21 @@ export class CityFauna {
     return closest;
   }
 
-  moveTowards(animal, tx, ty, speedScale = 1, dt = 0.016) {
-    const spec = ANIMAL_SPECIES[animal.species];
-    const dx = tx - animal.x, dy = ty - animal.y;
+  moveTowards(animal, tx, ty, speedScale = 1, dt = 0.016, spec = ANIMAL_SPECIES[animal.species]) {
+    const {x,y,species,buildingId}=animal,altitude=animal.altitude||0,allowUrban=animal.targetCarcassId!=null;
+    const dx = tx - x, dy = ty - y;
     const dist = Math.hypot(dx, dy);
     if (dist < 0.12) return true;
-    const grassFactor = (!spec?.canFly && !spec?.aquatic && (animal.altitude || 0) <= 0.12)
-      ? grassSpeedMultiplier(this.city.nature?.grass, this.city.world, animal.x, animal.y, Math.max(0.45, (spec?.size || 0.7) * 0.95))
+    const grassFactor = (!spec?.canFly && !spec?.aquatic && altitude <= 0.12)
+      ? grassSpeedMultiplier(this.city.nature?.grass, this.city.world, x, y, Math.max(0.45, (spec?.size || 0.7) * 0.95))
       : 1;
     const step = Math.min(dist, (spec?.speed || 1) * 3.0 * speedScale * grassFactor * dt);
     const baseAngle = Math.atan2(dx, dy);
     for (const offset of [0, 0.55, -0.55, 1.1, -1.1, 1.65, -1.65]) {
       const a = baseAngle + offset;
-      const nx = animal.x + Math.sin(a) * step;
-      const ny = animal.y + Math.cos(a) * step;
-      if (this.canOccupy(nx, ny, animal.species, animal.buildingId, animal.altitude || 0, animal.targetCarcassId != null)) {
+      const nx = x + Math.sin(a) * step;
+      const ny = y + Math.cos(a) * step;
+      if (this.canOccupy(nx, ny, species, buildingId, altitude, allowUrban)) {
         animal.x = nx;
         animal.y = ny;
         animal.entity.x = nx;
@@ -1075,7 +1075,7 @@ export class CityFauna {
         continue;
       }
       const spec = ANIMAL_SPECIES[animal.species];
-      if(this.advanceHerdedAnimal(animal,stepDt))continue;
+      if(animal.herdedById!=null&&this.advanceHerdedAnimal(animal,stepDt))continue;
       if (animal.riderId != null) {
         const rider = this.city.society?.citizen?.(animal.riderId) || this.city.citizens?.find(c => c.id === animal.riderId);
         if (!rider || rider.dead || rider.entity?.destroyed || rider.ridingAnimalId !== animal.id) {
@@ -1154,14 +1154,13 @@ export class CityFauna {
       }
 
       if (animal.targetX != null && (animal.state === 'walk' || animal.state === 'flee')) {
-        const spec = ANIMAL_SPECIES[animal.species];
         if (spec?.canFly) {
           const distLeft = Math.hypot(animal.targetX - animal.x, animal.targetY - animal.y);
           const destAlt = animal.action === 'Voando para poleiro' ? (animal.perchAltitude ?? 1.5) : animal.action === 'Voando para o ninho' ? (this.nests.get(animal.nestId)?.z ?? 1.8) : 0.25;
           animal.targetAltitude = distLeft < 1.8 ? destAlt : Math.max(animal.targetAltitude || 0, destAlt + 0.6, 2.2);
         }
         const speedMult = animal.state === 'flee' ? 1.75 : spec?.aquatic ? 0.45 : 1.0;
-        const arrived = this.moveTowards(animal, animal.targetX, animal.targetY, speedMult, stepDt);
+        const arrived = this.moveTowards(animal, animal.targetX, animal.targetY, speedMult, stepDt, spec);
         if (arrived) {
           animal.targetX = null;
           animal.targetY = null;

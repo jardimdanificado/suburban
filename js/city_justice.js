@@ -848,7 +848,7 @@ export class CityJustice {
     const steps=Math.max(1,Math.ceil(dist(from,to)/.2));for(let i=1;i<steps;i++){const x=from.x+(to.x-from.x)*i/steps,y=from.y+(to.y-from.y)*i/steps;if(this.city.buildings.some(building=>!building.entity.destroyed&&building.constructionKind!=='open-air'&&buildingContainsPoint(building,x,y)))return false;}return true;
   }
   injuryBleedingRate(region,severity){if(severity>=6&&['cabeça','tronco','costas'].includes(region))return Number((.018+severity*.009).toFixed(3));if(severity>=7&&['braço','mão','perna','pé'].includes(region))return Number((.01+severity*.004).toFixed(3));return 0;}
-  mobilityFactor(c){return injuryMovementFactor(c)*(c.substanceModifiers?.mobility||1)*bodyMovementSpeedFactor(c);}
+  mobilityFactor(c,bodyFactor=bodyMovementSpeedFactor(c)){return injuryMovementFactor(c)*(c.substanceModifiers?.mobility||1)*bodyFactor;}
   treatInjuries(c,building){
     if(!building?.active||building.entity.destroyed||!['clinic','hospital'].includes(building.type)||c.civicVisit?.buildingId!==building.id||c.civicVisit?.need!=='health')return;
     const healthSkill=this.city.politics?.secretaries?.find(row=>row.officeId==='health')?.skill||0,treatment=Math.min(4,2+Math.floor(healthSkill/50));for(const wound of c.combatInjuries||[]){if(wound.lastTreatmentAt===this.city.minute)continue;wound.lastTreatmentAt=this.city.minute;wound.recoversAt=Math.max(this.city.minute,wound.recoversAt-treatment);

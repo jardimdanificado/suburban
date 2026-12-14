@@ -8,7 +8,16 @@ export const VEHICLE_CONTACTS = MOBILITY_GROUND_CONTACTS;
 const turn = (a,b) => Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const contact = (x,z,angle,offset) => ({x:x+Math.cos(angle)*offset[0]+Math.sin(angle)*offset[1],z:z-Math.sin(angle)*offset[0]+Math.cos(angle)*offset[1]});
 
+const trackProfiles=new Map();
 export function animalTrackProfile(species) {
+  let profile=trackProfiles.get(species);
+  if(!profile){
+    profile=Object.freeze(makeAnimalTrackProfile(species));
+    if(Object.hasOwn(ANIMAL_SPECIES,species))trackProfiles.set(species,profile);
+  }
+  return profile;
+}
+function makeAnimalTrackProfile(species) {
   const spec = ANIMAL_SPECIES[species] || {};
   const size = spec.size || 0.5;
   if (species === 'boi') return { quad: true, lateral: 0.16, frontZ: 0.31, rearZ: -0.30, width: 0.14, length: 0.16, stride: 0.36, grass: true };
@@ -97,6 +106,15 @@ export class TerrainTrackMotion {
   reset(entity){this.history.delete(entity);}
   // Callers checking for jumps can reuse the same sample for contact spacing.
   move(entity,{x,z,angle=0,vehicle=null,scale=1,hull=null,animalProfile=null},time,previous=this.history.get(entity),travel){
+    // Retain the sample between footsteps. A stamp still needs the old origin.
+    if(previous&&!vehicle&&!hull&&previous.vehicle===vehicle&&time-previous.time<=1&&travel>=0&&travel<=3){
+      const stride=animalProfile?animalProfile.stride:.25*scale;
+      if(travel<=.00001||stride-previous.remainder>travel+1e-8){
+        if(travel>.00001)previous.remainder=(previous.remainder+travel)%stride;
+        previous.x=x;previous.z=z;previous.angle=angle;previous.time=time;
+        return [];
+      }
+    }
     const state={x,z,angle,vehicle,time,remainder:previous?.remainder||0,foot:previous?.foot||0};
     this.history.set(entity,state);
     if(!previous||previous.vehicle!==vehicle||time-previous.time>1)return [];

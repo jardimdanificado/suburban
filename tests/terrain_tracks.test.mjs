@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TerrainTrackMotion,SandCarry,VEHICLE_CONTACTS,trackStrength,GRASS_TRACK_HOLD,GRASS_TRACK_LIFE,SAND_TRACK_HOLD,SAND_TRACK_LIFE,addSandTracksToMaterial} from '../js/terrain_tracks.js';
+import {TerrainTrackMotion,animalTrackProfile,SandCarry,VEHICLE_CONTACTS,trackStrength,GRASS_TRACK_HOLD,GRASS_TRACK_LIFE,SAND_TRACK_HOLD,SAND_TRACK_LIFE,addSandTracksToMaterial} from '../js/terrain_tracks.js';
 import {createVolumetricGrassMaterial} from '../js/volumetric_grass.js';
 
 test('footprints alternate left/right at fixed stride without depending on frame rate',()=>{
@@ -8,6 +8,23 @@ test('footprints alternate left/right at fixed stride without depending on frame
   const a=walk(4),b=walk(60);assert.equal(a.length,4);assert.equal(b.length,4);
   a.forEach((s,i)=>{assert.ok(Math.abs(s.x-b[i].x)<1e-8);assert.ok(Math.abs(s.z-b[i].z)<1e-8);assert.equal(s.width,.1);assert.equal(s.length,.22);});
   assert.deepEqual(a.map(s=>s.kind),[-1,1,-1,1]);assert.equal(a[0].x,4.925);assert.equal(a[1].x,5.075);
+});
+test('reusing short motion samples preserves strides through turns, stops and jumps',()=>{
+  for(const animalProfile of [null,animalTrackProfile('boi'),animalTrackProfile('coelho')]){
+    const cached=new TerrainTrackMotion(),reference=new TerrainTrackMotion(),entity={};
+    let x=0,z=0,time=0,count=0;
+    for(let i=0;i<80;i++){
+      const angle=i*.13,step=i===40?5:i%7===0?0:.045;
+      x+=Math.sin(angle)*step;z+=Math.cos(angle)*step;time+=i===60?2:.03;
+      const options={x,z,angle,animalProfile},previous=cached.history.get(entity);
+      const travel=previous?Math.hypot(x-previous.x,z-previous.z):0;
+      const stamps=cached.move(entity,options,time,previous,travel);
+      assert.deepEqual(stamps,reference.move(entity,options,time));
+      assert.deepEqual(cached.history.get(entity),reference.history.get(entity));
+      count+=stamps.length;
+    }
+    assert(count>0);
+  }
 });
 test('stationary entities, teleports and boarding never paint connecting lines',()=>{
   const motion=new TerrainTrackMotion(),entity={};motion.move(entity,{x:0,z:0},0);

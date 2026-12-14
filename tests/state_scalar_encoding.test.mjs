@@ -32,6 +32,21 @@ test('object fields preserve scalar wire values, numeric edge cases and callback
   assert.equal(subject.callback, callback);
 });
 
+test('restored fauna keeps cyclic entity links across motion and field patches', () => {
+  const subject = {id: 1, animalId: 'animal:1', entity: {x: 1}, species: 'coelho', x: 1, y: 2, angle: 0, state: 'idle'};
+  subject.entity.owner = subject;
+  const p = fixture(subject), restored = p.copy.subject;
+  assert.deepEqual(restored, subject);
+  for (let i = 2; i <= 4; i++) {
+    subject.entity.x = subject.x = i;
+    if (i === 3) subject.targetX = 7;
+    p.sync();
+    assert.equal(p.copy.subject, restored);
+    assert.equal(restored.entity.owner, restored);
+    assert.deepEqual(restored, subject);
+  }
+});
+
 test('scalar updates escape literal strings resembling previous wire tokens', () => {
   const p = fixture({value: '@literal', a: 1, b: 2, c: 3, d: 4, e: 5, f: 6});
   const id = p.source.ids.get(p.root.subject);

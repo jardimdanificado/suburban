@@ -183,6 +183,7 @@ export function reachUpperGraffiti(city,c,mission,{purpose='graffiti'}={}){
   const floor=Math.max(1,support.floor||1);
   const targetZ=Math.max(.5,purpose==='graffiti'?floor*CITY_FLOOR_HEIGHT-.55:support.position.z-surfaceElevation(city.world,wallBase.x,wallBase.y)-1.45);
   c.climbing={phase:'up',targetZ,floor,z:0,x:wallBase.x,y:wallBase.y,facingX:support.position.x,facingY:support.position.y,lastMinute:city.minute,dtMoved:false,...(purpose!=='graffiti'?{owner:'installation',purpose}:{})};
+  city._hasClimbers=true;
   c.path=[];c.facingTarget={x:support.position.x,y:support.position.y};
   mission.status='climbing';c.action=`Escalando a parede para ${activity}`;return false;
  }

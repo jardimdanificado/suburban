@@ -166,10 +166,12 @@ test('simulation frames preserve installation climbing and let the contract fini
  c.indoorLocation=null;c.custody=null;c.path=[];city.accumulator=0;
  const surface={floor:2,side:0,position:{x:c.entity.x,y:c.entity.y-.2,z:4.5},approach:{x:c.entity.x,y:c.entity.y}};
  for(const purpose of ['advertisement','campaign']){
+  city._hasClimbers=false;
   const access={surface};c.task=purpose==='campaign'?'campaign':'informal-art-installation';
   c.informalJobId=purpose==='advertisement'?999:null;c.campaign=purpose==='campaign'?{type:'paid',missionId:999}:null;
   reachUpperGraffiti(city,c,access,{purpose});city.update(1/60);
   assert(c.climbing?.z>0,'frame movement must preserve and advance a paid installation climb');
+  delete city._hasClimbers; // A restored simulation has no local flags yet.
   c.climbing.phase='down';c.climbing.z=.001;city.update(1/60);
   assert.equal(c.climbing.phase,'down');assert.equal(c.climbing.z,0);
   assert.equal(c.task,purpose==='campaign'?'campaign':'informal-art-installation');

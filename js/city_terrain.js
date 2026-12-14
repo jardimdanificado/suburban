@@ -186,6 +186,20 @@ export function beginBuildingSiteSearch(city,stats=null){
   return ()=>{if(previous)buildingSiteSearches.set(city,previous);else buildingSiteSearches.delete(city);};
 }
 const copyBuildingSite=site=>({...site,...(site.door?{door:{...site.door}}:{}),...(site.access?{access:site.access.map(p=>({...p}))}:{})});
+export function markPlotCells(grid,world,x,y,width,depth,value=1){
+  const left=Math.max(0,x),right=Math.min(world.width,x+width);
+  if(left>=right)return;
+  for(let row=Math.max(0,y);row<Math.min(world.height,y+depth);row++)grid.fill(value,row*world.width+left,row*world.width+right);
+}
+export function plotAccessGrid(city,plots,exceptId){
+  const {world,occupied}=city,grid=new Uint8Array(world.width*world.height);
+  for(const cell of occupied){
+    const comma=cell.indexOf(','),x=Number(cell.slice(0,comma)),y=Number(cell.slice(comma+1));
+    if(x>=0&&y>=0&&x<world.width&&y<world.height)grid[y*world.width+x]=1;
+  }
+  for(const p of plots)if(exceptId===undefined||p.id!==exceptId)markPlotCells(grid,world,p.x,p.y,p.width,p.depth);
+  return grid;
+}
 export function chooseBuildingSite(city,x,y,width,depth,{plotId=null,type=null,rotation=null}={}){
   if(rotation!==null&&(!Number.isInteger(rotation)||rotation<0||rotation>3))return {error:'Rotação inválida.'};
   const first=rotation??Math.floor(city.random()*4),hub=city.buildings.find(b=>!b.entity.destroyed)?.door;
@@ -207,10 +221,8 @@ export function chooseBuildingSite(city,x,y,width,depth,{plotId=null,type=null,r
     if(hub&&!accessBlocked){
       // Plot boundaries are fixed throughout this search. Rasterize once instead
       // of scanning every registered plot for every neighbor visited by A*.
-      const mapWidth=city.world.width,mapHeight=city.world.height;accessBlocked=new Uint8Array(mapWidth*mapHeight);
-      for(const cell of city.occupied){const comma=cell.indexOf(','),cx=Number(cell.slice(0,comma)),cy=Number(cell.slice(comma+1));if(cx>=0&&cy>=0&&cx<mapWidth&&cy<mapHeight)accessBlocked[cy*mapWidth+cx]=1;}
-      const mark=(px,py,w,d)=>{const x0=Math.max(0,px),x1=Math.min(mapWidth,px+w);if(x0>=x1)return;for(let yy=Math.max(0,py);yy<Math.min(mapHeight,py+d);yy++)accessBlocked.fill(1,yy*mapWidth+x0,yy*mapWidth+x1);};
-      mark(x,y,width,depth);for(const p of city.development.plots)if(p.id!==plotId)mark(p.x,p.y,p.width,p.depth);
+      accessBlocked=plotAccessGrid(city,city.development.plots,plotId);
+      markPlotCells(accessBlocked,city.world,x,y,width,depth);
       search?.blocked.set(footprint,accessBlocked);
     }
     if(hub&&search?.stats)search.stats.pathSearches=(search.stats.pathSearches||0)+1;

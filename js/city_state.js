@@ -60,7 +60,7 @@ const prototypes = new Map([CityResourceCatalog,CityResourceExtraction,CityEduca
   .map(type => [type.name, type.prototype]));
 // Rebuilt locally. These caches must never enlarge worker messages or overwrite callbacks.
 const localFields = new Set(['_boatTowMotion','_boatTowRideId','activity','_uiRevision','_renderPathActive','pathCache', 'pathCacheRevision','_pathBlockedGrid','_pathBlockedRevision','skybridgePathCache','skybridgePathCacheRevision','_boatPathCache','_boatPathCacheRevision','_sleepRouteSafety','_sleepRouteOccupancy','positionChecks','plotOverlapBuckets', 'routeCache', 'routeRevision','familyIndexDirty',
-  'childrenByGuardian', 'citizensById', 'buildingsById', 'residentsByHome', 'residentsMinute', 'residentsPopulation', '_statsCache', '_statsMinute', '_conditions', '_conditionsMinute', 'cache', 'cacheVersion', 'siteBuckets', '_vehicleSearchMinute', '_lastVehicleScanMinute', '_movingCitizens', '_initialTaskStaggerUntil', '_nextTaskAt', '_retryUrgent', '_appearanceCache', '_lastNeedsAt', '_idleHomeId', '_routineRevision', 'detailedInteriorBuildingId', '_townhall']);
+  'childrenByGuardian', 'citizensById', 'buildingsById', 'residentsByHome', 'residentsMinute', 'residentsPopulation', '_statsCache', '_statsMinute', '_conditions', '_conditionsMinute', 'cache', 'cacheVersion', 'siteBuckets', '_vehicleSearchMinute', '_lastVehicleScanMinute', '_movingCitizens', '_hasClimbers', '_initialTaskStaggerUntil', '_nextTaskAt', '_retryUrgent', '_appearanceCache', '_lastNeedsAt', '_idleHomeId', '_routineRevision', 'detailedInteriorBuildingId', '_townhall']);
 // Only these enumerable fields are installed as accessors by the simulation.
 // Inspecting every property descriptor in the full state graph is expensive at
 // large populations; normal fields can be read directly.
@@ -84,6 +84,15 @@ const hasOnlyPrimitiveValues=(object)=>{
   return true;
 };
 const same = (a,b) => {if(!a||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))return false;return true;};
+
+function allocateRecord(kind,data){
+  // Predeclare the wide records created by CityFauna before resolving cycles.
+  // Other field orders (e.g. older saves) use the ordinary assignment path.
+  if(kind!=='Object'||data[0]!=='id'||data[2]!=='animalId'||data[4]!=='entity'||data[6]!=='species')return Object.create(prototypes.get(kind) || Object.prototype);
+  const entries=new Array(data.length/2);
+  for(let i=0;i<data.length;i+=2)entries[i/2]=[data[i],undefined];
+  return Object.fromEntries(entries);
+}
 
 /** Incremental object graph transport. References (including cycles) retain their identity.
  * Only changed nodes cross the worker boundary; journals are not recopied every frame. */
@@ -383,7 +392,7 @@ export class CityStateGraph {
     this.mutableIds=null;this.resourceLotArchive=null;
     for (const { id, kind, data } of packet.nodes) if (!this.objects.has(id)) {
       const object = kind === 'Array' || kind === 'FrozenArray' || kind === 'CityFeed' || kind === 'CityLedger' ? [] : kind === 'CityHistory' ? new CityHistory(null) : kind === 'Map' ? new Map() : kind === 'Set' ? new Set() :
-        kind === 'Uint8Array' ? new Uint8Array(data.length) : Object.create(prototypes.get(kind) || Object.prototype);
+        kind === 'Uint8Array' ? new Uint8Array(data.length) : allocateRecord(kind,data);
       this.objects.set(id, object); this.ids.set(object, id);
     }
     let omittedPathCitizens=null;

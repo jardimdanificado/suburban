@@ -7105,7 +7105,7 @@ export class RCT3DRenderer {
           const jobs=this._terrainBuildJobs??=new Map(),pending=jobs.get(key);
           const layout=value=>value.replace(/\|grass:[^|]*/,'').replace(/\|soil:[^|]*/,'').replace(/\|r\d+$/,'');
           if(pending&&(layout(pending.signature)!==layout(chunkSignature)||pending.world!==world))this.cancelTerrainBuild(key);
-          if(!jobs.has(key))jobs.set(key,{key,world,signature:chunkSignature,steps:this.buildTerrainChunkSteps(world,cx*chunkSize,Math.min(this.mapWidth-1,(cx+1)*chunkSize-1),cy*chunkSize,Math.min(this.mapHeight-1,(cy+1)*chunkSize-1),visionTarget,chunkSignature,chunkDetailBand,visible,zoomDetail)});
+          if(!jobs.has(key))jobs.set(key,{key,cx,cy,world,signature:chunkSignature,steps:this.buildTerrainChunkSteps(world,cx*chunkSize,Math.min(this.mapWidth-1,(cx+1)*chunkSize-1),cy*chunkSize,Math.min(this.mapHeight-1,(cy+1)*chunkSize-1),visionTarget,chunkSignature,chunkDetailBand,visible,zoomDetail)});
           if(!chunk&&isVisible){chunk=this.buildTerrainPlaceholder(world,cx*chunkSize,Math.min(this.mapWidth-1,(cx+1)*chunkSize-1),cy*chunkSize,Math.min(this.mapHeight-1,(cy+1)*chunkSize-1));this.terrainChunks.set(key,chunk);}
         }
       }
@@ -7152,35 +7152,40 @@ export class RCT3DRenderer {
   advanceTerrainBuilds(world,visible,gridEnabled,budgetMs=4){
     const jobs=this._terrainBuildJobs;if(!jobs?.size)return;
     const deadline=performance.now()+budgetMs;
-    for(const [key,job]of jobs)if(job.world!==world||!visible.has(key)&&!this._terrainPrefetchKeys?.has(key))this.cancelTerrainBuild(key);
-    const ordered=[...jobs],size=this.terrainChunkSize||16;
-    let pendingVisible=0;
-    for(const entry of ordered){
-      const key=entry[0],comma=key.indexOf(','),x=Number(key.slice(0,comma)),y=Number(key.slice(comma+1));
-      entry[2]=Number(visible.has(key));pendingVisible+=entry[2];
-      entry[3]=(x*size+size/2-this.camX)**2+(y*size+size/2-this.camY)**2;
-    }
-    ordered.sort((a,b)=>b[2]-a[2]||a[3]-b[3]);
-    for(const [key,job]of ordered){
-      // Waiting for visible grass is still foreground work. Do not spend its
-      // frame budget constructing or queuing more off-screen grass.
-      if(!visible.has(key)&&pendingVisible>0)break;
-      while(performance.now()<deadline){
-        const step=job.steps.next();
-        if(step.value?.terrain)job.partial=step.value;
-        if(step.value?.waitingForRoots)break;
-        if(!step.done)continue;
-        const chunk=step.value,old=this.terrainChunks.get(key);
-        if(old&&!this.beginTerrainTransition?.(old,chunk))this.disposeTerrainChunk(old);
-        this.terrainChunks.set(key,chunk);chunk.lastUsed=performance.now();jobs.delete(key);
-        if(visible.has(key))pendingVisible--;
-        if(visible.has(key)){
-          this.terrainGroup.add(chunk.terrain);this.waterGroup.add(chunk.water);
-          if(gridEnabled&&chunk.grid.children.length)this.rctGridLineGroup.add(chunk.grid);
-        }
-        break;
+    const foreground=[],background=[],size=this.terrainChunkSize||16;
+    for(const [key,job]of jobs){
+      const onScreen=visible.has(key);
+      if(job.world!==world||!onScreen&&!this._terrainPrefetchKeys?.has(key)){this.cancelTerrainBuild(key);continue;}
+      if(job.key!==key||job.cx==null||job.cy==null){
+        const comma=key.indexOf(',');
+        job.key=key;job.cx=Number(key.slice(0,comma));job.cy=Number(key.slice(comma+1));
       }
-      if(performance.now()>=deadline)break;
+      (onScreen?foreground:background).push(job);
+    }
+    for(const queue of [foreground,background]){
+      // Only rank prefetch work once every visible job has finished.
+      for(const job of queue)job.distance=(job.cx*size+size/2-this.camX)**2+(job.cy*size+size/2-this.camY)**2;
+      queue.sort((a,b)=>a.distance-b.distance);
+      let waiting=false;
+      for(const job of queue){
+        const key=job.key;
+        while(performance.now()<deadline){
+          const step=job.steps.next();
+          if(step.value?.terrain)job.partial=step.value;
+          if(step.value?.waitingForRoots){waiting=true;break;}
+          if(!step.done)continue;
+          const chunk=step.value,old=this.terrainChunks.get(key);
+          if(old&&!this.beginTerrainTransition?.(old,chunk))this.disposeTerrainChunk(old);
+          this.terrainChunks.set(key,chunk);chunk.lastUsed=performance.now();jobs.delete(key);
+          if(queue===foreground){
+            this.terrainGroup.add(chunk.terrain);this.waterGroup.add(chunk.water);
+            if(gridEnabled&&chunk.grid.children.length)this.rctGridLineGroup.add(chunk.grid);
+          }
+          break;
+        }
+        if(performance.now()>=deadline)return;
+      }
+      if(waiting)return;
     }
   }
 
