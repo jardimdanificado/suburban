@@ -7,6 +7,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {performance as clock} from 'node:perf_hooks';
 import {createHash} from 'node:crypto';
+import {deepStrictEqual} from 'node:assert';
 
 const root=process.argv[2]?resolve(process.argv[2]):fileURLToPath(new URL('../',import.meta.url));
 const load=name=>import(pathToFileURL(resolve(root,'js',name)).href);
@@ -74,10 +75,23 @@ for(let i=0;i<ticks;i++){
 }
 const ms=clock.now()-started,cpu=process.threadCpuUsage?process.threadCpuUsage(cpuStarted):process.cpuUsage(cpuStarted),measuredCloneMs=cloneMs,messageCounts={...counts};
 const graphTime={encodeMs,applyMs};
+if(bridge&&process.env.SUBURBAN_BENCH_CHECKPOINT==='1'){
+  const start=clock.now();
+  self.onmessage({data:{type:'checkpoint',id:1}});
+  const snapshot=messages.find(m=>m.type==='state'&&m.checkpointIds.includes(1));
+  if(!snapshot)throw Error('Missing checkpoint');
+  flush();
+  graphTime.checkpoint={ms:clock.now()-start,nodes:snapshot.packet.nodes.length,encodeMs:encodeMs-graphTime.encodeMs,applyMs:applyMs-graphTime.applyMs};
+}
 self.onmessage({data:{type:'export-state',id:1}});
 const exported=messages.find(message=>message.type==='export-state');
 if(!exported)throw Error('Worker did not export its final state');
 const state=new CityStateGraph().apply(exported.packet);bindCityState(state.city);
+if(graphTime.checkpoint){
+  const details=city=>({minute:city.minute,ledger:city.ledger,relations:city.society.relations,
+    people:city.citizens.map(({id,social,career,skills,pocket,inventory,substanceState})=>({id,social,career,skills,pocket,inventory,substanceState}))});
+  deepStrictEqual(details(bridge.city),details(state.city));
+}
 const c=state.city,observed={minute:c.minute,seed:c.seed,people:c.citizens.map(person=>[person.id,person.task,person.needs,person.entity.x,person.entity.y,person.indoorLocation,person.balance,person.happiness,person.mood,person.career,person.sleep]),accounts:[...c.accounts].map(([id,account])=>[id,account.balance]),events:c.events,relations:[...c.society.relations],animals:[...c.fauna.animals.values()].map(({entity,...animal})=>animal)};
 times.sort((a,b)=>a-b);
 console.log(JSON.stringify({root,population,speed,cityMinutes,ticks,ms,threadCpuMs:(cpu.user+cpu.system)/1000,...graphTime,cloneMs:measuredCloneMs,messageCounts,p50:times[Math.floor(times.length*.5)],p95:times[Math.floor(times.length*.95)],max:times.at(-1),endMinute:c.minute,detailedMovement,overview,...(bridge?{bridgeMs,interpolationMs,mirrorMinute:bridge.city.minute,elapsed:bridge.time.elapsed,animationTick:bridge.time.tick}:{}),checksum:createHash('sha256').update(JSON.stringify(observed)).digest('hex')}));

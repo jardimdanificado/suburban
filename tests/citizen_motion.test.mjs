@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CITY_NEED_FIELDS,packCitizenMotion} from '../js/citizen_motion.js';
+import {CITY_NEED_FIELDS,packCitizenMotion,applyCitizenNeeds} from '../js/citizen_motion.js';
 import {CITY_NEED_FIELDS as graphFields} from '../js/city_state.js';
 
 // Reference layouts from the worker's three independent packing passes.
@@ -38,6 +38,14 @@ function assertBuffers(actual,expected){
 test('motion and graph snapshots share the established compact needs field order',()=>{
   assert.equal(graphFields,CITY_NEED_FIELDS);
   assert.deepEqual(CITY_NEED_FIELDS,['food','water','energy','hygiene','toilet','social','leisure','health','shelter','safety']);
+});
+
+test('compact needs restore each resident at the correct offset',()=>{
+  const people=[person(2),person(5)],{needs}=reference(people);
+  people.forEach((c,i)=>{
+    const target={needs:{}};applyCitizenNeeds(target,needs,i*12);
+    assert.deepEqual(target,{needs:c.needs,happiness:c.happiness,mood:c.mood});
+  });
 });
 
 test('motion packets preserve outdoor, indoor, climbing and bridge layouts byte for byte',()=>{

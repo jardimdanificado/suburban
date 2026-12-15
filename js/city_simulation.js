@@ -1805,7 +1805,7 @@ export class CitySimulation {
       this.citizens.splice(this.citizens.indexOf(c), 1);
       this.structureRevision++;
     }
-    for (const child of this.citizens) if (!this.society.isAdult(child) && child.guardianId != null) {
+    for (const child of this.citizens) if (child.guardianId != null && !this.society.isAdult(child)) {
       const parent = this.society.guardian(child);
       if (parent && (child.homeId !== parent.homeId || child.homeUnitId !== parent.homeUnitId)) this.society.houseChild(child);
     }
@@ -1858,6 +1858,7 @@ export class CitySimulation {
     this._citizenLoopProfile=citizenDetail;
     let citizenMs;
     const activitySearchPass=beginActivitySearch(this);
+    const furnitureUsers=[];
     const stepWorldRev=this.world.revision||0,stepObstacleRev=this.obstacleRevision||0,stepOccupiedCount=this.occupied.size;
     try{
     for (const c of this.citizens) {
@@ -1956,9 +1957,10 @@ export class CitySimulation {
       if (c.deliveryId || c.cleaningJobId || c.informalJobId) continue;
       if (c.conversation) continue;
       if(!urgent&&c.career?.pendingInterview?.status==='análise')routeToInterview(this,c);
-      const carried=c.pocket;
-      const carriedLow=(carried?.food?.length||0)+(c.provisions||0)<=POCKET_RULES.foodLow||(carried?.water||0)<=POCKET_RULES.waterLow;
-      if(!urgent&&carriedLow&&CARRIED_SUPPLIES_ROUTE_TASKS.has(c.task)&&Math.min(n.energy,n.health,n.toilet)>30)this.supplies.route(c);
+      if(!urgent&&CARRIED_SUPPLIES_ROUTE_TASKS.has(c.task)&&Math.min(n.energy,n.health,n.toilet)>30){
+        const carried=c.pocket;
+        if((carried?.food?.length||0)+(c.provisions||0)<=POCKET_RULES.foodLow||(carried?.water||0)<=POCKET_RULES.waterLow)this.supplies.route(c);
+      }
       if (!c.task) {
         if(c._initialTaskStaggerUntil!=null){if(this.minute<c._initialTaskStaggerUntil&&!urgent)continue;c._initialTaskStaggerUntil=null;}
         // An idle citizen used to repeat the same path/offer search every city
@@ -1976,14 +1978,18 @@ export class CitySimulation {
     }
     this._citizenLoopProfile=null;citizenMs=performance.now()-profileMark;profileMark=performance.now();
     for(const c of this.citizens){
-      if(c.worldBoatCrew||c.skybridgeTransit)continue;
-      if(c.task==='energy'&&c.sleep?.active&&!c.path.length&&c.indoorLocation&&!c.indoorLocation.exiting&&!c.indoorLocation.path?.length&&c.indoorLocation.task==='energy'&&c.furnitureUse&&(this.minute%10!==(c.id%10)))continue;
-      if(c._lastNeedsAt===this.minute||c.task||c.path.length||c.indoorLocation)syncCitizenInterior(this,c);
+      const location=c.indoorLocation;
+      if(location&&c.task==='energy'&&c.sleep?.active&&!c.path.length&&!location.exiting&&!location.path?.length&&location.task==='energy'&&c.furnitureUse&&this.minute%10!==c.id%10)continue;
+      if(!c.worldBoatCrew&&!c.skybridgeTransit&&(c._lastNeedsAt===this.minute||c.task||c.path.length||location))syncCitizenInterior(this,c);
+      // Interior sync can release a seat or enter a room. Record the result
+      // now, then resolve furniture in citizen order after all reservations.
+      if(c.indoorLocation||c.seatId||c.seated||c.furnitureUse||c.workWait||c.task==='beach_leisure'||c.beachLeisure)furnitureUsers.push(c);
     }
     }finally{endActivitySearch(this);this._citizenLoopProfile=null;}
-    for(const c of this.citizens){
-      if(c.task==='energy'&&c.sleep?.active&&!c.path.length&&c.indoorLocation&&!c.indoorLocation.exiting&&!c.indoorLocation.path?.length&&c.indoorLocation.task==='energy'&&c.furnitureUse&&(this.minute%10!==(c.id%10)))continue;
-      if(c.seatId||c.seated||c.furnitureUse||c.indoorLocation||c.workWait||c.task==='beach_leisure'||c.beachLeisure)this.furniture.syncCitizen(c);
+    for(const c of furnitureUsers){
+      // A citizen may have settled into bed during the interior pass.
+      if(c.task==='energy'&&c.sleep?.active&&!c.path.length&&c.indoorLocation&&!c.indoorLocation.exiting&&!c.indoorLocation.path?.length&&c.indoorLocation.task==='energy'&&c.furnitureUse&&this.minute%10!==c.id%10)continue;
+      this.furniture.syncCitizen(c);
     }
     if(this.minute%60===0){this.furniture.reconcile();this.substances?.hourly();this.education.hourly();}
     const interiorMs=performance.now()-profileMark;profileMark=performance.now();

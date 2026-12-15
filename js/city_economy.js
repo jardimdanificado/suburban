@@ -1159,19 +1159,22 @@ export class CityEconomy {
     if(this.city.substances&&!this.city.substances.canFarm(b))return false;
     b.lastSubstanceGrowerSkill=c.skills.agriculture;if(b.substanceIllegalCultivation)c.lastSubstanceCrime={kind:'substanceCultivation',good:b.crop,minute:this.city.minute,buildingId:b.id};
     this.buySeeds(b);
-    const cells=farmCells(b);let offset=0,best=null;
+    let cells,offset=0,best=null;
     search: for(const field of b.fields){
       if(b.crop==='girassol'&&field.sunflowerBoostVersion!==1){field.yield=Math.max(1,Math.floor((field.yield||field.area||12)*4));field.requiredLabor=Math.max(1,Math.ceil((field.requiredLabor||ECONOMY_RULES.farmLabor)*.65));field.sunflowerBoostVersion=1;}
-      const area=field.area||12,units=field.unitIds?field.unitIds.map(id=>this.city.units.get(id)).filter(Boolean):cells.slice(offset,offset+area);offset+=area;if(!units.length)continue;
+      const area=field.area||12,units=field.unitIds?field.unitIds.map(id=>this.city.units.get(id)).filter(Boolean):(cells??=farmCells(b)).slice(offset,offset+area);offset+=area;if(!units.length)continue;
       const required=field.requiredLabor||ECONOMY_RULES.farmLabor,quota=required/units.length;
       if(field.plantedAt===null&&(b.farmRelocationWaiting||b.seedStock<Math.ceil(area/3)||b.inventory[b.crop]>=Math.max(36,b.fields.length*18)))continue;
       field.cellLabor??=units.map(()=>Math.min(quota,(field.labor||0)/units.length));field.harvestedCells??=units.map(()=>false);
       const mature=field.plantedAt!==null&&(this.city.minute-field.plantedAt)*(field.growthMultiplier||1)>=CROPS[b.crop].grow&&field.labor>=required;
       for(let index=0;index<units.length;index++){
-        const unit=units[index],worker=this.city.accounts.get(`citizen:${unit.farmWorkerId}`);
-        if(worker&&!worker.entity.destroyed&&worker.id!==c.id&&['work','manage'].includes(worker.task)&&worker.workCell?.unitId===unit.id)continue;
         const harvest=mature&&!field.harvestedCells[index],cultivate=field.cellLabor[index]<quota-.00001;
         if(!harvest&&!cultivate)continue;
+        const unit=units[index];
+        if(unit.farmWorkerId!=null&&unit.farmWorkerId!==c.id){
+          const worker=this.city.accounts.get(`citizen:${unit.farmWorkerId}`);
+          if(worker&&!worker.entity.destroyed&&worker.id!==c.id&&(worker.task==='work'||worker.task==='manage')&&worker.workCell?.unitId===unit.id)continue;
+        }
         // Finish a cell already reached, otherwise harvest ripe crops first and
         // seed unused fields before repeatedly cycling the first field.
         const priority=unit.id===c.workCell?.unitId?0:harvest?1:field.plantedAt===null?2:3;

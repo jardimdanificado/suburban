@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {CitySimulationBridge,sampleCitizenMotion} from '../js/city_sim_bridge.js';
 import {queueMotion,sampleRoundedMotion,MOTION_BUFFER_MS} from '../js/city_motion.js';
 import {TILE_FLOOR} from '../js/world_gen.js';
+import {packCitizenFrame} from '../js/citizen_motion.js';
 
 function fixture(population=1){
  const citizens=Array.from({length:population},(_,i)=>({id:i+1,needs:{},path:[],entity:{x:10.5,y:10.5}}));
@@ -55,6 +56,22 @@ test('unchanged citizens retire from frame interpolation without querying collis
  for(const sample of bridge.motionSamples.values())assert.ok(sample.points.length<=2,'idle history stays bounded');
 });
 
+test('settled packets refresh needs and anchors until a departure, entry or floor change',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,packet,city}=fixture(),c=city.citizens[0],sample=bridge.motionSamples.get(1);
+ packet.inside=Float64Array.of(1,NaN,NaN,NaN);packet.needs=new Float64Array(12);
+ function send(){now+=100;packet.needs[0]++;bridge.receiveMotion(packet);bridge.interpolate(now+MOTION_BUFFER_MS);}
+ send();send();send();const anchor=sample.points[0];send();
+ assert.equal(sample.points[0],anchor);assert.equal(anchor.at,now-100);assert.equal(sample.points[1].at,now);
+ assert.equal(c.needs.food,4);assert.equal(c._renderInside,false);
+ packet.positions[1]=11;packet.positions[3]=1;send();assert.equal(c.entity.x,11);assert(c._renderPathActive);
+ packet.positions[3]=0;packet.inside.set([1,11,10.5,0]);send();send();send();
+ assert(c._renderInside);assert.equal(c._renderIndoorPosition.z,0);
+ const indoor=sample.points[0];send();assert.equal(sample.points[0],indoor);
+ packet.inside[3]=2;send();send();assert.equal(c._renderIndoorPosition.z,2);
+ packet.inside.fill(NaN,1);send();send();assert.equal(c._renderInside,false);
+});
+
 test('idle retirement preserves buffered departures, corners, stops and restarts',t=>{
  let now=1000;t.mock.method(performance,'now',()=>now);
  const {bridge,packet,city}=fixture(),entity=city.citizens[0].entity;
@@ -81,6 +98,22 @@ test('compact packets apply citizen poses once before sampling the new movement'
  counts.passes=0;counts.lookups=0;bridge.receiveMotion(packet);
  assert.equal(counts.passes,3,'tow, fishing and bench cleanup each need only one population pass');
  assert.equal(counts.lookups,12,'boat membership must be applied only once');
+});
+
+test('inactive pose streams stop scanning residents after the final clearing packet',()=>{
+ const {bridge,counts,city}=fixture(12),people=structuredClone([...city.citizens]),previous={};
+ const send=(graph=false)=>bridge.receiveMotion(packCitizenFrame(people,previous,graph));
+ send(true);counts.passes=counts.lookups=0;send();send();
+ assert.equal(counts.passes,0);assert.equal(counts.lookups,0);
+ people[0].boatClass='launch';people[0].boatVehicleId=8;
+ people[1].fishingPose={water:{x:1,y:2}};people[2].localBoatTrip={};
+ Object.assign(people[3],{seatId:'1:0',seated:true,furnitureUse:{type:'bench',id:'bench:1:0'}});
+ send();const [rider,angler,tow,seated]=city.citizens;
+ assert.equal(rider.boatVehicleId,8);assert(angler.fishingPose);assert(tow._boatTowMotion);assert(seated.seated);
+ people[0].boatClass=people[0].boatVehicleId=people[1].fishingPose=people[2].localBoatTrip=people[3].seatId=null;
+ send();assert.equal(rider.boatVehicleId,null);assert(!angler.fishingPose);assert(!tow._boatTowMotion);assert(!seated.seated);
+ counts.passes=counts.lookups=0;send();assert.equal(counts.passes,0);assert.equal(counts.lookups,0);
+ send(true);assert.equal(counts.passes,3);assert.equal(counts.lookups,12);
 });
 
 test('combined position and interior packets sample a moving citizen once per delivery',t=>{

@@ -70,5 +70,15 @@ test('worker keeps the animation clock, detailed control and single steps in syn
   assert(state.sync&&state.tick>detailTick);
   send(overview);advanceOverview(61);
   assert(messages.some(m=>m.type==='state'&&m.tick>state.tick),'overview has bounded periodic refreshes');
+  // Pause immediately after a periodic map update, with its ACK in flight.
+  const lastMap=messages.findLast(m=>m.type==='state');
+  send({...overview,paused:true});send({type:'ack'});
+  const paused=readState();assert.equal(paused.sync,true);assert(paused.tick>=lastMap.tick);
+  send(overview);
+  const startAt=messages.length;
+  for(let i=0;i<75&&(messages.length===startAt||messages.at(-1).type!=='state');i++)advanceOverview(1);
+  const map=readState();assert(!map.sync);
+  send({...overview,overview:false});
+  const detail=readState();assert.equal(detail.sync,true);assert.equal(detail.tick,map.tick);
   assert.deepEqual(messages.filter(m=>m.type==='failure'),[]);
 });

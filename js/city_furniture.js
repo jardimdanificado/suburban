@@ -77,9 +77,9 @@ export class CityFurniture{
   const removed=new Set(this.benches.filter(b=>{const x=Math.floor(b.x),y=Math.floor(b.y);return !terrainWalkable(city.world,x,y)||city.occupied.has(`${x},${y}`)||city.nature?.tiles?.has(`${x},${y}`)||ROAD_TILES.has(tileAt(city.world,x,y));}).map(b=>b.id));if(removed.size){for(const c of city.citizens)if(c.seatId&&removed.has(Number(c.seatId.split(':')[0]))){this.release(c);c.path=[];if(c.task==='sit')c.task=null;}this.benches=this.benches.filter(b=>!removed.has(b.id));city.obstacleRevision=(city.obstacleRevision||0)+1;}
   for(const bench of this.benches)bench.angle=furnitureFacingAngle(city,bench);
   for(const b of city.buildings)if(b.type==='farm'&&!b.farmSoilReady)cultivateFarmTerrain(city,b);
+  const limit=Math.min(128,Math.max(4,Math.ceil(city.citizens.length/12)));if(this.benches.length>=limit){city.nature?.syncGrassFixtures?.();return;}
   for(const b of city.buildings)for(const p of [b.door,...(b.accessPath||[])])candidates.set(`${Math.floor(p.x)},${Math.floor(p.y)}`,p);
   for(const [key,count]of city.traffic)if(count>5){const [x,y]=key.split(',').map(Number);candidates.set(key,{x:x+.5,y:y+.5});}
-  const limit=Math.min(128,Math.max(4,Math.ceil(city.citizens.length/12)));if(this.benches.length>=limit){city.nature?.syncGrassFixtures?.();return;}
   for(const p of candidates.values()){
    const rx=Math.floor(p.x),ry=Math.floor(p.y);if(!ROAD_TILES.has(tileAt(city.world,rx,ry)))continue;
    for(const [dx,dy]of [[1,0],[-1,0],[0,1],[0,-1]]){const x=rx+dx,y=ry+dy,tile=tileAt(city.world,x,y);

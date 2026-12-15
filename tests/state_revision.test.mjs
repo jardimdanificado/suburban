@@ -40,3 +40,44 @@ test('revision cache flushes deferred journal payloads at their sending cadence'
   const due=source.encode(root,options);mirror.apply(structuredClone(due));assert.equal(due.histories.length,1);
   assert.equal(copy.city.history.nextId,root.city.history.nextId);
 });
+
+test('map deltas preserve deferred identities across sweeps and flush without another city step',()=>{
+  const root=fixture(),source=new CityStateGraph(),mirror=new CityStateGraph();
+  const shared={score:1},career={jobs:[shared]},social={memories:[{text:'first'}]};
+  const person={id:1,temporary:true,career,social,entity:{x:2,y:2},task:'walk',needs:{},happiness:50,mood:0};
+  root.city.citizens.push(person);
+  root.city.history=new CityHistory(root.city);
+  root.city.society={relations:new Map([['a',new Set([career])]])};
+  root.visible=shared;
+  const options={stateRevision:1,packNeeds:true,fieldTailPatches:true};
+  const sync=()=>mirror.apply(structuredClone(source.encode(root,options)));
+  const copy=sync(),view=copy.city.citizens[0],oldJob=view.career.jobs[0],oldSocial=view.social;
+  options.overview=true;
+  shared.score=5;person.task='work';person.needs.food=25;career.jobs.push({score:4});
+  delete person.temporary;person.pocket={water:2};social.memories[0].text='edited';
+  person.substanceState={uses:{coffee:{count:1}},effects:[]};
+  root.city.history.record('notice','live');
+  for(let i=0;i<3;i++){
+    options.stateRevision++;root.transient={i};person.substanceState.effects=[{until:i}];sync();
+    assert.equal(view.task,'work');assert.equal(view.needs.food,25);
+    assert.equal(copy.city.history.entries.at(-1).message,'live');
+    // The second map packet refreshes relations, which also reference career.
+    assert.equal(view.career.jobs.length,i===0?1:2);assert.equal(view.pocket,undefined);
+    assert.equal([...copy.city.society.relations.get('a')][0],view.career);
+    assert.deepEqual(view.substanceState.effects,person.substanceState.effects);assert.equal(view.substanceState.uses,undefined);
+    assert.equal(oldJob.score,5);assert.equal(view.social.memories[0].text,'first');
+    assert.equal(mirror.objects.get(source.ids.get(social.memories[0])),view.social.memories[0]);
+  }
+  options.stateRevision++;sync();assert.deepEqual(view.career,career);
+  social.memories[0].text='changed again';options.stateRevision++;sync();
+  assert.equal(view.social.memories[0].text,'edited');
+  options.overview=false;sync();
+  assert.equal(view.social,oldSocial);assert.deepEqual(view.social,social);
+  assert.equal(view.career.jobs[0],oldJob);assert.deepEqual(view.career,career);
+  assert.equal([...copy.city.society.relations.get('a')][0],view.career);
+  assert.deepEqual(view.substanceState,person.substanceState);
+  assert.deepEqual(view.pocket,person.pocket);
+  const id=source.ids.get(social);options.overview=true;options.stateRevision++;person.social={memories:[]};sync();
+  assert.equal(view.social,oldSocial);
+  options.reconcile=true;sync();assert.deepEqual(view.social,person.social);assert(!mirror.objects.has(id));
+});

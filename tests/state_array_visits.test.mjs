@@ -25,9 +25,11 @@ test('byte snapshots own their data and only send in-place changes once',()=>{
 
 test('retired nodes return with a fresh baseline on both sides of the dense ID limit',()=>{
  const p=fixture([]),low={value:1},high={value:2};
+ const initial=p.source.objects.size;
  p.source.nextId=262143;p.root.items.push(low,high);p.sync();
  const ids=[low,high].map(child=>p.source.ids.get(child));
  assert.deepEqual(ids,[262143,262144]);
+ for(const graph of [p.source,p.mirror])assert.equal(graph.objects.size,initial+2);
  p.root.items.length=0;
  for(let i=0;i<4;i++)p.sync();
  for(const graph of [p.source,p.mirror])for(const id of ids){
@@ -37,6 +39,12 @@ test('retired nodes return with a fresh baseline on both sides of the dense ID l
  const packet=p.sync();
  for(const id of ids)assert(packet.nodes.some(n=>n.id===id&&!n.patch&&!n.tailPatch));
  assert.deepEqual(p.copy.items,[high,low]);
+ for(const graph of [p.source,p.mirror]){
+  assert.equal(graph.objects.size,initial+2);assert.equal(graph.previous.size,initial+2);
+  assert.equal([...graph.previous.values()].length,initial+2);
+  assert.deepEqual([...graph.objects.keys()].slice(-2),ids);
+  assert.deepEqual([...graph.objects].slice(-2),[[ids[0],low],[ids[1],high]]);
+ }
 });
 
 test('unchanged array references still synchronize changed children and retain reachable cycles',()=>{

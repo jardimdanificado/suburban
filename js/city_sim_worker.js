@@ -1,19 +1,17 @@
-import {packBenchSeats} from './bench_seat_motion.js';
 import {bindEntityRegistry} from './city_entity_registry.js';
 import {mayorDecisionBlocked} from './city_mayor_decisions.js';
-import {packFishing} from './fishing_motion.js';
-import {packBoatRiders,packBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
-import {packCitizenMotion} from './citizen_motion.js';
+import {packCitizenFrame} from './citizen_motion.js';
 import { CityStateGraph, bindCityState } from './city_state.js?v=upper-wall-advertising-1';
 import { FF_LOD_SPEED, FF2_SPEED, simulationStepSeconds, workerStepSeconds } from './simulation_time.js?v=observer-steps-1';
 import { aquecerCatalogos } from './vocabulario.js';
 
 const graph = new CityStateGraph();
+const previousPoses={};
 let fieldTailPatches=false, motionAck=false, awaitingMotionAck=false, terrainEraseBatches=false, terrainEraseCount=0, terrainErasesInState=false;
 let state, entityRegistry, stateRevision=0, paused = false, speed = 1, lastTime = performance.now(), accumulator = 0;
 let cityId = 'city-1', observed=true;
 let detailedMovement=false, tickRemainder=0;
-let overview=false, lastScene=null, deferredAt=null;
+let overview=false, overviewPending=false, lastScene=null, deferredAt=null;
 let tick = 0, elapsed = 0, awaitingAck = false, lastSnapshot = 0, lastMotion = 0, lastSummary=0, lastSnapshotCost = 0, dirty = false, forceSnapshotPending = false, syncSnapshotPending = false;
 const pendingCheckpointIds=[];
 let lastUpdateMs=0,maxUpdateMs=0,maxUpdateMinute=0,maxUpdateProfile=null,updateTotalMs=0,updateCount=0,maxSnapshotMs=0,maxSnapshotMinute=0;
@@ -146,16 +144,19 @@ function snapshot(force = false, sync = false, advancedMinute = false) {
   // encode time than the packed array). The journal cadence, however, stays: it
   // trades the same bytes for lighter per-snapshot encoding and apply.
   const terrainErases=terrainEraseBatches&&!terrainEraseCount?state.city.sanitation.pendingTerrainErases.slice(0,256):null;
-  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,omitTerrainErases:terrainEraseBatches,fieldTailPatches,historyEvery:sync||overview?1:4,stateRevision}), {positions:motion,inside}=packCitizenMotion(state.city.citizens,false),vehicles = vehiclePositions(), animals = animalPositions();
   const city=state.city;
+  const mapOnly=!force&&!sync&&overview&&city.citizens.length>=128&&city.characterGame?.mode!=='play'&&city.mayorCampaign?.mode!=='play';
+  const packet = graph.encode(state,{packNeeds:true,packPositions:true,omitCitizenPaths:true,omitTerrainErases:terrainEraseBatches,fieldTailPatches,historyEvery:sync||overview||overviewPending?1:4,stateRevision,overview:mapOnly});
+  const frame=packCitizenFrame(city.citizens,previousPoses,true),vehicles=vehiclePositions(),animals=animalPositions();
+  overviewPending=mapOnly;
   lastScene={structure:city.structureRevision,world:city.world.revision,obstacles:city.obstacleRevision,
     people:city.citizens.length,election:city.politics.lastResult?.id,vehicles:city.vehicles.activeCount,boats:city.vehicles.boatCount};
   lastSnapshotCost=performance.now()-started;
   if(lastSnapshotCost>maxSnapshotMs){maxSnapshotMs=lastSnapshotCost;maxSnapshotMinute=state.city.minute;}
   const checkpointIds=pendingCheckpointIds.splice(0);
-  const transfer=[motion.buffer, inside.buffer, vehicles.buffer, animals.buffer];
+  const transfer=[frame.positions.buffer, frame.inside.buffer, vehicles.buffer, animals.buffer];
   if(packet.packedNeeds)transfer.push(packet.packedNeeds.buffer);
-  postMessage({ type: 'state', cityId, packet, checkpointIds, ...(terrainErases?{terrainErases}:{}), positions: motion, boatRiders:packBoatRiders(state.city.citizens), boatTows:packBoatTows(state.city.citizens), fishing:packFishing(state.city.citizens), benchSeats:packBenchSeats(state.city.citizens), inside, vehicles, animals, tick, elapsed, sync, encodedWhileObserved: observed, workMs: lastSnapshotCost, workerMetrics:workerMetrics(true) }, transfer);
+  postMessage({ type: 'state', cityId, packet, checkpointIds, ...(terrainErases?{terrainErases}:{}), ...frame, vehicles, animals, tick, elapsed, sync, encodedWhileObserved: observed, workMs: lastSnapshotCost, workerMetrics:workerMetrics(true) }, transfer);
   if(terrainErases?.length){terrainEraseCount=terrainErases.length;terrainErasesInState=true;}
   awaitingAck = true; lastSnapshot = lastMotion = performance.now(); dirty = forceSnapshotPending = false;
   return true;
@@ -166,8 +167,8 @@ function sendMotion(force=false) {
   // Keep at most one compact packet in flight. A busy or suspended UI must
   // not accumulate stale positions and typed arrays while simulation continues.
   if(motionAck&&awaitingMotionAck)return;
-  const {positions:motion,inside,needs}=packCitizenMotion(state.city.citizens),vehicles = vehiclePositions(), animals = animalPositions();
-  postMessage({ type: 'motion', cityId, motionAck, minute:state.city.minute, positions: motion, boatRiders:packBoatRiders(state.city.citizens), boatTows:packBoatTows(state.city.citizens), fishing:packFishing(state.city.citizens), benchSeats:packBenchSeats(state.city.citizens), inside, vehicles, animals, needs, tick, elapsed, workerMetrics:workerMetrics() }, [motion.buffer, inside.buffer, vehicles.buffer, animals.buffer, needs.buffer]);
+  const frame=packCitizenFrame(state.city.citizens,previousPoses),vehicles=vehiclePositions(),animals=animalPositions();
+  postMessage({ type: 'motion', cityId, motionAck, minute:state.city.minute, ...frame, vehicles, animals, tick, elapsed, workerMetrics:workerMetrics() }, [frame.positions.buffer, frame.inside.buffer, vehicles.buffer, animals.buffer, frame.needs.buffer]);
   awaitingMotionAck=motionAck;
   lastMotion = performance.now();
 }
@@ -188,7 +189,7 @@ self.onmessage = ({ data }) => {
     if (data.type === 'init') {
       stateRevision++;
       cityId = data.cityId || 'city-1';
-      overview=false;
+      overview=overviewPending=false;
       if(data.detailedMovement!==undefined)detailedMovement=data.detailedMovement===true;
       motionAck=data.stateFeatures?.motionAck===true;awaitingMotionAck=false;
       fieldTailPatches=data.stateFeatures?.fieldTailPatches===true&&graph.supportsFieldTailPatches===true;
@@ -238,7 +239,9 @@ self.onmessage = ({ data }) => {
       // Resuming observation needs a graph update even while paused so the
       // frozen mirror catches up before the city is drawn.
       if(observationChanged&&observed){lastSnapshot=0;dirty=true;}
-      if(wasOverview&&!overview&&observed&&dirty)snapshot(true,true);
+      // A map packet can be the very last message before pause or inspection.
+      // No simulation step is needed to make its deferred details due.
+      if(!overview&&observed&&(overviewPending||wasOverview&&dirty)){dirty=true;snapshot(true,true);}
     } else if (data.type === 'motion-ack') {
       awaitingMotionAck=false;
     } else if (data.type === 'terrain-erases-ack') {

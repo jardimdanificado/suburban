@@ -1,6 +1,6 @@
 import {applyBenchSeats} from './bench_seat_motion.js';
 import {applyFishing} from './fishing_motion.js';
-import {CITIZEN_PATH_ACTIVE,CITIZEN_EMERGENCY_RELIEF} from './citizen_motion.js';
+import {CITIZEN_PATH_ACTIVE,CITIZEN_EMERGENCY_RELIEF,applyCitizenNeeds} from './citizen_motion.js';
 import {applyBoatRiders,applyBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
 import {queueMotion,sampleRoundedMotion,interpolateSegment,sampleMotion,MOTION_BUFFER_MS} from './city_motion.js?v=rounded-routes-2';
 import { CityStateGraph, bindCityState, CITY_NEED_FIELDS } from './city_state.js?v=upper-wall-advertising-1';
@@ -143,6 +143,11 @@ function receiveInteriorMotion(bridge,packet,now){
   const live=new Set();
   for(let i=0;i<(packet?.length||0);i+=4){
     const id=packet[i],sample=bridge.motionSamples.get(id),c=sample?.citizen??bridge.city.society.citizen(id);if(!c)continue;
+    if(sample?.stationaryPacket===packet){
+      sample.stationaryPacket=null;
+      if(sample.stillInside)live.add(id);
+      continue;
+    }
     const x=packet[i+1],y=packet[i+2],z=packet[i+3];
     const position=Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(z)?{x,y,z}:null;
     if(sample){
@@ -368,13 +373,29 @@ export class CitySimulationBridge {
     for(let i=0;i<positions.length;i+=4){
       const sample=this.motionSamples.get(positions[i]);
       if(!sample||sample.entity.destroyed)continue;
-      if(needs){const c=sample.citizen,at=i/4*needsStride;for(let j=0;j<CITY_NEED_FIELDS.length;j++)c.needs[CITY_NEED_FIELDS[j]]=needs[at+j];c.happiness=needs[at+CITY_NEED_FIELDS.length];c.mood=needs[at+CITY_NEED_FIELDS.length+1];}
-      if(Array.isArray(sample.citizen.path))sample.citizen.path.length=0;else sample.citizen.path=[];
+      if(needs)applyCitizenNeeds(sample.citizen,needs,i/4*needsStride);
+      if(!Array.isArray(sample.citizen.path))sample.citizen.path=[];
+      else if(sample.citizen.path.length)sample.citizen.path.length=0;
       sample.pathActive=!!(positions[i+3]&CITIZEN_PATH_ACTIVE);renderEmergencyRelief(sample.citizen,positions[i+3]);
       sample.city=this.city;
       const x=positions[i+1],y=positions[i+2],fromX=sample.to.x,fromY=sample.to.y;
       sample.from.x=fromX;sample.from.y=fromY;sample.to.x=x;sample.to.y=y;
       const dx=x-fromX,dy=y-fromY;
+      // A settled pose only needs fresh timestamps for the next departure.
+      // Never bypass a pending entrance, floor change, stop or blocked route.
+      const points=sample.points,inside=data.inside;
+      if(dx===0&&dy===0&&inside?.[i]===sample.id&&!data.indoors&&!this.time.paused&&!sample.citizen.playerControlled&&
+         points?.length===2&&now>points[1].at&&!this.motion.has(sample.id)&&!sample.motionBlocked&&
+         sample.entity.x===x&&sample.entity.y===y&&points[0].x===x&&points[0].y===y&&
+         points[0].indoor===!!sample.indoorPose&&points[1].indoor===points[0].indoor&&
+         points[0].z===(sample.indoorPose?.z??0)&&points[1].z===points[0].z&&
+         points[0].pathActive===sample.pathActive&&points[1].pathActive===sample.pathActive&&
+         (sample.indoorPose?sample.stillInside&&inside[i+1]===sample.indoorPose.x&&inside[i+2]===sample.indoorPose.y&&inside[i+3]===sample.indoorPose.z:
+           !Number.isFinite(inside[i+1])&&!this.interiorMotion.has(sample.id)&&!sample.citizen._renderInside)){
+        points[0].at=points[1].at;points[1].at=now;
+        sample.previous=null;sample.segment=null;sample.stationaryPacket=inside;
+        continue;
+      }
       const reset=this.time.paused||Math.hypot(dx,dy)>=8;
       queueMotion(sample,x,y,now,{reset});
       sample.points.at(-1).pathActive=sample.pathActive;sample.points[0].pathActive??=sample.pathActive;
