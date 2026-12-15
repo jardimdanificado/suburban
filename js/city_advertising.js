@@ -3,6 +3,7 @@ import {advertisementIdentity} from './city_advertisement_identity.js';
 import {selectAdvertisementSurface,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners} from './city_advertising_surfaces.js';
 import {wallPosterSupport} from './city_wall_posters.js';
 import {streetGraffitiPaintSupport} from './city_graffiti_surfaces.js';
+import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
 import {inventoryFree} from './city_inventory.js';
 import {orderImport,importDepotClaim} from './city_external_trade.js';
 
@@ -121,11 +122,11 @@ export function createAdvertisementOrder(gigs,companyId,{surface='wall',supportK
   job.waitingReason=quote.supplier?null:`Aguardando ${quote.material.good} em estoque`;
   return job;
 }
-export function advertisementOrderValid(gigs,job){
+export function advertisementOrderValid(gigs,job,occupancy=null){
   if(!job.advertisement)return true;
   const city=gigs.city,company=city.building(job.advertisement.companyId);
   const approach=job.artworkFacadeSupport.approach;
-  if(!company?.active||company.entity.destroyed||company.accountId!==job.payerAccountId||!advertisementSurfaceExists(city,job.artworkFacadeSupport)||!advertisementSurfaceAvailable(city,job.artworkFacadeSupport,{jobId:job.id,artId:job.artworkId,format:job.advertisement.format})||!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return false;
+  if(!company?.active||company.entity.destroyed||company.accountId!==job.payerAccountId||!advertisementSurfaceExists(city,job.artworkFacadeSupport)||!advertisementSurfaceAvailable(city,job.artworkFacadeSupport,{jobId:job.id,artId:job.artworkId,format:job.advertisement.format,occupancy})||!city.walkable(Math.floor(approach.x),Math.floor(approach.y)))return false;
   const owners=advertisementOwners(city,job.artworkFacadeSupport),expected=job.advertisement.owners;
   return owners.length===expected.length&&owners.every(owner=>expected.some(prior=>prior.accountId===owner.accountId&&prior.share===owner.share)&&city.accounts.has(owner.accountId));
 }
@@ -157,6 +158,7 @@ export function updateAdvertising(gigs){
   if(city.justice.art.filter(p=>p.companyId!=null&&p.commercial&&!p.entity.destroyed).length+gigs.jobs.filter(j=>j.advertisement&&active(j)).length>=ADVERTISING_RULES.maxAutomaticAds)return;
   if(!companies.length)return;
   const surfaces=['wall','facade','ground','bench','sign','retaining'],areas=city.buildings.filter(b=>!b.entity.destroyed);
+  let occupancy;
   for(let i=0;i<Math.min(ADVERTISING_RULES.maxOrdersPerReview,companies.length);i++){
     if(city.justice.art.filter(p=>p.companyId!=null&&p.commercial&&!p.entity.destroyed).length+gigs.jobs.filter(j=>j.advertisement&&active(j)).length>=ADVERTISING_RULES.maxAutomaticAds)break;
     const cursor=gigs.advertisingCursor||0;gigs.advertisingCursor=cursor+1;const company=companies[cursor%companies.length];
@@ -173,10 +175,11 @@ export function updateAdvertising(gigs){
         const spec=formats[format];
         if(format==='poster'&&availableAdvertisingPamphlets(city)<1)continue;
         if(!gigs.artworkSupplier(spec.kind,spec.material))continue;
-        const support=selectAdvertisementSurface(city,company,{surface,areaBuildingId,format}),quote=support&&advertisementQuote(gigs,company,support,format);
+        occupancy??=surfaceOccupancyIndex(city);
+        const support=selectAdvertisementSurface(city,company,{surface,areaBuildingId,format,occupancy}),quote=support&&advertisementQuote(gigs,company,support,format);
         if(!quote||(city.accounts.get(company.accountId)?.balance||0)<quote.fee*2)continue;
         const job=createAdvertisementOrder(gigs,company.id,{surface,supportKey:support.key,areaBuildingId,format},support);
-        if(job){company.lastAdvertisementOrderAt=city.minute;ordered=true;break;}
+        if(job){occupancy.add('job',job,job.artworkFacadeSupport);company.lastAdvertisementOrderAt=city.minute;ordered=true;break;}
       }
       if(ordered)break;
     }

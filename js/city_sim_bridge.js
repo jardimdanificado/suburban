@@ -2,7 +2,7 @@ import {applyBenchSeats} from './bench_seat_motion.js';
 import {applyFishing} from './fishing_motion.js';
 import {CITIZEN_PATH_ACTIVE,CITIZEN_EMERGENCY_RELIEF} from './citizen_motion.js';
 import {applyBoatRiders,applyBoatTows} from './boat_rider_motion.js?v=shared-crossings-1';
-import {queueMotion,sampleRoundedMotion,sampleMotion,MOTION_BUFFER_MS} from './city_motion.js?v=rounded-routes-1';
+import {queueMotion,sampleRoundedMotion,interpolateSegment,sampleMotion,MOTION_BUFFER_MS} from './city_motion.js?v=rounded-routes-2';
 import { CityStateGraph, bindCityState, CITY_NEED_FIELDS } from './city_state.js?v=upper-wall-advertising-1';
 import {canStep,terrainWalkable} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {TILE_WATER} from './world_gen.js?v=terrain-generation-reset-2-map-default-128';
@@ -52,7 +52,7 @@ function citizenMotionObstacles(sample){
 export function sampleCitizenMotion(world,sample,now,smoothMovement=true){
   if(sample.citizen?.playerControlled){
     // The player must not inherit the 180 ms observation buffer used by NPCs.
-    sample.entity.x=sample.to.x;sample.entity.y=sample.to.y;if(sample.points)sample.points.length=0;return true;
+    sample.segment=null;sample.entity.x=sample.to.x;sample.entity.y=sample.to.y;if(sample.points)sample.points.length=0;return true;
   }
   const obstacles=citizenMotionObstacles(sample);
   if(smoothMovement&&sample.points?.length&&!sample.citizen?.boatClass){
@@ -81,6 +81,7 @@ export function sampleCitizenMotion(world,sample,now,smoothMovement=true){
     }
     return false;
   }
+  sample.segment=null;
   const x=sample.entity.x,y=sample.entity.y,tx=sample.to.x,ty=sample.to.y;
   if(sample.indoorPose||sample.points?.some(point=>point.indoor)){
     sample.entity.x=tx;sample.entity.y=ty;sample.blockedSince=null;sample.points.length=0;return true;
@@ -469,9 +470,17 @@ export class CitySimulationBridge {
     }
   }
   interpolate(now) {
-    for (const motion of this.motion.values()) {
-      if(this.time.paused)continue;
-      if(sampleCitizenMotion(this.city.world,motion,now,this.motionOptions?.smoothMovement!==false))this.motion.delete(motion.id);
+    const city=this.city,world=city.world,smooth=this.motionOptions?.smoothMovement!==false,target=now-MOTION_BUFFER_MS;
+    if(!this.time.paused)for (const motion of this.motion.values()) {
+      // Between packets the path flag and validated curve stay constant up
+      // to the next waypoint. Blocked routes always use the recovery path.
+      if(smooth&&motion.segment&&target<motion.segment.at&&motion.clearWorld===world&&
+         motion.clearTerrain===world.revision&&motion.clearObstacles===city.obstacleRevision&&
+         motion.clearSize===city.occupied?.size&&motion.segment.safeRevision===(motion.motionRevision||0)&&
+         !motion.citizen?.playerControlled&&!motion.citizen?.boatClass){
+        interpolateSegment(motion,target);continue;
+      }
+      if(sampleCitizenMotion(world,motion,now,smooth))this.motion.delete(motion.id);
       sampleCitizenPath(motion,now);
     }
     for(const motion of this.interiorMotion.values())if(!motion.stillInside)sampleInterior(this,motion,now);

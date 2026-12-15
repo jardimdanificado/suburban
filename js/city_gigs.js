@@ -1,6 +1,7 @@
 import {GIG_SERVICES,gigServiceLabel,createServiceOrder,serviceWork,finishService,postServiceDemand,settleServiceWages} from './city_gig_services.js';
 import {gardenPoint,mowPoint,plantGarden,migrateLegacyGardens} from './city_gardens.js';
 import {nearbyGraffitiSurfaces,graffitiSurfaceExists} from './city_graffiti_surfaces.js';
+import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
 import {reachUpperGraffiti,clearWallClimbing} from './city_graffiti_access.js';
 import {artworkNarrative} from './city_art_narratives.js';
 import {activityRoomReady} from './city_interiors.js?v=citizen-access-1';
@@ -356,7 +357,19 @@ export class CityGigs{
   const dispatchInterval=city.fastForward?(city.fastForward2?12:6):3;
   let dispatchSearchBudget=city.fastForward?2:3;
   const dispatchStart=(this.dispatchCursor||0)%Math.max(1,this.jobs.length);this.dispatchCursor=(dispatchStart+dispatchSearchBudget)%Math.max(1,this.jobs.length);
-  for(let offset=0;offset<this.jobs.length;offset++){const job=this.jobs[(dispatchStart+offset)%this.jobs.length];if(!ACTIVE.has(job.status))continue;if(job.kind==='street-resale'){advanceResaleGig(this,job,city.society.citizen(job.workerId));continue;}if(job.advertisement&&!(job.wallAccess?.returning&&job.artworkId)&&!advertisementOrderValid(this,job)){this.cancel(job,'anunciante, superfície ou proprietário mudou');continue;}if(!job.advertisement&&job.artworkFacadeSupport?.kind==='street-graffiti'&&!graffitiSurfaceExists(city,job.artworkFacadeSupport)){this.cancel(job,'parede removida antes de concluir a pintura');continue;}const b=city.building(job.buildingId);if(!b||b.entity.destroyed){this.cancel(job,'imóvel removido');continue;}if(job.serviceEffect&&(city.minute>=job.expiresAt||job.status==='working'&&city.minute-(job.lastProgressAt??job.startedAt)>120)){this.cancel(job,'demanda temporária expirada ou sem acesso ao serviço');continue;}if(job.artworkSupport?.kind==='skybridge'&&(!(city.skybridgeLinksForRevision?.()||[]).some(link=>link.id===job.artworkSupport.linkId)||!b.units.some(unit=>unit.id===job.artworkSupport.unitId))){this.cancel(job,'passarela ou acesso ao prédio removido');continue;}
+  // Dispatch can install/remove art or cancel a reservation before the next
+  // order. Rebuild on art changes and check job status at lookup time.
+  let occupancy,artRevision,jobCount;
+  for(let offset=0;offset<this.jobs.length;offset++){
+   const job=this.jobs[(dispatchStart+offset)%this.jobs.length];if(!ACTIVE.has(job.status))continue;
+   if(job.kind==='street-resale'){advanceResaleGig(this,job,city.society.citizen(job.workerId));continue;}
+   if(job.advertisement&&!(job.wallAccess?.returning&&job.artworkId)){
+    if(!occupancy||artRevision!==city.justice.artRevision||jobCount!==this.jobs.length){
+     occupancy=surfaceOccupancyIndex(city);artRevision=city.justice.artRevision;jobCount=this.jobs.length;
+    }
+    if(!advertisementOrderValid(this,job,occupancy)){this.cancel(job,'anunciante, superfície ou proprietário mudou');continue;}
+   }
+   if(!job.advertisement&&job.artworkFacadeSupport?.kind==='street-graffiti'&&!graffitiSurfaceExists(city,job.artworkFacadeSupport)){this.cancel(job,'parede removida antes de concluir a pintura');continue;}const b=city.building(job.buildingId);if(!b||b.entity.destroyed){this.cancel(job,'imóvel removido');continue;}if(job.serviceEffect&&(city.minute>=job.expiresAt||job.status==='working'&&city.minute-(job.lastProgressAt??job.startedAt)>120)){this.cancel(job,'demanda temporária expirada ou sem acesso ao serviço');continue;}if(job.artworkSupport?.kind==='skybridge'&&(!(city.skybridgeLinksForRevision?.()||[]).some(link=>link.id===job.artworkSupport.linkId)||!b.units.some(unit=>unit.id===job.artworkSupport.unitId))){this.cancel(job,'passarela ou acesso ao prédio removido');continue;}
    let worker=city.society.citizen(job.workerId);
    if(worker&&(worker.entity.destroyed||worker.dead||worker.custody||job.advertisement&&(worker.unconsciousUntil||0)>city.minute||(job.advertisement||job.serviceEffect)&&(worker.informalJobId!==job.id||!worker.task?.startsWith('informal-'))||city.urgentNeed(worker)&&!job.wallAccess?.returning&&!(job.artworkSupport?.kind==='skybridge'&&job.artworkSupport.phase==='returning'))){this.release(job,worker);worker=null;}
    if(!ACTIVE.has(job.status))continue;

@@ -5,6 +5,7 @@ import {graffitiSurfaceVertices,nearbyGraffitiSurfaces} from '../js/city_graffit
 import {surfaceElevation} from '../js/city_terrain.js';
 import {CITY_FLOOR_HEIGHT} from '../js/city_building_geometry.js';
 import {buildingLeisureSpaces} from '../js/city_balconies.js';
+import {upperGraffitiSurfaces} from '../js/city_graffiti_access.js';
 
 function fixture(){
   const building={id:1,active:true,width:4,depth:4,floors:1,rotation:0,ownerId:7,accountId:'building:1',entity:{x:8,y:8},door:{x:10.5,y:12.5},units:[]};
@@ -306,6 +307,31 @@ test('automatic wall posters prefer a continuous masonry band over nearby single
   assert.equal(legacy.tileWidth,1,'other formats preserve their nearest-surface selection');
   assert(advertisementSurfaceExists(city,support));
   assert.deepEqual(support,advertisementSurfaces(city,company,options)[0]);
+});
+
+test('single-floor discovery preserves every horizontal band, including dynamic wide shapes',()=>{
+  const {city,building,company}=upperFixture();
+  building.width=10;building.depth=3;building.floors=5;
+  building.units=Array.from({length:150},(_,i)=>({id:`u:${i}`,x:i%10,y:Math.floor(i/10)%3,z:Math.floor(i/30),roomType:'storage'}));
+  const actor={entity:company.door},options={ignoreOccupancy:true};
+  const all=upperGraffitiSurfaces(city,actor,18,options);
+  assert(all.some(s=>s.tileHeight>1));assert(all.some(s=>s.tileWidth>6&&s.tileHeight===1));
+  assert.deepEqual(upperGraffitiSurfaces(city,actor,18,{...options,singleFloorOnly:true}),all.filter(s=>s.tileHeight===1));
+});
+
+test('automatic selection agrees with exhaustive ranking across buildings, ties and occupied walls',()=>{
+  const {city,building,company}=upperFixture();
+  const far={...building,id:2,entity:{x:20,y:8},door:{x:22.5,y:12.5},units:building.units.map(u=>({...u,id:`far:${u.id}`}))};
+  city.buildings.push(far);city.building=id=>city.buildings.find(b=>b.id===id);
+  for(const surface of ['wall','facade','sign'])for(const x of [9.5,16,22.5]){
+    company.door={x,y:6.5};city.gigs.jobs=[];
+    const options={surface,format:'poster'},all=advertisementSurfaces(city,company,options);
+    assert(all.length>1,surface);
+    assert.deepEqual(selectAdvertisementSurface(city,company,options),all[0]);
+    assert.deepEqual(selectAdvertisementSurface(city,company,options,all.at(-1).key),all.at(-1));
+    city.gigs.jobs.push({id:1,status:'open',artworkFacadeSupport:all[0]});
+    assert.deepEqual(selectAdvertisementSurface(city,company,options),advertisementSurfaces(city,company,options)[0]??null);
+  }
 });
 
 test('spatial occupancy includes large surfaces crossing cells and distant artwork entity anchors',()=>{

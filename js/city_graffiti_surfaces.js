@@ -207,34 +207,47 @@ export function canPosterCoverArtwork(piece,support){
   return ['tileX','tileY','side','from','to'].every(key=>painted[key]===support[key])&&Math.cos((painted.rotation||0)-(support.rotation||0))>.99;
 }
 
+// Facade searches query the same floor plan for each possible span. Index
+// geometry only: window and balcony state is still checked at use time.
+const facadeLayouts=new WeakMap();
+function facadeLayout(b){
+  const old=facadeLayouts.get(b),units=b.units,halls=b.circulation;
+  if(old&&old.revision===b.layoutRevision&&old.units===units&&old.count===units?.length&&
+    old.halls===halls&&old.hallCount===halls?.length)return old;
+  const byId=new Map(),byCell=new Map(),occupied=new Set();
+  for(const u of units||[]){
+    const key=`${u.x},${u.y},${u.z}`;
+    byId.set(u.id,u);byCell.set(key,u);occupied.add(key);
+  }
+  for(const u of halls||[])occupied.add(`${u.x},${u.y},${u.z}`);
+  const layout={revision:b.layoutRevision,units,count:units?.length,halls,hallCount:halls?.length,byId,byCell,occupied};
+  facadeLayouts.set(b,layout);return layout;
+}
 export function graffitiWallHasWindow(building,support,world=null){
-  const ids=Array.isArray(support?.unitIds)?support.unitIds:[],
-    units=ids.length?ids.map(id=>(building.units||[]).find(u=>u.id===id)).filter(Boolean):null;
-  if(units?.length)return units.some(unit=>wallUnitHasWindow(building,unit,support.side,support.floor??0,world));
+  const layout=facadeLayout(building),floor=support.floor??0;
+  let found=false;
+  if(Array.isArray(support.unitIds))for(const id of support.unitIds){
+    const unit=layout.byId.get(id);if(!unit)continue;
+    found=true;
+    if(wallUnitHasWindow(building,unit,support.side,floor,world,layout))return true;
+  }
+  if(found)return false;
   const edge=edges[support.side],p=support.position,
     x=Math.floor(p.x-building.entity.x-edge.dx*.05),y=Math.floor(p.y-building.entity.y-edge.dy*.05),
-    unit=(building.units||[]).find(u=>u.z===(support.floor??0)&&u.x===x&&u.y===y);
-  return wallUnitHasWindow(building,unit,support.side,support.floor??0,world);
+    unit=layout.byCell.get(`${x},${y},${floor}`);
+  return wallUnitHasWindow(building,unit,support.side,floor,world,layout);
 }
 
-function wallUnitHasWindow(building,unit,side,floor=0,world=null){
+function wallUnitHasWindow(building,unit,side,floor,world,layout){
   if(!unit?.hasWindow)return false;
-  const entrance=buildingEntranceDoor(building);if(floor===0&&entrance?.unitId===unit.id)return false;
+  if(floor===0&&buildingEntranceDoor(building)?.unitId===unit.id)return false;
   // Only the four neighbors on this floor can block the opening.
+  const {x,y,z}=unit,{occupied}=layout;
   let safe=15;
-  for(const cells of [building.units,building.circulation]){
-    if(!cells)continue;
-    for(const cell of cells){
-      if(cell.z!==unit.z)continue;
-      if(cell.x===unit.x){
-        if(cell.y===unit.y-1)safe&=~1;
-        else if(cell.y===unit.y+1)safe&=~2;
-      }else if(cell.y===unit.y){
-        if(cell.x===unit.x-1)safe&=~4;
-        else if(cell.x===unit.x+1)safe&=~8;
-      }
-    }
-  }
+  if(occupied.has(`${x},${y-1},${z}`))safe&=~1;
+  if(occupied.has(`${x},${y+1},${z}`))safe&=~2;
+  if(occupied.has(`${x-1},${y},${z}`))safe&=~4;
+  if(occupied.has(`${x+1},${y},${z}`))safe&=~8;
   if(world&&floor===0&&building.entity){
     const base=building.terrain?.base??surfaceElevation(world,building.entity.x+unit.x+.5,building.entity.y+unit.y+.5);
     for(const bit of [1,2,4,8])if(tileEdgeMaxElevation(world,building.entity.x+unit.x,building.entity.y+unit.y,bit)>base+.48)safe&=~bit;
@@ -254,7 +267,7 @@ export function graffitiWallHasBalcony(building,support){
   const edge=edges[support?.side],p=support?.position;
   if(!edge||!p)return false;
   const x=Math.floor(p.x-building.entity.x-edge.dx*.05),y=Math.floor(p.y-building.entity.y-edge.dy*.05);
-  const unit=(building.units||[]).find(u=>u.z===floor&&u.x===x&&u.y===y);
+  const unit=facadeLayout(building).byCell.get(`${x},${y},${floor}`);
   return !!unit&&spaces.some(s=>s.unitId===unit.id&&(s.doorBit==null||s.doorBit===sideBit));
 }
 
@@ -273,7 +286,7 @@ export function graffitiWallHasDoor(building,support){
   const edge=edges[support?.side];
   if(!edge||!p)return false;
   const x=Math.floor(p.x-building.entity.x-edge.dx*.05),y=Math.floor(p.y-building.entity.y-edge.dy*.05);
-  const unit=(building.units||[]).find(u=>u.z===0&&u.x===x&&u.y===y);
+  const unit=facadeLayout(building).byCell.get(`${x},${y},0`);
   return unit?.id===entrance.unitId&&entrance.bit===sideBit;
 }
 
@@ -290,7 +303,7 @@ export function fitGraffitiToWall(city,support){
 
 // Search only nearby surfaces. Every candidate includes a separate standing point:
 // paint belongs on the surface, while the person must remain on reachable ground.
-export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,allowOverlap=false,surface:requestedSurface=null,groundRectangles=true,visit=null,occupancy=null,buildingId=null}={}){
+export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,allowOverlap=false,surface:requestedSurface=null,groundRectangles=true,visit=null,occupancy=null,buildingId=null,includeBuilding=null}={}){
   const candidates=[],cx=Math.floor(c.entity.x),cy=Math.floor(c.entity.y),world=city.world;
   if(!world?.getTile||!Number.isFinite(world.width)||!Number.isFinite(world.height))return candidates;
   const inspectSurface=(surface,key,position,approach,extra={})=>{
@@ -405,6 +418,7 @@ export function nearbyGraffitiSurfaces(city,c,radius=4,{allowPaintedWalls=false,
   if(!requestedSurface||requestedSurface==='wall')for(const b of wallBuildings){
     if(b.entity.destroyed||b.constructionKind==='open-air'||b.active===false||buildingId==null&&b.officeTenantOf||!b.width||!b.depth)continue;
     if(b.entity.x>cx+radius+1||b.entity.y>cy+radius+1||b.entity.x+b.width<cx-radius||b.entity.y+b.depth<cy-radius)continue;
+    if(includeBuilding&&!includeBuilding(b))continue;
     for(let side=0;side<4;side++){
       const edge=edges[side],horizontal=side%2===0,length=horizontal?b.width:b.depth,segments=[];
       for(let offset=.5;offset<length;offset++){
@@ -474,7 +488,9 @@ export function graffitiSurfaceExists(city,support){
   if(support?.kind!=='street-graffiti')return false;
   if(support.surface==='wall'){
     const b=city.building(support.buildingId),floors=b?.floors||1,topo=(support.floor??0)+(support.tileHeight||1)-1;
-    if(!b||b.entity.destroyed||(support.floor??0)>=floors||topo>=floors||support.unitId!=null&&!b.units?.some(u=>u.id===support.unitId)||support.unitIds?.some(id=>!b.units?.some(u=>u.id===id)))return false;
+    if(!b||b.entity.destroyed||(support.floor??0)>=floors||topo>=floors)return false;
+    const {byId}=facadeLayout(b);
+    if(support.unitId!=null&&!byId.has(support.unitId)||support.unitIds?.some(id=>!byId.has(id)))return false;
     if(graffitiWallHasWindow(b,support)||graffitiWallHasBalcony(b,support)||graffitiWallHasDoor(b,support))return false;
     const edge=edges[support.side],boundary=support.side===0?b.entity.y:support.side===1?b.entity.x+b.width:support.side===2?b.entity.y+b.depth:b.entity.x;
     return Math.abs((support.side%2?support.position.x-edge.dx*.025:support.position.y-edge.dy*.025)-boundary)<.01;

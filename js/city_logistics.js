@@ -7,6 +7,7 @@ import {reducedCadence} from './city_fast_forward.js';
 
 const INTERRUPTIBLE_GIG_TASKS=new Set(['leisure','walk','social','sit','outdoor_leisure']);
 const freelancePoolCache=new WeakMap();
+export const BASE_SHIPMENT_LIMIT=24;
 function averageUnitCost(stock,unitCost,quantity,cost){
  return (stock*(Number.isFinite(unitCost)?Math.max(0,unitCost):0)+Math.max(0,cost))/(stock+quantity);
 }
@@ -24,7 +25,7 @@ export class CityLogistics {
     const city=this.city,ids=new Set([seller?.ownerId,buyer?.ownerId]);
     for(const b of city.economy.businesses.filter(b=>b.type==='carrier'))for(const id of [...b.workers,b.ownerId])ids.add(id);
     if(buyer?.accountId==='treasury'||buyer?.municipal)for(const c of city.citizens)if(!c.jobId&&!c.businessIds.length)ids.add(c.id);
-    let capacity=24;for(const id of ids){const c=city.society.citizen(id);if(c)capacity=Math.max(capacity,this.capacity(c));if(capacity>=MAX_CARGO_CAPACITY)break;}
+    let capacity=BASE_SHIPMENT_LIMIT;for(const id of ids){const c=city.society.citizen(id);if(c)capacity=Math.max(capacity,this.capacity(c));if(capacity>=MAX_CARGO_CAPACITY)break;}
     if(city.politics?.policy?.transportPolicy==='freight'){const skill=city.politics.secretaries?.find(row=>row.officeId==='transport')?.skill||0;capacity=Math.ceil(capacity*(1.05+Math.min(.2,skill*.002)));}
     return Math.min(MAX_CARGO_CAPACITY,capacity);
   }
@@ -83,7 +84,10 @@ export class CityLogistics {
     if(buyer?.importDepot&&!seller?.externalImport)return false;
     if(city.substances&&!city.substances.canTrade(good,seller,buyer,{quantity}))return false;
     if(good==='roupas'&&!garmentIds&&seller?.garments?.some(g=>g.reservedPartyId!=null||g.uniformCompanyId!=null)){garmentIds=seller.garments.filter(g=>g.reservedPartyId==null&&g.uniformCompanyId==null).slice(0,quantity).map(g=>g.garmentId);if(garmentIds.length<quantity)return false;}
-    if (!seller || !buyer || seller === buyer || (!seller.active && seller.type !== 'residential' && !(good==='lixo' && purpose==='waste-collection')) || (!buyer.active && buyer.type !== 'residential') || seller.entity?.destroyed || buyer.entity?.destroyed || !(good in seller.inventory) || !(good in buyer.inventory) || !Number.isSafeInteger(quantity) || quantity < 1 || !directDepotArrival&&quantity > this.transportLimit(seller,buyer) || seller.inventory[good] < quantity || inventoryFree(buyer) < quantity || !Number.isSafeInteger(unitPrice) || unitPrice < 0 || garmentIds&&(good!=='roupas'||garmentIds.length!==quantity||new Set(garmentIds).size!==quantity||garmentIds.some(id=>!seller.garments?.some(g=>g.garmentId===id)))) return false;
+    if (!seller || !buyer || seller === buyer || (!seller.active && seller.type !== 'residential' && !(good==='lixo' && purpose==='waste-collection')) || (!buyer.active && buyer.type !== 'residential') || seller.entity?.destroyed || buyer.entity?.destroyed || !(good in seller.inventory) || !(good in buyer.inventory) || !Number.isSafeInteger(quantity) || quantity < 1 || seller.inventory[good] < quantity || inventoryFree(buyer) < quantity || !Number.isSafeInteger(unitPrice) || unitPrice < 0 || garmentIds&&(good!=='roupas'||garmentIds.length!==quantity||new Set(garmentIds).size!==quantity||garmentIds.some(id=>!seller.garments?.some(g=>g.garmentId===id)))) return false;
+    // Only oversized orders need a fleet survey. Dispatch still checks the
+    // actual capacity of each potential driver, including injuries.
+    if(!directDepotArrival&&quantity>BASE_SHIPMENT_LIMIT&&quantity>this.transportLimit(seller,buyer))return false;
     const route = city.findPath(seller.door, buyer.door); if (route === null) return false;
     const carriers = city.economy.businesses.filter(b => (b.type === 'carrier'||purpose==='lamp-refill'&&b.type==='lamp_service') && (city.economy.workingOwner(b) || b.workers.length && b.balance >= b.wage) && city.economy.connected(b, seller));
     const eligibleCarriers=carriers.filter(b=>[...b.workers,b.ownerId].some(id=>this.capacity(city.society.citizen(id))>=quantity));

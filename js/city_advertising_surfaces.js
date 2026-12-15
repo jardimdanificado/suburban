@@ -34,12 +34,16 @@ function benchSurface(city,bench){
     benchAnchor:{x:bench.x,y:bench.y,angle}};
 }
 
+function facadePlacement(city,building){
+  if(!live(building)||building.constructionKind==='open-air'||!building.width||!building.depth)return null;
+  // Building dimensions and its doorway already use world coordinates. The
+  // placement helper must not rotate that footprint a second time.
+  return buildingFacadeBannerSupport({...building,rotation:0},{isRoadAt:(x,y)=>isRoadAt(city.world,x,y)});
+}
 function facadeSurface(city,building,{checkApproach=true,placement=null,floor=placement?.floor??0}={}){
   if(!live(building)||building.constructionKind==='open-air'||!building.width||!building.depth)return null;
   if(!Number.isInteger(floor)||floor<0||floor>=(building.floors||1))return null;
-  // Building dimensions and its doorway already use world coordinates. The
-  // placement helper must not rotate that footprint a second time.
-  const banner=placement||buildingFacadeBannerSupport({...building,rotation:0},{isRoadAt:(x,y)=>isRoadAt(city.world,x,y)});
+  const banner=placement||facadePlacement(city,building);
   if(!banner)return null;
   const side=SIDES.indexOf(banner.side),normal={x:Math.sin(banner.rotation),y:Math.cos(banner.rotation)},
     approach={x:banner.position.x+normal.x*.55,y:banner.position.y+normal.y*.55},
@@ -110,13 +114,13 @@ export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=nul
     if(kind==='art'&&value.id!==artId&&!(poster&&canPosterCoverInstalledArtwork(value,support))&&overlaps(support,occupiedSupport(city,reserved)))return false;
     if(kind==='graffiti'&&overlaps(support,reserved))return false;
     if(kind==='campaign'&&value.id!==campaignMissionId&&overlaps(support,reserved))return false;
-    if(kind==='job'&&value.id!==jobId&&overlaps(support,occupiedSupport(city,reserved)))return false;
+    if(kind==='job'&&value.id!==jobId&&(value.status==='open'||value.status==='working')&&overlaps(support,occupiedSupport(city,reserved)))return false;
   }
   return true;
 }
 
 /** Candidate surfaces include a reachable standing point, separate from the artwork. */
-function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null,buildingId=null,preferWideWalls=format==='poster',occupancy:sharedOccupancy=null}={},select=null){
+function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,areaBuildingId=null,format=null,buildingId=null,preferWideWalls=format==='poster',occupancy:sharedOccupancy=null}={},selection=null){
   const area=areaBuildingId==null?company:city.building(areaBuildingId);
   if(areaBuildingId!=null&&!live(area))return [];
   const origin=area?.door||area?.entity;
@@ -132,34 +136,54 @@ function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,area
     return support.surface!=='wall'||!occupied?.position||occupied.key===support.key||
       Math.abs((support.position.z||0)-(occupied.position.z||0))<((support.height||.86)+(occupied.height||.72))/2-.01;
   });
+  // Bound the standing point outside the footprint, including center snapping.
+  // Even the widest poster earns at most 1.6 tiles.
+  const margin=surface==='sign'?2:1,bonus=surface==='wall'&&preferWideWalls?1.6:0;
+  const includeBuilding=b=>{
+    if(!b.width||!b.depth)return true;
+    const dx=Math.max(0,b.entity.x-origin.x-margin,origin.x-b.entity.x-b.width-margin);
+    const dy=Math.max(0,b.entity.y-origin.y-margin,origin.y-b.entity.y-b.depth-margin);
+    const lowerBound=Math.hypot(dx,dy);
+    return lowerBound<=radius&&(!selection?.best||selection.key!=null||lowerBound-bonus<=selection.score);
+  };
   const add=support=>{
+    if(!support||selection?.key!=null&&support.key!==selection.key)return;
     // Routes stop at tile centers; the center of an even-width wall band can
     // fall between them, outside the installer's working reach.
     if(format==='poster'&&preferWideWalls&&support?.surface==='wall'&&(support.tileWidth||1)>1)support={...support,approach:{x:Math.floor(support.approach.x)+.5,y:Math.floor(support.approach.y)+.5}};
-    if(!support||!walkable(city,support.approach)||Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y)>radius||!advertisementSurfaceAvailable(city,support,{format,occupancy:nearbyOccupancy}))return;
+    const distance=Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y);
+    if(distance>radius)return;
+    const score=surfaceScore(support,distance,preferWideWalls);
+    if(selection?.best&&selection.key==null&&(score>selection.score||score===selection.score&&support.key.localeCompare(selection.best.key)>=0))return;
+    if(support.surface==='wall'&&support.floor>0&&!advertisementSurfaceExists(city,support))return;
+    if(!walkable(city,support.approach)||!advertisementSurfaceAvailable(city,support,{format,occupancy:nearbyOccupancy}))return;
     if(support.buildingId!=null){const b=city.building(support.buildingId);if(b)support.buildingAnchor=footprint(b);}
-    if(select)select(support,origin);else supports.push(support);
+    if(selection){selection.best=support;selection.score=score;}else supports.push(support);
   };
   if(['wall','ground','retaining'].includes(surface)){
-    nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster',surface,groundRectangles:false,visit:add,occupancy:groundOccupancy,buildingId});
-    if(surface==='wall')for(const support of upperGraffitiSurfaceCandidates(city,{entity:origin},radius,{ignoreOccupancy:true,buildingId})){
-      if((support.tileHeight||1)>1||!advertisementSurfaceExists(city,support))continue;
+    nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster',surface,groundRectangles:false,visit:add,occupancy:groundOccupancy,buildingId,includeBuilding});
+    if(surface==='wall')for(const support of upperGraffitiSurfaceCandidates(city,{entity:origin},radius,{ignoreOccupancy:true,buildingId,singleFloorOnly:true,includeBuilding})){
       add({...support,unitIds:support.unitIds||[support.unitId]});
     }
   }else if(surface==='bench')for(const bench of city.furniture?.benches||[])add(benchSurface(city,bench));
   else if(surface==='facade'||surface==='sign'){
     const buildings=buildingId==null?city.buildings:typeof city.building==='function'?[city.building(buildingId)].filter(Boolean):city.buildings.filter(b=>b.id===buildingId);
-    for(const building of buildings)if(building.active!==false){
+    for(const building of buildings)if(building.active!==false&&live(building)&&includeBuilding(building)){
       if(surface==='sign')add(signSurface(city,building));
-      else for(let floor=0;floor<(building.floors||1);floor++)add(facadeSurface(city,building,{floor}));
+      else{
+        const placement=facadePlacement(city,building);if(!placement)continue;
+        for(let floor=0;floor<(building.floors||1);floor++)add(facadeSurface(city,building,{floor,placement}));
+      }
     }
   }
   return supports.sort((a,b)=>compareAdvertisementSurfaces(a,b,origin,preferWideWalls));
 }
 
+function surfaceScore(s,distance,preferWideWalls){
+  return distance-(preferWideWalls&&s.surface==='wall'?Math.min(2,Math.max(0,(s.width||.86)-.86))*.8:0);
+}
 function compareAdvertisementSurfaces(a,b,origin,preferWideWalls=false){
-  const score=s=>Math.hypot(s.approach.x-origin.x,s.approach.y-origin.y)-
-    (preferWideWalls&&s.surface==='wall'?Math.min(2,Math.max(0,(s.width||.86)-.86))*.8:0);
+  const score=s=>surfaceScore(s,Math.hypot(s.approach.x-origin.x,s.approach.y-origin.y),preferWideWalls);
   return score(a)-score(b)||a.key.localeCompare(b.key);
 }
 
@@ -169,12 +193,9 @@ export function advertisementSurfaces(city,company,options={}){
 
 /** Automatic orders need one winner, without retaining and sorting every candidate. */
 export function selectAdvertisementSurface(city,company,options={},supportKey=null){
-  let selected=null;
-  searchAdvertisementSurfaces(city,company,options,(support,origin)=>{
-    if(supportKey!=null){if(support.key===supportKey)selected=support;}
-    else if(!selected||compareAdvertisementSurfaces(support,selected,origin,options.preferWideWalls??options.format==='poster')<0)selected=support;
-  });
-  return selected;
+  const selection={key:supportKey,best:null,score:Infinity};
+  searchAdvertisementSurfaces(city,company,options,selection);
+  return selection.best;
 }
 
 /** Structural validation deliberately ignores the artwork/job occupying this support. */

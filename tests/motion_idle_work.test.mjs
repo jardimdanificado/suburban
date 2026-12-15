@@ -96,6 +96,26 @@ test('combined position and interior packets sample a moving citizen once per de
  assert.equal(counts.lookups,0,'the paired pose reuses the citizen already bound to the sample');
 });
 
+test('frames reuse the current curve until an obstacle changes or the next segment starts',t=>{
+ let now=1000;t.mock.method(performance,'now',()=>now);
+ const {bridge,city,packet,counts}=fixture(),person=city.citizens[0];
+ const grid=city._ensureBlockedGrid();
+ bridge.receiveMotion(packet);
+ now+=100;packet.positions.set([1,11.5,10.5,1]);bridge.receiveMotion(packet);
+ now+=100;packet.positions.set([1,12.5,10.5,1]);bridge.receiveMotion(packet);
+ const checks=counts.collision;
+ for(let i=0;i<10;i++)bridge.interpolate(now+i);
+ assert.equal(counts.collision,checks);
+ assert.equal(person.entity.x,10.79);
+ const before=person.entity.x;
+ grid[10*32+11]=1;city.obstacleRevision++;
+ bridge.interpolate(now+10);assert.equal(person.entity.x,before);
+ grid[10*32+11]=0;city.obstacleRevision++;
+ bridge.interpolate(now+11);assert.equal(person.entity.x,10.81);
+ bridge.interpolate(now+90);assert.equal(person.entity.x,11.6);
+ assert.equal(counts.collision,checks+3);
+});
+
 test('indoor packets consume one bounded movement queue for position and height',t=>{
  let now=1000;t.mock.method(performance,'now',()=>now);
  const {bridge,packet,city}=fixture(),c=city.citizens[0];

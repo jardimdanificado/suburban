@@ -37,6 +37,7 @@ import { CityServiceInvestment, ESSENTIAL_SERVICES } from './city_service_invest
 import { INDUSTRIES, INDUSTRIAL_GOODS, INDUSTRIAL_FOODS, MEAL_COMPONENTS, KITCHEN_RECIPES } from './city_industries.js';
 import { beginBuildingSiteSearch, quarryDeposits } from './city_terrain.js?v=entrance-retaining-clearance-1';
 import { inventoryFree, inventoryUsed, initializeInventory } from './city_inventory.js';
+import {BASE_SHIPMENT_LIMIT} from './city_logistics.js?v=ff2-speed-1';
 import { ensureExternalAccount } from './city_currency.js';
 import { inspectBuildingSite, tileAt, tileHeight, settlementConnected } from './city_terrain.js?v=entrance-retaining-clearance-1';
 
@@ -1014,7 +1015,7 @@ export class CityEconomy {
         if(canImport&&inventoryFree(buyer)>0){
           const target=buyer,retailBuyer=isRetail,importReserve=reserve;
           const freightHeadroom=this.city.currency.price((this.city.world.width+this.city.world.height+24*4)*12),unitCost=Math.ceil(this.goods[good].price*EXTERNAL_TRADE_RULES.importPriceFactor)+Math.ceil(this.goods[good].price*(this.city.politics?.policy?.importTaxes?.[good]||0))+Math.ceil(this.goods[good].price*.03),affordable=retailBuyer?Math.floor(Math.max(0,target.balance-importReserve-freightHeadroom)/Math.max(1,unitCost)):24;
-          const limit=Math.min(remaining,inventoryFree(target),this.city.logistics.transportLimit(null,target),24,affordable);
+          const limit=Math.min(remaining,inventoryFree(target),BASE_SHIPMENT_LIMIT,affordable);
           if(limit>0&&target.balance>importReserve){const shipment=orderImport(this.city,target,good,limit,{reserveBalance:importReserve});if(shipment)remaining-=limit;}
         }
       }
@@ -1045,14 +1046,14 @@ export class CityEconomy {
           for(const seller of businesses){
             const isProducer=seller.type==='farm'&&seller.crop===good||seller.type==='bakery'&&good==='pao'||seller.type==='kitchen'&&Object.hasOwn(INDUSTRIES.kitchen.outputs,good)||Object.hasOwn(INDUSTRIES[seller.type]?.outputs||{},good);
             const isLocalRetail=(seller.type==='market'||seller.type==='greengrocer')&&!seller.importedUnitPrice?.[good];
-            if((!isProducer&&!isLocalRetail)||seller.inventory[good]<1||city.findPath(seller.door,store.door)===null||city.logistics.transportLimit(seller,store)<1)continue;
+            if((!isProducer&&!isLocalRetail)||seller.inventory[good]<1||city.findPath(seller.door,store.door,{copy:false})===null)continue;
             const agreement=this.supplyAgreements.find(a=>a.sellerId===seller.id&&a.buyerId===store.id&&a.good===good&&a.until>city.minute),price=agreement?.unitPrice??this.goods[good].price;
             local.push({seller,good,price,available:seller.inventory[good],retailPenalty:isProducer?0:1});
           }
         }
         local.sort((a,b)=>a.price-b.price||(a.retailPenalty||0)-(b.retailPenalty||0)||b.available-a.available||a.seller.id-b.seller.id);
         let purchase=local[0]||null,quantity=0;
-        if(purchase)quantity=Math.min(missing,purchase.available,inventoryFree(store),purchase.seller===depot?purchase.available:Math.min(24,city.logistics.transportLimit(purchase.seller,store)));
+        if(purchase)quantity=Math.min(missing,purchase.available,inventoryFree(store),purchase.seller===depot?purchase.available:BASE_SHIPMENT_LIMIT);
         else {
           const importCost=good=>this.goods[good].price*EXTERNAL_TRADE_RULES.importPriceFactor+Math.ceil(this.goods[good].price*(city.politics?.policy?.importTaxes?.[good]||0));
           const good=foodGoods.filter(g=>this.accepts(store,g)&&!(store.worldIncoming?.[g])&&!(store.importIncoming?.[g])).sort((a,b)=>importCost(a)-importCost(b))[0];if(!good)break;

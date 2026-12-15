@@ -6,6 +6,7 @@
 // scheduling jitter while keeping citizens close to their simulation position.
 export const MOTION_BUFFER_MS=180;
 export function queueMotion(sample,x,y,now,{reset=false}={}){
+  sample.segment=null;
   const points=sample.points??=[];
   if(reset||!points.length){sample.previous=null;points.length=0;points.push({x,y,at:now-MOTION_BUFFER_MS});}
   const last=points.at(-1);
@@ -41,20 +42,29 @@ function hermiteAxis(previous,a,b,next,axis,duration,h0,h1,h2,h3){
 export function sampleRoundedMotion(sample,now){
  const points=sample.points,target=now-MOTION_BUFFER_MS;
  if(!points?.length)return true;
+ sample.segment=null;
  while(points.length>2&&points[1].at<=target)sample.previous=points.shift();
  const a=points[0],b=points[1]||a,revision=sample.motionRevision||0;
  if(b.safeAt!==a.at||b.safeRevision!==revision){b.safeAt=a.at;b.safeRevision=revision;b.safe=sample.segmentClear?.(a,b)??true;}
  sample.motionBlocked=!b.safe;if(!b.safe)return false;
+ const first=roundedCorner(sample.previous,a,b,revision,sample.cornerClear),second=roundedCorner(a,b,points[2],revision,sample.cornerClear);
+ // A packet, obstacle revision or segment boundary invalidates both corners.
+ // Keep just the current segment, without linking old points into a chain.
+ sample.segment=b;sample.firstCorner=first;sample.secondCorner=second;
+ interpolateSegment(sample,target);
+ return target>=points.at(-1).at;
+}
+
+export function interpolateSegment(sample,target){
+ const a=sample.points[0],b=sample.segment,first=sample.firstCorner,second=sample.secondCorner;
  const t=a===b?1:Math.max(0,Math.min(1,(target-a.at)/(b.at-a.at)));
  let x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
- const first=roundedCorner(sample.previous,a,b,revision,sample.cornerClear),second=roundedCorner(a,b,points[2],revision,sample.cornerClear);
  const curve=first&&target>=first.from&&target<=first.to?first:second&&target>=second.from&&target<=second.to?second:null;
  if(curve){
   const q=(target-curve.from)/(curve.to-curve.from),u=1-q;
   x=u*u*curve.start.x+2*u*q*curve.x+q*q*curve.end.x;y=u*u*curve.start.y+2*u*q*curve.y+q*q*curve.end.y;
  }
  sample.entity.x=x;sample.entity.y=y;
- return target>=points.at(-1).at;
 }
 
 function roundedCorner(left,center,right,revision,clear){

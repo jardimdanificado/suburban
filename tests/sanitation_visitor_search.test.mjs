@@ -35,6 +35,25 @@ test('a friend moving out removes visitor access, while an empty owned bathroom 
  city.units.get('bath').ownerId=guest.accountId;assert.equal(city.sanitation.choose(guest),true);
 });
 
+test('shared bathrooms reuse membership but immediately see host opinions, moves and reassignment',()=>{
+ const {city,host,guest,relation}=fixture(),bath=city.sanitation.facilities.get('toilet:bath');
+ const ids=Array.from({length:160},(_,i)=>`home:${i}`);
+ for(const id of ids)city.housing.homes.set(id,{id});
+ city.sanitation.updateFacilityHomeIds(bath,ids);
+ const allowed=()=>city.sanitation.allowed(guest,bath);
+ assert.equal(allowed(),false);
+ Object.assign(relation.views[host.id],{affection:70,trust:55});
+ assert.equal(allowed(),true,'primary home is separate from the shared list');
+ host.homeId=ids.at(-1);city.housing.invalidateResidents();
+ assert.equal(allowed(),true);assert.equal(city.sanitation.choose(guest),true);
+ relation.views[host.id].resentment=30;assert.equal(allowed(),false);
+ relation.views[host.id].resentment=0;assert.equal(allowed(),true);
+ city.sanitation.updateFacilityHomeIds(bath,ids.slice(0,-1));assert.equal(allowed(),false);
+ city.units.get('bath').ownerId=guest.accountId;assert.equal(allowed(),true);
+ host.homeId=ids[0];city.housing.invalidateResidents();city.society.forgetRelation(relation);
+ assert.equal(allowed(),false,'ownership does not override occupants');
+});
+
 test('an unreachable building is routed once per search even with many bathrooms',()=>{
  const {city,guest}=fixture(),site=city.building(1);
  for(let i=0;i<12;i++){

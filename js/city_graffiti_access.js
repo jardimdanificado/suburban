@@ -24,7 +24,7 @@ export function upperGraffitiSurfaces(city,c,radius=4,options={}){
 
 // Route validation is expensive in tall buildings. Consumers choosing a single
 // surface can stop as soon as they find an accessible wall.
-export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false,allowOverlap=false,buildingId=null,preferLarge=false}={}){
+export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy=false,allowOverlap=false,buildingId=null,preferLarge=false,singleFloorOnly=false,includeBuilding=null}={}){
  let occupancy=null;
  const inspectUpper=support=>{
   if(ignoreOccupancy)return support;
@@ -50,6 +50,7 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy
  const buildings=buildingId==null?city.buildings:typeof city.building==='function'?[city.building(buildingId)].filter(Boolean):city.buildings.filter(b=>b.id===buildingId);
  for(const b of buildings){
   if(b.entity.destroyed||b.active===false||b.constructionKind==='open-air'||buildingId==null&&b.officeTenantOf||!b.door||Math.hypot(b.door.x-c.entity.x,b.door.y-c.entity.y)>radius)continue;
+  if(includeBuilding&&!includeBuilding(b))continue;
   const records=[],singles=[];
   for(const unit of b.units||[]){
    if(unit.z<1)continue;
@@ -72,7 +73,7 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy
   }
   if(preferLarge){
    const merged=[];
-   for(const support of mergedUpperWallSupports(b,records)){
+   for(const support of mergedUpperWallSupports(b,records,singleFloorOnly)){
     const inspected=inspectUpper(support);
     if(inspected)merged.push(inspected);
    }
@@ -95,7 +96,7 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy
    });
    for(const support of ordered)yield support;
   }else{
-   for(const support of mergedUpperWallSupports(b,records)){
+   for(const support of mergedUpperWallSupports(b,records,singleFloorOnly)){
     const inspected=inspectUpper(support);
     if(inspected)yield inspected;
    }
@@ -106,7 +107,7 @@ export function* upperGraffitiSurfaceCandidates(city,c,radius=4,{ignoreOccupancy
 // The upper facade can also expose rectangles: adjacent rooms on the same
 // floor widen the piece, and consecutive solid floors stack it. Every tile was
 // already validated for windows and balconies.
-function* mergedUpperWallSupports(b,records){
+function* mergedUpperWallSupports(b,records,singleFloorOnly){
  const bySide=[[],[],[],[]];
  for(const record of records)bySide[record.side].push(record);
  for(let side=0;side<4;side++){
@@ -119,7 +120,8 @@ function* mergedUpperWallSupports(b,records){
    if((start.support.height||0)>=1){
     for(let w=1;w<=maxW;w++){
      let h=0;
-     grow:while(h<MAX_UPPER_WALL_TILES){
+     // A dynamic wide band belongs to one floor only if it cannot grow upward.
+     grow:while(h<(singleFloorOnly?2:MAX_UPPER_WALL_TILES)){
       const floor=start.floor+h;
       for(let dx=0;dx<w;dx++){
        const record=byKey.get(`${floor}:${start.offset+dx}`);
@@ -136,7 +138,7 @@ function* mergedUpperWallSupports(b,records){
     if(w*h>1&&!shapes.some(([sw,sh])=>sw===w&&sh===h))shapes.push([w,h]);
    }
    for(const [w,h] of shapes){
-    if(w<1||h<1||w>maxW||h>maxHByWidth[w]||w*h<=1)continue;
+    if(singleFloorOnly&&h>1||w<1||h<1||w>maxW||h>maxHByWidth[w]||w*h<=1)continue;
     const key=`wall:${b.id}:${side}:${start.offset}+${w}x${h}:${start.floor}`;
     if(seen.has(key))continue;
     const rowStart=start.support.position,rowEnd=byKey.get(`${start.floor}:${start.offset+w-1}`).support.position,inside=[];

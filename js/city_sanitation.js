@@ -6,23 +6,24 @@ import {reducedCadence} from './city_fast_forward.js';
 export const SANITATION_RULES = { emergencyReliefMinutes:5, dirtPerUse: 6, freeCleaningInterval: 0, paidCleaningInterval: 180, privateCleaningInterval: 1440, bathroomCleaningLabor:12, fecesCleaningBaseLabor:8, fecesCleaningExtraLabor:4, cleaningPrice: 400, usePrice: 300, wastePerUse: 1, wasteToStone: 2 };
 const clamp = n => Math.max(0, Math.min(100, n));
 const facilityChoiceIndexes=new WeakMap();
+const sharedResidents=new WeakMap();
 const sanitationStepCache=new WeakMap();
 const unreachableCleaningTargets=new WeakMap();
 const sameIds=(a,b)=>a===b||Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((id,index)=>id===b[index]);
-function facilityChoiceIndex(sanitation){
+function facilityChoiceIndex(sanitation,residents){
   const city=sanitation.city,signature=`${city.minute}:${city.structureRevision}:${city.housing.homes.size}:${sanitation.facilities.size}`;
-  let index=facilityChoiceIndexes.get(sanitation);if(index?.signature===signature)return index;
-  const byAccess=new Map(),byBuilding=new Map(),byOwner=new Map(),byHome=new Map(),byUnitOwner=new Map(),order=new Map();let position=0;
+  let index=facilityChoiceIndexes.get(sanitation);if(index?.signature===signature&&index.residents===residents)return index;
+  const byAccess=new Map(),byBuilding=new Map(),byOwner=new Map(),byHome=new Map(),vacant=[],order=new Map();let position=0;
   for(const facility of sanitation.facilities.values()){
     let rows=byAccess.get(facility.access);if(!rows)byAccess.set(facility.access,rows=[]);rows.push(facility);
     rows=byBuilding.get(facility.buildingId);if(!rows)byBuilding.set(facility.buildingId,rows=[]);rows.push(facility);
     const building=city.building(facility.buildingId);if(building?.ownerId!=null){rows=byOwner.get(building.ownerId);if(!rows)byOwner.set(building.ownerId,rows=[]);rows.push(facility);}
-    const ownerId=city.units.get(facility.unitId)?.ownerId;if(ownerId){rows=byUnitOwner.get(ownerId);if(!rows)byUnitOwner.set(ownerId,rows=[]);rows.push(facility);}
+    if(residents&&facility.access==='home'&&!residents.has(facility.homeId)&&!facility.homeIds?.some(id=>residents.has(id)))vacant.push(facility);
     if(facility.homeId){rows=byHome.get(facility.homeId);if(!rows)byHome.set(facility.homeId,rows=[]);rows.push(facility);}
     for(const homeId of facility.homeIds||[]){rows=byHome.get(homeId);if(!rows)byHome.set(homeId,rows=[]);rows.push(facility);}
     order.set(facility,position++);
   }
-  index={signature,byAccess,byBuilding,byOwner,byHome,byUnitOwner,order,candidates:new Set(),ordered:[],residentHomesMinute:-1,residentHomes:null};facilityChoiceIndexes.set(sanitation,index);return index;
+  index={signature,byAccess,byBuilding,byOwner,byHome,vacant,order,candidates:new Set(),ordered:[],residents,residentHomes:null};facilityChoiceIndexes.set(sanitation,index);return index;
 }
 function facilityChoices(sanitation,c,search,index){
   const candidates=index.candidates;candidates.clear();
@@ -30,13 +31,15 @@ function facilityChoices(sanitation,c,search,index){
   add(index.byAccess.get('public'));add(index.byAccess.get('paid'));
   if(!search.access)add(index.byAccess.get('home'));
   add(index.byBuilding.get(c.jobId));add(index.byBuilding.get(c.custody?.jailId));
-  add(index.byOwner.get(c.id));add(index.byUnitOwner.get(c.accountId));
+  add(index.byOwner.get(c.id));
+  // A vacant unit can change hands before the next housing update.
+  for(const f of index.vacant)if(sanitation.city.units.get(f.unitId)?.ownerId===c.accountId)candidates.add(f);
   if(c.homeId)add(index.byHome.get(c.homeId));
   const access=search.access;
   if(access?.hostIds?.size){
-    if(index.residentHomesMinute!==sanitation.city.minute){
+    if(!index.residentHomes){
       const homes=new Map();for(const [homeId,residents] of access.residents){for(const resident of residents){let ids=homes.get(resident.id);if(!ids)homes.set(resident.id,ids=[]);ids.push(homeId);}}
-      index.residentHomes=homes;index.residentHomesMinute=sanitation.city.minute;
+      index.residentHomes=homes;
     }
     for(const hostId of access.hostIds)for(const homeId of index.residentHomes.get(hostId)||[])add(index.byHome.get(homeId));
   }
@@ -44,6 +47,7 @@ function facilityChoices(sanitation,c,search,index){
 }
 // A synchronous facility search may inspect hundreds of homes. Only existing
 // contacts can grant visitor access; enumerate them once for this search.
+const permitsVisit=view=>view&&view.affection>=65&&view.trust>=50&&view.resentment<30;
 function visitorAccess(city,c){
   const society=city.society,housing=city.housing;
   if(!(society?.contactIndex instanceof Map)||!(society.relations instanceof Map)||!housing.indexResidents)return null;
@@ -51,7 +55,7 @@ function visitorAccess(city,c){
   for(const key of society.contactIndex.get(c.id)||[]){
     const relation=society.relations.get(key);if(!relation)continue;
     const id=relation.a===c.id?relation.b:relation.a,view=relation.views?.[id];
-    if(view&&view.affection>=65&&view.trust>=50&&view.resentment<30)hostIds.add(id);
+    if(permitsVisit(view))hostIds.add(id);
   }
   return {residents:housing.indexResidents(),hostIds};
 }
@@ -60,6 +64,42 @@ function residentStatus(housing,home,c,access){
   const residents=access.residents.get(home.id);if(!residents?.length)return 0;
   for(const resident of residents)if(resident.id===c.id||access.hostIds.has(resident.id))return 2;
   return 1;
+}
+// A single bathroom can serve hundreds of homes. Membership changes with
+// housing's resident index, but the host's opinion can change on every call.
+function sharedBathroomAccess(city,f,c,access){
+  const housing=city.housing;
+  let entry=sharedResidents.get(f);
+  if(!entry||entry.homeIds!==f.homeIds||entry.homeId!==f.homeId){
+    entry={homeIds:f.homeIds,homeId:f.homeId,ids:new Set(f.homeIds)};
+    if(f.homeId)entry.ids.add(f.homeId);
+    sharedResidents.set(f,entry);
+  }
+  if(c.homeId&&entry.ids.has(c.homeId))return true;
+  const residents=access?.residents??housing.indexResidents();
+  if(entry.residents!==residents||entry.count!==housing.homes.size){
+    const people=new Set();let hasHome=false;
+    for(const id of entry.ids){
+      const home=housing.homes.get(id);if(!home)continue;
+      hasHome=true;
+      for(const person of residents.get(home.id)||[])people.add(person.id);
+    }
+    entry.residents=residents;entry.count=housing.homes.size;entry.people=people;entry.hasHome=hasHome;
+  }
+  if(entry.people.has(c.id))return true;
+  if(!entry.people.size)return entry.hasHome&&city.units.get(f.unitId)?.ownerId===c.accountId;
+  if(access){
+    for(const id of access.hostIds)if(entry.people.has(id))return true;
+  }else{
+    const {contactIndex,relations}=city.society;
+    for(const key of contactIndex.get(c.id)||[]){
+      const relation=relations.get(key);if(!relation)continue;
+      const id=relation.a===c.id?relation.b:relation.a;
+      if(!entry.people.has(id))continue;
+      if(permitsVisit(relation.views?.[id]))return true;
+    }
+  }
+  return false;
 }
 export class CitySanitation {
   constructor(city) { this.city = city; this.facilities = new Map(); this.jobs = []; this.streetFeces = new Map(); this.fecesRevision=0; this.stains = new Map(); this.stainRevision=0; this.nextStainId=1; this.cleanedStains=0; this.pendingTerrainErases=[]; this.nextJobId = 1; this.cleaned = 0; this.cleanedFeces=0; this.collected = 0; }
@@ -125,6 +165,7 @@ export class CitySanitation {
     if(b.type==='school'&&b.active&&c.education?.schoolId===b.id&&this.city.society.age(c)>=6&&!this.city.society.isAdult(c))return true;
     if (f.access === 'public' || f.access === 'paid') return f.price <= (this.city.accounts.get(this.city.payerFor(c))?.balance || 0);
     if (f.access === 'employees') return b.active && (c.jobId === b.id || c.id === b.ownerId);
+    if(f.homeIds?.length>=16&&this.city.housing.indexResidents&&this.city.society?.contactIndex instanceof Map&&this.city.society.relations instanceof Map)return sharedBathroomAccess(this.city,f,c,search?.access);
     if(c.homeId&&(f.homeId===c.homeId||f.homeIds?.includes(c.homeId)))return true;
     const housing=this.city.housing,homeIds=f.homeIds||[];let hasHome=false,hasResidents=false;
     if(search&&search.access===undefined)search.access=visitorAccess(this.city,c);
@@ -144,7 +185,7 @@ export class CitySanitation {
     if(task==='hygiene')c.hygieneWaitingSince??=this.city.minute;
     const need=task==='hygiene'?'hygiene':'toilet',waitingSince=task==='hygiene'?(c.hygieneWaitingSince??this.city.minute):(c.toiletWaitingSince??this.city.minute);
     const illegal=['toilet','hygiene'].includes(task)&&!c.custody&&(c.needs?.[need]??100)<20&&this.city.minute-waitingSince>=90;
-    const search={access:visitorAccess(this.city,c)},index=facilityChoiceIndex(this);
+    const search={access:visitorAccess(this.city,c)},index=facilityChoiceIndex(this,search.access?.residents);
     const choices=facilityChoices(this,c,search,index);
     const rows=this._facilityChoiceRows??=[],pool=this._facilityChoicePool??=[];this._facilityChoiceRows=rows;this._facilityChoicePool=pool;rows.length=0;let rowCount=0;
     const addChoice=(facility,trespass)=>{let row=pool[rowCount];if(!row)pool[rowCount]=row=[null,0,false,0];row[0]=facility;row[1]=this.score(c,facility);row[2]=trespass;row[3]=rowCount;rows.push(row);rowCount++;};

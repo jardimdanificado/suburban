@@ -71,6 +71,23 @@ function graffitiTileChanged(justice,x,y){
 }
 const REPORT_BUSY_TASKS=new Set(['vote','food','water','health','toilet','hygiene','energy','provisions','workmeal','supplies']);
 const buildingContainsPoint=(building,x,y)=>{const px=x-building.entity.x,py=y-building.entity.y;let localX,localY;switch((building.rotation||0)%4){case 1:localX=building.depth-py;localY=px;break;case 2:localX=building.width-px;localY=building.depth-py;break;case 3:localX=py;localY=building.width-px;break;default:localX=px;localY=py;}return localX>=0&&localX<building.width&&localY>=0&&localY<building.depth;};
+// Invert buildingContainsPoint, including its offset for rotated rectangles.
+// Keep both edges since rotation can make the far boundary inclusive.
+function artSightBuckets(buildings){
+  const buckets=new Map();
+  for(const b of buildings){
+    if(b.constructionKind==='open-air'||!(b.width>0&&b.depth>0))continue;
+    const rotation=(b.rotation||0)%4,rotated=rotation===1||rotation===3;
+    const x=b.entity.x+(rotation===3?b.width-b.depth:0),y=b.entity.y+(rotation===1?b.depth-b.width:0);
+    const right=Math.floor((x+(rotated?b.depth:b.width))/4),bottom=Math.floor((y+(rotated?b.width:b.depth))/4);
+    for(let cy=Math.floor(y/4);cy<=bottom;cy++)for(let cx=Math.floor(x/4);cx<=right;cx++){
+      const key=`${cx},${cy}`;let list=buckets.get(key);
+      if(!list)buckets.set(key,list=[]);
+      list.push(b);
+    }
+  }
+  return buckets;
+}
 const cityUnitForInvestigation=(city,room)=>city.units?.get(room?.unitId??room?.targetUnitId)??null;
 export const CRIME_TYPES=Object.freeze({unlicensedTreeFelling:'Corte de árvore silvestre sem licença',substanceUse:'Uso proibido de substância',substancePossession:'Porte irregular de substância',substanceCultivation:'Cultivo sem licença',substanceProduction:'Produção clandestina de substância',substanceTrafficking:'Tráfico de substâncias',graffiti:'Pichação',artForgery:'Falsificação de obra de arte',artPiracy:'Pirataria de obra de arte',bicycleTheft:'Furto de bicicleta',vehicleReceiving:'Receptação de veículo',propertyReceiving:'Receptação de bens',theft:'Furto de objetos',robbery:'Roubo',trespass:'Invasão de propriedade',vandalism:'Depredação',assault:'Agressão',attemptedMurder:'Tentativa de homicídio',illegalArrest:'Prisão ilegal',investigationFraud:'Fraude de investigação',falseTestimony:'Falso testemunho',policeBribery:'Suborno policial',witnessBribery:'Suborno de testemunha',judgeBribery:'Suborno judicial',forensicBribery:'Suborno de perito',murder:'Homicídio',corruption:'Corrupção',defamation:'Difamação',...PREJUDICE_CRIME_TYPES});
 const BASE_PENAL_CODE=Object.freeze({unlicensedTreeFelling:{criminal:true,severity:35,fine:500},substanceUse:{criminal:true,severity:10,fine:100},substancePossession:{criminal:true,severity:15,fine:150},substanceCultivation:{criminal:true,severity:35,fine:600},substanceProduction:{criminal:true,severity:50,fine:900},substanceTrafficking:{criminal:true,severity:65,fine:1500},graffiti:{criminal:true,severity:10,fine:100,ownerConsentDefense:true,exemptArtworkKinds:[]},artForgery:{criminal:true,severity:35,fine:500},artPiracy:{criminal:true,severity:20,fine:200},bicycleTheft:{criminal:true,severity:45,fine:0},vehicleReceiving:{criminal:true,severity:55,fine:400},propertyReceiving:{criminal:true,severity:45,fine:250},theft:{criminal:true,severity:35,fine:0},robbery:{criminal:true,severity:60,fine:0},trespass:{criminal:true,severity:15,fine:50},vandalism:{criminal:true,severity:30,fine:100,minimumDamage:0},assault:{criminal:true,severity:60,fine:0},attemptedMurder:{criminal:true,severity:90,fine:0},illegalArrest:{criminal:true,severity:85,fine:500},investigationFraud:{criminal:true,severity:75,fine:300},falseTestimony:{criminal:true,severity:60,fine:300},policeBribery:{criminal:true,severity:75,fine:500},witnessBribery:{criminal:true,severity:75,fine:500},judgeBribery:{criminal:true,severity:85,fine:1000},forensicBribery:{criminal:true,severity:85,fine:1000},murder:{criminal:true,severity:100,fine:0},corruption:{criminal:true,severity:80,fine:0},defamation:{criminal:true,severity:25,fine:50},...Object.fromEntries(Object.entries(PREJUDICE_TYPES).map(([id,item])=>[id,{criminal:true,severity:item.severity,fine:item.severity*10}]))});
@@ -1303,7 +1320,7 @@ export class CityJustice {
       let list=buckets.get(bkey);if(!list){list=[];buckets.set(bkey,list);}
       list.push(c);orderMap.set(c,i);
     }
-    const nearby=[];
+    const nearby=[],sightBuckets=artSightBuckets(city.buildings||[]);
     for(const piece of this.art)if(!piece.entity.destroyed&&(!piece.campaignDecorationId||piece.layers.length)){
       const layer=piece.layers.at(-1)||piece,layerId=piece.layers.at(-1)?.id??0,subject=city.society.citizen(piece.subjectId);
       const commercialAd=piece.commercial&&piece.companyId!=null&&!piece.layers.length;
@@ -1316,7 +1333,7 @@ export class CityJustice {
         if(list)for(let j=0;j<list.length;j++){const c=list[j];if(!c.entity.destroyed&&(piece.seenBy[c.id]??-Infinity)<=city.minute-seenCooldown&&this.artObserverAt(c,piece,adRadius))nearby.push(c);}
       }
       if(nearby.length>1)nearby.sort((a,b)=>orderMap.get(a)-orderMap.get(b));
-      for(const c of nearby){if(!this.canObserve(c,piece.entity,piece.scene||{buildingId:null,unitId:null,floor:null,height:0}))continue;
+      for(const c of nearby){if(!this.canObserve(c,piece.entity,piece.scene||{buildingId:null,unitId:null,floor:null,height:0},sightBuckets))continue;
       if(commercialAd){
         const company=city.building(piece.companyId);if(!company?.active||company.entity.destroyed)continue;
         if(piece.seenBy[c.id]==null)piece.viewCount=(piece.viewCount||0)+1;
@@ -1632,17 +1649,26 @@ export class CityJustice {
     const samples=Math.max(1,Math.ceil(dist(point,position)/.2));for(let i=1;i<samples;i++){const t=i/samples,sx=point.x+(position.x-point.x)*t,sy=point.y+(position.y-point.y)*t;if(buildingContainsPoint(building,sx,sy))continue;if(this.opaqueBuildingCandidatesAt(sx,sy).some(other=>other.id!==building.id&&!other.entity.destroyed&&other.constructionKind!=='open-air'&&buildingContainsPoint(other,sx,sy)))return false;}
     return true;
   }
-  canObserve(c,position,scene){
+  canObserve(c,position,scene,sightBuckets=null){
     const profile=this.city.profileDiagnostics?this.city.society?._conversationProfile:null;
     if(!c||c.entity.destroyed||(c.needs?.health??100)<=20||(c.unconsciousUntil||0)>this.city.minute)return false;
-    const own=this.observationScene(c),point=this.observationPosition(c);if(!point||dist(point,position)>3.2)return false;
+    const point=this.observationPosition(c);if(!point)return false;
+    const distance=dist(point,position);if(distance>3.2)return false;
+    const own=this.observationScene(c);
     if(scene.buildingId!=null){const building=this.city.building(scene.buildingId);if(own.buildingId===scene.buildingId){if(own.unitId!==scene.unitId||own.floor!==scene.floor)return false;const started=profile?performance.now():0,visible=this.interiorLineOfSight(building,point,position,scene.floor??0);if(profile)profile.prejudiceInteriorSightMs=(profile.prejudiceInteriorSightMs||0)+performance.now()-started;return visible;}if(own.buildingId==null){const started=profile?performance.now():0,visible=this.observeThroughWindow(c,position,scene,building);if(profile)profile.prejudiceWindowSightMs=(profile.prejudiceWindowSightMs||0)+performance.now()-started;return visible;}return false;}
     if(own.buildingId!=null||Math.abs(own.height-scene.height)>.5)return false;
     const started=profile?performance.now():0;
-    const steps=Math.max(1,Math.ceil(dist(point,position)/.2));
-    let blocked=false;
+    const steps=Math.max(1,Math.ceil(distance/.2));
+    let blocked=false,lastX,lastY,buildings;
     for(let i=1;i<steps;i++){const x=point.x+(position.x-point.x)*i/steps,y=point.y+(position.y-point.y)*i/steps;
-      if(this.opaqueBuildingCandidatesAt(x,y).some(b=>!b.entity.destroyed&&b.constructionKind!=='open-air'&&b.width>0&&b.depth>0&&buildingContainsPoint(b,x,y))){blocked=true;break;}
+      const cx=Math.floor(x/4),cy=Math.floor(y/4);
+      if(cx!==lastX||cy!==lastY){
+        lastX=cx;lastY=cy;
+        buildings=sightBuckets?sightBuckets.get(`${cx},${cy}`):this.opaqueBuildingCandidatesAt(x,y);
+      }
+      if(!buildings)continue;
+      for(const b of buildings)if(!b.entity.destroyed&&b.constructionKind!=='open-air'&&b.width>0&&b.depth>0&&buildingContainsPoint(b,x,y)){blocked=true;break;}
+      if(blocked)break;
     }
     if(profile)profile.prejudiceExteriorSightMs=(profile.prejudiceExteriorSightMs||0)+performance.now()-started;
     return !blocked;

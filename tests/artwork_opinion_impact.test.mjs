@@ -15,6 +15,23 @@ function fixture(accept=true){
  return {city,justice,reader,art};
 }
 
+test('art sight buckets match direct sampling at rotated building boundaries',()=>{
+ const {city,justice,reader}=fixture();
+ const scene={buildingId:null,height:0};
+ const wall={entity:{x:2,y:2},width:2,depth:1};city.buildings=[wall];
+ for(const rotation of [0,1,2,3]){
+  wall.rotation=rotation;
+  let buckets;
+  justice.canObserve=(_reader,_target,_scene,index)=>{buckets=index;return false;};
+  city.minute++;justice.reactToArt();delete justice.canObserve;
+  assert(buckets instanceof Map);
+  for(const x of [2,2.5,3,3.5,4,4.1])for(const y of [1,2,3]){
+   Object.assign(reader.entity,{x,y});const target={x,y:y+3};
+   assert.equal(justice.canObserve(reader,target,scene,buckets),justice.canObserve(reader,target,scene));
+  }
+ }
+});
+
 test('common inflected accusations and insults have a negative effect on their named subject',()=>{
  for(const word of ['ladrão','ladrões','ladra','corrupto','corrupta','corruptos','criminosa','mentiroso','safado','safada','canalha','sem-vergonha']){
   const reception=artworkReception({traits:{empathy:.5}},{subjectId:3},{message:`Alvo: ${word}`});

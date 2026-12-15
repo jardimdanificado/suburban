@@ -6,6 +6,16 @@ const support=(x,y,extra={})=>({kind:'street-graffiti',surface:'wall',position:{
 function fixture(){return {justice:{art:[]},citizens:[],politics:{campaigns:{materials:{missions:[]}}},gigs:{jobs:[]},building:()=>null};}
 const identities=records=>[...records].map(r=>`${r.kind}:${r.value.id}`).sort();
 
+test('a shared advertising pass sees new reservations and releases cancelled work',()=>{
+ const city=fixture(),target=support(2,3),occupancy=surfaceOccupancyIndex(city);
+ const job={id:17,status:'open',artworkFacadeSupport:target};
+ const available=()=>advertisementSurfaceAvailable(city,target,{occupancy});
+ assert.equal(available(),true);
+ occupancy.add('job',job,target);assert.equal(available(),false);
+ job.status='working';assert.equal(available(),false);
+ job.status='cancelled';assert.equal(available(),true);
+});
+
 test('targeted occupancy returns the full index candidates for identities, cells and artwork anchors',()=>{
  const city=fixture();let seed=17;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const surfaces=Array.from({length:80},(_,i)=>support(random()*80-20,random()*80-20,{key:`surface:${i}`,surface:i%4===0?'ground':i%7===0?'bench':'wall',benchId:i%5,width:i%3===0?8:.86,height:i%4===0?4:.72,rotation:i%3}));
