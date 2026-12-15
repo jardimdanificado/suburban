@@ -1055,6 +1055,9 @@ export class CityJustice {
     if(!c||c.entity.destroyed||c.dead||c.custody||c.graffitiMission||c.task&&!['walk','leisure','social'].includes(c.task)||c.conversation||c.mobilityTrip||c.ridingVehicleId||c.indoorLocation||c.deliveryId||c.cleaningJobId||city.urgentNeed?.(c)||!city.society.isAdult(c)||(c.traits?.honesty??.5)>.35||(c.traits?.riskTolerance??.5)<.5||(c.skills?.artistic??0)<4||city.minute-(c.lastGraffitiAttemptAt??-Infinity)<60||city.minute-(c.lastGraffitiAt??-Infinity)<1440)return false;
     c.lastGraffitiAttemptAt=city.minute;const darkness=city.hour<7||city.hour>=19;if(city.random()>(darkness?0.35:0.12))return false;
     const crowdScores=new WeakMap();
+    // The mission list stays fixed during this citizen's candidate search.
+    // Rebuild for the next artist so newly reserved surfaces still count.
+    let reservedSurfaces;
     const crowdCount=support=>{
       if(crowdScores.has(support))return crowdScores.get(support);
       let score=0;
@@ -1064,8 +1067,11 @@ export class CityJustice {
         if(support.buildingId!=null&&p.support.buildingId===support.buildingId&&p.support.side===support.side)score+=2;
         else if(bx!=null&&p.entity&&Math.hypot(p.entity.x-bx,p.entity.y-by)<3.2)score+=1;
       }
-      for(const other of city.citizens){
-        const s=other.graffitiMission?.surface;if(!s)continue;
+      if(!reservedSurfaces){
+        reservedSurfaces=[];
+        for(const other of city.citizens)if(other.graffitiMission?.surface)reservedSurfaces.push(other.graffitiMission.surface);
+      }
+      for(const s of reservedSurfaces){
         if(support.buildingId!=null&&s.buildingId===support.buildingId&&s.side===support.side)score+=3;
         else if(bx!=null&&s.position&&Math.hypot(s.position.x-bx,s.position.y-by)<3.2)score+=1.5;
       }

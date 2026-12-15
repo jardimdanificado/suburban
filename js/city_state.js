@@ -1,5 +1,5 @@
 import {CITY_NEED_FIELDS,applyCitizenNeeds} from './citizen_motion.js';
-import {bindEntityRegistry,resetEntityRegistry} from './city_entity_registry.js';
+import {allocateWorkerEntity,bindEntityRegistry,resetEntityRegistry} from './city_entity_registry.js';
 export {CITY_NEED_FIELDS};
 import {CitySubstances} from './city_substances.js?v=economic-flow-7';
 import {CityResourceCatalog,resourceLotJournal,invalidateResourceLotJournal} from './city_resource_catalog.js';
@@ -89,7 +89,8 @@ const hasOnlyPrimitiveValues=(object)=>{
 };
 const same = (a,b) => {if(!a||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))return false;return true;};
 
-function allocateRecord(kind,data){
+function allocateRecord(kind,data,worker){
+  if(worker&&kind==='Object'&&data.length===10&&data[0]==='id'&&data[2]==='destroyed'&&data[4]==='x'&&data[6]==='y'&&data[8]==='properties')return allocateWorkerEntity();
   // Predeclare the wide records created by CityFauna before resolving cycles.
   // Other field orders (e.g. older saves) use the ordinary assignment path.
   if(kind!=='Object'||data[0]!=='id'||data[2]!=='animalId'||data[4]!=='entity'||data[6]!=='species')return Object.create(prototypes.get(kind) || Object.prototype);
@@ -468,11 +469,11 @@ export class CityStateGraph {
     this.revisionRoot=root;this.stateRevision=stateRevision;this.encodingMode=encodingMode;this.entityRegistryRevision=registry?.revision;
     return { rootId, nodes, removed, histories, nextId: this.nextId, ...(packedNeeds?{packedNeeds}:{}),...(omitCitizenPaths?{omittedCitizenPaths:true}:{}) };
   }
-  apply(packet) {
+  apply(packet,{worker=false}={}) {
     this.mutableIds=null;this.resourceLotArchive=null;
     for (const { id, kind, data } of packet.nodes) if (!this.objects.has(id)) {
       const object = kind === 'Array' || kind === 'FrozenArray' || kind === 'CityFeed' || kind === 'CityLedger' ? [] : kind === 'CityHistory' ? new CityHistory(null) : kind === 'Map' ? new Map() : kind === 'Set' ? new Set() :
-        kind === 'Uint8Array' ? new Uint8Array(data.length) : allocateRecord(kind,data);
+        kind === 'Uint8Array' ? new Uint8Array(data.length) : allocateRecord(kind,data,worker);
       this.objects.set(id, object); this.ids.set(object, id);
     }
     let omittedPathCitizens=null;

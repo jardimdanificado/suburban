@@ -133,7 +133,10 @@ function snapshot(force = false, sync = false, advancedMinute = false) {
     if(age<interval||age<Math.min(10000,interval*4)&&canDeferGraph(state.city))return false;
     // Avoid stacking graph work on a payroll or task-choice spike. At high
     // speeds every callback can advance the minute, so bound the extra wait.
-    if(overview&&advancedMinute&&now-(deferredAt??=now)<64)return false;
+    if(overview&&advancedMinute){
+      deferredAt??=now;
+      if(speed>=FF_LOD_SPEED||now-deferredAt<64)return false;
+    }
   }
   deferredAt=null;
   // A slow graph encode can outlast the interpolation buffer. Deliver the
@@ -189,12 +192,12 @@ self.onmessage = ({ data }) => {
     if (data.type === 'init') {
       stateRevision++;
       cityId = data.cityId || 'city-1';
-      overview=overviewPending=false;
+      overview=overviewPending=false;deferredAt=null;
       if(data.detailedMovement!==undefined)detailedMovement=data.detailedMovement===true;
       motionAck=data.stateFeatures?.motionAck===true;awaitingMotionAck=false;
       fieldTailPatches=data.stateFeatures?.fieldTailPatches===true&&graph.supportsFieldTailPatches===true;
       terrainEraseBatches=data.stateFeatures?.terrainEraseBatches===true&&graph.supportsTerrainEraseBatches===true;terrainEraseCount=0;terrainErasesInState=false;
-      state = graph.apply(data.packet); bindCityState(state.city);
+      state = graph.apply(data.packet,{worker:true}); bindCityState(state.city);
       state.city.sanitation.pendingTerrainErases??=[];
       state.city.resources.sealProvenance();
       state.city.resources.compactCitizenInventories();
@@ -332,6 +335,9 @@ setInterval(() => {
     if (!paused&&!mayorDecisionBlocked(state.city)) {
       // A bounded backlog prevents a slow hour from causing endless catch-up work.
       accumulator = Math.min(accumulator + dt * speed, Math.max(.25, speed * .25));
+      // A busy overview may never get a callback without a minute step. Give
+      // the deferred graph its own callback, retaining the elapsed time above.
+      if(overview&&speed>=FF_LOD_SPEED&&dirty&&deferredAt!=null&&now-deferredAt>=64&&snapshot())return;
       const deadline = performance.now() + (speed>=16?14:8), step=workerStepSeconds(speed,state.city,detailedMovement);
       // Water, foliage and other animations use the original tick clock.
       const ticksPerStep=step/simulationStepSeconds(speed);

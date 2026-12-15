@@ -16,7 +16,7 @@ import {releaseSharedPassenger} from './city_boat_crossings.js?v=shared-crossing
 import {advanceFishing} from './city_fishing.js';
 import {advanceLocalBoatTrip,boatRouteTime} from './city_boat_towing.js?v=shared-crossings-1';
 import {WATERFRONT_BUSINESSES,waterfrontBerth} from './waterfront_businesses.js';
-import {beginFastForwardMinute,deferFastForwardCitizen,needsMinuteAttention,routineRevision,nextRoutineReview,reducedCadence} from './city_fast_forward.js?v=shared-crossings-1';
+import {beginFastForwardMinute,deferFastForwardCitizen,needsMinuteAttention,routineRevision,nextRoutineReview,spreadRoutineReview,reducedCadence} from './city_fast_forward.js?v=shared-crossings-1';
 
 // The movement loop used to compose the same long status string for a moving
 // citizen on every waypoint of every animation frame. The memo compares only
@@ -1398,6 +1398,7 @@ export class CitySimulation {
       return;
     }
     c.toiletWaitingSince=null;
+    if(this.fastForward&&c._toiletRouteAfter!=null)c._toiletRouteAfter=null;
     if (task === 'food' && (measure?measure('taskMealSearch',()=>this.workMeals.routeToMeal(c)):this.workMeals.routeToMeal(c))) return;
     if (task === 'food' && c.provisions > 0) {
       if(!home || n.food<25){c.task='provisions';c.path=[];c.targetId=null;return;}
@@ -1814,6 +1815,7 @@ export class CitySimulation {
   gameAction(action, options = {}) { return gameAction(this, action, options); }
   familyAction(action, options = {}) { return familyAction(this, action, options); }
   mayorAction(action, options = {}) { return mayorAction(this, action, options); }
+  needsInterviewWash(c) {return citizenDirtTotal(c)>=hygieneThresholds(c).highDirt;}
   stepMinute() {
     updateMayorCampaign(this);
     if(mayorMode(this)&&(this.mayorCampaign.status==='defeated'||mayorDecisionBlocked(this)))return;
@@ -1880,6 +1882,7 @@ export class CitySimulation {
       if(!c.task&&this.minute<c._nextTaskAt&&!c._retryUrgent&&!c.playerControlled&&!c.entity.destroyed&&c.initialAge>=18&&
         !c.path.length&&!c.indoorLocation&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>35&&
         c._hygieneRouteAfter==null&&c._toiletRouteAfter==null&&citizenDirtTotal(c)<hygieneThresholds(c).normalDirt&&
+        (!c.career?.pendingInterview||this.minute<c.career.nextDiscoveryAt)&&
         c._routineRevision===routineRevision(this,c)&&!needsMinuteAttention(this,c))continue;
       const elapsed=Math.max(1,this.minute-(c._lastNeedsAt??this.minute-1));c._lastNeedsAt=this.minute;
       const age=this.society.age(c);
@@ -1968,12 +1971,18 @@ export class CitySimulation {
         // Retry on a changed urgent need, at shift boundaries, or after a short
         // delay. At 32× this is only a fraction of a real second.
         if(this.minute<(c._nextTaskAt||0)&&c._retryUrgent===urgent&&c._routineRevision===routineRevision(this,c))continue;
+        if(!urgent&&this.minute%60===0&&citizenDirtTotal(c)<hygieneThresholds(c).normalDirt&&spreadRoutineReview(this,c))continue;
         c._nextTaskAt=0;c.servicePaid = null;if(citizenDetail)measureCitizen('taskChoice',()=>this.chooseTask(c,urgent));else this.chooseTask(c,urgent);
       }
       if (!c.path.length && c.task){if(citizenDetail)measureCitizen('taskExecution',()=>this.performTask(c));else this.performTask(c);}
       if(!c.task){
         const stable=c.homeUnitId&&n.food>35&&n.water>35&&n.energy>35&&n.health>35&&n.toilet>35&&n.hygiene>35&&dirtTotal<hygieneThresholds(c).normalDirt;
-        c._nextTaskAt=Math.min(nextRoutineReview(this,c,stable,urgent),c._hygieneRouteAfter??Infinity,c._toiletRouteAfter??Infinity);c._retryUrgent=urgent;c._routineRevision=routineRevision(this,c);
+        // After a failed search, schedule the retry on the interruptible
+        // routine timer. A new route or an urgent need can wake it early.
+        let toiletRetry=c._toiletRouteAfter??Infinity;
+        if(this.fastForward&&!urgent&&toiletRetry<=this.minute)toiletRetry=this.minute+SIMULATION_LOD.unstableDecisionMinutes;
+        c._nextTaskAt=Math.min(nextRoutineReview(this,c,stable,urgent),c._hygieneRouteAfter??Infinity,toiletRetry);
+        c._retryUrgent=urgent;c._routineRevision=routineRevision(this,c);
       }
     }
     this._citizenLoopProfile=null;citizenMs=performance.now()-profileMark;profileMark=performance.now();

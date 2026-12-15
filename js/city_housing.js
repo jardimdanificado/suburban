@@ -8,6 +8,18 @@ export const HOUSING_RULES = { roomPrice: 120000, roomRent: 120, livingReserve: 
 export const SOCIAL_HOUSING_TYPES = Object.freeze(['super_popular_housing','popular_housing','popular_luxury_housing']);
 export const HOUSING_TYPES = Object.freeze(['residential',...SOCIAL_HOUSING_TYPES,'luxury_housing']);
 const NO_RESIDENTS=Object.freeze([]);
+// Shared facilities key their membership by the identity of this index. Keep
+// it while the ordered population and all live home assignments match.
+const residentInputs=new WeakMap();
+function sameResidents(index,citizens){
+  const inputs=residentInputs.get(index);
+  if(!inputs||inputs.length!==citizens.length*2)return false;
+  for(let i=0;i<citizens.length;i++){
+    const c=citizens[i];
+    if(inputs[2*i]!==c||inputs[2*i+1]!==(!c.entity.destroyed&&c.homeId))return false;
+  }
+  return true;
+}
 function resetHousingSleep(c){
   // Moving into a home should redirect sleep, but must not discard an active
   // delivery, informal job, appointment or other unrelated commitment.
@@ -84,7 +96,18 @@ export class CityHousing {
   indexResidents() {
     const city=this.city;
     if(!this.residentsByHome||this.residentsMinute!==city.minute||this.residentsPopulation!==city.citizens.length){
-      const index=new Map();for(const c of city.citizens)if(!c.entity.destroyed&&c.homeId){let people=index.get(c.homeId);if(!people)index.set(c.homeId,people=[]);people.push(c);}
+      if(city.fastForward&&sameResidents(this.residentsByHome,city.citizens)){
+        this.residentsMinute=city.minute;
+        return this.residentsByHome;
+      }
+      const index=new Map(),inputs=city.fastForward?[]:null;
+      for(const c of city.citizens){
+        const homeId=!c.entity.destroyed&&c.homeId;
+        inputs?.push(c,homeId);
+        if(!homeId)continue;
+        let people=index.get(homeId);if(!people)index.set(homeId,people=[]);people.push(c);
+      }
+      if(inputs)residentInputs.set(index,inputs);
       this.residentsByHome=index;this.residentsMinute=city.minute;this.residentsPopulation=city.citizens.length;
     }
     return this.residentsByHome;

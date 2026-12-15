@@ -121,10 +121,10 @@ export function stillWaitingForToilet(city,c,b,ready){
     city.minute-state.lastAudit>=queueAuditInterval||!state.tickets.has(ticket)||
     (b.officeTenantOf?city.building(b.officeTenantOf)||b:b)!==entrance||
     waitingCells(b,entrance)!==wait.cells||c.needs.toilet<10&&city.minute-ticket.joinedAt>=90)return false;
- if(ready){
-  const first=ticketInfo.get(ticket)?.group?.values().next().value;
-  if(!first||first.sequence>=ticket.sequence)return false;
- }
+ // Only the head of a resource queue can be admitted. Followers just keep
+ // their place, even when the current occupant leaves during this minute.
+ const first=ticketInfo.get(ticket)?.group?.values().next().value;
+ if((!first||first.sequence>=ticket.sequence)&&(typeof ready==='function'?ready():ready))return false;
  faceEntrance(city,c,b,'toilet');return true;
 }
 export function queueService(city,c,b,kind,resource,ready,room=null,roomKind=null){

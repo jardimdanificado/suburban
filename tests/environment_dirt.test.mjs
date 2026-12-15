@@ -117,6 +117,21 @@ test('environmental accumulation follows distance across update sizes and never 
   const {city,vehicle}=fixture();for(let i=0;i<10;i++)updateEnvironmentalDirt(city,.1);assert.equal(vehicle.dirtSources,undefined);
 });
 
+test('fast forward reuses dry stationary contacts only while the ground is unchanged',()=>{
+  const {city}=fixture(),c=person(10,7,7);
+  city.fastForward=true;city.world.revision=1;city.citizens.push(c);
+  city.fauna.animals.clear();city.vehicles.units.clear();
+  const tile=city.world.getTile;let reads=0;
+  city.world.getTile=()=>{reads++;return tile();};
+  const step=()=>{city.minute++;updateEnvironmentalDirt(city,.25,[]);};
+  step();step();reads=0;step();assert.equal(reads,0);
+  soilDirt(c,'barro',20);city.setTile(TILE_WATER);city.world.revision++;
+  step();const wet=c.dirtSources.barro;assert(wet<20);
+  step();assert(c.dirtSources.barro<wet);
+  city.setTile(TILE_ROAD_GRASS);city.world.revision++;step();
+  c.entity.x+=.6;step();assert(c.dirtContactLoads.left||c.dirtContactLoads.right);
+});
+
 test('active citizen updates keep stationary bathers in the wash set',()=>{
   const {city}=fixture(TILE_WATER),bather=person(10,7,7);city.citizens.push(bather);soilDirt(bather,'barro',20);
   updateEnvironmentalDirt(city,.1,[bather]);

@@ -21,9 +21,11 @@ test('indoor toilet waits wake on admission, invalidation, layout, audits and em
  assert(next.indoorLocation.queueSlot);
  city.minute++;
  assert(stillWaitingForToilet(city,next,b,true));assert.equal(next.lastProgressAt,city.minute);
+ assert(stillWaitingForToilet(city,next,b,()=>assert.fail('a follower cannot take the room')));
  first.task=null;assert(!stillWaitingForToilet(city,next,b,true));
  queueService(city,next,b,'toilet',resource,false,room,'bathroom');
  assert(!stillWaitingForToilet(city,next,b,true));assert(stillWaitingForToilet(city,next,b,false));
+ assert(!stillWaitingForToilet(city,next,b,()=>true));
  b.layoutRevision=(b.layoutRevision||0)+1;
  assert(!stillWaitingForToilet(city,next,b,false));
  queueService(city,next,b,'toilet',resource,false,room,'bathroom');

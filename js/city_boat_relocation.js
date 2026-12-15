@@ -35,9 +35,32 @@ function* relocationSteps(city){
  const fleet=[...(city.vehicles?.units.values()||[])];
  const forSale=v=>!v.active&&v.holderAccountId&&(v.holderAccountId===city.worldPort?.accountId||(city.buildings||[]).some(b=>b.accountId===v.holderAccountId&&['boat_shop','shipyard'].includes(b.type)&&b.active&&!b.entity.destroyed));
  let boats=fleet.filter(v=>BOAT_TOW_RULES[v.boatClass]&&(idle(v)||forSale(v)&&idle({...v,active:true}))&&(v.condition??100)>15&&city.minute-(v.lastRelocationAt??-Infinity)>=180);
- if(!boats.length||!fleet.some(v=>!v.boatClass&&BOAT_TOW_RULES.canoe.bikes.includes(v.good)&&idle(v)&&v.condition>15))return false;
+ if(!boats.length)return false;
+ // Index one dispatch attempt only. An operator may use a bicycle from one
+ // account and a hull (or funds) from another. Recheck both after yielding.
+ const rigs=new Map();
+ for(const {boatClass} of boats)if(!rigs.has(boatClass))rigs.set(boatClass,{bikes:new Set(),accounts:new Set(),funds:-Infinity});
+ for(const v of fleet){
+  if(v.boatClass||!(v.condition>15)||!idle(v))continue;
+  for(const [kind,rig] of rigs)if(BOAT_TOW_RULES[kind].bikes.includes(v.good))rig.bikes.add(v.possessorAccountId||v.ownerAccountId);
+ }
+ if(![...rigs.values()].some(rig=>rig.bikes.size))return false;
  const operators=crossingCandidates(city).filter(c=>!c.mechanicJob&&!c.workMeal);
- boats=boats.filter(boat=>operators.some(c=>(boatAccessAccounts(city,c).has(boat.ownerAccountId)||forSale(boat)&&city.vehicles.vehiclePrice&&[...boatAccessAccounts(city,c)].some(account=>(city.accounts?.get(account)?.balance??0)>=city.vehicles.vehiclePrice(boat)))&&fleet.some(v=>!v.boatClass&&idle(v)&&v.condition>15&&BOAT_TOW_RULES[boat.boatClass].bikes.includes(v.good)&&boatAccessAccounts(city,c).has(v.possessorAccountId||v.ownerAccountId))));
+ for(const operator of operators){
+  const accounts=[...boatAccessAccounts(city,operator)];
+  for(const rig of rigs.values()){
+   if(!accounts.some(id=>rig.bikes.has(id)))continue;
+   for(const id of accounts){
+    rig.accounts.add(id);
+    const balance=city.accounts?.get(id)?.balance??0;
+    if(balance>rig.funds)rig.funds=balance;
+   }
+  }
+ }
+ boats=boats.filter(boat=>{
+  const rig=rigs.get(boat.boatClass);
+  return rig.accounts.has(boat.ownerAccountId)||rig.accounts.size&&forSale(boat)&&city.vehicles.vehiclePrice&&rig.funds>=city.vehicles.vehiclePrice(boat);
+ });
  if(!boats.length)return false;
  const waters=fishingWaters(city.world),width=city.world.width;
  const bodyAt=p=>waters.bodyAt[Math.floor(p.y)*width+Math.floor(p.x)]??-1;

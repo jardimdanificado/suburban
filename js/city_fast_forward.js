@@ -1,4 +1,5 @@
-import {SLEEP_MINUTES} from './city_sleep.js';
+import {SLEEP_MINUTES,wantsSleep} from './city_sleep.js';
+import {POCKET_RULES} from './city_supplies.js?v=economic-flow-7';
 
 // Runtime scheduling stays out of snapshots. Entries are invalidated by changes
 // to the itinerary, job, home, map, or physical condition, and at every hour.
@@ -23,8 +24,15 @@ export function reducedCadence(city,owner,key,minMinutes,maxMinutes=minMinutes,s
   old.nextAt=now+minMinutes+offset;return true;
 }
 const TRAVEL_TASKS = new Set(['work','manage','leisure','social','walk','energy','food','water','health','hygiene','toilet']);
+const ERRANDS = new Set(['provisions','supplies','lake-water','swim-hygiene','swim-leisure','swim-exit','beach_leisure']);
+// routeToInterview can first redirect a resident 45 minutes before the slot.
+// After departure the last 20 minutes are unconditional for every distance.
+function needsInterviewReview(city,c){
+  const a=c.career?.pendingInterview;
+  return a&&(!city.fastForward||c.task==='job-interview'||a.status!=='análise'||!Number.isFinite(a.interviewAt)||city.minute>=a.interviewAt-45);
+}
 // Residents on a special assignment need the full minute pass even during travel.
-export function needsMinuteAttention(city,c){
+export function needsMinuteAttention(city,c,interviewTrip=false){
   return c.deliveryId||c.cleaningJobId||c.informalJobId||c.conversation||c.workMeal||c.mobilityTrip||
     c.localBoatTrip||c.sharedBoatRide||c.ridingVehicleId||c.fishingJob||c.pregnancy||c.skybridgeTransit||
     c.worldMigrationPending||c.serviceQueue||
@@ -32,7 +40,7 @@ export function needsMinuteAttention(city,c){
     c.policePatrol||c.policeResponse||c.policeInvestigation||c.policeOversight||c.policeAudit||
     c.policeRestitution||c.policeArrestEscort||c.combatFlee||c.forestryJob||c.resourceJob||c.mechanicJob||
     c.paintWorkId||c.washWorkId||c.shoreWashVehicleId||c.workProjectId||c.substanceState?.effects?.length||c.combatInjuries?.length||
-    c.career?.pendingInterview||c.unconsciousUntil>city.minute||c.surrenderedUntil>city.minute||
+    (!interviewTrip&&needsInterviewReview(city,c))||c.emergencyRelief||c.unconsciousUntil>city.minute||c.surrenderedUntil>city.minute||
     city.childrenOf(c.id).length;
 }
 
@@ -56,7 +64,12 @@ export function deferFastForwardCitizen(city,c){
   const state=schedules.get(city);if(!state)return false;
   const indoor=c.indoorLocation,path=indoor?.path?.length?indoor.path:c.path,n=c.needs;
   const sleeping=c.task==='energy'&&c.sleep?.active&&!path?.length;
-  const traveling=path?.length&&TRAVEL_TASKS.has(c.task);
+  const appointment=c.career?.pendingInterview;
+  const interviewTrip=c.task==='job-interview'&&appointment?.status==='análise'&&Number.isFinite(appointment.interviewAt)&&appointment.submittedAt==null&&appointment.agencyBuildingId===c.targetId&&
+    (appointment.departedFor===appointment.interviewAt||city.minute>=appointment.interviewAt-20)&&city.minute<appointment.interviewAt&&
+    n.toilet>23&&n.hygiene>21&&!wantsSleep(city,c)&&!city.needsInterviewWash?.(c);
+  const errand=path?.length&&(interviewTrip||ERRANDS.has(c.task));
+  const traveling=errand||path?.length&&TRAVEL_TASKS.has(c.task);
   const idle=city.fastForward2&&!c.task&&!path?.length&&c.homeUnitId&&city.minute<c._nextTaskAt&&
     !c._retryUrgent&&!c._hygieneRouteAfter&&!c._toiletRouteAfter&&Math.min(n.food,n.water,n.energy,n.hygiene,n.toilet,n.health)>45&&
     c._routineRevision===routineRevision(city,c);
@@ -66,9 +79,12 @@ export function deferFastForwardCitizen(city,c){
     Number.isFinite(n.food+n.water+n.energy+n.hygiene+n.toilet+n.health)&&
     n.food>(city.fastForward2?35:19)&&n.water>(city.fastForward2?35:19)&&
     n.energy>(sleeping?1:city.fastForward2?30:13)&&n.hygiene>11&&n.toilet>(city.fastForward2?30:12)&&n.health>21&&
-    !needsMinuteAttention(city,c)&&(city.society?.age?.(c)??c.initialAge)<85;
+    !((errand||appointment)&&(c.swimming||c.pocket?.water>0&&n.water<POCKET_RULES.drinkAt+2||
+      (c.pocket?.food?.length||c.provisions>0)&&n.food<POCKET_RULES.eatAt+1||city.minute>=c.career?.nextDiscoveryAt&&!indoor))&&
+    !needsMinuteAttention(city,c,interviewTrip)&&(city.society?.age?.(c)??c.initialAge)<85;
   if(!safe){state.delete(c);return false;}
   const previous=state.get(c),end=path?.at(-1);
+  const swimUntil=c.task==='swim-leisure'||c.task==='swim-hygiene'?c.swimUntil:undefined;
   // Movement consumes the front of the same path. A new endpoint, room or
   // assignment wakes the resident even if its path array was reused.
   if(previous&&city.minute<previous.at&&previous.task===c.task&&previous.sleeping===sleeping&&previous.path===path&&
@@ -77,10 +93,12 @@ export function deferFastForwardCitizen(city,c){
     previous.homeUnitId===c.homeUnitId&&previous.jobId===c.jobId&&previous.fastForward2===city.fastForward2&&
     previous.worldRevision===city.world.revision&&previous.structureRevision===city.structureRevision&&
     previous.obstacleRevision===city.obstacleRevision&&previous.nextTaskAt===c._nextTaskAt&&
-    previous.routineRevision===c._routineRevision)return true;
+    previous.routineRevision===c._routineRevision&&previous.appointment===appointment&&previous.interviewAt===appointment?.interviewAt&&
+    previous.swimUntil===swimUntil)return true;
   // Expiry and invalidation run a full minute and arm the following check.
   const sleepEnd=sleeping?c.sleep.lastMinute+SLEEP_MINUTES-c.sleep.minutes:Infinity;
-  const at=Math.min(city.minute+(city.fastForward2?12:4),Math.floor(city.minute/60+1)*60,sleepEnd,idle?c._nextTaskAt:Infinity);
+  const at=Math.min(city.minute+(city.fastForward2?12:4),Math.floor(city.minute/60+1)*60,sleepEnd,idle?c._nextTaskAt:Infinity,
+    appointment?appointment.interviewAt-(interviewTrip?0:45):Infinity,swimUntil??Infinity);
   // Every resident is already visited to check for emergencies and arrivals.
   // Check the deadline there too, without enqueuing another expiry on each wake.
   const entry=previous||{};
@@ -90,6 +108,7 @@ export function deferFastForwardCitizen(city,c){
   entry.homeUnitId=c.homeUnitId;entry.jobId=c.jobId;entry.fastForward2=city.fastForward2;
   entry.worldRevision=city.world.revision;entry.structureRevision=city.structureRevision;
   entry.obstacleRevision=city.obstacleRevision;entry.nextTaskAt=c._nextTaskAt;entry.routineRevision=c._routineRevision;
+  entry.appointment=appointment;entry.interviewAt=appointment?.interviewAt;entry.swimUntil=swimUntil;
   if(!previous)state.set(c,entry);
   return false;
 }
@@ -100,9 +119,25 @@ export function deferFastForwardCitizen(city,c){
 // A citizen's business list mutates in place by appending, and any removal
 // reassigns a fresh array, so identity plus length detects every change.
 const routineRevisions=new WeakMap();
-export function routineRevision(city,c){
-  const hour=Math.floor(city.minute/60),jobId=c.jobId,homeUnitId=c.homeUnitId,businessIds=c.businessIds;
-  const structure=city.structureRevision,terrain=city.world.topologyRevision??city.world.revision,obstacles=city.obstacleRevision;
+// Only spread unsuccessful discretionary retries. Shifts, school,
+// and changes to the resident or the map must still be seen at the boundary.
+export function spreadRoutineReview(city,c){
+  if(!city.fastForward||city.minute%60||c._nextTaskAt!==city.minute||c._retryUrgent||
+     c.jobId||c.businessIds.length||c.role&&c.role!=='citizen'||c.startupProjectId||c.secretaryOffice||c.education?.schoolId||
+     c.indoorLocation||c.path.length||c.initialAge<18||c.playerControlled||c._hygieneRouteAfter!=null||c._toiletRouteAfter!=null||
+     city.hour===6||city.hour===8||city.hour===17||city.hour===22||needsMinuteAttention(city,c)||wantsSleep(city,c))return false;
+  const n=c.needs,delay=c.id%10;
+  if(!delay||n.food<73||n.water<66||Math.min(n.energy,n.toilet,n.hygiene,n.health)<50||
+     c._routineRevision!==routineRevision(city,c,Math.floor(city.minute/60)-1))return false;
+  c._nextTaskAt=city.minute+delay;c._routineRevision=routineRevision(city,c);
+  return true;
+}
+export function routineRevision(city,c,hour=Math.floor(city.minute/60)){
+  const jobId=c.jobId,homeUnitId=c.homeUnitId,businessIds=c.businessIds;
+  // Position recovery and movement still use the full obstacle revision.
+  // Only suppress early retries by idle residents after plant additions.
+  const additions=city.fastForward?(city.nature?.plantAdditions||0):0;
+  const structure=(city.structureRevision||0)-additions,terrain=city.world.topologyRevision??city.world.revision,obstacles=(city.obstacleRevision||0)-additions;
   const indoor=c.indoorLocation,x=indoor?null:Math.floor(c.entity.x??0),y=indoor?null:Math.floor(c.entity.y??0);
   const buildingId=indoor?.buildingId,unitId=indoor?.unitId;
   const last=routineRevisions.get(c);

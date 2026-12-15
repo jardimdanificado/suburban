@@ -3,25 +3,47 @@
 // shipment. Those owners keep its identity in checkpoints and graph deltas.
 const registries = new WeakMap();
 const lifecycles = new WeakMap();
+const destroyedValue=Symbol('destroyed');
+function readDestroyed(){return this[destroyedValue];}
+function writeDestroyed(value){
+  const previous=this[destroyedValue];this[destroyedValue]=value;
+  notifyRegistries(this,value,previous);
+}
+function notifyRegistries(entity,value,previous){
+  const lifecycle=lifecycles.get(entity);
+  if(!lifecycle)return;
+  for(const ref of lifecycle.registries){
+    const owner=ref.deref();
+    if(owner)owner.changed(entity,value,previous);else lifecycle.registries.delete(ref);
+  }
+}
+const destroyedProperty={enumerable:true,configurable:true,get:readDestroyed,set:writeDestroyed};
+
+// Install the shared accessor before decoding positions. Replacing an existing
+// data field with a per-entity getter makes all coordinate reads more costly.
+export function allocateWorkerEntity(){
+  const entity={id:undefined};
+  Object.defineProperty(entity,'destroyed',destroyedProperty);
+  entity.x=0;entity.y=0;entity.properties=undefined;
+  Object.defineProperty(entity,destroyedValue,{value:false,writable:true});
+  return entity;
+}
 
 function watchEntity(entity,registry){
   let lifecycle=lifecycles.get(entity);
   if(!lifecycle){
     const descriptor=Object.getOwnPropertyDescriptor(entity,'destroyed');
     // Preserve accessors owned by another subsystem.
-    if(descriptor&&(!descriptor.configurable||descriptor.get||descriptor.set))return false;
-    lifecycle={value:entity.destroyed,registries:new Set()};
+    if(descriptor?.get!==readDestroyed){
+      if(descriptor&&(!descriptor.configurable||descriptor.get||descriptor.set))return false;
+      let current=entity.destroyed;
+      Object.defineProperty(entity,'destroyed',{
+        enumerable:true,configurable:true,get:()=>current,
+        set(value){const previous=current;current=value;notifyRegistries(entity,value,previous);},
+      });
+    }
+    lifecycle={registries:new Set()};
     lifecycles.set(entity,lifecycle);
-    Object.defineProperty(entity,'destroyed',{
-      enumerable:true,configurable:true,get:()=>lifecycle.value,
-      set(value){
-        const previous=lifecycle.value;lifecycle.value=value;
-        for(const ref of lifecycle.registries){
-          const owner=ref.deref();
-          if(owner)owner.changed(entity,value,previous);else lifecycle.registries.delete(ref);
-        }
-      },
-    });
   }
   // Multiple encoders can share entities through distinct root arrays. Their
   // observers must coexist without keeping abandoned arrays alive.

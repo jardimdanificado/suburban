@@ -152,6 +152,7 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
   }
   state.time+=dt;
   state.step++;
+  const terrainRevision=city.fastForward&&Number.isFinite(city.world.revision)?city.world.revision:null;
   let index=null,sources=null,pendingDeposits=null;
   const update=(subject,type)=>{
     const entity=subject.entity||subject,x=entity.x,y=entity.y;
@@ -162,11 +163,21 @@ export function updateEnvironmentalDirt(city,dt,activeCitizens=null){
     let tile=afloat?tileAt(city.world,Math.floor(x),Math.floor(y)):null;
     if(afloat&&tile===TILE_WATER){rinse(city,subject,x,y,Math.min(1,dt*1.2));state.motion.reset(entity);return;}
     if(!outdoors(subject,type)||type==='citizen'&&(subject.ridingVehicleId||subject.ridingAnimalId||subject.boatClass||subject.seated||subject.furnitureUse?.pose==='lying')){if(type==='citizen')state.wetCitizens.delete(subject);state.motion.reset(entity);return;}
+    const previous=state.motion.history.get(entity);
+    // Dry, stationary pedestrians keep their previous stride. Wet contacts
+    // must still rinse every step, including when the map has not changed.
+    if(terrainRevision!==null&&type==='citizen'&&previous?.dryWorld===city.world&&previous.dryRevision===terrainRevision&&
+       previous.x===x&&previous.z===y&&(subject.angle??previous.angle)===previous.angle){
+      previous.time=state.time;return;
+    }
     tile??=tileAt(city.world,Math.floor(x),Math.floor(y));
     if(type==='citizen'&&tile!==TILE_WATER&&state.wetCitizens.size)state.wetCitizens.delete(subject);
-    const previous=state.motion.history.get(entity);
     const travel=!previous?0:previous.x===x?Math.abs(y-previous.z):previous.z===y?Math.abs(x-previous.x):Math.hypot(x-previous.x,y-previous.z);
-    if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){previous.time=state.time;return;}
+    if(previous&&travel<1e-6&&tile!==TILE_WATER&&Math.abs((subject.angle??previous.angle)-previous.angle)<.001){
+      if(terrainRevision!==null&&type==='citizen'&&previous.x===x&&previous.z===y){previous.dryWorld=city.world;previous.dryRevision=terrainRevision;}
+      previous.time=state.time;return;
+    }
+    if(previous?.dryRevision!=null)previous.dryRevision=null;
     if(aboveGround(city,subject,type,x,y)){if(type==='citizen')state.wetCitizens.delete(subject);state.motion.reset(entity);return;}
     if(tile===TILE_WATER){
       if(type==='citizen')state.wetCitizens.set(subject,state.step);

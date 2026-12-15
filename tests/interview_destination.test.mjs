@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 import {setup,finishActivityRoute} from './helpers/city.mjs';
 import {apply,routeToInterview} from '../js/city_employment.js';
 
+test('an accelerated journey keeps its departure as the door gets closer, but respects rescheduling',()=>{
+ const b={id:2,active:true,entity:{},door:{x:20,y:0}};
+ const city={minute:555,fastForward:true,building:()=>b,findPath:()=>[b.door]};
+ const pendingInterview={status:'análise',agencyBuildingId:2,interviewAt:600};
+ const c={career:{pendingInterview},entity:{x:0,y:0},path:[]};
+ assert(routeToInterview(city,c));const original=c.path;
+ city.minute+=10;c.entity.x=14;
+ assert(routeToInterview(city,c));assert.equal(c.path,original);
+ city.fastForward=false;
+ assert(routeToInterview(city,c));assert.equal(c.path,original);
+ pendingInterview.interviewAt+=60;
+ assert.equal(routeToInterview(city,c),false);assert.equal(c.task,null);assert.deepEqual(c.path,[]);
+});
+
 for(const channel of ['employer','agency'])test(`interview actions identify the ${channel} destination while walking and attending`,()=>{
  const city=setup({starter:true,population:24}),employer=city.buildings.find(b=>b.type==='builder');
  city.minute=600;

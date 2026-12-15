@@ -19,6 +19,9 @@ import {
   GRASS_WAIST_HEIGHT,
 } from './grass_growth.js';
 export const PLANT_SPECIES={...NATURAL_PLANTS};
+// A new plant may block a path, but cannot open a service or a route. Keep
+// this offset local to the running city, like the idle retry deadlines.
+const plantAdditions=Symbol('plantAdditions');
 for(const [good,crop] of Object.entries(FARM_CROPS)){
  const species=crop.plantSpecies||good;if(PLANT_SPECIES[species])continue;
  PLANT_SPECIES[species]={label:crop.label,scientific:({cubensis:'Psilocybe cubensis',amanita:'Amanita muscaria',peyote:'Lophophora williamsii',trombeta_anjo:'Brugmansia suaveolens'})[species]||'',color:0x398a29,grow:crop.grow*12,wood:0,tree:false,form:'crop',renderSize:1,terrain:[0,9],crop:good,products:{[good]:3}};
@@ -45,6 +48,7 @@ function grassFixtureSignature(city) {
 }
 /** Bounded vegetation population. Seeds are records until germination, not extra entities. */
 export class CityNature {
+  get plantAdditions(){return this[plantAdditions]||0;}
   constructor(city) { this.city = city; this.plants = new Map(); this.tiles = new Map(); this.seeds = []; this.growthEvents=new Map();this.growthEventsInitialized=false;this.germinated = 0; this.harvested = 0; this.lost = 0; this.grass = null; }
   ensureGrassField({ seedInitial = false } = {}) {
     const world = this.city?.world;
@@ -123,6 +127,7 @@ export class CityNature {
     const plant = { id:entity.id,entity,species,x,y,buildingId,form:spec.form||(spec.tree||spec.wood>0?'tree':'flowering'),scientific:spec.scientific||'',visualScale:0.76+scaleSeed*0.52,plantedAt:city.minute-(mature?spec.grow:0),stage:mature?'mature':'seedling' };
     entity.properties.cityPlant = plant;
     this.plants.set(plant.id,plant); this.tiles.set(`${x},${y}`,plant.id);this.scheduleGrowth(plant); city.structureRevision++;city.obstacleRevision=(city.obstacleRevision||0)+1;
+    this[plantAdditions]=this.plantAdditions+1;
     return plant;
   }
   normalizePlantSpecies(plant) {

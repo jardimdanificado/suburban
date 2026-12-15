@@ -54,6 +54,22 @@ test('shared bathrooms reuse membership but immediately see host opinions, moves
  assert.equal(allowed(),false,'ownership does not override occupants');
 });
 
+test('fast-forward reuses shared bathroom membership until a move, replacement or retirement',()=>{
+ const {city,host,guest,relation}=fixture(),bath=city.sanitation.facilities.get('toilet:bath');
+ city.fastForward=true;
+ city.sanitation.updateFacilityHomeIds(bath,Array.from({length:160},(_,i)=>`unit:${i}`));
+ Object.assign(relation.views[host.id],{affection:70,trust:55});
+ const allowed=()=>city.sanitation.allowed(guest,bath);
+ const first=city.housing.indexResidents();assert.equal(allowed(),true);
+ city.minute++;assert.equal(city.housing.indexResidents(),first);
+ relation.views[host.id].resentment=30;assert.equal(allowed(),false);
+ relation.views[host.id].resentment=0;host.homeId=null;city.minute++;assert.equal(allowed(),false);
+ host.homeId='host-home';city.minute++;assert.equal(allowed(),true);
+ host.entity.destroyed=true;city.minute++;assert.equal(allowed(),false);
+ host.entity.destroyed=false;city.minute++;assert.equal(allowed(),true);
+ city.citizens[0]={...host,id:3};city.minute++;assert.equal(allowed(),false);
+});
+
 test('an unreachable building is routed once per search even with many bathrooms',()=>{
  const {city,guest}=fixture(),site=city.building(1);
  for(let i=0;i<12;i++){

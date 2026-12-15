@@ -227,11 +227,15 @@ export function routeToInterview(city,c){
   if(Math.min(c.needs?.food??100,c.needs?.water??100,c.needs?.toilet??100,c.needs?.hygiene??100)<30||(c.needs?.energy??100)<20)return false;
   const a=c.career?.pendingInterview;if(!a||a.status!=='análise'||a.submittedAt!=null)return false;
   const b=city.building(a.agencyBuildingId);if(!b?.active||b.entity.destroyed)return false;
+  // Approaching the door shortens the estimated lead. Do not cancel an
+  // ongoing journey just because the resident has made progress.
+  if(c.task==='job-interview'&&c.targetId===b.id&&a.departedFor!=null&&a.departedFor===a.interviewAt)return true;
   const lead=Math.max(20,Math.min(45,Math.ceil(Math.hypot(c.entity.x-b.door.x,c.entity.y-b.door.y)*2+15)));
   if(city.minute<a.interviewAt-lead){if(c.task==='job-interview'&&c.targetId===b.id)endInterviewPause(city,c,b.id);return false;}
   if(c.task==='job-interview'&&c.targetId===b.id)return true;
   if(c.deliveryId||c.cleaningJobId||c.informalJobId||c.mobilityTrip||c.ridingVehicleId||c.workMeal||c.conversation||['caregiving','care','vote','council-session','interview'].includes(c.task))return false;
   const path=city.findPath(c.entity,b.door);if(path===null)return false;
+  if(city.fastForward)a.departedFor=a.interviewAt;
   c.task='job-interview';c.targetId=b.id;c.path=path;c.action=a.recruitmentChannel==='employer'?'Indo à entrevista no empregador':'Indo à entrevista na Secretaria do Trabalho';return true;
 }
 function endInterviewPause(city,c,buildingId){
@@ -301,11 +305,14 @@ export function advanceRecruitment(city){
   if(!queue.length)return;
   const sessions=new Map(),publicAgency=laborAgency(city),officeHours=city.hour>=8&&city.hour<17;
   const directHiring=economicPolicy(city,'directHiring');
+  // No appointments change during this scan. Rebuild on the next pass so
+  // elections and replacements take effect even within the same minute.
+  const holders=queue.length>=16&&city.politics.officeHolderIds?.();
   for(const {citizenId,application:a} of queue){
     if(a.status!=='análise')continue;
     const c=city.society.citizen(citizenId),b=city.building(a.buildingId);
     if(c&&!c.career?.applications.includes(a)){finishApplication(a,'retirado','Inscrição retirada',city.minute);releaseInterview(city,c,a);continue;}
-    if(!c||c.entity.destroyed||!b?.active||b.entity.destroyed||city.politics.officeHolder(c)||c.businessIds.length){finishApplication(a,'retirado','Candidato ou empresa indisponível',city.minute);if(c)releaseInterview(city,c,a);continue;}
+    if(!c||c.entity.destroyed||!b?.active||b.entity.destroyed||(holders?holders.has(c.id):city.politics.officeHolder(c))||c.businessIds.length){finishApplication(a,'retirado','Candidato ou empresa indisponível',city.minute);if(c)releaseInterview(city,c,a);continue;}
     const openAir=isOpenAirWorkplace(b);
     if(openAir&&a.recruitmentChannel==='employer'&&publicAgency){a.recruitmentChannel='agency';a.agencyBuildingId=publicAgency.building.id;a.interviewAt=agencyAppointmentTime(city,c,publicAgency);a.decideAt=a.interviewAt+RECRUITMENT_RULES.interviewDuration;}
     if(!openAir&&directHiring&&a.recruitmentChannel!=='employer'&&(!publicAgency||(a.agencyDeferrals||0)>=2||city.minute-(a.appliedAt??a.interviewAt??city.minute)>1440)){a.recruitmentChannel='employer';a.agencyBuildingId=b.id;a.interviewAt=agencyAppointmentTime(city,c,{building:b});a.decideAt=a.interviewAt+RECRUITMENT_RULES.interviewDuration;}
@@ -343,7 +350,13 @@ export function advanceRecruitment(city){
       releaseInterview(city,c,a);
     }
   }
-  city.economy.recruitmentQueue=queue.filter(({application:a})=>a.status==='análise');
+  // Keep the queue's graph identity and order when processing large cohorts.
+  let kept=0;
+  for(const row of queue)if(row.application.status==='análise'){
+    if(queue[kept]!==row)queue[kept]=row;
+    kept++;
+  }
+  queue.length=kept;
 }
 export function renderResume(ui,p,c,money){
   const city=ui.city,cv=career(c),job=city.building(c.jobId);

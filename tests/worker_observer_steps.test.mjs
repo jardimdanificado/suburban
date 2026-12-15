@@ -80,5 +80,15 @@ test('worker keeps the animation clock, detailed control and single steps in syn
   const map=readState();assert(!map.sync);
   send({...overview,overview:false});
   const detail=readState();assert.equal(detail.sync,true);assert.equal(detail.tick,map.tick);
+  send({...overview,speed:32});
+  // Jump past the periodic deadline. The next callback sends only the graph,
+  // and the following one consumes both accumulated intervals.
+  send({type:'motion-ack'});advance(11000);
+  const motion=messages.at(-1);assert.equal(motion.type,'motion');
+  send({type:'motion-ack'});advance(70);
+  const refresh=readState();assert.equal(refresh.sync,false);assert.equal(refresh.tick,motion.tick);
+  advance(16);send({type:'checkpoint'});
+  // Each callback caps elapsed time at 100 ms, including the 140 ms encode.
+  assert.equal(readState().tick-refresh.tick,Math.floor(32*(.1+.07+.1)/.25)-Math.floor(32*.1/.25));
   assert.deepEqual(messages.filter(m=>m.type==='failure'),[]);
 });

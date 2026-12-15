@@ -14,6 +14,25 @@ function staffLaborAgency(city){
  assert(secretary&&office?.buildingId,'career application tests need an appointed labor secretary');
  secretary.task='work';secretary.indoorLocation={buildingId:office.buildingId,unitId:city.building(office.buildingId)?.units[0]?.id||1,path:[],exiting:false};
 }
+test('large recruitment rounds refresh public offices and retain the order of pending interviews',()=>{
+ const {city,b}=fixture();staffLaborAgency(city);
+ const candidates=city.citizens.filter(c=>!city.politics.officeHolder(c)&&!c.businessIds.length).slice(0,18);
+ assert.equal(candidates.length,18);
+ const queue=city.economy.recruitmentQueue=candidates.map(c=>{
+   const application={status:'análise',buildingId:b.id,interviewAt:city.minute+90};
+   career(c).applications=[application];return {citizenId:c.id,application};
+ });
+ const original=queue.slice();
+ for(const i of [6,2]){
+   city.politics.council.members.push({citizenId:candidates[i].id});
+   const holders=city.politics.officeHolderIds();
+   for(const c of city.citizens)assert.equal(holders.has(c.id),city.politics.officeHolder(c));
+   advanceRecruitment(city);
+   assert.equal(original[i].application.status,'retirado');
+   assert.equal(city.economy.recruitmentQueue,queue);
+   assert.deepEqual(queue.map(r=>r.citizenId),candidates.filter(c=>!city.politics.officeHolder(c)).map(c=>c.id));
+ }
+});
 test('future interviews follow agency changes and withdrawals before checking attendance',()=>{
  const {city,b,c}=fixture();city.minute=600;staffLaborAgency(city);
  const a=apply(city,c,b),office=city.politics.secretaries.find(row=>row.officeId==='labor');

@@ -145,6 +145,12 @@ export class CityGovernment extends CityPolitics {
   }
   platform(c){const profile=ideologicalProfile(this.party(c?.political?.partyId)||c);return profile.redistribution>.3||profile.ownership>.45?'social':profile.economy>.3&&profile.ownership<.2?'thrift':'balanced';}
   officeHolder(c){return !!c&&(c.id===this.city.economy.mayorId||c.id===this.viceMayorId||c.id===this.suspendedExecutive?.citizenId||this.council.members.some(m=>m.citizenId===c.id)||this.secretaries?.some(m=>m.citizenId===c.id));}
+  officeHolderIds(){
+    const ids=new Set([this.city.economy.mayorId,this.viceMayorId,this.suspendedExecutive?.citizenId]);
+    for(const m of this.council.members)ids.add(m.citizenId);
+    for(const m of this.secretaries||[])ids.add(m.citizenId);
+    return ids;
+  }
   issueDecree(type,payload={},authorId=this.city.economy.mayorId){return issueDecree(this,type,payload,authorId);}
   decreeReadyAt(){return decreeReadyAt(this);}
   impeachmentReady(billId=null){return impeachmentReady(this,billId);}

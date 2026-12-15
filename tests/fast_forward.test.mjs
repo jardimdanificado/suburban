@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {OccurrenceQueue,beginFastForwardMinute,deferFastForwardCitizen,nextRoutineReview,routineRevision} from '../js/city_fast_forward.js';
+import {OccurrenceQueue,beginFastForwardMinute,deferFastForwardCitizen,nextRoutineReview,routineRevision,spreadRoutineReview} from '../js/city_fast_forward.js';
 import {timeInteriorJourney,advanceCitizenInterior} from '../js/city_interiors.js';
 import {bodyMovementSpeedFactor} from '../js/city_body_metrics.js';
 import {CityLogistics} from '../js/city_logistics.js';
+import {CityNature,PLANT_SPECIES} from '../js/city_nature.js';
 import {setup,totalMoney,ensureBusiness,finishShipment} from './helpers/city.mjs';
 
 function journey(){
@@ -39,6 +40,16 @@ test('routine revisions wake at shift boundaries and respond to home/job/map cha
    assert.notEqual(next,previous);assert.equal(routineRevision(city,c),next);
  }
 });
+test('plant additions preserve idle retries but still wake travelers and removal opens access',()=>{
+ const {city,c}=journey();city.obstacleRevision=0;city.nature=new CityNature(city);
+ city.createEntity=data=>({id:5,...data});city.nature.available=()=>true;city.log=()=>{};
+ beginFastForwardMinute(city);deferFastForwardCitizen(city,c);
+ const before=routineRevision(city,c);
+ const plant=city.nature.spawn(2,3,Object.keys(PLANT_SPECIES)[0],{buildingId:1});
+ assert.ok(plant);city.minute++;assert.equal(routineRevision(city,c),before);
+ assert.equal(deferFastForwardCitizen(city,c),false);
+ city.nature.remove(plant,'test');assert.notEqual(routineRevision(city,c),before);
+});
 test('an expired journey takes one full pass and rearms while movement continues',()=>{
  const {city,c}=journey();c.path.unshift({x:3,y:0});
  const deferred=[];
@@ -47,6 +58,34 @@ test('an expired journey takes one full pass and rearms while movement continues
    beginFastForwardMinute(city);deferred.push(deferFastForwardCitizen(city,c));city.minute++;
  }
  assert.deepEqual(deferred,[false,true,true,true,false,true,true,true,false,true]);
+});
+test('a distant interview wakes at the earliest departure and an active trip at the appointment',()=>{
+ const {city,c}=journey();city.hour=8;
+ const a={status:'análise',agencyBuildingId:7,interviewAt:528};c.career={pendingInterview:a};
+ const check=()=>{beginFastForwardMinute(city);return deferFastForwardCitizen(city,c);};
+ assert.equal(check(),false);city.minute++;assert.equal(check(),true);
+ city.minute++;assert.equal(check(),false);
+ c.task='job-interview';c.targetId=7;a.departedFor=a.interviewAt;
+ city.minute=526;assert.equal(check(),false);city.minute++;assert.equal(check(),true);
+ city.minute++;assert.equal(check(),false);
+ a.interviewAt+=60;city.minute++;assert.equal(check(),false);
+});
+test('errands wake for arrival, wet contact, queues, discovery and carried supplies',()=>{
+ for(const change of [c=>c.path.length=0,c=>c.swimming=true,c=>c.serviceQueue={},c=>c.career={nextDiscoveryAt:483},
+     c=>{c.pocket={water:1};c.needs.water=65;},c=>{c.provisions=1;c.needs.food=60;}]){
+  const {city,c}=journey();c.task='supplies';beginFastForwardMinute(city);
+  assert.equal(deferFastForwardCitizen(city,c),false);city.minute++;assert.equal(deferFastForwardCitizen(city,c),true);
+  change(c);city.minute++;assert.equal(deferFastForwardCitizen(city,c),false);
+ }
+});
+test('only discretionary hourly retries spread across the following minutes',()=>{
+ for(const change of [null,({c})=>c.jobId=8,({city})=>city.hour=17,({city})=>city.world.revision++,
+     ({c})=>c.needs.water=12,({c})=>c._retryUrgent='health',({city})=>city.fastForward=false]){
+  const {city,c}=journey();city.minute=599;city.hour=10;c.task=null;c.path=[];c.id=7;
+  c._routineRevision=routineRevision(city,c);c._nextTaskAt=600;city.minute++;change?.({city,c});
+  assert.equal(spreadRoutineReview(city,c),!change);assert.equal(c._nextTaskAt,change?600:607);
+  if(!change)assert.equal(c._routineRevision,routineRevision(city,c));
+ }
 });
 test('the longer fast-forward interval wakes on an indoor arrival or a change to detailed observation',()=>{
  const {city,c}=journey();city.fastForward2=true;c.path=[];
@@ -59,6 +98,23 @@ test('the longer fast-forward interval wakes on an indoor arrival or a change to
  city.minute++;city.detailedInteriorBuildingId=null;assert.equal(check(),false);
  city.minute++;assert.equal(check(),true);
  c.indoorLocation.path.length=0;c.indoorLocation.unitId='office';assert.equal(check(),false);
+});
+test('failed bathroom searches wait eight minutes but wake on a new route or urgency',()=>{
+ const city=setup({starter:true,population:24});
+ const c=city.citizens.find(c=>c.initialAge>=18&&!city.politics.officeHolder(c)&&!city.childrenOf(c.id).length);
+ city.fastForward=true;
+ Object.assign(c,{task:null,path:[],_nextTaskAt:0,_initialTaskStaggerUntil:null,_toiletRouteAfter:city.minute});
+ for(const key of Object.keys(c.needs))c.needs[key]=90;
+ c.needs.toilet=40;
+ const searches=[];
+ city.supplies.route=()=>false;
+ city.sanitation.choose=person=>{if(person===c)searches.push(city.minute);return false;};
+ city.stepMinute();const first=city.minute;
+ assert.deepEqual(searches,[first]);assert.equal(c._nextTaskAt,first+8);
+ for(let i=0;i<8;i++)city.stepMinute();
+ assert.deepEqual(searches,[first,first+8]);
+ city.obstacleRevision++;city.stepMinute();assert.equal(searches[2],first+9);
+ c.needs.toilet=5;city.stepMinute();assert.equal(searches[3],first+10);
 });
 test('the minute loop retries a waiting resident on changed work, location or urgent need',()=>{
  const city=setup({starter:true,population:24});

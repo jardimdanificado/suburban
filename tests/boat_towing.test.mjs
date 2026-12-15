@@ -80,6 +80,23 @@ function incrementalRelocationFixture(){
  return {...f,operator,job};
 }
 
+test('relocation quotes only price eligible hulls once and respect possession and tow class',async()=>{
+ const {dispatchBoatRelocations}=await import('../js/city_boat_relocation.js');
+ const {city,operator,boat,cycle}=incrementalRelocationFixture();
+ operator.businessIds=[17];cycle.possessorAccountId='job';
+ city.accounts=new Map([[operator.accountId,{balance:90}]]);
+ let quotes=0,searches=0;
+ city.vehicles.vehiclePrice=()=>{quotes++;return 100;};city.findPath=()=>{searches++;return null;};
+ for(let i=0;i<30;i++)city.vehicles.units.set(i+10,{...boat,id:i+10,active:false,ownerAccountId:'port',holderAccountId:'port'});
+ boat.boatClass='launch';
+ dispatchBoatRelocations(city,{maxSearches:1});
+ assert.equal(quotes,30);assert.equal(searches,0);
+ city.accounts.get(operator.accountId).balance=100;cycle.possessorAccountId='unavailable';
+ dispatchBoatRelocations(city,{maxSearches:1});assert.equal(searches,0);
+ cycle.possessorAccountId='job';
+ dispatchBoatRelocations(city,{maxSearches:1});assert.equal(searches,1);
+});
+
 test('budgeted relocation resumes across minutes and eventually reserves a real rig',async()=>{
  const {dispatchBoatRelocations}=await import('../js/city_boat_relocation.js');
  const {city,operator,boat}=incrementalRelocationFixture();

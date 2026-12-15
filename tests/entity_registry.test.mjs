@@ -7,6 +7,27 @@ import {queueService} from '../js/city_service_queue.js';
 const entity=id=>({id,destroyed:false,x:id,y:0,properties:{name:`Entity ${id}`}});
 const fixture=entities=>({city:{world:{map:new Uint8Array(4),revision:0},citizens:[],events:[],ledger:[]},entities,nextId:100});
 
+test('worker entities retain independent lifecycles, queue observers and checkpoint identity',()=>{
+  const root=fixture([entity(1),entity(2)]),source=new CityStateGraph();
+  root.city.person={id:1,task:'food',targetId:1,path:[{x:1,y:0}],entity:root.entities[0]};
+  const copy=new CityStateGraph().apply(structuredClone(source.encode(root)),{worker:true});
+  const [a,b]=copy.entities,registry=bindEntityRegistry(copy.entities,copy.city),person=copy.city.person;
+  assert.equal(person.entity,a);assert.deepEqual(Object.keys(a),Object.keys(root.entities[0]));
+  assert.deepEqual(structuredClone(a),root.entities[0]);
+  const building={id:1,constructionKind:'open-air',door:{x:1,y:0},serviceQueue:[]};
+  copy.city.minute=0;copy.city.society={citizen:()=>person};
+  assert.equal(queueService(copy.city,person,building,'food','meal',false),false);
+  a.destroyed=true;registry.flush();assert.deepEqual(copy.entities,[b]);
+  assert.equal(b.destroyed,false);assert.equal(root.entities[0].destroyed,false);
+  a.destroyed=false;registry.flush();assert.deepEqual(copy.entities,[b,a]);
+  assert.equal(queueService(copy.city,person,building,'food','meal',true),true);
+  a.destroyed=true;registry.flush();assert.deepEqual(copy.entities,[b]);
+  a.destroyed=false;registry.flush();delete copy.city.society;
+  const restored=new CityStateGraph().apply(structuredClone(new CityStateGraph().encode(copy)));
+  assert.equal(restored.city.person.entity,restored.entities[1]);
+  assert.deepEqual(restored.entities[1],root.entities[0]);
+});
+
 test('retirement releases render roots and preserves domain history and shared identity',()=>{
   const plant=entity(1),person=entity(2),vehicle=entity(3),root=fixture([plant,person,vehicle]);
   root.city.case={person,vehicle};root.city.family={person};

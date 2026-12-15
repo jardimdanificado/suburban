@@ -118,7 +118,22 @@ export function advanceCitizenInterior(city,c,minutes=1){
  s.trail??=[Object.freeze({...s.position})];
  s.phase=s.exiting?'leaving':'walking';
  let distance=Math.max(0,minutes)*injuryMovementFactor(c)*(c.substanceModifiers?.mobility||1)*bodyMovementSpeedFactor(c);
- while(distance>0&&s.path.length){const target=s.path[0],p=s.position,dx=target.x-p.x,dy=target.y-p.y,dz=target.z-p.z,len=Math.hypot(dx,dy,dz),d=Math.min(distance,len);if(len>0){p.x+=dx/len*d;p.y+=dy/len*d;p.z+=dz/len*d;}distance-=d;if(len<=d+.00001){s.path.shift();if(!s.exiting){const visited=s.trail.findIndex(q=>Math.hypot(q.x-target.x,q.y-target.y,(q.z||0)-(target.z||0))<.001);if(visited>=0)s.trail.length=visited+1;else s.trail.push(Object.isFrozen(target)?target:Object.freeze({...target}));}}}
+ while(distance>0&&s.path.length){
+  const target=s.path[0],p=s.position,dx=target.x-p.x,dy=target.y-p.y,dz=target.z-p.z,len=Math.hypot(dx,dy,dz),d=Math.min(distance,len);
+  if(len>0){p.x+=dx/len*d;p.y+=dy/len*d;p.z+=dz/len*d;}distance-=d;
+  if(len>d+.00001)break;
+  s.path.shift();
+  if(!s.exiting){
+   // Most trail nodes are several cells away. Only compare distances in the
+   // same narrow strip, retaining the original tolerance for stair landings.
+   let visited=-1;
+   for(let i=0;i<s.trail.length;i++){
+    const q=s.trail[i];
+    if(Math.abs(q.x-target.x)<.001&&Math.abs(q.y-target.y)<.001&&Math.hypot(q.x-target.x,q.y-target.y,(q.z||0)-(target.z||0))<.001){visited=i;break;}
+   }
+   if(visited>=0)s.trail.length=visited+1;else s.trail.push(Object.isFrozen(target)?target:Object.freeze({...target}));
+  }
+ }
  c.entity.x=s.position.x;c.entity.y=s.position.y;
  s.floor=Math.max(0,Math.floor(s.position.z/CITY_FLOOR_HEIGHT+.001));
  if(!s.path.length){if(s.exiting){c.indoorLocation=null;leaveEntrance(city,c);}else{s.unitId=s.targetUnitId;s.roomType=s.targetRoomType;s.arrivedAt=city.minute;s.phase='using';}}
@@ -168,7 +183,19 @@ export function syncCitizenInterior(city,c){
  // change a route while the citizen is outside.
  if(!c.indoorLocation&&c.task!=='party-meeting'&&!c.workMeal&&
     (!INDOOR_TASKS.has(c.task)||c.path?.length&&!c.serviceQueue))return true;
+ if(c.indoorLocation&&hasAssignedRoom(city,c))return !c.indoorLocation.path.length;
  return syncInteriorActivity(city,c);
+}
+// A resident already walking to a reserved room cannot perform its activity
+// yet. The shared sync pass still checks the room after all task decisions.
+function hasAssignedRoom(city,c){
+ const s=c.indoorLocation,task=c.workMeal?'workmeal':c.task;
+ const kind=task==='work'||task==='manage'?(c.role==='councilor'?'office':'workspace'):STABLE_ROOM_KINDS[task];
+ if(!kind||s.targetRoomType!==kind||!s.path||!s.phase||s.exiting||s.task!==task||s.buildingId!==c.targetId||
+    task==='energy'&&!c.homeUnitId||c.path.length||c.entity.destroyed||c.deliveryId||c.mobilityTrip||c.ridingVehicleId||
+    c.mechanicJob||c.forestryJob||c.resourceJob||c.fishingJob||c.paintWorkId||c.washWorkId||s.toiletTargetId!==c.toiletTargetId)return false;
+ const site=city.building(s.buildingId);
+ return !!site&&site.constructionKind!=='open-air'&&s.layoutRevision===(site.layoutRevision||0)&&city.units.has(s.targetUnitId);
 }
 function syncInteriorActivity(city,c){
  if(c.task==='party-meeting'&&c.partyMeeting){
@@ -200,12 +227,6 @@ function syncInteriorActivity(city,c){
  // Outdoor interview sites have no interior state to synchronize; skip the
  // normalization and room lookup repeated by both task and shared sync passes.
  if(!s&&task==='job-interview'&&city.building(c.targetId)?.constructionKind==='open-air')return true;
- // A resident already assigned to the same ordinary indoor activity needs
- // only destination/layout validation, not another room and service search.
- const stableKind=s&&(task==='work'||task==='manage'?(c.role==='councilor'?'office':'workspace'):STABLE_ROOM_KINDS[task]);
- if(stableKind&&s.targetRoomType===stableKind&&s.path&&s.phase&&!s.exiting&&s.task===task&&s.buildingId===c.targetId&&(task!=='energy'||c.homeUnitId)&&!c.path.length&&!c.entity.destroyed&&!c.deliveryId&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.mechanicJob&&!c.forestryJob&&!c.resourceJob&&!c.fishingJob&&!c.paintWorkId&&!c.washWorkId&&s.toiletTargetId===c.toiletTargetId){
-  const site=city.building(s.buildingId);if(site&&site.constructionKind!=='open-air'&&s.layoutRevision===(site.layoutRevision||0)&&city.units.has(s.targetUnitId))return !s.path.length;
- }
  normalizeInterior(city,c);
  if(c.graffitiMission?.surface?.accessPoint&&task==='urban-graffiti')return !s?.path?.length;
  if(task==='police-investigation')return true;
@@ -220,7 +241,7 @@ function syncInteriorActivity(city,c){
  if(task==='toilet'){
   const facility=city.sanitation.facilities.get(c.toiletTargetId);
    const trespass=c.trespassToiletFacilityId===facility?.id&&!c.custody;
-   if(!facility||(!city.sanitation.allowed(c,facility)&&!trespass)){
+   if(!facility||(!trespass&&!city.sanitation.allowed(c,facility))){
    const entrance=b?.officeTenantOf?city.building(b.officeTenantOf):b;if(entrance?.serviceQueue)entrance.serviceQueue=entrance.serviceQueue.filter(q=>q.citizenId!==c.id||q.kind!=='toilet');
    c.task=null;c.targetId=null;c.toiletTargetId=null;c.path=[];c.serviceQueue=null;c.facingTarget=null;city.furniture?.release(c);return previous?exit(city,c):true;
   }
@@ -228,8 +249,7 @@ function syncInteriorActivity(city,c){
      !c.entity.destroyed&&!c.mobilityTrip&&!c.ridingVehicleId&&!c.deliveryId&&!c.paintWorkId&&!c.serviceQueue.unitId){
    const room=city.units.get(facility.unitId);
    if(room){
-    const ready=activityCellAvailable(city,room,c,'bathroom')&&(!facility.occupantId||facility.occupantId===c.id||city.minute>=facility.busyUntil);
-    if(stillWaitingForToilet(city,c,b,ready))return false;
+    if(stillWaitingForToilet(city,c,b,()=> (!facility.occupantId||facility.occupantId===c.id||city.minute>=facility.busyUntil)&&activityCellAvailable(city,room,c,'bathroom')))return false;
    }
   }
  }
