@@ -16,7 +16,7 @@ class BufferGeometry extends Geometry{constructor(){super();this.attributes={};}
 class Attribute{constructor(values,size){this.array=values;this.itemSize=size;}}
 class Material{constructor(options={}){this.options=options;this.color={setScalar(){}};}dispose(){}}
 class Texture{constructor(canvas){this.canvas=canvas;}}
-const THREE={Group,Mesh,BufferGeometry,Float32BufferAttribute:Attribute,BoxGeometry:Geometry,PlaneGeometry:Geometry,CylinderGeometry:Geometry,SphereGeometry:Geometry,MeshLambertMaterial:Material,CanvasTexture:Texture,DoubleSide:2,SRGBColorSpace:'srgb'};
+const THREE={Group,Mesh,BufferGeometry,Float32BufferAttribute:Attribute,BoxGeometry:Geometry,PlaneGeometry:Geometry,CylinderGeometry:Geometry,SphereGeometry:Geometry,MeshLambertMaterial:Material,CanvasTexture:Texture,DoubleSide:2,SRGBColorSpace:'srgb',NearestFilter:1003,LinearFilter:1006,LinearMipmapLinearFilter:1008};
 function fakeCanvas(){const canvas={width:0,height:0},ctx={canvas,font:'12px sans-serif',textAlign:'center',textBaseline:'middle',direction:'ltr',fillStyle:'#fff',fillRect(){},strokeRect(){},fillText(){},getTransform(){return{transformPoint:p=>p};},measureText(text){return {width:String(text).length*10};},getImageData(x,y,width,height){return{data:new Uint8ClampedArray(width*height*4)};},putImageData(){},drawImage(){},rect(){},clip(){},ellipse(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},arc(){},closePath(){},stroke(){},fill(){},save(){},restore(){},translate(){},rotate(){}};canvas.getContext=()=>ctx;return canvas;}
 function artwork(id,support){return {id,kind:'banner',message:`Obra ${id}`,color:0x445566,entity:{x:8+id,y:10,destroyed:false},x:8+id,y:10,buildingId:support.buildingId,rotation:0,layers:[{id:1,message:`Obra ${id}`,color:0x445566}],support};}
 
@@ -169,6 +169,57 @@ test('wall paintings share wall geometry without a frame and can receive a visib
   piece.layers.push({kind:'graffiti',message:'Pixo sobre mural',color:0x222128});settleUrbanArt(renderer,city,world);
   assert.notEqual(renderer.urbanArtMeshes.get(1),group);assert.equal(renderer.urbanArtMeshes.get(1).children.length,1);
  }finally{globalThis.document=original;}
+});
+
+test('murals, graffiti and printed advertisements preserve artwork pixels when the camera zooms out',()=>{
+ const original=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};
+ try{
+  const world={width:16,height:16,getTile:()=>8},building={id:3,width:2,depth:2,entity:{x:4,y:4}},
+    support={kind:'street-graffiti',surface:'wall',buildingId:3,side:2,rotation:0,position:{x:5,y:6.025,z:.9},width:1.5,height:1.5},
+    logo={background:'#123456',foreground:'#ffffff',pattern:0,emblems:[]},
+    pieces=[{kind:'painting'},{kind:'graffiti'},{kind:'graffiti',commercial:true,companyLogo:logo},{kind:'banner',commercial:true,companyLogo:logo,support:wallPosterSupport(support,4)}]
+      .map((piece,index)=>({id:index+1,message:'Arte da rua',color:0x445566,layers:[],entity:{x:5,y:6.025},support,...piece})),
+    city={world,buildings:[building],building:()=>building,justice:{art:pieces}},renderer={scene:{add(){},remove(){}}};
+  settleUrbanArt(renderer,city,world);
+  for(const piece of pieces){
+   const texture=renderer.urbanArtMeshes.get(piece.id).children.find(child=>child.material?.options?.map)?.material.options.map;
+   assert(texture,`${piece.kind} has a rendered face`);
+   assert.equal(texture.minFilter,THREE.NearestFilter,'zooming out samples the original painted pixels');
+   assert.equal(texture.magFilter,THREE.NearestFilter,'close views retain the same pixel contours');
+   assert.equal(texture.generateMipmaps,false,'transparent strokes must not be averaged into faded mip levels');
+  }
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
+});
+
+test('artwork previews apply the same visible rain and cleaning wear as the installed graffiti',()=>{
+ const original=globalThis.document;let paintOperations=0;
+ globalThis.document={createElement:()=>{const canvas=fakeCanvas(),ctx=canvas.getContext('2d');ctx.putImageData=()=>paintOperations++;return canvas;}};
+ try{
+  const preview=fakeCanvas(),piece={id:9,kind:'graffiti',graffitiStyle:'pixo',message:'A RUA VIVE',color:0x222128,rainWear:.5,layers:[],support:{kind:'street-graffiti',surface:'ground',width:.86,height:.86},entity:{x:3,y:4}};
+  drawArtworkPreview(preview.getContext('2d'),piece);
+  assert(paintOperations>0,'stored weather wear must alter the cached artwork preview');
+  paintOperations=0;piece.rainWear=0;
+  drawArtworkPreview(preview.getContext('2d'),piece,{cleaningProgress:.5});
+  assert(paintOperations>0,'active cleaning must alter the cached artwork preview');
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
+});
+
+test('saved ground advertisements stay visible despite legacy traffic wear and use only graffiti overlay smudges',()=>{
+ const original=globalThis.document;globalThis.document={createElement:()=>fakeCanvas()};
+ try{
+  const world={width:16,height:16,getTile:()=>8},piece={id:1,kind:'graffiti',commercial:true,companyLogo:{background:'#123456',foreground:'#ffffff',pattern:0,emblems:[]},message:'Oferta local',color:0x123456,
+    wearProgress:1,groundSmudges:[{u:.5,v:.5,strength:1}],entity:{x:5,y:5},layers:[],support:{kind:'street-graffiti',surface:'ground',position:{x:5,y:5},width:1,height:1}},
+    city={world,buildings:[],building:()=>null,justice:{art:[piece],artRevision:1}},renderer={scene:{add(){},remove(){}}};
+  settleUrbanArt(renderer,city,world);
+  assert.equal(renderer.urbanArtMeshes.get(1).visible,true,'obsolete traffic wear must not hide the commercial base');
+  piece.layers.push({id:2,kind:'graffiti',message:'Pixo por cima',wearProgress:1});city.justice.artRevision++;
+  settleUrbanArt(renderer,city,world);
+  assert.equal(renderer.urbanArtMeshes.get(1).visible,false,'ordinary graffiti keeps its own traffic wear');
+  piece.layers.pop();city.justice.artRevision++;
+  settleUrbanArt(renderer,city,world);
+  assert.equal(renderer.urbanArtMeshes.get(1).visible,true,'removing the overlay exposes the protected advertisement');
+  assert.equal(piece.wearProgress,1,'rendering does not rewrite historical save state');
+ }finally{if(original===undefined)delete globalThis.document;else globalThis.document=original;}
 });
 
 

@@ -3,7 +3,7 @@ import {BOAT_HULL_DIMENSIONS,BOAT_CLASSES} from './boat_types.js?v=local-sea-tra
 import {TILE_SAND,TILE_WATER,TILE_VOID,TILE_ROAD_GRASS,TILE_ROAD_HILL,TILE_FLOOR,TILE_HILL} from './world_gen.js';
 import {MOBILITY_GROUND_CONTACTS} from './city_mobility_models.js?v=ground-contacts-1';
 import {ANIMAL_SPECIES} from './animal_catalog.js?v=fauna-scale-2';
-import {artworkResistance} from './city_artwork_durability.js';
+import {artworkResistance,artworkTrafficFace} from './city_artwork_durability.js';
 export const VEHICLE_CONTACTS = MOBILITY_GROUND_CONTACTS;
 const turn = (a,b) => Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const contact = (x,z,angle,offset) => ({x:x+Math.cos(angle)*offset[0]+Math.sin(angle)*offset[1],z:z-Math.sin(angle)*offset[0]+Math.cos(angle)*offset[1]});
@@ -224,7 +224,7 @@ export class PaintCarry {
       }
       if(stepped){
         if(!state){state={remaining:0,load:0,color:0xffffff};map.set(foot,state);}
-        state.remaining=capacity;state.load=1/artworkResistance(stepped.piece);state.color=stepped.inkColor??0xffffff;
+        state.remaining=capacity;state.load=1/artworkResistance(stepped.face||stepped.piece);state.color=stepped.inkColor??0xffffff;
         continue;
       }
       if(!state||state.remaining<=0)continue;
@@ -510,9 +510,10 @@ export class TerrainTracks {
       if(artList?.length){
         for(let i=0;i<artList.length;i++){
           const piece=artList[i];
-          if(piece.entity?.destroyed||piece.support?.kind!=='street-graffiti'||piece.support.surface!=='ground'||(piece.wearProgress||0)>=1)continue;
-          const face=piece.layers?.at(-1)||piece;
-          const item={piece,x:piece.support.position?.x??piece.entity.x,y:piece.support.position?.y??piece.entity.y,width:piece.support.width||.86,height:piece.support.height||.86,inkColor:piece.renderedInkColor??face.color??piece.color??0xffffff};
+          const face=artworkTrafficFace(piece);
+          if(piece.entity?.destroyed||!face||piece.support?.kind!=='street-graffiti'||piece.support.surface!=='ground'||(face.wearProgress||0)>=1)continue;
+          const colorFace=piece.layers?.at(-1)||piece;
+          const item={piece,face,colorFace,x:piece.support.position?.x??piece.entity.x,y:piece.support.position?.y??piece.entity.y,width:piece.support.width||.86,height:piece.support.height||.86,inkColor:colorFace.color??piece.color??0xffffff};
           artItems.push(item);addSource(item);
         }
       }
@@ -533,7 +534,7 @@ export class TerrainTracks {
       this._groundSourceCache={rev:sourceRev,grid,artItems};
     }
     const groundSources=this._groundSourceCache.grid;
-    for(let i=0;i<this._groundSourceCache.artItems.length;i++){const item=this._groundSourceCache.artItems[i];if(item.piece.renderedInkColor!=null)item.inkColor=item.piece.renderedInkColor;}
+    for(let i=0;i<this._groundSourceCache.artItems.length;i++){const item=this._groundSourceCache.artItems[i];item.inkColor=item.face===item.piece?(item.piece.renderedInkColor??item.colorFace.color??item.piece.color??0xffffff):(item.face.renderedInkColor??item.face.color??item.piece.renderedInkColor??item.piece.color??0xffffff);}
     const stamps=[],paintStamps=[];
     if(stains?.size&&this._lastPaintedStainRev!==stainRev){
       this._lastPaintedStainRev=stainRev;
@@ -551,12 +552,12 @@ export class TerrainTracks {
     }
     const onStepGroundSource=(item,u,v,stamp,citizen)=>{
       if(item.piece){
-        const p=item.piece,strength=1/artworkResistance(p);p.groundSmudges??=[];
-        p.groundSmudges.push({u,v,dx:Math.sin(stamp.angle),dz:Math.cos(stamp.angle),kind:stamp.kind,strength});
-        if(p.groundSmudges.length>48)p.groundSmudges.shift();
-        p.wearProgress=Math.min(1,(p.wearProgress||0)+(Math.abs(stamp.kind)===1?.025:.045)*strength);
+        const p=item.piece,face=item.face||p,strength=face===p?1/artworkResistance(p):1;face.groundSmudges??=[];
+        face.groundSmudges.push({u,v,dx:Math.sin(stamp.angle),dz:Math.cos(stamp.angle),kind:stamp.kind,strength});
+        if(face.groundSmudges.length>48)face.groundSmudges.shift();
+        face.wearProgress=Math.min(1,(face.wearProgress||0)+(Math.abs(stamp.kind)===1?.025:.045)*strength);
         p._smudgeSteps=(p._smudgeSteps||0)+1;
-        if(p._smudgeSteps===1||p._smudgeSteps%4===0||p.wearProgress>=1){p.smudgeRevision=(p.smudgeRevision||0)+1;if(p.wearProgress>=1)this._groundSourceCache=null;}
+        if(p._smudgeSteps===1||p._smudgeSteps%4===0||face.wearProgress>=1){p.smudgeRevision=(p.smudgeRevision||0)+1;city.justice.artRevision=(city.justice.artRevision||0)+1;if(face.wearProgress>=1)this._groundSourceCache=null;}
       }
     };
     this._seatedFootCooldown??=new WeakMap();

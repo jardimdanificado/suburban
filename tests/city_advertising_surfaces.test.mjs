@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {advertisementSurfaces,selectAdvertisementSurface,advertisementSurfaceExists,advertisementSurfaceAvailable,advertisementOwners,advertisementSurfaceLabel} from '../js/city_advertising_surfaces.js';
-import {graffitiSurfaceVertices,nearbyGraffitiSurfaces} from '../js/city_graffiti_surfaces.js';
+import {graffitiSurfaceVertices,nearbyGraffitiSurfaces,surfacePatchesOverlap} from '../js/city_graffiti_surfaces.js';
+import {wallPosterSupport} from '../js/city_wall_posters.js';
 import {surfaceElevation} from '../js/city_terrain.js';
 import {CITY_FLOOR_HEIGHT} from '../js/city_building_geometry.js';
 import {buildingLeisureSpaces} from '../js/city_balconies.js';
@@ -307,6 +308,77 @@ test('automatic wall posters prefer a continuous masonry band over nearby single
   assert.equal(legacy.tileWidth,1,'other formats preserve their nearest-surface selection');
   assert(advertisementSurfaceExists(city,support));
   assert.deepEqual(support,advertisementSurfaces(city,company,options)[0]);
+});
+
+test('successive wall posters use free masonry before layering installed paper',()=>{
+  const {city,company}=upperFixture(),options={surface:'wall',format:'poster'};
+  const overlapsPaper=(candidate,piece)=>surfacePatchesOverlap(candidate,piece.support);
+  for(let id=1;id<=6;id++){
+    const candidates=advertisementSurfaces(city,company,options),support=selectAdvertisementSurface(city,company,options);
+    assert(candidates.some(candidate=>city.justice.art.every(piece=>!overlapsPaper(candidate,piece))),'free wall positions remain');
+    assert.deepEqual(support,candidates[0],'automatic selection agrees with the ordered list');
+    assert(city.justice.art.every(piece=>!overlapsPaper(support,piece)),'installed sheets do not keep attracting the next poster');
+    const paper=wallPosterSupport(support,id);
+    city.justice.art.push({id,kind:'banner',format:'poster',materialUsed:'panfletos',commercial:true,support:paper,entity:{x:support.position.x,y:support.position.y}});
+  }
+  assert(new Set(city.justice.art.map(piece=>`${piece.support.side}:${piece.support.floor||0}`)).size>1,'posters spread across faces or floors');
+});
+
+test('posters move sideways into the unused part of one wide wall on one floor',()=>{
+  const {city,building,company}=fixture(),options={surface:'wall',format:'poster'};
+  building.width=8;company.door={x:9.5,y:6.5};city.walkable=(x,y)=>x>=8&&x<16&&y===7;
+  const original=selectAdvertisementSurface(city,company,options);assert(original.tileWidth>1);
+  const paper={...wallPosterSupport(original,1),paper:{angle:0,width:1,height:.6,offsetX:-.8,offsetZ:0}};
+  city.justice.art=[{id:1,kind:'banner',format:'poster',materialUsed:'panfletos',support:paper,entity:{x:paper.position.x,y:paper.position.y}}];
+  const candidates=advertisementSurfaces(city,company,options),chosen=selectAdvertisementSurface(city,company,options);
+  assert(candidates.every(s=>s.side===original.side&&(s.floor||0)===0),'only this face and floor are reachable');
+  assert.equal(chosen.side,original.side);assert.equal(chosen.position.z,original.position.z);
+  assert.notEqual(chosen.position.x,original.position.x,'the next sheet shifts sideways');
+  assert(surfacePatchesOverlap(chosen,{...paper,paper:null}),'the free patch lies within the original broad support');
+  assert(!surfacePatchesOverlap(chosen,paper),'only the visible sheet crowds the wall');
+  assert(!surfacePatchesOverlap(wallPosterSupport(chosen,2),paper),'the rendered second sheet uses the free space');
+  assert.deepEqual(chosen,candidates[0]);
+});
+
+test('poster ranking counts visible paper patches across different support keys and leaves paint unpenalized',()=>{
+  const {city,company}=fixture(),options={surface:'wall',format:'poster'},
+    original=selectAdvertisementSurface(city,company,options);
+  city.justice.art=[{id:1,kind:'graffiti',support:structuredClone(original),entity:{x:original.position.x,y:original.position.y}}];
+  assert.deepEqual(selectAdvertisementSurface(city,company,options),original,'paint remains available without a paper-layer penalty');
+  const prior=advertisementSurfaces(city,company,options).find(s=>s.key!==original.key&&s.side===original.side&&s.tileWidth>1&&Math.abs(s.position.x-original.position.x)<.6);
+  assert(prior,'another structural support covers the same wall patch');
+  const paper={...wallPosterSupport(prior,3),paper:{angle:0,width:.4,height:.3,offsetX:original.position.x-prior.position.x,offsetZ:0}};
+  assert(surfacePatchesOverlap(original,paper));
+  city.justice.art=[{id:2,kind:'banner',format:'poster',materialUsed:'panfletos',support:paper,entity:{x:prior.position.x,y:prior.position.y}}];
+  const chosen=selectAdvertisementSurface(city,company,options);
+  assert(!surfacePatchesOverlap(chosen,paper),'paper occupancy follows its physical patch rather than its support key');
+  assert.deepEqual(chosen,advertisementSurfaces(city,company,options)[0]);
+  assert.deepEqual(selectAdvertisementSurface(city,company,options,original.key),original,'an explicit support can still overlap paper');
+});
+
+test('saturated facade posters remain available and prefer fewer installed layers on separate floors',()=>{
+  const {city,company}=upperFixture(),options={surface:'facade',format:'poster'},supports=advertisementSurfaces(city,company,options);
+  assert.equal(supports.length,3);
+  for(const [index,support] of [supports[0],supports[0],supports[1],supports[2]].entries()){
+    city.justice.art.push({id:index+1,kind:'banner',format:'poster',materialUsed:'panfletos',support:wallPosterSupport(support,index+1),entity:{x:support.position.x,y:support.position.y}});
+  }
+  const ranked=advertisementSurfaces(city,company,options),chosen=selectAdvertisementSurface(city,company,options);
+  assert.equal(ranked.length,3,'paper does not remove structural supports from discovery');
+  assert.deepEqual(chosen,supports[1],'one existing layer wins over the closest two-layer position');
+  assert.deepEqual(chosen,ranked[0]);
+  assert.equal(advertisementSurfaceAvailable(city,chosen,{format:'poster'}),true);
+  assert.deepEqual(selectAdvertisementSurface(city,company,options,supports[0].key),supports[0]);
+});
+
+test('automatic poster selection searches farther buildings for free paper space',()=>{
+  const {city,building,company}=fixture(),far={...building,id:2,entity:{x:17,y:8},door:{x:19.5,y:12.5}};
+  city.buildings.push(far);city.building=id=>city.buildings.find(b=>b.id===id);
+  const options={surface:'facade',format:'poster'},near=selectAdvertisementSurface(city,company,options);
+  assert.equal(near.buildingId,building.id);
+  city.justice.art=[{id:1,kind:'banner',format:'poster',materialUsed:'panfletos',support:wallPosterSupport(near,1),entity:{x:near.position.x,y:near.position.y}}];
+  const chosen=selectAdvertisementSurface(city,company,options);
+  assert.equal(chosen.buildingId,far.id,'distance pruning must preserve a farther unoccupied candidate');
+  assert.deepEqual(chosen,advertisementSurfaces(city,company,options)[0]);
 });
 
 test('single-floor discovery preserves every horizontal band, including dynamic wide shapes',()=>{

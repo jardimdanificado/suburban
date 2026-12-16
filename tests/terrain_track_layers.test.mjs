@@ -55,7 +55,7 @@ test('ordinary walking allocates only temporary marks; dirt roads additionally a
   }
 });
 
-for(const [label,properties]of [['footsteps',{citizen:{}}],['wheels',{cityVehicle:{good:'bicicleta'}}]])test(`commercial ground advertisements resist ${label} longer than graffiti`,()=>{
+for(const [label,properties]of [['footsteps',{citizen:{}}],['wheels',{cityVehicle:{good:'bicicleta'}}]])test(`commercial ground advertisements do not smudge under ${label}`,()=>{
   const run=commercial=>{
     const f=setup(),piece={id:1,commercial,entity:{x:3,y:3},support:{kind:'street-graffiti',surface:'ground',position:{x:3,y:3},width:2,height:2},color:0x3570ad},
       city={justice:{art:[piece]}},entity={id:2,x:3,y:3,properties};
@@ -68,25 +68,48 @@ for(const [label,properties]of [['footsteps',{citizen:{}}],['wheels',{cityVehicl
     return {piece,firstWear};
   };
   const graffiti=run(false),advertisement=run(true);
-  assert(graffiti.firstWear>0);assert.equal(advertisement.firstWear,graffiti.firstWear/4);
+  assert(graffiti.firstWear>0);assert.equal(advertisement.firstWear,undefined);
   assert.equal(graffiti.piece.wearProgress,1);
-  if(label==='footsteps')assert(Math.abs(advertisement.piece.wearProgress-.25)<1e-9);
-  else assert(advertisement.piece.wearProgress>0,'wheel traffic still wears the advertisement');
-  assert(advertisement.piece.groundSmudges.every(smudge=>smudge.strength===.25));
+  assert.equal(advertisement.piece.wearProgress,undefined);
+  assert.equal(advertisement.piece.groundSmudges,undefined);
 });
 
-test('footsteps carry less ink away from commercial ground advertisements',()=>{
+for(const [label,properties]of [['footsteps',{citizen:{}}],['wheels',{cityVehicle:{good:'bicicleta'}}]])test(`${label} carry no ink away from commercial ground advertisements`,()=>{
   const carry=commercial=>{
     const f=setup(),piece={id:1,commercial,entity:{x:3,y:3},support:{kind:'street-graffiti',surface:'ground',position:{x:3,y:3},width:2,height:2},color:0x3570ad},
-      entity={id:2,x:3,y:3,properties:{citizen:{}}},city={justice:{art:[piece]}};
+      entity={id:2,x:3,y:3,properties},city={justice:{art:[piece]}};
     f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
     entity.y=3.5;f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
     entity.y=4.5;f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
     return f.draws.filter(draw=>draw.pass==='paint').flatMap(draw=>draw.attributes.paintRgba.filter((_,i)=>i%4===3));
   };
   const graffiti=carry(false),advertisement=carry(true);
-  assert(graffiti.length>0);assert.equal(advertisement.length,graffiti.length);
-  graffiti.forEach((load,i)=>assert.equal(advertisement[i],load/4));
+  assert(graffiti.length>0);assert.deepEqual(advertisement,[]);
+});
+
+test('a graffiti overlay wears independently of legacy commercial base smudges and removal stops fresh pickup',()=>{
+  const f=setup(TILE_ROAD_GRASS_STONE),layer={id:2,kind:'graffiti',color:0x0987ab},oldSmudges=[{u:.4,v:.5,strength:.25}],
+    piece={id:1,commercial:true,wearProgress:1,groundSmudges:oldSmudges,renderedInkColor:0xff0000,
+      entity:{x:3,y:3},support:{kind:'street-graffiti',surface:'ground',position:{x:3,y:3},width:2,height:2},layers:[layer]},
+    city={justice:{art:[piece],artRevision:1}},entity={id:2,x:3,y:3,properties:{citizen:{}}};
+  f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
+  entity.y=3.5;f.tracks.update(f.renderer,f.world,[entity],.1,null,null,null,city);
+  assert(layer.wearProgress>0,'visible graffiti takes contact wear even when the legacy base had worn fully');
+  assert(layer.groundSmudges.length>0);
+  assert(layer.groundSmudges.every(smudge=>smudge.strength===1),'ordinary overlay pigment retains normal transfer strength');
+  assert(piece.smudgeRevision>0,'the parent artwork still invalidates its visual cache');
+  assert.equal(piece.wearProgress,1,'the old saved base is not rewritten');
+  assert.equal(piece.groundSmudges,oldSmudges);
+  const loads=[...f.tracks.paintCarry.history.get(entity).values()];
+  assert(loads.every(load=>load.color===layer.color&&load.load===1),'the overlay transfers its own pigment');
+
+  piece.layers.pop();city.justice.artRevision++;
+  const fresh={id:3,x:3,y:3,properties:{citizen:{}}};
+  f.tracks.update(f.renderer,f.world,[fresh],.1,null,null,null,city);
+  fresh.y=3.5;f.tracks.update(f.renderer,f.world,[fresh],.1,null,null,null,city);
+  assert.equal(f.tracks.paintCarry.history.has(fresh),false,'the uncovered advertisement supplies no new pigment');
+  assert.equal(piece.wearProgress,1);
+  assert.equal(piece.groundSmudges,oldSmudges);
 });
 
 test('paint erasure cannot allocate an empty layer and still clears an existing paint atlas',()=>{

@@ -16,6 +16,7 @@ import {syncVerticalFarm} from './city_vertical_farm_renderer.js';
 import {cardboardFootprint} from './cardboard_grass.js?v=local-mask-2';
 import {syncCityFishing} from './city_fishing_renderer.js';
 import {addGroundDisplayPost} from './city_display_supports.js';
+import {artworkSurfaceWear,artworkTrafficFace} from './city_artwork_durability.js';
 import {syncLampBatches} from './city_lamp_batches.js?v=lamp-batches-1';
 import {furnitureModel} from './city_furniture_models.js?v=no-beach-towels-1';
 import {syncTreeDirt} from './entity_dirt_renderer.js';
@@ -430,16 +431,18 @@ function addPartyArtFlag(THREE,group,city,piece){
 function drawArtworkComposition(ctx,face,x,y,w,h,{caption=true}={}){
   const design=face.design;if(!design)return false;const artH=caption?h*.76:h,flagW=Math.min(w*.89,(artH-h*.1)*120/76),flagH=flagW*76/120,flagX=x+(w-flagW)/2,flagY=y+h*.05+(artH-h*.1-flagH)/2;ctx.save();ctx.fillStyle='#eadfc9';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#493d32';ctx.lineWidth=Math.max(3,w*.018);ctx.strokeRect(x+2,y+2,w-4,h-4);drawPartyFlag(ctx,design,flagX,flagY,flagW,flagH,()=>drawArtworkComposition(ctx,face,x,y,w,h,{caption}));if(caption){ctx.fillStyle='#493d32';ctx.fillRect(x+w*.04,y+h*.81,w*.92,h*.15);ctx.fillStyle='#f5eddf';ctx.textAlign='center';ctx.textBaseline='middle';drawPixelText(ctx,String(face.message||''),x+w/2,y+h*.885,w*.86);}ctx.restore();return true;
 }
-export function drawArtworkPreview(ctx,piece){
+export function drawArtworkPreview(ctx,piece,{cleaningProgress=0}={}){
   const advertisement=piece.layers?.at(-1)||piece;
-  if(advertisement.companyLogo){ctx.clearRect(0,0,512,256);drawAdvertisement(ctx,advertisement,0,0,512,256);return;}
-  if(piece.kind==='painting'&&piece.support?.kind==='street-graffiti'&&!piece.layers?.length&&piece.materialUsed!=='fezes'){ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece,()=>{ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece);});return;}
+  const visibleWear=piece.support?.kind==='street-graffiti'?artworkSurfaceWear(piece,advertisement,cleaningProgress):0;
+  const applyVisibleCleaning=()=>{if(visibleWear>0)applyCleaningSmudges(ctx,512,256,visibleWear,((piece.id||1)*2654435761)>>>0);};
+  if(advertisement.companyLogo){ctx.clearRect(0,0,512,256);drawAdvertisement(ctx,advertisement,0,0,512,256);applyVisibleCleaning();return;}
+  if(piece.kind==='painting'&&piece.support?.kind==='street-graffiti'&&!piece.layers?.length&&piece.materialUsed!=='fezes'){ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece,()=>{ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece);applyVisibleCleaning();});applyVisibleCleaning();return;}
   if(piece.support?.kind==='street-graffiti'&&(piece.kind==='graffiti'||piece.layers?.length||piece.materialUsed==='fezes')){
     const ink=parseHexInt(advertisement.color??piece.color),w=ctx.canvas?.width||512,h=ctx.canvas?.height||256;
     ctx.clearRect(0,0,w,h);ctx.fillStyle=srgbLuminance(ink)>.35?'#34343a':'#e8ddc7';ctx.fillRect(0,0,w,h);
     const canvas=document.createElement('canvas'),size=streetGraffitiCanvasSize(piece,advertisement);
     canvas.width=size.width;canvas.height=size.height;
-    const plan=drawStyledStreetGraffiti(canvas.getContext('2d'),piece,advertisement,ink),bounds=plan?.bounds;
+    const plan=drawStyledStreetGraffiti(canvas.getContext('2d'),piece,advertisement,ink,visibleWear),bounds=plan?.bounds;
     let sourceX=0,sourceY=0,sourceWidth=canvas.width,sourceHeight=canvas.height;
     if(bounds?.width>0&&bounds.height>0&&[bounds.minX,bounds.minY,bounds.maxX,bounds.maxY,plan.fontSize].every(Number.isFinite)){
       // Inspect the complete painted piece at a useful size. Source coordinates
@@ -731,6 +734,7 @@ function condenseGraffitiWallText(rawText,maxChars=42,seed=0){
 
 export function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress=0){
   const style=resolveGraffitiStyle(piece,face);
+  const smudges=artworkTrafficFace(piece)?.groundSmudges;
   const seed=((piece?.id||1)*2654435761+(face?.id||0)*977)>>>0;
   const inkHex=`#${inkColor.toString(16).padStart(6,'0')}`;
   const shadowHex=srgbLuminance(inkColor)>.35?'#141418':'#e8e8ee';
@@ -748,7 +752,7 @@ export function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgres
     tool:piece.materialUsed==='fezes'?'roller':style==='pixo'&&graffitiHash(Number.isInteger(writerSeed)?writerSeed:seed,17)>.55?'roller':'spray',
     outlineColor:piece.materialUsed!=='fezes'&&['bomb','bubble','block','3d','throwup','calligraffiti','blackletter'].includes(style)?'#181623':srgbLuminance(inkColor)>.35?'#17161b':'#c7beb0'});
   if(lettering){
-    if(piece?.groundSmudges?.length)applyFootSmudges(ctx,canvasW,canvasH,piece.groundSmudges,seed);
+    if(smudges?.length)applyFootSmudges(ctx,canvasW,canvasH,smudges,seed);
     if(cleaningProgress>0)applyCleaningSmudges(ctx,canvasW,canvasH,cleaningProgress,seed);
     return lettering;
   }
@@ -878,7 +882,7 @@ export function drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgres
     }
   }
   ctx.restore();
-  if(piece?.groundSmudges?.length)applyFootSmudges(ctx,canvasW,canvasH,piece.groundSmudges,seed);
+  if(smudges?.length)applyFootSmudges(ctx,canvasW,canvasH,smudges,seed);
   if(cleaningProgress>0)applyCleaningSmudges(ctx,canvasW,canvasH,cleaningProgress,seed);
 }
 
@@ -895,19 +899,21 @@ function addStreetGraffiti(THREE,group,world,piece,face,inkColor,cleaningProgres
       ctx.clearRect(0,0,canvas.width,canvas.height);
       drawAdvertisement(ctx,face,0,0,canvas.width,canvas.height,()=>{repaint();if(texture)texture.needsUpdate=true;});
       const seed=((piece.id||1)*2654435761)>>>0;
-      if(piece.groundSmudges?.length)applyFootSmudges(ctx,canvas.width,canvas.height,piece.groundSmudges,seed);
+      const smudges=artworkTrafficFace(piece)?.groundSmudges;
+      if(smudges?.length)applyFootSmudges(ctx,canvas.width,canvas.height,smudges,seed);
       if(cleaningProgress>0)applyCleaningSmudges(ctx,canvas.width,canvas.height,cleaningProgress,seed);
     };
     repaint();
   }else if(piece.kind==='painting'&&!piece.layers.length&&piece.materialUsed!=='fezes'){
-    canvas.width=512;canvas.height=256;drawWallPainting(ctx,piece,()=>{ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece);if(texture)texture.needsUpdate=true;});
+    canvas.width=512;canvas.height=256;
+    const applyCleaning=()=>{if(cleaningProgress>0)applyCleaningSmudges(ctx,512,256,cleaningProgress,((piece.id||1)*2654435761)>>>0);};
+    drawWallPainting(ctx,piece,()=>{ctx.clearRect(0,0,512,256);drawWallPainting(ctx,piece);applyCleaning();if(texture)texture.needsUpdate=true;});applyCleaning();
   }else{
     drawStyledStreetGraffiti(ctx,piece,face,inkColor,cleaningProgress);
   }
-  // Graffiti is drawn as an antialiased vector canvas. Linear sampling keeps
-  // its thin strokes smooth at close range, while mipmaps avoid shimmer when
-  // a wall recedes to a few screen pixels. This applies only to street art.
-  texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;
+  // Match the other artwork textures: mipmap averaging blends small painted
+  // marks with transparent wall pixels and erases their shapes on zoom out.
+  texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;
   if(piece.support.paper){group.add(createWallPosterMesh(THREE,texture,piece.support));return;}
   if(piece.support.surface==='sign'){
     const support=piece.support,p=support.position,offset=support.width*.35;
@@ -1012,9 +1018,10 @@ export function syncUrbanArt(renderer,THREE,city,world){
     }
     const inkColor=graffitiInkColor(city,piece,face);
     piece.renderedInkColor=inkColor;
+    if(piece.commercial&&face!==piece)face.renderedInkColor=inkColor;
     const cleaningJob=support?.kind==='street-graffiti'&&!cleanedGhost?city.gigs?.jobs?.find(j=>j.kind==='art-cleaning'&&j.artId===piece.id&&j.layerId===face.id&&j.status==='working'&&j.progress>0):null;
     const cleaningProgress=cleanedGhost?.84:Math.max(face.cleaningProgress||0,cleaningJob?Math.min(1,cleaningJob.progress/Math.max(1,cleaningJob.required||18)):0);
-    const visibleWear=Math.max(cleaningProgress,face.rainWear||piece.rainWear||0);
+    const visibleWear=artworkSurfaceWear(piece,face,cleaningProgress);
     const cleaningStep=visibleWear>0?Math.min(8,Math.ceil(visibleWear*8)):0;
     const smudgeRev=piece.smudgeRevision||0;
     const streetFacing=!piece.entity.destroyed&&!support&&!piece.campaignDecorationId&&piece.buildingId==null?artworkStreetFacingRotation(world,x,y,piece.id):null;
@@ -1054,7 +1061,7 @@ export function syncUrbanArt(renderer,THREE,city,world){
     }
     else if(support?.kind==='street-graffiti'||support?.paper){
       const exists=piece.companyId!=null&&piece.commercial?advertisementSurfaceExists(city,support):graffitiSurfaceExists(city,support);
-      group.position.set(0,0,0);group.visible=(piece.wearProgress||0)<1&&exists&&x>=(renderer.renderedMinTx??-Infinity)-2&&x<=(renderer.renderedMaxTx??Infinity)+2&&y>=(renderer.renderedMinTy??-Infinity)-2&&y<=(renderer.renderedMaxTy??Infinity)+2;
+      group.position.set(0,0,0);group.visible=(artworkTrafficFace(piece)?.wearProgress||0)<1&&exists&&x>=(renderer.renderedMinTx??-Infinity)-2&&x<=(renderer.renderedMaxTx??Infinity)+2&&y>=(renderer.renderedMinTy??-Infinity)-2&&y<=(renderer.renderedMaxTy??Infinity)+2;
     }
     else if(support?.kind==='facade-banner'){
       const building=city.building(support.buildingId),point=support.position;if(!building||building.entity.destroyed||!point||piece.commercial&&piece.companyId!=null&&!advertisementSurfaceExists(city,support)){group.visible=false;continue;}

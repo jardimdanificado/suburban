@@ -59,6 +59,33 @@ test('paint soils less than earth and sand, and bikes riding over ground graffit
   assert.ok(paintOnWheel>0&&paintOnWheel<earthOnWheel&&paintOnWheel<sandOnWheel,`paint=${paintOnWheel} should be < terra=${earthOnWheel} and < sand=${sandOnWheel}`);
 });
 
+test('commercial ground advertisements do not transfer paint to shoes or wheels',()=>{
+  for(const commercial of [false,true]){
+    const {city,vehicle,move}=fixture(TILE_ROAD),citizen=person(10,5,5);
+    city.citizens.push(citizen);
+    city.justice.art.push({id:1,commercial,entity:{x:5,y:5.5},support:{kind:'street-graffiti',surface:'ground',position:{x:5,y:5.5},width:2,height:2},color:0xff2080});
+    assert.equal(groundDirtAt(city,5,5.5)?.kind,commercial?undefined:'tinta');
+    updateEnvironmentalDirt(city,.1);move(citizen,0,.5);move(vehicle,0,.5);
+    for(const subject of [citizen,vehicle]){
+      if(commercial){
+        assert.equal(subject.dirtSources,undefined);
+        assert.equal(subject.dirtContactLoads,undefined);
+      }else assert(subject.dirtSources.tinta>0,'ordinary graffiti still transfers paint');
+    }
+  }
+});
+
+test('graffiti over a commercial ground advertisement remains a transferable paint source',()=>{
+  const {city}=fixture(TILE_ROAD),layer={id:1,kind:'graffiti',color:0x0987ab},piece={id:1,commercial:true,wearProgress:1,groundSmudges:[{strength:1}],
+    entity:{x:5,y:5.5},support:{kind:'street-graffiti',surface:'ground',position:{x:5,y:5.5},width:1,height:1},layers:[layer]};
+  city.justice.art.push(piece);
+  assert.equal(groundDirtAt(city,5,5.5).kind,'tinta');
+  assert.equal(groundDirtAt(city,5,5.5).color,layer.color);
+  piece.layers.pop();city.justice.artRevision=(city.justice.artRevision||0)+1;
+  assert.equal(groundDirtAt(city,5,5.5),null,'the uncovered commercial base has no loose pigment');
+  assert.equal(piece.wearProgress,1,'legacy base state stays saved without affecting source selection');
+});
+
 test('source contact transfers each contaminant and retains paint color',()=>{
   for(const [kind,source]of [['areia','sand'],['sangue','blood'],['tinta','paint'],['bosta','feces']]){
     const {city,animal,move}=fixture(source==='sand'?TILE_SAND:TILE_ROAD);

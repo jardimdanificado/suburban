@@ -4,6 +4,7 @@ import {surfaceElevation} from './city_terrain.js';
 import {BOAT_HULL_DIMENSIONS,BOAT_CLASSES} from './boat_types.js';
 import {baseTerrainTile,TILE_WATER,TILE_VOID,TILE_SAND,TILE_ROAD_SAND,TILE_FLOOR,TILE_HILL,TILE_ROAD_GRASS,TILE_ROAD_HILL,FARM_TILES} from './world_gen.js';
 import {grassDirtMultiplier} from './grass_growth.js';
+import {artworkTrafficFace} from './city_artwork_durability.js';
 
 // Only physical dirt/load lives in the state graph. All indexes and sampling
 // history stay local to the authoritative city and never enlarge snapshots.
@@ -25,7 +26,9 @@ function sourceIndex(city){
   const add=(x,y,width,height,kind,color,amount,priority)=>{if(!Number.isFinite(x)||!Number.isFinite(y))return;const source={x,y,width,height,kind,color,amount:clamp01(amount),priority};addBucket(grid,source,x-width/2,y-height/2,x+width/2,y+height/2);};
   for(const stain of sanitation?.stains?.values()||[])if(stain.scope==='street'&&stain.amount>0){const kind=stain.kind==='blood'?'sangue':stain.kind==='mud'?'barro':stain.kind==='paint'?'tinta':stain.kind;if(DIRT_COLORS[kind]!=null)add(stain.x,stain.y,(stain.radius||.35)*2,(stain.radius||.35)*2,kind,stain.color??DIRT_COLORS[kind],kind==='tinta'?Math.min(.06,.02+stain.amount*.01):Math.min(1,.3+stain.amount*.25),kind==='barro'?2:4);}
   for(const [cell,pile]of sanitation?.streetFeces||[])if(pile.amount>0){const comma=cell.indexOf(','),x=Number(cell.slice(0,comma))+.5,y=Number(cell.slice(comma+1))+.5;add(x,y,.7,.7,'bosta',DIRT_COLORS.bosta,Math.min(1,.5+pile.amount*.15),5);}
-  for(const piece of art||[]){if(piece.entity?.destroyed||piece.support?.kind!=='street-graffiti'||piece.support.surface!=='ground'||(piece.wearProgress||0)>=1)continue;const support=piece.support,face=piece.layers?.at(-1)||piece;add(support.position?.x??piece.entity.x,support.position?.y??piece.entity.y,support.width||.86,support.height||.86,piece.materialUsed==='fezes'?'bosta':'tinta',piece.renderedInkColor??face.color??piece.color??DIRT_COLORS.tinta,piece.materialUsed==='fezes'?.85:.04,4);}
+  // Only the visible, traffic-susceptible face can transfer loose pigment.
+  // Legacy smudges on the protected commercial base remain saved but inert.
+  for(const piece of art||[]){const face=artworkTrafficFace(piece);if(piece.entity?.destroyed||!face||piece.support?.kind!=='street-graffiti'||piece.support.surface!=='ground'||(face.wearProgress||0)>=1)continue;const support=piece.support,feces=face===piece&&piece.materialUsed==='fezes',colorFace=piece.layers?.at(-1)||piece,color=face===piece?(piece.renderedInkColor??colorFace.color??piece.color):(face.renderedInkColor??face.color??piece.renderedInkColor??piece.color);add(support.position?.x??piece.entity.x,support.position?.y??piece.entity.y,support.width||.86,support.height||.86,feces?'bosta':'tinta',color??DIRT_COLORS.tinta,feces?.85:.04,4);}
   sourceCaches.set(city,{signature,grid});return grid;
 }
 

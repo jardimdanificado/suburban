@@ -1,10 +1,11 @@
 import {CITY_FLOOR_HEIGHT,buildingFacadeBannerSupport} from './city_building_geometry.js';
-import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor,canPosterCoverArtwork} from './city_graffiti_surfaces.js';
+import {nearbyGraffitiSurfaces,graffitiSurfaceExists,graffitiWallHasWindow,graffitiWallHasBalcony,graffitiWallHasDoor,canPosterCoverArtwork,surfacePatchesOverlap} from './city_graffiti_surfaces.js';
 import {upperGraffitiSurfaceCandidates} from './city_graffiti_access.js';
 import {surfaceElevation,terrainWalkable,isRoadAt} from './city_terrain.js';
 import {surfaceOccupancyIndex} from './city_surface_occupancy.js';
 
 const SIDES=['north','east','south','west'];
+const wallSupport=support=>support?.kind==='facade-banner'?{...support,surface:'wall',side:SIDES.indexOf(support.side)}:support;
 const live=building=>building?.entity&&!building.entity.destroyed;
 const footprint=building=>({x:building.entity.x,y:building.entity.y,width:building.width,depth:building.depth,rotation:building.rotation||0});
 const sameFootprint=(building,record)=>!record||Object.entries(footprint(building)).every(([key,value])=>record[key]===value);
@@ -97,14 +98,26 @@ function occupiedSupport(city,support){
 // reserve their working area. Keep this allowance local to advertising searches.
 function canPosterCoverInstalledArtwork(piece,support){
   if(canPosterCoverArtwork(piece,support))return true;
-  const wall=s=>s?.kind==='facade-banner'?{...s,surface:'wall',side:SIDES.indexOf(s.side)}:s,
-    target=wall(support),previous=wall(piece?.support);
+  const target=wallSupport(support),previous=wallSupport(piece?.support);
   if(!(previous?.paper||piece?.materialUsed==='panfletos'||piece?.format==='poster')||
     !['wall','retaining'].includes(target?.surface)||previous?.surface!==target.surface||!target.position||!previous.position)return false;
   const angle=target.rotation||0,dx=previous.position.x-target.position.x,dy=previous.position.y-target.position.y;
   if(Math.cos(angle-(previous.rotation||0))<.99||Math.abs(dx*Math.sin(angle)+dy*Math.cos(angle))>=.16)return false;
   return target.surface==='wall'?previous.buildingId===target.buildingId&&previous.side===target.side:
     ['tileX','tileY','side','from','to'].every(key=>previous[key]===target[key]);
+}
+
+function installedPosterOverlapCount(city,support,occupancy){
+  const target=wallSupport(support);
+  if(!['wall','retaining'].includes(target.surface))return 0;
+  let count=0;
+  for(const {kind,value,support:reserved} of occupancy(support)){
+    if(kind!=='art'||!(reserved?.paper||value.materialUsed==='panfletos'||value.format==='poster')||!canPosterCoverInstalledArtwork(value,support))continue;
+    // Count the visible sheet, including tilt and offsets, rather than its
+    // entire structural wall band. Paint underneath does not crowd out paper.
+    if(surfacePatchesOverlap(target,wallSupport(occupiedSupport(city,reserved))))count++;
+  }
+  return count;
 }
 
 export function advertisementSurfaceAvailable(city,support,{jobId=null,artId=null,format=null,campaignMissionId=null,occupancy=null}={}){
@@ -144,7 +157,7 @@ function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,area
     const dx=Math.max(0,b.entity.x-origin.x-margin,origin.x-b.entity.x-b.width-margin);
     const dy=Math.max(0,b.entity.y-origin.y-margin,origin.y-b.entity.y-b.depth-margin);
     const lowerBound=Math.hypot(dx,dy);
-    return lowerBound<=radius&&(!selection?.best||selection.key!=null||lowerBound-bonus<=selection.score);
+    return lowerBound<=radius&&(!selection?.best||selection.key!=null||selection.best.paperOverlaps>0||lowerBound-bonus<=selection.best.score);
   };
   const add=support=>{
     if(!support||selection?.key!=null&&support.key!==selection.key)return;
@@ -154,11 +167,15 @@ function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,area
     const distance=Math.hypot(support.approach.x-origin.x,support.approach.y-origin.y);
     if(distance>radius)return;
     const score=surfaceScore(support,distance,preferWideWalls);
-    if(selection?.best&&selection.key==null&&(score>selection.score||score===selection.score&&support.key.localeCompare(selection.best.key)>=0))return;
+    const best=selection?.key==null?selection?.best:null;
+    if(best?.paperOverlaps===0&&(score>best.score||score===best.score&&support.key.localeCompare(best.support.key)>=0))return;
     if(support.surface==='wall'&&support.floor>0&&!advertisementSurfaceExists(city,support))return;
     if(!walkable(city,support.approach)||!advertisementSurfaceAvailable(city,support,{format,occupancy:nearbyOccupancy}))return;
     if(support.buildingId!=null){const b=city.building(support.buildingId);if(b)support.buildingAnchor=footprint(b);}
-    if(selection){selection.best=support;selection.score=score;}else supports.push(support);
+    const candidate={support,score,paperOverlaps:format==='poster'?installedPosterOverlapCount(city,support,nearbyOccupancy):0};
+    if(selection){
+      if(!selection.best||compareAdvertisementCandidates(candidate,selection.best)<0)selection.best=candidate;
+    }else supports.push(candidate);
   };
   if(['wall','ground','retaining'].includes(surface)){
     nearbyGraffitiSurfaces(city,{entity:origin},Math.floor(radius),{allowPaintedWalls:format==='poster',surface,groundRectangles:false,visit:add,occupancy:groundOccupancy,buildingId,includeBuilding});
@@ -176,15 +193,16 @@ function searchAdvertisementSurfaces(city,company,{surface='wall',radius=18,area
       }
     }
   }
-  return supports.sort((a,b)=>compareAdvertisementSurfaces(a,b,origin,preferWideWalls));
+  return supports.sort(compareAdvertisementCandidates).map(candidate=>candidate.support);
 }
 
 function surfaceScore(s,distance,preferWideWalls){
   return distance-(preferWideWalls&&s.surface==='wall'?Math.min(2,Math.max(0,(s.width||.86)-.86))*.8:0);
 }
-function compareAdvertisementSurfaces(a,b,origin,preferWideWalls=false){
-  const score=s=>surfaceScore(s,Math.hypot(s.approach.x-origin.x,s.approach.y-origin.y),preferWideWalls);
-  return score(a)-score(b)||a.key.localeCompare(b.key);
+function compareAdvertisementCandidates(a,b){
+  // Fill unused wall space first, then spread additional layers across the
+  // least crowded supports. Explicit support keys can still select any layer.
+  return a.paperOverlaps-b.paperOverlaps||a.score-b.score||a.support.key.localeCompare(b.support.key);
 }
 
 export function advertisementSurfaces(city,company,options={}){
@@ -193,9 +211,9 @@ export function advertisementSurfaces(city,company,options={}){
 
 /** Automatic orders need one winner, without retaining and sorting every candidate. */
 export function selectAdvertisementSurface(city,company,options={},supportKey=null){
-  const selection={key:supportKey,best:null,score:Infinity};
+  const selection={key:supportKey,best:null};
   searchAdvertisementSurfaces(city,company,options,selection);
-  return selection.best;
+  return selection.best?.support??null;
 }
 
 /** Structural validation deliberately ignores the artwork/job occupying this support. */
