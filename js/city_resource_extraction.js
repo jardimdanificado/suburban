@@ -4,7 +4,7 @@ import {ANIMAL_SPECIES} from './animal_catalog.js';
 import {workEfficiency} from './city_employment.js';
 
 const live=b=>b?.active&&!b.entity?.destroyed;
-const active=o=>!['completed','cancelled'].includes(o.status);
+const active=o=>{const status=o.status;return status!=='completed'&&status!=='cancelled';};
 const recurring={milk:'leite',eggs:'ovos',wool:'la'};
 // The authoritative order history is retained for provenance and request replay.
 // Worker queries use only active orders, in their original history order. Keep
