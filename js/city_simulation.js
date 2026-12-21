@@ -118,6 +118,30 @@ function outdoorRouteDistance(start,path){
 }
 const ff2ProductionWaits = new WeakMap();
 
+// Parsed "x,y" occupied cells survive grid rebuilds: the same string always
+// maps to the same tile index for a given map size.
+const OCCUPIED_CELL_INDEXES=new WeakMap();
+function rebuildBlockedGrid(city,width,height,obsRev,occSize,plantCount,benchCount){
+  const grid = new Uint8Array(width * height);
+  let parsed = OCCUPIED_CELL_INDEXES.get(city);
+  if (!parsed || parsed.width !== width || parsed.height !== height) OCCUPIED_CELL_INDEXES.set(city, parsed = {width, height, indexes: new Map()});
+  const indexes = parsed.indexes;
+  for (const cell of city.occupied) {
+    let index = indexes.get(cell);
+    if (index === undefined) {
+      const comma = cell.indexOf(','), cx = Number(cell.slice(0, comma)), cy = Number(cell.slice(comma + 1));
+      index = cx >= 0 && cy >= 0 && cx < width && cy < height ? cy * width + cx : -1;
+      indexes.set(cell, index);
+    }
+    if (index >= 0) grid[index] = 1;
+  }
+  // Retire coordinates removed from the occupied set once they outnumber it.
+  if (indexes.size > occSize * 2 + 512) indexes.clear();
+  for(const plant of city.nature?.plants.values()||[])if(!plant.entity.destroyed&&plant.entity.properties.tree)grid[plant.y*width+plant.x]=1;
+  for(const bench of city.furniture?.benches||[])grid[Math.floor(bench.y)*width+Math.floor(bench.x)]=1;
+  city._pathBlockedGrid = grid;
+  city._pathBlockedRevision = {width,height,obsRev,occSize,plantCount,benchCount};
+}
 const OUTDOOR_LEISURE_SEATS=new WeakMap();
 function outdoorLeisureSeats(city){
   let index=OUTDOOR_LEISURE_SEATS.get(city);if(index?.minute===city.minute)return index.seats;
@@ -993,17 +1017,7 @@ export class CitySimulation {
     // Movement checks this cache for every path step. Compare its inputs
     // directly instead of allocating a revision string on each lookup.
     const plantCount=this.nature?.plants.size||0,benchCount=this.furniture?.benches.length||0,previous=this._pathBlockedRevision;
-    if (!this._pathBlockedGrid || !previous || previous.width!==width || previous.height!==height || previous.obsRev!==obsRev || previous.occSize!==occSize || previous.plantCount!==plantCount || previous.benchCount!==benchCount) {
-      const grid = new Uint8Array(width * height);
-      for (const cell of this.occupied) {
-        const comma = cell.indexOf(','), cx = Number(cell.slice(0, comma)), cy = Number(cell.slice(comma + 1));
-        if (cx >= 0 && cy >= 0 && cx < width && cy < height) grid[cy * width + cx] = 1;
-      }
-      for(const plant of this.nature?.plants.values()||[])if(!plant.entity.destroyed&&plant.entity.properties.tree)grid[plant.y*width+plant.x]=1;
-      for(const bench of this.furniture?.benches||[])grid[Math.floor(bench.y)*width+Math.floor(bench.x)]=1;
-      this._pathBlockedGrid = grid;
-      this._pathBlockedRevision = {width,height,obsRev,occSize,plantCount,benchCount};
-    }
+    if (!this._pathBlockedGrid || !previous || previous.width!==width || previous.height!==height || previous.obsRev!==obsRev || previous.occSize!==occSize || previous.plantCount!==plantCount || previous.benchCount!==benchCount) rebuildBlockedGrid(this,width,height,obsRev,occSize,plantCount,benchCount);
     return this._pathBlockedGrid;
   }
   walkable(x, y, tile=tileAt(this.world,x,y)) {
