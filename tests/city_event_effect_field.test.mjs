@@ -217,7 +217,9 @@ test('every local effect renders finite poses and releases all particles after i
   const {field,group}=fixture();
   const cases=[...[...kinds,...dynamicKinds].map(kind=>({kind})),{kind:'art',variant:'sculpture'},{kind:'pothole',wet:true},...['harvest','delivery','art'].map(kind=>({kind,milestone:true}))];
   for(const details of cases){
-    field.clear();assert.equal(emit(field,details.kind,details),true,`${details.kind} must emit`);
+    field.clear();
+    if(details.kind==='coins'||details.kind==='delivery'){assert.equal(emit(field,details.kind,details),false);continue;}
+    assert.equal(emit(field,details.kind,details),true,`${details.kind} must emit`);
     let visible=false;
     for(let frame=0;frame<100;frame++){
       field.update(1/12,camera);visible||=liveMeshes(group).length>0;assertFinitePoses(group,`${details.kind} frame ${frame}`);
@@ -225,6 +227,14 @@ test('every local effect renders finite poses and releases all particles after i
     assert(visible,`${details.kind} must appear before expiring`);
     assert.equal(field.activeCount,0);assert.equal(field.particleCount,0);assert.equal(liveMeshes(group).length,0);
   }
+  field.dispose();
+});
+
+test('sales and deliveries do not spawn 3D coin or stacked-crate effects',()=>{
+  const {field}=fixture();
+  assert.equal(emit(field,'coins'),false);
+  assert.equal(emit(field,'delivery'),false);
+  assert.equal(field.activeCount,0);
   field.dispose();
 });
 
@@ -353,7 +363,7 @@ test('harvests use the crop family and market opening remains a small counter re
 
 test('first achievements add a small later flourish to their normal local effect',()=>{
   const {field,group}=fixture();
-  for(const kind of ['harvest','delivery','art']){
+  for(const kind of ['harvest','art']){
     field.clear();emit(field,kind);const normalCount=field.particleCount;
     field.clear();emit(field,kind,{milestone:true});assert(field.particleCount>normalCount,`${kind} first achievement has an extra sequence`);
     assert(field.particleCount<normalCount+12,'a first achievement stays small');
@@ -367,7 +377,7 @@ test('first achievements add a small later flourish to their normal local effect
 test('material decoration runs once and clear/dispose return every shared resource exactly once',()=>{
   const {field,parent,group,decorated}=fixture(),meshes=[...group.children],materials=new Set(meshes.map(mesh=>mesh.material));
   assert.deepEqual(decorated,[group]);
-  for(const kind of kinds)assert.equal(emit(field,kind),true);
+  for(const kind of kinds)assert.equal(emit(field,kind),!['coins','delivery'].includes(kind));
   field.update(.1,camera);assertFinitePoses(group,'all 22 effects together');assert(field.particleCount<=512);
   field.clear();assert.equal(field.activeCount,0);assert.equal(field.particleCount,0);assert.equal(liveMeshes(group).length,0);
   for(const kind of dynamicKinds){

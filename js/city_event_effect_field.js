@@ -95,6 +95,7 @@ export function createCityEventEffectField(THREE,parent,decorate){
 
   function emit(cue){
     if(disposed||!cue||!KINDS.has(cue.kind)||![cue.x,cue.y,cue.z].every(Number.isFinite))return false;
+    if(cue.kind==='coins'||cue.kind==='delivery')return false;
     if(cue.kind==='damage'&&(!Number.isFinite(cue.amount)||cue.amount<=0))return false;
     // Routine commerce and leisure leave room for less frequent celebrations.
     if(cue.kind==='coins'&&effects.filter(effect=>effect.kind==='coins').length>=3||cue.kind==='music'&&effects.filter(effect=>effect.kind==='music').length>=2)return false;

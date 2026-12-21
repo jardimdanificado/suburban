@@ -1,4 +1,4 @@
-import {TERRAIN_TRACK_GLSL,GRASS_TRACK_HOLD,GRASS_TRACK_LIFE} from './terrain_tracks.js?v=grass-soil-carry-1';
+import {TERRAIN_TRACK_GLSL,GRASS_TRACK_HOLD,GRASS_TRACK_LIFE} from './terrain_tracks.js?v=grass-soil-carry-2';
 import {applyGrassPaletteToMaterial} from './grass_palette.js';
 // Dense, rooted blade geometry. The terrain stays still; only leaf tips bend.
 const BLADES_PER_AXIS = 10;

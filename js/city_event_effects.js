@@ -1,5 +1,5 @@
 // Short, local visual reactions to completed simulation events. Never changes city state.
-import {createCityEventEffectField} from './city_event_effect_field.js?v=event-scene-2';
+import {createCityEventEffectField} from './city_event_effect_field.js?v=event-scene-3';
 import {dynamicEventCues,CityEventDynamicObserver} from './city_event_effect_triggers.js?v=event-dynamics-1';
 import {surfaceElevation} from './city_terrain.js?v=entrance-retaining-clearance-1';
 import {CITY_FLOOR_HEIGHT} from './city_building_geometry.js';

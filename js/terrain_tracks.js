@@ -309,7 +309,7 @@ function addGroundTracksToMaterial(material,uniforms,surface,earth=null,carriedS
         ${soil?`// A fully worn path still takes fresh footprints. Only the last step's
         // timestamp matters here, independently of permanent road wear.
         float freshStep = step(.9, deposit.a) * (1.0 - smoothstep(0.0, 16.0, terrainTrackTime - depositBorn));
-        diffuseColor.rgb *= 1.0 - .76 * freshStep;`:''}
+         diffuseColor.rgb *= 1.0 - .16 * freshStep;`:''}
         vec4 paintMark = texture2D(terrainPaintMap, vTrackWorld / terrainTrackWorldSize);
         diffuseColor.rgb = mix(diffuseColor.rgb, paintMark.rgb, paintMark.a * .85);
       `);

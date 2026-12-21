@@ -91,7 +91,7 @@ test('a fresh footstep darkens fully worn earth before grass grows back',async()
       'const freshStep = '+strength[1]+'; return '+factor);
     const brightness=(kind,age)=>shade({a:code(kind,Math.abs)},100-age,100,step,smoothstep,1,.2);
     for(const foot of [-1,1]){
-      assert(brightness(foot,0)<.5,'new steps must remain distinct on fully trampled ground');
+      assert(brightness(foot,0)>.8,'new steps must stay visible without making trampled ground too dark');
       assert(brightness(foot,0)<brightness(foot,8)&&brightness(foot,8)<1);
       assert.equal(brightness(foot,GRASS_TRACK_HOLD),1,'fresh shading fades before grass recovers');
     }
