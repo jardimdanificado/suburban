@@ -10,7 +10,8 @@ const FISH_BY_HABITAT=new Map();
 for(const g of Object.keys(FISH_SPECIES)){const k=`${FISH_SPECIES[g].salinity}:${FISH_SPECIES[g].zone}`;let list=FISH_BY_HABITAT.get(k);if(!list){list=[];FISH_BY_HABITAT.set(k,list);}list.push(g);}
 const isWater=(world,x,y)=>x>=0&&y>=0&&x<world.width&&y<world.height&&world.getTile(x,y)===TILE_WATER;
 export function fishingWaters(world){
- const previous=habitats.get(world);if(previous?.revision===(world.revision||0))return previous;
+ // Habitat bodies only depend on the water layout, not on roads or sidewalks.
+ const revision=world.waterTopologyRevision??world.revision??0,previous=habitats.get(world);if(previous?.revision===revision)return previous;
  const {width,height}=world,size=width*height,bodyAt=new Int32Array(size).fill(-1),distance=new Int32Array(size).fill(-1),bodies=[];
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const start=y*width+x;if(bodyAt[start]>=0||!isWater(world,x,y))continue;
@@ -23,7 +24,7 @@ export function fishingWaters(world){
   for(let i=0;i<shores.length;i++){const cell=shores[i],cx=cell%width,cy=Math.floor(cell/width);for(const [dx,dy]of steps){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=width||ny>=height)continue;const next=ny*width+nx;if(bodyAt[next]===id&&distance[next]<0){distance[next]=distance[cell]+1;shores.push(next);}}}
   bodies.push({id,salinity:open?'salt':'fresh',cells});
  }
- const result={revision:world.revision||0,bodyAt,distance,bodies};habitats.set(world,result);return result;
+ const result={revision,bodyAt,distance,bodies};habitats.set(world,result);return result;
 }
 export function fishHabitat(world,x,y){
  x=Math.floor(x);y=Math.floor(y);if(!isWater(world,x,y))return null;
